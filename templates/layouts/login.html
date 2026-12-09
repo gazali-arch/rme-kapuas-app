@@ -1,0 +1,16 @@
+{{define "login_shell"}}<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · SIKDA-RME Kab. Kapuas</title>
+  <link rel="icon" href="data:,">
+  <script src="/static/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body data-timeout="{{.TimeoutMS}}" data-staging="{{.Staging}}">
+{{if .Staging}}<div class="staging-banner" role="status">LINGKUNGAN UJI COBA — DATA DUMMY</div>{{end}}
+{{template "content" .}}
+<script src="/static/js/app.js"></script>
+</body>
+</html>{{end}}

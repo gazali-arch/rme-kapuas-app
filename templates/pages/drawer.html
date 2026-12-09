@@ -1,0 +1,30 @@
+{{define "drawer"}}
+<article class="pkm-profile">
+  <p><span class="chip">{{.P.Jenis}}</span> <span class="chip contoh">data contoh</span></p>
+  <h2>{{.P.Nama}}</h2>
+  <dl class="dl">
+    <dt>Kecamatan</dt><dd>{{if .Kec}}{{.Kec}}{{else}}belum dipetakan{{end}}</dd>
+    <dt>Kode Puskesmas</dt><dd>menyusul dari master data</dd>
+    <dt>Alamat</dt><dd>menyusul dari master data</dd>
+    <dt>Lokasi di peta</dt><dd>{{if .P.Lokasi}}{{.P.Lokasi}} (indikatif){{else}}belum dipetakan{{end}}</dd>
+  </dl>
+  <h3>Jam pelayanan (contoh)</h3>
+  <ul class="plain">{{range .Jam}}<li>{{.}}</li>{{end}}</ul>
+  {{if .P.Gmaps}}<p><a class="btn btn-outline" href="{{.P.Gmaps}}" target="_blank" rel="noopener noreferrer">Petunjuk Arah (Google Maps)</a></p>{{end}}
+
+  <div class="tabs" role="tablist" aria-label="Capaian publik">
+    <button type="button" role="tab" class="tab" aria-selected="true" data-tab="spm">SPM</button>
+    <button type="button" role="tab" class="tab" aria-selected="false" data-tab="pkp">Kinerja PKP</button>
+    <button type="button" role="tab" class="tab" aria-selected="false" data-tab="mutu">Mutu</button>
+    <button type="button" role="tab" class="tab" aria-selected="false" data-tab="anggaran">Anggaran</button>
+  </div>
+  <div role="tabpanel" data-panel="spm">
+    <p class="muted small">12 indikator SPM. Angka akan diambil dari tabel cache e-SPM.</p>
+    <table class="tbl"><thead><tr><th>Indikator</th><th class="num">Capaian</th></tr></thead>
+      <tbody>{{range .SPM}}<tr><td>{{.}}</td><td class="num">—</td></tr>{{end}}</tbody></table>
+  </div>
+  <div role="tabpanel" data-panel="pkp" hidden><div class="empty"><p>Capaian Penilaian Kinerja Puskesmas (e-PKP) akan tampil di sini.</p></div></div>
+  <div role="tabpanel" data-panel="mutu" hidden><div class="empty"><p>Indikator mutu dari SIMUTU akan tampil di sini.</p></div></div>
+  <div role="tabpanel" data-panel="anggaran" hidden><div class="empty"><p>Ringkasan realisasi anggaran makro dari e-BLUD/BOK akan tampil di sini, tanpa rincian jasa pelayanan atau gaji individu.</p></div></div>
+</article>
+{{end}}

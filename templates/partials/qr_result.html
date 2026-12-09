@@ -1,0 +1,14 @@
+{{define "qr_result"}}
+{{if .Kosong}}<p class="muted small">Masukkan kode verifikasi yang tertera di bawah QR pada dokumen.</p>
+{{else if .Valid}}
+<div class="qr-ok" role="status">
+  <strong>Dokumen sah (contoh)</strong>
+  <dl class="dl small">
+    <dt>Jenis</dt><dd>Surat Keterangan (contoh)</dd>
+    <dt>Faskes</dt><dd>Puskesmas contoh</dd>
+    <dt>Pasien</dt><dd>B*** S***</dd>
+  </dl>
+  <p class="muted small">Tampilan publik tidak memuat NIK maupun diagnosis.</p>
+</div>
+{{else}}<p class="qr-bad" role="status">Kode tidak ditemukan. Periksa kembali kode pada dokumen.</p>{{end}}
+{{end}}

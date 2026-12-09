@@ -1,0 +1,50 @@
+# Prototipe Portal Publik SIKDA-RME Kab. Kapuas
+
+Irisan Fase 0: halaman depan publik, peta wilayah 2 tingkat, profil Puskesmas, layar masuk
+*split-screen*, dan Cek QR (contoh). **Semua data adalah dummy.** Tidak ada database, sesi,
+atau autentikasi sungguhan.
+
+## Menjalankan
+Butuh Go 1.23 atau lebih baru (https://go.dev/dl/).
+
+```
+go run ./cmd/server
+```
+
+Buka http://127.0.0.1:8080. Pengaturan lewat variabel lingkungan:
+`APP_ADDR` (bawaan `127.0.0.1:8080`), `APP_ENV` (bawaan `staging`),
+`ALLOW_PUBLIC_INDEXING` (bawaan `false`), `FRAGMENT_TIMEOUT_MS` (bawaan `8000`).
+
+Layar masuk: pengguna `demo`, kata sandi `demo` (simulasi). Lima kali gagal memblokir
+alamat IP selama 15 menit (dalam memori).
+
+## Yang bisa dicoba
+- Klik kecamatan pada peta, lalu klik titik Puskesmas atau tombol *Lihat profil* (drawer kanan).
+- Pengalih tema Terang / Campuran / Gelap (tersimpan di `localStorage`).
+- Dock portal petugas di bawah halaman dan menu *Masuk Petugas*.
+- Skeleton dan batas waktu: pada footer (lingkungan uji) pilih *Uji coba sinyal*
+  "Lambat" atau "Sangat lambat", lalu klik kecamatan.
+- Cek QR: kode contoh `DEMO-123456`.
+
+## Peta
+Peta dibuat dari GeoJSON batas wilayah (`data/wilayah/`), bukan dari `static/maps/*.svg`.
+Berkas itu dihasilkan dari GeoJSON provinsi di repositori `rme-kapuas-referensi`:
+
+```
+go run ./cmd/geoprep -kec "<KECAMATAN.geojson>" -desa "<KEL_DESA.geojson>" -out data/wilayah
+```
+
+## Data contoh dan keterbatasan
+- Lokasi Puskesmas = pusat desa/kecamatan terdekat sebagai penanda sementara. *Terusan Tengah*
+  dan *Melati* belum punya penanda. Ganti dengan koordinat resmi dari master data.
+- Angka "Capaian SPM" dan tab profil Puskesmas hanyalah tempat kosong.
+- Jumlah desa dari GeoJSON: 231 (215 Desa, 16 Kelurahan). PRD menyebut 214 dan 17. Perlu dicocokkan dengan KMK 920/2025.
+
+## Selisih dengan AGENTS.md (disengaja untuk prototipe)
+- Memakai `net/http` bawaan Go, belum `echo`/`gin`.
+- Tailwind, DaisyUI, HTMX, Alpine belum dipakai (lingkungan pembuatan tanpa akses unduhan).
+  CSS dan JS ditulis sendiri mengikuti token desain. Pemuat fragmen di `static/js/app.js` setara
+  `hx-get`/`hx-target` dan dapat diganti HTMX.
+- Font `Plus Jakarta Sans`/`Roboto` belum disimpan di `static/fonts/`; sementara memakai font sistem.
+- Ikon masih emoji, belum SVG lokal.
+- Belum ada pengujian otomatis.

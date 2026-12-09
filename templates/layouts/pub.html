@@ -1,0 +1,69 @@
+{{define "pub"}}<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · SIKDA-RME Kab. Kapuas</title>
+  <link rel="icon" href="data:,">
+  <script src="/static/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body data-timeout="{{.TimeoutMS}}" data-staging="{{.Staging}}">
+{{if .Staging}}<div class="staging-banner" role="status">LINGKUNGAN UJI COBA — DATA DUMMY</div>{{end}}
+<a class="skip" href="#konten">Lewati ke konten</a>
+<header class="navbar">
+  <a class="brand" href="/" aria-label="Beranda SIKDA-RME Kab. Kapuas">
+    <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <rect width="40" height="40" rx="10" fill="#0f766e"/>
+      <path d="M20 8L30 13V21C30 27.5 25.7 32.6 20 34C14.3 32.6 10 27.5 10 21V13L20 8Z" fill="#ccfbf1"/>
+      <path d="M18 15H22V19H26V23H22V27H18V23H14V19H18V15Z" fill="#0f766e"/>
+    </svg>
+    <span>
+      <span class="brand-title">SIKDA-RME Kab. Kapuas</span>
+      <span class="brand-sub">Dinas Kesehatan Kabupaten Kapuas</span>
+    </span>
+  </a>
+  <div class="nav-actions">
+    <div class="theme-switcher" role="group" aria-label="Mode tampilan">
+      <button type="button" class="theme-btn" data-set-theme="light">Terang</button>
+      <button type="button" class="theme-btn" data-set-theme="mixed">Campuran</button>
+      <button type="button" class="theme-btn" data-set-theme="dark">Gelap</button>
+    </div>
+    <div class="portal-menu">
+      <button type="button" class="btn btn-primary" id="btn-portal" aria-expanded="false" aria-controls="portal-dropdown">Masuk Petugas ▾</button>
+      <div id="portal-dropdown" class="dropdown" hidden>
+        {{range .Portals}}<a class="dropdown-item" href="/login/{{.Slug}}"><span>{{.Ikon}} {{.Nama}}</span></a>{{end}}
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="konten" class="container">
+  {{template "content" .}}
+</main>
+
+<footer class="footer">
+  <nav class="macos-dock" aria-label="Pintu masuk petugas">
+    {{range .Portals}}<a href="/login/{{.Slug}}" class="dock-item" aria-label="{{.Nama}}"><span class="dock-label">{{.Nama}}</span><span aria-hidden="true">{{.Ikon}}</span></a>{{end}}
+  </nav>
+  <p class="muted small">© Dinas Kesehatan Kab. Kapuas · Diskominfosantik · Prototipe, bukan sistem produksi</p>
+  {{if .Staging}}
+  <label class="sim small muted">Uji coba sinyal:
+    <select id="sim-delay" class="form-select form-select-sm">
+      <option value="0">Normal</option>
+      <option value="2000">Lambat (2 detik)</option>
+      <option value="12000">Sangat lambat (memicu batas waktu)</option>
+    </select>
+  </label>
+  {{end}}
+</footer>
+
+<div id="drawer-scrim" class="scrim" hidden></div>
+<aside id="drawer" class="drawer" hidden role="dialog" aria-modal="true" aria-label="Profil Puskesmas">
+  <div class="drawer-head"><button type="button" class="btn btn-ghost" id="drawer-close">Tutup ✕</button></div>
+  <div id="drawer-body" class="drawer-body" aria-live="polite"></div>
+</aside>
+<div id="map-tooltip" class="map-tooltip" hidden></div>
+<script src="/static/js/app.js"></script>
+</body>
+</html>{{end}}

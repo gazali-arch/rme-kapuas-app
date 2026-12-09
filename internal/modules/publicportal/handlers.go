@@ -1,0 +1,456 @@
+package publicportal
+
+import (
+	"crypto/subtle"
+	"encoding/json"
+	"fmt"
+	"html/template"
+	"log"
+	"math"
+	"net"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
+)
+
+// Portal adalah satu pintu masuk petugas.
+type Portal struct {
+	Slug      string
+	Nama      string
+	Ikon      string
+	Ringkas   string
+	PerluUnit bool
+	Catatan   string
+}
+
+var portals = []Portal{
+	{"rme", "RME Puskesmas", "🏥", "Rekam medis 5 klaster", true, ""},
+	{"pustu", "Pustu / UPKDK", "🏡", "Jejaring desa, offline-first", true, ""},
+	{"posyandu", "e-Posyandu", "👶", "Kader balita, lansia, remaja", true, ""},
+	{"gfk", "GFK Kabupaten", "💊", "Gudang farmasi kabupaten", false, "Perlu TOTP."},
+	{"labkesda", "Labkesda", "🔬", "Laboratorium kesehatan daerah", false, ""},
+	{"dinkes", "A-Dinkes", "🛡", "Admin dan pimpinan Dinas", false, "Hanya dari jaringan kantor/VPN dan wajib TOTP."},
+}
+
+func portalBySlug(slug string) (Portal, bool) {
+	for _, p := range portals {
+		if p.Slug == slug {
+			return p, true
+		}
+	}
+	return Portal{}, false
+}
+
+// Handler menyimpan dependensi modul portal publik.
+type Handler struct {
+	cfg  config.Config
+	r    *web.Renderer
+	w    *Wilayah
+	pkm  []*Puskesmas
+	lim  *limiter
+	demo struct{ user, pass string }
+}
+
+// New membuat Handler.
+func New(cfg config.Config, r *web.Renderer, w *Wilayah, pkm []*Puskesmas) *Handler {
+	h := &Handler{cfg: cfg, r: r, w: w, pkm: pkm, lim: newLimiter(5, 15*time.Minute)}
+	h.demo.user, h.demo.pass = "demo", "demo"
+	return h
+}
+
+// Routes mendaftarkan rute pada mux.
+func (h *Handler) Routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /{$}", h.home)
+	mux.HandleFunc("GET /public/kecamatan/{kode}", h.kecamatan)
+	mux.HandleFunc("GET /public/puskesmas/{id}", h.puskesmas)
+	mux.HandleFunc("GET /public/cek-qr", h.cekQR)
+	mux.HandleFunc("GET /login/{portal}", h.loginPage)
+	mux.HandleFunc("POST /login/{portal}", h.loginSubmit)
+	mux.HandleFunc("GET /demo/{portal}", h.demoDashboard)
+}
+
+// ---------- model tampilan ----------
+
+type page struct {
+	Title     string
+	Staging   bool
+	TimeoutMS int
+	Portals   []Portal
+}
+
+type shape struct{ Kode, Nama, D, Href, Tip string }
+
+type pin struct {
+	ID, Nama, X, Y, Href string
+	Ranap                bool
+}
+
+type mapView struct {
+	ViewBox string
+	PinR    string
+	Label   string
+	Shapes  []shape
+	Pins    []pin
+}
+
+type kecRow struct {
+	Kode, Nama, Href string
+	JmlDesa, JmlPKM  int
+}
+
+type pkmRow struct {
+	ID, Nama, Jenis, Href, Gmaps, Lokasi string
+	Ranap, Placed                        bool
+}
+
+type kecDetail struct {
+	Nama                    string
+	JmlDesa, JmlKel, JmlPKM int
+	PKM                     []pkmRow
+}
+
+type homeData struct {
+	page
+	Map      mapView
+	Kecs     []kecRow
+	Kec      *kecDetail
+	Unplaced []pkmRow
+	Stats    []stat
+}
+
+type stat struct {
+	Label, Value string
+	Contoh       bool
+}
+
+func (h *Handler) base(title string) page {
+	return page{Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS, Portals: portals}
+}
+
+func (h *Handler) countPKM(kode string) int {
+	n := 0
+	for _, p := range h.pkm {
+		if p.KecKode == kode {
+			n++
+		}
+	}
+	return n
+}
+
+func (h *Handler) pkmRows(kode string) []pkmRow {
+	var rows []pkmRow
+	for _, p := range h.pkm {
+		if kode != "" && p.KecKode != kode {
+			continue
+		}
+		rows = append(rows, h.toRow(p))
+	}
+	return rows
+}
+
+func (h *Handler) toRow(p *Puskesmas) pkmRow {
+	r := pkmRow{ID: p.ID, Nama: p.Nama, Jenis: p.Jenis(), Ranap: p.Ranap, Href: "/public/puskesmas/" + p.ID, Lokasi: p.Anchor}
+	if p.Loc != nil {
+		r.Placed = true
+		r.Gmaps = fmt.Sprintf("https://maps.google.com/?q=%.5f,%.5f", p.Loc.Lat, p.Loc.Lon)
+	}
+	return r
+}
+
+func (h *Handler) kabupatenMap() mapView {
+	mv := mapView{ViewBox: h.w.Proj.ViewBox(), Label: "Peta 17 kecamatan Kabupaten Kapuas"}
+	for _, k := range h.w.Kecamatan {
+		mv.Shapes = append(mv.Shapes, shape{
+			Kode: k.Kode, Nama: k.Nama, D: h.w.Proj.PathD(k.Polys),
+			Href: "/public/kecamatan/" + k.Kode,
+			Tip:  fmt.Sprintf("Kec. %s · %d desa/kelurahan", k.Nama, len(k.Desa)),
+		})
+	}
+	return mv
+}
+
+func (h *Handler) kecamatanMap(k *Kecamatan) mapView {
+	var polys [][][]Pt
+	polys = append(polys, k.Polys...)
+	proj := NewProjection(boundsOf(polys))
+	mv := mapView{ViewBox: proj.ViewBox(), PinR: fmt.Sprintf("%.1f", math.Max(proj.W, proj.H)*0.014), Label: "Peta desa dan kelurahan Kecamatan " + k.Nama}
+	for _, d := range k.Desa {
+		mv.Shapes = append(mv.Shapes, shape{
+			Kode: d.Kode, Nama: d.Nama, D: proj.PathD(d.Polys),
+			Tip: fmt.Sprintf("%s %s", d.Jenis, d.Nama),
+		})
+	}
+	for _, p := range h.pkm {
+		if p.KecKode != k.Kode || p.Loc == nil {
+			continue
+		}
+		x, y := proj.XY(*p.Loc)
+		mv.Pins = append(mv.Pins, pin{ID: p.ID, Nama: p.Nama, X: fmt.Sprintf("%.1f", x), Y: fmt.Sprintf("%.1f", y), Href: "/public/puskesmas/" + p.ID, Ranap: p.Ranap})
+	}
+	return mv
+}
+
+func (h *Handler) homeData() homeData {
+	d := homeData{page: h.base("Beranda")}
+	d.Map = h.kabupatenMap()
+	for _, k := range h.w.Kecamatan {
+		d.Kecs = append(d.Kecs, kecRow{Kode: k.Kode, Nama: k.Nama, Href: "/public/kecamatan/" + k.Kode, JmlDesa: len(k.Desa), JmlPKM: h.countPKM(k.Kode)})
+	}
+	for _, p := range h.pkm {
+		if p.Loc == nil {
+			d.Unplaced = append(d.Unplaced, h.toRow(p))
+		}
+	}
+	d.Stats = []stat{
+		{"Puskesmas", fmt.Sprintf("%d unit", len(h.pkm)), false},
+		{"Kecamatan", fmt.Sprintf("%d", len(h.w.Kecamatan)), false},
+		{"Desa/Kelurahan aktif", fmt.Sprintf("%d", h.w.JumlahDesa()), false},
+		{"Capaian SPM kabupaten", "89,4%", true},
+	}
+	return d
+}
+
+func (h *Handler) render(w http.ResponseWriter, status int, pg, tmpl string, data any) {
+	if err := h.r.Render(w, status, pg, tmpl, data); err != nil {
+		log.Printf("render gagal: %v", err)
+		http.Error(w, "Terjadi gangguan pada server. Silakan coba lagi.", http.StatusInternalServerError)
+	}
+}
+
+func isFragment(r *http.Request) bool { return r.Header.Get("X-Fragment") == "1" }
+
+// ---------- handler ----------
+
+func (h *Handler) home(w http.ResponseWriter, r *http.Request) {
+	d := h.homeData()
+	if isFragment(r) {
+		h.render(w, http.StatusOK, "home", "peta_area", d)
+		return
+	}
+	h.render(w, http.StatusOK, "home", "layout", d)
+}
+
+func (h *Handler) kecamatan(w http.ResponseWriter, r *http.Request) {
+	k := h.w.Kec(r.PathValue("kode"))
+	if k == nil {
+		h.notFound(w)
+		return
+	}
+	d := h.homeData()
+	d.Title = "Kecamatan " + k.Nama
+	d.Map = h.kecamatanMap(k)
+	kd := &kecDetail{Nama: k.Nama, JmlDesa: len(k.Desa), JmlPKM: h.countPKM(k.Kode), PKM: h.pkmRows(k.Kode)}
+	for _, x := range k.Desa {
+		if x.Jenis == "Kelurahan" {
+			kd.JmlKel++
+		}
+	}
+	d.Kec = kd
+	if isFragment(r) {
+		h.render(w, http.StatusOK, "home", "peta_area", d)
+		return
+	}
+	h.render(w, http.StatusOK, "home", "layout", d)
+}
+
+type drawerData struct {
+	page
+	P      pkmRow
+	Kec    string
+	Jam    []string
+	SPM    []string
+	Contoh string
+}
+
+func (h *Handler) puskesmas(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	for _, p := range h.pkm {
+		if p.ID != id {
+			continue
+		}
+		d := drawerData{page: h.base(p.Nama), P: h.toRow(p), Kec: p.KecNama}
+		d.Jam = []string{"Senin–Kamis 07.30–14.30", "Jumat 07.30–11.00", "Sabtu 07.30–12.00"}
+		if p.Ranap {
+			d.Jam = append(d.Jam, "IGD/Rawat Inap 24 jam")
+		}
+		d.SPM = []string{
+			"Pelayanan kesehatan ibu hamil", "Pelayanan kesehatan ibu bersalin", "Pelayanan kesehatan bayi baru lahir",
+			"Pelayanan kesehatan balita", "Pelayanan kesehatan pada usia pendidikan dasar", "Pelayanan kesehatan pada usia produktif",
+			"Pelayanan kesehatan pada usia lanjut", "Pelayanan kesehatan penderita hipertensi", "Pelayanan kesehatan penderita diabetes melitus",
+			"Pelayanan kesehatan orang dengan gangguan jiwa berat", "Pelayanan kesehatan orang dengan TB", "Pelayanan kesehatan orang dengan risiko terinfeksi HIV",
+		}
+		h.render(w, http.StatusOK, "drawer", "drawer", d)
+		return
+	}
+	h.notFound(w)
+}
+
+func (h *Handler) notFound(w http.ResponseWriter) {
+	h.render(w, http.StatusNotFound, "notfound", "layout", struct{ page }{h.base("Halaman tidak ditemukan")})
+}
+
+type qrData struct {
+	Kode   string
+	Valid  bool
+	Kosong bool
+}
+
+func (h *Handler) cekQR(w http.ResponseWriter, r *http.Request) {
+	kode := strings.TrimSpace(r.URL.Query().Get("kode"))
+	if len(kode) > 40 {
+		kode = kode[:40]
+	}
+	d := qrData{Kode: kode, Kosong: kode == "", Valid: strings.EqualFold(kode, "DEMO-123456")}
+	h.render(w, http.StatusOK, "home", "qr_result", d)
+}
+
+type loginData struct {
+	page
+	Portal Portal
+	Units  []string
+	Unit   string
+}
+
+func (h *Handler) loginPage(w http.ResponseWriter, r *http.Request) {
+	p, ok := portalBySlug(r.PathValue("portal"))
+	if !ok {
+		h.notFound(w)
+		return
+	}
+	d := loginData{page: h.base("Masuk " + p.Nama), Portal: p}
+	if p.PerluUnit {
+		for _, x := range h.pkm {
+			d.Units = append(d.Units, x.Nama)
+		}
+		d.Unit = d.Units[0]
+		if u := r.URL.Query().Get("unit"); u != "" {
+			for _, x := range h.pkm {
+				if x.ID == u {
+					d.Unit = x.Nama
+				}
+			}
+		}
+	}
+	h.render(w, http.StatusOK, "login", "layout", d)
+}
+
+type loginResp struct {
+	OK   bool   `json:"ok"`
+	Next string `json:"next,omitempty"`
+	Msg  string `json:"msg,omitempty"`
+}
+
+func writeJSON(w http.ResponseWriter, status int, v loginResp) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("tulis json: %v", err)
+	}
+}
+
+// loginSubmit hanyalah simulasi prototipe: BUKAN autentikasi sungguhan.
+func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
+	p, ok := portalBySlug(r.PathValue("portal"))
+	if !ok {
+		writeJSON(w, http.StatusNotFound, loginResp{Msg: "Portal tidak ditemukan"})
+		return
+	}
+	ip := clientIP(r)
+	if h.lim.blocked(ip) {
+		writeJSON(w, http.StatusTooManyRequests, loginResp{Msg: "Terlalu banyak percobaan. Coba lagi 15 menit lagi."})
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := r.ParseForm(); err != nil {
+		writeJSON(w, http.StatusBadRequest, loginResp{Msg: "Permintaan tidak valid"})
+		return
+	}
+	if r.PostFormValue("website") != "" { // honeypot
+		writeJSON(w, http.StatusUnauthorized, loginResp{Msg: "Kombinasi pengguna dan kata sandi tidak sesuai"})
+		return
+	}
+	userOK := subtle.ConstantTimeCompare([]byte(r.PostFormValue("username")), []byte(h.demo.user)) == 1
+	passOK := subtle.ConstantTimeCompare([]byte(r.PostFormValue("password")), []byte(h.demo.pass)) == 1
+	if userOK && passOK {
+		h.lim.reset(ip)
+		writeJSON(w, http.StatusOK, loginResp{OK: true, Next: "/demo/" + p.Slug})
+		return
+	}
+	h.lim.fail(ip)
+	writeJSON(w, http.StatusUnauthorized, loginResp{Msg: "Kombinasi pengguna dan kata sandi tidak sesuai"})
+}
+
+func (h *Handler) demoDashboard(w http.ResponseWriter, r *http.Request) {
+	p, ok := portalBySlug(r.PathValue("portal"))
+	if !ok {
+		h.notFound(w)
+		return
+	}
+	h.render(w, http.StatusOK, "demo", "layout", struct {
+		page
+		Portal Portal
+	}{h.base("Dasbor contoh " + p.Nama), p})
+}
+
+// ---------- pembatas percobaan login (memori, hanya untuk prototipe) ----------
+
+type limiter struct {
+	mu     sync.Mutex
+	max    int
+	window time.Duration
+	m      map[string]*attempt
+}
+
+type attempt struct {
+	n     int
+	until time.Time
+}
+
+func newLimiter(max int, window time.Duration) *limiter {
+	return &limiter{max: max, window: window, m: make(map[string]*attempt)}
+}
+
+func (l *limiter) blocked(ip string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	a := l.m[ip]
+	return a != nil && a.n >= l.max && time.Now().Before(a.until)
+}
+
+func (l *limiter) fail(ip string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	a := l.m[ip]
+	if a == nil || time.Now().After(a.until) {
+		a = &attempt{}
+		l.m[ip] = a
+	}
+	a.n++
+	a.until = time.Now().Add(l.window)
+}
+
+func (l *limiter) reset(ip string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.m, ip)
+}
+
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+// Funcs mengembalikan fungsi bantu template.
+func Funcs() template.FuncMap {
+	return template.FuncMap{
+		"add": func(a, b int) int { return a + b },
+	}
+}

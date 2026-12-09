@@ -1,0 +1,245 @@
+// Package publicportal melayani halaman depan publik, peta wilayah, profil Puskesmas, dan layar masuk.
+package publicportal
+
+import (
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"math"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// Pt adalah titik geografis (derajat, WGS84).
+type Pt struct{ Lon, Lat float64 }
+
+// Kecamatan adalah satu kecamatan beserta desa/kelurahan di dalamnya.
+type Kecamatan struct {
+	Kode     string
+	Nama     string
+	Polys    [][][]Pt
+	Centroid Pt
+	Desa     []*Desa
+}
+
+// Desa adalah satu desa atau kelurahan.
+type Desa struct {
+	Kode     string
+	Nama     string
+	Jenis    string
+	KecKode  string
+	Polys    [][][]Pt
+	Centroid Pt
+}
+
+// Wilayah menyimpan seluruh batas wilayah Kab. Kapuas.
+type Wilayah struct {
+	Kecamatan []*Kecamatan
+	byKode    map[string]*Kecamatan
+	Proj      Projection
+}
+
+type geoCollection struct {
+	Features []struct {
+		Properties map[string]string `json:"properties"`
+		Geometry   struct {
+			Coordinates [][][][]float64 `json:"coordinates"`
+		} `json:"geometry"`
+	} `json:"features"`
+}
+
+// LoadWilayah membaca kecamatan.geojson dan desa.geojson dari fsys.
+func LoadWilayah(fsys fs.FS) (*Wilayah, error) {
+	kec, err := readCollection(fsys, "data/wilayah/kecamatan.geojson")
+	if err != nil {
+		return nil, err
+	}
+	desa, err := readCollection(fsys, "data/wilayah/desa.geojson")
+	if err != nil {
+		return nil, err
+	}
+	w := &Wilayah{byKode: make(map[string]*Kecamatan)}
+	for _, f := range kec.Features {
+		k := &Kecamatan{Kode: f.Properties["kode"], Nama: f.Properties["nama"], Polys: toPolys(f.Geometry.Coordinates)}
+		k.Centroid = centroid(k.Polys)
+		w.Kecamatan = append(w.Kecamatan, k)
+		w.byKode[k.Kode] = k
+	}
+	sort.Slice(w.Kecamatan, func(i, j int) bool { return w.Kecamatan[i].Kode < w.Kecamatan[j].Kode })
+	for _, f := range desa.Features {
+		d := &Desa{
+			Kode: f.Properties["kode"], Nama: f.Properties["nama"],
+			Jenis: f.Properties["jenis"], KecKode: f.Properties["kec_kode"],
+			Polys: toPolys(f.Geometry.Coordinates),
+		}
+		d.Centroid = centroid(d.Polys)
+		k, ok := w.byKode[d.KecKode]
+		if !ok {
+			return nil, fmt.Errorf("desa %s merujuk kecamatan %q yang tidak ada", d.Kode, d.KecKode)
+		}
+		k.Desa = append(k.Desa, d)
+	}
+	for _, k := range w.Kecamatan {
+		sort.Slice(k.Desa, func(i, j int) bool { return k.Desa[i].Nama < k.Desa[j].Nama })
+	}
+	var all [][][]Pt
+	for _, k := range w.Kecamatan {
+		all = append(all, k.Polys...)
+	}
+	w.Proj = NewProjection(boundsOf(all))
+	return w, nil
+}
+
+// Kec mengembalikan kecamatan menurut kode, atau nil.
+func (w *Wilayah) Kec(kode string) *Kecamatan { return w.byKode[kode] }
+
+// JumlahDesa menghitung seluruh desa/kelurahan.
+func (w *Wilayah) JumlahDesa() int {
+	n := 0
+	for _, k := range w.Kecamatan {
+		n += len(k.Desa)
+	}
+	return n
+}
+
+func readCollection(fsys fs.FS, name string) (*geoCollection, error) {
+	b, err := fs.ReadFile(fsys, name)
+	if err != nil {
+		return nil, fmt.Errorf("baca %s: %w", name, err)
+	}
+	var c geoCollection
+	if err := json.Unmarshal(b, &c); err != nil {
+		return nil, fmt.Errorf("urai %s: %w", name, err)
+	}
+	return &c, nil
+}
+
+func toPolys(coords [][][][]float64) [][][]Pt {
+	out := make([][][]Pt, 0, len(coords))
+	for _, poly := range coords {
+		rings := make([][]Pt, 0, len(poly))
+		for _, ring := range poly {
+			pts := make([]Pt, 0, len(ring))
+			for _, p := range ring {
+				if len(p) >= 2 {
+					pts = append(pts, Pt{Lon: p[0], Lat: p[1]})
+				}
+			}
+			rings = append(rings, pts)
+		}
+		out = append(out, rings)
+	}
+	return out
+}
+
+// centroid menghitung titik berat cincin luar terbesar.
+func centroid(polys [][][]Pt) Pt {
+	var best []Pt
+	bestArea := -1.0
+	for _, poly := range polys {
+		if len(poly) == 0 {
+			continue
+		}
+		if a := math.Abs(signedArea(poly[0])); a > bestArea {
+			bestArea, best = a, poly[0]
+		}
+	}
+	if len(best) < 3 {
+		return Pt{}
+	}
+	var cx, cy, a2 float64
+	for i := 0; i < len(best)-1; i++ {
+		p, q := best[i], best[i+1]
+		cr := p.Lon*q.Lat - q.Lon*p.Lat
+		a2 += cr
+		cx += (p.Lon + q.Lon) * cr
+		cy += (p.Lat + q.Lat) * cr
+	}
+	if a2 == 0 {
+		return best[0]
+	}
+	return Pt{Lon: cx / (3 * a2), Lat: cy / (3 * a2)}
+}
+
+func signedArea(ring []Pt) float64 {
+	var s float64
+	for i := 0; i < len(ring)-1; i++ {
+		s += ring[i].Lon*ring[i+1].Lat - ring[i+1].Lon*ring[i].Lat
+	}
+	return s / 2
+}
+
+// Bounds adalah kotak pembatas geografis.
+type Bounds struct{ MinLon, MaxLon, MinLat, MaxLat float64 }
+
+func boundsOf(polys [][][]Pt) Bounds {
+	b := Bounds{MinLon: math.Inf(1), MaxLon: math.Inf(-1), MinLat: math.Inf(1), MaxLat: math.Inf(-1)}
+	for _, poly := range polys {
+		for _, ring := range poly {
+			for _, p := range ring {
+				b.MinLon = math.Min(b.MinLon, p.Lon)
+				b.MaxLon = math.Max(b.MaxLon, p.Lon)
+				b.MinLat = math.Min(b.MinLat, p.Lat)
+				b.MaxLat = math.Max(b.MaxLat, p.Lat)
+			}
+		}
+	}
+	return b
+}
+
+// Projection memetakan koordinat geografis ke satuan SVG (equirectangular terkoreksi lintang).
+type Projection struct {
+	b      Bounds
+	cosLat float64
+	Scale  float64
+	W, H   float64
+	Pad    float64
+}
+
+// NewProjection membuat proyeksi untuk kotak pembatas b.
+func NewProjection(b Bounds) Projection {
+	mid := (b.MinLat + b.MaxLat) / 2
+	p := Projection{b: b, cosLat: math.Cos(mid * math.Pi / 180), Scale: 1000}
+	p.W = (b.MaxLon - b.MinLon) * p.cosLat * p.Scale
+	p.H = (b.MaxLat - b.MinLat) * p.Scale
+	p.Pad = math.Max(p.W, p.H) * 0.02
+	return p
+}
+
+// XY mengubah titik geografis menjadi koordinat SVG.
+func (p Projection) XY(pt Pt) (float64, float64) {
+	return (pt.Lon - p.b.MinLon) * p.cosLat * p.Scale, (p.b.MaxLat - pt.Lat) * p.Scale
+}
+
+// ViewBox mengembalikan nilai atribut viewBox beserta padding.
+func (p Projection) ViewBox() string {
+	return fmt.Sprintf("%.1f %.1f %.1f %.1f", -p.Pad, -p.Pad, p.W+2*p.Pad, p.H+2*p.Pad)
+}
+
+// PathD membuat atribut `d` SVG untuk sekumpulan poligon.
+func (p Projection) PathD(polys [][][]Pt) string {
+	var sb strings.Builder
+	buf := make([]byte, 0, 24)
+	num := func(v float64) {
+		buf = strconv.AppendFloat(buf[:0], v, 'f', 1, 64)
+		sb.Write(buf)
+	}
+	for _, poly := range polys {
+		for _, ring := range poly {
+			for i, pt := range ring {
+				x, y := p.XY(pt)
+				if i == 0 {
+					sb.WriteByte('M')
+				} else {
+					sb.WriteByte('L')
+				}
+				num(x)
+				sb.WriteByte(' ')
+				num(y)
+			}
+			sb.WriteByte('Z')
+		}
+	}
+	return sb.String()
+}

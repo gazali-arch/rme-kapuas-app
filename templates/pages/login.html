@@ -1,0 +1,51 @@
+{{define "layout"}}{{template "login_shell" .}}{{end}}
+{{define "content"}}
+<div class="login-shell">
+  <section class="login-left">
+    <div>
+      <a class="btn-back" href="/">← Kembali ke Portal Publik</a>
+      <p><span class="portal-badge">{{.Portal.Nama}}</span></p>
+      <h1>Selamat Datang Kembali,<br><span id="welcome-unit">{{if .Units}}{{.Unit}}{{else}}{{.Portal.Nama}}{{end}}</span></h1>
+      <p class="lead">Sistem Informasi Kesehatan dan RME Terpadu Kabupaten Kapuas.</p>
+      <svg class="hero-art" viewBox="0 0 240 120" aria-hidden="true" fill="none" stroke="#ccfbf1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 70h50l12-30 22 56 18-42 14 16h84"/>
+        <circle cx="206" cy="86" r="10"/>
+      </svg>
+    </div>
+    <p class="small">© Dinas Kesehatan Kab. Kapuas · Diskominfosantik</p>
+  </section>
+  <section class="login-right">
+    <div id="login-frame" class="login-frame">
+      <div class="login-card">
+        <h2>Masuk ke Sistem</h2>
+        {{if .Portal.Catatan}}<p class="muted small note">{{.Portal.Catatan}}</p>{{end}}
+        <form id="login-form" action="/login/{{.Portal.Slug}}" method="post" novalidate>
+          {{if .Units}}
+          <div class="form-group">
+            <label class="form-label" for="unit">Puskesmas / Unit Kerja</label>
+            <select id="unit" name="unit" class="form-select">
+              {{range .Units}}<option value="{{.}}"{{if eq . $.Unit}} selected{{end}}>{{.}}</option>{{end}}
+            </select>
+          </div>
+          {{end}}
+          <div class="form-group">
+            <label class="form-label" for="username">NIP / NIK / Username</label>
+            <input id="username" name="username" class="form-input" type="text" autocomplete="username" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="password">Kata sandi</label>
+            <div class="password-wrap">
+              <input id="password" name="password" class="form-input" type="password" autocomplete="current-password" required>
+              <button type="button" class="btn-eye" id="toggle-pass" aria-label="Tampilkan kata sandi">👁</button>
+            </div>
+          </div>
+          <div class="hp" aria-hidden="true"><label>Situs web <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+          <p id="login-msg" class="form-msg" role="alert" aria-live="assertive"></p>
+          <button id="login-btn" type="submit" class="btn-submit"><span id="login-btn-text">Masuk ke Aplikasi</span></button>
+        </form>
+        <p class="muted small demo-hint">Mode prototipe: gunakan pengguna <code>demo</code> dan kata sandi <code>demo</code>. Ini bukan autentikasi sungguhan.</p>
+      </div>
+    </div>
+  </section>
+</div>
+{{end}}

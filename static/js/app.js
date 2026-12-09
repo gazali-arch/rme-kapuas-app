@@ -1,0 +1,268 @@
+// Prototipe portal publik SIKDA-RME Kab. Kapuas. JavaScript murni, tanpa pustaka.
+// Setelah HTMX dan Alpine tersedia, pemuat fragmen di bawah dapat diganti atribut hx-*.
+(function () {
+  'use strict';
+
+  var body = document.body;
+  var timeoutMs = parseInt(body.getAttribute('data-timeout'), 10) || 8000;
+  var SKELETON_DELAY_MS = 200;
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  /* ---------- Tema ---------- */
+  var themeButtons = $all('[data-set-theme]');
+  function currentTheme() { return document.documentElement.getAttribute('data-theme') || 'light'; }
+  function markTheme() {
+    themeButtons.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-set-theme') === currentTheme()));
+    });
+  }
+  themeButtons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-set-theme');
+      document.documentElement.setAttribute('data-theme', t);
+      try { localStorage.setItem('rme-theme', t); } catch (e) { /* abaikan */ }
+      markTheme();
+    });
+  });
+  markTheme();
+
+  /* ---------- Menu Masuk Petugas ---------- */
+  var btnPortal = $('#btn-portal');
+  var dropdown = $('#portal-dropdown');
+  if (btnPortal && dropdown) {
+    var closeMenu = function () { dropdown.hidden = true; btnPortal.setAttribute('aria-expanded', 'false'); };
+    btnPortal.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = dropdown.hidden;
+      dropdown.hidden = !open;
+      btnPortal.setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('click', function (e) { if (!dropdown.contains(e.target)) { closeMenu(); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeMenu(); } });
+  }
+
+  /* ---------- Tooltip peta ---------- */
+  var tip = $('#map-tooltip');
+  if (tip) {
+    document.addEventListener('mouseover', function (e) {
+      var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+      if (el) { tip.textContent = el.getAttribute('data-tip'); tip.hidden = false; }
+    });
+    document.addEventListener('mousemove', function (e) {
+      if (!tip.hidden) { tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }
+    });
+    document.addEventListener('mouseout', function (e) {
+      var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+      if (el) { tip.hidden = true; }
+    });
+  }
+
+  /* ---------- Pemuat fragmen dengan skeleton dan batas waktu ---------- */
+  function simDelay() {
+    var s = $('#sim-delay');
+    return s ? s.value : '0';
+  }
+
+  // Mengambil url sebagai fragmen. Skeleton tampil setelah jeda singkat (tidak berkedip pada
+  // respons cepat). Setelah timeoutMs, ditampilkan pesan "Koneksi lambat" dengan tombol Coba Lagi.
+  function loadFragment(url, target, done, fail) {
+    var ctrl = new AbortController();
+    var abortTimer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
+    var skelTimer = setTimeout(function () { target.classList.add('show-skel'); }, SKELETON_DELAY_MS);
+    target.classList.add('is-loading');
+    target.setAttribute('aria-busy', 'true');
+    var headers = { 'X-Fragment': '1' };
+    var d = simDelay();
+    if (d !== '0') { headers['X-Simulate-Delay-Ms'] = d; }
+
+    function cleanup() {
+      clearTimeout(abortTimer);
+      clearTimeout(skelTimer);
+      target.classList.remove('is-loading', 'show-skel');
+      target.removeAttribute('aria-busy');
+    }
+    fetch(url, { headers: headers, signal: ctrl.signal, credentials: 'same-origin' })
+      .then(function (r) {
+        if (!r.ok) { throw new Error('HTTP ' + r.status); }
+        return r.text();
+      })
+      .then(function (html) { cleanup(); done(html); })
+      .catch(function () { cleanup(); fail(); });
+  }
+
+  function slowMessage(retry) {
+    var box = document.createElement('div');
+    box.className = 'slow-msg';
+    box.setAttribute('role', 'alert');
+    var p = document.createElement('p');
+    p.textContent = 'Koneksi lambat atau terputus. Aplikasi masih mencoba; Anda dapat mengulang.';
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn-outline';
+    b.textContent = 'Coba Lagi';
+    b.addEventListener('click', retry);
+    box.appendChild(p);
+    box.appendChild(b);
+    return box;
+  }
+
+  function navigateFragment(href, selector, push) {
+    var target = $(selector);
+    if (!target) { window.location.href = href; return; }
+    loadFragment(href, target, function (html) {
+      target.innerHTML = html;
+      var t = $('[data-title]', target);
+      if (t) { document.title = t.getAttribute('data-title') + ' · SIKDA-RME Kab. Kapuas'; }
+      if (push) { history.pushState({ frag: selector }, '', href); }
+    }, function () {
+      var old = $('.slow-msg', target);
+      if (old) { old.remove(); }
+      target.insertBefore(slowMessage(function () { navigateFragment(href, selector, push); }), target.firstChild);
+    });
+  }
+
+  window.addEventListener('popstate', function () {
+    if ($('#peta-area')) { navigateFragment(window.location.pathname, '#peta-area', false); }
+  });
+
+  /* ---------- Drawer profil Puskesmas ---------- */
+  var drawer = $('#drawer');
+  var drawerBody = $('#drawer-body');
+  var scrim = $('#drawer-scrim');
+  var lastOpener = null;
+
+  function openDrawer(href, opener) {
+    if (!drawer) { window.location.href = href; return; }
+    lastOpener = opener || null;
+    drawer.hidden = false;
+    scrim.hidden = false;
+    drawerBody.innerHTML = '<div class="skel w60 h-lg"></div><div class="skel w80"></div><div class="skel"></div><div class="skel w60"></div>';
+    $('#drawer-close').focus();
+    loadFragment(href, drawerBody, function (html) { drawerBody.innerHTML = html; }, function () {
+      drawerBody.innerHTML = '';
+      drawerBody.appendChild(slowMessage(function () { openDrawer(href, opener); }));
+    });
+  }
+  function closeDrawer() {
+    if (!drawer || drawer.hidden) { return; }
+    drawer.hidden = true;
+    scrim.hidden = true;
+    if (lastOpener && lastOpener.focus) { lastOpener.focus(); }
+  }
+  if (drawer) {
+    $('#drawer-close').addEventListener('click', closeDrawer);
+    scrim.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeDrawer(); } });
+  }
+
+  /* ---------- Klik terdelegasi ---------- */
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }
+    var t = e.target;
+    var frag = t.closest ? t.closest('a[data-frag]') : null;
+    if (frag) {
+      e.preventDefault();
+      navigateFragment(frag.getAttribute('href'), frag.getAttribute('data-frag'), true);
+      return;
+    }
+    var dr = t.closest ? t.closest('a[data-drawer]') : null;
+    if (dr) {
+      e.preventDefault();
+      openDrawer(dr.getAttribute('href'), dr);
+      return;
+    }
+    var tab = t.closest ? t.closest('.tab') : null;
+    if (tab) {
+      var root = tab.closest('.pkm-profile');
+      $all('.tab', root).forEach(function (x) { x.setAttribute('aria-selected', String(x === tab)); });
+      $all('[data-panel]', root).forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== tab.getAttribute('data-tab'); });
+    }
+  });
+
+  /* ---------- Cek QR ---------- */
+  var qrForm = $('#qr-form');
+  if (qrForm) {
+    qrForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var out = $('#qr-result');
+      var url = qrForm.getAttribute('action') + '?kode=' + encodeURIComponent($('#qr-kode').value);
+      loadFragment(url, out, function (html) { out.innerHTML = html; }, function () {
+        out.innerHTML = '';
+        out.appendChild(slowMessage(function () { qrForm.requestSubmit(); }));
+      });
+    });
+  }
+
+  /* ---------- Layar masuk ---------- */
+  var loginForm = $('#login-form');
+  if (loginForm) {
+    var frame = $('#login-frame');
+    var btn = $('#login-btn');
+    var btnText = $('#login-btn-text');
+    var msg = $('#login-msg');
+    var pass = $('#password');
+
+    $('#toggle-pass').addEventListener('click', function () {
+      var show = pass.type === 'password';
+      pass.type = show ? 'text' : 'password';
+      this.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+    });
+    var unit = $('#unit');
+    if (unit) {
+      unit.addEventListener('change', function () { $('#welcome-unit').textContent = unit.value; });
+    }
+    function reset() {
+      frame.classList.remove('is-loading', 'is-success', 'is-error');
+      btn.classList.remove('is-loading', 'is-success');
+      btn.disabled = false;
+      btnText.textContent = 'Masuk ke Aplikasi';
+    }
+    loginForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      msg.textContent = '';
+      if (!$('#username').value.trim() || !pass.value) {
+        msg.textContent = 'Isi pengguna dan kata sandi.';
+        return;
+      }
+      reset();
+      frame.classList.add('is-loading');
+      btn.classList.add('is-loading');
+      btn.disabled = true;
+      btnText.textContent = 'Memproses…';
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
+      fetch(loginForm.getAttribute('action'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(new FormData(loginForm)).toString(),
+        signal: ctrl.signal,
+        credentials: 'same-origin'
+      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          clearTimeout(timer);
+          frame.classList.remove('is-loading');
+          if (res.ok && res.j.ok) {
+            frame.classList.add('is-success');
+            btn.classList.remove('is-loading');
+            btn.classList.add('is-success');
+            btnText.textContent = '✓ Berhasil';
+            if (navigator.vibrate) { navigator.vibrate(10); }
+            setTimeout(function () { window.location.href = res.j.next; }, 550);
+          } else {
+            frame.classList.add('is-error');
+            msg.textContent = res.j.msg || 'Gagal masuk.';
+            setTimeout(reset, 1500);
+          }
+        })
+        .catch(function () {
+          clearTimeout(timer);
+          frame.classList.remove('is-loading');
+          frame.classList.add('is-error');
+          msg.textContent = 'Koneksi lambat atau terputus. Isian Anda tetap tersimpan; silakan coba lagi.';
+          setTimeout(reset, 1500);
+        });
+    });
+  }
+})();
