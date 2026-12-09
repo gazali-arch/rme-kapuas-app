@@ -45,6 +45,6 @@ go run ./cmd/geoprep -kec "<KECAMATAN.geojson>" -desa "<KEL_DESA.geojson>" -out 
 - Tailwind, DaisyUI, HTMX, Alpine belum dipakai (lingkungan pembuatan tanpa akses unduhan).
   CSS dan JS ditulis sendiri mengikuti token desain. Pemuat fragmen di `static/js/app.js` setara
   `hx-get`/`hx-target` dan dapat diganti HTMX.
-- Font `Plus Jakarta Sans`/`Roboto` belum disimpan di `static/fonts/`; sementara memakai font sistem.
+- Font `Plus Jakarta Sans` (variabel) dan `Roboto` (Regular, Medium, Bold) sudah lokal di `static/fonts/`. `Roboto Mono` belum ada; angka memakai `tabular-nums`.
 - Ikon masih emoji, belum SVG lokal.
 - Belum ada pengujian otomatis.

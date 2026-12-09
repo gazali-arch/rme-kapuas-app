@@ -1,7 +1,15 @@
 /* Prototipe portal publik SIKDA-RME Kab. Kapuas.
    Token warna mengikuti AGENTS Bagian 4 dan berkas acuan Portal-Kapuas.html. */
 
+/* Font lokal (tanpa CDN). Lisensi: lihat static/fonts/OFL-PlusJakartaSans.txt dan NOTICE-Roboto.txt. */
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('/static/fonts/PlusJakartaSans-Variable.ttf') format('truetype'); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Roboto'; src: url('/static/fonts/Roboto-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Roboto'; src: url('/static/fonts/Roboto-Medium.ttf') format('truetype'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Roboto'; src: url('/static/fonts/Roboto-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; font-display: swap; }
+
 :root, html[data-theme="light"] {
+  --font-head: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Roboto', 'Segoe UI', system-ui, sans-serif;
   --nav-bg: #ffffff; --nav-text: #0f172a; --nav-border: rgba(15, 23, 42, 0.08);
   --page-bg: #f8fafc; --card-bg: #ffffff; --card-inner: #f1f5f9;
   --text-main: #0f172a; --text-muted: #475569; --border: rgba(15, 23, 42, 0.12);
@@ -31,10 +39,11 @@ html[data-theme="dark"] {
 html { color-scheme: light; }
 html[data-theme="dark"] { color-scheme: dark; }
 body {
-  font-family: 'Plus Jakarta Sans', 'Segoe UI', Roboto, system-ui, sans-serif;
+  font-family: var(--font-body);
   background: var(--page-bg); color: var(--text-main); line-height: 1.5;
   transition: background 0.2s, color 0.2s;
 }
+h1, h2, h3, .brand-title, .stat-value, .btn, .btn-submit, .tab { font-family: var(--font-head); }
 h1, h2, h3 { letter-spacing: -0.02em; }
 h2 { font-size: 1.05rem; font-weight: 700; }
 h3 { font-size: 0.92rem; font-weight: 700; margin: 1rem 0 0.4rem; }
