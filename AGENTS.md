@@ -183,7 +183,7 @@ Dokumen ini adalah aturan teknis mengikat bagi seluruh developer dan agen AI (Ki
 
    ---
 
-## 8. Tambahan Pedoman Teknis Implementasi, Keamanan, & Interoperabilitas (v3.5 Final)
+## 8B. Tambahan Pedoman Teknis Implementasi, Keamanan, & Interoperabilitas (v3.5 Final)
 
 > Bagian ini adalah aturan teknis mengikat (*append-only*) bagi seluruh pengembang dan agen AI. Seluruh kode backend dan worker dibangun murni menggunakan **Go (Golang)**.
 
@@ -241,6 +241,23 @@ Dokumen ini adalah aturan teknis mengikat bagi seluruh developer dan agen AI (Ki
    - Uji integritas saldo sub-stok obat UGD saat diakses konkuren.
 
    ---
+
+## 10. Addendum Terminologi Berversi, Presisi Dosis, Standar Loading, & Tata Repositori (v3.6)
+
+> Bagian ini ditambahkan tanpa mengubah konteks Bagian 1–9.
+
+1. **Tata Repositori:** `rme-kapuas-app` memuat seluruh kode dan dokumen aturan. Aplikasi dilarang membaca `rme-kapuas-referensi` saat berjalan. Data master masuk lewat *seed migration* (`goose`) berversi yang melalui *code review*. Dilarang menyimpan data pasien, data pegawai, token, atau rahasia di kedua repositori.
+2. **Portal Pasien:** Modul `internal/modules/patient_portal/` memakai layout `patient_portal.html`, grup rute dan subdomain terpisah, dan koneksi database dengan peran *read-only* hak minimal (idealnya *view* khusus). Migrasi data portal lansia lama melalui *staging* dan pemeriksaan duplikat NIK.
+3. **Terminologi Berversi:**
+   - Pemetaan kode disimpan di tabel berversi (dikelola di `A-Dinkes`). Dilarang *hardcode* kode SNOMED/KFA/CVX/LOINC di handler atau template.
+   - Setiap `outbox_jobs` menyimpan `terminology_version` yang dipakai agar kegagalan `4xx` dapat dipetakan ulang dan dikirim ulang.
+   - Impor tabel terminologi wajib memakai pratinjau *dry-run*. Ambang IMT dibaca per modul dari tabel berversi.
+4. **Presisi Dosis & Racikan:** Konversi unit, pembulatan, dan penyebut racikan memakai aritmetika desimal presisi (dilarang `float`). Narkotika tidak dibulatkan. Non-narkotika dibulatkan ke atas hanya pada nilai yang dikirim, sedangkan stok dipotong dengan nilai asli. Hanya kode KFA tingkat POV/POA yang boleh menjadi `Medication.code`. Imunisasi mendukung banyak kode `VGxx`/CVX per vaksin (relasi 1-ke-N).
+5. **Standar Loading:** Template memakai komponen skeleton berdimensi tetap dengan jeda tampil 150–200 ms dan batas waktu (default 8 detik, dapat diatur) menuju status "Koneksi lambat" dengan `Coba Lagi`. Spinner dilarang untuk memuat konten. Aksi simpan memakai status teks. HTMX wajib menangani `htmx:timeout` dan `htmx:sendError`. Hormati `prefers-reduced-motion`.
+6. **Pemisahan Filter Blok `Z` dan PWS:** Pengecualian blok `Z00–Z99` (Bagian 8B butir C.1) hanya berlaku untuk agregasi penyakit (Formulir 11 dan 14). Indikator layanan dan PWS dihitung dari jenis layanan/kunjungan, bukan dari kode diagnosis, sehingga ANC normal (`Z34`), imunisasi, KB, dan CKG tetap terhitung sebagai capaian.
+7. **Pengujian Tambahan Wajib:** pembulatan racikan (narkotika dan non-narkotika), penolakan `Medication.code` tingkat BZA, imunisasi 1-ke-N, penggantian versi terminologi, penyimpanan `terminology_version` pada *outbox*, dan capaian PWS yang tidak terpengaruh filter blok `Z`.
+
+---
 
 ## 11. Addendum Pedoman Teknis: PWS Mandiri Sampai Level Posyandu & Penutupan P1 (v3.7)
 

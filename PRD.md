@@ -69,7 +69,7 @@ Sistem mengadopsi prinsip **"Satu Layar Satu Fokus, Maksimal 4–5 Menu Utama pe
 1. **Workspace 1 — RME Puskesmas (26 Unit — Berbasis 5 Klaster ILP):**
    - *Klaster 1–5:* Klaster 1 (Manajemen), Klaster 2 (Ibu, Anak, & Remaja — ANC, INC/PNC, Bayi/Balita, SDIDTK/KPSP, Imunisasi, UKS/Sekolah), Klaster 3 (Usia Dewasa & Lansia — PTM, Prolanis, Geriatri/P3G), Klaster 4 (P2M & Kesling — TB, HIV, Malaria, Jiwa/NAPZA, Surveilans W2, & modul kegiatan luar gedung non-klinis seperti IKL/STBM/Promkes/PE DBD), Klaster 5 (Lintas Klaster — UGD, Rawat Inap/PONED, Gigi, Farmasi, Lab).
    - *Loket & Kasir:* Pencarian cepat pasien, status BPJS, antrean, pembayaran retribusi/QRIS Bank Kalteng, buka kunci kasir surat keterangan. **DILARANG melihat SOAP/diagnosis/hasil lab pasien.**
-   - (Dokter, Dokter Gigi, Perawat, & Bidan):* Layar *Single-Page Encounter* dengan **Sticky Patient Header 1 Baris**, **Pita Warna Map Digital** berpasangan dengan ikon (*Putih/Slate = Dewasa, Kuning = Anak/Remaja, Hijau = KIA/Bumil, Pink = Gigi, Merah = IGD/PONED, Oranye = P2M, Ungu/Teal = Lansia* — hanya tampil di UI internal, dilarang di TV ruang tunggu), daftar antrean maks 6 kolom, serta **Collapsible Navigation Rail (`~64px`) + Live Notification Badge** (gaya YouTube di Google TV) agar layar kerja klinis mencapai ~95% lebar layar namun badge antrean poli/resep/lab tetap terlihat.
+   - *Dokter, Dokter Gigi, Perawat, & Bidan:* Layar *Single-Page Encounter* dengan **Sticky Patient Header 1 Baris**, **Pita Warna Map Digital** berpasangan dengan ikon (*Putih/Slate = Dewasa, Kuning = Anak/Remaja, Hijau = KIA/Bumil, Pink = Gigi, Merah = IGD/PONED, Oranye = P2M, Ungu/Teal = Lansia* — hanya tampil di UI internal, dilarang di TV ruang tunggu), daftar antrean maks 6 kolom, serta **Collapsible Navigation Rail (`~64px`) + Live Notification Badge** (gaya YouTube di Google TV) agar layar kerja klinis mencapai ~95% lebar layar namun badge antrean poli/resep/lab tetap terlihat.
    - *Farmasi Puskesmas (Apotek Unit):* Antrean e-Resep *real-time*, telaah resep, etiket thermal 1-klik, stok unit & Pustu (FEFO), LPLPO otomatis, serta **Guardrail POR (Penggunaan Obat Rasional)** untuk membatasi peresepan antibiotik pada ISPA non-pneumonia & diare non-spesifik serta injeksi pada myalgia.
    - *Lab Puskesmas:* Worklist order lab, validasi LOINC cepat, rujuk sampel ke Labkesda.
    - *Kepala Puskesmas & Admin:* Dashboard KPI unit (**10 Besar Penyakit, Peringatan W2/SKDR, Obat Terbanyak, Capaian SPM, Serapan BOK/DAU/BLUD, Meteran Real-Time KBK BPJS [Angka Kontak, RRNS, RPPT], Antrean & Waktu Tunggu + Kelengkapan RME 24 Jam, *Action List* wilayah kerja [TB mangkir, Bumil Risti, Gizi buruk, PRB], Alarm SIP/STR nakes 3 bulan sebelum habis & kalibrasi alkes ASPAK, serta stok kritis/ED**), Matriks Kesiapan Laporan Desa & Tutup Buku Bulanan, delegasi Plh dokter, manajemen *Trusted Device*, serta **Konfigurasi Operasional (Jadwal Shift / Poli)** secara kontekstual di sub-menu Administrasi.
@@ -174,7 +174,7 @@ Sistem mengadopsi prinsip **"Satu Layar Satu Fokus, Maksimal 4–5 Menu Utama pe
 
 ### F. Portal Pasien Mandiri — Buku KIA & Buku Lansia Digital (Akses Publik Ibu Hamil & Lansia)
 1. **Dasar & Tujuan:** Memenuhi hak akses pasien atas informasi rekam medis dirinya (UU 17/2023 Pasal 276 huruf e & Pasal 296; UU PDP Pasal 7 & Pasal 32) bagi ibu hamil dan lansia di Kab. Kapuas yang tidak menggunakan aplikasi *SATUSEHAT Mobile*.
-2. **Arsitektur *Read-Only*:** Website terpisah (`web-kesehatan-lansia` / Portal KIA & Lansia) terhubung secara *read-only* via Internal API ke database inti RME (tanpa input ganda oleh nakes).
+2. **Arsitektur *Read-Only*:** Modul `patient_portal` di dalam repositori `rme-kapuas-app` (layout `patient_portal.html`; pengganti `web-kesehatan-lansia` / Portal KIA & Lansia) membaca secara *read-only* dari database inti RME (tanpa input ganda oleh nakes).
 3. **Keamanan Login 3 Faktor & Kode Berganti Tiap Kunjungan:**
    - Ibu hamil/lansia (atau wali resmi) masuk memakai **`NIK` + `Tanggal Lahir` + `Kode Akses Acak 8–10 Karakter Alfanumerik`** yang di-hash Argon2id dan diberikan saat selesai pelayanan (tercetak di struk/tiket pulang atau via WA *opt-in*).
    - Setiap kali pasien berkunjung baru, **kode akses lama otomatis hangus** dan diterbitkan kode baru (TTL maksimal 6 bulan). Dilindungi *rate limiter*, blokir 5x gagal, pesan error netral (anti-enumerasi NIK), dan *idle timeout* 15 menit.
@@ -310,7 +310,7 @@ Sistem mengadopsi prinsip **"Satu Layar Satu Fokus, Maksimal 4–5 Menu Utama pe
 
      ---
 
-## 8. Addendum Konsolidasi Operasional Lapangan & Interoperabilitas (v3.5 Final)
+## 8B. Addendum Konsolidasi Operasional Lapangan & Interoperabilitas (v3.5 Final)
 
 > Bagian ini adalah pelengkap operasional (*append-only*) terhadap Bagian 1–7 tanpa mengubah rancangan awal.
 
@@ -387,6 +387,49 @@ Sistem mengadopsi prinsip **"Satu Layar Satu Fokus, Maksimal 4–5 Menu Utama pe
    - Penyesuaian ambang skor risiko jatuh anak Humpty Dumpty menjadi $\ge 12$, status keluar IGD (DOA, Luka-luka, False Emergency), serta penegasan bahwa modul khusus RS (DICOM/PACS, Bank Darah UPD, ICD-IM iDRG, Account) tidak diterapkan di FKTP Puskesmas.
 
    ---
+
+## 11. Addendum Struktur Repositori, Terminologi Berversi, KFA/Farmasi, ANC, Imunisasi, & Standar Loading (Tambahan v3.6)
+
+> Bagian ini ditambahkan tanpa mengubah konteks Bagian 1–10.
+
+1. **Struktur Repositori & Portal Pasien:**
+   - **`rme-kapuas-app`** adalah satu-satunya repositori kode (*modular monolith*) beserta `PRD.md` dan `AGENTS.md`.
+   - **`rme-kapuas-referensi`** (privat) berisi regulasi, juknis, terminologi SATUSEHAT, snapshot master data (KFA/ICD/LOINC) berversi, dan format laporan contoh. Dilarang memuat data pasien, data pegawai, atau kredensial. Aplikasi tidak bergantung pada repositori ini saat berjalan.
+   - `e-PKP`, `e-BLUD`, `SIMUTU`, dan `SatuData` tetap berada di repositori masing-masing dan terhubung via Internal API/SSO.
+   - Portal lansia (`web-kesehatan-lansia`) dilebur menjadi modul `patient_portal` di `rme-kapuas-app` sehingga Puskesmas tidak mengisi data dua kali. Situs lama dijalankan *read-only* selama transisi, lalu repositorinya diarsipkan (bukan dihapus). Data lama dimigrasikan melalui *staging*, pembersihan, dan pemeriksaan duplikat berbasis NIK.
+   - Repositori sementara berada di akun pribadi dan dipindahkan ke organisasi Dinas Kesehatan melalui fitur *Transfer repository* GitHub.
+
+2. **Terminologi Berversi:**
+   - Seluruh pemetaan kode (SNOMED, ICD-10, LOINC, KFA, CVX, kode lokal `clinical-term`) disimpan di tabel berversi yang dikelola di `A-Dinkes`, bukan ditulis tetap di kode.
+   - Pemutakhiran dilakukan lewat impor tabel resmi dengan pratinjau *dry-run*. Pengiriman mencatat versi terminologi yang dipakai, sehingga kegagalan `4xx` dapat dipetakan ulang dan dikirim ulang.
+   - Pemetaan yang sudah diketahui: ANC v1.0 ke v1.1 (IMT sebelum hamil, kepala terhadap PAP, presentasi, jumlah dan letak janin ke SNOMED) dan Resume Rawat Jalan v1.2 ke v2.0 (prognosis, kondisi pulang, tingkat kesadaran, RTL, edukasi).
+   - Ambang IMT dibaca per modul dari tabel berversi: modul ANC mengikuti acuan SATUSEHAT (18,5 / 24,9 / 25 / 30) dan modul MCU mengikuti acuan Asia-Pasifik.
+
+3. **Hierarki KFA & Aturan Resep/Dispense:**
+   - Hierarki: BZA (91xxxxxx) → POV (92xxxxxx) → POA (93xxxxxx) → POAK (produk dalam kemasan; format kode dikonfirmasi dari dokumentasi resmi).
+   - `Medication.code` hanya memakai POV atau POA. Kode BZA tidak valid sebagai kode obat tunggal. Kode POA pada dispense sebaiknya turunan dari POV pada resep.
+   - Untuk racikan, setiap bahan ditulis sebagai `Medication.ingredient` dengan kekuatan dan penyebut yang tepat. Narkotika tidak dibulatkan. Non-narkotika dibulatkan ke atas pada kolom *numerator* dispense, sedangkan pemotongan stok memakai nilai asli (mis. 7,5 tab).
+   - Untuk obat dengan sisa (sirup/suntik), dokter wajib memberi catatan "dihabiskan atau tidak".
+   - Seluruh konversi dan pembulatan dihitung deterministik oleh Go. Apoteker tidak perlu memahami aturan pemetaan.
+
+4. **ANC & Bumil Risti:**
+   - Daftar ICD-10 komplikasi kehamilan SATUSEHAT (kelompok O, dengan keterangan trimester) menjadi dasar penandaan **Bumil Risti** otomatis dan *Clinical Alert*.
+   - IMT sebelum hamil menggunakan `Observation.interpretation` (SNOMED).
+
+5. **Imunisasi (Relasi 1-ke-N):** Satu KFA vaksin dapat memetakan ke lebih dari satu CVX Group (`VGxx`) dan satu atau lebih CVX Code (mis. DTP-HB-Hib memetakan ke HepB, HIB, dan DTAP). Skema dan pengiriman wajib mendukung beberapa kode per vaksin. Pemetaan diimpor dari tabel resmi Kemenkes, bukan ditulis tangan.
+
+6. **Standar Tampilan Memuat (*Loading*) untuk Sinyal Lemah:**
+   - Spinner/donut dilarang untuk memuat daftar, tabel, kartu, atau *drawer*; gunakan **skeleton** berdimensi tetap (CLS = 0).
+   - Skeleton baru tampil setelah jeda 150–200 ms agar tidak berkedip pada respons cepat.
+   - Setelah batas waktu (default 8 detik, dapat diatur `A-Dinkes`), skeleton berubah menjadi pesan "Koneksi lambat, masih mencoba…" dengan tombol `Coba Lagi`.
+   - Aksi simpan memakai status teks: "Menyimpan…" lalu "Tersimpan", atau "Tersimpan di perangkat, menunggu sinyal" pada `e-Pustu`/`e-Posyandu`. Skeleton tidak dipakai untuk aksi simpan.
+   - Kerangka halaman di-*cache* PWA. Indikator koneksi permanen berlaku di semua ruang kerja. Animasi mengikuti `prefers-reduced-motion`.
+
+7. **DICOM/MWL:** Alur DICOM untuk Puskesmas tidak diterapkan pada Fase 1 dan dicatat sebagai pertimbangan Fase 2.
+
+8. **Acuan Kolaborasi:** Koleksi Postman SATUSEHAT dipakai sebagai acuan baca untuk contoh payload dan urutan alur. Kredensial wajib dibersihkan sebelum berkas dibagikan atau disimpan.
+
+---
 
 ## 12. Addendum Pemantauan Wilayah Setempat (PWS) Mandiri Sampai Level Posyandu, Tindak Lanjut Tertutup, & Penutupan P1 (Tambahan v3.7)
 
