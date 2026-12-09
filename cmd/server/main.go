@@ -65,7 +65,7 @@ func run() error {
 			handler = web.NoIndex(handler)
 		}
 	}
-	handler = web.SecurityHeaders(web.Recover(handler))
+	handler = web.SecurityHeaders(web.Recover(web.Gzip(handler)))
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,

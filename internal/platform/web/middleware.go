@@ -1,10 +1,14 @@
 package web
 
 import (
+	"compress/gzip"
+	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"runtime/debug"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -61,3 +65,69 @@ func SimulateLatency(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+
+type gzipWriter struct {
+	http.ResponseWriter
+	gz      *gzip.Writer
+	decided bool
+}
+
+func (g *gzipWriter) decide() {
+	if g.decided {
+		return
+	}
+	g.decided = true
+	h := g.Header()
+	ct := h.Get("Content-Type")
+	textual := strings.HasPrefix(ct, "text/") || strings.Contains(ct, "json") || strings.Contains(ct, "javascript") || strings.Contains(ct, "svg")
+	if textual && h.Get("Content-Encoding") == "" {
+		h.Set("Content-Encoding", "gzip")
+		h.Del("Content-Length")
+		g.gz = gzip.NewWriter(g.ResponseWriter)
+	}
+}
+
+func (g *gzipWriter) WriteHeader(code int) {
+	g.decide()
+	g.ResponseWriter.WriteHeader(code)
+}
+
+func (g *gzipWriter) Write(p []byte) (int, error) {
+	g.decide()
+	if g.gz != nil {
+		n, err := g.gz.Write(p)
+		if err != nil {
+			return n, fmt.Errorf("gzip: %w", err)
+		}
+		return n, nil
+	}
+	n, err := g.ResponseWriter.Write(p)
+	if err != nil {
+		return n, fmt.Errorf("tulis respons: %w", err)
+	}
+	return n, nil
+}
+
+func (g *gzipWriter) close() {
+	if g.gz != nil {
+		if err := g.gz.Close(); err != nil {
+			log.Printf("tutup gzip: %v", err)
+		}
+	}
+}
+
+// Gzip memampatkan respons teks untuk menghemat kuota pada sinyal lemah.
+func Gzip(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Vary", "Accept-Encoding")
+		if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") || r.Header.Get("Range") != "" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		g := &gzipWriter{ResponseWriter: w}
+		defer g.close()
+		next.ServeHTTP(g, r)
+	})
+}
+
+var _ io.Writer = (*gzipWriter)(nil)

@@ -28,11 +28,19 @@ alamat IP selama 15 menit (dalam memori).
 
 ## Peta
 Peta dibuat dari GeoJSON batas wilayah (`data/wilayah/`), bukan dari `static/maps/*.svg`.
-Berkas itu dihasilkan dari GeoJSON provinsi di repositori `rme-kapuas-referensi`:
+Kabupaten Kapuas ditonjolkan (teal); kabupaten sekitarnya berwarna netral. Gulir pada peta
+(atau tombol + dan −) untuk memperluas cakupan: Kabupaten Kapuas, lalu Provinsi Kalimantan Tengah,
+lalu Pulau Kalimantan. Tingkat Pulau Kalimantan baru muncul bila `data/wilayah/pulau.geojson` ada
+(lihat di bawah). Peta kecamatan (tingkat 2) tetap hanya memperlihatkan kecamatan terpilih.
+
+Berkas dihasilkan dari GeoJSON provinsi di repositori `rme-kapuas-referensi`:
 
 ```
 go run ./cmd/geoprep -kec "<KECAMATAN.geojson>" -desa "<KEL_DESA.geojson>" -out data/wilayah
+go run ./cmd/geoprep -kec ... -desa ... -out data/wilayah -pulau "<kalimantan.geojson>"
 ```
+
+Opsi `-pulau` menerima GeoJSON bebas (Polygon/MultiPolygon, mis. batas provinsi se-Kalimantan).
 
 ## Data contoh dan keterbatasan
 - Lokasi Puskesmas = pusat desa/kecamatan terdekat sebagai penanda sementara. *Terusan Tengah*
@@ -45,6 +53,6 @@ go run ./cmd/geoprep -kec "<KECAMATAN.geojson>" -desa "<KEL_DESA.geojson>" -out 
 - Tailwind, DaisyUI, HTMX, Alpine belum dipakai (lingkungan pembuatan tanpa akses unduhan).
   CSS dan JS ditulis sendiri mengikuti token desain. Pemuat fragmen di `static/js/app.js` setara
   `hx-get`/`hx-target` dan dapat diganti HTMX.
-- Font `Plus Jakarta Sans` (variabel) dan `Roboto` (Regular, Medium, Bold) sudah lokal di `static/fonts/`. `Roboto Mono` belum ada; angka memakai `tabular-nums`.
+- Font `Plus Jakarta Sans` (variabel) dan `Roboto` (Regular, Medium, Bold) sudah lokal di `static/fonts/`. `Roboto Mono` (Regular, Medium) dipakai untuk kode; angka tabel memakai `tabular-nums`.
 - Ikon masih emoji, belum SVG lokal.
 - Belum ada pengujian otomatis.

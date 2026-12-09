@@ -127,6 +127,62 @@
     if ($('#peta-area')) { navigateFragment(window.location.pathname, '#peta-area', false); }
   });
 
+
+  /* ---------- Zoom peta: kabupaten, provinsi, pulau ---------- */
+  var zooming = false;
+  function parseBox(str) { return str.split(' ').map(parseFloat); }
+
+  function setZoom(svg, level) {
+    var boxes = svg.getAttribute('data-levels').split('|').map(parseBox);
+    var names = svg.getAttribute('data-names').split('|');
+    var cur = parseInt(svg.getAttribute('data-zoom'), 10) || 0;
+    if (level < 0 || level >= boxes.length || level === cur || zooming) { return false; }
+    var from = svg.getAttribute('viewBox').split(' ').map(parseFloat);
+    var to = boxes[level];
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var start = null, dur = reduce ? 1 : 420;
+    zooming = true;
+    svg.setAttribute('data-zoom', String(level));
+    var label = $('#zoom-label');
+    if (label) { label.textContent = names[level]; }
+    function step(ts) {
+      if (start === null) { start = ts; }
+      var t = Math.min(1, (ts - start) / dur);
+      var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // easeInOut
+      var vb = from.map(function (v, i) { return v + (to[i] - v) * e; });
+      svg.setAttribute('viewBox', vb.join(' '));
+      if (t < 1) { requestAnimationFrame(step); } else { zooming = false; }
+    }
+    requestAnimationFrame(step);
+    return true;
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-zoom-step]') : null;
+    if (!b) { return; }
+    var svg = $('svg.peta[data-levels]');
+    if (svg) { setZoom(svg, (parseInt(svg.getAttribute('data-zoom'), 10) || 0) + parseInt(b.getAttribute('data-zoom-step'), 10)); }
+  });
+
+  // Gulir ke bawah = cakupan lebih luas; gulir ke atas = lebih dekat. Di batas tingkat,
+  // gulir diteruskan ke halaman agar halaman tidak "terkunci".
+  var lastWheel = 0;
+  document.addEventListener('wheel', function (e) {
+    var wrap = e.target.closest ? e.target.closest('.map-wrap[data-zoomable]') : null;
+    if (!wrap) { return; }
+    var svg = $('svg.peta[data-levels]', wrap);
+    var cur = parseInt(svg.getAttribute('data-zoom'), 10) || 0;
+    var max = svg.getAttribute('data-levels').split('|').length - 1;
+    var dir = e.deltaY > 0 ? 1 : -1;
+    var next = cur + dir;
+    if (next < 0 || next > max) { return; }
+    e.preventDefault();
+    var now = Date.now();
+    if (now - lastWheel < 450) { return; }
+    lastWheel = now;
+    setZoom(svg, next);
+  }, { passive: false });
+
   /* ---------- Drawer profil Puskesmas ---------- */
   var drawer = $('#drawer');
   var drawerBody = $('#drawer-body');

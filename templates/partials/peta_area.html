@@ -8,11 +8,22 @@
       </div>
       {{if .Kec}}<a class="btn btn-ghost" href="/" data-frag="#peta-area">« Kembali ke Peta Kabupaten</a>{{end}}
     </header>
-    <div class="map-wrap">
-      <svg class="peta" viewBox="{{.Map.ViewBox}}" role="group" aria-label="{{.Map.Label}}" preserveAspectRatio="xMidYMid meet">
+    <div class="map-wrap"{{if .Map.Zoomable}} data-zoomable{{end}}>
+      <svg class="peta" viewBox="{{.Map.ViewBox}}"{{if .Map.Zoomable}} data-levels="{{.Map.Levels}}" data-names="{{.Map.LevelNames}}" data-zoom="0"{{end}} role="group" aria-label="{{.Map.Label}}" preserveAspectRatio="xMidYMid meet">
+        {{if .Map.Pulau}}<g class="ctx-pulau" aria-hidden="true">{{range .Map.Pulau}}<g class="ctx {{.Class}}"{{if .Nama}} data-tip="{{.Nama}}"{{end}}>{{range .Paths}}<path d="{{.}}"/>{{end}}</g>{{end}}</g>{{end}}
+        {{if .Map.Konteks}}<g class="ctx-kab" aria-hidden="true">{{range .Map.Konteks}}<g class="ctx {{.Class}}" data-tip="Kab. {{.Nama}}">{{range .Paths}}<path d="{{.}}"/>{{end}}</g>{{end}}</g>
+        <g class="ctx-label" aria-hidden="true">{{range .Map.Labels}}<text x="{{.X}}" y="{{.Y}}" font-size="{{$.Map.LabelSize}}">{{.Nama}}</text>{{end}}</g>{{end}}
         {{range .Map.Shapes}}{{if .Href}}<a class="area" href="{{.Href}}" data-frag="#peta-area" data-tip="{{.Tip}}" aria-label="{{.Tip}}"><path d="{{.D}}"/></a>{{else}}<path class="desa" d="{{.D}}" data-tip="{{.Tip}}"/>{{end}}{{end}}
         {{range .Map.Pins}}<a class="pin{{if .Ranap}} ranap{{end}}" href="{{.Href}}" data-drawer data-tip="{{.Nama}}" aria-label="{{.Nama}}"><circle cx="{{.X}}" cy="{{.Y}}" r="{{$.Map.PinR}}"/></a>{{end}}
       </svg>
+      {{if .Map.Zoomable}}
+      <div class="zoom-ctl" role="group" aria-label="Zoom peta">
+        <button type="button" class="zbtn" data-zoom-step="-1" aria-label="Perbesar (lebih dekat)">+</button>
+        <button type="button" class="zbtn" data-zoom-step="1" aria-label="Perkecil (lebih luas)">−</button>
+        <span class="zoom-label small" id="zoom-label" aria-live="polite">{{.Map.LevelName0}}</span>
+      </div>
+      <p class="zoom-hint small muted">Gulir pada peta untuk memperluas atau mempersempit cakupan.</p>
+      {{end}}
     </div>
   </section>
 

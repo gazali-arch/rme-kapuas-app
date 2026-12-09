@@ -52,7 +52,7 @@ var pkmSeeds = []pkmSeed{
 	{"Pulau Telo", false, "Pulau Telo", "Selat"},
 	{"Panamas", false, "Panamas", "Selat"},
 	{"Selat", false, "Selat Tengah", "Selat"},
-	{"Melati", false, "", ""},
+	{"Melati", false, "", "Selat"},
 	{"Basarang", false, "Basarang", "Basarang"},
 	{"Barimba", false, "Barimba", "Kapuas Hilir"},
 	{"Sei Tatas", false, "Sei Tatas", "Pulau Petak"},

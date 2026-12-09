@@ -2,10 +2,12 @@
 //
 // Penggunaan:
 //
-//	go run ./cmd/geoprep -kec "<KECAMATAN.geojson>" -desa "<KEL_DESA.geojson>" -out data/wilayah
+//	go run ./cmd/geoprep -kec "<KECAMATAN.geojson>" -desa "<KEL_DESA.geojson>" -out data/wilayah [-pulau "<pulau.geojson>"]
 //
-// Keluaran: kecamatan.geojson dan desa.geojson berisi hanya Kab. Kapuas, koordinat 2D
-// dibulatkan 5 desimal dan disederhanakan (Douglas-Peucker) agar ringan dilayani.
+// Keluaran: kecamatan.geojson dan desa.geojson berisi hanya Kab. Kapuas, konteks.geojson berisi
+// kecamatan kabupaten sekitar (disederhanakan kuat, hanya untuk latar peta), dan opsional
+// pulau.geojson (siluet pulau/provinsi sekitar). Koordinat 2D dibulatkan 5 desimal dan
+// disederhanakan (Douglas-Peucker) agar ringan dilayani.
 package main
 
 import (
@@ -52,6 +54,9 @@ func main() {
 	kab := flag.String("kab", "Kapuas", "nilai kolom kab_kota yang dipertahankan")
 	epsKec := flag.Float64("eps-kec", 0.0004, "toleransi penyederhanaan kecamatan (derajat)")
 	epsDesa := flag.Float64("eps-desa", 0.0002, "toleransi penyederhanaan desa (derajat)")
+	epsKonteks := flag.Float64("eps-konteks", 0.004, "toleransi penyederhanaan kabupaten sekitar (derajat)")
+	pulauPath := flag.String("pulau", "", "GeoJSON opsional siluet pulau/provinsi sekitar")
+	epsPulau := flag.Float64("eps-pulau", 0.01, "toleransi penyederhanaan siluet pulau (derajat)")
 	flag.Parse()
 
 	if *kecPath == "" || *desaPath == "" {
@@ -65,6 +70,14 @@ func main() {
 		return map[string]any{"kode": str(p["kode_kec"]), "nama": str(p["kecamatan"])}
 	}); err != nil {
 		fatal(err)
+	}
+	if err := processKonteks(*kecPath, filepath.Join(*outDir, "konteks.geojson"), *kab, *epsKonteks); err != nil {
+		fatal(err)
+	}
+	if *pulauPath != "" {
+		if err := processPulau(*pulauPath, filepath.Join(*outDir, "pulau.geojson"), *epsPulau); err != nil {
+			fatal(err)
+		}
 	}
 	if err := process(*desaPath, filepath.Join(*outDir, "desa.geojson"), *kab, *epsDesa, func(p map[string]any) map[string]any {
 		return map[string]any{
@@ -184,4 +197,111 @@ func perpDist(p, a, b []float64) float64 {
 func fatal(err error) {
 	fmt.Fprintln(os.Stderr, err)
 	os.Exit(1)
+}
+
+// processKonteks mengambil kecamatan di luar kabupaten kab untuk latar peta.
+func processKonteks(in, out, kab string, eps float64) error {
+	raw, err := os.ReadFile(in)
+	if err != nil {
+		return fmt.Errorf("baca %s: %w", in, err)
+	}
+	var src srcCollection
+	if err := json.Unmarshal(raw, &src); err != nil {
+		return fmt.Errorf("urai %s: %w", in, err)
+	}
+	res := outCollection{Type: "FeatureCollection"}
+	for _, f := range src.Features {
+		if str(f.Properties["kab_kota"]) == kab || f.Geometry.Type != "MultiPolygon" {
+			continue
+		}
+		var mp [][][][]float64
+		if err := json.Unmarshal(f.Geometry.Coordinates, &mp); err != nil {
+			return fmt.Errorf("geometri konteks: %w", err)
+		}
+		polys := simplifyPolys(mp, eps)
+		if len(polys) == 0 {
+			continue
+		}
+		res.Features = append(res.Features, outFeature{
+			Type:       "Feature",
+			Properties: map[string]any{"kab_kode": str(f.Properties["kode_kk"]), "kab_nama": str(f.Properties["kab_kota"])},
+			Geometry:   outGeometry{Type: "MultiPolygon", Coordinates: polys},
+		})
+	}
+	return writeCollection(out, res)
+}
+
+// processPulau membaca GeoJSON bebas (Polygon/MultiPolygon) untuk siluet pulau.
+// Nama diambil dari kolom nama/name/provinsi/WADMPR bila ada.
+func processPulau(in, out string, eps float64) error {
+	raw, err := os.ReadFile(in)
+	if err != nil {
+		return fmt.Errorf("baca %s: %w", in, err)
+	}
+	var src srcCollection
+	if err := json.Unmarshal(raw, &src); err != nil {
+		return fmt.Errorf("urai %s: %w", in, err)
+	}
+	res := outCollection{Type: "FeatureCollection"}
+	for _, f := range src.Features {
+		var mp [][][][]float64
+		switch f.Geometry.Type {
+		case "MultiPolygon":
+			if err := json.Unmarshal(f.Geometry.Coordinates, &mp); err != nil {
+				return fmt.Errorf("geometri pulau: %w", err)
+			}
+		case "Polygon":
+			var poly [][][]float64
+			if err := json.Unmarshal(f.Geometry.Coordinates, &poly); err != nil {
+				return fmt.Errorf("geometri pulau: %w", err)
+			}
+			mp = [][][][]float64{poly}
+		default:
+			continue
+		}
+		polys := simplifyPolys(mp, eps)
+		if len(polys) == 0 {
+			continue
+		}
+		nama := ""
+		for _, k := range []string{"nama", "name", "provinsi", "WADMPR", "NAME_1"} {
+			if v := str(f.Properties[k]); v != "" {
+				nama = v
+				break
+			}
+		}
+		res.Features = append(res.Features, outFeature{
+			Type: "Feature", Properties: map[string]any{"nama": nama},
+			Geometry: outGeometry{Type: "MultiPolygon", Coordinates: polys},
+		})
+	}
+	return writeCollection(out, res)
+}
+
+func simplifyPolys(mp [][][][]float64, eps float64) [][][][]float64 {
+	var polys [][][][]float64
+	for _, poly := range mp {
+		var rings [][][]float64
+		for _, ring := range poly {
+			if s := simplifyRing(ring, eps); len(s) >= 4 {
+				rings = append(rings, s)
+			}
+		}
+		if len(rings) > 0 {
+			polys = append(polys, rings)
+		}
+	}
+	return polys
+}
+
+func writeCollection(out string, res outCollection) error {
+	b, err := json.Marshal(res)
+	if err != nil {
+		return fmt.Errorf("serialisasi %s: %w", out, err)
+	}
+	if err := os.WriteFile(out, b, 0o644); err != nil {
+		return fmt.Errorf("tulis %s: %w", out, err)
+	}
+	fmt.Printf("%s: %d fitur, %d byte\n", out, len(res.Features), len(b))
+	return nil
 }

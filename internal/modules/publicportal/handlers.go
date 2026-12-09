@@ -89,12 +89,29 @@ type pin struct {
 	Ranap                bool
 }
 
+type ctxGroup struct {
+	Nama  string
+	Class string
+	Paths []string
+}
+
+type ctxLabel struct{ Nama, X, Y string }
+
 type mapView struct {
 	ViewBox string
 	PinR    string
 	Label   string
 	Shapes  []shape
 	Pins    []pin
+	// Latar peta dan tingkat zoom (hanya peta kabupaten).
+	Zoomable   bool
+	Levels     string // viewBox tiap tingkat dipisah "|"
+	LevelNames string // nama tiap tingkat dipisah "|"
+	LevelName0 string
+	Pulau      []ctxGroup
+	Konteks    []ctxGroup
+	Labels     []ctxLabel
+	LabelSize  string
 }
 
 type kecRow struct {
@@ -162,7 +179,27 @@ func (h *Handler) toRow(p *Puskesmas) pkmRow {
 }
 
 func (h *Handler) kabupatenMap() mapView {
-	mv := mapView{ViewBox: h.w.Proj.ViewBox(), Label: "Peta 17 kecamatan Kabupaten Kapuas"}
+	mv := mapView{ViewBox: h.w.Proj.BoxFor(h.w.Levels[0]), Label: "Peta 17 kecamatan Kabupaten Kapuas dan wilayah sekitarnya"}
+	if len(h.w.Levels) > 1 {
+		var vbs []string
+		for _, l := range h.w.Levels {
+			vbs = append(vbs, h.w.Proj.BoxFor(l))
+		}
+		mv.Zoomable = true
+		mv.Levels = strings.Join(vbs, "|")
+		mv.LevelNames = strings.Join(h.w.LevelNames, "|")
+		mv.LevelName0 = h.w.LevelNames[0]
+		// Ukuran huruf label mengikuti lebar cakupan provinsi (tingkat 1).
+		mv.LabelSize = fmt.Sprintf("%.1f", (h.w.Levels[1].MaxLon-h.w.Levels[1].MinLon)*h.w.Proj.cosLat*h.w.Proj.Scale*0.016)
+	}
+	for _, s := range h.w.Pulau {
+		mv.Pulau = append(mv.Pulau, ctxGroup{Nama: s.Nama, Class: "k0", Paths: []string{h.w.Proj.PathD(s.Polys)}})
+	}
+	for i, k := range h.w.Konteks {
+		mv.Konteks = append(mv.Konteks, ctxGroup{Nama: k.Nama, Class: fmt.Sprintf("k%d", i%3), Paths: []string{h.w.Proj.PathD(k.Polys)}})
+		x, y := h.w.Proj.XY(k.Label)
+		mv.Labels = append(mv.Labels, ctxLabel{Nama: k.Nama, X: fmt.Sprintf("%.1f", x), Y: fmt.Sprintf("%.1f", y)})
+	}
 	for _, k := range h.w.Kecamatan {
 		mv.Shapes = append(mv.Shapes, shape{
 			Kode: k.Kode, Nama: k.Nama, D: h.w.Proj.PathD(k.Polys),

@@ -3,6 +3,7 @@ package publicportal
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"math"
@@ -33,11 +34,31 @@ type Desa struct {
 	Centroid Pt
 }
 
-// Wilayah menyimpan seluruh batas wilayah Kab. Kapuas.
+// KabKonteks adalah satu kabupaten sekitar yang hanya dipakai sebagai latar peta (netral).
+type KabKonteks struct {
+	Kode  string
+	Nama  string
+	Polys [][][]Pt
+	Label Pt
+}
+
+// Siluet adalah bentuk pulau/provinsi sekitar untuk tingkat zoom terluar (opsional).
+type Siluet struct {
+	Nama  string
+	Polys [][][]Pt
+}
+
+// Wilayah menyimpan seluruh batas wilayah Kab. Kapuas beserta latar di sekitarnya.
 type Wilayah struct {
 	Kecamatan []*Kecamatan
+	Konteks   []*KabKonteks
+	Pulau     []*Siluet
 	byKode    map[string]*Kecamatan
 	Proj      Projection
+	// Cakupan peta untuk tiap tingkat zoom: Kapuas+margin, seluruh provinsi, pulau (jika ada).
+	Levels []Bounds
+	// Nama tingkat zoom untuk ditampilkan ke pengguna.
+	LevelNames []string
 }
 
 type geoCollection struct {
@@ -87,8 +108,125 @@ func LoadWilayah(fsys fs.FS) (*Wilayah, error) {
 	for _, k := range w.Kecamatan {
 		all = append(all, k.Polys...)
 	}
-	w.Proj = NewProjection(boundsOf(all))
+	kapuas := boundsOf(all)
+	w.Proj = NewProjection(kapuas)
+
+	if err := w.loadKonteks(fsys); err != nil {
+		return nil, err
+	}
+	if err := w.loadPulau(fsys); err != nil {
+		return nil, err
+	}
+
+	// Tingkat 0: Kapuas dengan margin agar tetangga terlihat. Tingkat 1: seluruh provinsi sekitar.
+	l0 := Bounds{MinLon: kapuas.MinLon - 0.5, MaxLon: kapuas.MaxLon + 0.5, MinLat: kapuas.MinLat - 0.45, MaxLat: kapuas.MaxLat + 0.45}
+	w.Levels = []Bounds{l0}
+	w.LevelNames = []string{"Kabupaten Kapuas"}
+	if len(w.Konteks) > 0 {
+		l1 := kapuas
+		for _, k := range w.Konteks {
+			l1 = unionBounds(l1, boundsOf(k.Polys))
+		}
+		w.Levels = append(w.Levels, padBounds(l1, 0.03))
+		w.LevelNames = append(w.LevelNames, "Provinsi Kalimantan Tengah")
+	}
+	if len(w.Pulau) > 0 {
+		var polys [][][]Pt
+		for _, s := range w.Pulau {
+			polys = append(polys, s.Polys...)
+		}
+		w.Levels = append(w.Levels, padBounds(boundsOf(polys), 0.03))
+		w.LevelNames = append(w.LevelNames, "Pulau Kalimantan")
+	}
 	return w, nil
+}
+
+type konteksCollection struct {
+	Features []struct {
+		Properties map[string]string `json:"properties"`
+		Geometry   struct {
+			Coordinates [][][][]float64 `json:"coordinates"`
+		} `json:"geometry"`
+	} `json:"features"`
+}
+
+func (w *Wilayah) loadKonteks(fsys fs.FS) error {
+	b, err := fs.ReadFile(fsys, "data/wilayah/konteks.geojson")
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil // latar opsional
+	}
+	if err != nil {
+		return fmt.Errorf("baca konteks: %w", err)
+	}
+	var c konteksCollection
+	if err := json.Unmarshal(b, &c); err != nil {
+		return fmt.Errorf("urai konteks: %w", err)
+	}
+	by := map[string]*KabKonteks{}
+	for _, f := range c.Features {
+		kode := f.Properties["kab_kode"]
+		k := by[kode]
+		if k == nil {
+			k = &KabKonteks{Kode: kode, Nama: f.Properties["kab_nama"]}
+			by[kode] = k
+			w.Konteks = append(w.Konteks, k)
+		}
+		k.Polys = append(k.Polys, toPolys(f.Geometry.Coordinates)...)
+	}
+	sort.Slice(w.Konteks, func(i, j int) bool { return w.Konteks[i].Kode < w.Konteks[j].Kode })
+	for _, k := range w.Konteks {
+		k.Label = weightedCentroid(k.Polys)
+	}
+	return nil
+}
+
+func (w *Wilayah) loadPulau(fsys fs.FS) error {
+	b, err := fs.ReadFile(fsys, "data/wilayah/pulau.geojson")
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil // siluet pulau opsional
+	}
+	if err != nil {
+		return fmt.Errorf("baca pulau: %w", err)
+	}
+	var c konteksCollection
+	if err := json.Unmarshal(b, &c); err != nil {
+		return fmt.Errorf("urai pulau: %w", err)
+	}
+	for _, f := range c.Features {
+		w.Pulau = append(w.Pulau, &Siluet{Nama: f.Properties["nama"], Polys: toPolys(f.Geometry.Coordinates)})
+	}
+	return nil
+}
+
+// weightedCentroid merata-ratakan titik berat tiap poligon dengan bobot luasnya.
+func weightedCentroid(polys [][][]Pt) Pt {
+	var sx, sy, sw float64
+	for _, p := range polys {
+		if len(p) == 0 {
+			continue
+		}
+		a := math.Abs(signedArea(p[0]))
+		c := centroid([][][]Pt{p})
+		sx += c.Lon * a
+		sy += c.Lat * a
+		sw += a
+	}
+	if sw == 0 {
+		return Pt{}
+	}
+	return Pt{Lon: sx / sw, Lat: sy / sw}
+}
+
+func unionBounds(a, b Bounds) Bounds {
+	return Bounds{
+		MinLon: math.Min(a.MinLon, b.MinLon), MaxLon: math.Max(a.MaxLon, b.MaxLon),
+		MinLat: math.Min(a.MinLat, b.MinLat), MaxLat: math.Max(a.MaxLat, b.MaxLat),
+	}
+}
+
+func padBounds(b Bounds, frac float64) Bounds {
+	dx, dy := (b.MaxLon-b.MinLon)*frac, (b.MaxLat-b.MinLat)*frac
+	return Bounds{MinLon: b.MinLon - dx, MaxLon: b.MaxLon + dx, MinLat: b.MinLat - dy, MaxLat: b.MaxLat + dy}
 }
 
 // Kec mengembalikan kecamatan menurut kode, atau nil.
@@ -242,4 +380,11 @@ func (p Projection) PathD(polys [][][]Pt) string {
 		}
 	}
 	return sb.String()
+}
+
+// BoxFor mengembalikan viewBox yang mencakup b menurut proyeksi p.
+func (p Projection) BoxFor(b Bounds) string {
+	x0, y0 := p.XY(Pt{Lon: b.MinLon, Lat: b.MaxLat})
+	x1, y1 := p.XY(Pt{Lon: b.MaxLon, Lat: b.MinLat})
+	return fmt.Sprintf("%.1f %.1f %.1f %.1f", x0, y0, x1-x0, y1-y0)
 }
