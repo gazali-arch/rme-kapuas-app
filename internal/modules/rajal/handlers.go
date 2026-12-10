@@ -183,6 +183,8 @@ type periksaPage struct {
 	Warn      []Peringatan
 	Kunci     bool
 	PORISPA   bool
+	Stat      map[string]Stat    // ringkasan status tiap bagian
+	Jump      []JumpItem         // pintasan ke bagian
 	Dipakai   []Template         // template contoh yang sudah diterapkan
 	Frasa     map[string][]Frasa // isian cepat per kolom
 	Normal    map[string]string  // teks normal per temuan fisik
@@ -207,6 +209,10 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 		d.Lab = append(d.Lab, Pilihan{Nilai: l.Kode, Label: l.Nama + " (LOINC " + l.LOINC + ")", On: contains(e.Multi["lab"], l.Kode)})
 	}
 	d.PORISPA = ISPANonPneumonia(e.Dx)
+	d.Stat = statusBagian(e, d.Err, d.PORISPA)
+	for _, k := range urutanBagian {
+		d.Jump = append(d.Jump, JumpItem{ID: k.id, Nama: k.nama, Kelas: d.Stat[k.id].Kelas, Teks: d.Stat[k.id].Teks})
+	}
 	d.Frasa, d.Normal = h.s.Cat.Frasa, h.s.Cat.Normal
 	for _, k := range e.Templates {
 		if t, ok := h.s.Cat.Template(k); ok {
@@ -376,4 +382,75 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID, http.StatusSeeOther)
+}
+
+// Stat adalah ringkasan status satu bagian formulir untuk ditampilkan di samping judulnya.
+type Stat struct {
+	Teks, Kelas, Catatan string
+}
+
+// JumpItem adalah satu pintasan pada bilah bagian.
+type JumpItem struct{ ID, Nama, Kelas, Teks string }
+
+var urutanBagian = []struct{ id, nama string }{
+	{"anamnesis", "Anamnesis"}, {"fisik", "Fisik"}, {"penunjang", "Penunjang"}, {"diagnosis", "Diagnosis"},
+	{"soap", "SOAP"}, {"tatalaksana", "Tatalaksana"}, {"resep", "Resep"}, {"akhir", "Akhir"},
+}
+
+func statusBagian(e Encounter, errs map[string]string, porISPA bool) map[string]Stat {
+	f := e.Fields
+	st := map[string]Stat{}
+	st["anamnesis"] = Stat{Teks: "Belum diisi", Kelas: "wait"}
+	if f["keluhan_utama"] != "" {
+		st["anamnesis"] = Stat{Teks: "Terisi", Kelas: "ok"}
+	}
+	ttv := f["td_sis"] != "" || f["suhu"] != "" || f["nadi"] != "" || f["napas"] != ""
+	fisik := Stat{Teks: "Belum diisi", Kelas: "wait", Catatan: "Versi ringkas: 8 dari 26 bagian"}
+	switch {
+	case len(errs) > 0:
+		fisik.Teks, fisik.Kelas = "Periksa isian", "warn"
+	case ttv:
+		fisik.Teks, fisik.Kelas = "Terisi", "ok"
+	}
+	st["fisik"] = fisik
+	pen := Stat{Teks: "Opsional", Kelas: "netral", Catatan: "Hasil lab belum ada di prototipe"}
+	if len(e.Multi["lab"]) > 0 || f["penunjang_ket"] != "" {
+		pen.Teks, pen.Kelas = "Ada order", "ok"
+	}
+	st["penunjang"] = pen
+	dx := Stat{Teks: "Belum diisi", Kelas: "wait"}
+	if len(e.Dx) > 0 {
+		dx = Stat{Teks: strconv.Itoa(len(e.Dx)) + " diagnosis", Kelas: "ok"}
+	}
+	st["diagnosis"] = dx
+	st["soap"] = Stat{Teks: "Belum diisi", Kelas: "wait"}
+	if f["soap_s"] != "" || f["soap_o"] != "" || f["soap_a"] != "" || f["soap_p"] != "" {
+		st["soap"] = Stat{Teks: "Terisi", Kelas: "ok"}
+	}
+	tl := Stat{Teks: "Opsional", Kelas: "netral", Catatan: "Tindakan teks bebas, ICD-9-CM menyusul"}
+	if len(e.Multi["edukasi"]) > 0 || f["tindakan"] != "" {
+		tl.Teks, tl.Kelas = "Terisi", "ok"
+	}
+	st["tatalaksana"] = tl
+	rs := Stat{Teks: "Opsional", Kelas: "netral"}
+	if len(e.Resep) > 0 {
+		rs = Stat{Teks: strconv.Itoa(len(e.Resep)) + " obat", Kelas: "ok"}
+		for _, r := range e.Resep {
+			if r.Dosis == "" || r.Jumlah == 0 {
+				rs = Stat{Teks: "Dosis belum lengkap", Kelas: "warn"}
+				break
+			}
+			if porISPA && Antibiotik(r.Nama) {
+				rs = Stat{Teks: "Perlu ditinjau", Kelas: "warn"}
+				break
+			}
+		}
+	}
+	st["resep"] = rs
+	ak := Stat{Teks: "Belum diisi", Kelas: "wait"}
+	if f["prognosis"] != "" && f["cara_keluar"] != "" {
+		ak = Stat{Teks: "Terisi", Kelas: "ok"}
+	}
+	st["akhir"] = ak
+	return st
 }

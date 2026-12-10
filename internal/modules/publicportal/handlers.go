@@ -67,6 +67,7 @@ func New(cfg config.Config, r *web.Renderer, w *Wilayah, pkm []*Puskesmas) *Hand
 func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /{$}", h.home)
 	mux.HandleFunc("GET /public/kecamatan/{kode}", h.kecamatan)
+	mux.HandleFunc("GET /public/wilker/{id}", h.wilayahKerja)
 	mux.HandleFunc("GET /public/puskesmas/{id}", h.puskesmas)
 	mux.HandleFunc("GET /public/cek-qr", h.cekQR)
 	mux.HandleFunc("GET /public/peta/pulau", h.petaPulau)
@@ -93,6 +94,7 @@ type shape struct{ Kode, Nama, D, Href, Tip, Class string }
 type pin struct {
 	ID, Nama, X, Y, Href string
 	Ranap                bool
+	Frag                 bool // true: klik memuat peta wilayah kerja; false: klik membuka profil
 }
 
 type ctxGroup struct {
@@ -142,11 +144,21 @@ type kecDetail struct {
 	PKM                     []pkmRow
 }
 
+// wilDetail adalah tampilan peta satu Puskesmas beserta wilayah kerjanya saja.
+type wilDetail struct {
+	Pkm     pkmRow
+	KecNama string
+	KecHref string
+	JmlDesa int
+	Class   string
+}
+
 type homeData struct {
 	page
 	Map      mapView
 	Kecs     []kecRow
 	Kec      *kecDetail
+	Wil      *wilDetail
 	Unplaced []pkmRow
 	Stats    []stat
 }
@@ -265,6 +277,24 @@ func (h *Handler) kecamatanMap(k *Kecamatan) mapView {
 			continue
 		}
 		x, y := proj.XY(*p.Loc)
+		mv.Pins = append(mv.Pins, pin{ID: p.ID, Nama: p.Nama, X: fmt.Sprintf("%.1f", x), Y: fmt.Sprintf("%.1f", y), Href: "/public/wilker/" + p.ID, Ranap: p.Ranap, Frag: true})
+	}
+	return mv
+}
+
+// wilayahKerjaMap hanya menampilkan desa/kelurahan wilayah kerja satu Puskesmas dan titik Puskesmasnya.
+func (h *Handler) wilayahKerjaMap(p *Puskesmas, class string) mapView {
+	var polys [][][]Pt
+	for _, d := range p.Wilker {
+		polys = append(polys, d.Polys...)
+	}
+	proj := NewProjection(boundsOf(polys))
+	mv := mapView{ViewBox: proj.ViewBox(), PinR: fmt.Sprintf("%.1f", math.Max(proj.W, proj.H)*0.014), Label: "Peta wilayah kerja " + p.Nama}
+	for _, d := range p.Wilker {
+		mv.Shapes = append(mv.Shapes, shape{Kode: d.Kode, Nama: d.Nama, D: proj.PathD(d.Polys), Tip: fmt.Sprintf("%s %s · Wilayah kerja %s", d.Jenis, d.Nama, p.Nama), Class: class})
+	}
+	if p.Loc != nil {
+		x, y := proj.XY(*p.Loc)
 		mv.Pins = append(mv.Pins, pin{ID: p.ID, Nama: p.Nama, X: fmt.Sprintf("%.1f", x), Y: fmt.Sprintf("%.1f", y), Href: "/public/puskesmas/" + p.ID, Ranap: p.Ranap})
 	}
 	return mv
@@ -355,6 +385,40 @@ func (h *Handler) kecamatan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.render(w, http.StatusOK, "home", "layout", d)
+}
+
+func (h *Handler) wilayahKerja(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	for _, p := range h.pkm {
+		if p.ID != id {
+			continue
+		}
+		k := h.w.Kec(p.KecKode)
+		d := h.homeData()
+		d.Title = "Wilayah kerja " + p.Nama
+		cls := "w0"
+		if k != nil {
+			cls = h.wilkerClasses(k)[p.ID]
+			d.Wil = &wilDetail{KecHref: "/public/kecamatan/" + k.Kode}
+		} else {
+			d.Wil = &wilDetail{KecHref: "/"}
+		}
+		d.Wil.Pkm = h.toRow(p)
+		d.Wil.KecNama = p.KecNama
+		d.Wil.JmlDesa = len(p.Wilker)
+		d.Wil.Class = cls
+		d.Map = h.wilayahKerjaMap(p, cls)
+		if len(p.Wilker) == 0 {
+			d.Map.ViewBox = h.w.Proj.BoxFor(h.w.Levels[0])
+		}
+		if isFragment(r) {
+			h.render(w, http.StatusOK, "home", "peta_area", d)
+			return
+		}
+		h.render(w, http.StatusOK, "home", "layout", d)
+		return
+	}
+	h.notFound(w)
 }
 
 type drawerData struct {

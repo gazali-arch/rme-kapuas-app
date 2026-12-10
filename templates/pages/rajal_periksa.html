@@ -12,6 +12,11 @@
     {{template "status_chip" .B.K.Status}}
     {{$a := index .F "alergi_jenis"}}{{if and $a (ne $a "Tidak ada")}}<span class="chip st-no" title="Alergi {{$a}}: {{index .F "alergi_ket"}}">Alergi {{$a}}{{with index .F "alergi_ket"}}: {{.}}{{end}}</span>{{end}}
   </div>
+  <nav class="jump" aria-label="Pintasan bagian">
+    {{range .Jump}}<a class="jump-item {{.Kelas}}" href="#{{.ID}}" title="{{.Teks}}">{{.Nama}}</a>{{end}}
+    <span class="jump-ctl"><button type="button" class="btn btn-ghost btn-sm" data-sec-semua="tutup">Ciutkan semua</button>
+    <button type="button" class="btn btn-ghost btn-sm" data-sec-semua="buka">Buka semua</button></span>
+  </nav>
 </section>
 
 {{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Pemeriksaan selesai {{jam .E.SelesaiAt}} dan terkunci. Perubahan hanya lewat addendum (belum tersedia di prototipe).</p>{{end}}
@@ -30,8 +35,9 @@
 {{end}}
 
 <!-- ANAMNESIS -->
-<section class="card sec" id="anamnesis" aria-labelledby="h-anam">
-  <h2 id="h-anam">1. Anamnesis</h2>
+<details class="card sec" id="anamnesis" open>
+  <summary class="sec-sum"><h2 id="h-anam">1. Anamnesis</h2>{{with index .Stat "anamnesis"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/anamnesis" class="form-grid"><fieldset class="wide fs" {{if .Kunci}}disabled{{end}}>
     <label class="form-label" for="keluhan_utama">Keluhan utama {{template "ss"}}</label>
     <textarea class="form-input" id="keluhan_utama" name="keluhan_utama" rows="2">{{index .F "keluhan_utama"}}</textarea>
@@ -56,11 +62,13 @@
     {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "riwayat_obat"}}<button type="button" class="frasa" data-isi-ke="riwayat_obat" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
     <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan anamnesis</button></div>
   </fieldset></form>
-</section>
+  </div>
+</details>
 
 <!-- PEMERIKSAAN FISIK -->
-<section class="card sec" id="fisik" aria-labelledby="h-fisik">
-  <h2 id="h-fisik">2. Pemeriksaan fisik</h2>
+<details class="card sec" id="fisik" open>
+  <summary class="sec-sum"><h2 id="h-fisik">2. Pemeriksaan fisik</h2>{{with index .Stat "fisik"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/fisik"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
     <h3>Tanda vital {{template "ss"}}</h3>
     <div class="vital">
@@ -98,11 +106,13 @@
     <p class="muted small">Prototipe memakai 8 wilayah ringkas. Daftar lengkap 26 bagian head-to-toe (Postman Rawat Jalan) menyusul.</p>
     <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan pemeriksaan fisik</button></div>
   </fieldset></form>
-</section>
+  </div>
+</details>
 
 <!-- PENUNJANG -->
-<section class="card sec" id="penunjang" aria-labelledby="h-pen">
-  <h2 id="h-pen">3. Pemeriksaan penunjang</h2>
+<details class="card sec" id="penunjang" open>
+  <summary class="sec-sum"><h2 id="h-pen">3. Pemeriksaan penunjang</h2>{{with index .Stat "penunjang"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/penunjang"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
     <p class="form-label">Order laboratorium {{template "ss"}}</p>
     <div class="cek-grid">{{range .Lab}}<label class="check"><input type="checkbox" name="lab" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}</div>
@@ -111,11 +121,13 @@
     <p class="muted small">Kode LOINC diambil dari terminologi laboratorium v1.1. Hasil laboratorium belum ada di prototipe.</p>
     <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan penunjang</button></div>
   </fieldset></form>
-</section>
+  </div>
+</details>
 
 <!-- DIAGNOSIS -->
-<section class="card sec" id="diagnosis" aria-labelledby="h-dx">
-  <h2 id="h-dx">4. Diagnosis (ICD-10) {{template "ss"}} {{template "jkn"}}</h2>
+<details class="card sec" id="diagnosis" open>
+  <summary class="sec-sum"><h2 id="h-dx">4. Diagnosis (ICD-10) {{template "ss"}} {{template "jkn"}}</h2>{{with index .Stat "diagnosis"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
   {{if .E.Dx}}
   <ol class="dx-list">
     {{range $i, $d := .E.Dx}}
@@ -137,11 +149,13 @@
   </div>
   <p class="muted small">Template hanya mengisi bagian yang masih kosong, menambah diagnosis, edukasi, dan obat paket contoh. Dokter wajib meninjau semuanya.</p>
   {{end}}
-</section>
+  </div>
+</details>
 
 <!-- SOAP -->
-<section class="card sec" id="soap" aria-labelledby="h-soap">
-  <h2 id="h-soap">5. Ringkasan SOAP</h2>
+<details class="card sec" id="soap" open>
+  <summary class="sec-sum"><h2 id="h-soap">5. Ringkasan SOAP</h2>{{with index .Stat "soap"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
   {{range .Dipakai}}<div class="form-note tpl-info"><strong>{{.Nama}}</strong>: template contoh, {{.Sumber}}. Belum ditinjau dokter.
     <br>Komplikasi yang perlu diwaspadai: {{.Komplikasi}}.<br>Kriteria rujukan: {{.RujukBila}}.</div>{{end}}
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/soap"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
@@ -155,11 +169,13 @@
     <textarea class="form-input" id="soap_p" name="soap_p" rows="3">{{index .F "soap_p"}}</textarea>
     <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan SOAP</button></div>
   </fieldset></form>
-</section>
+  </div>
+</details>
 
 <!-- TATALAKSANA -->
-<section class="card sec" id="tatalaksana" aria-labelledby="h-tata">
-  <h2 id="h-tata">6. Tatalaksana</h2>
+<details class="card sec" id="tatalaksana" open>
+  <summary class="sec-sum"><h2 id="h-tata">6. Tatalaksana</h2>{{with index .Stat "tatalaksana"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/tatalaksana"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
     <p class="form-label">Edukasi {{template "ss"}}</p>
     <div class="cek-grid">{{range .Edukasi}}<label class="check"><input type="checkbox" name="edukasi" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}</div>
@@ -167,11 +183,13 @@
     <textarea class="form-input" id="tindakan" name="tindakan" rows="2">{{index .F "tindakan"}}</textarea>
     <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan tatalaksana</button></div>
   </fieldset></form>
-</section>
+  </div>
+</details>
 
 <!-- RESEP -->
-<section class="card sec" id="resep" aria-labelledby="h-resep">
-  <h2 id="h-resep">7. Resep obat {{template "ss"}}</h2>
+<details class="card sec" id="resep" open>
+  <summary class="sec-sum"><h2 id="h-resep">7. Resep obat {{template "ss"}}</h2>{{with index .Stat "resep"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
   {{if .E.Resep}}
   <div class="resep-list">
     {{range $i, $r := .E.Resep}}
@@ -196,11 +214,13 @@
   <div id="hasil-obat" class="saran-box" aria-live="polite"></div>
   {{end}}
   <p class="muted small">Peresepan memakai produk induk KFA (kode 92). Kode produk bermerek (93) dipilih farmasi saat pengeluaran obat.</p>
-</section>
+  </div>
+</details>
 
 <!-- AKHIR -->
-<section class="card sec" id="akhir" aria-labelledby="h-akhir">
-  <h2 id="h-akhir">8. Prognosis, tindak lanjut, dan cara keluar</h2>
+<details class="card sec" id="akhir" open>
+  <summary class="sec-sum"><h2 id="h-akhir">8. Prognosis, tindak lanjut, dan cara keluar</h2>{{with index .Stat "akhir"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/akhir"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
     <div class="row2">
       <div><label class="form-label" for="prognosis">Prognosis {{template "ss"}}</label>
@@ -216,7 +236,8 @@
     </div>
     <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan bagian ini</button></div>
   </fieldset></form>
-</section>
+  </div>
+</details>
 
 {{if not .Kunci}}
 <section class="card sec selesai-bar" aria-label="Selesaikan pemeriksaan">

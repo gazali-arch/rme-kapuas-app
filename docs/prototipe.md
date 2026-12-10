@@ -25,7 +25,7 @@ alamat IP selama 15 menit (dalam memori).
 
 ## Yang bisa dicoba
 - **Rencana Isi Aplikasi** (`/rencana`, juga tombol di header): sidebar menu ciut (jalur ikon 64 px, status tersimpan) dan kartu modul per ruang kerja, lengkap dengan chip fase menurut PRD. Setelah "masuk" demo, halaman yang sama dibuka sebagai `/demo/{portal}`.
-- Klik kecamatan pada peta, lalu klik titik Puskesmas atau tombol *Lihat profil* (drawer kanan).
+- Klik kecamatan pada peta, lalu klik titik Puskesmas: peta berganti menjadi **wilayah kerja Puskesmas itu saja** (`/public/wilker/{id}`). Tombol *Lihat profil* membuka drawer kanan. Gulir di atas peta kabupaten hanya melakukan zoom dan tidak menggeser halaman.
 - Pengalih tema Terang / Campuran / Gelap (tersimpan di `localStorage`).
 - Dock portal petugas di bawah halaman dan menu *Masuk Petugas*.
 - Skeleton dan batas waktu: pada footer (lingkungan uji) pilih *Uji coba sinyal*
@@ -56,6 +56,7 @@ Buka lewat menu *Kunjungan* di ruang kerja RME Puskesmas (`/rme/poli`). Data dum
 - **Lencana SS/JKN** pada label menandai isian yang dikirim ke SATUSEHAT atau dipakai klaim JKN.
 - **Selesaikan pemeriksaan**: pengecekan kesiapan dilakukan lokal dan hanya memberi peringatan. Dokter dapat memilih *Lengkapi sekarang* atau *Tetap selesaikan*; peringatan yang diabaikan tercatat. Setelah selesai, isian terkunci (addendum belum ada).
 - **Belum ada**: head-to-toe 26 bagian, ICD-9-CM tindakan, hasil laboratorium, kirim ke SATUSEHAT/P-Care, tanda tangan PIN, mode Sehat/CKG/Lainnya.
+- **Bagian lipat**: tiap bagian pemeriksaan dapat diciutkan (tersimpan di perambah), ada pintasan bagian dengan titik status, dan label kecil di samping judul (Belum diisi, Terisi, Versi ringkas, dan sebagainya).
 - Pencarian diagnosis dan obat memakai JavaScript (fragmen HTML). Tanpa JavaScript, kotak saran tidak muncul.
 
 ## Peta
@@ -88,7 +89,7 @@ Baronang/Barunang II, Tumbang Bokoi/Bukoi, Sungai Teras/Sei Teras, Teluk Batu/Bu
 ## Data Puskesmas
 `data/wilayah/puskesmas.csv` memuat kode, nama, kemampuan pelayanan, karakteristik wilayah kerja, dan alamat dari
 **KMK HK.01.07/MENKES/1206/2026** (Puskesmas teregistrasi Semester I 2026, halaman 290–291, nomor 7165–7190), serta
-koordinat dari `Database Puskesmas.txt` di repositori referensi. Kolom `alamat_kmk` menyimpan teks asli KMK,
+koordinat dari `master-data/faskes/database-puskesmas.txt` di repositori referensi. Kolom `alamat_kmk` menyimpan teks asli KMK,
 `kode_lama` menyimpan kode 11 digit pada database lama, dan `catatan` mencatat koreksi.
 
 - Teks PDF diekstrak langsung. Beberapa huruf (C dan W, serta I pada nomor RT/RW) tidak punya pemetaan karakter

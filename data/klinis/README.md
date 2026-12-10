@@ -7,4 +7,4 @@
 - Dosis di berkas ini hanya contoh dewasa.
 - `frasa-cepat.csv`: pilihan frasa umum (chip) dan teks "normal" untuk temuan fisik. Petugas tinggal klik; teks tetap bisa diubah atau diganti
   sepenuhnya. Frasa bukan diagnosis dan bukan saran klinis. Kolom: `kolom` (nama isian), `label`, `teks`, `jenis` (`frasa` atau `normal`).
-- `template-soap-contoh.csv` kini dirangkum dari KMK 1186/2022 (kolom `sumber` memuat halaman). Tetap CONTOH sampai ditinjau dokter.
+- `template-soap-contoh.csv` kini dirangkum dari KMK 1186/2022 dan, untuk hipertensi dan DM tipe 2, KMK 1936/2022 yang menggantikan bagiannya (kolom `sumber` memuat halaman). Tetap CONTOH sampai ditinjau dokter.

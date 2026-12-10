@@ -230,8 +230,9 @@
     var max = svg.getAttribute('data-levels').split('|').length - 1;
     var dir = e.deltaY > 0 ? 1 : -1;
     var next = cur + dir;
-    if (next < 0 || next > max) { return; }
+    // Gulir di atas peta tidak menggeser halaman, supaya peta tetap di tempat.
     e.preventDefault();
+    if (next < 0 || next > max) { return; }
     var now = Date.now();
     if (now - lastWheel < 450) { return; }
     lastWheel = now;
@@ -309,6 +310,43 @@
       });
     }
   });
+
+  /* ---------- Bagian lipat pada layar pemeriksaan (status tersimpan di localStorage) ---------- */
+  var secs = $all('details.sec');
+  if (secs.length) {
+    var KEY = 'rme-sec-tutup';
+    var tutup = [];
+    try { tutup = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { tutup = []; }
+    var simpan = function () {
+      var ids = secs.filter(function (d) { return !d.open; }).map(function (d) { return d.id; });
+      try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch (e) { /* abaikan */ }
+    };
+    secs.forEach(function (d) {
+      if (tutup.indexOf(d.id) !== -1) { d.open = false; }
+      d.addEventListener('toggle', simpan);
+    });
+    var bukaTarget = function () {
+      var id = window.location.hash.replace('#', '');
+      var d = id ? document.getElementById(id) : null;
+      if (d && d.tagName === 'DETAILS' && !d.open) { d.open = true; d.scrollIntoView(); }
+    };
+    bukaTarget();
+    window.addEventListener('hashchange', bukaTarget);
+    document.addEventListener('click', function (e) {
+      var j = e.target.closest ? e.target.closest('.jump-item') : null;
+      if (j) {
+        var d = document.getElementById(j.getAttribute('href').replace('#', ''));
+        if (d && d.tagName === 'DETAILS') { d.open = true; }
+        return;
+      }
+      var b = e.target.closest ? e.target.closest('[data-sec-semua]') : null;
+      if (b) {
+        var buka = b.getAttribute('data-sec-semua') === 'buka';
+        secs.forEach(function (d) { d.open = buka; });
+        simpan();
+      }
+    });
+  }
 
   /* ---------- Klik dua kali pada nama pasien membuka detail di drawer ---------- */
   document.addEventListener('dblclick', function (e) {
