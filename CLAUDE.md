@@ -1,3 +1,3 @@
 @AGENTS.md
 
-Referensi kebutuhan fungsional produk dapat dibaca pada file `docs/PRD.md` (jika tersedia di repo ini).
+Referensi kebutuhan fungsional produk dapat dibaca pada file `PRD.md` (di akar repositori ini).

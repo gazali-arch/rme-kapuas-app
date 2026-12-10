@@ -32,3 +32,37 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Rahasia & kredensial (jangan pernah di-commit)
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Dump database & data sementara
+*.dump
+*.sql.gz
+*.bak
+tmp/
+uploads/
+backups/
+
+# Hasil build lokal
+/bin/
+node_modules/
+
+# Postman: environment sering berisi token
+*environment*.json
+*.postman_environment.json
+
+# Berkas sistem
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Berkas basis data (walau data uji, jangan di-commit)
+*.db
+*.sqlite
+*.sqlite3

@@ -183,7 +183,7 @@ Dokumen ini adalah aturan teknis mengikat bagi seluruh developer dan agen AI (Ki
 
    ---
 
-## 8. Tambahan Pedoman Teknis Implementasi, Keamanan, & Interoperabilitas (v3.5 Final)
+## 8B. Tambahan Pedoman Teknis Implementasi, Keamanan, & Interoperabilitas (v3.5 Final)
 
 > Bagian ini adalah aturan teknis mengikat (*append-only*) bagi seluruh pengembang dan agen AI. Seluruh kode backend dan worker dibangun murni menggunakan **Go (Golang)**.
 
@@ -242,6 +242,23 @@ Dokumen ini adalah aturan teknis mengikat bagi seluruh developer dan agen AI (Ki
 
    ---
 
+## 10. Addendum Terminologi Berversi, Presisi Dosis, Standar Loading, & Tata Repositori (v3.6)
+
+> Bagian ini ditambahkan tanpa mengubah konteks Bagian 1–9.
+
+1. **Tata Repositori:** `rme-kapuas-app` memuat seluruh kode dan dokumen aturan. Aplikasi dilarang membaca `rme-kapuas-referensi` saat berjalan. Data master masuk lewat *seed migration* (`goose`) berversi yang melalui *code review*. Dilarang menyimpan data pasien, data pegawai, token, atau rahasia di kedua repositori.
+2. **Portal Pasien:** Modul `internal/modules/patient_portal/` memakai layout `patient_portal.html`, grup rute dan subdomain terpisah, dan koneksi database dengan peran *read-only* hak minimal (idealnya *view* khusus). Migrasi data portal lansia lama melalui *staging* dan pemeriksaan duplikat NIK.
+3. **Terminologi Berversi:**
+   - Pemetaan kode disimpan di tabel berversi (dikelola di `A-Dinkes`). Dilarang *hardcode* kode SNOMED/KFA/CVX/LOINC di handler atau template.
+   - Setiap `outbox_jobs` menyimpan `terminology_version` yang dipakai agar kegagalan `4xx` dapat dipetakan ulang dan dikirim ulang.
+   - Impor tabel terminologi wajib memakai pratinjau *dry-run*. Ambang IMT dibaca per modul dari tabel berversi.
+4. **Presisi Dosis & Racikan:** Konversi unit, pembulatan, dan penyebut racikan memakai aritmetika desimal presisi (dilarang `float`). Narkotika tidak dibulatkan. Non-narkotika dibulatkan ke atas hanya pada nilai yang dikirim, sedangkan stok dipotong dengan nilai asli. Hanya kode KFA tingkat POV/POA yang boleh menjadi `Medication.code`. Imunisasi mendukung banyak kode `VGxx`/CVX per vaksin (relasi 1-ke-N).
+5. **Standar Loading:** Template memakai komponen skeleton berdimensi tetap dengan jeda tampil 150–200 ms dan batas waktu (default 8 detik, dapat diatur) menuju status "Koneksi lambat" dengan `Coba Lagi`. Spinner dilarang untuk memuat konten. Aksi simpan memakai status teks. HTMX wajib menangani `htmx:timeout` dan `htmx:sendError`. Hormati `prefers-reduced-motion`.
+6. **Pemisahan Filter Blok `Z` dan PWS:** Pengecualian blok `Z00–Z99` (Bagian 8B butir C.1) hanya berlaku untuk agregasi penyakit (Formulir 11 dan 14). Indikator layanan dan PWS dihitung dari jenis layanan/kunjungan, bukan dari kode diagnosis, sehingga ANC normal (`Z34`), imunisasi, KB, dan CKG tetap terhitung sebagai capaian.
+7. **Pengujian Tambahan Wajib:** pembulatan racikan (narkotika dan non-narkotika), penolakan `Medication.code` tingkat BZA, imunisasi 1-ke-N, penggantian versi terminologi, penyimpanan `terminology_version` pada *outbox*, dan capaian PWS yang tidak terpengaruh filter blok `Z`.
+
+---
+
 ## 11. Addendum Pedoman Teknis: PWS Mandiri Sampai Level Posyandu & Penutupan P1 (v3.7)
 
 > Bagian ini ditambahkan tanpa mengubah aturan Bagian 1–10.
@@ -256,3 +273,17 @@ Dokumen ini adalah aturan teknis mengikat bagi seluruh developer dan agen AI (Ki
 8. **Data Offline Terbatas:** Daftar tindak lanjut pada `e-Pustu`/`e-Posyandu` hanya memuat kolom minimum dan memiliki masa kedaluwarsa. Setiap akses atau unduhan dicatat di `audit_logs`.
 9. **Penutupan P1:** Rekap SMD disimpan agregat tanpa identitas rumah tangga. Dokumen MMD (termasuk daftar hadir) disimpan di Brankas Arsip Terpadu dengan *Document Scope*. Payload ke `e-PKP` hanya berisi status. Koreksi memakai tabel revisi append-only.
 10. **Pengujian Tambahan Wajib (`go test -race ./...`):** keempat kuadran beserta kasus batas (sama dengan target, tren tetap, bulan pertama, sasaran di bawah minimal); profil target musiman; sasaran "Belum terpetakan"; definisi *drop-out* ANC berdasarkan usia kehamilan; kader tidak menerima data sensitif; indikator sensitif tidak tampil di level Posyandu; kuadran resmi dari *snapshot*; keluaran tabel ringkasan sama dengan perhitungan langsung; payload `e-PKP` tanpa isi dokumen; dan revisi SMD/MMD tidak menimpa versi lama.
+
+
+---
+
+## 12. Addendum Data Puskesmas, Katalog Indikator, Modul Lansia, & Batas Integrasi (v3.8)
+
+> Bagian ini ditambahkan tanpa mengubah aturan Bagian 1–11.
+
+1. **Data Puskesmas & Wilayah Kerja:** Simpan Puskesmas, kemampuan pelayanan, karakteristik wilayah kerja, dan pemetaan desa ke Puskesmas pada tabel berversi (`effective_from`/`effective_to`). Kode KMK dan koordinat berasal dari seed berversi (`goose`), bukan ditulis tetap di kode. Kunci basis data memakai ID internal yang stabil, bukan nama atau *slug*. Perubahan hanya lewat `A-Dinkes` dan tercatat di `audit_logs`.
+2. **Katalog Indikator & Internal API `e-PKP`:** Tabel `indicator_catalog` memuat `kode` (kode `e-PKP`), klaster, nama, definisi, cara hitung, target, satuan, sumber data, penanda opsional, dan versi. Kontrak API: `{indicator_code, facility_id, period, numerator, denominator, scope}`, hanya agregat non-identitas, *upsert* idempoten, dan penyamaran angka kecil sesuai Bagian 11 butir 7. RME tidak menghitung skor akhir PKP.
+3. **Mesin Skor Lansia:** Letakkan aturan skor (IMT, tensi, GDS, kolesterol, lingkar perut, SKILAS, Barthel, IADL, SARC-CalF, RAPUH, Mini-Cog, AD8, GDS-4/GDS-15, MNA-SF, SPPB) pada paket Go tersendiri yang deterministik. Ambang batas dibaca dari tabel berversi. Skor memakai bilangan bulat atau desimal presisi, bukan `float`. Dilarang menghitung skor di sisi peramban.
+4. **Batas `e-BLUD`:** Endpoint Internal API ke `e-BLUD` hanya mengembalikan agregat finansial (jumlah per Puskesmas, tanggal, shift, jenis penerimaan). Dilarang menyertakan `patient_id`, nama, NIK, diagnosis, atau pemakaian obat.
+5. **Berkas Basis Data di Git:** Dilarang meng-*commit* berkas basis data (`*.db`, `*.sqlite`, `*.sqlite3`, dump `*.sql.gz`/`*.dump`) walau berisi data uji. Pastikan pola tersebut ada di `.gitignore`.
+6. **Pengujian Tambahan Wajib (`go test -race ./...`):** batas tiap instrumen lansia (nilai di bawah, tepat di, dan di atas ambang) dengan *golden test* terhadap nilai acuan web lansia; payload `e-BLUD` tanpa identitas pasien; pemetaan wilayah kerja satu desa tepat satu Puskesmas pada tanggal tertentu; dan impor katalog indikator `e-PKP` menolak kode ganda.
