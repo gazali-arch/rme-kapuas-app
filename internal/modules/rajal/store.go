@@ -31,6 +31,7 @@ type Encounter struct {
 	Selesai   bool
 	SelesaiAt time.Time
 	Diabaikan []string // peringatan kesiapan yang diabaikan dokter saat menyelesaikan
+	Templates []string // kode template contoh yang diterapkan
 }
 
 // ErrTerkunci dikembalikan bila pemeriksaan sudah selesai (terkunci).
@@ -85,6 +86,7 @@ func (s *Store) Get(vid string) Encounter {
 	cp.Dx = append([]Dx(nil), e.Dx...)
 	cp.Resep = append([]Resep(nil), e.Resep...)
 	cp.Diabaikan = append([]string(nil), e.Diabaikan...)
+	cp.Templates = append([]string(nil), e.Templates...)
 	return cp
 }
 
@@ -223,6 +225,9 @@ func (s *Store) TerapkanTemplate(vid, kode, peran string) error {
 			if strings.TrimSpace(e.Fields[k]) == "" {
 				e.Fields[k] = v
 			}
+		}
+		if !contains(e.Templates, kode) {
+			e.Templates = append(e.Templates, kode)
 		}
 		isi("soap_s", t.S)
 		isi("soap_o", t.O)

@@ -183,6 +183,9 @@ type periksaPage struct {
 	Warn      []Peringatan
 	Kunci     bool
 	PORISPA   bool
+	Dipakai   []Template         // template contoh yang sudah diterapkan
+	Frasa     map[string][]Frasa // isian cepat per kolom
+	Normal    map[string]string  // teks normal per temuan fisik
 
 	AlergiOpsi, KesadaranOpsi, PsikoOpsi, PrognosisOpsi, RTLOpsi, CaraOpsi, KondisiOpsi []string
 }
@@ -204,6 +207,12 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 		d.Lab = append(d.Lab, Pilihan{Nilai: l.Kode, Label: l.Nama + " (LOINC " + l.LOINC + ")", On: contains(e.Multi["lab"], l.Kode)})
 	}
 	d.PORISPA = ISPANonPneumonia(e.Dx)
+	d.Frasa, d.Normal = h.s.Cat.Frasa, h.s.Cat.Normal
+	for _, k := range e.Templates {
+		if t, ok := h.s.Cat.Template(k); ok {
+			d.Dipakai = append(d.Dipakai, t)
+		}
+	}
 	d.AlergiOpsi, d.KesadaranOpsi, d.PsikoOpsi = OpsiAlergi, OpsiKesadaran, OpsiPsikologi
 	d.PrognosisOpsi, d.RTLOpsi, d.CaraOpsi, d.KondisiOpsi = OpsiPrognosis, OpsiRTL, OpsiCara, OpsiKondisi
 	return d

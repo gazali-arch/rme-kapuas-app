@@ -34,10 +34,11 @@ type Obat struct {
 
 // Template adalah template SOAP contoh untuk satu diagnosis.
 type Template struct {
-	Kode, Nama, Poli                  string
-	S, O, A, P                        string
-	Edukasi                           []string
-	TandaBahaya, RujukBila, StatusDoc string
+	Kode, Nama, Poli              string
+	S, O, A, P                    string
+	Edukasi                       []string
+	Komplikasi, RujukBila, Sumber string
+	StatusDoc                     string
 }
 
 // PaketItem adalah satu obat dalam paket resep contoh.
@@ -46,6 +47,9 @@ type PaketItem struct {
 	Jumlah                              int
 	Aturan, Catatan                     string
 }
+
+// Frasa adalah satu pilihan isian cepat. Teks tetap dapat diubah petugas.
+type Frasa struct{ Label, Teks string }
 
 type alias struct{ nama, kode string }
 
@@ -59,6 +63,8 @@ type Catalog struct {
 	obatByKfa map[string]*Obat
 	Templates []Template
 	paket     []PaketItem
+	Frasa     map[string][]Frasa // per isian
+	Normal    map[string]string  // teks "normal" per isian temuan fisik
 }
 
 func readCSV(fsys fs.FS, name string) ([]map[string]string, error) {
@@ -89,7 +95,7 @@ func readCSV(fsys fs.FS, name string) ([]map[string]string, error) {
 
 // LoadCatalog membaca ICD-10, 144 diagnosis, obat Fornas, template SOAP, dan paket resep.
 func LoadCatalog(fsys fs.FS) (*Catalog, error) {
-	c := &Catalog{icdByCode: map[string]*ICD{}, tuntas: map[string]bool{}, obatByKfa: map[string]*Obat{}}
+	c := &Catalog{icdByCode: map[string]*ICD{}, tuntas: map[string]bool{}, obatByKfa: map[string]*Obat{}, Frasa: map[string][]Frasa{}, Normal: map[string]string{}}
 	rows, err := readCSV(fsys, "data/terminologi/icd10.csv")
 	if err != nil {
 		return nil, err
@@ -126,7 +132,7 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 	}
 	for _, r := range rows {
 		t := Template{Kode: r["kode_icd10"], Nama: r["nama_diagnosis"], Poli: r["poli"], S: r["subjektif_default"], O: r["objektif_default"],
-			A: r["asesmen"], P: r["plan_default"], TandaBahaya: r["tanda_bahaya"], RujukBila: r["rujuk_bila"], StatusDoc: r["status"]}
+			A: r["asesmen"], P: r["plan_default"], Komplikasi: r["komplikasi"], RujukBila: r["rujuk_bila"], Sumber: r["sumber"], StatusDoc: r["status"]}
 		for _, e := range strings.Split(r["edukasi"], ";") {
 			if e = strings.TrimSpace(e); e != "" {
 				t.Edukasi = append(t.Edukasi, e)
@@ -134,6 +140,17 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		}
 		c.Templates = append(c.Templates, t)
 		c.aliases = append(c.aliases, alias{nama: t.Nama, kode: t.Kode})
+	}
+	rows, err = readCSV(fsys, "data/klinis/frasa-cepat.csv")
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		if r["jenis"] == "normal" {
+			c.Normal[r["kolom"]] = r["teks"]
+			continue
+		}
+		c.Frasa[r["kolom"]] = append(c.Frasa[r["kolom"]], Frasa{Label: r["label"], Teks: r["teks"]})
 	}
 	rows, err = readCSV(fsys, "data/klinis/paket-resep-contoh.csv")
 	if err != nil {

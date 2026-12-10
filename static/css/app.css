@@ -453,3 +453,7 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 .form-note.ok { background: rgba(22, 163, 74, 0.1); border: 1px solid var(--green); display: flex; gap: 0.5rem; align-items: center; }
 .selesai-bar { position: sticky; bottom: 0; z-index: 15; }
 @media (max-width: 900px) { .row2 { grid-template-columns: 1fr; } .resep-row .fs { grid-template-columns: 1fr; } .sticky-bar { position: static; } }
+.frasa-row { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.35rem 0 0.5rem; }
+.frasa { border: 1px solid var(--border); background: var(--card-bg); color: var(--text-main); border-radius: 99px; padding: 0.2rem 0.7rem; font-size: 0.78rem; cursor: pointer; font-family: inherit; min-height: 30px; }
+.frasa:hover, .frasa:focus-visible { border-color: var(--teal); color: var(--teal); }
+.tpl-info { background: rgba(15, 118, 110, 0.08); border: 1px solid var(--teal); font-size: 0.84rem; }

@@ -35,12 +35,16 @@
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/anamnesis" class="form-grid"><fieldset class="wide fs" {{if .Kunci}}disabled{{end}}>
     <label class="form-label" for="keluhan_utama">Keluhan utama {{template "ss"}}</label>
     <textarea class="form-input" id="keluhan_utama" name="keluhan_utama" rows="2">{{index .F "keluhan_utama"}}</textarea>
+    {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "keluhan_utama"}}<button type="button" class="frasa" data-isi-ke="keluhan_utama" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
     <label class="form-label" for="keluhan_penyerta">Keluhan penyerta</label>
     <textarea class="form-input" id="keluhan_penyerta" name="keluhan_penyerta" rows="2">{{index .F "keluhan_penyerta"}}</textarea>
+    {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "keluhan_penyerta"}}<button type="button" class="frasa" data-isi-ke="keluhan_penyerta" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
     <label class="form-label" for="rpd">Riwayat penyakit pribadi {{template "ss"}}</label>
     <textarea class="form-input" id="rpd" name="rpd" rows="2">{{index .F "rpd"}}</textarea>
+    {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "rpd"}}<button type="button" class="frasa" data-isi-ke="rpd" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
     <label class="form-label" for="rpk">Riwayat penyakit keluarga {{template "ss"}}</label>
     <textarea class="form-input" id="rpk" name="rpk" rows="2">{{index .F "rpk"}}</textarea>
+    {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "rpk"}}<button type="button" class="frasa" data-isi-ke="rpk" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
     <div class="row2">
       <div><label class="form-label" for="alergi_jenis">Riwayat alergi {{template "ss"}}</label>
         <select class="form-select" id="alergi_jenis" name="alergi_jenis"><option value="">Belum ditanyakan</option>{{range .AlergiOpsi}}<option {{if eq . (index $.F "alergi_jenis")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
@@ -49,6 +53,7 @@
     </div>
     <label class="form-label" for="riwayat_obat">Riwayat pengobatan {{template "ss"}}</label>
     <textarea class="form-input" id="riwayat_obat" name="riwayat_obat" rows="2">{{index .F "riwayat_obat"}}</textarea>
+    {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "riwayat_obat"}}<button type="button" class="frasa" data-isi-ke="riwayat_obat" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
     <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan anamnesis</button></div>
   </fieldset></form>
 </section>
@@ -80,15 +85,16 @@
     </div>
     <h3>Temuan fisik {{template "ss"}}</h3>
     <div class="row2">
-      <div><label class="form-label" for="f_kepala">Kepala dan wajah</label><input class="form-input" id="f_kepala" name="f_kepala" value="{{index .F "f_kepala"}}"></div>
-      <div><label class="form-label" for="f_mata">Mata</label><input class="form-input" id="f_mata" name="f_mata" value="{{index .F "f_mata"}}"></div>
-      <div><label class="form-label" for="f_tht">Telinga, hidung, tenggorokan</label><input class="form-input" id="f_tht" name="f_tht" value="{{index .F "f_tht"}}"></div>
-      <div><label class="form-label" for="f_leher">Leher</label><input class="form-input" id="f_leher" name="f_leher" value="{{index .F "f_leher"}}"></div>
-      <div><label class="form-label" for="f_dada">Dada (paru dan jantung)</label><input class="form-input" id="f_dada" name="f_dada" value="{{index .F "f_dada"}}"></div>
-      <div><label class="form-label" for="f_perut">Perut</label><input class="form-input" id="f_perut" name="f_perut" value="{{index .F "f_perut"}}"></div>
-      <div><label class="form-label" for="f_ekstremitas">Ekstremitas dan sendi</label><input class="form-input" id="f_ekstremitas" name="f_ekstremitas" value="{{index .F "f_ekstremitas"}}"></div>
-      <div><label class="form-label" for="f_kulit">Kulit</label><input class="form-input" id="f_kulit" name="f_kulit" value="{{index .F "f_kulit"}}"></div>
+      <div><label class="form-label" for="f_kepala">Kepala dan wajah</label><input class="form-input" id="f_kepala" name="f_kepala" value="{{index .F "f_kepala"}}" data-normal="{{index .Normal "f_kepala"}}"></div>
+      <div><label class="form-label" for="f_mata">Mata</label><input class="form-input" id="f_mata" name="f_mata" value="{{index .F "f_mata"}}" data-normal="{{index .Normal "f_mata"}}"></div>
+      <div><label class="form-label" for="f_tht">Telinga, hidung, tenggorokan</label><input class="form-input" id="f_tht" name="f_tht" value="{{index .F "f_tht"}}" data-normal="{{index .Normal "f_tht"}}"></div>
+      <div><label class="form-label" for="f_leher">Leher</label><input class="form-input" id="f_leher" name="f_leher" value="{{index .F "f_leher"}}" data-normal="{{index .Normal "f_leher"}}"></div>
+      <div><label class="form-label" for="f_dada">Dada (paru dan jantung)</label><input class="form-input" id="f_dada" name="f_dada" value="{{index .F "f_dada"}}" data-normal="{{index .Normal "f_dada"}}"></div>
+      <div><label class="form-label" for="f_perut">Perut</label><input class="form-input" id="f_perut" name="f_perut" value="{{index .F "f_perut"}}" data-normal="{{index .Normal "f_perut"}}"></div>
+      <div><label class="form-label" for="f_ekstremitas">Ekstremitas dan sendi</label><input class="form-input" id="f_ekstremitas" name="f_ekstremitas" value="{{index .F "f_ekstremitas"}}" data-normal="{{index .Normal "f_ekstremitas"}}"></div>
+      <div><label class="form-label" for="f_kulit">Kulit</label><input class="form-input" id="f_kulit" name="f_kulit" value="{{index .F "f_kulit"}}" data-normal="{{index .Normal "f_kulit"}}"></div>
     </div>
+    {{if not .Kunci}}<p><button type="button" class="btn btn-ghost btn-sm" data-isi-normal>Isi temuan normal pada kolom yang kosong</button> <span class="muted small">Teks dapat diubah setelah terisi.</span></p>{{end}}
     <p class="muted small">Prototipe memakai 8 wilayah ringkas. Daftar lengkap 26 bagian head-to-toe (Postman Rawat Jalan) menyusul.</p>
     <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan pemeriksaan fisik</button></div>
   </fieldset></form>
@@ -136,6 +142,8 @@
 <!-- SOAP -->
 <section class="card sec" id="soap" aria-labelledby="h-soap">
   <h2 id="h-soap">5. Ringkasan SOAP</h2>
+  {{range .Dipakai}}<div class="form-note tpl-info"><strong>{{.Nama}}</strong>: template contoh, {{.Sumber}}. Belum ditinjau dokter.
+    <br>Komplikasi yang perlu diwaspadai: {{.Komplikasi}}.<br>Kriteria rujukan: {{.RujukBila}}.</div>{{end}}
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/soap"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
     <label class="form-label" for="soap_s">S: Subjektif</label>
     <textarea class="form-input" id="soap_s" name="soap_s" rows="3">{{index .F "soap_s"}}</textarea>

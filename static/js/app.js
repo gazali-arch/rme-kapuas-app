@@ -289,6 +289,27 @@
     });
   });
 
+  /* ---------- Isian cepat: chip menambah frasa, tombol normal mengisi kolom kosong ---------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('[data-isi-ke]') : null;
+    if (t) {
+      var el = document.getElementById(t.getAttribute('data-isi-ke'));
+      if (!el) { return; }
+      var teks = t.getAttribute('data-teks');
+      var cur = el.value.trim();
+      if (cur === '') { el.value = teks; }
+      else if (cur.toLowerCase().indexOf(teks.toLowerCase()) === -1) { el.value = cur + ', ' + teks; }
+      el.focus();
+      return;
+    }
+    var n = e.target.closest ? e.target.closest('[data-isi-normal]') : null;
+    if (n) {
+      $all('[data-normal]').forEach(function (inp) {
+        if (inp.value.trim() === '' && inp.getAttribute('data-normal')) { inp.value = inp.getAttribute('data-normal'); }
+      });
+    }
+  });
+
   /* ---------- Klik dua kali pada nama pasien membuka detail di drawer ---------- */
   document.addEventListener('dblclick', function (e) {
     var el = e.target.closest ? e.target.closest('[data-dblclick-drawer]') : null;
