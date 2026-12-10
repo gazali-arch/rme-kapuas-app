@@ -17,6 +17,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 type srcFeature struct {
@@ -55,7 +56,8 @@ func main() {
 	epsKec := flag.Float64("eps-kec", 0.0004, "toleransi penyederhanaan kecamatan (derajat)")
 	epsDesa := flag.Float64("eps-desa", 0.0002, "toleransi penyederhanaan desa (derajat)")
 	epsKonteks := flag.Float64("eps-konteks", 0.004, "toleransi penyederhanaan kabupaten sekitar (derajat)")
-	pulauPath := flag.String("pulau", "", "GeoJSON opsional siluet pulau/provinsi sekitar")
+	pulauPath := flag.String("pulau", "", "GeoJSON opsional siluet pulau/provinsi sekitar (pisahkan beberapa berkas dengan koma)")
+	latarPath := flag.String("latar", "", "GeoJSON opsional pulau-pulau lain sebagai latar redup (provinsi ber-nama KALIMANTAN dibuang)")
 	epsPulau := flag.Float64("eps-pulau", 0.01, "toleransi penyederhanaan siluet pulau (derajat)")
 	flag.Parse()
 
@@ -75,7 +77,7 @@ func main() {
 		fatal(err)
 	}
 	if *pulauPath != "" {
-		if err := processPulau(*pulauPath, filepath.Join(*outDir, "pulau.geojson"), *epsPulau); err != nil {
+		if err := processPulau(strings.Split(*pulauPath, ","), *latarPath, filepath.Join(*outDir, "pulau.geojson"), *epsPulau); err != nil {
 			fatal(err)
 		}
 	}
@@ -231,49 +233,73 @@ func processKonteks(in, out, kab string, eps float64) error {
 	return writeCollection(out, res)
 }
 
-// processPulau membaca GeoJSON bebas (Polygon/MultiPolygon) untuk siluet pulau.
-// Nama diambil dari kolom nama/name/provinsi/WADMPR bila ada.
-func processPulau(in, out string, eps float64) error {
-	raw, err := os.ReadFile(in)
-	if err != nil {
-		return fmt.Errorf("baca %s: %w", in, err)
-	}
-	var src srcCollection
-	if err := json.Unmarshal(raw, &src); err != nil {
-		return fmt.Errorf("urai %s: %w", in, err)
-	}
+// processPulau membaca satu atau beberapa GeoJSON bebas (Polygon/MultiPolygon) untuk siluet pulau.
+// Nama diambil dari kolom provinsi/WADMPR/NAME_1/nama/name bila ada. Berkas latar (opsional)
+// ditandai latar=1 dan hanya menyisakan wilayah di luar Kalimantan.
+func processPulau(paths []string, latar, out string, eps float64) error {
 	res := outCollection{Type: "FeatureCollection"}
-	for _, f := range src.Features {
-		var mp [][][][]float64
-		switch f.Geometry.Type {
-		case "MultiPolygon":
-			if err := json.Unmarshal(f.Geometry.Coordinates, &mp); err != nil {
-				return fmt.Errorf("geometri pulau: %w", err)
+	add := func(path string, isLatar bool) error {
+		raw, err := os.ReadFile(strings.TrimSpace(path))
+		if err != nil {
+			return fmt.Errorf("baca %s: %w", path, err)
+		}
+		var src srcCollection
+		if err := json.Unmarshal(raw, &src); err != nil {
+			return fmt.Errorf("urai %s: %w", path, err)
+		}
+		for _, f := range src.Features {
+			nama := ""
+			for _, k := range []string{"provinsi", "Propinsi", "WADMPR", "NAME_1", "nama", "name"} {
+				if v := str(f.Properties[k]); v != "" {
+					nama = v
+					break
+				}
 			}
-		case "Polygon":
-			var poly [][][]float64
-			if err := json.Unmarshal(f.Geometry.Coordinates, &poly); err != nil {
-				return fmt.Errorf("geometri pulau: %w", err)
+			if isLatar && strings.Contains(strings.ToUpper(nama), "KALIMANTAN") {
+				continue
 			}
-			mp = [][][][]float64{poly}
-		default:
+			var mp [][][][]float64
+			switch f.Geometry.Type {
+			case "MultiPolygon":
+				if err := json.Unmarshal(f.Geometry.Coordinates, &mp); err != nil {
+					return fmt.Errorf("geometri %s: %w", path, err)
+				}
+			case "Polygon":
+				var poly [][][]float64
+				if err := json.Unmarshal(f.Geometry.Coordinates, &poly); err != nil {
+					return fmt.Errorf("geometri %s: %w", path, err)
+				}
+				mp = [][][][]float64{poly}
+			default:
+				continue
+			}
+			polys := simplifyPolys(mp, eps)
+			if len(polys) == 0 {
+				continue
+			}
+			props := map[string]any{"nama": nama}
+			if isLatar {
+				props["latar"] = "1"
+			}
+			res.Features = append(res.Features, outFeature{
+				Type: "Feature", Properties: props,
+				Geometry: outGeometry{Type: "MultiPolygon", Coordinates: polys},
+			})
+		}
+		return nil
+	}
+	for _, p := range paths {
+		if strings.TrimSpace(p) == "" {
 			continue
 		}
-		polys := simplifyPolys(mp, eps)
-		if len(polys) == 0 {
-			continue
+		if err := add(p, false); err != nil {
+			return err
 		}
-		nama := ""
-		for _, k := range []string{"nama", "name", "provinsi", "WADMPR", "NAME_1"} {
-			if v := str(f.Properties[k]); v != "" {
-				nama = v
-				break
-			}
+	}
+	if latar != "" {
+		if err := add(latar, true); err != nil {
+			return err
 		}
-		res.Features = append(res.Features, outFeature{
-			Type: "Feature", Properties: map[string]any{"nama": nama},
-			Geometry: outGeometry{Type: "MultiPolygon", Coordinates: polys},
-		})
 	}
 	return writeCollection(out, res)
 }

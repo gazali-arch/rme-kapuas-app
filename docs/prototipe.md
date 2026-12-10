@@ -30,17 +30,18 @@ alamat IP selama 15 menit (dalam memori).
 Peta dibuat dari GeoJSON batas wilayah (`data/wilayah/`), bukan dari `static/maps/*.svg`.
 Kabupaten Kapuas ditonjolkan (teal); kabupaten sekitarnya berwarna netral. Gulir pada peta
 (atau tombol + dan −) untuk memperluas cakupan: Kabupaten Kapuas, lalu Provinsi Kalimantan Tengah,
-lalu Pulau Kalimantan. Tingkat Pulau Kalimantan baru muncul bila `data/wilayah/pulau.geojson` ada
-(lihat di bawah). Peta kecamatan (tingkat 2) tetap hanya memperlihatkan kecamatan terpilih.
+lalu Pulau Kalimantan (5 provinsi Indonesia; bagian Malaysia/Brunei belum ada datanya dan pulau lain tampil redup sebagai latar). Peta kecamatan (tingkat 2) tetap hanya memperlihatkan kecamatan terpilih.
 
 Berkas dihasilkan dari GeoJSON provinsi di repositori `rme-kapuas-referensi`:
 
 ```
 go run ./cmd/geoprep -kec "<KECAMATAN.geojson>" -desa "<KEL_DESA.geojson>" -out data/wilayah
-go run ./cmd/geoprep -kec ... -desa ... -out data/wilayah -pulau "<kalimantan.geojson>"
+go run ./cmd/geoprep -kec ... -desa ... -out data/wilayah -pulau "<prov1.geojson>,<prov2.geojson>" -latar "<indonesia.json>"
 ```
 
-Opsi `-pulau` menerima GeoJSON bebas (Polygon/MultiPolygon, mis. batas provinsi se-Kalimantan).
+Opsi `-pulau` menerima satu atau beberapa GeoJSON (dipisah koma) berisi Polygon/MultiPolygon. Opsi `-latar` menambahkan wilayah
+lain (provinsi bernama KALIMANTAN dibuang) sebagai latar redup. Perintah yang dipakai sekarang ada di riwayat PR
+(berkas dari `rme-kapuas-referensi/master-data/wilayah/`).
 
 ## Data contoh dan keterbatasan
 - Lokasi Puskesmas = pusat desa/kecamatan terdekat sebagai penanda sementara. *Terusan Tengah*
@@ -54,5 +55,6 @@ Opsi `-pulau` menerima GeoJSON bebas (Polygon/MultiPolygon, mis. batas provinsi 
   CSS dan JS ditulis sendiri mengikuti token desain. Pemuat fragmen di `static/js/app.js` setara
   `hx-get`/`hx-target` dan dapat diganti HTMX.
 - Font `Plus Jakarta Sans` (variabel) dan `Roboto` (Regular, Medium, Bold) sudah lokal di `static/fonts/`. `Roboto Mono` (Regular, Medium) dipakai untuk kode; angka tabel memakai `tabular-nums`.
-- Ikon masih emoji, belum SVG lokal.
+- Ikon masih emoji, belum SVG lokal (menunggu keputusan set ikon berlisensi permisif).
+- Lambang Kabupaten Kapuas (287×327 px) dan logo Puskesmas (dari kisspng) dipakai sementara. Ganti dengan SVG atau PNG resolusi tinggi resmi.
 - Belum ada pengujian otomatis.

@@ -12,7 +12,8 @@
       <svg class="peta" viewBox="{{.Map.ViewBox}}"{{if .Map.Zoomable}} data-levels="{{.Map.Levels}}" data-names="{{.Map.LevelNames}}" data-zoom="0"{{end}} role="group" aria-label="{{.Map.Label}}" preserveAspectRatio="xMidYMid meet">
         {{if .Map.Pulau}}<g class="ctx-pulau" aria-hidden="true">{{range .Map.Pulau}}<g class="ctx {{.Class}}"{{if .Nama}} data-tip="{{.Nama}}"{{end}}>{{range .Paths}}<path d="{{.}}"/>{{end}}</g>{{end}}</g>{{end}}
         {{if .Map.Konteks}}<g class="ctx-kab" aria-hidden="true">{{range .Map.Konteks}}<g class="ctx {{.Class}}" data-tip="Kab. {{.Nama}}">{{range .Paths}}<path d="{{.}}"/>{{end}}</g>{{end}}</g>
-        <g class="ctx-label" aria-hidden="true">{{range .Map.Labels}}<text x="{{.X}}" y="{{.Y}}" font-size="{{$.Map.LabelSize}}">{{.Nama}}</text>{{end}}</g>{{end}}
+        <g class="ctx-label kab" aria-hidden="true">{{range .Map.Labels}}<text x="{{.X}}" y="{{.Y}}" font-size="{{$.Map.LabelSize}}">{{.Nama}}</text>{{end}}</g>{{end}}
+        {{if .Map.PulauLabel}}<g class="ctx-label prov" aria-hidden="true">{{range .Map.PulauLabel}}<text x="{{.X}}" y="{{.Y}}" font-size="{{$.Map.PulauSize}}">{{.Nama}}</text>{{end}}</g>{{end}}
         {{range .Map.Shapes}}{{if .Href}}<a class="area" href="{{.Href}}" data-frag="#peta-area" data-tip="{{.Tip}}" aria-label="{{.Tip}}"><path d="{{.D}}"/></a>{{else}}<path class="desa" d="{{.D}}" data-tip="{{.Tip}}"/>{{end}}{{end}}
         {{range .Map.Pins}}<a class="pin{{if .Ranap}} ranap{{end}}" href="{{.Href}}" data-drawer data-tip="{{.Nama}}" aria-label="{{.Nama}}"><circle cx="{{.X}}" cy="{{.Y}}" r="{{$.Map.PinR}}"/></a>{{end}}
       </svg>

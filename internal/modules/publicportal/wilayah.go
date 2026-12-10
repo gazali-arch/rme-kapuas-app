@@ -45,7 +45,9 @@ type KabKonteks struct {
 // Siluet adalah bentuk pulau/provinsi sekitar untuk tingkat zoom terluar (opsional).
 type Siluet struct {
 	Nama  string
+	Latar bool // wilayah di luar Kalimantan, hanya sebagai latar redup
 	Polys [][][]Pt
+	Label Pt
 }
 
 // Wilayah menyimpan seluruh batas wilayah Kab. Kapuas beserta latar di sekitarnya.
@@ -131,12 +133,21 @@ func LoadWilayah(fsys fs.FS) (*Wilayah, error) {
 		w.LevelNames = append(w.LevelNames, "Provinsi Kalimantan Tengah")
 	}
 	if len(w.Pulau) > 0 {
+		// Cakupan tingkat pulau hanya Kalimantan (tanpa pulau latar) ditambah Kalimantan Tengah.
 		var polys [][][]Pt
 		for _, s := range w.Pulau {
-			polys = append(polys, s.Polys...)
+			if !s.Latar {
+				polys = append(polys, s.Polys...)
+			}
 		}
-		w.Levels = append(w.Levels, padBounds(boundsOf(polys), 0.03))
-		w.LevelNames = append(w.LevelNames, "Pulau Kalimantan")
+		if len(polys) > 0 {
+			b := boundsOf(polys)
+			if len(w.Levels) > 1 {
+				b = unionBounds(b, w.Levels[1])
+			}
+			w.Levels = append(w.Levels, padBounds(b, 0.03))
+			w.LevelNames = append(w.LevelNames, "Pulau Kalimantan")
+		}
 	}
 	return w, nil
 }
@@ -192,8 +203,20 @@ func (w *Wilayah) loadPulau(fsys fs.FS) error {
 	if err := json.Unmarshal(b, &c); err != nil {
 		return fmt.Errorf("urai pulau: %w", err)
 	}
+	by := map[string]*Siluet{}
 	for _, f := range c.Features {
-		w.Pulau = append(w.Pulau, &Siluet{Nama: f.Properties["nama"], Polys: toPolys(f.Geometry.Coordinates)})
+		nama, latar := f.Properties["nama"], f.Properties["latar"] == "1"
+		key := fmt.Sprintf("%s|%t", nama, latar)
+		sl := by[key]
+		if sl == nil {
+			sl = &Siluet{Nama: nama, Latar: latar}
+			by[key] = sl
+			w.Pulau = append(w.Pulau, sl)
+		}
+		sl.Polys = append(sl.Polys, toPolys(f.Geometry.Coordinates)...)
+	}
+	for _, sl := range w.Pulau {
+		sl.Label = weightedCentroid(sl.Polys)
 	}
 	return nil
 }

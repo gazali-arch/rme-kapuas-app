@@ -112,6 +112,8 @@ type mapView struct {
 	Konteks    []ctxGroup
 	Labels     []ctxLabel
 	LabelSize  string
+	PulauLabel []ctxLabel
+	PulauSize  string
 }
 
 type kecRow struct {
@@ -192,8 +194,19 @@ func (h *Handler) kabupatenMap() mapView {
 		// Ukuran huruf label mengikuti lebar cakupan provinsi (tingkat 1).
 		mv.LabelSize = fmt.Sprintf("%.1f", (h.w.Levels[1].MaxLon-h.w.Levels[1].MinLon)*h.w.Proj.cosLat*h.w.Proj.Scale*0.016)
 	}
+	nProv := 0
 	for _, s := range h.w.Pulau {
-		mv.Pulau = append(mv.Pulau, ctxGroup{Nama: s.Nama, Class: "k0", Paths: []string{h.w.Proj.PathD(s.Polys)}})
+		cls := "latar"
+		if !s.Latar {
+			cls = fmt.Sprintf("k%d", nProv%2)
+			nProv++
+			x, y := h.w.Proj.XY(s.Label)
+			mv.PulauLabel = append(mv.PulauLabel, ctxLabel{Nama: s.Nama, X: fmt.Sprintf("%.1f", x), Y: fmt.Sprintf("%.1f", y)})
+		}
+		mv.Pulau = append(mv.Pulau, ctxGroup{Nama: s.Nama, Class: cls, Paths: []string{h.w.Proj.PathD(s.Polys)}})
+	}
+	if len(h.w.Levels) > 2 {
+		mv.PulauSize = fmt.Sprintf("%.1f", (h.w.Levels[2].MaxLon-h.w.Levels[2].MinLon)*h.w.Proj.cosLat*h.w.Proj.Scale*0.022)
 	}
 	for i, k := range h.w.Konteks {
 		mv.Konteks = append(mv.Konteks, ctxGroup{Nama: k.Nama, Class: fmt.Sprintf("k%d", i%3), Paths: []string{h.w.Proj.PathD(k.Polys)}})
