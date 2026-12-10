@@ -59,5 +59,5 @@ lain (provinsi bernama KALIMANTAN dibuang) sebagai latar redup. Perintah yang di
   `hx-get`/`hx-target` dan dapat diganti HTMX.
 - Font `Plus Jakarta Sans` (variabel) dan `Roboto` (Regular, Medium, Bold) sudah lokal di `static/fonts/`. `Roboto Mono` (Regular, Medium) dipakai untuk kode; angka tabel memakai `tabular-nums`.
 - Ikon memakai Lucide (lisensi ISC/MIT, `static/icons/lucide/LICENSE.txt`), disisipkan inline lewat fungsi template `icon`.
-- Lambang Kabupaten Kapuas (287×327 px) dan logo Puskesmas (dari kisspng) dipakai sementara. Ganti dengan SVG atau PNG resolusi tinggi resmi.
+- Logo Puskesmas memakai SVG dari `rme-kapuas-referensi/aset/logo/`. Lambang Kabupaten Kapuas masih PNG kecil (287×327 px); ganti dengan SVG atau PNG resolusi tinggi resmi.
 - Belum ada pengujian otomatis.

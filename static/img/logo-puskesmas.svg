@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 500 500" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;">
+    <g id="lambangpuskesmas">
+        <g id="segienam">
+            <path d="M250,0L466.5,125L466.5,375L250,500L33.5,375L33.5,125L250,0Z" style="fill:rgb(0,79,0);"/>
+            <g transform="matrix(0.9,0,0,0.9,25,25)">
+                <path d="M250,0L466.5,125L466.5,375L250,500L33.5,375L33.5,125L250,0Z" style="fill:white;"/>
+            </g>
+        </g>
+        <g id="plghjau">
+            <g transform="matrix(1.449275,0,0,1.176471,-139.130435,-50.588235)">
+                <rect x="165" y="213" width="207" height="85" style="fill:rgb(0,79,0);"/>
+            </g>
+            <g transform="matrix(0,1.449275,-1.176471,0,550.588235,-139.130435)">
+                <rect x="165" y="213" width="207" height="85" style="fill:rgb(0,79,0);"/>
+            </g>
+        </g>
+        <g id="rumah">
+            <g transform="matrix(1.157407,0,0,1,-37.962963,0)">
+                <path d="M292,200L400,300L184,300L292,200Z" style="fill:white;"/>
+            </g>
+            <g transform="matrix(1.041667,0,0,0.9,-4.166667,30)">
+                <path d="M292,200L400,300L184,300L292,200Z" style="fill:rgb(17,134,19);"/>
+            </g>
+            <g transform="matrix(1,0,0,1.5,0,-130)">
+                <rect x="400" y="200" width="35" height="100" style="fill:white;"/>
+            </g>
+            <rect x="200" y="300" width="100" height="100" style="fill:rgb(17,134,19);"/>
+        </g>
+        <g id="jendela" transform="matrix(1,0,0,1,-2,1)">
+            <g>
+                <g transform="matrix(1.333333,0,0,1.333333,-103.333333,-94.333333)">
+                    <circle cx="295" cy="265" r="15" style="fill:rgb(0,79,0);"/>
+                </g>
+                <g transform="matrix(1.333333,0,0,1.333333,-78.333333,-94.333333)">
+                    <circle cx="295" cy="265" r="15" style="fill:rgb(0,79,0);"/>
+                </g>
+            </g>
+            <g>
+                <g transform="matrix(1.333333,0,0,1.333333,-103.333333,-94.333333)">
+                    <circle cx="295" cy="265" r="15" style="fill:rgb(0,79,0);fill-opacity:0;stroke:white;stroke-width:3.1px;"/>
+                </g>
+                <g transform="matrix(1.333333,0,0,1.333333,-78.333333,-94.333333)">
+                    <circle cx="295" cy="265" r="15" style="fill:rgb(0,79,0);fill-opacity:0;stroke:white;stroke-width:3.1px;"/>
+                </g>
+            </g>
+        </g>
+    </g>
+</svg>
