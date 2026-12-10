@@ -9,7 +9,7 @@
   <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · {{.B.P.NoRM}}</span></div>
   <div class="small">{{.B.K.Nomor}} · {{.B.Poli.Nama}} · {{.B.K.Nakes}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
   <div>
-    {{template "status_chip" .B.K.Status}}
+    {{template "status_chip" .B.K.Status}}{{if and (not .Kunci) (eq .B.K.Status "DIPERIKSA")}} <span class="chip st-wait" title="Tombol Selesaikan ada di bagian Akhir">Belum diselesaikan</span>{{end}}
     {{$a := index .F "alergi_jenis"}}{{if and $a (ne $a "Tidak ada")}}<span class="chip st-no" title="Alergi {{$a}}: {{index .F "alergi_ket"}}">Alergi {{$a}}{{with index .F "alergi_ket"}}: {{.}}{{end}}</span>{{end}}
   </div>
   <nav class="jump" aria-label="Pintasan bagian">
@@ -40,17 +40,25 @@
   <div class="sec-body">
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/anamnesis" class="form-grid"><fieldset class="wide fs" {{if .Kunci}}disabled{{end}}>
     <label class="form-label" for="keluhan_utama">Keluhan utama {{template "ss"}}</label>
-    <textarea class="form-input" id="keluhan_utama" name="keluhan_utama" rows="2">{{index .F "keluhan_utama"}}</textarea>
+    <div class="fw">
+    <textarea class="form-input" id="keluhan_utama" name="keluhan_utama" rows="2" placeholder="Ketik, atau klik kolom ini untuk pilihan cepat">{{index .F "keluhan_utama"}}</textarea>
     {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "keluhan_utama"}}<button type="button" class="frasa" data-isi-ke="keluhan_utama" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
+    </div>
     <label class="form-label" for="keluhan_penyerta">Keluhan penyerta</label>
-    <textarea class="form-input" id="keluhan_penyerta" name="keluhan_penyerta" rows="2">{{index .F "keluhan_penyerta"}}</textarea>
+    <div class="fw">
+    <textarea class="form-input" id="keluhan_penyerta" name="keluhan_penyerta" rows="2" placeholder="Ketik, atau klik kolom ini untuk pilihan cepat">{{index .F "keluhan_penyerta"}}</textarea>
     {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "keluhan_penyerta"}}<button type="button" class="frasa" data-isi-ke="keluhan_penyerta" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
+    </div>
     <label class="form-label" for="rpd">Riwayat penyakit pribadi {{template "ss"}}</label>
-    <textarea class="form-input" id="rpd" name="rpd" rows="2">{{index .F "rpd"}}</textarea>
+    <div class="fw">
+    <textarea class="form-input" id="rpd" name="rpd" rows="2" placeholder="Ketik, atau klik kolom ini untuk pilihan cepat">{{index .F "rpd"}}</textarea>
     {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "rpd"}}<button type="button" class="frasa" data-isi-ke="rpd" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
+    </div>
     <label class="form-label" for="rpk">Riwayat penyakit keluarga {{template "ss"}}</label>
-    <textarea class="form-input" id="rpk" name="rpk" rows="2">{{index .F "rpk"}}</textarea>
+    <div class="fw">
+    <textarea class="form-input" id="rpk" name="rpk" rows="2" placeholder="Ketik, atau klik kolom ini untuk pilihan cepat">{{index .F "rpk"}}</textarea>
     {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "rpk"}}<button type="button" class="frasa" data-isi-ke="rpk" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
+    </div>
     <div class="row2">
       <div><label class="form-label" for="alergi_jenis">Riwayat alergi {{template "ss"}}</label>
         <select class="form-select" id="alergi_jenis" name="alergi_jenis"><option value="">Belum ditanyakan</option>{{range .AlergiOpsi}}<option {{if eq . (index $.F "alergi_jenis")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
@@ -58,8 +66,10 @@
         <input class="form-input" id="alergi_ket" name="alergi_ket" value="{{index .F "alergi_ket"}}"></div>
     </div>
     <label class="form-label" for="riwayat_obat">Riwayat pengobatan {{template "ss"}}</label>
-    <textarea class="form-input" id="riwayat_obat" name="riwayat_obat" rows="2">{{index .F "riwayat_obat"}}</textarea>
+    <div class="fw">
+    <textarea class="form-input" id="riwayat_obat" name="riwayat_obat" rows="2" placeholder="Ketik, atau klik kolom ini untuk pilihan cepat">{{index .F "riwayat_obat"}}</textarea>
     {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "riwayat_obat"}}<button type="button" class="frasa" data-isi-ke="riwayat_obat" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
+    </div>
     <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan anamnesis</button></div>
   </fieldset></form>
   </div>
@@ -236,17 +246,17 @@
     </div>
     <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan bagian ini</button></div>
   </fieldset></form>
+  {{if not .Kunci}}
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="selesai-row">
+    <button class="btn btn-primary" type="submit">Selesaikan pemeriksaan</button>
+    <span class="muted small">Setelah diselesaikan, isian terkunci. Sistem memeriksa kelengkapan dan hanya memberi peringatan.</span>
+  </form>
+  {{end}}
   </div>
 </details>
 
 {{if not .Kunci}}
-<section class="card sec selesai-bar" aria-label="Selesaikan pemeriksaan">
-  <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="row-actions">
-    <button class="btn btn-primary" type="submit">Selesaikan pemeriksaan</button>
-    <a class="btn btn-ghost" href="/rme/poli?poli={{.B.K.PoliKode}}">Kembali ke antrean</a>
-    <span class="muted small">Sistem memeriksa kelengkapan data secara lokal dan hanya memberi peringatan.</span>
-  </form>
-</section>
+<p><a class="btn btn-ghost" href="/rme/poli?poli={{.B.K.PoliKode}}">Kembali ke antrean</a></p>
 {{else}}
 <p><a class="btn btn-ghost" href="/rme/poli?poli={{.B.K.PoliKode}}">Kembali ke antrean</a> <a class="btn btn-outline" href="/rme/loket/kasir/{{.B.K.ID}}">Ke kasir</a></p>
 {{end}}
