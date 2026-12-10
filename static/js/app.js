@@ -28,6 +28,24 @@
   });
   markTheme();
 
+  /* ---------- Rail menu ciut (tersimpan di localStorage) ---------- */
+  var shell = $('#shell');
+  var railBtn = $('#rail-toggle');
+  if (shell && railBtn) {
+    var applyRail = function (collapsed) {
+      shell.classList.toggle('rail-collapsed', collapsed);
+      railBtn.setAttribute('aria-expanded', String(!collapsed));
+    };
+    var saved = null;
+    try { saved = localStorage.getItem('rme-rail'); } catch (e) { /* abaikan */ }
+    applyRail(saved === '1');
+    railBtn.addEventListener('click', function () {
+      var collapsed = !shell.classList.contains('rail-collapsed');
+      applyRail(collapsed);
+      try { localStorage.setItem('rme-rail', collapsed ? '1' : '0'); } catch (e) { /* abaikan */ }
+    });
+  }
+
   /* ---------- Menu Masuk Petugas ---------- */
   var btnPortal = $('#btn-portal');
   var dropdown = $('#portal-dropdown');
@@ -48,13 +66,15 @@
   if (tip) {
     document.addEventListener('mouseover', function (e) {
       var el = e.target.closest ? e.target.closest('[data-tip]') : null;
-      if (el) { tip.textContent = el.getAttribute('data-tip'); tip.hidden = false; }
+      if (el) { tip.textContent = el.getAttribute('data-tip'); tip.hidden = false; return; }
+      var rail = e.target.closest ? e.target.closest('[data-rail-tip]') : null;
+      if (rail && $('.rail-collapsed')) { tip.textContent = rail.getAttribute('data-rail-tip'); tip.hidden = false; }
     });
     document.addEventListener('mousemove', function (e) {
       if (!tip.hidden) { tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }
     });
     document.addEventListener('mouseout', function (e) {
-      var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+      var el = e.target.closest ? e.target.closest('[data-tip],[data-rail-tip]') : null;
       if (el) { tip.hidden = true; }
     });
   }
@@ -157,11 +177,40 @@
     return true;
   }
 
+  // Lapisan Pulau Kalimantan dimuat hanya saat pertama kali dibutuhkan (hemat kuota).
+  function ensurePulau(svg, ok) {
+    var url = svg.getAttribute('data-pulau-url');
+    if (!url || svg.getAttribute('data-pulau-loaded') === '1') { ok(); return; }
+    var label = $('#zoom-label');
+    var holder = svg.closest('.map-wrap');
+    if (label) { label.textContent = 'Memuat peta pulau…'; }
+    loadFragment(url, holder, function (html) {
+      svg.insertAdjacentHTML('afterbegin', html);
+      // label provinsi harus berada di atas bentuk wilayah
+      var lab = $('.ctx-label.prov', svg);
+      var first = $('a.area', svg);
+      if (lab && first) { svg.insertBefore(lab, first); }
+      svg.setAttribute('data-pulau-loaded', '1');
+      ok();
+    }, function () {
+      if (label) { label.textContent = 'Gagal memuat peta pulau. Coba lagi.'; }
+    });
+  }
+
+  function requestZoom(svg, level) {
+    var max = svg.getAttribute('data-levels').split('|').length - 1;
+    if (level === max && max >= 2) {
+      ensurePulau(svg, function () { setZoom(svg, level); });
+    } else {
+      setZoom(svg, level);
+    }
+  }
+
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-zoom-step]') : null;
     if (!b) { return; }
     var svg = $('svg.peta[data-levels]');
-    if (svg) { setZoom(svg, (parseInt(svg.getAttribute('data-zoom'), 10) || 0) + parseInt(b.getAttribute('data-zoom-step'), 10)); }
+    if (svg) { requestZoom(svg, (parseInt(svg.getAttribute('data-zoom'), 10) || 0) + parseInt(b.getAttribute('data-zoom-step'), 10)); }
   });
 
   // Gulir ke bawah = cakupan lebih luas; gulir ke atas = lebih dekat. Di batas tingkat,
@@ -180,7 +229,7 @@
     var now = Date.now();
     if (now - lastWheel < 450) { return; }
     lastWheel = now;
-    setZoom(svg, next);
+    requestZoom(svg, next);
   }, { passive: false });
 
   /* ---------- Drawer profil Puskesmas ---------- */
@@ -263,6 +312,7 @@
     $('#toggle-pass').addEventListener('click', function () {
       var show = pass.type === 'password';
       pass.type = show ? 'text' : 'password';
+      this.setAttribute('data-shown', show ? '1' : '0');
       this.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
     });
     var unit = $('#unit');

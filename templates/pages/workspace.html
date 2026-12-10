@@ -1,0 +1,26 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{if .Demo}}<p class="demo-banner" role="status">{{icon "info"}} Anda masuk dengan akun contoh. Halaman ini hanya memperlihatkan rencana isi ruang kerja; belum ada fungsi.</p>{{end}}
+<header class="ws-head">
+  <h1>{{icon .WS.Ikon}} {{.WS.Nama}}</h1>
+  <p class="muted">{{.WS.Ringkas}}</p>
+  <p class="legend small" aria-label="Keterangan fase">
+    <span class="chip f0">Fase 0</span> <span class="chip f1a">Fase 1A</span> <span class="chip f1b">Fase 1B</span> <span class="chip f2">Fase 2</span> <span class="chip fx">Belum dijadwalkan</span>
+    <span class="muted">· Jadwal mengikuti PRD Bagian 7 dan 12.</span>
+  </p>
+</header>
+
+<section class="modul-grid" aria-label="Daftar modul">
+  {{range .WS.Menu}}
+  <article class="card modul" id="m-{{.Slug}}">
+    <header class="modul-head">
+      <h2>{{icon .Ikon}} {{.Nama}}</h2>
+      <p class="chips"><span class="chip {{.FaseClass}}">{{.FaseLabel}}</span>{{if eq .Status "prototipe"}} <span class="chip ada">Ada di prototipe</span>{{end}}</p>
+    </header>
+    <p>{{.Ringkas}}</p>
+    {{if .Rincian}}<ul class="rincian">{{range .Rincian}}<li>{{.}}</li>{{end}}</ul>{{end}}
+    <p class="muted small rujuk">Sumber: {{.Rujuk}}</p>
+  </article>
+  {{end}}
+</section>
+{{end}}

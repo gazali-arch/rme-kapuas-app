@@ -19,12 +19,14 @@ Layar masuk: pengguna `demo`, kata sandi `demo` (simulasi). Lima kali gagal memb
 alamat IP selama 15 menit (dalam memori).
 
 ## Yang bisa dicoba
+- **Rencana Isi Aplikasi** (`/rencana`, juga tombol di header): sidebar menu ciut (jalur ikon 64 px, status tersimpan) dan kartu modul per ruang kerja, lengkap dengan chip fase menurut PRD. Setelah "masuk" demo, halaman yang sama dibuka sebagai `/demo/{portal}`.
 - Klik kecamatan pada peta, lalu klik titik Puskesmas atau tombol *Lihat profil* (drawer kanan).
 - Pengalih tema Terang / Campuran / Gelap (tersimpan di `localStorage`).
 - Dock portal petugas di bawah halaman dan menu *Masuk Petugas*.
 - Skeleton dan batas waktu: pada footer (lingkungan uji) pilih *Uji coba sinyal*
   "Lambat" atau "Sangat lambat", lalu klik kecamatan.
 - Cek QR: kode contoh `DEMO-123456`.
+- Lapisan Pulau Kalimantan dimuat hanya saat pertama kali diperlukan (hemat kuota); respons teks dikompres gzip.
 
 ## Peta
 Peta dibuat dari GeoJSON batas wilayah (`data/wilayah/`), bukan dari `static/maps/*.svg`.
@@ -51,10 +53,11 @@ lain (provinsi bernama KALIMANTAN dibuang) sebagai latar redup. Perintah yang di
 
 ## Selisih dengan AGENTS.md (disengaja untuk prototipe)
 - Memakai `net/http` bawaan Go, belum `echo`/`gin`.
+- Semua ruang kerja memakai satu layout `templates/layouts/rme.html` untuk peninjauan rencana. AGENTS Bagian 2 meminta layout terpisah per ruang kerja; dipisah saat modul sungguhan dibangun.
 - Tailwind, DaisyUI, HTMX, Alpine belum dipakai (lingkungan pembuatan tanpa akses unduhan).
   CSS dan JS ditulis sendiri mengikuti token desain. Pemuat fragmen di `static/js/app.js` setara
   `hx-get`/`hx-target` dan dapat diganti HTMX.
 - Font `Plus Jakarta Sans` (variabel) dan `Roboto` (Regular, Medium, Bold) sudah lokal di `static/fonts/`. `Roboto Mono` (Regular, Medium) dipakai untuk kode; angka tabel memakai `tabular-nums`.
-- Ikon masih emoji, belum SVG lokal (menunggu keputusan set ikon berlisensi permisif).
+- Ikon memakai Lucide (lisensi ISC/MIT, `static/icons/lucide/LICENSE.txt`), disisipkan inline lewat fungsi template `icon`.
 - Lambang Kabupaten Kapuas (287×327 px) dan logo Puskesmas (dari kisspng) dipakai sementara. Ganti dengan SVG atau PNG resolusi tinggi resmi.
 - Belum ada pengujian otomatis.

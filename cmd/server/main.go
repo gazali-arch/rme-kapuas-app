@@ -35,7 +35,7 @@ func run() error {
 	}
 	pkm := publicportal.BuildPuskesmas(wil)
 
-	rend, err := web.NewRenderer(rmekapuas.Assets, publicportal.Funcs())
+	rend, err := web.NewRenderer(rmekapuas.Assets, publicportal.Funcs(rmekapuas.Assets))
 	if err != nil {
 		return fmt.Errorf("siapkan template: %w", err)
 	}

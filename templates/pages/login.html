@@ -3,7 +3,7 @@
 <div class="login-shell">
   <section class="login-left">
     <div>
-      <a class="btn-back" href="/">← Kembali ke Portal Publik</a>
+      <a class="btn-back" href="/">{{icon "arrow-left"}} Kembali ke Portal Publik</a>
       <p class="login-logos">
         <img src="/static/img/lambang-kabupaten-kapuas.png" width="70" height="80" alt="Lambang Kabupaten Kapuas">
         {{if .Units}}<img src="/static/img/logo-puskesmas.png" width="70" height="77" alt="Logo Puskesmas">{{end}}
@@ -40,7 +40,7 @@
             <label class="form-label" for="password">Kata sandi</label>
             <div class="password-wrap">
               <input id="password" name="password" class="form-input" type="password" autocomplete="current-password" required>
-              <button type="button" class="btn-eye" id="toggle-pass" aria-label="Tampilkan kata sandi">👁</button>
+              <button type="button" class="btn-eye" id="toggle-pass" aria-label="Tampilkan kata sandi" data-shown="0"><span class="eye-on">{{icon "eye"}}</span><span class="eye-off">{{icon "eye-off"}}</span></button>
             </div>
           </div>
           <div class="hp" aria-hidden="true"><label>Situs web <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>

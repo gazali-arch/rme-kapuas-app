@@ -35,7 +35,7 @@ type pkmSeed struct {
 // Daftar 26 Puskesmas dari PRD Bagian 2 butir 3. Penanda lokasi adalah tebakan prototipe
 // (pusat desa/kecamatan) dan WAJIB diganti dengan koordinat resmi dari master data.
 var pkmSeeds = []pkmSeed{
-	{"Terusan Tengah", true, "", ""},
+	{"Terusan Tengah", true, "", "Bataguh"},
 	{"Pulau Kupang", true, "Pulau Kupang", "Bataguh"},
 	{"Anjir Serapat", true, "Anjir Serapat Tengah", "Kapuas Timur"},
 	{"Lupak", true, "Lupak Dalam", "Kapuas Kuala"},

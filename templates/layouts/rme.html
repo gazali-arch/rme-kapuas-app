@@ -1,0 +1,60 @@
+{{define "rme"}}<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.WS.Nama}} · SIKDA-RME Kab. Kapuas</title>
+  <link rel="icon" href="data:,">
+  <script src="/static/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body data-timeout="{{.TimeoutMS}}" data-staging="{{.Staging}}" class="app">
+{{if .Staging}}<div class="staging-banner" role="status">LINGKUNGAN UJI COBA — DATA DUMMY</div>{{end}}
+<a class="skip" href="#konten">Lewati ke konten</a>
+<header class="topbar">
+  <button type="button" class="icon-btn" id="rail-toggle" aria-label="Ciutkan atau perluas menu" aria-expanded="true">{{icon "panel-left-close"}}</button>
+  <a class="brand" href="/" aria-label="Portal publik">
+    <img class="brand-logo" src="/static/img/lambang-kabupaten-kapuas.png" width="32" height="36" alt="">
+    <span class="brand-title">SIKDA-RME</span>
+  </a>
+  <div class="portal-menu">
+    <button type="button" class="btn btn-ghost" id="btn-portal" aria-expanded="false" aria-controls="portal-dropdown">{{icon .WS.Ikon}} {{.WS.Nama}} {{icon "chevron-down"}}</button>
+    <div id="portal-dropdown" class="dropdown" hidden>
+      {{range .All}}<a class="dropdown-item" href="/rencana/{{.Slug}}" {{if eq .Slug $.WS.Slug}}aria-current="page"{{end}}><span>{{icon .Ikon}} {{.Nama}}</span></a>{{end}}
+    </div>
+  </div>
+  <div class="topbar-spacer"></div>
+  <label class="role-switch small muted">Peran aktif (contoh)
+    <select class="form-select form-select-sm" aria-label="Peran aktif">{{range .WS.Peran}}<option>{{.}}</option>{{end}}</select>
+  </label>
+  <div class="theme-switcher" role="group" aria-label="Mode tampilan">
+    <button type="button" class="theme-btn" data-set-theme="light">Terang</button>
+    <button type="button" class="theme-btn" data-set-theme="mixed">Campuran</button>
+    <button type="button" class="theme-btn" data-set-theme="dark">Gelap</button>
+  </div>
+  <a class="icon-btn" href="/rencana/{{.WS.Slug}}/bantuan" data-drawer aria-label="Bantuan halaman ini">{{icon "circle-question-mark"}}</a>
+</header>
+
+<div class="shell" id="shell">
+  <nav class="rail" aria-label="Menu {{.WS.Nama}}">
+    <ul>
+      {{range .WS.Menu}}
+      <li><a class="rail-item" href="#m-{{.Slug}}" data-rail-tip="{{.Nama}}">{{icon .Ikon}}<span class="rail-label">{{.Nama}}</span>{{if .Badge}}<span class="rail-badge" title="Contoh jumlah (data dummy)">{{.Badge}}</span>{{end}}</a></li>
+      {{end}}
+    </ul>
+    <a class="rail-item rail-exit" href="/" data-rail-tip="Kembali ke portal publik">{{icon "arrow-left"}}<span class="rail-label">Portal publik</span></a>
+  </nav>
+  <main id="konten" class="workspace-main">
+    {{template "content" .}}
+  </main>
+</div>
+
+<div id="drawer-scrim" class="scrim" hidden></div>
+<aside id="drawer" class="drawer" hidden role="dialog" aria-modal="true" aria-label="Bantuan">
+  <div class="drawer-head"><button type="button" class="btn btn-ghost" id="drawer-close">Tutup {{icon "x"}}</button></div>
+  <div id="drawer-body" class="drawer-body" aria-live="polite"></div>
+</aside>
+<div id="map-tooltip" class="map-tooltip" hidden></div>
+<script src="/static/js/app.js"></script>
+</body>
+</html>{{end}}

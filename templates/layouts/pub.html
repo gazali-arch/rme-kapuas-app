@@ -20,15 +20,16 @@
     </span>
   </a>
   <div class="nav-actions">
+    <a class="btn btn-ghost" href="/rencana">{{icon "layout-dashboard"}} Rencana Isi Aplikasi</a>
     <div class="theme-switcher" role="group" aria-label="Mode tampilan">
       <button type="button" class="theme-btn" data-set-theme="light">Terang</button>
       <button type="button" class="theme-btn" data-set-theme="mixed">Campuran</button>
       <button type="button" class="theme-btn" data-set-theme="dark">Gelap</button>
     </div>
     <div class="portal-menu">
-      <button type="button" class="btn btn-primary" id="btn-portal" aria-expanded="false" aria-controls="portal-dropdown">Masuk Petugas ▾</button>
+      <button type="button" class="btn btn-primary" id="btn-portal" aria-expanded="false" aria-controls="portal-dropdown">Masuk Petugas {{icon "chevron-down"}}</button>
       <div id="portal-dropdown" class="dropdown" hidden>
-        {{range .Portals}}<a class="dropdown-item" href="/login/{{.Slug}}"><span>{{.Ikon}} {{.Nama}}</span></a>{{end}}
+        {{range .Portals}}<a class="dropdown-item" href="/login/{{.Slug}}"><span>{{icon .Ikon}} {{.Nama}}</span></a>{{end}}
       </div>
     </div>
   </div>
@@ -40,7 +41,7 @@
 
 <footer class="footer">
   <nav class="macos-dock" aria-label="Pintu masuk petugas">
-    {{range .Portals}}<a href="/login/{{.Slug}}" class="dock-item" aria-label="{{.Nama}}"><span class="dock-label">{{.Nama}}</span><span aria-hidden="true">{{.Ikon}}</span></a>{{end}}
+    {{range .Portals}}<a href="/login/{{.Slug}}" class="dock-item" aria-label="{{.Nama}}"><span class="dock-label">{{.Nama}}</span>{{icon .Ikon}}</a>{{end}}
   </nav>
   <p class="muted small">© Dinas Kesehatan Kab. Kapuas · Diskominfosantik · Prototipe, bukan sistem produksi</p>
   {{if .Staging}}
@@ -56,7 +57,7 @@
 
 <div id="drawer-scrim" class="scrim" hidden></div>
 <aside id="drawer" class="drawer" hidden role="dialog" aria-modal="true" aria-label="Profil Puskesmas">
-  <div class="drawer-head"><button type="button" class="btn btn-ghost" id="drawer-close">Tutup ✕</button></div>
+  <div class="drawer-head"><button type="button" class="btn btn-ghost" id="drawer-close">Tutup {{icon "x"}}</button></div>
   <div id="drawer-body" class="drawer-body" aria-live="polite"></div>
 </aside>
 <div id="map-tooltip" class="map-tooltip" hidden></div>

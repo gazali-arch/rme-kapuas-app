@@ -11,7 +11,7 @@
   </dl>
   <h3>Jam pelayanan (contoh)</h3>
   <ul class="plain">{{range .Jam}}<li>{{.}}</li>{{end}}</ul>
-  {{if .P.Gmaps}}<p><a class="btn btn-outline" href="{{.P.Gmaps}}" target="_blank" rel="noopener noreferrer">Petunjuk Arah (Google Maps)</a></p>{{end}}
+  {{if .P.Gmaps}}<p><a class="btn btn-outline" href="{{.P.Gmaps}}" target="_blank" rel="noopener noreferrer">{{icon "navigation"}} Petunjuk Arah (Google Maps)</a></p>{{end}}
 
   <div class="tabs" role="tablist" aria-label="Capaian publik">
     <button type="button" role="tab" class="tab" aria-selected="true" data-tab="spm">SPM</button>

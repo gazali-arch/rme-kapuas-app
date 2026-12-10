@@ -4,7 +4,6 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"fmt"
-	"html/template"
 	"log"
 	"math"
 	"net"
@@ -28,12 +27,12 @@ type Portal struct {
 }
 
 var portals = []Portal{
-	{"rme", "RME Puskesmas", "🏥", "Rekam medis 5 klaster", true, ""},
-	{"pustu", "Pustu / UPKDK", "🏡", "Jejaring desa, offline-first", true, ""},
-	{"posyandu", "e-Posyandu", "👶", "Kader balita, lansia, remaja", true, ""},
-	{"gfk", "GFK Kabupaten", "💊", "Gudang farmasi kabupaten", false, "Perlu TOTP."},
-	{"labkesda", "Labkesda", "🔬", "Laboratorium kesehatan daerah", false, ""},
-	{"dinkes", "A-Dinkes", "🛡", "Admin dan pimpinan Dinas", false, "Hanya dari jaringan kantor/VPN dan wajib TOTP."},
+	{"rme", "RME Puskesmas", "hospital", "Rekam medis 5 klaster", true, ""},
+	{"pustu", "Pustu / UPKDK", "house", "Jejaring desa, offline-first", true, ""},
+	{"posyandu", "e-Posyandu", "baby", "Kader balita, lansia, remaja", true, ""},
+	{"gfk", "GFK Kabupaten", "pill", "Gudang farmasi kabupaten", false, "Perlu TOTP."},
+	{"labkesda", "Labkesda", "microscope", "Laboratorium kesehatan daerah", false, ""},
+	{"dinkes", "A-Dinkes", "shield-check", "Admin dan pimpinan Dinas", false, "Hanya dari jaringan kantor/VPN dan wajib TOTP."},
 }
 
 func portalBySlug(slug string) (Portal, bool) {
@@ -68,9 +67,13 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /public/kecamatan/{kode}", h.kecamatan)
 	mux.HandleFunc("GET /public/puskesmas/{id}", h.puskesmas)
 	mux.HandleFunc("GET /public/cek-qr", h.cekQR)
+	mux.HandleFunc("GET /public/peta/pulau", h.petaPulau)
 	mux.HandleFunc("GET /login/{portal}", h.loginPage)
 	mux.HandleFunc("POST /login/{portal}", h.loginSubmit)
 	mux.HandleFunc("GET /demo/{portal}", h.demoDashboard)
+	mux.HandleFunc("GET /rencana", h.rencanaIndex)
+	mux.HandleFunc("GET /rencana/{ws}", h.rencana)
+	mux.HandleFunc("GET /rencana/{ws}/bantuan", h.bantuan)
 }
 
 // ---------- model tampilan ----------
@@ -114,6 +117,7 @@ type mapView struct {
 	LabelSize  string
 	PulauLabel []ctxLabel
 	PulauSize  string
+	PulauURL   string
 }
 
 type kecRow struct {
@@ -180,7 +184,7 @@ func (h *Handler) toRow(p *Puskesmas) pkmRow {
 	return r
 }
 
-func (h *Handler) kabupatenMap() mapView {
+func (h *Handler) kabupatenMap(withPulau bool) mapView {
 	mv := mapView{ViewBox: h.w.Proj.BoxFor(h.w.Levels[0]), Label: "Peta 17 kecamatan Kabupaten Kapuas dan wilayah sekitarnya"}
 	if len(h.w.Levels) > 1 {
 		var vbs []string
@@ -194,8 +198,14 @@ func (h *Handler) kabupatenMap() mapView {
 		// Ukuran huruf label mengikuti lebar cakupan provinsi (tingkat 1).
 		mv.LabelSize = fmt.Sprintf("%.1f", (h.w.Levels[1].MaxLon-h.w.Levels[1].MinLon)*h.w.Proj.cosLat*h.w.Proj.Scale*0.016)
 	}
+	if len(h.w.Levels) > 2 && !withPulau {
+		mv.PulauURL = "/public/peta/pulau" // lapisan pulau dimuat saat dibutuhkan (hemat kuota)
+	}
 	nProv := 0
 	for _, s := range h.w.Pulau {
+		if !withPulau {
+			break
+		}
 		cls := "latar"
 		if !s.Latar {
 			cls = fmt.Sprintf("k%d", nProv%2)
@@ -246,7 +256,7 @@ func (h *Handler) kecamatanMap(k *Kecamatan) mapView {
 
 func (h *Handler) homeData() homeData {
 	d := homeData{page: h.base("Beranda")}
-	d.Map = h.kabupatenMap()
+	d.Map = h.kabupatenMap(false)
 	for _, k := range h.w.Kecamatan {
 		d.Kecs = append(d.Kecs, kecRow{Kode: k.Kode, Nama: k.Nama, Href: "/public/kecamatan/" + k.Kode, JmlDesa: len(k.Desa), JmlPKM: h.countPKM(k.Kode)})
 	}
@@ -435,16 +445,58 @@ func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusUnauthorized, loginResp{Msg: "Kombinasi pengguna dan kata sandi tidak sesuai"})
 }
 
-func (h *Handler) demoDashboard(w http.ResponseWriter, r *http.Request) {
-	p, ok := portalBySlug(r.PathValue("portal"))
-	if !ok {
+type wsPage struct {
+	page
+	WS       *Workspace
+	All      []*Workspace
+	Demo     bool
+	Chips    []string
+	NFase    map[string]int
+	NMenu    int
+	Prototip int
+}
+
+func (h *Handler) wsData(ws *Workspace, demo bool) wsPage {
+	d := wsPage{page: h.base(ws.Nama), WS: ws, All: rencana, Demo: demo, NFase: map[string]int{}, NMenu: len(ws.Menu)}
+	for _, m := range ws.Menu {
+		d.NFase[m.FaseLabel()]++
+		if m.Status == "prototipe" {
+			d.Prototip++
+		}
+	}
+	return d
+}
+
+func (h *Handler) rencanaIndex(w http.ResponseWriter, r *http.Request) {
+	http.Redirect(w, r, "/rencana/rme", http.StatusFound)
+}
+
+func (h *Handler) rencana(w http.ResponseWriter, r *http.Request) {
+	ws := workspaceBySlug(r.PathValue("ws"))
+	if ws == nil {
 		h.notFound(w)
 		return
 	}
-	h.render(w, http.StatusOK, "demo", "layout", struct {
-		page
-		Portal Portal
-	}{h.base("Dasbor contoh " + p.Nama), p})
+	h.render(w, http.StatusOK, "workspace", "layout", h.wsData(ws, false))
+}
+
+func (h *Handler) bantuan(w http.ResponseWriter, r *http.Request) {
+	ws := workspaceBySlug(r.PathValue("ws"))
+	if ws == nil {
+		h.notFound(w)
+		return
+	}
+	h.render(w, http.StatusOK, "bantuan", "bantuan", h.wsData(ws, false))
+}
+
+// demoDashboard menampilkan ruang kerja contoh setelah "masuk" simulasi.
+func (h *Handler) demoDashboard(w http.ResponseWriter, r *http.Request) {
+	ws := workspaceBySlug(r.PathValue("portal"))
+	if ws == nil {
+		h.notFound(w)
+		return
+	}
+	h.render(w, http.StatusOK, "workspace", "layout", h.wsData(ws, true))
 }
 
 // ---------- pembatas percobaan login (memori, hanya untuk prototipe) ----------
@@ -498,9 +550,7 @@ func clientIP(r *http.Request) string {
 	return host
 }
 
-// Funcs mengembalikan fungsi bantu template.
-func Funcs() template.FuncMap {
-	return template.FuncMap{
-		"add": func(a, b int) int { return a + b },
-	}
+// petaPulau melayani lapisan Pulau Kalimantan secara terpisah agar halaman awal tetap ringan.
+func (h *Handler) petaPulau(w http.ResponseWriter, _ *http.Request) {
+	h.render(w, http.StatusOK, "home", "peta_pulau", h.kabupatenMap(true))
 }
