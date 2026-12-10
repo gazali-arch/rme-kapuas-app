@@ -39,7 +39,7 @@
   <nav class="rail" aria-label="Menu {{.WS.Nama}}">
     <ul>
       {{range .WS.Menu}}
-      <li><a class="rail-item" href="#m-{{.Slug}}" data-rail-tip="{{.Nama}}">{{icon .Ikon}}<span class="rail-label">{{.Nama}}</span>{{if .Badge}}<span class="rail-badge" title="Contoh jumlah (data dummy)">{{.Badge}}</span>{{end}}</a></li>
+      <li><a class="rail-item" href="{{.Link $.WS.Slug}}" data-rail-tip="{{.Nama}}">{{icon .Ikon}}<span class="rail-label">{{.Nama}}</span>{{if .Badge}}<span class="rail-badge" title="Contoh jumlah (data dummy)">{{.Badge}}</span>{{end}}</a></li>
       {{end}}
     </ul>
     <a class="rail-item rail-exit" href="/" data-rail-tip="Kembali ke portal publik">{{icon "arrow-left"}}<span class="rail-label">Portal publik</span></a>

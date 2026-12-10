@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
@@ -486,8 +487,8 @@ func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
 
 type wsPage struct {
 	page
-	WS       *Workspace
-	All      []*Workspace
+	WS       *workspace.Workspace
+	All      []*workspace.Workspace
 	Demo     bool
 	Chips    []string
 	NFase    map[string]int
@@ -495,8 +496,8 @@ type wsPage struct {
 	Prototip int
 }
 
-func (h *Handler) wsData(ws *Workspace, demo bool) wsPage {
-	d := wsPage{page: h.base(ws.Nama), WS: ws, All: rencana, Demo: demo, NFase: map[string]int{}, NMenu: len(ws.Menu)}
+func (h *Handler) wsData(ws *workspace.Workspace, demo bool) wsPage {
+	d := wsPage{page: h.base(ws.Nama), WS: ws, All: workspace.Catalog, Demo: demo, NFase: map[string]int{}, NMenu: len(ws.Menu)}
 	for _, m := range ws.Menu {
 		d.NFase[m.FaseLabel()]++
 		if m.Status == "prototipe" {
@@ -511,7 +512,7 @@ func (h *Handler) rencanaIndex(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) rencana(w http.ResponseWriter, r *http.Request) {
-	ws := workspaceBySlug(r.PathValue("ws"))
+	ws := workspace.BySlug(r.PathValue("ws"))
 	if ws == nil {
 		h.notFound(w)
 		return
@@ -520,7 +521,7 @@ func (h *Handler) rencana(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) bantuan(w http.ResponseWriter, r *http.Request) {
-	ws := workspaceBySlug(r.PathValue("ws"))
+	ws := workspace.BySlug(r.PathValue("ws"))
 	if ws == nil {
 		h.notFound(w)
 		return
@@ -530,7 +531,7 @@ func (h *Handler) bantuan(w http.ResponseWriter, r *http.Request) {
 
 // demoDashboard menampilkan ruang kerja contoh setelah "masuk" simulasi.
 func (h *Handler) demoDashboard(w http.ResponseWriter, r *http.Request) {
-	ws := workspaceBySlug(r.PathValue("portal"))
+	ws := workspace.BySlug(r.PathValue("portal"))
 	if ws == nil {
 		h.notFound(w)
 		return

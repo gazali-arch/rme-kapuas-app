@@ -18,6 +18,7 @@ import (
 
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
@@ -45,7 +46,11 @@ func run() error {
 	}
 	pkm := publicportal.BuildPuskesmas(wil, pkmDB)
 
-	rend, err := web.NewRenderer(rmekapuas.Assets, publicportal.Funcs(rmekapuas.Assets))
+	funcs := publicportal.Funcs(rmekapuas.Assets)
+	for k, v := range loket.Funcs() {
+		funcs[k] = v
+	}
+	rend, err := web.NewRenderer(rmekapuas.Assets, funcs)
 	if err != nil {
 		return fmt.Errorf("siapkan template: %w", err)
 	}
@@ -67,6 +72,11 @@ func run() error {
 		writeText(w, "User-agent: *\nAllow: /\n")
 	})
 	publicportal.New(cfg, rend, wil, pkm).Routes(mux)
+	store, err := loket.NewStore(rmekapuas.Assets)
+	if err != nil {
+		return fmt.Errorf("siapkan data Loket: %w", err)
+	}
+	loket.New(cfg, rend, store).Routes(mux)
 
 	var handler http.Handler = mux
 	if cfg.Staging() {

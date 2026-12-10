@@ -33,6 +33,17 @@ alamat IP selama 15 menit (dalam memori).
 - Cek QR: kode contoh `DEMO-123456`.
 - Lapisan Pulau Kalimantan dimuat hanya saat pertama kali diperlukan (hemat kuota); respons teks dikompres gzip.
 
+## Loket (Tahap 1)
+Buka lewat menu *Antrean dan Loket* di ruang kerja RME Puskesmas (`/rme/loket`). Semua data dummy, disimpan di memori, dan **hilang saat server dimulai ulang**.
+- **Pendaftaran**: pencarian hanya dengan kecocokan tepat (NIK, No. RM, No. BPJS, atau Nama + Tanggal Lahir + Desa sekaligus). Pasien baru divalidasi di bawah kolom tanpa menghapus isian; NIK ganda ditolak. Verifikasi Dukcapil/IHS dan status BPJS hanya simulasi (nomor BPJS berakhiran 0 dianggap nonaktif).
+- **Registrasi kunjungan**: poli dan nakes, jenis (Sakit/Sehat/CKG/Lainnya), penjamin. BPJS nonaktif tidak bisa dipilih. Peringatan lunak bila dokter sudah menangani 25 pasien hari itu. Tiket antrean cetak (lebar thermal 72 mm).
+- **Pasien darurat (Mr. X)**: hanya muncul pada Puskesmas Rawat Inap; langsung ke UGD berprioritas merah. Pilihan Puskesmas di kanan atas Loket (cookie `rme-unit`) dipakai untuk melihat Puskesmas non-Rawat Inap tanpa UGD.
+- **Antrean**: per poli; panggil, kembalikan, batalkan (status BATAL, tidak dihapus).
+- **Kasir**: rincian dari master tarif Perda Kab. Kapuas No. 1 Tahun 2024 (`data/tarif/tarif-puskesmas.csv`, 144 baris, berlaku sejak 4 Januari 2024), tunai atau QRIS simulasi, BPJS ditanggung JKN, kuitansi cetak. Setelah lunas, rincian terkunci.
+- Loket tidak menampilkan isi pemeriksaan. Cuplikan jejak aktivitas tampil di halaman Pendaftaran.
+- Jam poli: Sen–Kam 07.30–14.30, Jum 07.30–11.00, Sab 07.30–12.00, Minggu tutup (WIB); UGD 24 jam.
+- **Keterbatasan**: belum ada login, sesi, peran sungguhan, atau perlindungan CSRF; tidak ada database. Jangan dipakai untuk data pasien nyata.
+
 ## Peta
 Peta dibuat dari GeoJSON batas wilayah (`data/wilayah/`), bukan dari `static/maps/*.svg`.
 Kabupaten Kapuas ditonjolkan (teal); kabupaten sekitarnya berwarna netral. Gulir pada peta

@@ -1,0 +1,35 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "loket_head" .}}
+<section class="card pasien-bar" aria-label="Pasien">
+  <div><strong>{{.P.Nama}}</strong> <span class="muted small">{{.P.JKLabel}} · {{.P.Umur .Now}}{{if .P.Desa}} · {{.P.Desa}}{{end}}</span></div>
+  <div class="mono small">{{.P.NoRM}} · NIK {{.P.NIKMask}}</div>
+  <div>{{if eq .P.StatusBPJS "AKTIF"}}<span class="chip st-ok">BPJS aktif</span>{{else if eq .P.StatusBPJS "NONAKTIF"}}<span class="chip st-wait">BPJS nonaktif</span>{{else}}<span class="chip">Umum</span>{{end}}
+    {{if .P.Darurat}}<span class="chip st-no">Darurat</span>{{end}}</div>
+</section>
+<section class="card form-card" aria-labelledby="h-reg">
+  <h2 id="h-reg">Daftarkan kunjungan</h2>
+  {{if .Peringat}}<p class="form-note warn" role="alert">{{.Peringat}}</p>{{end}}
+  <form method="post" action="/rme/loket/daftar/{{.P.ID}}" class="form-grid">
+    {{if .Peringat}}<input type="hidden" name="lanjut" value="1">{{end}}
+    <div class="field wide"><label class="form-label" for="poli">Poli dan tenaga kesehatan *</label>
+      <select class="form-select" id="poli" name="poli">
+        <option value="">Pilih</option>
+        {{range .Opsi}}<option value="{{.Nilai}}" {{if eq .Nilai $.Pilih}}selected{{end}}>{{.Poli.Nama}} · {{.Nakes}}{{if .Poli.Dokter}} ({{.Jumlah}} pasien hari ini){{end}}{{if not .Buka}} · tutup{{end}}</option>{{end}}
+      </select>
+      {{with index .Err "poli"}}<p class="field-err">{{.}}</p>{{end}}
+      <p class="muted small">Layanan Sehat dan CKG dilayani perawat, bidan, atau ATLM, bukan dokter.</p></div>
+    <div class="field"><label class="form-label" for="jenis">Jenis kunjungan *</label>
+      <select class="form-select" id="jenis" name="jenis">
+        {{range $j := (list "Sakit" "Sehat" "CKG" "Lainnya")}}<option value="{{$j}}" {{if eq $j $.Jenis}}selected{{end}}>{{$j}}</option>{{end}}
+      </select>
+      {{with index .Err "jenis"}}<p class="field-err">{{.}}</p>{{end}}</div>
+    <fieldset class="field"><legend class="form-label">Penjamin *</legend>
+      <label class="check"><input type="radio" name="penjamin" value="UMUM" {{if ne .Penjamin "BPJS"}}checked{{end}}> Umum (bayar retribusi)</label>
+      <label class="check"><input type="radio" name="penjamin" value="BPJS" {{if eq .Penjamin "BPJS"}}checked{{end}} {{if ne .P.StatusBPJS "AKTIF"}}disabled{{end}}> BPJS / JKN</label>
+      {{if ne .P.StatusBPJS "AKTIF"}}<p class="muted small">BPJS tidak dapat dipilih karena kepesertaan tidak aktif atau tidak ada.</p>{{end}}
+      {{with index .Err "penjamin"}}<p class="field-err">{{.}}</p>{{end}}</fieldset>
+    <div class="row-actions wide"><button class="btn btn-primary" type="submit">{{if .Peringat}}Tetap daftarkan{{else}}Daftarkan dan cetak tiket{{end}}</button><a class="btn btn-ghost" href="/rme/loket">Batal</a></div>
+  </form>
+</section>
+{{end}}

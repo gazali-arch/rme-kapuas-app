@@ -1,0 +1,622 @@
+package loket
+
+import (
+	"errors"
+	"fmt"
+	"html/template"
+	"log"
+	"net/http"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
+)
+
+const unitCookie = "rme-unit"
+
+// Handler melayani layar Loket pada ruang kerja RME Puskesmas.
+type Handler struct {
+	cfg   config.Config
+	r     *web.Renderer
+	store *Store
+}
+
+// New membuat Handler.
+func New(cfg config.Config, r *web.Renderer, s *Store) *Handler {
+	return &Handler{cfg: cfg, r: r, store: s}
+}
+
+// Routes mendaftarkan rute Loket. Prototipe ini belum memakai autentikasi, sesi, atau CSRF.
+func (h *Handler) Routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /rme/unit", h.gantiUnit)
+	mux.HandleFunc("GET /rme/loket", h.cari)
+	mux.HandleFunc("GET /rme/loket/pasien-baru", h.baruForm)
+	mux.HandleFunc("POST /rme/loket/pasien-baru", h.baruSubmit)
+	mux.HandleFunc("POST /rme/loket/darurat", h.darurat)
+	mux.HandleFunc("GET /rme/loket/daftar/{pid}", h.daftarForm)
+	mux.HandleFunc("POST /rme/loket/daftar/{pid}", h.daftarSubmit)
+	mux.HandleFunc("GET /rme/loket/tiket/{vid}", h.tiket)
+	mux.HandleFunc("GET /rme/loket/antrean", h.antrean)
+	mux.HandleFunc("POST /rme/loket/antrean/{vid}/status", h.ubahStatus)
+	mux.HandleFunc("GET /rme/loket/kasir", h.kasir)
+	mux.HandleFunc("GET /rme/loket/kasir/{vid}", h.kasirDetail)
+	mux.HandleFunc("POST /rme/loket/kasir/{vid}/item", h.itemTambah)
+	mux.HandleFunc("POST /rme/loket/kasir/{vid}/item/{idx}/hapus", h.itemHapus)
+	mux.HandleFunc("POST /rme/loket/kasir/{vid}/bayar", h.bayar)
+	mux.HandleFunc("GET /rme/loket/kuitansi/{vid}", h.kuitansi)
+}
+
+// Funcs mengembalikan fungsi template khusus Loket.
+func Funcs() template.FuncMap {
+	bulan := []string{"", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"}
+	return template.FuncMap{
+		"rupiah": func(n int) string {
+			s := strconv.Itoa(n)
+			var parts []string
+			for len(s) > 3 {
+				parts = append([]string{s[len(s)-3:]}, parts...)
+				s = s[:len(s)-3]
+			}
+			parts = append([]string{s}, parts...)
+			return "Rp " + strings.Join(parts, ".")
+		},
+		"tgl":   func(t time.Time) string { return fmt.Sprintf("%d %s %d", t.Day(), bulan[t.Month()], t.Year()) },
+		"jam":   func(t time.Time) string { return t.In(WIB).Format("15.04") + " WIB" },
+		"iso":   func(t time.Time) string { return t.Format("2006-01-02") },
+		"list":  func(v ...string) []string { return v },
+		"dict2": func(g []desaGrup, sel string) map[string]any { return map[string]any{"Grup": g, "Sel": sel} },
+	}
+}
+
+type pageBase struct {
+	web.Base
+	WS    *workspace.Workspace
+	All   []*workspace.Workspace
+	Unit  Unit
+	Units []Unit
+	Tab   string
+	Now   time.Time
+	Pesan string
+}
+
+func (h *Handler) base(r *http.Request, title, tab string) pageBase {
+	u := h.store.UnitByID("")
+	if c, err := r.Cookie(unitCookie); err == nil {
+		u = h.store.UnitByID(c.Value)
+	}
+	return pageBase{
+		Base: web.Base{Version: h.cfg.Version, Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS},
+		WS:   workspace.BySlug("rme"), All: workspace.Catalog,
+		Unit: u, Units: h.store.Units, Tab: tab, Now: h.store.Now(),
+	}
+}
+
+func (h *Handler) render(w http.ResponseWriter, status int, page string, data any) {
+	if err := h.r.Render(w, status, page, "layout", data); err != nil {
+		log.Printf("render %s: %v", page, err)
+		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+	}
+}
+
+func (h *Handler) notFound(w http.ResponseWriter, r *http.Request, apa string) {
+	b := h.base(r, "Tidak ditemukan", "")
+	b.Pesan = apa
+	h.render(w, http.StatusNotFound, "loket_kosong", b)
+}
+
+func (h *Handler) redirect(w http.ResponseWriter, r *http.Request, to string) {
+	http.Redirect(w, r, to, http.StatusSeeOther)
+}
+
+func (h *Handler) gantiUnit(w http.ResponseWriter, r *http.Request) {
+	u := h.store.UnitByID(r.URL.Query().Get("u"))
+	http.SetCookie(w, &http.Cookie{Name: unitCookie, Value: u.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: 86400 * 30})
+	h.redirect(w, r, "/rme/loket") // tujuan tetap agar tidak menjadi open redirect
+}
+
+// ---------- Pencarian pasien ----------
+
+type desaGrup struct {
+	Label string
+	Desa  []DesaOpsi
+}
+
+func (h *Handler) desaGrup(u Unit) []desaGrup {
+	var a, b []DesaOpsi
+	for _, d := range h.store.Desa {
+		if d.Puskesmas == u.Nama {
+			a = append(a, d)
+		} else {
+			b = append(b, d)
+		}
+	}
+	return []desaGrup{{"Wilayah kerja " + u.Nama, a}, {"Wilayah lain", b}}
+}
+
+type cariPage struct {
+	pageBase
+	Q      Query
+	Hasil  []Pasien
+	Dicari bool
+	Jejak  []Aksi
+	Desa   []desaGrup
+	Ringk  []poliRingkas
+}
+
+type poliRingkas struct {
+	Poli  Poli
+	Aktif int
+	Jam   string
+	Buka  bool
+}
+
+func (h *Handler) ringkas(u Unit, now time.Time) []poliRingkas {
+	m := h.store.Ringkas(u)
+	var out []poliRingkas
+	for _, p := range h.store.PoliUntuk(u) {
+		jam, buka := Jadwal(p, now)
+		out = append(out, poliRingkas{Poli: p, Aktif: m[p.Kode], Jam: jam, Buka: buka})
+	}
+	return out
+}
+
+func (h *Handler) cari(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Pendaftaran", "daftar")
+	q := r.URL.Query()
+	qq := Query{Q: strings.TrimSpace(q.Get("q")), Nama: strings.TrimSpace(q.Get("nama")), Tgl: q.Get("tgl"), Desa: q.Get("desa")}
+	p := cariPage{pageBase: b, Q: qq, Desa: h.desaGrup(b.Unit), Jejak: h.store.Jejak(8), Ringk: h.ringkas(b.Unit, b.Now)}
+	if qq.Q != "" || qq.Nama != "" || qq.Tgl != "" || qq.Desa != "" {
+		p.Dicari = true
+		p.Hasil, p.Pesan = h.store.Cari(qq)
+	}
+	h.render(w, http.StatusOK, "loket", p)
+}
+
+// ---------- Pasien baru ----------
+
+type baruPage struct {
+	pageBase
+	F    map[string]string
+	Err  map[string]string
+	Desa []desaGrup
+	Dup  *Pasien
+}
+
+var (
+	reDigits16 = regexp.MustCompile(`^\d{16}$`)
+	reDigits13 = regexp.MustCompile(`^\d{13}$`)
+	rePhone    = regexp.MustCompile(`^\+?\d{9,15}$`)
+)
+
+func (h *Handler) baruForm(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Pasien baru", "daftar")
+	f := map[string]string{}
+	for _, k := range []string{"nama", "nik", "tgl_lahir"} {
+		f[k] = strings.TrimSpace(r.URL.Query().Get(k))
+	}
+	h.render(w, http.StatusOK, "loket_baru", baruPage{pageBase: b, F: f, Err: map[string]string{}, Desa: h.desaGrup(b.Unit)})
+}
+
+func (h *Handler) baruSubmit(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Pasien baru", "daftar")
+	if err := r.ParseForm(); err != nil {
+		h.notFound(w, r, "Formulir tidak dapat dibaca.")
+		return
+	}
+	f := map[string]string{}
+	for _, k := range []string{"nama", "jk", "tempat_lahir", "tgl_lahir", "nik", "alamat", "desa", "telepon", "wa", "no_bpjs"} {
+		f[k] = strings.TrimSpace(r.PostFormValue(k))
+	}
+	f["nik"] = strings.ReplaceAll(f["nik"], " ", "")
+	f["no_bpjs"] = strings.ReplaceAll(f["no_bpjs"], " ", "")
+	errs := map[string]string{}
+	if len([]rune(f["nama"])) < 3 {
+		errs["nama"] = "Nama lengkap wajib diisi (minimal 3 huruf)."
+	}
+	if f["jk"] != "L" && f["jk"] != "P" {
+		errs["jk"] = "Pilih jenis kelamin."
+	}
+	if f["tempat_lahir"] == "" {
+		errs["tempat_lahir"] = "Tempat lahir wajib diisi."
+	}
+	tgl, terr := time.Parse("2006-01-02", f["tgl_lahir"])
+	switch {
+	case terr != nil:
+		errs["tgl_lahir"] = "Tanggal lahir wajib diisi dengan benar."
+	case tgl.After(b.Now):
+		errs["tgl_lahir"] = "Tanggal lahir tidak boleh di masa depan."
+	}
+	switch {
+	case f["nik"] == "":
+		if terr == nil && b.Now.Sub(tgl) > 5*365*24*time.Hour {
+			errs["nik"] = "NIK wajib untuk pasien di atas 5 tahun."
+		}
+	case !reDigits16.MatchString(f["nik"]):
+		errs["nik"] = "NIK harus 16 angka."
+	}
+	if f["alamat"] == "" {
+		errs["alamat"] = "Alamat wajib diisi."
+	}
+	if !h.desaAda(f["desa"]) {
+		errs["desa"] = "Pilih desa atau kelurahan dari daftar."
+	}
+	if f["telepon"] != "" && !rePhone.MatchString(strings.ReplaceAll(f["telepon"], "-", "")) {
+		errs["telepon"] = "Nomor telepon tidak valid."
+	}
+	statusBPJS := "-"
+	if f["no_bpjs"] != "" {
+		if !reDigits13.MatchString(f["no_bpjs"]) {
+			errs["no_bpjs"] = "Nomor BPJS harus 13 angka."
+		} else {
+			statusBPJS = "AKTIF"
+			if strings.HasSuffix(f["no_bpjs"], "0") { // simulasi: nomor berakhiran 0 dianggap nonaktif
+				statusBPJS = "NONAKTIF"
+			}
+		}
+	}
+	page := baruPage{pageBase: b, F: f, Err: errs, Desa: h.desaGrup(b.Unit)}
+	if len(errs) > 0 {
+		h.render(w, http.StatusUnprocessableEntity, "loket_baru", page)
+		return
+	}
+	verif := "Terverifikasi Dukcapil/IHS (simulasi)"
+	if f["nik"] == "" {
+		verif = "Tanpa NIK, verifikasi menyusul"
+	}
+	p, err := h.store.TambahPasien(Pasien{
+		NIK: f["nik"], Nama: f["nama"], JK: f["jk"], TempatLahir: f["tempat_lahir"], TglLahir: tgl,
+		Alamat: f["alamat"], Desa: f["desa"], Telepon: f["telepon"], WAOptIn: f["wa"] == "1" && f["telepon"] != "",
+		NoBPJS: f["no_bpjs"], StatusBPJS: statusBPJS, Verifikasi: verif,
+	}, PeranLoket)
+	if errors.Is(err, ErrNIKGanda) {
+		page.Err["nik"] = "NIK ini sudah terdaftar. Gunakan data pasien yang ada, jangan buat ganda."
+		page.Dup = &p
+		h.render(w, http.StatusConflict, "loket_baru", page)
+		return
+	}
+	if err != nil {
+		log.Printf("tambah pasien: %v", err)
+		page.Pesan = "Data belum tersimpan. Coba lagi."
+		h.render(w, http.StatusInternalServerError, "loket_baru", page)
+		return
+	}
+	h.redirect(w, r, "/rme/loket/daftar/"+p.ID)
+}
+
+func (h *Handler) desaAda(nama string) bool {
+	for _, d := range h.store.Desa {
+		if d.Nama == nama {
+			return true
+		}
+	}
+	return false
+}
+
+// ---------- Pasien darurat ----------
+
+func (h *Handler) darurat(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Pasien darurat", "daftar")
+	if !b.Unit.Ranap() {
+		h.notFound(w, r, "Pasien darurat (Mr. X) hanya tersedia pada Puskesmas Rawat Inap.")
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		h.notFound(w, r, "Formulir tidak dapat dibaca.")
+		return
+	}
+	jk := r.PostFormValue("jk")
+	if jk != "L" && jk != "P" {
+		jk = ""
+	}
+	umur, _ := strconv.Atoi(r.PostFormValue("umur"))
+	if umur < 0 || umur > 120 {
+		umur = 0
+	}
+	n := h.store.SeqDarurat()
+	p, err := h.store.TambahPasien(Pasien{
+		Nama: fmt.Sprintf("Mr. X %03d", n), JK: jk, UmurPerkiraan: umur, Darurat: true, StatusBPJS: "-",
+		Desa: "-", Alamat: "-", Verifikasi: "Identitas belum diketahui; digabung (soft-merge) setelah pasien dikenali",
+	}, PeranLoket)
+	if err != nil {
+		log.Printf("pasien darurat: %v", err)
+		h.notFound(w, r, "Pasien darurat belum tersimpan. Coba lagi.")
+		return
+	}
+	ugd, _ := PoliByKode("UGD")
+	k, err := h.store.DaftarKunjungan(b.Unit, p.ID, "UGD", ugd.Nakes[0], "UMUM", "Sakit", PeranLoket)
+	if err != nil {
+		log.Printf("daftar darurat: %v", err)
+		h.notFound(w, r, "Kunjungan darurat belum tersimpan. Coba lagi.")
+		return
+	}
+	h.redirect(w, r, "/rme/loket/tiket/"+k.ID)
+}
+
+// ---------- Registrasi kunjungan ----------
+
+type opsiPoli struct {
+	Poli   Poli
+	Nakes  string
+	Nilai  string
+	Jumlah int
+	Penuh  bool
+	Jam    string
+	Buka   bool
+}
+
+type daftarPage struct {
+	pageBase
+	P        Pasien
+	Opsi     []opsiPoli
+	Pilih    string
+	Penjamin string
+	Jenis    string
+	Err      map[string]string
+	Peringat string
+	Jenisnya []string
+}
+
+func (h *Handler) opsi(u Unit, now time.Time) []opsiPoli {
+	var out []opsiPoli
+	for _, p := range h.store.PoliUntuk(u) {
+		jam, buka := Jadwal(p, now)
+		for _, n := range p.Nakes {
+			o := opsiPoli{Poli: p, Nakes: n, Nilai: p.Kode + "|" + n, Jam: jam, Buka: buka}
+			if p.Dokter && strings.Contains(n, "dr") {
+				o.Jumlah = h.store.KunjunganNakes(u, n)
+				o.Penuh = o.Jumlah >= KuotaDokter
+			}
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
+func (h *Handler) daftarForm(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Daftarkan kunjungan", "daftar")
+	p, ok := h.store.PasienByID(r.PathValue("pid"))
+	if !ok {
+		h.notFound(w, r, "Pasien tidak ditemukan.")
+		return
+	}
+	pen := "UMUM"
+	if p.StatusBPJS == "AKTIF" {
+		pen = "BPJS"
+	}
+	h.render(w, http.StatusOK, "loket_daftar", daftarPage{pageBase: b, P: p, Opsi: h.opsi(b.Unit, b.Now), Penjamin: pen, Jenis: "Sakit", Err: map[string]string{}})
+}
+
+func (h *Handler) daftarSubmit(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Daftarkan kunjungan", "daftar")
+	p, ok := h.store.PasienByID(r.PathValue("pid"))
+	if !ok {
+		h.notFound(w, r, "Pasien tidak ditemukan.")
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		h.notFound(w, r, "Formulir tidak dapat dibaca.")
+		return
+	}
+	page := daftarPage{pageBase: b, P: p, Opsi: h.opsi(b.Unit, b.Now), Pilih: r.PostFormValue("poli"), Penjamin: r.PostFormValue("penjamin"), Jenis: r.PostFormValue("jenis"), Err: map[string]string{}}
+	poli, nakes, _ := strings.Cut(page.Pilih, "|")
+	fail := func(field, msg string) {
+		page.Err[field] = msg
+		h.render(w, http.StatusUnprocessableEntity, "loket_daftar", page)
+	}
+	if page.Pilih == "" || nakes == "" {
+		fail("poli", "Pilih poli dan tenaga kesehatan.")
+		return
+	}
+	if h.store.AdaAktif(b.Unit, p.ID, poli) {
+		fail("poli", "Pasien ini sudah terdaftar di poli tersebut dan belum selesai. Gunakan nomor antrean yang ada.")
+		return
+	}
+	if r.PostFormValue("lanjut") != "1" {
+		for _, o := range page.Opsi {
+			if o.Nilai == page.Pilih && o.Penuh {
+				page.Peringat = fmt.Sprintf("%s sudah menangani %d pasien hari ini (batas contoh %d). Tetap daftarkan bila perlu.", nakes, o.Jumlah, KuotaDokter)
+				h.render(w, http.StatusOK, "loket_daftar", page)
+				return
+			}
+		}
+	}
+	k, err := h.store.DaftarKunjungan(b.Unit, p.ID, poli, nakes, page.Penjamin, page.Jenis, PeranLoket)
+	if err != nil {
+		field := "poli"
+		switch {
+		case strings.Contains(err.Error(), "BPJS"), strings.Contains(err.Error(), "penjamin"):
+			field = "penjamin"
+		case strings.Contains(err.Error(), "jenis"):
+			field = "jenis"
+		}
+		fail(field, capital(err.Error())+".")
+		return
+	}
+	h.redirect(w, r, "/rme/loket/tiket/"+k.ID)
+}
+
+func capital(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
+// ---------- Tiket ----------
+
+type barisPage struct {
+	pageBase
+	B Baris
+}
+
+func (h *Handler) tiket(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Tiket antrean", "daftar")
+	row, ok := h.store.KunjunganByID(r.PathValue("vid"))
+	if !ok {
+		h.notFound(w, r, "Kunjungan tidak ditemukan.")
+		return
+	}
+	h.render(w, http.StatusOK, "loket_tiket", barisPage{pageBase: b, B: row})
+}
+
+// ---------- Antrean ----------
+
+type antreanPage struct {
+	pageBase
+	Poli  string
+	Baris []Baris
+	Ringk []poliRingkas
+}
+
+func (h *Handler) antrean(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Antrean", "antrean")
+	poli := r.URL.Query().Get("poli")
+	if p, ok := PoliByKode(poli); !ok || (p.HanyaRanap && !b.Unit.Ranap()) {
+		poli = ""
+	}
+	h.render(w, http.StatusOK, "loket_antrean", antreanPage{pageBase: b, Poli: poli, Baris: h.store.HariIni(b.Unit, poli), Ringk: h.ringkas(b.Unit, b.Now)})
+}
+
+func (h *Handler) ubahStatus(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Antrean", "antrean")
+	vid := r.PathValue("vid")
+	if h.store.UnitKunjungan(vid) != b.Unit.ID {
+		h.notFound(w, r, "Kunjungan tidak ditemukan pada unit ini.")
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		h.notFound(w, r, "Formulir tidak dapat dibaca.")
+		return
+	}
+	// Loket hanya boleh memanggil, mengembalikan ke antrean, atau membatalkan; mulai periksa ada di poli.
+	st := r.PostFormValue("status")
+	if st != "DIPANGGIL" && st != "MENUNGGU" && st != "BATAL" {
+		h.notFound(w, r, "Aksi tidak dikenal.")
+		return
+	}
+	if err := h.store.UbahStatus(vid, st, PeranLoket); err != nil {
+		ap := antreanPage{pageBase: b, Baris: h.store.HariIni(b.Unit, ""), Ringk: h.ringkas(b.Unit, b.Now)}
+		ap.Pesan = capital(err.Error()) + "."
+		h.render(w, http.StatusConflict, "loket_antrean", ap)
+		return
+	}
+	to := "/rme/loket/antrean"
+	if p := r.PostFormValue("poli"); p != "" {
+		if _, ok := PoliByKode(p); ok {
+			to += "?poli=" + p
+		}
+	}
+	h.redirect(w, r, to)
+}
+
+// ---------- Kasir ----------
+
+type kasirPage struct {
+	pageBase
+	Baris []Baris
+}
+
+func (h *Handler) kasir(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Kasir", "kasir")
+	h.render(w, http.StatusOK, "loket_kasir", kasirPage{pageBase: b, Baris: h.store.HariIni(b.Unit, "")})
+}
+
+type tarifGrup struct {
+	Label  string
+	Tarifs []Tarif
+}
+
+type kasirDetailPage struct {
+	pageBase
+	B     Baris
+	Grup  []tarifGrup
+	Final bool
+}
+
+func (h *Handler) tarifGrup() []tarifGrup {
+	var out []tarifGrup
+	for _, t := range h.store.Tarif {
+		if len(out) == 0 || out[len(out)-1].Label != t.Kelompok {
+			out = append(out, tarifGrup{Label: t.Kelompok})
+		}
+		out[len(out)-1].Tarifs = append(out[len(out)-1].Tarifs, t)
+	}
+	return out
+}
+
+func (h *Handler) detailPage(r *http.Request, vid string) (kasirDetailPage, bool) {
+	b := h.base(r, "Kasir", "kasir")
+	row, ok := h.store.KunjunganByID(vid)
+	if !ok || h.store.UnitKunjungan(vid) != b.Unit.ID {
+		return kasirDetailPage{pageBase: b}, false
+	}
+	return kasirDetailPage{pageBase: b, B: row, Grup: h.tarifGrup(), Final: row.K.Bayar.Status != "BELUM"}, true
+}
+
+func (h *Handler) kasirDetail(w http.ResponseWriter, r *http.Request) {
+	d, ok := h.detailPage(r, r.PathValue("vid"))
+	if !ok {
+		h.notFound(w, r, "Kunjungan tidak ditemukan pada unit ini.")
+		return
+	}
+	h.render(w, http.StatusOK, "loket_kasir_detail", d)
+}
+
+func (h *Handler) kasirAksi(w http.ResponseWriter, r *http.Request, fn func(vid string, d kasirDetailPage) error) {
+	vid := r.PathValue("vid")
+	d, ok := h.detailPage(r, vid)
+	if !ok {
+		h.notFound(w, r, "Kunjungan tidak ditemukan pada unit ini.")
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		h.notFound(w, r, "Formulir tidak dapat dibaca.")
+		return
+	}
+	if err := fn(vid, d); err != nil {
+		d2, _ := h.detailPage(r, vid)
+		d2.Pesan = capital(err.Error()) + "."
+		h.render(w, http.StatusUnprocessableEntity, "loket_kasir_detail", d2)
+		return
+	}
+	h.redirect(w, r, "/rme/loket/kasir/"+vid)
+}
+
+func (h *Handler) itemTambah(w http.ResponseWriter, r *http.Request) {
+	h.kasirAksi(w, r, func(vid string, _ kasirDetailPage) error {
+		qty, err := strconv.Atoi(r.PostFormValue("qty"))
+		if err != nil {
+			return errors.New("jumlah harus berupa angka")
+		}
+		return h.store.TambahItem(vid, r.PostFormValue("kode"), qty, PeranLoket)
+	})
+}
+
+func (h *Handler) itemHapus(w http.ResponseWriter, r *http.Request) {
+	h.kasirAksi(w, r, func(vid string, _ kasirDetailPage) error {
+		idx, err := strconv.Atoi(r.PathValue("idx"))
+		if err != nil {
+			return errors.New("baris tidak valid")
+		}
+		return h.store.HapusItem(vid, idx, PeranLoket)
+	})
+}
+
+func (h *Handler) bayar(w http.ResponseWriter, r *http.Request) {
+	h.kasirAksi(w, r, func(vid string, d kasirDetailPage) error {
+		return h.store.Bayar(d.Unit, vid, r.PostFormValue("metode"), PeranLoket)
+	})
+}
+
+func (h *Handler) kuitansi(w http.ResponseWriter, r *http.Request) {
+	d, ok := h.detailPage(r, r.PathValue("vid"))
+	if !ok || d.B.K.Bayar.NoKuitansi == "" {
+		h.notFound(w, r, "Kuitansi belum tersedia untuk kunjungan ini.")
+		return
+	}
+	h.render(w, http.StatusOK, "loket_kuitansi", d)
+}

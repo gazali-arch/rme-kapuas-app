@@ -1,0 +1,89 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "loket_head" .}}
+<div class="loket-grid">
+  <section class="card" aria-labelledby="h-cari">
+    <h2 id="h-cari">Cari pasien</h2>
+    <p class="muted small">Pencarian harus cocok persis. Tidak ada daftar pasien yang dapat ditelusuri.</p>
+    <form method="get" action="/rme/loket" class="form-stack">
+      <label class="form-label" for="q">NIK, No. RM, atau No. BPJS</label>
+      <input class="form-input mono" id="q" name="q" value="{{.Q.Q}}" autocomplete="off" placeholder="mis. 9999000000000001 atau RM-100001">
+      <p class="muted small sep">atau cari dengan <strong>ketiganya</strong> sekaligus:</p>
+      <label class="form-label" for="nama">Nama lengkap</label>
+      <input class="form-input" id="nama" name="nama" value="{{.Q.Nama}}" autocomplete="off">
+      <label class="form-label" for="tgl">Tanggal lahir</label>
+      <input class="form-input" id="tgl" name="tgl" type="date" value="{{.Q.Tgl}}">
+      <label class="form-label" for="desa">Desa / kelurahan</label>
+      <select class="form-select" id="desa" name="desa">
+        <option value="">Pilih desa</option>
+        {{template "desa_opsi" (dict2 .Desa .Q.Desa)}}
+      </select>
+      <div class="row-actions"><button class="btn btn-primary" type="submit">{{icon "search"}} Cari</button>{{if .Dicari}}<a class="btn btn-ghost" href="/rme/loket">Hapus pencarian</a>{{end}}</div>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="h-hasil" aria-live="polite">
+    <h2 id="h-hasil">Hasil</h2>
+    {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+    {{if .Hasil}}
+    <table class="tbl">
+      <thead><tr><th>Pasien</th><th>Identitas</th><th>Penjamin</th><th><span class="sr">Aksi</span></th></tr></thead>
+      <tbody>
+      {{range .Hasil}}
+      <tr>
+        <td><strong>{{.Nama}}</strong><br><span class="muted small">{{.JKLabel}} · {{.Umur $.Now}} · {{.Desa}}</span></td>
+        <td class="mono small">{{.NoRM}}<br>{{.NIKMask}}</td>
+        <td>{{if eq .StatusBPJS "AKTIF"}}<span class="chip st-ok">BPJS aktif</span>{{else if eq .StatusBPJS "NONAKTIF"}}<span class="chip st-wait">BPJS nonaktif</span>{{else}}<span class="chip">Umum</span>{{end}}</td>
+        <td><a class="btn btn-primary btn-sm" href="/rme/loket/daftar/{{.ID}}">Daftarkan</a></td>
+      </tr>
+      {{end}}
+      </tbody>
+    </table>
+    {{else if .Dicari}}
+      {{if not .Pesan}}
+      <div class="empty">{{icon "user-search"}}<p>Pasien tidak ditemukan. Periksa ejaan atau daftarkan sebagai pasien baru.</p>
+        <a class="btn btn-primary" href="/rme/loket/pasien-baru{{if .Q.Nama}}?nama={{.Q.Nama}}&amp;tgl_lahir={{.Q.Tgl}}{{else if .Q.Q}}?nik={{.Q.Q}}{{end}}">{{icon "user-plus"}} Pasien baru</a></div>
+      {{end}}
+    {{else}}
+      <div class="empty">{{icon "search"}}<p>Mulai dengan mencari pasien, atau daftarkan pasien baru.</p>
+        <a class="btn btn-primary" href="/rme/loket/pasien-baru">{{icon "user-plus"}} Pasien baru</a></div>
+    {{end}}
+    {{if .Unit.Ranap}}
+    <hr class="sep-line">
+    <h3>Pasien darurat (Mr. X)</h3>
+    <p class="muted small">Untuk pasien tanpa identitas. Langsung dibuatkan kunjungan UGD berprioritas merah. Identitas dilengkapi dan digabung (soft-merge) setelah pasien dikenali.</p>
+    <form method="post" action="/rme/loket/darurat" class="inline-form">
+      <label class="small" for="d-jk">Jenis kelamin</label>
+      <select class="form-select form-select-sm" id="d-jk" name="jk"><option value="">Belum diketahui</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select>
+      <label class="small" for="d-umur">Perkiraan umur (tahun)</label>
+      <input class="form-input form-select-sm narrow" id="d-umur" name="umur" type="number" min="0" max="120" inputmode="numeric">
+      <button class="btn btn-outline btn-sm" type="submit">{{icon "ambulance"}} Daftarkan ke UGD</button>
+    </form>
+    {{end}}
+  </section>
+</div>
+
+<div class="loket-grid">
+  <section class="card" aria-labelledby="h-poli">
+    <h2 id="h-poli">Poli hari ini</h2>
+    <ul class="poli-list">
+      {{range .Ringk}}
+      <li>{{icon .Poli.Ikon}} <span class="grow"><strong>{{.Poli.Nama}}</strong><br><span class="muted small">{{.Jam}}</span></span>
+        {{if .Buka}}<span class="chip st-ok">Buka</span>{{else}}<span class="chip st-no">Tutup</span>{{end}}
+        <span class="num" title="Pasien aktif">{{.Aktif}}</span></li>
+      {{end}}
+    </ul>
+    <p class="muted small">Jam: Sen–Kam 07.30–14.30, Jum 07.30–11.00, Sab 07.30–12.00, Minggu tutup (WIB). UGD hanya pada Puskesmas Rawat Inap.</p>
+  </section>
+  <section class="card" aria-labelledby="h-jejak">
+    <h2 id="h-jejak">Jejak aktivitas terbaru</h2>
+    {{if .Jejak}}
+    <table class="tbl compact">
+      <thead><tr><th>Waktu</th><th>Peran</th><th>Aksi</th><th>Target</th></tr></thead>
+      <tbody>{{range .Jejak}}<tr><td class="mono small">{{jam .Waktu}}</td><td class="small">{{.Peran}}</td><td class="small">{{.Aksi}}</td><td class="mono small">{{.Target}}</td></tr>{{end}}</tbody>
+    </table>
+    {{else}}<div class="empty">{{icon "history"}}<p>Belum ada aktivitas sejak server dimulai.</p></div>{{end}}
+    <p class="muted small">Cuplikan audit log. Pada sistem sebenarnya jejak ini tidak dapat dihapus.</p>
+  </section>
+</div>
+{{end}}

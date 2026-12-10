@@ -46,6 +46,12 @@
     });
   }
 
+  /* ---------- Tombol cetak (tiket antrean dan kuitansi) ---------- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-print]') : null;
+    if (b) { window.print(); }
+  });
+
   /* ---------- Menu Masuk Petugas ---------- */
   var btnPortal = $('#btn-portal');
   var dropdown = $('#portal-dropdown');

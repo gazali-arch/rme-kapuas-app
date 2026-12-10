@@ -1,0 +1,40 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "loket_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<nav class="filter" aria-label="Filter poli">
+  <a class="chip-link" href="/rme/loket/antrean" {{if eq .Poli ""}}aria-current="true"{{end}}>Semua</a>
+  {{range .Ringk}}<a class="chip-link" href="/rme/loket/antrean?poli={{.Poli.Kode}}" {{if eq $.Poli .Poli.Kode}}aria-current="true"{{end}}>{{.Poli.Nama}} <span class="num">{{.Aktif}}</span></a>{{end}}
+</nav>
+<section class="card" aria-label="Daftar antrean hari ini">
+  {{if .Baris}}
+  <table class="tbl">
+    <thead><tr><th>No.</th><th>Pasien</th><th>Poli / nakes</th><th>Penjamin</th><th>Status</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>
+    {{range .Baris}}
+    <tr {{if eq .K.Prioritas "MERAH"}}class="prio"{{end}}>
+      <td class="mono"><strong>{{.K.Nomor}}</strong><br><span class="muted small">{{jam .K.Daftar}}</span></td>
+      <td>{{.P.Nama}}<br><span class="muted small mono">{{.P.NoRM}}</span></td>
+      <td>{{.Poli.Nama}}<br><span class="muted small">{{.K.Nakes}}</span></td>
+      <td>{{if eq .K.Penjamin "BPJS"}}BPJS{{else}}Umum{{end}}<br><span class="muted small">{{.K.Jenis}}</span></td>
+      <td>{{template "status_chip" .K.Status}}</td>
+      <td class="aksi">
+        {{if eq .K.Status "MENUNGGU"}}
+        <form method="post" action="/rme/loket/antrean/{{.K.ID}}/status"><input type="hidden" name="poli" value="{{$.Poli}}"><input type="hidden" name="status" value="DIPANGGIL"><button class="btn btn-primary btn-sm" type="submit">Panggil</button></form>
+        {{end}}
+        {{if eq .K.Status "DIPANGGIL"}}
+        <form method="post" action="/rme/loket/antrean/{{.K.ID}}/status"><input type="hidden" name="poli" value="{{$.Poli}}"><input type="hidden" name="status" value="MENUNGGU"><button class="btn btn-ghost btn-sm" type="submit">Kembalikan</button></form>
+        {{end}}
+        {{if .K.Aktif}}{{if ne .K.Status "DIPERIKSA"}}
+        <form method="post" action="/rme/loket/antrean/{{.K.ID}}/status"><input type="hidden" name="poli" value="{{$.Poli}}"><input type="hidden" name="status" value="BATAL"><button class="btn btn-ghost btn-sm" type="submit">Batalkan</button></form>
+        {{end}}{{end}}
+        <a class="btn btn-ghost btn-sm" href="/rme/loket/tiket/{{.K.ID}}">Tiket</a>
+      </td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "list-ordered"}}<p>Belum ada pasien terdaftar untuk pilihan ini hari ini.</p><a class="btn btn-primary" href="/rme/loket">Daftarkan pasien</a></div>{{end}}
+  <p class="muted small">Status "Diperiksa" dan "Selesai" diisi oleh ruang periksa (tahap berikutnya). Pembatalan tercatat sebagai status, bukan penghapusan.</p>
+</section>
+{{end}}

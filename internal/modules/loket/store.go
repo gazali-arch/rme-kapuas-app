@@ -1,0 +1,321 @@
+package loket
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Store menyimpan seluruh data prototipe di memori. Data hilang saat server dimulai ulang.
+type Store struct {
+	mu        sync.Mutex
+	Units     []Unit
+	Desa      []DesaOpsi
+	Tarif     []Tarif
+	pasien    map[string]*Pasien
+	kunjungan map[string]*Kunjungan
+	urutan    []string // ID kunjungan menurut waktu daftar
+	seqPas    int
+	seqKun    int
+	seqNomor  map[string]int
+	seqKw     map[string]int
+	unitOf    map[string]string // ID kunjungan ke ID unit
+	aksi      []Aksi
+	Now       func() time.Time
+}
+
+// NewStore membaca data referensi dari fsys dan mengisi data dummy.
+func NewStore(fsys fs.FS) (*Store, error) {
+	units, err := loadUnits(fsys)
+	if err != nil {
+		return nil, err
+	}
+	desa, err := loadDesa(fsys)
+	if err != nil {
+		return nil, err
+	}
+	tarif, err := loadTarif(fsys)
+	if err != nil {
+		return nil, err
+	}
+	s := &Store{
+		Units: units, Desa: desa, Tarif: tarif,
+		pasien: map[string]*Pasien{}, kunjungan: map[string]*Kunjungan{},
+		seqNomor: map[string]int{}, seqKw: map[string]int{}, unitOf: map[string]string{},
+		Now: func() time.Time { return time.Now().In(WIB) },
+	}
+	s.seed()
+	return s, nil
+}
+
+// UnitByID mengembalikan unit menurut ID, atau unit bawaan (Mantangai) bila tidak ada.
+func (s *Store) UnitByID(id string) Unit {
+	for _, u := range s.Units {
+		if u.ID == id {
+			return u
+		}
+	}
+	for _, u := range s.Units {
+		if u.ID == "pkm-mantangai" {
+			return u
+		}
+	}
+	return s.Units[0]
+}
+
+// PoliUntuk mengembalikan poli yang tersedia pada unit (UGD hanya untuk Rawat Inap).
+func (s *Store) PoliUntuk(u Unit) []Poli {
+	var out []Poli
+	for _, p := range daftarPoli {
+		if p.HanyaRanap && !u.Ranap() {
+			continue
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
+// PoliByKode mengembalikan poli menurut kode.
+func PoliByKode(kode string) (Poli, bool) {
+	for _, p := range daftarPoli {
+		if p.Kode == kode {
+			return p, true
+		}
+	}
+	return Poli{}, false
+}
+
+// Jadwal mengembalikan teks jam layanan poli pada hari now dan apakah sedang buka.
+func Jadwal(p Poli, now time.Time) (string, bool) {
+	if p.Duapuluhempat {
+		return "24 jam", true
+	}
+	var mulai, akhir [2]int
+	switch now.Weekday() {
+	case time.Monday, time.Tuesday, time.Wednesday, time.Thursday:
+		mulai, akhir = [2]int{7, 30}, [2]int{14, 30}
+	case time.Friday:
+		mulai, akhir = [2]int{7, 30}, [2]int{11, 0}
+	case time.Saturday:
+		mulai, akhir = [2]int{7, 30}, [2]int{12, 0}
+	default:
+		return "Tutup (Minggu)", false
+	}
+	buka := time.Date(now.Year(), now.Month(), now.Day(), mulai[0], mulai[1], 0, 0, now.Location())
+	tutup := time.Date(now.Year(), now.Month(), now.Day(), akhir[0], akhir[1], 0, 0, now.Location())
+	teks := fmt.Sprintf("%02d.%02d–%02d.%02d", mulai[0], mulai[1], akhir[0], akhir[1])
+	return teks, !now.Before(buka) && now.Before(tutup)
+}
+
+// Query adalah masukan pencarian pasien.
+type Query struct{ Q, Nama, Tgl, Desa string }
+
+// Cari mencari pasien dengan kecocokan tepat. Tidak ada penelusuran daftar bebas.
+// Mengembalikan hasil dan pesan bila masukan belum memenuhi syarat.
+func (s *Store) Cari(q Query) ([]Pasien, string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	kunci := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(q.Q), " ", ""))
+	nama := strings.ToLower(strings.TrimSpace(q.Nama))
+	switch {
+	case kunci != "":
+		var out []Pasien
+		for _, p := range s.urutPasien() {
+			if p.NIK == kunci || strings.ToUpper(p.NoRM) == kunci || (p.NoBPJS != "" && p.NoBPJS == kunci) {
+				out = append(out, *p)
+			}
+		}
+		return out, ""
+	case nama != "" || q.Tgl != "" || q.Desa != "":
+		if nama == "" || q.Tgl == "" || q.Desa == "" {
+			return nil, "Pencarian nama wajib mengisi Nama, Tanggal Lahir, dan Desa sekaligus."
+		}
+		tgl, err := time.Parse("2006-01-02", q.Tgl)
+		if err != nil {
+			return nil, "Format tanggal lahir tidak valid."
+		}
+		var out []Pasien
+		for _, p := range s.urutPasien() {
+			if strings.ToLower(p.Nama) == nama && p.TglLahir.Equal(tgl) && p.Desa == q.Desa {
+				out = append(out, *p)
+			}
+		}
+		return out, ""
+	}
+	return nil, ""
+}
+
+func (s *Store) urutPasien() []*Pasien {
+	ids := make([]string, 0, len(s.pasien))
+	for id := range s.pasien {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	out := make([]*Pasien, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, s.pasien[id])
+	}
+	return out
+}
+
+// PasienByID mengembalikan salinan pasien.
+func (s *Store) PasienByID(id string) (Pasien, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.pasien[id]
+	if !ok {
+		return Pasien{}, false
+	}
+	return *p, true
+}
+
+// ErrNIKGanda dikembalikan bila NIK sudah terdaftar.
+var ErrNIKGanda = errors.New("nik sudah terdaftar")
+
+// TambahPasien menyimpan pasien baru dan mengembalikan salinannya. NIK harus unik.
+func (s *Store) TambahPasien(p Pasien, peran string) (Pasien, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if p.NIK != "" {
+		for _, x := range s.pasien {
+			if x.NIK == p.NIK {
+				return *x, ErrNIKGanda
+			}
+		}
+	}
+	s.seqPas++
+	p.ID = fmt.Sprintf("P-%04d", s.seqPas)
+	p.NoRM = fmt.Sprintf("RM-%06d", 100000+s.seqPas)
+	s.pasien[p.ID] = &p
+	s.catat(peran, "CREATE pasien", p.NoRM)
+	return p, nil
+}
+
+// SeqDarurat mengembalikan nomor urut pasien darurat berikutnya.
+func (s *Store) SeqDarurat() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 1
+	for _, p := range s.pasien {
+		if p.Darurat {
+			n++
+		}
+	}
+	return n
+}
+
+func (s *Store) catat(peran, aksi, target string) {
+	s.aksi = append(s.aksi, Aksi{Waktu: s.Now(), Peran: peran, Aksi: aksi, Target: target})
+}
+
+// Jejak mengembalikan n aktivitas terakhir (terbaru lebih dulu).
+func (s *Store) Jejak(n int) []Aksi {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]Aksi, 0, n)
+	for i := len(s.aksi) - 1; i >= 0 && len(out) < n; i-- {
+		out = append(out, s.aksi[i])
+	}
+	return out
+}
+
+// DaftarKunjungan membuat kunjungan baru dan mengembalikan salinannya.
+func (s *Store) DaftarKunjungan(u Unit, pasienID, poliKode, nakes, penjamin, jenis, peran string) (Kunjungan, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.pasien[pasienID]
+	if !ok {
+		return Kunjungan{}, errors.New("pasien tidak ditemukan")
+	}
+	poli, ok := PoliByKode(poliKode)
+	if !ok {
+		return Kunjungan{}, errors.New("poli tidak dikenal")
+	}
+	if poli.HanyaRanap && !u.Ranap() {
+		return Kunjungan{}, errors.New("poli ini tidak tersedia di Puskesmas non-Rawat Inap")
+	}
+	if penjamin != "UMUM" && penjamin != "BPJS" {
+		return Kunjungan{}, errors.New("penjamin tidak dikenal")
+	}
+	if penjamin == "BPJS" && p.StatusBPJS != "AKTIF" {
+		return Kunjungan{}, errors.New("kepesertaan BPJS tidak aktif; daftarkan sebagai Umum")
+	}
+	if !jenisSah(poli, jenis) {
+		return Kunjungan{}, errors.New("jenis kunjungan tidak sesuai dengan poli")
+	}
+	if !nakesSah(poli, nakes) {
+		return Kunjungan{}, errors.New("tenaga kesehatan tidak sesuai dengan poli")
+	}
+	now := s.Now()
+	tgl := now.Format("2006-01-02")
+	kunci := u.ID + "|" + poli.Kode + "|" + tgl
+	s.seqNomor[kunci]++
+	s.seqKun++
+	k := &Kunjungan{
+		ID: fmt.Sprintf("V-%04d", s.seqKun), PasienID: pasienID, PoliKode: poli.Kode, Nakes: nakes,
+		Penjamin: penjamin, Jenis: jenis, Tanggal: tgl, Daftar: now, Status: "MENUNGGU",
+		Nomor: fmt.Sprintf("%s-%03d", poli.Prefix, s.seqNomor[kunci]),
+	}
+	if poli.Kode == "UGD" {
+		k.Prioritas = "MERAH"
+	}
+	if penjamin == "BPJS" {
+		k.Bayar = Pembayaran{Status: "DITANGGUNG_JKN"}
+	} else {
+		k.Bayar = Pembayaran{Status: "BELUM"}
+		if jenis == "Sakit" {
+			kode := "A.1"
+			if poli.Kode == "UGD" {
+				kode = "A.2"
+			}
+			if t, ok := s.tarif(kode); ok {
+				k.Bayar.Items = []Item{{Kode: t.Kode, Uraian: t.Uraian, Satuan: t.Satuan, Tarif: t.Tarif, Qty: 1, Jumlah: t.Tarif}}
+				k.Bayar.Total = t.Tarif
+			}
+		}
+	}
+	s.kunjungan[k.ID] = k
+	s.urutan = append(s.urutan, k.ID)
+	s.unitOf[k.ID] = u.ID
+	s.catat(peran, "CREATE kunjungan", k.ID+" "+k.Nomor+" ("+p.NoRM+")")
+	return *k, nil
+}
+
+func (s *Store) tarif(kode string) (Tarif, bool) {
+	for _, t := range s.Tarif {
+		if t.Kode == kode {
+			return t, true
+		}
+	}
+	return Tarif{}, false
+}
+
+// JenisUntuk mengembalikan jenis kunjungan yang boleh dipilih pada poli.
+func JenisUntuk(p Poli) []string {
+	if p.Jenis == "Sehat" {
+		return []string{"Sehat", "CKG", "Lainnya"}
+	}
+	return []string{"Sakit"}
+}
+
+func jenisSah(p Poli, jenis string) bool {
+	for _, j := range JenisUntuk(p) {
+		if j == jenis {
+			return true
+		}
+	}
+	return false
+}
+
+func nakesSah(p Poli, nakes string) bool {
+	for _, n := range p.Nakes {
+		if n == nakes {
+			return true
+		}
+	}
+	return false
+}

@@ -20,6 +20,7 @@
     <p>{{.Ringkas}}</p>
     {{if .Rincian}}<ul class="rincian">{{range .Rincian}}<li>{{.}}</li>{{end}}</ul>{{end}}
     <p class="muted small rujuk">Sumber: {{.Rujuk}}</p>
+    {{if .Tersedia}}<p><a class="btn btn-outline" href="{{.Href}}">Buka layar prototipe</a></p>{{end}}
   </article>
   {{end}}
 </section>

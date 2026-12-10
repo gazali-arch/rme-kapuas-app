@@ -1,0 +1,24 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "loket_head" .}}
+<section class="card" aria-label="Kasir hari ini">
+  {{if .Baris}}
+  <table class="tbl">
+    <thead><tr><th>No.</th><th>Pasien</th><th>Penjamin</th><th class="r">Total</th><th>Status bayar</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>
+    {{range .Baris}}{{if ne .K.Status "BATAL"}}
+    <tr>
+      <td class="mono"><strong>{{.K.Nomor}}</strong></td>
+      <td>{{.P.Nama}}<br><span class="muted small">{{.Poli.Nama}}</span></td>
+      <td>{{if eq .K.Penjamin "BPJS"}}BPJS{{else}}Umum{{end}}</td>
+      <td class="r mono">{{rupiah .K.Bayar.Total}}</td>
+      <td>{{template "bayar_chip" .K.Bayar.Status}}</td>
+      <td><a class="btn btn-primary btn-sm" href="/rme/loket/kasir/{{.K.ID}}">Buka</a></td>
+    </tr>
+    {{end}}{{end}}
+    </tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "receipt"}}<p>Belum ada kunjungan hari ini.</p><a class="btn btn-primary" href="/rme/loket">Daftarkan pasien</a></div>{{end}}
+  <p class="muted small">Tarif mengikuti Perda Kab. Kapuas No. 1 Tahun 2024 (lampiran tarif Puskesmas), berlaku sejak 4 Januari 2024.</p>
+</section>
+{{end}}
