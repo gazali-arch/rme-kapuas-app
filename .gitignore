@@ -61,3 +61,8 @@ node_modules/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Berkas basis data (walau data uji, jangan di-commit)
+*.db
+*.sqlite
+*.sqlite3

@@ -483,3 +483,36 @@ Sistem mengadopsi prinsip **"Satu Layar Satu Fokus, Maksimal 4–5 Menu Utama pe
    - Hasil SMD disimpan **agregat per desa tanpa identitas** (jumlah responden sebagai angka). Dokumen MMD (masalah prioritas, kesepakatan, daftar hadir) disimpan sebagai PDF ber-QR di **Brankas Arsip Terpadu** sebagai bukti akreditasi, dengan *Document Scope*.
    - `e-PKP` hanya menerima **status** keterlaksanaan (SMD selesai, MMD selesai, RUK tersusun).
    - Koreksi dicatat sebagai revisi bertanggal beralasan (append-only), tanpa menimpa versi sebelumnya.
+
+
+---
+
+## 13. Addendum Data Puskesmas & Wilayah Kerja, Integrasi `e-PKP`/`e-BLUD`, & Peleburan Web Kesehatan Lansia (Tambahan v3.8)
+
+> Bagian ini ditambahkan tanpa mengubah konteks Bagian 1–12. Jika ada selisih dengan butir lama, butir pada Bagian 13 yang berlaku.
+
+1. **Sumber Data Puskesmas & Wilayah Kerja:**
+   - **KMK HK.01.07/MENKES/1206/2026** (Puskesmas teregistrasi Semester I 2026; Kab. Kapuas pada halaman 290–291, nomor 7165–7190) menjadi acuan **kode Puskesmas (10 digit), nama, alamat, kemampuan pelayanan (Rawat Inap/Non Rawat Inap), dan karakteristik wilayah kerja** (Perkotaan, Perdesaan, Terpencil, Sangat Terpencil). Data ini tampil pada profil Puskesmas di portal publik.
+   - Menurut KMK tersebut Kab. Kapuas memiliki **14 Puskesmas Rawat Inap dan 12 Non Rawat Inap**. Daftar pada Bagian 2 butir 3 diselaraskan: Danau Rawah berstatus Non Rawat Inap, sedangkan Palingkau dan Palangkau berstatus Rawat Inap. Perubahan status berikutnya mengikuti KMK semester berikutnya dan dikelola di `A-Dinkes`.
+   - **Master Wilayah Kerja Puskesmas** (desa/kelurahan → Puskesmas; saat ini 231 desa/kelurahan ke 26 Puskesmas) berasal dari tabel sasaran Pusdatin (KMK 920/2025), berversi dengan tanggal berlaku, dan hanya dapat diubah oleh `A-Dinkes`. Master ini menjadi dasar agregasi per wilayah kerja, pewarnaan peta kecamatan, dan PWS.
+   - Koordinat Puskesmas diambil dari database Puskesmas dan diverifikasi terhadap batas wilayah. Telepon dan email baru ditampilkan di portal publik setelah dikonfirmasi sebagai kontak resmi lembaga, bukan nomor pribadi pegawai.
+
+2. **Katalog Indikator `e-PKP` sebagai Sumber Kode Indikator:**
+   - Katalog indikator PKP pada `e-PKP` (Klaster 1: 111 indikator dalam 10 sub-klaster dengan skala 0/4/7/10 dan bobot; Klaster 2–5: target persen, definisi operasional, cara hitung, satuan, dan sumber data) menjadi acuan **kode indikator** (mis. `2.1.1` K1 Murni).
+   - Indikator PWS (Bagian 12 butir 2) dan Internal API ke `e-PKP` memakai kode ini. SIKDA-RME menyuplai numerator dan denominator per kode indikator, Puskesmas/desa, dan periode. Penilaian dan skor akhir PKP tetap milik `e-PKP`.
+   - Katalog dimuat ke tabel berversi di `A-Dinkes` lewat impor dengan pratinjau *dry-run*, bukan ditulis tetap di kode.
+
+3. **Peleburan Web Kesehatan Lansia ke RME:**
+   - Formulir dan aturan skor Buku Kesehatan Lanjut Usia Kemenkes 2025 dari web lansia menjadi modul Lansia pada Klaster 3 dan `e-Posyandu`: pemeriksaan Posyandu, SKILAS 6 domain, AKS Barthel, asesmen lanjutan, paket skrining Klaster 3, dan catatan SOAP.
+   - Instrumen yang ditambahkan ke PRD: **IADL Lawton, SARC-CalF, RAPUH, dan SPPB**. GDS-4 dan GDS-15 serta SRQ-20 dan SRQ-29 disediakan sebagai kuesioner terpisah pada Mesin Kuesioner Dinamis dan dipilih menurut konteks layanan.
+   - Cut-off tiap instrumen dibaca dari tabel berversi. IMT lansia memakai acuan Asia-Pasifik (<18,5; 18,5–22,9; 23–24,9; ≥25) dan dipisahkan dari tabel IMT modul ANC.
+   - Target SPM lansia (Pusdatin 2027: 53.490 jiwa) per Puskesmas dan desa masuk ke Kalkulator Sasaran dengan 231 desa/kelurahan.
+   - Portal Pasien Mandiri untuk lansia memakai huruf isi minimal 18 px, target sentuh 48 px, kontras tinggi, dukungan suara, serta materi edukasi dan 8 tanda bahaya Buku Lansia.
+   - Web lansia lama dijalankan *read-only* selama transisi. Bila ada data produksi, migrasi melalui *staging*, pembersihan, dan deduplikasi NIK. Berkas basis data uji tidak boleh tercatat di Git.
+
+4. **Batas Integrasi `e-BLUD`:**
+   - SIKDA-RME hanya menyuplai **jumlah uang masuk** (retribusi, kasir, QRIS, kuitansi) per Puskesmas, hari, dan shift kepada `e-BLUD`, tanpa data pasien. **Pemakaian obat dan persediaan tidak mengalir dari RME ke `e-BLUD`** (menggantikan butir "pemakaian obat (2 arah)" pada Bagian 4.G butir 4).
+   - Jasa pelayanan dihitung di `e-BLUD` menurut Perbup Kapuas 6/2022 sebagai pengaturan. Master tarif retribusi bertanggal berlaku bersumber dari Perbup tarif layanan BLUD. Rekening BLUD mulai 2027 di Bank Kalteng.
+   - Laporan kasir RME harus dapat ditelusuri per hari untuk rekonsiliasi pendapatan bulanan dengan Dinas.
+
+5. **Penempatan Layanan Terkait:** Tempat `e-PKP` dan `e-BLUD` berjalan (layanan gratis sementara atau server kantor) diputuskan terpisah. Batasan layanan gratis (mis. Vercel Hobby untuk pemakaian non-komersial, proyek Supabase gratis yang dijeda bila tidak aktif) dicatat sebagai risiko, dan Internal API mengasumsikan layanan tersebut terjangkau dari server Diskominfosantik.
