@@ -1,0 +1,169 @@
+// Command server menjalankan prototipe portal publik SIKDA-RME Kab. Kapuas.
+package main
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
+	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
+)
+
+// version diisi saat build (-ldflags "-X main.version=..."); "dev" bila dibangun lokal.
+var version = "dev"
+
+func main() {
+	if err := run(); err != nil {
+		log.Fatalf("server berhenti: %v", err)
+	}
+}
+
+func run() error {
+	cfg := config.Load()
+	cfg.Version = version + " (aset " + assetFingerprint(rmekapuas.Assets) + ")"
+
+	wil, err := publicportal.LoadWilayah(rmekapuas.Assets)
+	if err != nil {
+		return fmt.Errorf("muat wilayah: %w", err)
+	}
+	pkmDB, err := publicportal.LoadPuskesmasDB(rmekapuas.Assets)
+	if err != nil {
+		return fmt.Errorf("muat database Puskesmas: %w", err)
+	}
+	pkm := publicportal.BuildPuskesmas(wil, pkmDB)
+
+	funcs := publicportal.Funcs(rmekapuas.Assets)
+	for k, v := range loket.Funcs() {
+		funcs[k] = v
+	}
+	for k, v := range rajal.Funcs() {
+		funcs[k] = v
+	}
+	rend, err := web.NewRenderer(rmekapuas.Assets, funcs)
+	if err != nil {
+		return fmt.Errorf("siapkan template: %w", err)
+	}
+	static, err := fs.Sub(rmekapuas.Assets, "static")
+	if err != nil {
+		return fmt.Errorf("sub static: %w", err)
+	}
+
+	mux := http.NewServeMux()
+	mux.Handle("GET /static/", http.StripPrefix("/static/", noCache(http.FileServerFS(static))))
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		writeText(w, "ok "+cfg.Version+"\n")
+	})
+	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, _ *http.Request) {
+		if cfg.Staging() && !cfg.AllowPublicIndexing {
+			writeText(w, "User-agent: *\nDisallow: /\n")
+			return
+		}
+		writeText(w, "User-agent: *\nAllow: /\n")
+	})
+	publicportal.New(cfg, rend, wil, pkm).Routes(mux)
+	store, err := loket.NewStore(rmekapuas.Assets)
+	if err != nil {
+		return fmt.Errorf("siapkan data Loket: %w", err)
+	}
+	loket.New(cfg, rend, store).Routes(mux)
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		return fmt.Errorf("siapkan katalog klinis: %w", err)
+	}
+	rajal.New(cfg, rend, rajal.NewStore(store, cat)).Routes(mux)
+
+	var handler http.Handler = mux
+	if cfg.Staging() {
+		handler = web.SimulateLatency(handler)
+		if !cfg.AllowPublicIndexing {
+			handler = web.NoIndex(handler)
+		}
+	}
+	handler = web.SecurityHeaders(web.Recover(web.Gzip(handler)))
+
+	srv := &http.Server{
+		Addr:              cfg.Addr,
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	errc := make(chan error, 1)
+	go func() {
+		log.Printf("prototipe versi %s berjalan di http://%s (env=%s)", cfg.Version, cfg.Addr, cfg.Env)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errc <- err
+		}
+		close(errc)
+	}()
+
+	select {
+	case err := <-errc:
+		return err
+	case <-ctx.Done():
+	}
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		return fmt.Errorf("shutdown: %w", err)
+	}
+	return nil
+}
+
+func noCache(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func writeText(w http.ResponseWriter, body string) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	if _, err := io.WriteString(w, body); err != nil {
+		log.Printf("tulis respons: %v", err)
+	}
+}
+
+// assetFingerprint menghitung sidik singkat seluruh aset tersemat (template, CSS, JS, data).
+// Berbeda untuk tiap isi aset, sehingga mudah memastikan versi yang sedang berjalan.
+func assetFingerprint(fsys fs.FS) string {
+	h := sha256.New()
+	err := fs.WalkDir(fsys, ".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return fmt.Errorf("telusuri %s: %w", path, err)
+		}
+		if d.IsDir() {
+			return nil
+		}
+		b, err := fs.ReadFile(fsys, path)
+		if err != nil {
+			return fmt.Errorf("baca %s: %w", path, err)
+		}
+		_, _ = io.WriteString(h, path)
+		_, _ = h.Write(b)
+		return nil
+	})
+	if err != nil {
+		return "?"
+	}
+	return hex.EncodeToString(h.Sum(nil))[:6]
+}

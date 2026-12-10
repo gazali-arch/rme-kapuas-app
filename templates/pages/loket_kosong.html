@@ -1,0 +1,9 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "loket_head" .}}
+<div class="card empty" role="alert">
+  {{icon "search-x"}}
+  <p>{{.Pesan}}</p>
+  <a class="btn btn-primary" href="/rme/loket">Kembali ke Pendaftaran</a>
+</div>
+{{end}}

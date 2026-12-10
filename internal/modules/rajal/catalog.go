@@ -1,0 +1,334 @@
+// Package rajal berisi prototipe Rawat Jalan "Kunjungan Sakit" pada ruang kerja RME Puskesmas.
+// Data berada di memori dan seluruhnya dummy. Template SOAP dan paket resep adalah CONTOH yang belum ditinjau dokter.
+package rajal
+
+import (
+	"encoding/csv"
+	"fmt"
+	"io/fs"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"unicode"
+)
+
+// ICD adalah satu kode diagnosis ICD-10 (versi 2010).
+type ICD struct {
+	Kode, Display string
+	lower         string
+}
+
+// HasilICD adalah satu baris hasil pencarian diagnosis.
+type HasilICD struct {
+	Kode, Display string
+	Alias         string // nama Indonesia yang cocok dengan pencarian, bila ada
+	Tuntas        bool   // termasuk 144 diagnosis yang harus tuntas di FKTP
+}
+
+// Obat adalah produk induk KFA (kode 92) yang tercantum dalam Fornas.
+type Obat struct {
+	Kode, Nama, Bentuk, Satuan string
+	lower                      string
+}
+
+// Template adalah template SOAP contoh untuk satu diagnosis.
+type Template struct {
+	Kode, Nama, Poli              string
+	S, O, A, P                    string
+	Edukasi                       []string
+	Komplikasi, RujukBila, Sumber string
+	StatusDoc                     string
+}
+
+// PaketItem adalah satu obat dalam paket resep contoh.
+type PaketItem struct {
+	Paket, Kode, Umur, Kfa, Nama, Dosis string
+	Jumlah                              int
+	Aturan, Catatan                     string
+}
+
+// Frasa adalah satu pilihan isian cepat. Teks tetap dapat diubah petugas.
+type Frasa struct{ Label, Teks string }
+
+type alias struct{ nama, kode string }
+
+// Catalog menyimpan data rujukan klinis yang dimuat satu kali saat server mulai.
+type Catalog struct {
+	icd       []ICD
+	icdByCode map[string]*ICD
+	tuntas    map[string]bool // kode 3 karakter
+	aliases   []alias
+	obat      []Obat
+	obatByKfa map[string]*Obat
+	Templates []Template
+	paket     []PaketItem
+	Frasa     map[string][]Frasa // per isian
+	Normal    map[string]string  // teks "normal" per isian temuan fisik
+}
+
+func readCSV(fsys fs.FS, name string) ([]map[string]string, error) {
+	f, err := fsys.Open(name)
+	if err != nil {
+		return nil, fmt.Errorf("buka %s: %w", name, err)
+	}
+	defer func() { _ = f.Close() }()
+	rows, err := csv.NewReader(f).ReadAll()
+	if err != nil {
+		return nil, fmt.Errorf("baca %s: %w", name, err)
+	}
+	if len(rows) == 0 {
+		return nil, fmt.Errorf("berkas kosong: %s", name)
+	}
+	out := make([]map[string]string, 0, len(rows)-1)
+	for _, r := range rows[1:] {
+		m := make(map[string]string, len(r))
+		for i, h := range rows[0] {
+			if i < len(r) {
+				m[h] = r[i]
+			}
+		}
+		out = append(out, m)
+	}
+	return out, nil
+}
+
+// LoadCatalog membaca ICD-10, 144 diagnosis, obat Fornas, template SOAP, dan paket resep.
+func LoadCatalog(fsys fs.FS) (*Catalog, error) {
+	c := &Catalog{icdByCode: map[string]*ICD{}, tuntas: map[string]bool{}, obatByKfa: map[string]*Obat{}, Frasa: map[string][]Frasa{}, Normal: map[string]string{}}
+	rows, err := readCSV(fsys, "data/terminologi/icd10.csv")
+	if err != nil {
+		return nil, err
+	}
+	c.icd = make([]ICD, 0, len(rows))
+	for _, r := range rows {
+		c.icd = append(c.icd, ICD{Kode: r["kode"], Display: r["display"], lower: strings.ToLower(r["display"])})
+	}
+	for i := range c.icd {
+		c.icdByCode[c.icd[i].Kode] = &c.icd[i]
+	}
+	rows, err = readCSV(fsys, "data/terminologi/diagnosis-144.csv")
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		c.tuntas[r["icd10_3karakter"]] = true
+		c.aliases = append(c.aliases, alias{nama: r["diagnosis"], kode: r["icd10_3karakter"]})
+	}
+	rows, err = readCSV(fsys, "data/terminologi/obat-fornas.csv")
+	if err != nil {
+		return nil, err
+	}
+	c.obat = make([]Obat, 0, len(rows))
+	for _, r := range rows {
+		c.obat = append(c.obat, Obat{Kode: r["kfa_template"], Nama: r["nama"], Bentuk: r["bentuk"], Satuan: r["satuan"], lower: strings.ToLower(r["nama"])})
+	}
+	for i := range c.obat {
+		c.obatByKfa[c.obat[i].Kode] = &c.obat[i]
+	}
+	rows, err = readCSV(fsys, "data/klinis/template-soap-contoh.csv")
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		t := Template{Kode: r["kode_icd10"], Nama: r["nama_diagnosis"], Poli: r["poli"], S: r["subjektif_default"], O: r["objektif_default"],
+			A: r["asesmen"], P: r["plan_default"], Komplikasi: r["komplikasi"], RujukBila: r["rujuk_bila"], Sumber: r["sumber"], StatusDoc: r["status"]}
+		for _, e := range strings.Split(r["edukasi"], ";") {
+			if e = strings.TrimSpace(e); e != "" {
+				t.Edukasi = append(t.Edukasi, e)
+			}
+		}
+		c.Templates = append(c.Templates, t)
+		c.aliases = append(c.aliases, alias{nama: t.Nama, kode: t.Kode})
+	}
+	rows, err = readCSV(fsys, "data/klinis/frasa-cepat.csv")
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		if r["jenis"] == "normal" {
+			c.Normal[r["kolom"]] = r["teks"]
+			continue
+		}
+		c.Frasa[r["kolom"]] = append(c.Frasa[r["kolom"]], Frasa{Label: r["label"], Teks: r["teks"]})
+	}
+	rows, err = readCSV(fsys, "data/klinis/paket-resep-contoh.csv")
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		n, err := strconv.Atoi(r["jumlah"])
+		if err != nil {
+			return nil, fmt.Errorf("paket resep %s: jumlah tidak valid", r["nama_paket"])
+		}
+		it := PaketItem{Paket: r["nama_paket"], Kode: r["kode_icd10"], Umur: r["kelompok_umur"], Kfa: r["kfa_template"], Nama: r["nama_obat"],
+			Dosis: r["dosis"], Jumlah: n, Aturan: r["aturan"], Catatan: r["catatan"]}
+		if _, ok := c.obatByKfa[it.Kfa]; !ok {
+			return nil, fmt.Errorf("paket resep %s: kode KFA %s tidak ada di daftar obat", it.Paket, it.Kfa)
+		}
+		c.paket = append(c.paket, it)
+	}
+	return c, nil
+}
+
+// Template mengembalikan template menurut kode ICD-10 persis.
+func (c *Catalog) Template(kode string) (Template, bool) {
+	for _, t := range c.Templates {
+		if t.Kode == kode {
+			return t, true
+		}
+	}
+	return Template{}, false
+}
+
+// Paket mengembalikan obat pada paket resep contoh untuk kode diagnosis.
+func (c *Catalog) Paket(kode string) []PaketItem {
+	var out []PaketItem
+	for _, p := range c.paket {
+		if p.Kode == kode {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// ICD mengembalikan satu kode ICD-10.
+func (c *Catalog) ICD(kode string) (ICD, bool) {
+	p, ok := c.icdByCode[kode]
+	if !ok {
+		return ICD{}, false
+	}
+	return *p, true
+}
+
+// Obat mengembalikan satu obat menurut kode KFA.
+func (c *Catalog) Obat(kfa string) (Obat, bool) {
+	p, ok := c.obatByKfa[kfa]
+	if !ok {
+		return Obat{}, false
+	}
+	return *p, true
+}
+
+var reKode = regexp.MustCompile(`^[A-Z]\d{0,2}(\.\d*)?$`)
+
+// CariICD mencari diagnosis menurut kode (awalan) atau nama. Nama Indonesia dari daftar 144 diagnosis
+// dan template ikut dicari, karena nama pada ICD-10 berbahasa Inggris.
+func (c *Catalog) CariICD(q string, limit int) []HasilICD {
+	ql := strings.ToLower(strings.TrimSpace(q))
+	if len([]rune(ql)) < 2 {
+		return nil
+	}
+	kodeQ := strings.ToUpper(strings.ReplaceAll(ql, " ", ""))
+	terms := strings.Fields(ql)
+	type hit struct {
+		h     HasilICD
+		score int
+	}
+	var hits []hit
+	seen := map[string]bool{}
+	add := func(i *ICD, al string, score int) {
+		if seen[i.Kode] {
+			return
+		}
+		seen[i.Kode] = true
+		t := c.tuntas[head3(i.Kode)]
+		if t {
+			score -= 50
+		}
+		hits = append(hits, hit{HasilICD{Kode: i.Kode, Display: i.Display, Alias: al, Tuntas: t}, score})
+	}
+	for _, a := range c.aliases {
+		if i, ok := c.icdByCode[a.kode]; ok && containsAll(strings.ToLower(a.nama), terms) {
+			add(i, a.nama, -100)
+		}
+	}
+	isKode := reKode.MatchString(kodeQ)
+	for k := range c.icd {
+		i := &c.icd[k]
+		switch {
+		case isKode && strings.HasPrefix(i.Kode, kodeQ):
+			add(i, "", len(i.Kode))
+		case wordPrefixAll(i.lower, terms):
+			add(i, "", 100+len(i.Kode))
+		}
+	}
+	sort.SliceStable(hits, func(a, b int) bool {
+		if hits[a].score != hits[b].score {
+			return hits[a].score < hits[b].score
+		}
+		return hits[a].h.Kode < hits[b].h.Kode
+	})
+	if len(hits) > limit {
+		hits = hits[:limit]
+	}
+	out := make([]HasilICD, len(hits))
+	for i, h := range hits {
+		out[i] = h.h
+	}
+	return out
+}
+
+func containsAll(s string, terms []string) bool {
+	for _, t := range terms {
+		if !strings.Contains(s, t) {
+			return false
+		}
+	}
+	return len(terms) > 0
+}
+
+// CariObat mencari obat Fornas menurut nama.
+func (c *Catalog) CariObat(q string, limit int) []Obat {
+	terms := strings.Fields(strings.ToLower(strings.TrimSpace(q)))
+	if len(terms) == 0 || len([]rune(strings.Join(terms, ""))) < 2 {
+		return nil
+	}
+	var out []Obat
+	for _, o := range c.obat {
+		if containsAll(o.lower, terms) {
+			out = append(out, o)
+			if len(out) >= limit*4 {
+				break
+			}
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		si, sj := strings.HasPrefix(out[i].lower, terms[0]), strings.HasPrefix(out[j].lower, terms[0])
+		if si != sj {
+			return si
+		}
+		return len(out[i].Nama) < len(out[j].Nama)
+	})
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out
+}
+
+// head3 mengembalikan tiga karakter pertama kode (kategori ICD-10).
+func head3(kode string) string {
+	if len(kode) < 3 {
+		return kode
+	}
+	return kode[:3]
+}
+
+// wordPrefixAll benar bila setiap kata pencarian adalah awalan dari salah satu kata pada s.
+// Dengan begitu "ispa" tidak cocok dengan "epispadias".
+func wordPrefixAll(s string, terms []string) bool {
+	words := strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	for _, t := range terms {
+		ok := false
+		for _, w := range words {
+			if strings.HasPrefix(w, t) {
+				ok = true
+				break
+			}
+		}
+		if !ok {
+			return false
+		}
+	}
+	return len(terms) > 0
+}

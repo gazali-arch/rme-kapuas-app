@@ -1,0 +1,8 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<div class="card empty" role="alert">
+  {{icon "search-x"}}
+  <p>{{.Pesan}}</p>
+  <a class="btn btn-primary" href="/rme/poli">Kembali ke antrean poli</a>
+</div>
+{{end}}

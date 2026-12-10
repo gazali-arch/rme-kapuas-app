@@ -1,0 +1,151 @@
+// Package loket berisi prototipe Loket (pendaftaran, antrean, dan kasir) pada ruang kerja RME Puskesmas.
+// Semua data berada di memori dan berisi data dummy; tidak ada database, sesi, atau autentikasi.
+package loket
+
+import (
+	"fmt"
+	"strings"
+	"time"
+)
+
+// Pasien adalah data inti pasien (dummy).
+type Pasien struct {
+	ID            string
+	NoRM          string
+	NIK           string
+	Nama          string
+	JK            string // "L" atau "P"; kosong bila belum diketahui (pasien darurat)
+	TempatLahir   string
+	TglLahir      time.Time
+	UmurPerkiraan int // dipakai bila TglLahir tidak diketahui (pasien darurat)
+	Alamat        string
+	Desa          string
+	Telepon       string
+	WAOptIn       bool
+	NoBPJS        string
+	StatusBPJS    string // "AKTIF", "NONAKTIF", atau "-"
+	Darurat       bool
+	Verifikasi    string
+}
+
+// NIKMask menyamarkan NIK: enam digit awal dan dua digit akhir.
+func (p Pasien) NIKMask() string {
+	if len(p.NIK) != 16 {
+		return "—"
+	}
+	return p.NIK[:6] + "********" + p.NIK[14:]
+}
+
+// JKLabel mengembalikan teks jenis kelamin.
+func (p Pasien) JKLabel() string {
+	switch p.JK {
+	case "L":
+		return "Laki-laki"
+	case "P":
+		return "Perempuan"
+	}
+	return "Belum diketahui"
+}
+
+// Umur mengembalikan umur dalam teks singkat terhadap waktu now.
+func (p Pasien) Umur(now time.Time) string {
+	if p.TglLahir.IsZero() {
+		if p.UmurPerkiraan > 0 {
+			return fmt.Sprintf("±%d th", p.UmurPerkiraan)
+		}
+		return "—"
+	}
+	y := now.Year() - p.TglLahir.Year()
+	m := int(now.Month()) - int(p.TglLahir.Month())
+	if now.Day() < p.TglLahir.Day() {
+		m--
+	}
+	if m < 0 {
+		y--
+		m += 12
+	}
+	if y < 1 {
+		return fmt.Sprintf("%d bln", m)
+	}
+	return fmt.Sprintf("%d th", y)
+}
+
+// NamaSamar menyamarkan nama untuk layar publik/ruang tunggu (mis. "S*** A***").
+func (p Pasien) NamaSamar() string {
+	parts := strings.Fields(p.Nama)
+	for i, s := range parts {
+		r := []rune(s)
+		if len(r) > 1 {
+			parts[i] = string(r[0]) + "***"
+		}
+	}
+	return strings.Join(parts, " ")
+}
+
+// Poli adalah satu unit layanan.
+type Poli struct {
+	Kode          string
+	Nama          string
+	Prefix        string
+	Ikon          string
+	Nakes         []string
+	Dokter        bool   // memakai kuota dokter
+	Jenis         string // jenis kunjungan yang dilayani: "Sakit" atau "Sehat"
+	HanyaRanap    bool   // hanya ada pada Puskesmas Rawat Inap
+	Duapuluhempat bool   // layanan 24 jam
+	Keterangan    string
+}
+
+// Kunjungan adalah satu pendaftaran pasien pada hari tertentu.
+type Kunjungan struct {
+	ID        string
+	PasienID  string
+	PoliKode  string
+	Nakes     string
+	Penjamin  string // "UMUM" atau "BPJS"
+	Jenis     string // "Sakit", "Sehat", "CKG", atau "Lainnya"
+	Nomor     string
+	Tanggal   string // yyyy-mm-dd (WIB)
+	Daftar    time.Time
+	Status    string // MENUNGGU, DIPANGGIL, DIPERIKSA, SELESAI, BATAL
+	Prioritas string // "MERAH" untuk UGD, kosong untuk biasa
+	Bayar     Pembayaran
+}
+
+// Pembayaran memuat rincian retribusi dan statusnya.
+type Pembayaran struct {
+	Status     string // BELUM, LUNAS, DITANGGUNG_JKN
+	Items      []Item
+	Total      int
+	Metode     string
+	NoKuitansi string
+	Dibayar    time.Time
+}
+
+// Item adalah satu baris tarif pada rincian.
+type Item struct {
+	Kode, Uraian, Satuan string
+	Tarif, Qty, Jumlah   int
+}
+
+// Tarif adalah satu baris master tarif retribusi.
+type Tarif struct {
+	Kode, Kelompok, Uraian, Satuan, Catatan, BerlakuSejak string
+	Tarif                                                 int
+}
+
+// Unit adalah Puskesmas tempat Loket bekerja.
+type Unit struct {
+	ID, Nama, Kemampuan, Karakteristik, Kode string
+}
+
+// Ranap menyatakan apakah unit berstatus Rawat Inap menurut KMK 1206/2026.
+func (u Unit) Ranap() bool { return u.Kemampuan == "Rawat Inap" }
+
+// Aksi adalah catatan jejak aktivitas (cuplikan audit log).
+type Aksi struct {
+	Waktu  time.Time
+	Peran  string
+	Aksi   string
+	Target string
+}

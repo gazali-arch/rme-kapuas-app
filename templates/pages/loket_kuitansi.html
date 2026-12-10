@@ -1,0 +1,27 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<div class="no-print">{{template "loket_head" .}}</div>
+<div class="tiket-wrap">
+  <article class="kuitansi print-area" aria-label="Kuitansi">
+    <h2>Kuitansi Retribusi</h2>
+    <p class="small">{{.Unit.Nama}} · Kab. Kapuas</p>
+    <dl class="dl">
+      <dt>No. kuitansi</dt><dd class="mono">{{.B.K.Bayar.NoKuitansi}}</dd>
+      <dt>Tanggal</dt><dd>{{tgl .B.K.Bayar.Dibayar}} {{jam .B.K.Bayar.Dibayar}}</dd>
+      <dt>Pasien</dt><dd>{{.B.P.Nama}} ({{.B.P.NoRM}})</dd>
+      <dt>Layanan</dt><dd>{{.B.Poli.Nama}} · {{.B.K.Nomor}}</dd>
+      <dt>Metode</dt><dd>{{.B.K.Bayar.Metode}}</dd>
+    </dl>
+    <table class="lk-tbl compact">
+      <thead><tr><th>Uraian</th><th class="r">Jml</th><th class="r">Subtotal</th></tr></thead>
+      <tbody>{{range .B.K.Bayar.Items}}<tr><td>{{.Uraian}}</td><td class="r mono">{{.Qty}}</td><td class="r mono">{{rupiah .Jumlah}}</td></tr>{{end}}</tbody>
+      <tfoot><tr><th colspan="2" class="r">Total</th><th class="r mono">{{rupiah .B.K.Bayar.Total}}</th></tr></tfoot>
+    </table>
+    <p class="small tiket-note">Tarif: Perda Kab. Kapuas No. 1 Tahun 2024. Dokumen contoh (data dummy), bukan bukti pembayaran resmi.</p>
+  </article>
+  <div class="row-actions no-print">
+    <button class="btn btn-primary" type="button" data-print>{{icon "printer"}} Cetak</button>
+    <a class="btn btn-ghost" href="/rme/loket/kasir/{{.B.K.ID}}">Kembali</a>
+  </div>
+</div>
+{{end}}

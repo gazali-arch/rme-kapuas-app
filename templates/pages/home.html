@@ -1,0 +1,27 @@
+{{define "layout"}}{{template "pub" .}}{{end}}
+{{define "content"}}
+<section class="stats-grid tabular" aria-label="Ringkasan wilayah">
+  {{range .Stats}}<div class="stat-card"><div class="stat-label">{{.Label}}{{if .Contoh}} <span class="chip contoh">data contoh</span>{{end}}</div><div class="stat-value">{{.Value}}</div></div>{{end}}
+</section>
+
+<div id="peta-area" aria-live="polite">{{template "peta_area" .}}</div>
+
+<section class="info-grid">
+  <div class="card">
+    <h2>Cek Keaslian Dokumen (QR)</h2>
+    <p class="muted small">Untuk surat keterangan dan hasil laboratorium. Kode contoh untuk mencoba: <code>DEMO-123456</code></p>
+    <form id="qr-form" action="/public/cek-qr" method="get" class="qr-form">
+      <label class="form-label" for="qr-kode">Kode verifikasi</label>
+      <div class="row">
+        <input id="qr-kode" class="form-input" name="kode" maxlength="40" autocomplete="off" placeholder="Contoh: DEMO-123456">
+        <button class="btn btn-primary" type="submit">Periksa</button>
+      </div>
+    </form>
+    <div id="qr-result" aria-live="polite"></div>
+  </div>
+  <div class="card">
+    <h2>Informasi Layanan</h2>
+    <p class="muted small">Jadwal layanan, tarif retribusi resmi, dan capaian SPM tiap Puskesmas akan tampil di sini setelah data tersambung. Pilih kecamatan pada peta, lalu <em>Lihat profil</em> pada Puskesmas.</p>
+  </div>
+</section>
+{{end}}

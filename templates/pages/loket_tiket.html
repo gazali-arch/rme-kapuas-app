@@ -1,0 +1,22 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<div class="no-print">{{template "loket_head" .}}</div>
+<div class="tiket-wrap">
+  <article class="tiket print-area" aria-label="Tiket antrean">
+    <p class="tiket-unit">{{.Unit.Nama}}</p>
+    <p class="muted small">{{tgl .B.K.Daftar}} · {{jam .B.K.Daftar}}</p>
+    <p class="tiket-no mono">{{.B.K.Nomor}}</p>
+    <p><strong>{{.B.Poli.Nama}}</strong></p>
+    <p class="small">{{.B.K.Nakes}}</p>
+    <p class="small">{{.B.P.NamaSamar}} · {{.B.P.NoRM}}</p>
+    <p class="small">Penjamin: {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}} · {{.B.K.Jenis}}</p>
+    {{if eq .B.K.Prioritas "MERAH"}}<p class="tiket-prio">PRIORITAS: DARURAT</p>{{end}}
+    <p class="small tiket-note">Harap menunggu dipanggil. Simpan tiket ini.</p>
+  </article>
+  <div class="row-actions no-print">
+    <button class="btn btn-primary" type="button" data-print>{{icon "printer"}} Cetak tiket</button>
+    <a class="btn btn-outline" href="/rme/loket/antrean">Lihat antrean</a>
+    <a class="btn btn-ghost" href="/rme/loket">Pendaftaran berikutnya</a>
+  </div>
+</div>
+{{end}}

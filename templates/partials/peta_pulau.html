@@ -1,0 +1,2 @@
+{{define "peta_pulau"}}<g class="ctx-pulau" aria-hidden="true">{{range .Pulau}}<g class="ctx {{.Class}}"{{if .Nama}} data-tip="{{.Nama}}"{{end}}>{{range .Paths}}<path d="{{.}}"/>{{end}}</g>{{end}}</g>
+<g class="ctx-label prov" aria-hidden="true">{{range .PulauLabel}}<text x="{{.X}}" y="{{.Y}}" font-size="{{$.PulauSize}}">{{.Nama}}</text>{{end}}</g>{{end}}

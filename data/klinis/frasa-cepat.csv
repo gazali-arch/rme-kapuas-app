@@ -1,0 +1,56 @@
+kolom,label,teks,jenis
+keluhan_utama,Demam,Demam,frasa
+keluhan_utama,Batuk,Batuk,frasa
+keluhan_utama,Pilek,Pilek,frasa
+keluhan_utama,Nyeri tenggorok,Nyeri tenggorok,frasa
+keluhan_utama,Nyeri kepala,Nyeri kepala,frasa
+keluhan_utama,Pusing,Pusing,frasa
+keluhan_utama,Nyeri ulu hati,Nyeri ulu hati,frasa
+keluhan_utama,Mual dan muntah,Mual dan muntah,frasa
+keluhan_utama,Diare,Diare,frasa
+keluhan_utama,Nyeri sendi,Nyeri sendi,frasa
+keluhan_utama,Nyeri punggung,Nyeri punggung,frasa
+keluhan_utama,Sesak napas,Sesak napas,frasa
+keluhan_utama,Gatal pada kulit,Gatal pada kulit,frasa
+keluhan_utama,Lemas,Lemas,frasa
+keluhan_utama,Sering buang air kecil,Sering buang air kecil,frasa
+keluhan_utama,Sering haus,Sering haus,frasa
+keluhan_penyerta,Demam,Demam,frasa
+keluhan_penyerta,Mual,Mual,frasa
+keluhan_penyerta,Muntah,Muntah,frasa
+keluhan_penyerta,Batuk,Batuk,frasa
+keluhan_penyerta,Pilek,Pilek,frasa
+keluhan_penyerta,Nyeri kepala,Nyeri kepala,frasa
+keluhan_penyerta,Nyeri perut,Nyeri perut,frasa
+keluhan_penyerta,Sesak napas,Sesak napas,frasa
+keluhan_penyerta,Lemas,Lemas,frasa
+keluhan_penyerta,Nafsu makan menurun,Nafsu makan menurun,frasa
+keluhan_penyerta,Berat badan turun,Berat badan turun,frasa
+rpd,Hipertensi,Hipertensi,frasa
+rpd,Diabetes melitus,Diabetes melitus,frasa
+rpd,Asma,Asma,frasa
+rpd,Penyakit jantung,Penyakit jantung,frasa
+rpd,Penyakit ginjal,Penyakit ginjal,frasa
+rpd,TB,TB,frasa
+rpd,Gastritis,Gastritis,frasa
+rpd,Tidak ada riwayat penyakit kronis,Tidak ada riwayat penyakit kronis,frasa
+rpk,Hipertensi,Hipertensi,frasa
+rpk,Diabetes melitus,Diabetes melitus,frasa
+rpk,Penyakit jantung,Penyakit jantung,frasa
+rpk,Asma,Asma,frasa
+rpk,TB,TB,frasa
+rpk,Kanker,Kanker,frasa
+rpk,Tidak ada riwayat penyakit keluarga,Tidak ada riwayat penyakit keluarga,frasa
+riwayat_obat,Tidak sedang minum obat,Tidak sedang minum obat,frasa
+riwayat_obat,Obat antihipertensi rutin,Obat antihipertensi rutin,frasa
+riwayat_obat,Obat diabetes rutin,Obat diabetes rutin,frasa
+riwayat_obat,Paracetamol sebelum berobat,Paracetamol sebelum berobat,frasa
+riwayat_obat,Obat warung atau jamu,Obat warung atau jamu,frasa
+f_kepala,Normal,"Normosefali, tidak ada kelainan",normal
+f_mata,Normal,"Konjungtiva tidak anemis, sklera tidak ikterik",normal
+f_tht,Normal,"Faring tidak hiperemis, tonsil tenang, tidak ada sekret",normal
+f_leher,Normal,"Tidak ada pembesaran kelenjar, JVP normal",normal
+f_dada,Normal,"Vesikuler kedua paru, tidak ada ronki atau mengi. Bunyi jantung I-II reguler, tidak ada murmur",normal
+f_perut,Normal,"Supel, tidak ada nyeri tekan, bising usus normal",normal
+f_ekstremitas,Normal,"Akral hangat, tidak ada edema, gerak sendi bebas",normal
+f_kulit,Normal,"Turgor baik, tidak ada ruam",normal

@@ -1,0 +1,50 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "loket_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card pasien-bar" aria-label="Kunjungan">
+  <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.NoRM}}</span></div>
+  <div class="small">{{.B.K.Nomor}} · {{.B.Poli.Nama}} · {{.B.K.Jenis}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
+  <div>{{template "bayar_chip" .B.K.Bayar.Status}}</div>
+</section>
+<section class="card" aria-labelledby="h-rinci">
+  <h2 id="h-rinci">Rincian retribusi</h2>
+  {{if eq .B.K.Bayar.Status "DITANGGUNG_JKN"}}
+    <div class="empty">{{icon "shield-check"}}<p>Pelayanan ditanggung JKN (kapitasi). Tidak ada retribusi yang dipungut dari pasien.</p></div>
+  {{else}}
+    {{if .B.K.Bayar.Items}}
+    <table class="lk-tbl">
+      <thead><tr><th>Kode</th><th>Uraian</th><th class="r">Tarif</th><th class="r">Jml</th><th class="r">Subtotal</th><th><span class="sr">Aksi</span></th></tr></thead>
+      <tbody>
+      {{range $i, $it := .B.K.Bayar.Items}}
+      <tr><td class="mono">{{$it.Kode}}</td><td>{{$it.Uraian}}<br><span class="muted small">{{$it.Satuan}}</span></td><td class="r mono">{{rupiah $it.Tarif}}</td><td class="r mono">{{$it.Qty}}</td><td class="r mono">{{rupiah $it.Jumlah}}</td>
+        <td>{{if not $.Final}}<form method="post" action="/rme/loket/kasir/{{$.B.K.ID}}/item/{{$i}}/hapus"><button class="btn btn-ghost btn-sm" type="submit">Hapus</button></form>{{end}}</td></tr>
+      {{end}}
+      </tbody>
+      <tfoot><tr><th colspan="4" class="r">Total</th><th class="r mono">{{rupiah .B.K.Bayar.Total}}</th><th></th></tr></tfoot>
+    </table>
+    {{else}}<div class="empty">{{icon "receipt"}}<p>Belum ada item tarif pada kunjungan ini.</p></div>{{end}}
+
+    {{if not .Final}}
+    <form method="post" action="/rme/loket/kasir/{{.B.K.ID}}/item" class="inline-form">
+      <label class="small" for="kode">Tambah tarif</label>
+      <select class="form-select" id="kode" name="kode">
+        {{range .Grup}}<optgroup label="{{.Label}}">{{range .Tarifs}}<option value="{{.Kode}}">{{.Kode}} · {{.Uraian}} ({{rupiah .Tarif}})</option>{{end}}</optgroup>{{end}}
+      </select>
+      <label class="small" for="qty">Jumlah</label>
+      <input class="form-input narrow" id="qty" name="qty" type="number" min="1" max="99" value="1" inputmode="numeric">
+      <button class="btn btn-outline" type="submit">Tambah</button>
+    </form>
+    <form method="post" action="/rme/loket/kasir/{{.B.K.ID}}/bayar" class="inline-form pay">
+      <label class="small" for="metode">Metode</label>
+      <select class="form-select" id="metode" name="metode"><option>Tunai</option><option>QRIS (simulasi)</option></select>
+      <button class="btn btn-primary" type="submit">{{if .B.K.Bayar.Total}}Terima {{rupiah .B.K.Bayar.Total}}{{else}}Tutup tanpa retribusi{{end}}</button>
+    </form>
+    {{else if .B.K.Bayar.NoKuitansi}}
+    <p class="small">Dibayar {{.B.K.Bayar.Metode}} pada {{tgl .B.K.Bayar.Dibayar}} {{jam .B.K.Bayar.Dibayar}}. Kuitansi <span class="mono">{{.B.K.Bayar.NoKuitansi}}</span>.</p>
+    <p><a class="btn btn-primary" href="/rme/loket/kuitansi/{{.B.K.ID}}">{{icon "printer"}} Kuitansi</a></p>
+    {{end}}
+  {{end}}
+  <p><a class="btn btn-ghost" href="/rme/loket/kasir">Kembali ke daftar kasir</a></p>
+</section>
+{{end}}

@@ -1,0 +1,456 @@
+package rajal
+
+import (
+	"errors"
+	"html/template"
+	"log"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
+)
+
+const (
+	unitCookie = "rme-unit"
+	peran      = "dokter" // peran contoh; prototipe belum memakai autentikasi
+)
+
+// Handler melayani layar Rawat Jalan pada ruang kerja RME Puskesmas.
+type Handler struct {
+	cfg config.Config
+	r   *web.Renderer
+	s   *Store
+}
+
+// Funcs mengembalikan fungsi template khusus Rawat Jalan.
+func Funcs() template.FuncMap { return template.FuncMap{"antibiotik": Antibiotik} }
+
+// New membuat Handler.
+func New(cfg config.Config, r *web.Renderer, s *Store) *Handler {
+	return &Handler{cfg: cfg, r: r, s: s}
+}
+
+// Routes mendaftarkan rute Rawat Jalan.
+func (h *Handler) Routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /rme/poli", h.antrean)
+	mux.HandleFunc("POST /rme/poli/{vid}/mulai", h.mulai)
+	mux.HandleFunc("GET /rme/poli/periksa/{vid}", h.periksa)
+	mux.HandleFunc("POST /rme/poli/{vid}/simpan/{bagian}", h.simpan)
+	mux.HandleFunc("GET /rme/poli/saran/icd", h.saranICD)
+	mux.HandleFunc("GET /rme/poli/saran/obat", h.saranObat)
+	mux.HandleFunc("POST /rme/poli/{vid}/dx", h.dxTambah)
+	mux.HandleFunc("POST /rme/poli/{vid}/dx/{idx}/hapus", h.dxHapus)
+	mux.HandleFunc("POST /rme/poli/{vid}/dx/{idx}/utama", h.dxUtama)
+	mux.HandleFunc("POST /rme/poli/{vid}/resep", h.resepTambah)
+	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/ubah", h.resepUbah)
+	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/hapus", h.resepHapus)
+	mux.HandleFunc("POST /rme/poli/{vid}/template", h.template)
+	mux.HandleFunc("POST /rme/poli/{vid}/selesai", h.selesai)
+}
+
+type pageBase struct {
+	web.Base
+	WS    *workspace.Workspace
+	All   []*workspace.Workspace
+	Unit  loket.Unit
+	Units []loket.Unit
+	Tab   string
+	Now   time.Time
+	Pesan string
+}
+
+func (h *Handler) base(r *http.Request, title string) pageBase {
+	u := h.s.Lk.UnitByID("")
+	if c, err := r.Cookie(unitCookie); err == nil {
+		u = h.s.Lk.UnitByID(c.Value)
+	}
+	return pageBase{
+		Base: web.Base{Version: h.cfg.Version, Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS},
+		WS:   workspace.BySlug("rme"), All: workspace.Catalog, Unit: u, Units: h.s.Lk.Units, Now: h.s.Lk.Now(),
+	}
+}
+
+func (h *Handler) render(w http.ResponseWriter, status int, page, tmpl string, data any) {
+	if err := h.r.Render(w, status, page, tmpl, data); err != nil {
+		log.Printf("render %s: %v", page, err)
+		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+	}
+}
+
+func (h *Handler) kosong(w http.ResponseWriter, r *http.Request, status int, pesan string) {
+	b := h.base(r, "Rawat Jalan")
+	b.Pesan = pesan
+	h.render(w, status, "rajal_kosong", "layout", b)
+}
+
+// ---------- Antrean poli ----------
+
+type antreanPage struct {
+	pageBase
+	Poli  string
+	Polis []loket.Poli
+	Baris []loket.Baris
+	Enc   map[string]bool // ID kunjungan yang sudah punya diagnosis
+}
+
+func (h *Handler) antrean(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Rawat Jalan")
+	polis := h.s.Lk.PoliUntuk(b.Unit)
+	poli := r.URL.Query().Get("poli")
+	if p, ok := loket.PoliByKode(poli); !ok || (p.HanyaRanap && !b.Unit.Ranap()) {
+		poli = "UMUM"
+	}
+	d := antreanPage{pageBase: b, Poli: poli, Polis: polis, Baris: h.s.Lk.HariIni(b.Unit, poli), Enc: map[string]bool{}}
+	for _, x := range d.Baris {
+		if len(h.s.Get(x.K.ID).Dx) > 0 {
+			d.Enc[x.K.ID] = true
+		}
+	}
+	h.render(w, http.StatusOK, "rajal", "layout", d)
+}
+
+// muat mengambil kunjungan dan memastikan milik unit yang sedang dipilih dan berjenis Sakit.
+func (h *Handler) muat(w http.ResponseWriter, r *http.Request) (loket.Baris, pageBase, bool) {
+	b := h.base(r, "Pemeriksaan")
+	vid := r.PathValue("vid")
+	row, ok := h.s.Lk.KunjunganByID(vid)
+	if !ok || h.s.Lk.UnitKunjungan(vid) != b.Unit.ID {
+		h.kosong(w, r, http.StatusNotFound, "Kunjungan tidak ditemukan pada unit ini.")
+		return loket.Baris{}, b, false
+	}
+	return row, b, true
+}
+
+func (h *Handler) mulai(w http.ResponseWriter, r *http.Request) {
+	row, _, ok := h.muat(w, r)
+	if !ok {
+		return
+	}
+	if row.K.Status == "MENUNGGU" || row.K.Status == "DIPANGGIL" {
+		if err := h.s.Lk.UbahStatus(row.K.ID, "DIPERIKSA", peran); err != nil {
+			h.kosong(w, r, http.StatusConflict, err.Error())
+			return
+		}
+	}
+	http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID, http.StatusSeeOther)
+}
+
+// ---------- Layar pemeriksaan ----------
+
+// Opsi pilihan tetap pada formulir.
+var (
+	OpsiKesadaran = []string{"Compos mentis", "Apatis", "Delirium", "Somnolen", "Sopor", "Koma"}
+	OpsiPsikologi = []string{"Tenang", "Cemas", "Takut", "Marah", "Sedih", "Ada kecenderungan menyakiti diri"}
+	OpsiAlergi    = []string{"Tidak ada", "Obat", "Makanan", "Lingkungan"}
+	OpsiPrognosis = []string{"Ad bonam (baik)", "Dubia ad bonam", "Dubia ad malam", "Ad malam (buruk)"}
+	OpsiRTL       = []string{"Pulang dengan obat", "Kontrol kembali", "Rujuk ke FKRTL", "Rujuk ke rawat inap"}
+	OpsiCara      = []string{"Pulang", "Rujuk", "Atas permintaan sendiri", "Meninggal"}
+	OpsiKondisi   = []string{"Stabil", "Membaik", "Tidak membaik", "Memburuk"}
+	OpsiEdukasi   = []string{"Pola makan sehat", "Aktivitas fisik", "Berhenti merokok", "Pembatasan garam", "Kepatuhan minum obat", "Perawatan kaki",
+		"Istirahat cukup", "Cuci tangan dan etika batuk", "Tanda bahaya dan kapan kembali", "Kontrol rutin"}
+)
+
+// LabOpsi adalah pemeriksaan laboratorium yang dapat dipesan (kode LOINC dari terminologi laboratorium v1.1).
+type LabOpsi struct{ Kode, Nama, LOINC string }
+
+// DaftarLab adalah subset kecil untuk prototipe.
+var DaftarLab = []LabOpsi{
+	{"GDS", "Glukosa sewaktu", "2345-7"}, {"GDP", "Glukosa puasa", "1558-6"}, {"HB", "Hemoglobin", "718-7"},
+	{"KOL", "Kolesterol total", "2093-3"}, {"TG", "Trigliserida", "2571-8"}, {"URAT", "Asam urat", "3084-1"}, {"ABO", "Golongan darah ABO", "883-9"},
+}
+
+// Pilihan adalah satu pilihan kotak centang dengan status terpilih.
+type Pilihan struct {
+	Nilai, Label string
+	On           bool
+}
+
+type periksaPage struct {
+	pageBase
+	B         loket.Baris
+	E         Encounter
+	F         map[string]string
+	Err       map[string]string
+	IMT       string
+	Edukasi   []Pilihan
+	Lab       []Pilihan
+	Templates []Template
+	Warn      []Peringatan
+	Kunci     bool
+	PORISPA   bool
+	Stat      map[string]Stat    // ringkasan status tiap bagian
+	Jump      []JumpItem         // pintasan ke bagian
+	Dipakai   []Template         // template contoh yang sudah diterapkan
+	Frasa     map[string][]Frasa // isian cepat per kolom
+	Normal    map[string]string  // teks normal per temuan fisik
+
+	AlergiOpsi, KesadaranOpsi, PsikoOpsi, PrognosisOpsi, RTLOpsi, CaraOpsi, KondisiOpsi []string
+}
+
+func pilihan(daftar []string, terpilih []string) []Pilihan {
+	out := make([]Pilihan, 0, len(daftar))
+	for _, d := range daftar {
+		out = append(out, Pilihan{Nilai: d, Label: d, On: contains(terpilih, d)})
+	}
+	return out
+}
+
+func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaPage {
+	e := h.s.Get(row.K.ID)
+	d := periksaPage{pageBase: b, B: row, E: e, F: e.Fields, Err: Validasi(e.Fields), IMT: IMT(e.Fields), Templates: h.s.Cat.Templates, Kunci: e.Selesai}
+	d.Tab = "periksa"
+	d.Edukasi = pilihan(OpsiEdukasi, e.Multi["edukasi"])
+	for _, l := range DaftarLab {
+		d.Lab = append(d.Lab, Pilihan{Nilai: l.Kode, Label: l.Nama + " (LOINC " + l.LOINC + ")", On: contains(e.Multi["lab"], l.Kode)})
+	}
+	d.PORISPA = ISPANonPneumonia(e.Dx)
+	d.Stat = statusBagian(e, d.Err, d.PORISPA)
+	for _, k := range urutanBagian {
+		d.Jump = append(d.Jump, JumpItem{ID: k.id, Nama: k.nama, Kelas: d.Stat[k.id].Kelas, Teks: d.Stat[k.id].Teks})
+	}
+	d.Frasa, d.Normal = h.s.Cat.Frasa, h.s.Cat.Normal
+	for _, k := range e.Templates {
+		if t, ok := h.s.Cat.Template(k); ok {
+			d.Dipakai = append(d.Dipakai, t)
+		}
+	}
+	d.AlergiOpsi, d.KesadaranOpsi, d.PsikoOpsi = OpsiAlergi, OpsiKesadaran, OpsiPsikologi
+	d.PrognosisOpsi, d.RTLOpsi, d.CaraOpsi, d.KondisiOpsi = OpsiPrognosis, OpsiRTL, OpsiCara, OpsiKondisi
+	return d
+}
+
+func (h *Handler) periksa(w http.ResponseWriter, r *http.Request) {
+	row, b, ok := h.muat(w, r)
+	if !ok {
+		return
+	}
+	d := h.halaman(r, row, b)
+	h.render(w, http.StatusOK, "rajal_periksa", "layout", d)
+}
+
+func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, anchor string) {
+	row, b, ok := h.muat(w, r)
+	if !ok {
+		return
+	}
+	if err != nil {
+		d := h.halaman(r, row, b)
+		d.Pesan = strings.ToUpper(err.Error()[:1]) + err.Error()[1:] + "."
+		status := http.StatusUnprocessableEntity
+		if errors.Is(err, ErrTerkunci) {
+			status = http.StatusConflict
+		}
+		h.render(w, status, "rajal_periksa", "layout", d)
+		return
+	}
+	http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID+"#"+anchor, http.StatusSeeOther)
+}
+
+func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	single := map[string]string{}
+	for k, v := range r.PostForm {
+		if len(v) > 0 && len(v[0]) <= 4000 {
+			single[k] = v[0]
+		}
+	}
+	nama := r.PathValue("bagian")
+	err := h.s.Simpan(r.PathValue("vid"), nama, single, r.PostForm, peran)
+	h.ulang(w, r, err, nama)
+}
+
+// ---------- Saran (fragmen untuk kotak pencarian) ----------
+
+type saranICD struct {
+	VID   string
+	Q     string
+	Hasil []HasilICD
+}
+
+type saranObat struct {
+	VID   string
+	Q     string
+	Hasil []Obat
+}
+
+func (h *Handler) saranICD(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query().Get("q")
+	h.render(w, http.StatusOK, "rajal_saran", "saran_icd", saranICD{VID: r.URL.Query().Get("v"), Q: q, Hasil: h.s.Cat.CariICD(q, 15)})
+}
+
+func (h *Handler) saranObat(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query().Get("q")
+	h.render(w, http.StatusOK, "rajal_saran", "saran_obat", saranObat{VID: r.URL.Query().Get("v"), Q: q, Hasil: h.s.Cat.CariObat(q, 12)})
+}
+
+// ---------- Diagnosis, resep, template ----------
+
+func (h *Handler) dxTambah(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	h.ulang(w, r, h.s.TambahDx(r.PathValue("vid"), r.PostFormValue("kode"), r.PostFormValue("alias"), peran), "diagnosis")
+}
+
+func idx(r *http.Request) int {
+	n, err := strconv.Atoi(r.PathValue("idx"))
+	if err != nil {
+		return -1
+	}
+	return n
+}
+
+func (h *Handler) dxHapus(w http.ResponseWriter, r *http.Request) {
+	h.ulang(w, r, h.s.HapusDx(r.PathValue("vid"), idx(r), peran), "diagnosis")
+}
+
+func (h *Handler) dxUtama(w http.ResponseWriter, r *http.Request) {
+	h.ulang(w, r, h.s.UtamakanDx(r.PathValue("vid"), idx(r), peran), "diagnosis")
+}
+
+func (h *Handler) resepTambah(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	h.ulang(w, r, h.s.TambahResep(r.PathValue("vid"), r.PostFormValue("kfa"), peran), "resep")
+}
+
+func (h *Handler) resepUbah(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(r.PostFormValue("jumlah")))
+	if err != nil {
+		h.ulang(w, r, errors.New("jumlah obat harus berupa angka"), "resep")
+		return
+	}
+	h.ulang(w, r, h.s.UbahResep(r.PathValue("vid"), idx(r), r.PostFormValue("dosis"), r.PostFormValue("aturan"), n, peran), "resep")
+}
+
+func (h *Handler) resepHapus(w http.ResponseWriter, r *http.Request) {
+	h.ulang(w, r, h.s.HapusResep(r.PathValue("vid"), idx(r), peran), "resep")
+}
+
+func (h *Handler) template(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	h.ulang(w, r, h.s.TerapkanTemplate(r.PathValue("vid"), r.PostFormValue("kode"), peran), "soap")
+}
+
+// ---------- Selesaikan (pengecekan kesiapan lunak) ----------
+
+func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
+	row, b, ok := h.muat(w, r)
+	if !ok {
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	e := h.s.Get(row.K.ID)
+	if e.Selesai {
+		h.ulang(w, r, ErrTerkunci, "")
+		return
+	}
+	warn := Kesiapan(e, row.P, row.K.Penjamin)
+	if len(warn) > 0 && r.PostFormValue("tetap") != "1" {
+		d := h.halaman(r, row, b)
+		d.Warn = warn
+		h.render(w, http.StatusOK, "rajal_periksa", "layout", d)
+		return
+	}
+	var abai []string
+	for _, p := range warn {
+		abai = append(abai, p.Kode)
+	}
+	if err := h.s.Selesai(row.K.ID, abai, peran); err != nil {
+		h.ulang(w, r, err, "")
+		return
+	}
+	http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID, http.StatusSeeOther)
+}
+
+// Stat adalah ringkasan status satu bagian formulir untuk ditampilkan di samping judulnya.
+type Stat struct {
+	Teks, Kelas, Catatan string
+}
+
+// JumpItem adalah satu pintasan pada bilah bagian.
+type JumpItem struct{ ID, Nama, Kelas, Teks string }
+
+var urutanBagian = []struct{ id, nama string }{
+	{"anamnesis", "Anamnesis"}, {"fisik", "Fisik"}, {"penunjang", "Penunjang"}, {"diagnosis", "Diagnosis"},
+	{"soap", "SOAP"}, {"tatalaksana", "Tatalaksana"}, {"resep", "Resep"}, {"akhir", "Akhir"},
+}
+
+func statusBagian(e Encounter, errs map[string]string, porISPA bool) map[string]Stat {
+	f := e.Fields
+	st := map[string]Stat{}
+	st["anamnesis"] = Stat{Teks: "Belum diisi", Kelas: "wait"}
+	if f["keluhan_utama"] != "" {
+		st["anamnesis"] = Stat{Teks: "Terisi", Kelas: "ok"}
+	}
+	ttv := f["td_sis"] != "" || f["suhu"] != "" || f["nadi"] != "" || f["napas"] != ""
+	fisik := Stat{Teks: "Belum diisi", Kelas: "wait", Catatan: "Versi ringkas: 8 dari 26 bagian"}
+	switch {
+	case len(errs) > 0:
+		fisik.Teks, fisik.Kelas = "Periksa isian", "warn"
+	case ttv:
+		fisik.Teks, fisik.Kelas = "Terisi", "ok"
+	}
+	st["fisik"] = fisik
+	pen := Stat{Teks: "Opsional", Kelas: "netral", Catatan: "Hasil lab belum ada di prototipe"}
+	if len(e.Multi["lab"]) > 0 || f["penunjang_ket"] != "" {
+		pen.Teks, pen.Kelas = "Ada order", "ok"
+	}
+	st["penunjang"] = pen
+	dx := Stat{Teks: "Belum diisi", Kelas: "wait"}
+	if len(e.Dx) > 0 {
+		dx = Stat{Teks: strconv.Itoa(len(e.Dx)) + " diagnosis", Kelas: "ok"}
+	}
+	st["diagnosis"] = dx
+	st["soap"] = Stat{Teks: "Belum diisi", Kelas: "wait"}
+	if f["soap_s"] != "" || f["soap_o"] != "" || f["soap_a"] != "" || f["soap_p"] != "" {
+		st["soap"] = Stat{Teks: "Terisi", Kelas: "ok"}
+	}
+	tl := Stat{Teks: "Opsional", Kelas: "netral", Catatan: "Tindakan teks bebas, ICD-9-CM menyusul"}
+	if len(e.Multi["edukasi"]) > 0 || f["tindakan"] != "" {
+		tl.Teks, tl.Kelas = "Terisi", "ok"
+	}
+	st["tatalaksana"] = tl
+	rs := Stat{Teks: "Opsional", Kelas: "netral"}
+	if len(e.Resep) > 0 {
+		rs = Stat{Teks: strconv.Itoa(len(e.Resep)) + " obat", Kelas: "ok"}
+		for _, r := range e.Resep {
+			if r.Dosis == "" || r.Jumlah == 0 {
+				rs = Stat{Teks: "Dosis belum lengkap", Kelas: "warn"}
+				break
+			}
+			if porISPA && Antibiotik(r.Nama) {
+				rs = Stat{Teks: "Perlu ditinjau", Kelas: "warn"}
+				break
+			}
+		}
+	}
+	st["resep"] = rs
+	ak := Stat{Teks: "Belum diisi", Kelas: "wait"}
+	if f["prognosis"] != "" && f["cara_keluar"] != "" {
+		ak = Stat{Teks: "Terisi", Kelas: "ok"}
+	}
+	st["akhir"] = ak
+	return st
+}

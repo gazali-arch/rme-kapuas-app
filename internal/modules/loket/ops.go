@@ -1,0 +1,316 @@
+package loket
+
+import (
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+)
+
+// KuotaDokter adalah batas lunak jumlah pasien per dokter per hari (peringatan, bukan penolakan).
+const KuotaDokter = 25
+
+// Peran contoh yang mencatat aksi pada prototipe ini.
+const PeranLoket = "loket_kasir"
+
+// Baris menggabungkan kunjungan dengan pasien dan poli untuk tampilan daftar.
+type Baris struct {
+	K    Kunjungan
+	P    Pasien
+	Poli Poli
+}
+
+// Aktif menyatakan kunjungan masih berjalan (belum selesai atau batal).
+func (k Kunjungan) Aktif() bool {
+	return k.Status == "MENUNGGU" || k.Status == "DIPANGGIL" || k.Status == "DIPERIKSA"
+}
+
+func (s *Store) seed() {
+	desa := "Mantangai"
+	var pilihan []string
+	for _, d := range s.Desa {
+		if d.Puskesmas == "Puskesmas Mantangai" {
+			pilihan = append(pilihan, d.Nama)
+		}
+	}
+	if len(pilihan) == 0 && len(s.Desa) > 0 {
+		pilihan = []string{s.Desa[0].Nama}
+	}
+	if len(pilihan) > 0 {
+		desa = pilihan[0]
+	}
+	pick := func(i int) string {
+		if len(pilihan) == 0 {
+			return desa
+		}
+		return pilihan[i%len(pilihan)]
+	}
+	tgl := func(y, m, d int) time.Time { return time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC) }
+	contoh := []Pasien{
+		{NIK: "9999000000000001", Nama: "Siti Aminah Dummy", JK: "P", TempatLahir: "Kuala Kapuas", TglLahir: tgl(1990, 3, 14), Alamat: "Jl. Contoh No. 1", Desa: pick(0), Telepon: "081200000001", NoBPJS: "0009990000001", StatusBPJS: "AKTIF"},
+		{NIK: "9999000000000002", Nama: "Budi Santoso Dummy", JK: "L", TempatLahir: "Palangka Raya", TglLahir: tgl(1978, 11, 2), Alamat: "Jl. Contoh No. 2", Desa: pick(1), Telepon: "081200000002", StatusBPJS: "-"},
+		{NIK: "9999000000000003", Nama: "Rina Marlina Dummy", JK: "P", TempatLahir: "Kuala Kapuas", TglLahir: tgl(1995, 7, 21), Alamat: "Jl. Contoh No. 3", Desa: pick(2), NoBPJS: "0009990000003", StatusBPJS: "NONAKTIF"},
+		{NIK: "9999000000000004", Nama: "Ahmad Fauzi Dummy", JK: "L", TempatLahir: "Mantangai", TglLahir: tgl(1962, 1, 30), Alamat: "Jl. Contoh No. 4", Desa: pick(0), NoBPJS: "0009990000004", StatusBPJS: "AKTIF"},
+		{NIK: "9999000000000005", Nama: "Dewi Lestari Dummy", JK: "P", TempatLahir: "Kuala Kapuas", TglLahir: tgl(2001, 9, 9), Alamat: "Jl. Contoh No. 5", Desa: pick(1), StatusBPJS: "-"},
+		{NIK: "9999000000000006", Nama: "Yohanes Dummy", JK: "L", TempatLahir: "Mantangai", TglLahir: tgl(2019, 5, 17), Alamat: "Jl. Contoh No. 6", Desa: pick(2), NoBPJS: "0009990000006", StatusBPJS: "AKTIF"},
+		{NIK: "9999000000000007", Nama: "Norhayati Dummy", JK: "P", TempatLahir: "Kuala Kapuas", TglLahir: tgl(1985, 12, 5), Alamat: "Jl. Contoh No. 7", Desa: pick(0), StatusBPJS: "-"},
+		{NIK: "9999000000000008", Nama: "Paulus Dummy", JK: "L", TempatLahir: "Palangka Raya", TglLahir: tgl(1999, 4, 25), Alamat: "Jl. Contoh No. 8", Desa: pick(1), StatusBPJS: "-"},
+		{NIK: "9999000000000009", Nama: "Marlina Dummy", JK: "P", TempatLahir: "Mantangai", TglLahir: tgl(1970, 8, 8), Alamat: "Jl. Contoh No. 9", Desa: pick(2), NoBPJS: "0009990000009", StatusBPJS: "AKTIF"},
+		{NIK: "9999000000000010", Nama: "Hendra Dummy", JK: "L", TempatLahir: "Kuala Kapuas", TglLahir: tgl(1988, 2, 19), Alamat: "Jl. Contoh No. 10", Desa: pick(0), StatusBPJS: "-"},
+	}
+	ids := make([]string, 0, len(contoh))
+	for _, p := range contoh {
+		p.Verifikasi = "Terverifikasi Dukcapil/IHS (simulasi)"
+		p.WAOptIn = p.Telepon != ""
+		saved, err := s.TambahPasien(p, "seed")
+		if err == nil {
+			ids = append(ids, saved.ID)
+		}
+	}
+	u := s.UnitByID("pkm-mantangai")
+	if len(ids) < 4 {
+		return
+	}
+	type reg struct {
+		idx                          int
+		poli, nakes, penjamin, jenis string
+	}
+	for _, r := range []reg{
+		{0, "UMUM", "dr. Contoh A", "BPJS", "Sakit"},
+		{1, "UMUM", "dr. Contoh A", "UMUM", "Sakit"},
+		{3, "PTM", "dr. Contoh A", "BPJS", "Sakit"},
+		{5, "ANAK", "Ns. Contoh E", "BPJS", "Sakit"},
+	} {
+		if _, err := s.DaftarKunjungan(u, ids[r.idx], r.poli, r.nakes, r.penjamin, r.jenis, "seed"); err != nil {
+			continue
+		}
+	}
+	s.mu.Lock()
+	s.aksi = nil // jejak awal dari data contoh tidak ditampilkan
+	s.mu.Unlock()
+}
+
+// KunjunganByID mengembalikan satu baris lengkap.
+func (s *Store) KunjunganByID(id string) (Baris, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.baris(id)
+}
+
+func (s *Store) baris(id string) (Baris, bool) {
+	k, ok := s.kunjungan[id]
+	if !ok {
+		return Baris{}, false
+	}
+	p, ok := s.pasien[k.PasienID]
+	if !ok {
+		return Baris{}, false
+	}
+	poli, _ := PoliByKode(k.PoliKode)
+	cp := *k
+	cp.Bayar.Items = append([]Item(nil), k.Bayar.Items...)
+	return Baris{K: cp, P: *p, Poli: poli}, true
+}
+
+// UnitKunjungan mengembalikan ID unit tempat kunjungan didaftarkan.
+func (s *Store) UnitKunjungan(id string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.unitOf[id]
+}
+
+// HariIni mengembalikan seluruh kunjungan hari ini pada unit, menurut urutan daftar.
+// Bila poli tidak kosong, hanya poli itu. UGD (prioritas merah) selalu di atas.
+func (s *Store) HariIni(u Unit, poli string) []Baris {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	tgl := s.Now().Format("2006-01-02")
+	var out []Baris
+	for _, id := range s.urutan {
+		k := s.kunjungan[id]
+		if s.unitOf[id] != u.ID || k.Tanggal != tgl || (poli != "" && k.PoliKode != poli) {
+			continue
+		}
+		if b, ok := s.baris(id); ok {
+			out = append(out, b)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		return (out[i].K.Prioritas == "MERAH") && (out[j].K.Prioritas != "MERAH")
+	})
+	return out
+}
+
+// Ringkas menghitung kunjungan aktif per poli untuk hari ini.
+func (s *Store) Ringkas(u Unit) map[string]int {
+	out := map[string]int{}
+	for _, b := range s.HariIni(u, "") {
+		if b.K.Aktif() {
+			out[b.K.PoliKode]++
+		}
+	}
+	return out
+}
+
+// KunjunganNakes menghitung kunjungan hari ini (tidak batal) untuk satu nakes pada unit.
+func (s *Store) KunjunganNakes(u Unit, nakes string) int {
+	n := 0
+	for _, b := range s.HariIni(u, "") {
+		if b.K.Nakes == nakes && b.K.Status != "BATAL" {
+			n++
+		}
+	}
+	return n
+}
+
+// AdaAktif menyatakan pasien sudah punya kunjungan aktif di poli itu hari ini.
+func (s *Store) AdaAktif(u Unit, pasienID, poli string) bool {
+	for _, b := range s.HariIni(u, poli) {
+		if b.K.PasienID == pasienID && b.K.Aktif() {
+			return true
+		}
+	}
+	return false
+}
+
+// UbahStatus mengubah status antrean. Transisi yang diizinkan: MENUNGGU→DIPANGGIL→DIPERIKSA→SELESAI,
+// MENUNGGU→DIPERIKSA (ruang periksa memulai langsung), MENUNGGU/DIPANGGIL→BATAL, dan DIPANGGIL→MENUNGGU.
+func (s *Store) UbahStatus(id, status, peran string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k, ok := s.kunjungan[id]
+	if !ok {
+		return errors.New("kunjungan tidak ditemukan")
+	}
+	allowed := map[string][]string{
+		"MENUNGGU":  {"DIPANGGIL", "DIPERIKSA", "BATAL"},
+		"DIPANGGIL": {"DIPERIKSA", "MENUNGGU", "BATAL"},
+		"DIPERIKSA": {"SELESAI"},
+	}
+	for _, a := range allowed[k.Status] {
+		if a == status {
+			// Pembatalan memakai status, bukan penghapusan (AGENTS Bagian 3 nomor 3).
+			aksi := "UPDATE kunjungan"
+			if status == "BATAL" {
+				aksi = "CANCEL kunjungan"
+			}
+			s.catat(peran, aksi, id+" "+k.Status+"→"+status)
+			k.Status = status
+			return nil
+		}
+	}
+	return fmt.Errorf("status %s tidak dapat diubah ke %s", k.Status, status)
+}
+
+// TambahItem menambah baris tarif pada rincian yang belum dibayar.
+func (s *Store) TambahItem(id, kode string, qty int, peran string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k, ok := s.kunjungan[id]
+	if !ok {
+		return errors.New("kunjungan tidak ditemukan")
+	}
+	if k.Bayar.Status != "BELUM" {
+		return errors.New("rincian sudah ditutup dan tidak dapat diubah")
+	}
+	if qty < 1 || qty > 99 {
+		return errors.New("jumlah harus antara 1 dan 99")
+	}
+	t, ok := s.tarif(kode)
+	if !ok {
+		return errors.New("kode tarif tidak dikenal")
+	}
+	for i := range k.Bayar.Items {
+		if k.Bayar.Items[i].Kode == kode {
+			k.Bayar.Items[i].Qty += qty
+			k.Bayar.Items[i].Jumlah = k.Bayar.Items[i].Qty * t.Tarif
+			s.hitung(k)
+			s.catat(peran, "UPDATE rincian", id+" +"+kode)
+			return nil
+		}
+	}
+	k.Bayar.Items = append(k.Bayar.Items, Item{Kode: t.Kode, Uraian: t.Uraian, Satuan: t.Satuan, Tarif: t.Tarif, Qty: qty, Jumlah: qty * t.Tarif})
+	s.hitung(k)
+	s.catat(peran, "UPDATE rincian", id+" +"+kode)
+	return nil
+}
+
+// HapusItem membuang satu baris dari rincian yang belum dibayar (draf, bukan rekam medis).
+func (s *Store) HapusItem(id string, idx int, peran string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k, ok := s.kunjungan[id]
+	if !ok {
+		return errors.New("kunjungan tidak ditemukan")
+	}
+	if k.Bayar.Status != "BELUM" {
+		return errors.New("rincian sudah ditutup dan tidak dapat diubah")
+	}
+	if idx < 0 || idx >= len(k.Bayar.Items) {
+		return errors.New("baris tidak ditemukan")
+	}
+	kode := k.Bayar.Items[idx].Kode
+	k.Bayar.Items = append(k.Bayar.Items[:idx], k.Bayar.Items[idx+1:]...)
+	s.hitung(k)
+	s.catat(peran, "UPDATE rincian", id+" -"+kode)
+	return nil
+}
+
+func (s *Store) hitung(k *Kunjungan) {
+	total := 0
+	for _, it := range k.Bayar.Items {
+		total += it.Jumlah
+	}
+	k.Bayar.Total = total
+}
+
+// Bayar menutup rincian. Metode: "Tunai" atau "QRIS (simulasi)".
+func (s *Store) Bayar(u Unit, id, metode, peran string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k, ok := s.kunjungan[id]
+	if !ok {
+		return errors.New("kunjungan tidak ditemukan")
+	}
+	if k.Bayar.Status != "BELUM" {
+		return errors.New("rincian sudah ditutup")
+	}
+	if metode != "Tunai" && metode != "QRIS (simulasi)" {
+		return errors.New("metode pembayaran tidak dikenal")
+	}
+	now := s.Now()
+	if k.Bayar.Total == 0 {
+		k.Bayar.Status = "TANPA_RETRIBUSI"
+		k.Bayar.Metode = "-"
+		k.Bayar.Dibayar = now
+		s.catat(peran, "UPDATE pembayaran", id+" tanpa retribusi")
+		return nil
+	}
+	kunci := u.ID + "|" + now.Format("200601")
+	s.seqKw[kunci]++
+	k.Bayar.NoKuitansi = fmt.Sprintf("KW/%s/%s/%04d", strings.ToUpper(strings.TrimPrefix(u.ID, "pkm-")), now.Format("2006/01"), s.seqKw[kunci])
+	k.Bayar.Status = "LUNAS"
+	k.Bayar.Metode = metode
+	k.Bayar.Dibayar = now
+	s.catat(peran, "UPDATE pembayaran", id+" "+k.Bayar.NoKuitansi)
+	return nil
+}
+
+// KunjunganPasien mengembalikan kunjungan hari ini milik satu pasien pada unit.
+func (s *Store) KunjunganPasien(u Unit, pasienID string) []Baris {
+	var out []Baris
+	for _, b := range s.HariIni(u, "") {
+		if b.K.PasienID == pasienID {
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
+// Catat menambahkan satu baris ke jejak aktivitas atas nama modul lain.
+func (s *Store) Catat(peran, aksi, target string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.catat(peran, aksi, target)
+}

@@ -1,0 +1,45 @@
+// Package config membaca konfigurasi dari variabel lingkungan.
+package config
+
+import (
+	"os"
+	"strconv"
+)
+
+// Config berisi pengaturan aplikasi.
+type Config struct {
+	Addr                string
+	Env                 string
+	AllowPublicIndexing bool
+	FragmentTimeoutMS   int
+	Version             string
+}
+
+// Load membaca konfigurasi. Nilai bawaan cocok untuk prototipe lokal.
+func Load() Config {
+	return Config{
+		Addr:                get("APP_ADDR", "127.0.0.1:8080"),
+		Env:                 get("APP_ENV", "staging"),
+		AllowPublicIndexing: get("ALLOW_PUBLIC_INDEXING", "false") == "true",
+		FragmentTimeoutMS:   getInt("FRAGMENT_TIMEOUT_MS", 8000),
+	}
+}
+
+// Staging menyatakan apakah aplikasi berjalan di lingkungan uji.
+func (c Config) Staging() bool { return c.Env == "staging" }
+
+func get(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}
+
+func getInt(key string, def int) int {
+	if v := os.Getenv(key); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			return n
+		}
+	}
+	return def
+}

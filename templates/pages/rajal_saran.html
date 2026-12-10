@@ -1,0 +1,13 @@
+{{define "saran_icd"}}
+{{if .Hasil}}<ul class="saran">
+  {{range .Hasil}}<li><form method="post" action="/rme/poli/{{$.VID}}/dx"><input type="hidden" name="kode" value="{{.Kode}}"><input type="hidden" name="alias" value="{{.Alias}}">
+    <button type="submit" class="saran-btn"><span class="mono">{{.Kode}}</span> <span>{{if .Alias}}<strong>{{.Alias}}</strong> · {{end}}{{.Display}}</span>{{if .Tuntas}} <span class="chip" title="Termasuk 144 diagnosis yang harus tuntas di FKTP">144 FKTP</span>{{end}}</button></form></li>{{end}}
+</ul>{{else}}<p class="muted small">Tidak ada hasil untuk "{{.Q}}". Coba kode ICD-10 atau kata lain.</p>{{end}}
+{{end}}
+
+{{define "saran_obat"}}
+{{if .Hasil}}<ul class="saran">
+  {{range .Hasil}}<li><form method="post" action="/rme/poli/{{$.VID}}/resep"><input type="hidden" name="kfa" value="{{.Kode}}">
+    <button type="submit" class="saran-btn"><span class="mono">{{.Kode}}</span> <span>{{.Nama}}</span></button></form></li>{{end}}
+</ul>{{else}}<p class="muted small">Tidak ada obat Fornas yang cocok dengan "{{.Q}}".</p>{{end}}
+{{end}}

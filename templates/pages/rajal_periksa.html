@@ -1,0 +1,253 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "ss"}}<abbr class="mikro" title="Dikirim ke SATUSEHAT">SS</abbr>{{end}}
+{{define "jkn"}}<abbr class="mikro" title="Dipakai untuk klaim JKN">JKN</abbr>{{end}}
+{{define "content"}}
+{{template "poli_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+
+<section class="card pasien-bar sticky-bar" aria-label="Pasien">
+  <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · {{.B.P.NoRM}}</span></div>
+  <div class="small">{{.B.K.Nomor}} · {{.B.Poli.Nama}} · {{.B.K.Nakes}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
+  <div>
+    {{template "status_chip" .B.K.Status}}
+    {{$a := index .F "alergi_jenis"}}{{if and $a (ne $a "Tidak ada")}}<span class="chip st-no" title="Alergi {{$a}}: {{index .F "alergi_ket"}}">Alergi {{$a}}{{with index .F "alergi_ket"}}: {{.}}{{end}}</span>{{end}}
+  </div>
+  <nav class="jump" aria-label="Pintasan bagian">
+    {{range .Jump}}<a class="jump-item {{.Kelas}}" href="#{{.ID}}" title="{{.Teks}}">{{.Nama}}</a>{{end}}
+    <span class="jump-ctl"><button type="button" class="btn btn-ghost btn-sm" data-sec-semua="tutup">Ciutkan semua</button>
+    <button type="button" class="btn btn-ghost btn-sm" data-sec-semua="buka">Buka semua</button></span>
+  </nav>
+</section>
+
+{{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Pemeriksaan selesai {{jam .E.SelesaiAt}} dan terkunci. Perubahan hanya lewat addendum (belum tersedia di prototipe).</p>{{end}}
+
+{{if .Warn}}
+<section class="card soft-warn" role="alert" aria-labelledby="h-warn">
+  <h2 id="h-warn">{{icon "info"}} Beberapa data belum lengkap</h2>
+  <p class="muted small">Ini peringatan, bukan larangan. Data yang kurang dapat membuat pengiriman ke SATUSEHAT atau klaim JKN tertunda.</p>
+  <ul>{{range .Warn}}<li>{{.Pesan}}{{if .Bagian}} <a href="#{{.Bagian}}">Lengkapi</a>{{end}}</li>{{end}}</ul>
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="row-actions">
+    <input type="hidden" name="tetap" value="1">
+    <a class="btn btn-primary" href="#anamnesis">Lengkapi sekarang</a>
+    <button class="btn btn-ghost" type="submit">Tetap selesaikan pemeriksaan</button>
+  </form>
+</section>
+{{end}}
+
+<!-- ANAMNESIS -->
+<details class="card sec" id="anamnesis" open>
+  <summary class="sec-sum"><h2 id="h-anam">1. Anamnesis</h2>{{with index .Stat "anamnesis"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/anamnesis" class="form-grid"><fieldset class="wide fs" {{if .Kunci}}disabled{{end}}>
+    <label class="form-label" for="keluhan_utama">Keluhan utama {{template "ss"}}</label>
+    <textarea class="form-input" id="keluhan_utama" name="keluhan_utama" rows="2">{{index .F "keluhan_utama"}}</textarea>
+    {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "keluhan_utama"}}<button type="button" class="frasa" data-isi-ke="keluhan_utama" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
+    <label class="form-label" for="keluhan_penyerta">Keluhan penyerta</label>
+    <textarea class="form-input" id="keluhan_penyerta" name="keluhan_penyerta" rows="2">{{index .F "keluhan_penyerta"}}</textarea>
+    {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "keluhan_penyerta"}}<button type="button" class="frasa" data-isi-ke="keluhan_penyerta" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
+    <label class="form-label" for="rpd">Riwayat penyakit pribadi {{template "ss"}}</label>
+    <textarea class="form-input" id="rpd" name="rpd" rows="2">{{index .F "rpd"}}</textarea>
+    {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "rpd"}}<button type="button" class="frasa" data-isi-ke="rpd" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
+    <label class="form-label" for="rpk">Riwayat penyakit keluarga {{template "ss"}}</label>
+    <textarea class="form-input" id="rpk" name="rpk" rows="2">{{index .F "rpk"}}</textarea>
+    {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "rpk"}}<button type="button" class="frasa" data-isi-ke="rpk" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
+    <div class="row2">
+      <div><label class="form-label" for="alergi_jenis">Riwayat alergi {{template "ss"}}</label>
+        <select class="form-select" id="alergi_jenis" name="alergi_jenis"><option value="">Belum ditanyakan</option>{{range .AlergiOpsi}}<option {{if eq . (index $.F "alergi_jenis")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="alergi_ket">Alergi terhadap apa</label>
+        <input class="form-input" id="alergi_ket" name="alergi_ket" value="{{index .F "alergi_ket"}}"></div>
+    </div>
+    <label class="form-label" for="riwayat_obat">Riwayat pengobatan {{template "ss"}}</label>
+    <textarea class="form-input" id="riwayat_obat" name="riwayat_obat" rows="2">{{index .F "riwayat_obat"}}</textarea>
+    {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "riwayat_obat"}}<button type="button" class="frasa" data-isi-ke="riwayat_obat" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
+    <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan anamnesis</button></div>
+  </fieldset></form>
+  </div>
+</details>
+
+<!-- PEMERIKSAAN FISIK -->
+<details class="card sec" id="fisik" open>
+  <summary class="sec-sum"><h2 id="h-fisik">2. Pemeriksaan fisik</h2>{{with index .Stat "fisik"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/fisik"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <h3>Tanda vital {{template "ss"}}</h3>
+    <div class="vital">
+      <div><label class="form-label" for="td_sis">Sistolik (mmHg)</label><input class="form-input mono" id="td_sis" name="td_sis" value="{{index .F "td_sis"}}" inputmode="decimal" {{if index .Err "td_sis"}}aria-invalid="true"{{end}}>{{with index .Err "td_sis"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="td_dia">Diastolik (mmHg)</label><input class="form-input mono" id="td_dia" name="td_dia" value="{{index .F "td_dia"}}" inputmode="decimal" {{if index .Err "td_dia"}}aria-invalid="true"{{end}}>{{with index .Err "td_dia"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="suhu">Suhu (°C)</label><input class="form-input mono" id="suhu" name="suhu" value="{{index .F "suhu"}}" inputmode="decimal" {{if index .Err "suhu"}}aria-invalid="true"{{end}}>{{with index .Err "suhu"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="nadi">Nadi (/menit)</label><input class="form-input mono" id="nadi" name="nadi" value="{{index .F "nadi"}}" inputmode="decimal" {{if index .Err "nadi"}}aria-invalid="true"{{end}}>{{with index .Err "nadi"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="napas">Napas (/menit)</label><input class="form-input mono" id="napas" name="napas" value="{{index .F "napas"}}" inputmode="decimal" {{if index .Err "napas"}}aria-invalid="true"{{end}}>{{with index .Err "napas"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="spo2">SpO2 (%)</label><input class="form-input mono" id="spo2" name="spo2" value="{{index .F "spo2"}}" inputmode="decimal" {{if index .Err "spo2"}}aria-invalid="true"{{end}}>{{with index .Err "spo2"}}<p class="field-err">{{.}}</p>{{end}}</div>
+    </div>
+    <div class="row2">
+      <div><label class="form-label" for="kesadaran">Tingkat kesadaran {{template "ss"}}</label>
+        <select class="form-select" id="kesadaran" name="kesadaran"><option value="">Pilih</option>{{range .KesadaranOpsi}}<option {{if eq . (index $.F "kesadaran")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="psikologis">Status psikologis {{template "ss"}}</label>
+        <select class="form-select" id="psikologis" name="psikologis"><option value="">Pilih</option>{{range .PsikoOpsi}}<option {{if eq . (index $.F "psikologis")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    </div>
+    <h3>Antropometri {{template "ss"}}</h3>
+    <div class="vital">
+      <div><label class="form-label" for="tb">Tinggi badan (cm)</label><input class="form-input mono" id="tb" name="tb" value="{{index .F "tb"}}" inputmode="decimal" {{if index .Err "tb"}}aria-invalid="true"{{end}}>{{with index .Err "tb"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="bb">Berat badan (kg)</label><input class="form-input mono" id="bb" name="bb" value="{{index .F "bb"}}" inputmode="decimal" {{if index .Err "bb"}}aria-invalid="true"{{end}}>{{with index .Err "bb"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><span class="form-label">IMT (otomatis)</span><p class="mono imt">{{if .IMT}}{{.IMT}} kg/m²{{else}}—{{end}}</p></div>
+    </div>
+    <h3>Temuan fisik {{template "ss"}}</h3>
+    <div class="row2">
+      <div><label class="form-label" for="f_kepala">Kepala dan wajah</label><input class="form-input" id="f_kepala" name="f_kepala" value="{{index .F "f_kepala"}}" data-normal="{{index .Normal "f_kepala"}}"></div>
+      <div><label class="form-label" for="f_mata">Mata</label><input class="form-input" id="f_mata" name="f_mata" value="{{index .F "f_mata"}}" data-normal="{{index .Normal "f_mata"}}"></div>
+      <div><label class="form-label" for="f_tht">Telinga, hidung, tenggorokan</label><input class="form-input" id="f_tht" name="f_tht" value="{{index .F "f_tht"}}" data-normal="{{index .Normal "f_tht"}}"></div>
+      <div><label class="form-label" for="f_leher">Leher</label><input class="form-input" id="f_leher" name="f_leher" value="{{index .F "f_leher"}}" data-normal="{{index .Normal "f_leher"}}"></div>
+      <div><label class="form-label" for="f_dada">Dada (paru dan jantung)</label><input class="form-input" id="f_dada" name="f_dada" value="{{index .F "f_dada"}}" data-normal="{{index .Normal "f_dada"}}"></div>
+      <div><label class="form-label" for="f_perut">Perut</label><input class="form-input" id="f_perut" name="f_perut" value="{{index .F "f_perut"}}" data-normal="{{index .Normal "f_perut"}}"></div>
+      <div><label class="form-label" for="f_ekstremitas">Ekstremitas dan sendi</label><input class="form-input" id="f_ekstremitas" name="f_ekstremitas" value="{{index .F "f_ekstremitas"}}" data-normal="{{index .Normal "f_ekstremitas"}}"></div>
+      <div><label class="form-label" for="f_kulit">Kulit</label><input class="form-input" id="f_kulit" name="f_kulit" value="{{index .F "f_kulit"}}" data-normal="{{index .Normal "f_kulit"}}"></div>
+    </div>
+    {{if not .Kunci}}<p><button type="button" class="btn btn-ghost btn-sm" data-isi-normal>Isi temuan normal pada kolom yang kosong</button> <span class="muted small">Teks dapat diubah setelah terisi.</span></p>{{end}}
+    <p class="muted small">Prototipe memakai 8 wilayah ringkas. Daftar lengkap 26 bagian head-to-toe (Postman Rawat Jalan) menyusul.</p>
+    <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan pemeriksaan fisik</button></div>
+  </fieldset></form>
+  </div>
+</details>
+
+<!-- PENUNJANG -->
+<details class="card sec" id="penunjang" open>
+  <summary class="sec-sum"><h2 id="h-pen">3. Pemeriksaan penunjang</h2>{{with index .Stat "penunjang"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/penunjang"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <p class="form-label">Order laboratorium {{template "ss"}}</p>
+    <div class="cek-grid">{{range .Lab}}<label class="check"><input type="checkbox" name="lab" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}</div>
+    <label class="form-label" for="penunjang_ket">Catatan penunjang lain (radiologi, EKG)</label>
+    <textarea class="form-input" id="penunjang_ket" name="penunjang_ket" rows="2">{{index .F "penunjang_ket"}}</textarea>
+    <p class="muted small">Kode LOINC diambil dari terminologi laboratorium v1.1. Hasil laboratorium belum ada di prototipe.</p>
+    <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan penunjang</button></div>
+  </fieldset></form>
+  </div>
+</details>
+
+<!-- DIAGNOSIS -->
+<details class="card sec" id="diagnosis" open>
+  <summary class="sec-sum"><h2 id="h-dx">4. Diagnosis (ICD-10) {{template "ss"}} {{template "jkn"}}</h2>{{with index .Stat "diagnosis"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
+  {{if .E.Dx}}
+  <ol class="dx-list">
+    {{range $i, $d := .E.Dx}}
+    <li><span class="mono">{{$d.Kode}}</span> <span>{{if $d.Alias}}<strong>{{$d.Alias}}</strong> · {{end}}{{$d.Display}}</span>
+      {{if eq $i 0}}<span class="chip">Utama</span>{{end}}
+      {{if not $.Kunci}}<span class="dx-aksi">
+        {{if ne $i 0}}<form method="post" action="/rme/poli/{{$.B.K.ID}}/dx/{{$i}}/utama"><button class="btn btn-ghost btn-sm" type="submit">Jadikan utama</button></form>{{end}}
+        <form method="post" action="/rme/poli/{{$.B.K.ID}}/dx/{{$i}}/hapus"><button class="btn btn-ghost btn-sm" type="submit">Hapus</button></form></span>{{end}}</li>
+    {{end}}
+  </ol>
+  {{else}}<p class="muted">Belum ada diagnosis.</p>{{end}}
+  {{if not .Kunci}}
+  <label class="form-label" for="cari-icd">Cari diagnosis (kode atau nama)</label>
+  <input class="form-input" id="cari-icd" type="search" autocomplete="off" placeholder="mis. hipertensi, J06, diabetes" data-suggest="/rme/poli/saran/icd?v={{.B.K.ID}}" data-suggest-target="hasil-icd">
+  <div id="hasil-icd" class="saran-box" aria-live="polite"></div>
+  <p class="form-label">Template SOAP dan paket resep (CONTOH)</p>
+  <div class="tpl-row">
+    {{range .Templates}}<form method="post" action="/rme/poli/{{$.B.K.ID}}/template"><input type="hidden" name="kode" value="{{.Kode}}"><button class="btn btn-outline btn-sm" type="submit" title="{{.Kode}}">{{.Nama}}</button></form>{{end}}
+  </div>
+  <p class="muted small">Template hanya mengisi bagian yang masih kosong, menambah diagnosis, edukasi, dan obat paket contoh. Dokter wajib meninjau semuanya.</p>
+  {{end}}
+  </div>
+</details>
+
+<!-- SOAP -->
+<details class="card sec" id="soap" open>
+  <summary class="sec-sum"><h2 id="h-soap">5. Ringkasan SOAP</h2>{{with index .Stat "soap"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
+  {{range .Dipakai}}<div class="form-note tpl-info"><strong>{{.Nama}}</strong>: template contoh, {{.Sumber}}. Belum ditinjau dokter.
+    <br>Komplikasi yang perlu diwaspadai: {{.Komplikasi}}.<br>Kriteria rujukan: {{.RujukBila}}.</div>{{end}}
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/soap"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <label class="form-label" for="soap_s">S: Subjektif</label>
+    <textarea class="form-input" id="soap_s" name="soap_s" rows="3">{{index .F "soap_s"}}</textarea>
+    <label class="form-label" for="soap_o">O: Objektif</label>
+    <textarea class="form-input" id="soap_o" name="soap_o" rows="3">{{index .F "soap_o"}}</textarea>
+    <label class="form-label" for="soap_a">A: Asesmen</label>
+    <textarea class="form-input" id="soap_a" name="soap_a" rows="2">{{index .F "soap_a"}}</textarea>
+    <label class="form-label" for="soap_p">P: Rencana (plan)</label>
+    <textarea class="form-input" id="soap_p" name="soap_p" rows="3">{{index .F "soap_p"}}</textarea>
+    <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan SOAP</button></div>
+  </fieldset></form>
+  </div>
+</details>
+
+<!-- TATALAKSANA -->
+<details class="card sec" id="tatalaksana" open>
+  <summary class="sec-sum"><h2 id="h-tata">6. Tatalaksana</h2>{{with index .Stat "tatalaksana"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/tatalaksana"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <p class="form-label">Edukasi {{template "ss"}}</p>
+    <div class="cek-grid">{{range .Edukasi}}<label class="check"><input type="checkbox" name="edukasi" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}</div>
+    <label class="form-label" for="tindakan">Tindakan atau prosedur {{template "ss"}}</label>
+    <textarea class="form-input" id="tindakan" name="tindakan" rows="2">{{index .F "tindakan"}}</textarea>
+    <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan tatalaksana</button></div>
+  </fieldset></form>
+  </div>
+</details>
+
+<!-- RESEP -->
+<details class="card sec" id="resep" open>
+  <summary class="sec-sum"><h2 id="h-resep">7. Resep obat {{template "ss"}}</h2>{{with index .Stat "resep"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
+  {{if .E.Resep}}
+  <div class="resep-list">
+    {{range $i, $r := .E.Resep}}
+    <form method="post" action="/rme/poli/{{$.B.K.ID}}/resep/{{$i}}/ubah" class="resep-row">
+      <fieldset class="fs" {{if $.Kunci}}disabled{{end}}>
+        <div class="resep-nama"><strong>{{$r.Nama}}</strong> <span class="muted small mono">KFA {{$r.Kfa}}</span>{{if $r.Paket}} <span class="chip contoh">paket contoh</span>{{end}}</div>
+        <div class="resep-field"><label class="small" for="dosis-{{$i}}">Dosis</label><input class="form-input" id="dosis-{{$i}}" name="dosis" value="{{$r.Dosis}}"></div>
+        <div class="resep-field"><label class="small" for="jml-{{$i}}">Jumlah</label><input class="form-input mono narrow" id="jml-{{$i}}" name="jumlah" value="{{$r.Jumlah}}" inputmode="numeric"></div>
+        <div class="resep-field"><label class="small" for="atr-{{$i}}">Aturan pakai</label><input class="form-input" id="atr-{{$i}}" name="aturan" value="{{$r.Aturan}}"></div>
+        {{if $r.Catatan}}<p class="muted small resep-cat">Catatan paket: {{$r.Catatan}}</p>{{end}}
+        {{if and $.PORISPA (antibiotik $r.Nama)}}<p class="form-note warn">Antibiotik pada ISPA non-pneumonia perlu ditinjau (penggunaan obat rasional).</p>{{end}}
+        {{if not $.Kunci}}<div class="row-actions"><button class="btn btn-outline btn-sm" type="submit">Simpan baris</button>
+          <button class="btn btn-ghost btn-sm" type="submit" formaction="/rme/poli/{{$.B.K.ID}}/resep/{{$i}}/hapus" formnovalidate>Hapus</button></div>{{end}}
+      </fieldset>
+    </form>
+    {{end}}
+  </div>
+  {{else}}<p class="muted">Belum ada obat.</p>{{end}}
+  {{if not .Kunci}}
+  <label class="form-label" for="cari-obat">Tambah obat (daftar Fornas, kode KFA 92)</label>
+  <input class="form-input" id="cari-obat" type="search" autocomplete="off" placeholder="mis. paracetamol, amlodipine" data-suggest="/rme/poli/saran/obat?v={{.B.K.ID}}" data-suggest-target="hasil-obat">
+  <div id="hasil-obat" class="saran-box" aria-live="polite"></div>
+  {{end}}
+  <p class="muted small">Peresepan memakai produk induk KFA (kode 92). Kode produk bermerek (93) dipilih farmasi saat pengeluaran obat.</p>
+  </div>
+</details>
+
+<!-- AKHIR -->
+<details class="card sec" id="akhir" open>
+  <summary class="sec-sum"><h2 id="h-akhir">8. Prognosis, tindak lanjut, dan cara keluar</h2>{{with index .Stat "akhir"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <div class="sec-body">
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/akhir"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <div class="row2">
+      <div><label class="form-label" for="prognosis">Prognosis {{template "ss"}}</label>
+        <select class="form-select" id="prognosis" name="prognosis"><option value="">Pilih</option>{{range .PrognosisOpsi}}<option {{if eq . (index $.F "prognosis")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="rtl">Rencana tindak lanjut {{template "ss"}}</label>
+        <select class="form-select" id="rtl" name="rtl"><option value="">Pilih</option>{{range .RTLOpsi}}<option {{if eq . (index $.F "rtl")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="tgl_kontrol">Tanggal kontrol</label><input class="form-input" id="tgl_kontrol" name="tgl_kontrol" type="date" value="{{index .F "tgl_kontrol"}}"></div>
+      <div><label class="form-label" for="tujuan_rujuk">Tujuan rujukan</label><input class="form-input" id="tujuan_rujuk" name="tujuan_rujuk" value="{{index .F "tujuan_rujuk"}}"></div>
+      <div><label class="form-label" for="kondisi_keluar">Kondisi saat meninggalkan Puskesmas {{template "ss"}}</label>
+        <select class="form-select" id="kondisi_keluar" name="kondisi_keluar"><option value="">Pilih</option>{{range .KondisiOpsi}}<option {{if eq . (index $.F "kondisi_keluar")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="cara_keluar">Cara keluar {{template "ss"}} {{template "jkn"}}</label>
+        <select class="form-select" id="cara_keluar" name="cara_keluar"><option value="">Pilih</option>{{range .CaraOpsi}}<option {{if eq . (index $.F "cara_keluar")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    </div>
+    <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan bagian ini</button></div>
+  </fieldset></form>
+  </div>
+</details>
+
+{{if not .Kunci}}
+<section class="card sec selesai-bar" aria-label="Selesaikan pemeriksaan">
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="row-actions">
+    <button class="btn btn-primary" type="submit">Selesaikan pemeriksaan</button>
+    <a class="btn btn-ghost" href="/rme/poli?poli={{.B.K.PoliKode}}">Kembali ke antrean</a>
+    <span class="muted small">Sistem memeriksa kelengkapan data secara lokal dan hanya memberi peringatan.</span>
+  </form>
+</section>
+{{else}}
+<p><a class="btn btn-ghost" href="/rme/poli?poli={{.B.K.PoliKode}}">Kembali ke antrean</a> <a class="btn btn-outline" href="/rme/loket/kasir/{{.B.K.ID}}">Ke kasir</a></p>
+{{end}}
+{{end}}

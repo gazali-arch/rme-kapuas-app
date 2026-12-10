@@ -1,0 +1,232 @@
+kode_desa,desa,kecamatan,puskesmas,pencocokan
+62.03.01.1006,Murung Keramat,Selat,Panamas,persis
+62.03.01.1007,Selat Hilir,Selat,Selat,persis
+62.03.01.1008,Selat Tengah,Selat,Melati,persis
+62.03.01.1009,Selat Hulu,Selat,Melati,persis
+62.03.01.1010,Selat Dalam,Selat,Melati,persis
+62.03.01.1021,Selat Utara,Selat,Melati,persis
+62.03.01.1022,Selat Barat,Selat,Pulau Telo,persis
+62.03.01.1023,Panamas,Selat,Panamas,persis
+62.03.01.2011,Pulau Telo,Selat,Pulau Telo,persis
+62.03.01.2020,Pulau Telo Baru,Selat,Pulau Telo,persis
+62.03.02.1001,Mambulau,Kapuas Hilir,Barimba,persis
+62.03.02.1002,Hampatung,Kapuas Hilir,Barimba,persis
+62.03.02.1003,Dahirang,Kapuas Hilir,Barimba,persis
+62.03.02.1004,Barimba,Kapuas Hilir,Barimba,persis
+62.03.02.1005,Sei Pasah,Kapuas Hilir,Barimba,persis
+62.03.02.2006,Bakungin,Kapuas Hilir,Barimba,persis
+62.03.02.2007,Sei Asam,Kapuas Hilir,Barimba,persis
+62.03.02.2008,Saka Batur,Kapuas Hilir,Barimba,persis
+62.03.03.2001,Anjir Serapat Timur,Kapuas Timur,Anjir Serapat,persis
+62.03.03.2002,Anjir Serapat Tengah,Kapuas Timur,Anjir Serapat,persis
+62.03.03.2003,Anjir Serapat Barat,Kapuas Timur,Anjir Serapat,persis
+62.03.03.2004,Anjir Mambulau Timur,Kapuas Timur,Anjir Serapat,persis
+62.03.03.2005,Anjir Mambulau Tengah,Kapuas Timur,Anjir Serapat,persis
+62.03.03.2006,Anjir Mambulau Barat,Kapuas Timur,Anjir Serapat,persis
+62.03.03.2007,Anjir Serapat Baru,Kapuas Timur,Anjir Serapat,persis
+62.03.04.2001,Batanjung,Kapuas Kuala,Lupak,persis
+62.03.04.2002,Cemara Labat,Kapuas Kuala,Lupak,persis
+62.03.04.2003,Palampai,Kapuas Kuala,Lupak,persis
+62.03.04.2004,Sei Teras,Kapuas Kuala,Lupak,manual
+62.03.04.2005,Lupak Dalam,Kapuas Kuala,Lupak,persis
+62.03.04.2008,Tamban Baru Selatan,Kapuas Kuala,Lupak,persis
+62.03.04.2011,Tamban Lupak,Kapuas Kuala,Lupak,persis
+62.03.04.2014,Lupak Timur,Kapuas Kuala,Lupak,persis
+62.03.04.2015,Wargo Mulyo,Kapuas Kuala,Lupak,persis
+62.03.04.2016,Sei Bakut,Kapuas Kuala,Lupak,persis
+62.03.04.2018,Pematang,Kapuas Kuala,Lupak,persis
+62.03.04.2019,Simpang Bunga Tanjung,Kapuas Kuala,Lupak,persis
+62.03.04.2020,Baranggau,Kapuas Kuala,Lupak,persis
+62.03.05.1004,Mandomai,Kapuas Barat,Mandomai,persis
+62.03.05.2001,Sei Kayu,Kapuas Barat,Mandomai,persis
+62.03.05.2002,Saka Mangkahai,Kapuas Barat,Mandomai,persis
+62.03.05.2003,Anjir Kalampan,Kapuas Barat,Mandomai,persis
+62.03.05.2005,Pantai,Kapuas Barat,Mandomai,persis
+62.03.05.2006,Saka Tamiang,Kapuas Barat,Mandomai,persis
+62.03.05.2007,Penda Katapi,Kapuas Barat,Mandomai,ejaan
+62.03.05.2008,Teluk Hiri,Kapuas Barat,Mandomai,persis
+62.03.05.2009,Sei Dusun,Kapuas Barat,Mandomai,persis
+62.03.05.2010,Sei Pitung,Kapuas Barat,Mandomai,persis
+62.03.05.2011,Maju Bersama,Kapuas Barat,Mandomai,persis
+62.03.05.2012,Basuta Raya,Kapuas Barat,Mandomai,persis
+62.03.06.2001,Saka Lagon,Pulau Petak,Sei Tatas,ejaan
+62.03.06.2002,Bunga Mawar,Pulau Petak,Sei Tatas,persis
+62.03.06.2003,Sei Tatas,Pulau Petak,Sei Tatas,persis
+62.03.06.2004,Narahan,Pulau Petak,Sei Tatas,persis
+62.03.06.2005,Handiwung,Pulau Petak,Sei Tatas,persis
+62.03.06.2006,Anjir Palambang,Pulau Petak,Sei Tatas,persis
+62.03.06.2007,Palangkai,Pulau Petak,Sei Tatas,persis
+62.03.06.2008,Teluk Palinget,Pulau Petak,Sei Tatas,persis
+62.03.06.2009,Sei Tatas Hilir,Pulau Petak,Sei Tatas,persis
+62.03.06.2010,Mawar Mekar,Pulau Petak,Sei Tatas,persis
+62.03.06.2011,Banama,Pulau Petak,Sei Tatas,persis
+62.03.06.2012,Narahan Baru,Pulau Petak,Sei Tatas,persis
+62.03.07.1001,Palingkau Baru,Kapuas Murung,Palingkau,persis
+62.03.07.1002,Palingkau Lama,Kapuas Murung,Palingkau,persis
+62.03.07.2003,Tajepan,Kapuas Murung,Palingkau,persis
+62.03.07.2004,Mampai,Kapuas Murung,Palingkau,persis
+62.03.07.2005,Muara Dadahup,Kapuas Murung,Palingkau,persis
+62.03.07.2006,Belawang,Kapuas Murung,Palangkau,persis
+62.03.07.2008,Palangkau Lama,Kapuas Murung,Palangkau,persis
+62.03.07.2010,Palangkau Baru,Kapuas Murung,Palangkau,persis
+62.03.07.2014,Talekung Punei,Kapuas Murung,Palingkau,ejaan
+62.03.07.2015,Karya Bersama,Kapuas Murung,Palingkau,persis
+62.03.07.2016,Palingkau Jaya,Kapuas Murung,Palingkau,tanpa-kode
+62.03.07.2017,Palingkau Asri,Kapuas Murung,Palingkau,tanpa-kode
+62.03.07.2018,Palingkau Sejahtera,Kapuas Murung,Palingkau,tanpa-kode
+62.03.07.2019,Saka Binjai,Kapuas Murung,Palangkau,persis
+62.03.07.2020,Bina Sejahtera,Kapuas Murung,Palangkau,tanpa-kode
+62.03.07.2021,Suka Reja,Kapuas Murung,Palangkau,persis
+62.03.07.2022,Suka Mukti,Kapuas Murung,Palangkau,persis
+62.03.07.2023,Bina Karya,Kapuas Murung,Palangkau,tanpa-kode
+62.03.07.2024,Bina Mekar,Kapuas Murung,Palangkau,tanpa-kode
+62.03.07.2025,Rawa Subur,Kapuas Murung,Palangkau,tanpa-kode
+62.03.07.2026,Sumber Mulya,Kapuas Murung,Palangkau,tanpa-kode
+62.03.07.2027,Bumi Rahayu,Kapuas Murung,Palingkau,tanpa-kode
+62.03.07.2028,Manggala Permai,Kapuas Murung,Palingkau,tanpa-kode
+62.03.08.2001,Pangkalan Rekan,Basarang,Basarang,persis
+62.03.08.2002,Batuah,Basarang,Basarang,persis
+62.03.08.2003,Basarang,Basarang,Basarang,persis
+62.03.08.2004,Basungkai,Basarang,Basarang,persis
+62.03.08.2005,Maluen,Basarang,Basarang,persis
+62.03.08.2006,Pangkalan Sari,Basarang,Basarang,persis
+62.03.08.2007,Lunuk Ramba,Basarang,Basarang,persis
+62.03.08.2008,Batu Nindan,Basarang,Basarang,persis
+62.03.08.2009,Basarang Jaya,Basarang,Basarang,persis
+62.03.08.2010,Bungai Jaya,Basarang,Basarang,persis
+62.03.08.2011,Panarung,Basarang,Basarang,persis
+62.03.08.2012,Tarung Manuah,Basarang,Basarang,persis
+62.03.08.2013,Tambun Raya,Basarang,Basarang,persis
+62.03.08.2014,Naning,Basarang,Basarang,persis
+62.03.09.2001,Manusup,Mantangai,Lamunti,persis
+62.03.09.2002,Sei Kapar,Mantangai,Lamunti,persis
+62.03.09.2003,Tarantang,Mantangai,Lamunti,persis
+62.03.09.2004,Lamunti,Mantangai,Lamunti,persis
+62.03.09.2005,Pulau Kaladan,Mantangai,Mantangai,persis
+62.03.09.2006,Mantangai Hilir,Mantangai,Mantangai,persis
+62.03.09.2007,Mantangai Tengah,Mantangai,Mantangai,persis
+62.03.09.2008,Mantangai Hulu,Mantangai,Mantangai,persis
+62.03.09.2009,Kalumpang,Mantangai,Mantangai,persis
+62.03.09.2010,Sei Ahas,Mantangai,Mantangai,persis
+62.03.09.2011,Katunjung,Mantangai,Mantangai,persis
+62.03.09.2012,Lahei Mangkutup,Mantangai,Danau Rawah,persis
+62.03.09.2013,Tumbang Muroi,Mantangai,Danau Rawah,persis
+62.03.09.2014,Danau Rawah,Mantangai,Danau Rawah,persis
+62.03.09.2015,Muroi Raya,Mantangai,Danau Rawah,persis
+62.03.09.2016,Katimpun,Mantangai,Mantangai,persis
+62.03.09.2017,Manusup Hilir,Mantangai,Lamunti,persis
+62.03.09.2018,Sei Gita,Mantangai,Danau Rawah,persis
+62.03.09.2019,Bukit Batu,Mantangai,Danau Rawah,manual
+62.03.09.2020,Sei Gawing,Mantangai,Danau Rawah,persis
+62.03.09.2021,Humbang Raya,Mantangai,Danau Rawah,persis
+62.03.09.2022,Tabore,Mantangai,Danau Rawah,persis
+62.03.09.2023,Tumbang Mangkutup,Mantangai,Mantangai,persis
+62.03.09.2024,Lapetan,Mantangai,Danau Rawah,persis
+62.03.09.2025,Lamunti Permai,Mantangai,Lamunti,tanpa-kode
+62.03.09.2026,Manyahi,Mantangai,Lamunti,tanpa-kode
+62.03.09.2027,Sekata Makmur,Mantangai,Mantangai,tanpa-kode
+62.03.09.2028,Kaladan Jaya,Mantangai,Mantangai,tanpa-kode
+62.03.09.2029,Rantau Jaya,Mantangai,Mantangai,tanpa-kode
+62.03.09.2030,Warga Mulya,Mantangai,Lamunti,tanpa-kode
+62.03.09.2031,Lamunti Baru,Mantangai,Lamunti,tanpa-kode
+62.03.09.2032,Sriwidadi,Mantangai,Mantangai,tanpa-kode
+62.03.09.2033,Sumber Makmur,Mantangai,Mantangai,tanpa-kode
+62.03.09.2034,Sidomulyo,Mantangai,Mantangai,tanpa-kode
+62.03.09.2035,Harapan Jaya,Mantangai,Lamunti,tanpa-kode
+62.03.09.2036,Sekata Bangun,Mantangai,Lamunti,tanpa-kode
+62.03.09.2037,Sari Makmur,Mantangai,Lamunti,tanpa-kode
+62.03.09.2038,Suka Maju,Mantangai,Lamunti,tanpa-kode
+62.03.10.2001,Petak Puti,Timpah,Timpah,persis
+62.03.10.2002,Aruk,Timpah,Timpah,persis
+62.03.10.2003,Lawang Kajang,Timpah,Timpah,persis
+62.03.10.2004,Timpah,Timpah,Timpah,persis
+62.03.10.2005,Lungkuh Layang,Timpah,Timpah,ejaan
+62.03.10.2006,Lawang Kamah,Timpah,Timpah,persis
+62.03.10.2007,Tumbang Randang,Timpah,Timpah,persis
+62.03.10.2008,Batapah,Timpah,Timpah,persis
+62.03.10.2009,Danau Pantau,Timpah,Timpah,persis
+62.03.11.2001,Masaran,Kapuas Tengah,Pujon,persis
+62.03.11.2002,Kayu Bulan,Kapuas Tengah,Pujon,persis
+62.03.11.2003,Kota Baru,Kapuas Tengah,Pujon,persis
+62.03.11.2004,Penda Muntei,Kapuas Tengah,Pujon,persis
+62.03.11.2005,Tapen,Kapuas Tengah,Pujon,persis
+62.03.11.2006,Pujon,Kapuas Tengah,Pujon,persis
+62.03.11.2007,Marapit,Kapuas Tengah,Pujon,persis
+62.03.11.2008,Manis,Kapuas Tengah,Pujon,persis
+62.03.11.2009,Karukus,Kapuas Tengah,Pujon,persis
+62.03.11.2010,Bajuh,Kapuas Tengah,Pujon,persis
+62.03.11.2011,Barunang,Kapuas Tengah,Pujon,persis
+62.03.11.2019,Buhut Jaya,Kapuas Tengah,Pujon,persis
+62.03.11.2021,Hurung Pukung,Kapuas Tengah,Pujon,persis
+62.03.12.2001,Sei Hanyo,Kapuas Hulu,Sei Hanyo,ejaan
+62.03.12.2002,Hurung Tabengan,Kapuas Hulu,Sei Hanyo,persis
+62.03.12.2003,Rahung Bungai,Kapuas Hulu,Sei Hanyo,persis
+62.03.12.2005,Bulau Ngandung,Kapuas Hulu,Sei Hanyo,persis
+62.03.12.2006,Tumbang Puroh,Kapuas Hulu,Sei Hanyo,ejaan
+62.03.12.2008,Tangirang,Kapuas Hulu,Sei Hanyo,persis
+62.03.12.2013,Barunang II,Kapuas Hulu,Sei Hanyo,ejaan
+62.03.12.2014,Hurung Tampang,Kapuas Hulu,Sei Hanyo,persis
+62.03.12.2015,Supang,Kapuas Hulu,Sei Hanyo,persis
+62.03.12.2016,Katanjung,Kapuas Hulu,Sei Hanyo,persis
+62.03.12.2018,Jakatan Pari,Kapuas Hulu,Sei Hanyo,persis
+62.03.12.2019,Tumbang Sirat,Kapuas Hulu,Sei Hanyo,persis
+62.03.12.2021,Dirung Koram,Kapuas Hulu,Sei Hanyo,persis
+62.03.12.2022,Mampai Jaya,Kapuas Hulu,Sei Hanyo,persis
+62.03.13.2001,Tamban Baru Timur,Tamban Catur,Tamban Baru,persis
+62.03.13.2002,Tamban Baru Tengah,Tamban Catur,Tamban Baru,persis
+62.03.13.2003,Tamban Baru Mekar,Tamban Catur,Tamban Baru,persis
+62.03.13.2004,Bandaraya,Tamban Catur,Tamban Catur,ejaan
+62.03.13.2005,Sidorejo,Tamban Catur,Tamban Catur,persis
+62.03.13.2006,Warna Sari,Tamban Catur,Tamban Catur,persis
+62.03.13.2007,Bandar Mekar,Tamban Catur,Tamban Baru,persis
+62.03.13.2008,Tamban Makmur,Tamban Catur,Tamban Baru,persis
+62.03.13.2009,Sidomulyo,Tamban Catur,Tamban Catur,persis
+62.03.13.2010,Tamban Jaya,Tamban Catur,Tamban Baru,persis
+62.03.14.2001,Jangkang,Pasak Talawang,Jangkang,persis
+62.03.14.2002,Tumbang Tukun,Pasak Talawang,Jangkang,persis
+62.03.14.2003,Sei Ringin,Pasak Talawang,Jangkang,persis
+62.03.14.2004,Kaburan,Pasak Talawang,Jangkang,persis
+62.03.14.2005,Balai Banjang,Pasak Talawang,Jangkang,persis
+62.03.14.2006,Tumbang Diring,Pasak Talawang,Jangkang,persis
+62.03.14.2007,Dandang,Pasak Talawang,Jangkang,persis
+62.03.14.2008,Hurung Kampin,Pasak Talawang,Jangkang,persis
+62.03.14.2009,Batu Sambung,Pasak Talawang,Jangkang,persis
+62.03.14.2010,Tumbang Nusa,Pasak Talawang,Jangkang,persis
+62.03.15.2001,Masaha,Mandau Talawang,Sei Pinang,persis
+62.03.15.2002,Sei Pinang,Mandau Talawang,Sei Pinang,persis
+62.03.15.2003,Lawang Tamang,Mandau Talawang,Sei Pinang,persis
+62.03.15.2004,Karetau Manta'a,Mandau Talawang,Sei Pinang,persis
+62.03.15.2005,Tumbang Bukoi,Mandau Talawang,Sei Pinang,ejaan
+62.03.15.2006,Tumbang Tihis,Mandau Talawang,Sei Pinang,persis
+62.03.15.2007,Tumbang Manyarung,Mandau Talawang,Sei Pinang,persis
+62.03.15.2008,Tanjung Rendan,Mandau Talawang,Sei Pinang,persis
+62.03.15.2009,Jakatan Masaha,Mandau Talawang,Sei Pinang,persis
+62.03.15.2010,Masupa Ria,Mandau Talawang,Sei Pinang,persis
+62.03.16.2001,Dadahup,Dadahup,Dadahup,persis
+62.03.16.2002,Tambak Bajai,Dadahup,Dadahup,persis
+62.03.16.2003,Bina Jaya,Dadahup,Talekung Punei,tanpa-kode
+62.03.16.2004,Harapan Baru,Dadahup,Talekung Punei,tanpa-kode
+62.03.16.2005,Bentuk Jaya,Dadahup,Talekung Punei,tanpa-kode
+62.03.16.2006,Sumber Agung,Dadahup,Talekung Punei,tanpa-kode
+62.03.16.2007,Petak Batuah,Dadahup,Talekung Punei,tanpa-kode
+62.03.16.2008,Manuntung,Dadahup,Talekung Punei,tanpa-kode
+62.03.16.2009,Sumber Alaska,Dadahup,Dadahup,tanpa-kode
+62.03.16.2010,Menteng Karya,Dadahup,Dadahup,ejaan
+62.03.16.2011,Tanjung Harapan,Dadahup,Talekung Punei,tanpa-kode
+62.03.16.2012,Kahuripan Permai,Dadahup,Talekung Punei,tanpa-kode
+62.03.16.2013,Dadahup Raya,Dadahup,Dadahup,tanpa-kode
+62.03.17.1001,Pulau Kupang,Bataguh,Pulau Kupang,persis
+62.03.17.2002,Pulau Mambulau,Bataguh,Pulau Kupang,persis
+62.03.17.2003,Sei Lunuk,Bataguh,Pulau Kupang,persis
+62.03.17.2004,Sei Jangkit,Bataguh,Pulau Kupang,persis
+62.03.17.2005,Tamban Luar,Bataguh,Pulau Kupang,persis
+62.03.17.2006,Terusan Raya,Bataguh,Terusan Tengah,persis
+62.03.17.2007,Terusan Karya,Bataguh,Terusan Tengah,persis
+62.03.17.2008,Terusan Makmur,Bataguh,Terusan Tengah,persis
+62.03.17.2009,Terusan Mulya,Bataguh,Terusan Tengah,persis
+62.03.17.2010,Bamban Raya,Bataguh,Pulau Kupang,persis
+62.03.17.2011,Bangun Harjo,Bataguh,Pulau Kupang,persis
+62.03.17.2012,Terusan Baguntan Raya,Bataguh,Terusan Tengah,persis
+62.03.17.2013,Terusan Raya Barat,Bataguh,Terusan Tengah,persis
+62.03.17.2014,Terusan Raya Hulu,Bataguh,Terusan Tengah,persis
+62.03.17.2015,Budi Mufakat,Bataguh,Pulau Kupang,persis

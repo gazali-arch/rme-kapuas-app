@@ -1,0 +1,31 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "poli_head" .}}
+<nav class="filter" aria-label="Pilih poli">
+  {{range .Polis}}<a class="chip-link" href="/rme/poli?poli={{.Kode}}" {{if eq $.Poli .Kode}}aria-current="true"{{end}}>{{icon .Ikon}} {{.Nama}}</a>{{end}}
+</nav>
+<section class="card" aria-label="Antrean poli hari ini">
+  {{if .Baris}}
+  <table class="lk-tbl">
+    <thead><tr><th>No.</th><th>Pasien</th><th>Nakes</th><th>Status</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>
+    {{range .Baris}}
+    <tr {{if eq .K.Prioritas "MERAH"}}class="prio"{{end}}>
+      <td class="mono"><strong>{{.K.Nomor}}</strong><br><span class="muted small">{{jam .K.Daftar}}</span></td>
+      <td>{{template "nama_pasien" .P}}<br><span class="muted small">{{.P.JKLabel}} · {{.P.Umur $.Now}} · {{if eq .K.Penjamin "BPJS"}}BPJS{{else}}Umum{{end}} · {{.K.Jenis}}</span></td>
+      <td>{{.K.Nakes}}</td>
+      <td>{{template "status_chip" .K.Status}}{{if index $.Enc .K.ID}} <span class="chip">ada diagnosis</span>{{end}}</td>
+      <td class="aksi">
+        {{if ne .K.Jenis "Sakit"}}<span class="chip fx" title="Mode Sehat, CKG, dan Lainnya menyusul">Mode belum tersedia</span>
+        {{else if eq .K.Status "BATAL"}}<span class="muted small">Dibatalkan</span>
+        {{else if or (eq .K.Status "MENUNGGU") (eq .K.Status "DIPANGGIL")}}<form method="post" action="/rme/poli/{{.K.ID}}/mulai"><button class="btn btn-primary btn-sm" type="submit">Periksa</button></form>
+        {{else if eq .K.Status "DIPERIKSA"}}<a class="btn btn-primary btn-sm" href="/rme/poli/periksa/{{.K.ID}}">Lanjutkan</a>
+        {{else}}<a class="btn btn-ghost btn-sm" href="/rme/poli/periksa/{{.K.ID}}">Lihat</a>{{end}}
+      </td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "list-ordered"}}<p>Belum ada pasien di poli ini hari ini. Pasien muncul setelah didaftarkan di Loket.</p><a class="btn btn-primary" href="/rme/loket">Ke Loket</a></div>{{end}}
+</section>
+{{end}}

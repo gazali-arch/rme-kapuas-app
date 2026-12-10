@@ -1,0 +1,69 @@
+{{define "peta_area"}}
+<div class="map-section" data-title="{{.Title}}">
+  <section class="card" aria-labelledby="judul-peta">
+    <header class="card-head">
+      <div>
+        <h2 id="judul-peta">{{if .Wil}}Wilayah kerja {{.Wil.Pkm.Nama}}{{else if .Kec}}Kecamatan {{.Kec.Nama}}{{else}}Peta Wilayah Kabupaten Kapuas{{end}}</h2>
+        <p class="muted small">{{if .Wil}}Hanya desa/kelurahan wilayah kerja Puskesmas ini. Titik menandai lokasi Puskesmas; klik titik untuk profil.{{else if .Kec}}Warna menunjukkan wilayah kerja Puskesmas. Klik titik Puskesmas untuk melihat wilayah kerjanya saja.{{else}}Arahkan kursor atau pilih kecamatan untuk melihat desa dan Puskesmasnya.{{end}}</p>
+      </div>
+      {{if .Wil}}<a class="btn btn-ghost" href="{{.Wil.KecHref}}" data-frag="#peta-area">« Kembali ke Kecamatan {{.Wil.KecNama}}</a>{{else if .Kec}}<a class="btn btn-ghost" href="/" data-frag="#peta-area">« Kembali ke Peta Kabupaten</a>{{end}}
+    </header>
+    <div class="map-wrap"{{if .Map.Zoomable}} data-zoomable{{end}}>
+      <svg class="peta" viewBox="{{.Map.ViewBox}}"{{if .Map.Zoomable}} data-levels="{{.Map.Levels}}" data-names="{{.Map.LevelNames}}" data-zoom="0"{{if .Map.PulauURL}} data-pulau-url="{{.Map.PulauURL}}"{{end}}{{end}} role="group" aria-label="{{.Map.Label}}" preserveAspectRatio="xMidYMid meet">
+        {{if .Map.Konteks}}<g class="ctx-kab" aria-hidden="true">{{range .Map.Konteks}}<g class="ctx {{.Class}}" data-tip="Kab. {{.Nama}}">{{range .Paths}}<path d="{{.}}"/>{{end}}</g>{{end}}</g>
+        <g class="ctx-label kab" aria-hidden="true">{{range .Map.Labels}}<text x="{{.X}}" y="{{.Y}}" font-size="{{$.Map.LabelSize}}">{{.Nama}}</text>{{end}}</g>{{end}}
+        {{range .Map.Shapes}}{{if .Href}}<a class="area" href="{{.Href}}" data-frag="#peta-area" data-tip="{{.Tip}}" aria-label="{{.Tip}}"><path d="{{.D}}"/></a>{{else}}<path class="desa {{.Class}}" d="{{.D}}" data-tip="{{.Tip}}"/>{{end}}{{end}}
+        {{range .Map.Pins}}<a class="pin{{if .Ranap}} ranap{{end}}" href="{{.Href}}" {{if .Frag}}data-frag="#peta-area"{{else}}data-drawer{{end}} data-tip="{{.Nama}}" aria-label="{{.Nama}}"><circle cx="{{.X}}" cy="{{.Y}}" r="{{$.Map.PinR}}"/></a>{{end}}
+      </svg>
+      {{if .Map.Zoomable}}
+      <div class="zoom-ctl" role="group" aria-label="Zoom peta">
+        <button type="button" class="zbtn" data-zoom-step="-1" aria-label="Perbesar (lebih dekat)">{{icon "plus"}}</button>
+        <button type="button" class="zbtn" data-zoom-step="1" aria-label="Perkecil (lebih luas)">{{icon "minus"}}</button>
+        <span class="zoom-label small" id="zoom-label" aria-live="polite">{{.Map.LevelName0}}</span>
+      </div>
+      <p class="zoom-hint small muted">Gulir di atas peta untuk zoom. Untuk menggulir halaman, gerakkan kursor ke luar peta.</p>
+      {{end}}
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="judul-panel">
+    {{if .Wil}}
+      <h2 id="judul-panel"><span class="swatch {{.Wil.Class}}" aria-hidden="true"></span>{{.Wil.Pkm.Nama}}</h2>
+      <p class="muted small">{{.Wil.Pkm.Jenis}}{{if .Wil.Pkm.Karakteristik}} · {{.Wil.Pkm.Karakteristik}}{{end}} · Kecamatan {{.Wil.KecNama}}</p>
+      <p class="tabular"><strong>{{.Wil.JmlDesa}}</strong> desa/kelurahan dalam wilayah kerja:</p>
+      {{if .Wil.Pkm.Desa}}<ul class="wilker-list">{{range .Wil.Pkm.Desa}}<li>{{.}}</li>{{end}}</ul>
+      {{else}}<div class="empty"><p>Wilayah kerja Puskesmas ini belum dipetakan.</p></div>{{end}}
+      <div class="row">
+        <a class="btn btn-outline" href="{{.Wil.Pkm.Href}}" data-drawer>Lihat profil</a>
+        {{if .Wil.Pkm.Gmaps}}<a class="btn btn-outline" href="{{.Wil.Pkm.Gmaps}}" target="_blank" rel="noopener noreferrer">{{icon "navigation"}} Petunjuk Arah</a>{{end}}
+      </div>
+    {{else if .Kec}}
+      <h2 id="judul-panel">Puskesmas di Kecamatan {{.Kec.Nama}}</h2>
+      <p class="muted small tabular">{{.Kec.JmlDesa}} desa/kelurahan ({{.Kec.JmlKel}} kelurahan) · {{.Kec.JmlPKM}} Puskesmas tercatat</p>
+      {{range .Kec.PKM}}
+      <article class="pkm-item">
+        <div class="pkm-name"><span class="swatch {{.Class}}" aria-hidden="true"></span>{{.Nama}}</div>
+        <div class="pkm-meta">{{.Jenis}} · {{.Karakteristik}} · wilayah kerja {{len .Desa}} desa/kelurahan</div>
+        <details class="wilker"><summary>Lihat wilayah kerja</summary><ul>{{range .Desa}}<li>{{.}}</li>{{end}}</ul></details>
+        <div class="row">
+          <a class="btn btn-outline" href="/public/wilker/{{.ID}}" data-frag="#peta-area">Lihat di peta</a>
+          <a class="btn btn-outline" href="{{.Href}}" data-drawer>Lihat profil</a>
+          {{if .Gmaps}}<a class="btn btn-outline" href="{{.Gmaps}}" target="_blank" rel="noopener noreferrer">{{icon "navigation"}} Petunjuk Arah</a>{{end}}
+        </div>
+      </article>
+      {{else}}
+      <div class="empty">
+        <p>Belum ada Puskesmas yang dipetakan di kecamatan ini.</p>
+        <a class="btn btn-outline" href="/" data-frag="#peta-area">Kembali ke peta kabupaten</a>
+      </div>
+      {{end}}
+    {{else}}
+      <h2 id="judul-panel">Daftar Kecamatan</h2>
+      <ul class="kec-list">
+        {{range .Kecs}}<li><a href="{{.Href}}" data-frag="#peta-area"><span>{{.Nama}}</span><span class="muted small tabular">{{.JmlDesa}} desa · {{.JmlPKM}} PKM</span></a></li>{{end}}
+      </ul>
+      {{if .Unplaced}}<p class="muted small note">Lokasi belum dipetakan (data contoh): {{range $i, $u := .Unplaced}}{{if $i}}, {{end}}{{$u.Nama}}{{end}}.</p>{{end}}
+    {{end}}
+  </section>
+</div>
+{{end}}
