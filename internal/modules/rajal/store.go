@@ -1,0 +1,405 @@
+package rajal
+
+import (
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+)
+
+// Dx adalah satu diagnosis pada pemeriksaan. Diagnosis pertama adalah diagnosis utama.
+type Dx struct{ Kode, Display, Alias string }
+
+// Resep adalah satu baris obat.
+type Resep struct {
+	Kfa, Nama, Bentuk, Dosis, Aturan, Catatan string
+	Jumlah                                    int
+	Paket                                     bool // berasal dari paket contoh
+}
+
+// Encounter memuat isi pemeriksaan satu kunjungan.
+type Encounter struct {
+	VID       string
+	Fields    map[string]string
+	Multi     map[string][]string // isian pilihan ganda: lab, edukasi
+	Dx        []Dx
+	Resep     []Resep
+	Selesai   bool
+	SelesaiAt time.Time
+	Diabaikan []string // peringatan kesiapan yang diabaikan dokter saat menyelesaikan
+}
+
+// ErrTerkunci dikembalikan bila pemeriksaan sudah selesai (terkunci).
+var ErrTerkunci = errors.New("pemeriksaan sudah selesai dan terkunci; perubahan hanya lewat addendum (belum tersedia di prototipe)")
+
+// bagian menentukan isian yang boleh disimpan per bagian formulir.
+var bagian = map[string]struct{ fields, multi []string }{
+	"anamnesis": {fields: []string{"keluhan_utama", "keluhan_penyerta", "rpd", "rpk", "alergi_jenis", "alergi_ket", "riwayat_obat"}},
+	"fisik": {fields: []string{"td_sis", "td_dia", "suhu", "nadi", "napas", "spo2", "kesadaran", "tb", "bb",
+		"f_kepala", "f_mata", "f_tht", "f_leher", "f_dada", "f_perut", "f_ekstremitas", "f_kulit", "psikologis"}},
+	"penunjang":   {fields: []string{"penunjang_ket"}, multi: []string{"lab"}},
+	"soap":        {fields: []string{"soap_s", "soap_o", "soap_a", "soap_p"}},
+	"tatalaksana": {fields: []string{"tindakan"}, multi: []string{"edukasi"}},
+	"akhir":       {fields: []string{"prognosis", "rtl", "tgl_kontrol", "tujuan_rujuk", "kondisi_keluar", "cara_keluar"}},
+}
+
+// Store menyimpan pemeriksaan di memori. Data hilang saat server dimulai ulang.
+type Store struct {
+	mu   sync.Mutex
+	enc  map[string]*Encounter
+	Cat  *Catalog
+	Lk   *loket.Store
+	Nowf func() time.Time
+}
+
+// NewStore membuat Store di atas Loket dan katalog.
+func NewStore(lk *loket.Store, cat *Catalog) *Store {
+	return &Store{enc: map[string]*Encounter{}, Cat: cat, Lk: lk, Nowf: lk.Now}
+}
+
+func newEncounter(vid string) *Encounter {
+	return &Encounter{VID: vid, Fields: map[string]string{}, Multi: map[string][]string{}}
+}
+
+// Get mengembalikan salinan pemeriksaan (kosong bila belum ada).
+func (s *Store) Get(vid string) Encounter {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, ok := s.enc[vid]
+	if !ok {
+		return *newEncounter(vid)
+	}
+	cp := *e
+	cp.Fields = map[string]string{}
+	for k, v := range e.Fields {
+		cp.Fields[k] = v
+	}
+	cp.Multi = map[string][]string{}
+	for k, v := range e.Multi {
+		cp.Multi[k] = append([]string(nil), v...)
+	}
+	cp.Dx = append([]Dx(nil), e.Dx...)
+	cp.Resep = append([]Resep(nil), e.Resep...)
+	cp.Diabaikan = append([]string(nil), e.Diabaikan...)
+	return cp
+}
+
+// edit menjalankan fn pada pemeriksaan yang belum terkunci.
+func (s *Store) edit(vid, peran, aksi string, fn func(e *Encounter) error) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, ok := s.enc[vid]
+	if !ok {
+		e = newEncounter(vid)
+		s.enc[vid] = e
+	}
+	if e.Selesai {
+		return ErrTerkunci
+	}
+	if err := fn(e); err != nil {
+		return err
+	}
+	s.Lk.Catat(peran, aksi, vid)
+	return nil
+}
+
+// Simpan menyimpan isian satu bagian formulir. Hanya isian yang ada di daftar putih bagian itu yang diterima.
+func (s *Store) Simpan(vid, nama string, single map[string]string, multi map[string][]string, peran string) error {
+	b, ok := bagian[nama]
+	if !ok {
+		return fmt.Errorf("bagian %q tidak dikenal", nama)
+	}
+	return s.edit(vid, peran, "UPDATE pemeriksaan "+nama, func(e *Encounter) error {
+		for _, f := range b.fields {
+			e.Fields[f] = strings.TrimSpace(single[f])
+		}
+		for _, f := range b.multi {
+			e.Multi[f] = append([]string(nil), multi[f]...)
+		}
+		return nil
+	})
+}
+
+// TambahDx menambah diagnosis (diagnosis pertama menjadi utama).
+func (s *Store) TambahDx(vid, kode, alias, peran string) error {
+	i, ok := s.Cat.ICD(kode)
+	if !ok {
+		return errors.New("kode ICD-10 tidak dikenal")
+	}
+	return s.edit(vid, peran, "CREATE diagnosis "+kode, func(e *Encounter) error {
+		for _, d := range e.Dx {
+			if d.Kode == kode {
+				return errors.New("diagnosis sudah ada")
+			}
+		}
+		e.Dx = append(e.Dx, Dx{Kode: i.Kode, Display: i.Display, Alias: alias})
+		return nil
+	})
+}
+
+// HapusDx membuang diagnosis dari draf. Pemeriksaan yang sudah selesai tidak dapat diubah.
+func (s *Store) HapusDx(vid string, idx int, peran string) error {
+	return s.edit(vid, peran, "UPDATE diagnosis", func(e *Encounter) error {
+		if idx < 0 || idx >= len(e.Dx) {
+			return errors.New("diagnosis tidak ditemukan")
+		}
+		e.Dx = append(e.Dx[:idx], e.Dx[idx+1:]...)
+		return nil
+	})
+}
+
+// UtamakanDx memindahkan diagnosis ke urutan pertama.
+func (s *Store) UtamakanDx(vid string, idx int, peran string) error {
+	return s.edit(vid, peran, "UPDATE diagnosis utama", func(e *Encounter) error {
+		if idx < 0 || idx >= len(e.Dx) {
+			return errors.New("diagnosis tidak ditemukan")
+		}
+		d := e.Dx[idx]
+		e.Dx = append(append([]Dx{d}, e.Dx[:idx]...), e.Dx[idx+1:]...)
+		return nil
+	})
+}
+
+// TambahResep menambah obat dari daftar KFA.
+func (s *Store) TambahResep(vid, kfa, peran string) error {
+	o, ok := s.Cat.Obat(kfa)
+	if !ok {
+		return errors.New("kode KFA tidak dikenal")
+	}
+	return s.edit(vid, peran, "CREATE resep "+kfa, func(e *Encounter) error {
+		for _, r := range e.Resep {
+			if r.Kfa == kfa {
+				return errors.New("obat sudah ada di resep")
+			}
+		}
+		e.Resep = append(e.Resep, Resep{Kfa: o.Kode, Nama: o.Nama, Bentuk: o.Bentuk})
+		return nil
+	})
+}
+
+// UbahResep mengubah dosis, jumlah, dan aturan pakai satu baris.
+func (s *Store) UbahResep(vid string, idx int, dosis, aturan string, jumlah int, peran string) error {
+	if jumlah < 0 || jumlah > 999 {
+		return errors.New("jumlah obat harus antara 0 dan 999")
+	}
+	return s.edit(vid, peran, "UPDATE resep", func(e *Encounter) error {
+		if idx < 0 || idx >= len(e.Resep) {
+			return errors.New("baris resep tidak ditemukan")
+		}
+		e.Resep[idx].Dosis = strings.TrimSpace(dosis)
+		e.Resep[idx].Aturan = strings.TrimSpace(aturan)
+		e.Resep[idx].Jumlah = jumlah
+		return nil
+	})
+}
+
+// HapusResep membuang baris resep dari draf.
+func (s *Store) HapusResep(vid string, idx int, peran string) error {
+	return s.edit(vid, peran, "UPDATE resep", func(e *Encounter) error {
+		if idx < 0 || idx >= len(e.Resep) {
+			return errors.New("baris resep tidak ditemukan")
+		}
+		e.Resep = append(e.Resep[:idx], e.Resep[idx+1:]...)
+		return nil
+	})
+}
+
+// TerapkanTemplate mengisi SOAP (hanya bagian yang masih kosong), menambah diagnosis, edukasi, dan paket resep contoh.
+func (s *Store) TerapkanTemplate(vid, kode, peran string) error {
+	t, ok := s.Cat.Template(kode)
+	if !ok {
+		return errors.New("template tidak ditemukan")
+	}
+	icd, ok := s.Cat.ICD(kode)
+	if !ok {
+		return errors.New("kode ICD-10 template tidak dikenal")
+	}
+	return s.edit(vid, peran, "UPDATE template "+kode, func(e *Encounter) error {
+		isi := func(k, v string) {
+			if strings.TrimSpace(e.Fields[k]) == "" {
+				e.Fields[k] = v
+			}
+		}
+		isi("soap_s", t.S)
+		isi("soap_o", t.O)
+		isi("soap_a", t.A+" — "+t.Nama)
+		isi("soap_p", t.P)
+		for _, ed := range t.Edukasi {
+			if !contains(e.Multi["edukasi"], ed) {
+				e.Multi["edukasi"] = append(e.Multi["edukasi"], ed)
+			}
+		}
+		ada := false
+		for _, d := range e.Dx {
+			ada = ada || d.Kode == kode
+		}
+		if !ada {
+			e.Dx = append(e.Dx, Dx{Kode: icd.Kode, Display: icd.Display, Alias: t.Nama})
+		}
+		for _, p := range s.Cat.Paket(kode) {
+			dup := false
+			for _, r := range e.Resep {
+				dup = dup || r.Kfa == p.Kfa
+			}
+			if dup {
+				continue
+			}
+			o, _ := s.Cat.Obat(p.Kfa)
+			e.Resep = append(e.Resep, Resep{Kfa: p.Kfa, Nama: o.Nama, Bentuk: o.Bentuk, Dosis: p.Dosis, Aturan: p.Aturan, Catatan: p.Catatan, Jumlah: p.Jumlah, Paket: true})
+		}
+		return nil
+	})
+}
+
+func contains(l []string, v string) bool {
+	for _, x := range l {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+// Selesai mengunci pemeriksaan dan menandai kunjungan SELESAI. Peringatan yang diabaikan dicatat.
+func (s *Store) Selesai(vid string, abaikan []string, peran string) error {
+	err := s.edit(vid, peran, "SIGN pemeriksaan", func(e *Encounter) error {
+		e.Selesai = true
+		e.SelesaiAt = s.Nowf()
+		e.Diabaikan = abaikan
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if err := s.Lk.UbahStatus(vid, "SELESAI", peran); err != nil {
+		return fmt.Errorf("ubah status kunjungan: %w", err)
+	}
+	return nil
+}
+
+// ---------- Validasi dan kesiapan ----------
+
+type rentang struct {
+	min, max float64
+	label    string
+}
+
+var batas = map[string]rentang{
+	"td_sis": {40, 300, "Tekanan darah sistolik"}, "td_dia": {20, 200, "Tekanan darah diastolik"},
+	"suhu": {30, 45, "Suhu"}, "nadi": {20, 250, "Nadi"}, "napas": {5, 80, "Frekuensi napas"},
+	"spo2": {50, 100, "SpO2"}, "tb": {30, 250, "Tinggi badan"}, "bb": {1, 300, "Berat badan"},
+}
+
+// Validasi memeriksa isian angka tanda vital dan antropometri. Mengembalikan pesan per isian.
+func Validasi(f map[string]string) map[string]string {
+	out := map[string]string{}
+	for k, r := range batas {
+		v := strings.TrimSpace(strings.ReplaceAll(f[k], ",", "."))
+		if v == "" {
+			continue
+		}
+		n, err := strconv.ParseFloat(v, 64)
+		switch {
+		case err != nil:
+			out[k] = r.label + " harus berupa angka."
+		case n < r.min || n > r.max:
+			out[k] = fmt.Sprintf("%s di luar rentang wajar (%g–%g).", r.label, r.min, r.max)
+		}
+	}
+	if s, d := f["td_sis"], f["td_dia"]; out["td_sis"] == "" && out["td_dia"] == "" && s != "" && d != "" {
+		a, _ := strconv.ParseFloat(s, 64)
+		b, _ := strconv.ParseFloat(d, 64)
+		if b >= a {
+			out["td_dia"] = "Diastolik harus lebih rendah dari sistolik."
+		}
+	}
+	return out
+}
+
+// IMT menghitung indeks massa tubuh dari isian; kosong bila belum bisa dihitung.
+func IMT(f map[string]string) string {
+	tb, e1 := strconv.ParseFloat(strings.ReplaceAll(f["tb"], ",", "."), 64)
+	bb, e2 := strconv.ParseFloat(strings.ReplaceAll(f["bb"], ",", "."), 64)
+	if e1 != nil || e2 != nil || tb < 30 || bb <= 0 {
+		return ""
+	}
+	m := tb / 100
+	return fmt.Sprintf("%.1f", bb/(m*m))
+}
+
+// Peringatan adalah satu temuan pengecekan kesiapan (lunak, tidak memblokir).
+type Peringatan struct {
+	Kode, Pesan, Bagian string
+}
+
+var antibiotik = []string{"amoxicillin", "ampicillin", "azithromycin", "cefadroxil", "cefixime", "cefotaxime", "ceftriaxone", "ciprofloxacin",
+	"clindamycin", "cotrimoxazole", "doxycycline", "erythromycin", "gentamicin", "levofloxacin", "metronidazole", "penicillin", "tetracycline", "cefuroxime"}
+
+// Antibiotik menyatakan apakah nama obat termasuk antibiotik yang umum.
+func Antibiotik(nama string) bool {
+	n := strings.ToLower(nama)
+	for _, a := range antibiotik {
+		if strings.Contains(n, a) {
+			return true
+		}
+	}
+	return false
+}
+
+// ISPANonPneumonia menyatakan apakah ada diagnosis J00–J06 tanpa pneumonia (J12–J18).
+func ISPANonPneumonia(dx []Dx) bool {
+	ispa, pneu := false, false
+	for _, d := range dx {
+		k := head3(d.Kode)
+		if k >= "J00" && k <= "J06" {
+			ispa = true
+		}
+		if k >= "J12" && k <= "J18" {
+			pneu = true
+		}
+	}
+	return ispa && !pneu
+}
+
+// Kesiapan memeriksa kelengkapan secara lokal (tanpa panggilan jaringan) sebelum pemeriksaan diselesaikan.
+func Kesiapan(e Encounter, p loket.Pasien, penjamin string) []Peringatan {
+	var w []Peringatan
+	add := func(k, pesan, bag string) { w = append(w, Peringatan{k, pesan, bag}) }
+	f := e.Fields
+	if f["keluhan_utama"] == "" {
+		add("keluhan", "Keluhan utama belum diisi.", "anamnesis")
+	}
+	if f["td_sis"] == "" && f["suhu"] == "" && f["nadi"] == "" && f["napas"] == "" {
+		add("ttv", "Tanda vital belum diisi.", "fisik")
+	}
+	if len(e.Dx) == 0 {
+		if penjamin == "BPJS" {
+			add("dx", "Belum ada diagnosis ICD-10. Pasien JKN memerlukan diagnosis untuk klaim.", "diagnosis")
+		} else {
+			add("dx", "Belum ada diagnosis ICD-10.", "diagnosis")
+		}
+	}
+	if p.NIK == "" {
+		add("nik", "Pasien belum punya NIK, sehingga belum bisa dipetakan ke ID SATUSEHAT (SS).", "")
+	}
+	for _, r := range e.Resep {
+		if r.Dosis == "" || r.Jumlah == 0 {
+			add("resep-"+r.Kfa, r.Nama+": dosis atau jumlah belum diisi.", "resep")
+		}
+	}
+	if ISPANonPneumonia(e.Dx) {
+		for _, r := range e.Resep {
+			if Antibiotik(r.Nama) {
+				add("por-"+r.Kfa, r.Nama+": antibiotik pada ISPA non-pneumonia perlu ditinjau (penggunaan obat rasional).", "resep")
+			}
+		}
+	}
+	if f["prognosis"] == "" || f["cara_keluar"] == "" {
+		add("akhir", "Prognosis atau cara keluar belum dipilih.", "akhir")
+	}
+	return w
+}

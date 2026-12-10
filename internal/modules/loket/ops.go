@@ -174,8 +174,8 @@ func (s *Store) AdaAktif(u Unit, pasienID, poli string) bool {
 	return false
 }
 
-// UbahStatus mengubah status antrean. Transisi yang diizinkan: MENUNGGU→DIPANGGIL→DIPERIKSA,
-// MENUNGGU/DIPANGGIL→BATAL, dan DIPANGGIL→MENUNGGU (panggil ulang ditunda).
+// UbahStatus mengubah status antrean. Transisi yang diizinkan: MENUNGGU→DIPANGGIL→DIPERIKSA→SELESAI,
+// MENUNGGU→DIPERIKSA (ruang periksa memulai langsung), MENUNGGU/DIPANGGIL→BATAL, dan DIPANGGIL→MENUNGGU.
 func (s *Store) UbahStatus(id, status, peran string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -184,8 +184,9 @@ func (s *Store) UbahStatus(id, status, peran string) error {
 		return errors.New("kunjungan tidak ditemukan")
 	}
 	allowed := map[string][]string{
-		"MENUNGGU":  {"DIPANGGIL", "BATAL"},
+		"MENUNGGU":  {"DIPANGGIL", "DIPERIKSA", "BATAL"},
 		"DIPANGGIL": {"DIPERIKSA", "MENUNGGU", "BATAL"},
+		"DIPERIKSA": {"SELESAI"},
 	}
 	for _, a := range allowed[k.Status] {
 		if a == status {
@@ -305,4 +306,11 @@ func (s *Store) KunjunganPasien(u Unit, pasienID string) []Baris {
 		}
 	}
 	return out
+}
+
+// Catat menambahkan satu baris ke jejak aktivitas atas nama modul lain.
+func (s *Store) Catat(peran, aksi, target string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.catat(peran, aksi, target)
 }

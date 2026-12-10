@@ -20,6 +20,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
@@ -50,6 +51,9 @@ func run() error {
 	for k, v := range loket.Funcs() {
 		funcs[k] = v
 	}
+	for k, v := range rajal.Funcs() {
+		funcs[k] = v
+	}
 	rend, err := web.NewRenderer(rmekapuas.Assets, funcs)
 	if err != nil {
 		return fmt.Errorf("siapkan template: %w", err)
@@ -77,6 +81,11 @@ func run() error {
 		return fmt.Errorf("siapkan data Loket: %w", err)
 	}
 	loket.New(cfg, rend, store).Routes(mux)
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		return fmt.Errorf("siapkan katalog klinis: %w", err)
+	}
+	rajal.New(cfg, rend, rajal.NewStore(store, cat)).Routes(mux)
 
 	var handler http.Handler = mux
 	if cfg.Staging() {

@@ -172,6 +172,7 @@ func BySlug(slug string) *Workspace {
 // layarPrototipe memetakan modul yang sudah punya layar di prototipe (slug ruang kerja, slug modul, tautan).
 var layarPrototipe = []struct{ ws, modul, href string }{
 	{"rme", "antrean", "/rme/loket"},
+	{"rme", "kunjungan", "/rme/poli"},
 }
 
 func init() {

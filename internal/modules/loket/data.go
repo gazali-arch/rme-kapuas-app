@@ -100,7 +100,7 @@ func loadDesa(fsys fs.FS) ([]DesaOpsi, error) {
 	return out, nil
 }
 
-// Daftar poli contoh. Jadwal mengikuti jam pelayanan rawat jalan (Senin–Sabtu 07.30–11.30);
+// Daftar poli contoh. Jadwal mengikuti jam pelayanan rawat jalan (lihat jamHari);
 // UGD buka 24 jam dan hanya ada pada Puskesmas Rawat Inap.
 var daftarPoli = []Poli{
 	{Kode: "UMUM", Nama: "Poli Umum", Prefix: "U", Ikon: "stethoscope", Nakes: []string{"dr. Contoh A", "dr. Contoh B"}, Dokter: true, Jenis: "Sakit"},

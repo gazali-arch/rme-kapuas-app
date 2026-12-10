@@ -413,3 +413,43 @@ html[data-theme="dark"] .chip.st-no { color: #fca5a5; }
 .pasien-detail h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
 .pasien-detail .plain { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.75rem; font-size: 0.88rem; }
 @media print { .nama-pasien { border-bottom: none; } }
+
+/* ---------- Rawat Jalan ---------- */
+.sec { margin-bottom: 1.25rem; scroll-margin-top: 140px; }
+.sec h2 { font-size: 1.05rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.sec h3 { font-size: 0.9rem; margin: 0.9rem 0 0.2rem; display: flex; align-items: center; gap: 0.4rem; }
+.fs { border: none; min-width: 0; }
+.fs:disabled { opacity: 0.75; }
+.sticky-bar { position: sticky; top: 57px; z-index: 20; }
+.mikro { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; padding: 0.05rem 0.35rem; border: 1px solid var(--border); border-radius: 99px; color: var(--teal); background: transparent; text-decoration: none; cursor: help; vertical-align: middle; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 1rem; }
+.vital { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.25rem 0.9rem; }
+.vital .form-input { min-height: 40px; }
+.imt { font-size: 1.1rem; font-weight: 700; padding-top: 0.5rem; }
+textarea.form-input { resize: vertical; min-height: 60px; }
+.cek-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 1rem; margin-bottom: 0.5rem; }
+.dx-list { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; margin: 0.5rem 0; }
+.dx-list li { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; padding: 0.45rem 0.6rem; background: var(--card-inner); border-radius: 0.5rem; }
+.dx-aksi { margin-left: auto; display: flex; gap: 0.35rem; }
+.dx-aksi form { display: inline; }
+.saran-box { min-height: 0.5rem; margin-bottom: 0.5rem; }
+.saran { list-style: none; border: 1px solid var(--border); border-radius: 0.5rem; max-height: 320px; overflow-y: auto; margin-top: 0.35rem; background: var(--card-bg); }
+.saran li + li { border-top: 1px solid var(--border); }
+.saran-btn { display: flex; gap: 0.6rem; align-items: baseline; width: 100%; text-align: left; border: none; background: transparent; color: var(--text-main); padding: 0.55rem 0.7rem; cursor: pointer; font-family: inherit; font-size: 0.86rem; min-height: 40px; }
+.saran-btn:hover, .saran-btn:focus-visible { background: rgba(20, 184, 166, 0.14); }
+.saran-btn .mono { flex: none; font-variant-numeric: tabular-nums; background: none; padding: 0; }
+.tpl-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.35rem 0; }
+.tpl-row form { display: inline; }
+.resep-list { display: flex; flex-direction: column; gap: 0.6rem; margin: 0.5rem 0; }
+.resep-row { background: var(--card-inner); border-radius: 0.6rem; padding: 0.6rem 0.75rem; }
+.resep-row .fs { display: grid; grid-template-columns: 2fr 1fr 80px 1.4fr; gap: 0.4rem 0.75rem; align-items: end; }
+.resep-nama { grid-column: 1 / -1; }
+.resep-cat, .resep-row .form-note, .resep-row .row-actions { grid-column: 1 / -1; margin: 0; }
+.resep-row .row-actions { margin-top: 0.25rem; }
+.resep-field .form-input { min-height: 36px; padding: 0.4rem 0.6rem; }
+.resep-field:nth-of-type(1) { grid-column: 1; }
+.soft-warn { border-color: var(--amber); background: rgba(217, 119, 6, 0.08); margin-bottom: 1.25rem; }
+.soft-warn ul { margin: 0.5rem 0 0.25rem 1.2rem; font-size: 0.9rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.form-note.ok { background: rgba(22, 163, 74, 0.1); border: 1px solid var(--green); display: flex; gap: 0.5rem; align-items: center; }
+.selesai-bar { position: sticky; bottom: 0; z-index: 15; }
+@media (max-width: 900px) { .row2 { grid-template-columns: 1fr; } .resep-row .fs { grid-template-columns: 1fr; } .sticky-bar { position: static; } }

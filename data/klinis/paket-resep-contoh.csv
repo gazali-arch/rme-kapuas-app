@@ -1,0 +1,9 @@
+nama_paket,kode_icd10,kelompok_umur,kfa_template,nama_obat,dosis,jumlah,aturan,catatan
+ISPA dewasa,J06.9,Dewasa,92001267,Paracetamol 500 mg Tablet,3 x 1 tablet,10,Bila demam atau nyeri,Maksimal 4 gram per hari
+ISPA dewasa,J06.9,Dewasa,92000565,Chlorphenamine Maleate 4 mg Tablet,3 x 1 tablet,9,Sesudah makan,"Dapat mengantuk, hindari berkendara"
+Gastritis dewasa,K29.7,Dewasa,92000798,Aluminium Hydroxide 200 mg / Magnesium Hydroxide 200 mg Tablet Kunyah,3 x 1 tablet kunyah,15,"Dikunyah, sebelum makan atau saat nyeri",
+Gastritis dewasa,K29.7,Dewasa,92001960,Omeprazole 20 mg Kapsul,1 x 1 kapsul,7,"Pagi, sebelum makan",
+Nyeri sendi dewasa,M25.5,Dewasa,92001267,Paracetamol 500 mg Tablet,3 x 1 tablet,10,Bila nyeri,Pilihan pertama bila lambung sensitif
+Nyeri sendi dewasa,M25.5,Dewasa,92001497,Ibuprofen 400 mg Tablet,3 x 1 tablet,10,Sesudah makan,Hati-hati pada gastritis dan hipertensi; jangan digabung OAINS lain
+Hipertensi dewasa,I10,Dewasa,92001058,Amlodipine Besilate 5 mg Tablet,1 x 1 tablet,30,Pagi hari,Ukur ulang tekanan darah dalam 1–2 minggu
+DM tipe 2 dewasa,E11.9,Dewasa,92000209,Metformin Hydrochloride 500 mg Tablet,2 x 1 tablet,60,Bersama atau sesudah makan,Periksa fungsi ginjal sebelum dan selama terapi

@@ -268,6 +268,27 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeDrawer(); } });
   }
 
+  /* ---------- Kotak pencarian bersaran (diagnosis ICD-10 dan obat) ---------- */
+  $all('[data-suggest]').forEach(function (input) {
+    var target = document.getElementById(input.getAttribute('data-suggest-target'));
+    if (!target) { return; }
+    var timer = null;
+    var seq = 0;
+    input.addEventListener('input', function () {
+      clearTimeout(timer);
+      var q = input.value.trim();
+      if (q.length < 2) { target.innerHTML = ''; return; }
+      timer = setTimeout(function () {
+        var mine = ++seq;
+        loadFragment(input.getAttribute('data-suggest') + '&q=' + encodeURIComponent(q), target, function (html) {
+          if (mine === seq) { target.innerHTML = html; }
+        }, function () {
+          if (mine === seq) { target.innerHTML = '<p class="muted small" role="alert">Saran gagal dimuat. Coba ketik ulang.</p>'; }
+        });
+      }, 250);
+    });
+  });
+
   /* ---------- Klik dua kali pada nama pasien membuka detail di drawer ---------- */
   document.addEventListener('dblclick', function (e) {
     var el = e.target.closest ? e.target.closest('[data-dblclick-drawer]') : null;

@@ -41,9 +41,21 @@ Buka lewat menu *Antrean dan Loket* di ruang kerja RME Puskesmas (`/rme/loket`).
 - **Antrean**: per poli; panggil, kembalikan, batalkan (status BATAL, tidak dihapus).
 - **Kasir**: rincian dari master tarif Perda Kab. Kapuas No. 1 Tahun 2024 (`data/tarif/tarif-puskesmas.csv`, 144 baris, berlaku sejak 4 Januari 2024), tunai atau QRIS simulasi, BPJS ditanggung JKN, kuitansi cetak. Setelah lunas, rincian terkunci.
 - Loket tidak menampilkan isi pemeriksaan. Cuplikan jejak aktivitas tampil di halaman Pendaftaran.
-- Jam poli: rawat jalan Senin–Sabtu 07.30–11.30, Minggu tutup (WIB); UGD 24 jam. Pegawai masuk 07.00 dan pulang 14.00. Jam ini berasal dari keterangan Puskesmas Kapuas dan berlaku sama untuk semua poli; belum dibedakan per Puskesmas.
+- Jam poli: rawat jalan Senin–Kamis 07.30–11.30, Jumat 07.30–10.30, Sabtu 07.30–11.00, Minggu tutup (WIB); UGD 24 jam. Pegawai masuk 07.00 dan pulang 14.00. Jam ini berasal dari keterangan Puskesmas Kapuas dan berlaku sama untuk semua poli; belum dibedakan per Puskesmas.
 - **Klik dua kali pada nama pasien** (daftar hasil, antrean, kasir) membuka drawer detail: identitas, BPJS, dan kunjungan hari ini. Dari papan ketik: fokus pada nama lalu tekan Enter.
 - **Keterbatasan**: belum ada login, sesi, peran sungguhan, atau perlindungan CSRF; tidak ada database. Jangan dipakai untuk data pasien nyata.
+
+## Rawat Jalan, Kunjungan Sakit (Tahap 2)
+Buka lewat menu *Kunjungan* di ruang kerja RME Puskesmas (`/rme/poli`). Data dummy di memori, hilang saat server dimulai ulang. Hanya kunjungan berjenis **Sakit**; Sehat, CKG, dan Lainnya menyusul.
+- **Antrean poli** per poli hari ini; tombol *Periksa* mengubah status menjadi Diperiksa (terlihat juga di antrean Loket).
+- **Layar pemeriksaan** (urutan mengikuti koleksi Postman Rawat Jalan): anamnesis, tanda vital dan antropometri (IMT otomatis, validasi rentang di bawah kolom), temuan fisik ringkas (8 wilayah), order laboratorium (7 pemeriksaan, kode LOINC dari terminologi v1.1), diagnosis ICD-10, ringkasan SOAP, edukasi dan tindakan, resep, prognosis, tindak lanjut, dan cara keluar. Setiap bagian disimpan terpisah.
+- **Diagnosis**: pencarian di 18.542 kode ICD-10 (versi 2010, bahasa Inggris). Nama Indonesia dari daftar 144 diagnosis FKTP dan template ikut dicari. Kode yang termasuk 144 diagnosis diberi tanda.
+- **Resep**: pencarian di 1.249 produk induk KFA (kode 92) yang tercantum dalam Fornas. Peringatan lunak bila ada antibiotik pada ISPA non-pneumonia.
+- **Template SOAP dan paket resep CONTOH** untuk 5 diagnosis (ISPA, gastritis, nyeri sendi, hipertensi, DM tipe 2) ada di `data/klinis/`. Isinya disusun agen AI, **belum ditinjau dokter**, bukan pedoman klinis. Ganti dengan isi dari dokter Puskesmas memakai format kolom yang sama.
+- **Lencana SS/JKN** pada label menandai isian yang dikirim ke SATUSEHAT atau dipakai klaim JKN.
+- **Selesaikan pemeriksaan**: pengecekan kesiapan dilakukan lokal dan hanya memberi peringatan. Dokter dapat memilih *Lengkapi sekarang* atau *Tetap selesaikan*; peringatan yang diabaikan tercatat. Setelah selesai, isian terkunci (addendum belum ada).
+- **Belum ada**: head-to-toe 26 bagian, ICD-9-CM tindakan, hasil laboratorium, kirim ke SATUSEHAT/P-Care, tanda tangan PIN, mode Sehat/CKG/Lainnya.
+- Pencarian diagnosis dan obat memakai JavaScript (fragmen HTML). Tanpa JavaScript, kotak saran tidak muncul.
 
 ## Peta
 Peta dibuat dari GeoJSON batas wilayah (`data/wilayah/`), bukan dari `static/maps/*.svg`.
