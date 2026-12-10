@@ -488,3 +488,28 @@ html[data-theme="dark"] .stat.warn { color: #fca5a5; }
 .map-wrap { overscroll-behavior: contain; }
 @media (min-width: 901px) { .map-section > section:first-child { position: sticky; top: 72px; align-self: start; } }
 .wilker-list { columns: 2; margin: 0.25rem 0 0.9rem 1.1rem; font-size: 0.88rem; }
+
+/* ---------- Layar kerja: menu samping tersembunyi, dibuka dengan klik di tepi kiri ---------- */
+.rail-edge { display: none; }
+.shell.fokus, .shell.fokus.rail-collapsed { grid-template-columns: 1fr; }
+.shell.fokus .rail { position: fixed; left: 0; top: 57px; width: 260px; height: calc(100vh - 57px); z-index: 70; transform: translateX(-105%); transition: transform 0.2s ease; box-shadow: 0 0 28px rgba(15, 23, 42, 0.3); }
+.shell.fokus.rail-open .rail { transform: none; }
+.shell.fokus .rail-label { display: inline !important; }
+.shell.fokus .rail-item { justify-content: flex-start; padding: 0.6rem 0.7rem; }
+.shell.fokus .rail-badge { position: static; }
+.shell.fokus .rail-edge { display: block; position: fixed; left: 0; top: 57px; bottom: 0; width: 14px; z-index: 60; border: none; border-right: 1px solid var(--border); background: var(--card-inner); color: var(--text-muted); cursor: pointer; padding: 0; font-size: 1rem; line-height: 1; }
+.shell.fokus .rail-edge:hover, .shell.fokus .rail-edge:focus-visible { background: rgba(20, 184, 166, 0.2); color: var(--teal); }
+.rail-scrim { position: fixed; inset: 57px 0 0 0; background: rgba(15, 23, 42, 0.35); z-index: 65; }
+.rail-scrim[hidden] { display: none; }
+.shell.fokus .workspace-main { max-width: 1320px; margin: 0 auto; padding: 1rem 1.5rem 1.5rem 2rem; }
+@media (prefers-reduced-motion: reduce) { .shell.fokus .rail { transition: none; } }
+
+/* ---------- Layar pemeriksaan lebih ringkas ---------- */
+.fw .frasa-row { display: none; }
+.fw:focus-within .frasa-row { display: flex; }
+details.sec.card { padding: 0.7rem 1rem; }
+details.sec h2 { font-size: 0.98rem; }
+details.sec .form-label { margin: 0.45rem 0 0.2rem; }
+details.sec textarea.form-input { min-height: 52px; }
+.selesai-row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
+.sticky-bar { padding: 0.6rem 1rem; }

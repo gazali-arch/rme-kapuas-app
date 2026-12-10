@@ -28,10 +28,25 @@
   });
   markTheme();
 
-  /* ---------- Rail menu ciut (tersimpan di localStorage) ---------- */
+  /* ---------- Rail menu: ciut (portal rencana) atau tersembunyi (layar kerja) ---------- */
   var shell = $('#shell');
   var railBtn = $('#rail-toggle');
-  if (shell && railBtn) {
+  if (shell && shell.classList.contains('fokus')) {
+    // Layar kerja: menu tersembunyi sepenuhnya, dibuka dengan klik di tepi kiri.
+    var edge = $('#rail-edge');
+    var scrimRail = $('#rail-scrim');
+    var setOpen = function (open) {
+      shell.classList.toggle('rail-open', open);
+      if (edge) { edge.setAttribute('aria-expanded', String(open)); }
+      if (railBtn) { railBtn.setAttribute('aria-expanded', String(open)); }
+      if (scrimRail) { scrimRail.hidden = !open; }
+    };
+    var toggleRail = function () { setOpen(!shell.classList.contains('rail-open')); };
+    if (edge) { edge.addEventListener('click', toggleRail); }
+    if (railBtn) { railBtn.addEventListener('click', toggleRail); railBtn.setAttribute('aria-expanded', 'false'); }
+    if (scrimRail) { scrimRail.addEventListener('click', function () { setOpen(false); }); }
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setOpen(false); } });
+  } else if (shell && railBtn) {
     var applyRail = function (collapsed) {
       shell.classList.toggle('rail-collapsed', collapsed);
       railBtn.setAttribute('aria-expanded', String(!collapsed));
@@ -45,12 +60,6 @@
       try { localStorage.setItem('rme-rail', collapsed ? '1' : '0'); } catch (e) { /* abaikan */ }
     });
   }
-
-  /* ---------- Tombol cetak (tiket antrean dan kuitansi) ---------- */
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('[data-print]') : null;
-    if (b) { window.print(); }
-  });
 
   /* ---------- Menu Masuk Petugas ---------- */
   var btnPortal = $('#btn-portal');

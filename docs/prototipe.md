@@ -56,6 +56,7 @@ Buka lewat menu *Kunjungan* di ruang kerja RME Puskesmas (`/rme/poli`). Data dum
 - **Lencana SS/JKN** pada label menandai isian yang dikirim ke SATUSEHAT atau dipakai klaim JKN.
 - **Selesaikan pemeriksaan**: pengecekan kesiapan dilakukan lokal dan hanya memberi peringatan. Dokter dapat memilih *Lengkapi sekarang* atau *Tetap selesaikan*; peringatan yang diabaikan tercatat. Setelah selesai, isian terkunci (addendum belum ada).
 - **Belum ada**: head-to-toe 26 bagian, ICD-9-CM tindakan, hasil laboratorium, kirim ke SATUSEHAT/P-Care, tanda tangan PIN, mode Sehat/CKG/Lainnya.
+- **Layar kerja (Loket dan Rawat Jalan)** menyembunyikan menu samping sepenuhnya. Klik strip tipis di tepi kiri (atau tombol menu di atas) untuk membuka, Esc atau klik di luar untuk menutup. Tombol *Selesaikan pemeriksaan* ada di bagian Akhir; di bilah pasien muncul label *Belum diselesaikan*. Pilihan cepat anamnesis hanya tampil saat kolomnya diklik.
 - **Bagian lipat**: tiap bagian pemeriksaan dapat diciutkan (tersimpan di perambah), ada pintasan bagian dengan titik status, dan label kecil di samping judul (Belum diisi, Terisi, Versi ringkas, dan sebagainya).
 - Pencarian diagnosis dan obat memakai JavaScript (fragmen HTML). Tanpa JavaScript, kotak saran tidak muncul.
 
