@@ -2,7 +2,7 @@
 {{define "content"}}
 {{template "loket_head" .}}
 <section class="card pasien-bar" aria-label="Pasien">
-  <div><strong>{{.P.Nama}}</strong> <span class="muted small">{{.P.JKLabel}} · {{.P.Umur .Now}}{{if .P.Desa}} · {{.P.Desa}}{{end}}</span></div>
+  <div><strong>{{template "nama_pasien" .P}}</strong> <span class="muted small">{{.P.JKLabel}} · {{.P.Umur .Now}}{{if .P.Desa}} · {{.P.Desa}}{{end}}</span></div>
   <div class="mono small">{{.P.NoRM}} · NIK {{.P.NIKMask}}</div>
   <div>{{if eq .P.StatusBPJS "AKTIF"}}<span class="chip st-ok">BPJS aktif</span>{{else if eq .P.StatusBPJS "NONAKTIF"}}<span class="chip st-wait">BPJS nonaktif</span>{{else}}<span class="chip">Umum</span>{{end}}
     {{if .P.Darurat}}<span class="chip st-no">Darurat</span>{{end}}</div>

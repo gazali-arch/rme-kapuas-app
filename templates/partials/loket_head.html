@@ -13,10 +13,10 @@
   </form>
 </header>
 <p class="demo-banner" role="note">{{icon "info"}} Prototipe dengan data dummy. Peran contoh: <strong>loket_kasir</strong>. Loket tidak dapat melihat isi pemeriksaan (SOAP, diagnosis, lab).</p>
-<nav class="tabs" aria-label="Bagian Loket">
-  <a class="tab" href="/rme/loket" {{if eq .Tab "daftar"}}aria-current="page"{{end}}>{{icon "user-plus"}} Pendaftaran</a>
-  <a class="tab" href="/rme/loket/antrean" {{if eq .Tab "antrean"}}aria-current="page"{{end}}>{{icon "list-ordered"}} Antrean</a>
-  <a class="tab" href="/rme/loket/kasir" {{if eq .Tab "kasir"}}aria-current="page"{{end}}>{{icon "receipt"}} Kasir</a>
+<nav class="lk-tabs" aria-label="Bagian Loket">
+  <a class="lk-tab" href="/rme/loket" {{if eq .Tab "daftar"}}aria-current="page"{{end}}>{{icon "user-plus"}} Pendaftaran</a>
+  <a class="lk-tab" href="/rme/loket/antrean" {{if eq .Tab "antrean"}}aria-current="page"{{end}}>{{icon "list-ordered"}} Antrean</a>
+  <a class="lk-tab" href="/rme/loket/kasir" {{if eq .Tab "kasir"}}aria-current="page"{{end}}>{{icon "receipt"}} Kasir</a>
 </nav>
 {{end}}
 
@@ -25,3 +25,5 @@
 {{define "bayar_chip"}}{{if eq . "LUNAS"}}<span class="chip st-ok">Lunas</span>{{else if eq . "DITANGGUNG_JKN"}}<span class="chip st-ok">Ditanggung JKN</span>{{else if eq . "TANPA_RETRIBUSI"}}<span class="chip st-ok">Tanpa retribusi</span>{{else}}<span class="chip st-wait">Belum dibayar</span>{{end}}{{end}}
 
 {{define "desa_opsi"}}{{$sel := .Sel}}{{range .Grup}}{{if .Desa}}<optgroup label="{{.Label}}">{{range .Desa}}<option value="{{.Nama}}" {{if eq .Nama $sel}}selected{{end}}>{{.Nama}} ({{.Kecamatan}})</option>{{end}}</optgroup>{{end}}{{end}}{{end}}
+
+{{define "nama_pasien"}}<span class="nama-pasien" data-dblclick-drawer="/rme/loket/pasien/{{.ID}}" tabindex="0" role="button" title="Klik dua kali untuk melihat detail pasien" aria-label="{{.Nama}}. Klik dua kali atau tekan Enter untuk melihat detail pasien.">{{.Nama}}</span>{{end}}

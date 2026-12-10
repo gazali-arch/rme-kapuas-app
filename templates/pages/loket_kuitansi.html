@@ -12,7 +12,7 @@
       <dt>Layanan</dt><dd>{{.B.Poli.Nama}} · {{.B.K.Nomor}}</dd>
       <dt>Metode</dt><dd>{{.B.K.Bayar.Metode}}</dd>
     </dl>
-    <table class="tbl compact">
+    <table class="lk-tbl compact">
       <thead><tr><th>Uraian</th><th class="r">Jml</th><th class="r">Subtotal</th></tr></thead>
       <tbody>{{range .B.K.Bayar.Items}}<tr><td>{{.Uraian}}</td><td class="r mono">{{.Qty}}</td><td class="r mono">{{rupiah .Jumlah}}</td></tr>{{end}}</tbody>
       <tfoot><tr><th colspan="2" class="r">Total</th><th class="r mono">{{rupiah .B.K.Bayar.Total}}</th></tr></tfoot>

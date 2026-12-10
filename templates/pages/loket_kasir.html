@@ -3,13 +3,13 @@
 {{template "loket_head" .}}
 <section class="card" aria-label="Kasir hari ini">
   {{if .Baris}}
-  <table class="tbl">
+  <table class="lk-tbl">
     <thead><tr><th>No.</th><th>Pasien</th><th>Penjamin</th><th class="r">Total</th><th>Status bayar</th><th><span class="sr">Aksi</span></th></tr></thead>
     <tbody>
     {{range .Baris}}{{if ne .K.Status "BATAL"}}
     <tr>
       <td class="mono"><strong>{{.K.Nomor}}</strong></td>
-      <td>{{.P.Nama}}<br><span class="muted small">{{.Poli.Nama}}</span></td>
+      <td>{{template "nama_pasien" .P}}<br><span class="muted small">{{.Poli.Nama}}</span></td>
       <td>{{if eq .K.Penjamin "BPJS"}}BPJS{{else}}Umum{{end}}</td>
       <td class="r mono">{{rupiah .K.Bayar.Total}}</td>
       <td>{{template "bayar_chip" .K.Bayar.Status}}</td>

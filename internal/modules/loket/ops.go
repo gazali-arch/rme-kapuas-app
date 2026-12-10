@@ -295,3 +295,14 @@ func (s *Store) Bayar(u Unit, id, metode, peran string) error {
 	s.catat(peran, "UPDATE pembayaran", id+" "+k.Bayar.NoKuitansi)
 	return nil
 }
+
+// KunjunganPasien mengembalikan kunjungan hari ini milik satu pasien pada unit.
+func (s *Store) KunjunganPasien(u Unit, pasienID string) []Baris {
+	var out []Baris
+	for _, b := range s.HariIni(u, "") {
+		if b.K.PasienID == pasienID {
+			out = append(out, b)
+		}
+	}
+	return out
+}

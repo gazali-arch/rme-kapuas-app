@@ -41,7 +41,8 @@ Buka lewat menu *Antrean dan Loket* di ruang kerja RME Puskesmas (`/rme/loket`).
 - **Antrean**: per poli; panggil, kembalikan, batalkan (status BATAL, tidak dihapus).
 - **Kasir**: rincian dari master tarif Perda Kab. Kapuas No. 1 Tahun 2024 (`data/tarif/tarif-puskesmas.csv`, 144 baris, berlaku sejak 4 Januari 2024), tunai atau QRIS simulasi, BPJS ditanggung JKN, kuitansi cetak. Setelah lunas, rincian terkunci.
 - Loket tidak menampilkan isi pemeriksaan. Cuplikan jejak aktivitas tampil di halaman Pendaftaran.
-- Jam poli: Sen–Kam 07.30–14.30, Jum 07.30–11.00, Sab 07.30–12.00, Minggu tutup (WIB); UGD 24 jam.
+- Jam poli: rawat jalan Senin–Sabtu 07.30–11.30, Minggu tutup (WIB); UGD 24 jam. Pegawai masuk 07.00 dan pulang 14.00. Jam ini berasal dari keterangan Puskesmas Kapuas dan berlaku sama untuk semua poli; belum dibedakan per Puskesmas.
+- **Klik dua kali pada nama pasien** (daftar hasil, antrean, kasir) membuka drawer detail: identitas, BPJS, dan kunjungan hari ini. Dari papan ketik: fokus pada nama lalu tekan Enter.
 - **Keterbatasan**: belum ada login, sesi, peran sungguhan, atau perlindungan CSRF; tidak ada database. Jangan dipakai untuk data pasien nyata.
 
 ## Peta
@@ -102,6 +103,6 @@ koordinat dari `Database Puskesmas.txt` di repositori referensi. Kolom `alamat_k
   CSS dan JS ditulis sendiri mengikuti token desain. Pemuat fragmen di `static/js/app.js` setara
   `hx-get`/`hx-target` dan dapat diganti HTMX.
 - Font `Plus Jakarta Sans` (variabel) dan `Roboto` (Regular, Medium, Bold) sudah lokal di `static/fonts/`. `Roboto Mono` (Regular, Medium) dipakai untuk kode; angka tabel memakai `tabular-nums`.
-- Ikon memakai Lucide (lisensi ISC/MIT, `static/icons/lucide/LICENSE.txt`), disisipkan inline lewat fungsi template `icon`.
+- Ikon memakai Lucide (lisensi ISC/MIT, `static/icons/lucide/LICENSE.txt`), disisipkan inline lewat fungsi template `icon`. Delapan ikon Loket (printer, ticket, receipt, user-plus, user-search, history, search-x) ditulis ulang dari ingatan karena lingkungan pembuatan tanpa akses unduhan; ganti dengan berkas resmi Lucide bila ada. Ikon gigi (`static/icons/kustom/tooth.svg`) gambar sendiri karena Lucide tidak punya ikon gigi.
 - Logo Puskesmas memakai SVG dari `rme-kapuas-referensi/aset/logo/`. Lambang Kabupaten Kapuas masih PNG kecil (287×327 px); ganti dengan SVG atau PNG resolusi tinggi resmi.
 - Belum ada pengujian otomatis.

@@ -1,0 +1,27 @@
+{{define "loket_pasien"}}
+<article class="pasien-detail" data-title="Detail pasien">
+  <p><span class="chip">{{.Unit.Nama}}</span> <span class="chip contoh">data dummy</span></p>
+  <h2>{{.P.Nama}}</h2>
+  <p class="muted small mono">{{.P.NoRM}}</p>
+  <dl class="dl">
+    <dt>Jenis kelamin</dt><dd>{{.P.JKLabel}}</dd>
+    <dt>Umur</dt><dd>{{.P.Umur .Now}}{{if not .P.TglLahir.IsZero}} ({{tgl .P.TglLahir}}){{end}}</dd>
+    {{if .P.TempatLahir}}<dt>Tempat lahir</dt><dd>{{.P.TempatLahir}}</dd>{{end}}
+    <dt>NIK</dt><dd class="mono">{{.P.NIKMask}}</dd>
+    <dt>Alamat</dt><dd>{{if .P.Alamat}}{{.P.Alamat}}{{else}}—{{end}}{{if .P.Desa}}, {{.P.Desa}}{{end}}</dd>
+    <dt>Telepon</dt><dd class="mono">{{if .P.Telepon}}{{.P.Telepon}}{{else}}—{{end}}</dd>
+    <dt>Pengingat WA</dt><dd>{{if .P.WAOptIn}}Bersedia{{else}}Tidak{{end}}</dd>
+    <dt>BPJS</dt><dd>{{if .P.NoBPJS}}<span class="mono">{{.P.NoBPJS}}</span> {{end}}{{if eq .P.StatusBPJS "AKTIF"}}<span class="chip st-ok">aktif</span>{{else if eq .P.StatusBPJS "NONAKTIF"}}<span class="chip st-wait">nonaktif</span>{{else}}<span class="chip">tidak ada</span>{{end}}</dd>
+    <dt>Verifikasi identitas</dt><dd>{{.P.Verifikasi}}</dd>
+    {{if .P.Darurat}}<dt>Status</dt><dd><span class="chip st-no">Pasien darurat</span></dd>{{end}}
+  </dl>
+  <h3>Kunjungan hari ini</h3>
+  {{if .Kunjungan}}
+  <ul class="plain">
+    {{range .Kunjungan}}<li><span class="mono">{{.K.Nomor}}</span> · {{.Poli.Nama}} · {{template "status_chip" .K.Status}} · {{template "bayar_chip" .K.Bayar.Status}} <a href="/rme/loket/tiket/{{.K.ID}}">Tiket</a></li>{{end}}
+  </ul>
+  {{else}}<p class="muted small">Belum ada kunjungan hari ini.</p>{{end}}
+  <p><a class="btn btn-primary" href="/rme/loket/daftar/{{.P.ID}}">{{icon "ticket"}} Daftarkan kunjungan</a></p>
+  <p class="muted small">Loket tidak menampilkan isi pemeriksaan (SOAP, diagnosis, lab).</p>
+</article>
+{{end}}

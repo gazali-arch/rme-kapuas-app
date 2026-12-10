@@ -89,26 +89,22 @@ func PoliByKode(kode string) (Poli, bool) {
 	return Poli{}, false
 }
 
+// JamPelayanan adalah jam rawat jalan Senin–Sabtu (informasi dari Puskesmas, berlaku umum di Kab. Kapuas).
+// Pegawai masuk 07.00 dan pulang 14.00; jam kerja itu tidak dipakai untuk menutup pendaftaran.
+const JamPelayanan = "07.30–11.30"
+
 // Jadwal mengembalikan teks jam layanan poli pada hari now dan apakah sedang buka.
+// Rawat jalan melayani Senin–Sabtu 07.30–11.30 WIB; UGD buka 24 jam.
 func Jadwal(p Poli, now time.Time) (string, bool) {
 	if p.Duapuluhempat {
 		return "24 jam", true
 	}
-	var mulai, akhir [2]int
-	switch now.Weekday() {
-	case time.Monday, time.Tuesday, time.Wednesday, time.Thursday:
-		mulai, akhir = [2]int{7, 30}, [2]int{14, 30}
-	case time.Friday:
-		mulai, akhir = [2]int{7, 30}, [2]int{11, 0}
-	case time.Saturday:
-		mulai, akhir = [2]int{7, 30}, [2]int{12, 0}
-	default:
+	if now.Weekday() == time.Sunday {
 		return "Tutup (Minggu)", false
 	}
-	buka := time.Date(now.Year(), now.Month(), now.Day(), mulai[0], mulai[1], 0, 0, now.Location())
-	tutup := time.Date(now.Year(), now.Month(), now.Day(), akhir[0], akhir[1], 0, 0, now.Location())
-	teks := fmt.Sprintf("%02d.%02d–%02d.%02d", mulai[0], mulai[1], akhir[0], akhir[1])
-	return teks, !now.Before(buka) && now.Before(tutup)
+	buka := time.Date(now.Year(), now.Month(), now.Day(), 7, 30, 0, 0, now.Location())
+	tutup := time.Date(now.Year(), now.Month(), now.Day(), 11, 30, 0, 0, now.Location())
+	return JamPelayanan, !now.Before(buka) && now.Before(tutup)
 }
 
 // Query adalah masukan pencarian pasien.

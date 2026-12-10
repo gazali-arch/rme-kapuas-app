@@ -13,7 +13,7 @@ var svgInner = regexp.MustCompile(`(?s)<svg[^>]*>(.*)</svg>`)
 // (lisensi ISC/MIT, lihat static/icons/lucide/LICENSE.txt) secara inline agar mewarisi warna teks.
 func Funcs(fsys fs.FS) template.FuncMap {
 	cache := map[string]template.HTML{}
-	for _, e := range mustGlob(fsys, "static/icons/lucide/*.svg") {
+	for _, e := range mustGlob(fsys, "static/icons/*/*.svg") {
 		raw, err := fs.ReadFile(fsys, e)
 		if err != nil {
 			continue

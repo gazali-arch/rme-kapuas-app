@@ -1,7 +1,7 @@
 {{define "drawer"}}
 <article class="pkm-profile">
   <img class="pkm-logo" src="/static/img/logo-puskesmas.svg" width="44" height="48" alt="">
-  <p><span class="chip">{{.P.Jenis}}</span> <span class="chip">{{.P.Karakteristik}}</span> <span class="chip contoh">jam layanan masih contoh</span></p>
+  <p><span class="chip">{{.P.Jenis}}</span> <span class="chip">{{.P.Karakteristik}}</span> <span class="chip contoh">jam umum, belum per Puskesmas</span></p>
   <h2>{{.P.Nama}}</h2>
   <dl class="dl">
     <dt>Karakteristik wilayah kerja</dt><dd>{{if .P.Karakteristik}}{{.P.Karakteristik}}{{else}}belum tersedia{{end}}</dd>
@@ -12,7 +12,7 @@
   </dl>
   <h3>Wilayah kerja ({{len .P.Desa}} desa/kelurahan)</h3>
   <p class="small">{{range $i, $d := .P.Desa}}{{if $i}}, {{end}}{{$d}}{{end}}</p>
-  <h3>Jam pelayanan (contoh)</h3>
+  <h3>Jam pelayanan</h3>
   <ul class="plain">{{range .Jam}}<li>{{.}}</li>{{end}}</ul>
   {{if .P.Gmaps}}<p><a class="btn btn-outline" href="{{.P.Gmaps}}" target="_blank" rel="noopener noreferrer">{{icon "navigation"}} Petunjuk Arah (Google Maps)</a></p>{{end}}
 

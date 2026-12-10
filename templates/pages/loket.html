@@ -26,12 +26,12 @@
     <h2 id="h-hasil">Hasil</h2>
     {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
     {{if .Hasil}}
-    <table class="tbl">
+    <table class="lk-tbl">
       <thead><tr><th>Pasien</th><th>Identitas</th><th>Penjamin</th><th><span class="sr">Aksi</span></th></tr></thead>
       <tbody>
       {{range .Hasil}}
       <tr>
-        <td><strong>{{.Nama}}</strong><br><span class="muted small">{{.JKLabel}} · {{.Umur $.Now}} · {{.Desa}}</span></td>
+        <td><strong>{{template "nama_pasien" .}}</strong><br><span class="muted small">{{.JKLabel}} · {{.Umur $.Now}} · {{.Desa}}</span></td>
         <td class="mono small">{{.NoRM}}<br>{{.NIKMask}}</td>
         <td>{{if eq .StatusBPJS "AKTIF"}}<span class="chip st-ok">BPJS aktif</span>{{else if eq .StatusBPJS "NONAKTIF"}}<span class="chip st-wait">BPJS nonaktif</span>{{else}}<span class="chip">Umum</span>{{end}}</td>
         <td><a class="btn btn-primary btn-sm" href="/rme/loket/daftar/{{.ID}}">Daftarkan</a></td>
@@ -70,15 +70,15 @@
       {{range .Ringk}}
       <li>{{icon .Poli.Ikon}} <span class="grow"><strong>{{.Poli.Nama}}</strong><br><span class="muted small">{{.Jam}}</span></span>
         {{if .Buka}}<span class="chip st-ok">Buka</span>{{else}}<span class="chip st-no">Tutup</span>{{end}}
-        <span class="num" title="Pasien aktif">{{.Aktif}}</span></li>
+        <span class="lk-num" title="Pasien aktif">{{.Aktif}}</span></li>
       {{end}}
     </ul>
-    <p class="muted small">Jam: Sen–Kam 07.30–14.30, Jum 07.30–11.00, Sab 07.30–12.00, Minggu tutup (WIB). UGD hanya pada Puskesmas Rawat Inap.</p>
+    <p class="muted small">Pelayanan rawat jalan Senin–Sabtu 07.30–11.30 WIB, Minggu tutup. Jam kerja pegawai 07.00–14.00. UGD 24 jam, hanya pada Puskesmas Rawat Inap.</p>
   </section>
   <section class="card" aria-labelledby="h-jejak">
     <h2 id="h-jejak">Jejak aktivitas terbaru</h2>
     {{if .Jejak}}
-    <table class="tbl compact">
+    <table class="lk-tbl compact">
       <thead><tr><th>Waktu</th><th>Peran</th><th>Aksi</th><th>Target</th></tr></thead>
       <tbody>{{range .Jejak}}<tr><td class="mono small">{{jam .Waktu}}</td><td class="small">{{.Peran}}</td><td class="small">{{.Aksi}}</td><td class="mono small">{{.Target}}</td></tr>{{end}}</tbody>
     </table>

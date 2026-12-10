@@ -37,6 +37,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/loket/pasien-baru", h.baruForm)
 	mux.HandleFunc("POST /rme/loket/pasien-baru", h.baruSubmit)
 	mux.HandleFunc("POST /rme/loket/darurat", h.darurat)
+	mux.HandleFunc("GET /rme/loket/pasien/{pid}", h.pasienDetail)
 	mux.HandleFunc("GET /rme/loket/daftar/{pid}", h.daftarForm)
 	mux.HandleFunc("POST /rme/loket/daftar/{pid}", h.daftarSubmit)
 	mux.HandleFunc("GET /rme/loket/tiket/{vid}", h.tiket)
@@ -619,4 +620,28 @@ func (h *Handler) kuitansi(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.render(w, http.StatusOK, "loket_kuitansi", d)
+}
+
+// ---------- Detail pasien (drawer, dibuka dengan klik dua kali pada nama) ----------
+
+type pasienDetailPage struct {
+	pageBase
+	P         Pasien
+	Kunjungan []Baris
+}
+
+// pasienDetail mengembalikan fragmen HTML untuk drawer. Hanya data identitas dan kunjungan hari ini;
+// Loket tidak boleh melihat isi pemeriksaan.
+func (h *Handler) pasienDetail(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Detail pasien", "daftar")
+	p, ok := h.store.PasienByID(r.PathValue("pid"))
+	if !ok {
+		http.Error(w, "Pasien tidak ditemukan.", http.StatusNotFound)
+		return
+	}
+	d := pasienDetailPage{pageBase: b, P: p, Kunjungan: h.store.KunjunganPasien(b.Unit, p.ID)}
+	if err := h.r.Render(w, http.StatusOK, "loket_pasien", "loket_pasien", d); err != nil {
+		log.Printf("render detail pasien: %v", err)
+		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+	}
 }

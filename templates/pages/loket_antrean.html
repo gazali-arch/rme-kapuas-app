@@ -4,17 +4,17 @@
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
 <nav class="filter" aria-label="Filter poli">
   <a class="chip-link" href="/rme/loket/antrean" {{if eq .Poli ""}}aria-current="true"{{end}}>Semua</a>
-  {{range .Ringk}}<a class="chip-link" href="/rme/loket/antrean?poli={{.Poli.Kode}}" {{if eq $.Poli .Poli.Kode}}aria-current="true"{{end}}>{{.Poli.Nama}} <span class="num">{{.Aktif}}</span></a>{{end}}
+  {{range .Ringk}}<a class="chip-link" href="/rme/loket/antrean?poli={{.Poli.Kode}}" {{if eq $.Poli .Poli.Kode}}aria-current="true"{{end}}>{{.Poli.Nama}} <span class="lk-num">{{.Aktif}}</span></a>{{end}}
 </nav>
 <section class="card" aria-label="Daftar antrean hari ini">
   {{if .Baris}}
-  <table class="tbl">
+  <table class="lk-tbl">
     <thead><tr><th>No.</th><th>Pasien</th><th>Poli / nakes</th><th>Penjamin</th><th>Status</th><th><span class="sr">Aksi</span></th></tr></thead>
     <tbody>
     {{range .Baris}}
     <tr {{if eq .K.Prioritas "MERAH"}}class="prio"{{end}}>
       <td class="mono"><strong>{{.K.Nomor}}</strong><br><span class="muted small">{{jam .K.Daftar}}</span></td>
-      <td>{{.P.Nama}}<br><span class="muted small mono">{{.P.NoRM}}</span></td>
+      <td>{{template "nama_pasien" .P}}<br><span class="muted small mono">{{.P.NoRM}}</span></td>
       <td>{{.Poli.Nama}}<br><span class="muted small">{{.K.Nakes}}</span></td>
       <td>{{if eq .K.Penjamin "BPJS"}}BPJS{{else}}Umum{{end}}<br><span class="muted small">{{.K.Jenis}}</span></td>
       <td>{{template "status_chip" .K.Status}}</td>

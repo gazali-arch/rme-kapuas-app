@@ -3,7 +3,7 @@
 {{template "loket_head" .}}
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
 <section class="card pasien-bar" aria-label="Kunjungan">
-  <div><strong>{{.B.P.Nama}}</strong> <span class="muted small">{{.B.P.NoRM}}</span></div>
+  <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.NoRM}}</span></div>
   <div class="small">{{.B.K.Nomor}} · {{.B.Poli.Nama}} · {{.B.K.Jenis}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
   <div>{{template "bayar_chip" .B.K.Bayar.Status}}</div>
 </section>
@@ -13,7 +13,7 @@
     <div class="empty">{{icon "shield-check"}}<p>Pelayanan ditanggung JKN (kapitasi). Tidak ada retribusi yang dipungut dari pasien.</p></div>
   {{else}}
     {{if .B.K.Bayar.Items}}
-    <table class="tbl">
+    <table class="lk-tbl">
       <thead><tr><th>Kode</th><th>Uraian</th><th class="r">Tarif</th><th class="r">Jml</th><th class="r">Subtotal</th><th><span class="sr">Aksi</span></th></tr></thead>
       <tbody>
       {{range $i, $it := .B.K.Bayar.Items}}

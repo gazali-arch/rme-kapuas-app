@@ -268,6 +268,22 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeDrawer(); } });
   }
 
+  /* ---------- Klik dua kali pada nama pasien membuka detail di drawer ---------- */
+  document.addEventListener('dblclick', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-dblclick-drawer]') : null;
+    if (!el) { return; }
+    if (window.getSelection) { window.getSelection().removeAllRanges(); }
+    openDrawer(el.getAttribute('data-dblclick-drawer'), el);
+  });
+  // Pengganti papan ketik: Enter pada nama yang sedang fokus.
+  document.addEventListener('keydown', function (e) {
+    var el = document.activeElement;
+    if (e.key === 'Enter' && el && el.hasAttribute && el.hasAttribute('data-dblclick-drawer')) {
+      e.preventDefault();
+      openDrawer(el.getAttribute('data-dblclick-drawer'), el);
+    }
+  });
+
   /* ---------- Klik terdelegasi ---------- */
   document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }

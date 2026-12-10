@@ -373,7 +373,7 @@ func (h *Handler) puskesmas(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		d := drawerData{page: h.base(p.Nama), P: h.toRow(p), Kec: p.KecNama}
-		d.Jam = []string{"Senin–Kamis 07.30–14.30", "Jumat 07.30–11.00", "Sabtu 07.30–12.00"}
+		d.Jam = []string{"Rawat jalan Senin–Sabtu 07.30–11.30"}
 		if p.Ranap {
 			d.Jam = append(d.Jam, "IGD/Rawat Inap 24 jam")
 		}

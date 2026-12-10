@@ -100,13 +100,13 @@ func loadDesa(fsys fs.FS) ([]DesaOpsi, error) {
 	return out, nil
 }
 
-// Daftar poli contoh. Jadwal mengikuti jam pelayanan umum Puskesmas (Sen–Kam 07.30–14.30,
-// Jum 07.30–11.00, Sab 07.30–12.00); UGD buka 24 jam dan hanya ada pada Puskesmas Rawat Inap.
+// Daftar poli contoh. Jadwal mengikuti jam pelayanan rawat jalan (Senin–Sabtu 07.30–11.30);
+// UGD buka 24 jam dan hanya ada pada Puskesmas Rawat Inap.
 var daftarPoli = []Poli{
 	{Kode: "UMUM", Nama: "Poli Umum", Prefix: "U", Ikon: "stethoscope", Nakes: []string{"dr. Contoh A", "dr. Contoh B"}, Dokter: true, Jenis: "Sakit"},
 	{Kode: "KIA", Nama: "Poli KIA dan KB", Prefix: "K", Ikon: "baby", Nakes: []string{"Bd. Contoh C", "Bd. Contoh D"}, Dokter: false, Jenis: "Sakit"},
 	{Kode: "ANAK", Nama: "Poli Anak (MTBS)", Prefix: "M", Ikon: "hand-heart", Nakes: []string{"Ns. Contoh E"}, Dokter: false, Jenis: "Sakit"},
-	{Kode: "GIGI", Nama: "Poli Gigi dan Mulut", Prefix: "G", Ikon: "smile", Nakes: []string{"drg. Contoh F"}, Dokter: true, Jenis: "Sakit"},
+	{Kode: "GIGI", Nama: "Poli Gigi dan Mulut", Prefix: "G", Ikon: "tooth", Nakes: []string{"drg. Contoh F"}, Dokter: true, Jenis: "Sakit"},
 	{Kode: "PTM", Nama: "Poli PTM dan Lansia", Prefix: "P", Ikon: "activity", Nakes: []string{"dr. Contoh A", "Ns. Contoh G"}, Dokter: true, Jenis: "Sakit"},
 	{Kode: "TB", Nama: "Poli TB dan Paru", Prefix: "T", Ikon: "bug", Nakes: []string{"Ns. Contoh H"}, Dokter: false, Jenis: "Sakit"},
 	{Kode: "SEHAT", Nama: "Layanan Sehat dan CKG", Prefix: "S", Ikon: "badge-check", Nakes: []string{"Ns. Contoh E", "Bd. Contoh C", "ATLM Contoh I"}, Dokter: false, Jenis: "Sehat",

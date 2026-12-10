@@ -335,10 +335,10 @@ html[data-theme="dark"] .chip.ada { color: #4ade80; }
 .loket-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
 .unit-form { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .btn-sm { min-height: 32px; padding: 0.3rem 0.7rem; font-size: 0.8rem; }
-.tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); margin: 0.5rem 0 1.25rem; flex-wrap: wrap; }
-.tab { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1rem; text-decoration: none; color: var(--text-muted); font-weight: 600; font-size: 0.9rem; border-bottom: 2px solid transparent; margin-bottom: -1px; min-height: 40px; }
-.tab:hover { color: var(--teal); }
-.tab[aria-current="page"] { color: var(--teal); border-bottom-color: var(--teal); }
+.lk-tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); margin: 0.5rem 0 1.25rem; flex-wrap: wrap; }
+.lk-tab { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1rem; text-decoration: none; color: var(--text-muted); font-weight: 600; font-size: 0.9rem; border-bottom: 2px solid transparent; margin-bottom: -1px; min-height: 40px; }
+.lk-tab:hover { color: var(--teal); }
+.lk-tab[aria-current="page"] { color: var(--teal); border-bottom-color: var(--teal); }
 .loket-grid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.4fr); gap: 1.25rem; margin-bottom: 1.25rem; align-items: start; }
 .loket-grid h2 { font-size: 1.05rem; margin-bottom: 0.35rem; }
 .loket-grid h3 { font-size: 0.95rem; margin-bottom: 0.25rem; }
@@ -350,7 +350,7 @@ html[data-theme="dark"] .chip.ada { color: #4ade80; }
 .form-note { padding: 0.6rem 0.85rem; border-radius: 0.5rem; font-size: 0.86rem; margin: 0.6rem 0; }
 .form-note.warn { background: rgba(217, 119, 6, 0.12); border: 1px solid var(--amber); }
 .form-input[aria-invalid="true"] { border-color: var(--red); }
-.tbl .mono, .form-input.mono, .tiket .mono, .kuitansi .mono, .pasien-bar .mono, .loket-title .mono { background: none; padding: 0; font-size: inherit; font-variant-numeric: tabular-nums; }
+.lk-tbl .mono, .form-input.mono, .tiket .mono, .kuitansi .mono, .pasien-bar .mono, .loket-title .mono { background: none; padding: 0; font-size: inherit; font-variant-numeric: tabular-nums; }
 .tiket-no.mono { font-size: 3.2rem; }
 .row-actions { display: flex; gap: 0.6rem; margin-top: 0.9rem; flex-wrap: wrap; align-items: center; }
 .inline-form { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; margin-top: 0.75rem; }
@@ -361,15 +361,15 @@ html[data-theme="dark"] .chip.ada { color: #4ade80; }
 .sep { margin: 0.75rem 0 0; }
 .sep-line { border: none; border-top: 1px solid var(--border); margin: 1.25rem 0 0.75rem; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-.tbl th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); }
-.tbl td { padding: 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
-.tbl tfoot th { color: var(--text-main); font-size: 0.85rem; text-transform: none; }
-.tbl .r, .tbl th.r { text-align: right; }
-.tbl.compact td, .tbl.compact th { padding: 0.35rem 0.5rem; }
-.tbl tr.prio td:first-child { box-shadow: inset 4px 0 0 var(--red); }
-.tbl .aksi { display: flex; gap: 0.35rem; flex-wrap: wrap; }
-.tbl .aksi form { display: inline; }
+.lk-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.lk-tbl th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); }
+.lk-tbl td { padding: 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.lk-tbl tfoot th { color: var(--text-main); font-size: 0.85rem; text-transform: none; }
+.lk-tbl .r, .lk-tbl th.r { text-align: right; }
+.lk-tbl.compact td, .lk-tbl.compact th { padding: 0.35rem 0.5rem; }
+.lk-tbl tr.prio td:first-child { box-shadow: inset 4px 0 0 var(--red); }
+.lk-tbl .aksi { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.lk-tbl .aksi form { display: inline; }
 .chip.st-wait { background: rgba(217, 119, 6, 0.14); color: #b45309; }
 .chip.st-call { background: rgba(79, 70, 229, 0.12); color: #4f46e5; }
 .chip.st-do { background: rgba(14, 116, 144, 0.14); color: #0e7490; }
@@ -384,7 +384,7 @@ html[data-theme="dark"] .chip.st-no { color: #fca5a5; }
 .poli-list li { display: flex; align-items: center; gap: 0.6rem; }
 .poli-list .grow { flex: 1; }
 .poli-list .icon { color: var(--teal); }
-.num { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 1.4rem; text-align: center; background: var(--card-inner); border-radius: 99px; padding: 0 0.4rem; font-size: 0.8rem; }
+.lk-num { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 1.4rem; text-align: center; background: var(--card-inner); border-radius: 99px; padding: 0 0.4rem; font-size: 0.8rem; }
 .pasien-bar { display: flex; gap: 1.25rem; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 1.25rem; padding: 0.85rem 1.15rem; }
 .filter { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.85rem; }
 .chip-link { display: inline-flex; gap: 0.4rem; align-items: center; padding: 0.35rem 0.8rem; border: 1px solid var(--border); border-radius: 99px; text-decoration: none; font-size: 0.82rem; color: var(--text-main); background: var(--card-bg); min-height: 36px; }
@@ -397,7 +397,7 @@ html[data-theme="dark"] .chip.st-no { color: #fca5a5; }
 .tiket-prio { font-weight: 800; border: 2px solid #000; padding: 0.2rem; margin-top: 0.4rem; }
 .tiket-note { margin-top: 0.6rem; color: #334155; }
 .tiket .muted, .kuitansi .muted, .tiket .dl dt, .kuitansi .dl dt { color: #475569; }
-.kuitansi .tbl th, .kuitansi .tbl td { color: #000; }
+.kuitansi .lk-tbl th, .kuitansi .lk-tbl td { color: #000; }
 @media (max-width: 900px) { .loket-grid, .form-grid { grid-template-columns: 1fr; } }
 @media print {
   body.app .topbar, body.app .rail, body.app .staging-banner, body.app .skip, body.app .version, body.app .no-print, body.app .scrim, body.app .drawer { display: none !important; }
@@ -406,3 +406,10 @@ html[data-theme="dark"] .chip.st-no { color: #fca5a5; }
   .tiket { width: 72mm; border: none; margin: 0; padding: 2mm; }
   .tiket-wrap { max-width: none; }
 }
+.nama-pasien { cursor: pointer; border-bottom: 1px dotted var(--text-muted); user-select: none; -webkit-user-select: none; }
+.nama-pasien:hover { color: var(--teal); border-bottom-color: var(--teal); }
+.nama-pasien:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 2px; }
+.pasien-detail h2 { margin: 0.4rem 0 0.1rem; }
+.pasien-detail h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
+.pasien-detail .plain { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.75rem; font-size: 0.88rem; }
+@media print { .nama-pasien { border-bottom: none; } }
