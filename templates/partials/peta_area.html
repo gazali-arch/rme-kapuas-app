@@ -33,7 +33,7 @@
       {{range .Kec.PKM}}
       <article class="pkm-item">
         <div class="pkm-name"><span class="swatch {{.Class}}" aria-hidden="true"></span>{{.Nama}}</div>
-        <div class="pkm-meta">{{.Jenis}} · wilayah kerja {{len .Desa}} desa/kelurahan</div>
+        <div class="pkm-meta">{{.Jenis}} · {{.Karakteristik}} · wilayah kerja {{len .Desa}} desa/kelurahan</div>
         <details class="wilker"><summary>Lihat wilayah kerja</summary><ul>{{range .Desa}}<li>{{.}}</li>{{end}}</ul></details>
         <div class="row">
           <a class="btn btn-outline" href="{{.Href}}" data-drawer>Lihat profil</a>

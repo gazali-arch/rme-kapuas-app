@@ -1,11 +1,12 @@
 {{define "drawer"}}
 <article class="pkm-profile">
   <img class="pkm-logo" src="/static/img/logo-puskesmas.svg" width="44" height="48" alt="">
-  <p><span class="chip">{{.P.Jenis}}</span> <span class="chip contoh">jam layanan masih contoh</span></p>
+  <p><span class="chip">{{.P.Jenis}}</span> <span class="chip">{{.P.Karakteristik}}</span> <span class="chip contoh">jam layanan masih contoh</span></p>
   <h2>{{.P.Nama}}</h2>
   <dl class="dl">
+    <dt>Karakteristik wilayah kerja</dt><dd>{{if .P.Karakteristik}}{{.P.Karakteristik}}{{else}}belum tersedia{{end}}</dd>
     <dt>Kecamatan</dt><dd>{{if .Kec}}{{.Kec}}{{else}}belum dipetakan{{end}}</dd>
-    <dt>Kode Puskesmas</dt><dd class="mono">{{if .P.Kode}}{{.P.Kode}}{{if .P.KodeGanda}} <span class="chip contoh">kode ganda, perlu verifikasi</span>{{end}}{{else}}belum tersedia{{end}}</dd>
+    <dt>Kode Puskesmas</dt><dd class="mono">{{if .P.Kode}}{{.P.Kode}}{{else}}belum tersedia{{end}}</dd>
     <dt>Alamat</dt><dd>{{if .P.Alamat}}{{.P.Alamat}}{{else}}belum tersedia{{end}}</dd>
     <dt>Lokasi di peta</dt><dd>{{if .P.Lokasi}}{{.P.Lokasi}}{{else}}belum dipetakan{{end}}</dd>
   </dl>

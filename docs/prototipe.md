@@ -60,21 +60,27 @@ Menteng Raya/Menteng Karya, Penda Ketapi/Katapi, Lungku/Lungkuh Layang, Sei Hany
 Baronang/Barunang II, Tumbang Bokoi/Bukoi, Sungai Teras/Sei Teras, Teluk Batu/Bukit Batu.
 `Laporan Lansia` (sheet PILIH DESA) memuat pemetaan serupa dan dapat dipakai sebagai pembanding.
 
-## Database Puskesmas
-`data/wilayah/puskesmas.csv` (kode, alamat, koordinat) berasal dari `Database Puskesmas.txt` di repositori referensi.
-Nomor telepon dan email sengaja tidak disalin ke repositori aplikasi sampai dipastikan nomor resmi lembaga, bukan
-nomor pribadi pegawai. Hasil pemeriksaan silang: ke-26 koordinat jatuh di dalam kecamatan Puskesmas itu sendiri dan
-di dalam salah satu desa wilayah kerjanya, sehingga pemetaan wilayah kerja dan koordinat saling menguatkan.
+## Data Puskesmas
+`data/wilayah/puskesmas.csv` memuat kode, nama, kemampuan pelayanan, karakteristik wilayah kerja, dan alamat dari
+**KMK HK.01.07/MENKES/1206/2026** (Puskesmas teregistrasi Semester I 2026, halaman 290–291, nomor 7165–7190), serta
+koordinat dari `Database Puskesmas.txt` di repositori referensi. Kolom `alamat_kmk` menyimpan teks asli KMK,
+`kode_lama` menyimpan kode 11 digit pada database lama, dan `catatan` mencatat koreksi.
 
-Temuan data: kode `62030200015` tercatat dua kali (Palingkau dan Palangkau) dan kode `62030200014` tidak ada.
-Prototipe menampilkan penanda "kode ganda, perlu verifikasi" pada keduanya. Alamat sebagian masih berupa Plus Code
-dan bahasa Inggris (hasil salinan peta) dan perlu dibakukan.
-
-Jika koordinat tidak ada, titik ditentukan dari wilayah kerja (desa bernama sama, atau desa terdekat dengan pusat
-wilayah kerja) dan ditandai indikatif.
+- Teks PDF diekstrak langsung. Beberapa huruf (C dan W, serta I pada nomor RT/RW) tidak punya pemetaan karakter
+  di PDF dan diperbaiki dari konteks. Ejaan KMK yang jelas keliru ("Matangai", "Tambun Baru") dikoreksi dan dicatat.
+  Ejaan yang meragukan ("Ds. Dahup", "Sei Hanyu") dibiarkan dan diberi catatan.
+- Kode memakai kode KMK (10 digit, mis. `1000105355`). Kode lama `62030200015` yang tercatat ganda untuk Palingkau
+  dan Palangkau tidak lagi dipakai pada tampilan.
+- **Selisih dengan PRD:** KMK mencatat 14 Rawat Inap dan 12 Non Rawat Inap, sedangkan PRD Bagian 2 menyebut 13 dan 13.
+  Danau Rawah berstatus Non Rawat Inap di KMK (PRD: Rawat Inap), sedangkan Palingkau dan Palangkau berstatus
+  Rawat Inap di KMK (PRD: Non Rawat Inap). Prototipe mengikuti KMK; perlu keputusan sebelum PRD dikoreksi.
+- Pemeriksaan silang: ke-26 koordinat jatuh di dalam kecamatan Puskesmas itu sendiri dan di dalam salah satu desa
+  wilayah kerjanya.
+- Nomor telepon dan email sengaja tidak disalin ke repositori aplikasi sampai dipastikan nomor resmi lembaga.
 
 ## Data contoh dan keterbatasan
 - Jam layanan pada profil Puskesmas masih contoh. Telepon, email, dan media sosial belum ditampilkan.
+- Alamat dari KMK sebagian tidak lengkap (mis. Jangkang dan Sei Pinang hanya menyebut kecamatan).
 - Angka "Capaian SPM" dan tab profil Puskesmas hanyalah tempat kosong.
 - Jumlah desa dari GeoJSON: 231 (215 Desa, 16 Kelurahan). PRD menyebut 214 dan 17. Perlu dicocokkan dengan KMK 920/2025.
 

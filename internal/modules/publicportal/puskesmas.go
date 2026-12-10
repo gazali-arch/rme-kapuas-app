@@ -20,20 +20,21 @@ type Puskesmas struct {
 	KecNama string
 	Loc     *Pt
 	Anchor  string
-	Kode    string // kode Puskesmas (11 digit) dari database Puskesmas
+	Kode    string // kode Puskesmas menurut KMK 1206/2026
 	Alamat  string
-	// KodeGanda bernilai true bila kode yang sama tercatat pada Puskesmas lain (perlu verifikasi).
-	KodeGanda bool
-	Wilker    []*Desa // wilayah kerja (desa/kelurahan)
+	// Kemampuan pelayanan dan karakteristik wilayah kerja menurut KMK 1206/2026.
+	Kemampuan     string
+	Karakteristik string
+	Wilker        []*Desa // wilayah kerja (desa/kelurahan)
 }
 
-// PkmData adalah data resmi satu Puskesmas dari data/wilayah/puskesmas.csv.
+// PkmData adalah data satu Puskesmas dari data/wilayah/puskesmas.csv (KMK 1206/2026 dan database Puskesmas).
 type PkmData struct {
-	Kode, Alamat string
-	Loc          Pt
+	Kode, Alamat, Kemampuan, Karakteristik string
+	Loc                                    Pt
 }
 
-// LoadPuskesmasDB membaca data/wilayah/puskesmas.csv (id, nama, kode, alamat, lat, lon).
+// LoadPuskesmasDB membaca data/wilayah/puskesmas.csv. Kolom dibaca menurut nama header.
 // Nomor telepon dan email sengaja tidak disalin ke repositori aplikasi.
 func LoadPuskesmasDB(fsys fs.FS) (map[string]PkmData, error) {
 	f, err := fsys.Open("data/wilayah/puskesmas.csv")
@@ -49,16 +50,26 @@ func LoadPuskesmasDB(fsys fs.FS) (map[string]PkmData, error) {
 		return nil, fmt.Errorf("baca database Puskesmas: %w", err)
 	}
 	out := make(map[string]PkmData, len(rows))
-	for i, r := range rows {
-		if i == 0 || len(r) < 6 {
-			continue
+	if len(rows) == 0 {
+		return out, nil
+	}
+	col := map[string]int{}
+	for i, h := range rows[0] {
+		col[h] = i
+	}
+	for _, need := range []string{"id", "kode", "kemampuan", "karakteristik", "alamat", "lat", "lon"} {
+		if _, ok := col[need]; !ok {
+			return nil, fmt.Errorf("database Puskesmas: kolom %q tidak ada", need)
 		}
-		lat, err1 := strconv.ParseFloat(r[4], 64)
-		lon, err2 := strconv.ParseFloat(r[5], 64)
+	}
+	for i, r := range rows[1:] {
+		get := func(k string) string { return r[col[k]] }
+		lat, err1 := strconv.ParseFloat(get("lat"), 64)
+		lon, err2 := strconv.ParseFloat(get("lon"), 64)
 		if err1 != nil || err2 != nil {
-			return nil, fmt.Errorf("database Puskesmas baris %d: koordinat tidak valid", i+1)
+			return nil, fmt.Errorf("database Puskesmas baris %d: koordinat tidak valid", i+2)
 		}
-		out[r[0]] = PkmData{Kode: r[2], Alamat: r[3], Loc: Pt{Lon: lon, Lat: lat}}
+		out[get("id")] = PkmData{Kode: get("kode"), Alamat: get("alamat"), Kemampuan: get("kemampuan"), Karakteristik: get("karakteristik"), Loc: Pt{Lon: lon, Lat: lat}}
 	}
 	return out, nil
 }
@@ -107,13 +118,10 @@ func BuildPuskesmas(w *Wilayah, db map[string]PkmData) []*Puskesmas {
 			}
 		}
 	}
-	kodeN := map[string]int{}
-	for _, d := range db {
-		kodeN[d.Kode]++
-	}
 	for _, p := range out {
 		if d, ok := db[p.ID]; ok {
-			p.Kode, p.Alamat, p.KodeGanda = d.Kode, d.Alamat, kodeN[d.Kode] > 1
+			p.Kode, p.Alamat, p.Kemampuan, p.Karakteristik = d.Kode, d.Alamat, d.Kemampuan, d.Karakteristik
+			p.Ranap = d.Kemampuan == "Rawat Inap" // KMK 1206/2026 menjadi acuan
 		}
 		if len(p.Wilker) == 0 {
 			log.Printf("peringatan: %s belum punya wilayah kerja", p.Nama)

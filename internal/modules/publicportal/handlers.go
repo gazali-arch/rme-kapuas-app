@@ -130,8 +130,7 @@ type kecRow struct {
 type pkmRow struct {
 	ID, Nama, Jenis, Href, Gmaps, Lokasi string
 	Ranap, Placed                        bool
-	Kode, Alamat                         string
-	KodeGanda                            bool
+	Kode, Alamat, Karakteristik          string
 	Class                                string   // kelas warna wilayah kerja pada peta kecamatan
 	Desa                                 []string // nama desa/kelurahan wilayah kerja
 }
@@ -182,7 +181,7 @@ func (h *Handler) pkmRows(kode string) []pkmRow {
 }
 
 func (h *Handler) toRow(p *Puskesmas) pkmRow {
-	r := pkmRow{ID: p.ID, Nama: p.Nama, Jenis: p.Jenis(), Ranap: p.Ranap, Href: "/public/puskesmas/" + p.ID, Lokasi: p.Anchor, Kode: p.Kode, Alamat: p.Alamat, KodeGanda: p.KodeGanda}
+	r := pkmRow{ID: p.ID, Nama: p.Nama, Jenis: p.Jenis(), Ranap: p.Ranap, Href: "/public/puskesmas/" + p.ID, Lokasi: p.Anchor, Kode: p.Kode, Alamat: p.Alamat, Karakteristik: p.Karakteristik}
 	for _, d := range p.Wilker {
 		r.Desa = append(r.Desa, d.Nama)
 	}
