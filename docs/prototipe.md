@@ -4,6 +4,11 @@ Irisan Fase 0: halaman depan publik, peta wilayah 2 tingkat, profil Puskesmas, l
 *split-screen*, dan Cek QR (contoh). **Semua data adalah dummy.** Tidak ada database, sesi,
 atau autentikasi sungguhan.
 
+## Memastikan versi yang berjalan
+Footer halaman dan `/healthz` menampilkan versi, mis. `abc1234 (aset 4da3d9)`. Kode aset berubah setiap isi templat,
+CSS, JS, atau data berubah. Bila tampilan tidak sesuai harapan, bandingkan kode itu dengan PR terbaru.
+Artefak CI diberi nama `rme-prototipe-<nomor proses>`; pakai nomor terbesar.
+
 ## Menjalankan
 Butuh Go 1.23 atau lebih baru (https://go.dev/dl/).
 
@@ -55,11 +60,21 @@ Menteng Raya/Menteng Karya, Penda Ketapi/Katapi, Lungku/Lungkuh Layang, Sei Hany
 Baronang/Barunang II, Tumbang Bokoi/Bukoi, Sungai Teras/Sei Teras, Teluk Batu/Bukit Batu.
 `Laporan Lansia` (sheet PILIH DESA) memuat pemetaan serupa dan dapat dipakai sebagai pembanding.
 
-Titik Puskesmas di peta ditentukan dari wilayah kerjanya: desa bernama sama bila ada, jika tidak desa terdekat
-dengan pusat wilayah kerja. Ini penanda indikatif, bukan koordinat resmi.
+## Database Puskesmas
+`data/wilayah/puskesmas.csv` (kode, alamat, koordinat) berasal dari `Database Puskesmas.txt` di repositori referensi.
+Nomor telepon dan email sengaja tidak disalin ke repositori aplikasi sampai dipastikan nomor resmi lembaga, bukan
+nomor pribadi pegawai. Hasil pemeriksaan silang: ke-26 koordinat jatuh di dalam kecamatan Puskesmas itu sendiri dan
+di dalam salah satu desa wilayah kerjanya, sehingga pemetaan wilayah kerja dan koordinat saling menguatkan.
+
+Temuan data: kode `62030200015` tercatat dua kali (Palingkau dan Palangkau) dan kode `62030200014` tidak ada.
+Prototipe menampilkan penanda "kode ganda, perlu verifikasi" pada keduanya. Alamat sebagian masih berupa Plus Code
+dan bahasa Inggris (hasil salinan peta) dan perlu dibakukan.
+
+Jika koordinat tidak ada, titik ditentukan dari wilayah kerja (desa bernama sama, atau desa terdekat dengan pusat
+wilayah kerja) dan ditandai indikatif.
 
 ## Data contoh dan keterbatasan
-- Lokasi Puskesmas hanya penanda indikatif (lihat bagian Wilayah kerja). Ganti dengan koordinat resmi dari master data.
+- Jam layanan pada profil Puskesmas masih contoh. Telepon, email, dan media sosial belum ditampilkan.
 - Angka "Capaian SPM" dan tab profil Puskesmas hanyalah tempat kosong.
 - Jumlah desa dari GeoJSON: 231 (215 Desa, 16 Kelurahan). PRD menyebut 214 dan 17. Perlu dicocokkan dengan KMK 920/2025.
 

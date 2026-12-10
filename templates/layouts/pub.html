@@ -43,7 +43,7 @@
   <nav class="macos-dock" aria-label="Pintu masuk petugas">
     {{range .Portals}}<a href="/login/{{.Slug}}" class="dock-item" aria-label="{{.Nama}}"><span class="dock-label">{{.Nama}}</span>{{icon .Ikon}}</a>{{end}}
   </nav>
-  <p class="muted small">© Dinas Kesehatan Kab. Kapuas · Diskominfosantik · Prototipe, bukan sistem produksi</p>
+  <p class="muted small">© Dinas Kesehatan Kab. Kapuas · Diskominfosantik · Prototipe, bukan sistem produksi · versi {{.Version}}</p>
   {{if .Staging}}
   <label class="sim small muted">Uji coba sinyal:
     <select id="sim-delay" class="form-select form-select-sm">

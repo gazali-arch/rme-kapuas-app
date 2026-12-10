@@ -3,6 +3,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -20,6 +22,9 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
+// version diisi saat build (-ldflags "-X main.version=..."); "dev" bila dibangun lokal.
+var version = "dev"
+
 func main() {
 	if err := run(); err != nil {
 		log.Fatalf("server berhenti: %v", err)
@@ -28,12 +33,17 @@ func main() {
 
 func run() error {
 	cfg := config.Load()
+	cfg.Version = version + " (aset " + assetFingerprint(rmekapuas.Assets) + ")"
 
 	wil, err := publicportal.LoadWilayah(rmekapuas.Assets)
 	if err != nil {
 		return fmt.Errorf("muat wilayah: %w", err)
 	}
-	pkm := publicportal.BuildPuskesmas(wil)
+	pkmDB, err := publicportal.LoadPuskesmasDB(rmekapuas.Assets)
+	if err != nil {
+		return fmt.Errorf("muat database Puskesmas: %w", err)
+	}
+	pkm := publicportal.BuildPuskesmas(wil, pkmDB)
 
 	rend, err := web.NewRenderer(rmekapuas.Assets, publicportal.Funcs(rmekapuas.Assets))
 	if err != nil {
@@ -47,7 +57,7 @@ func run() error {
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.StripPrefix("/static/", noCache(http.FileServerFS(static))))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		writeText(w, "ok\n")
+		writeText(w, "ok "+cfg.Version+"\n")
 	})
 	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, _ *http.Request) {
 		if cfg.Staging() && !cfg.AllowPublicIndexing {
@@ -80,7 +90,7 @@ func run() error {
 	defer stop()
 	errc := make(chan error, 1)
 	go func() {
-		log.Printf("prototipe berjalan di http://%s (env=%s)", cfg.Addr, cfg.Env)
+		log.Printf("prototipe versi %s berjalan di http://%s (env=%s)", cfg.Version, cfg.Addr, cfg.Env)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errc <- err
 		}
@@ -112,4 +122,29 @@ func writeText(w http.ResponseWriter, body string) {
 	if _, err := io.WriteString(w, body); err != nil {
 		log.Printf("tulis respons: %v", err)
 	}
+}
+
+// assetFingerprint menghitung sidik singkat seluruh aset tersemat (template, CSS, JS, data).
+// Berbeda untuk tiap isi aset, sehingga mudah memastikan versi yang sedang berjalan.
+func assetFingerprint(fsys fs.FS) string {
+	h := sha256.New()
+	err := fs.WalkDir(fsys, ".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return fmt.Errorf("telusuri %s: %w", path, err)
+		}
+		if d.IsDir() {
+			return nil
+		}
+		b, err := fs.ReadFile(fsys, path)
+		if err != nil {
+			return fmt.Errorf("baca %s: %w", path, err)
+		}
+		_, _ = io.WriteString(h, path)
+		_, _ = h.Write(b)
+		return nil
+	})
+	if err != nil {
+		return "?"
+	}
+	return hex.EncodeToString(h.Sum(nil))[:6]
 }

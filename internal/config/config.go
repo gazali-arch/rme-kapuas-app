@@ -12,6 +12,7 @@ type Config struct {
 	Env                 string
 	AllowPublicIndexing bool
 	FragmentTimeoutMS   int
+	Version             string
 }
 
 // Load membaca konfigurasi. Nilai bawaan cocok untuk prototipe lokal.

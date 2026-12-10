@@ -80,6 +80,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 // ---------- model tampilan ----------
 
 type page struct {
+	Version   string
 	Title     string
 	Staging   bool
 	TimeoutMS int
@@ -129,6 +130,8 @@ type kecRow struct {
 type pkmRow struct {
 	ID, Nama, Jenis, Href, Gmaps, Lokasi string
 	Ranap, Placed                        bool
+	Kode, Alamat                         string
+	KodeGanda                            bool
 	Class                                string   // kelas warna wilayah kerja pada peta kecamatan
 	Desa                                 []string // nama desa/kelurahan wilayah kerja
 }
@@ -154,7 +157,7 @@ type stat struct {
 }
 
 func (h *Handler) base(title string) page {
-	return page{Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS, Portals: portals}
+	return page{Version: h.cfg.Version, Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS, Portals: portals}
 }
 
 func (h *Handler) countPKM(kode string) int {
@@ -179,7 +182,7 @@ func (h *Handler) pkmRows(kode string) []pkmRow {
 }
 
 func (h *Handler) toRow(p *Puskesmas) pkmRow {
-	r := pkmRow{ID: p.ID, Nama: p.Nama, Jenis: p.Jenis(), Ranap: p.Ranap, Href: "/public/puskesmas/" + p.ID, Lokasi: p.Anchor}
+	r := pkmRow{ID: p.ID, Nama: p.Nama, Jenis: p.Jenis(), Ranap: p.Ranap, Href: "/public/puskesmas/" + p.ID, Lokasi: p.Anchor, Kode: p.Kode, Alamat: p.Alamat, KodeGanda: p.KodeGanda}
 	for _, d := range p.Wilker {
 		r.Desa = append(r.Desa, d.Nama)
 	}

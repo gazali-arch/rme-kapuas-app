@@ -4,7 +4,7 @@
     <header class="card-head">
       <div>
         <h2 id="judul-peta">{{if .Kec}}Kecamatan {{.Kec.Nama}}{{else}}Peta Wilayah Kabupaten Kapuas{{end}}</h2>
-        <p class="muted small">{{if .Kec}}Warna menunjukkan wilayah kerja Puskesmas. Titik menandai lokasi Puskesmas (indikatif).{{else}}Arahkan kursor atau pilih kecamatan untuk melihat desa dan Puskesmasnya.{{end}}</p>
+        <p class="muted small">{{if .Kec}}Warna menunjukkan wilayah kerja Puskesmas. Titik menandai lokasi Puskesmas.{{else}}Arahkan kursor atau pilih kecamatan untuk melihat desa dan Puskesmasnya.{{end}}</p>
       </div>
       {{if .Kec}}<a class="btn btn-ghost" href="/" data-frag="#peta-area">« Kembali ke Peta Kabupaten</a>{{end}}
     </header>
