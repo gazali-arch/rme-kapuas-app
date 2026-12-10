@@ -8,6 +8,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -85,7 +86,7 @@ type page struct {
 	Portals   []Portal
 }
 
-type shape struct{ Kode, Nama, D, Href, Tip string }
+type shape struct{ Kode, Nama, D, Href, Tip, Class string }
 
 type pin struct {
 	ID, Nama, X, Y, Href string
@@ -128,6 +129,8 @@ type kecRow struct {
 type pkmRow struct {
 	ID, Nama, Jenis, Href, Gmaps, Lokasi string
 	Ranap, Placed                        bool
+	Class                                string   // kelas warna wilayah kerja pada peta kecamatan
+	Desa                                 []string // nama desa/kelurahan wilayah kerja
 }
 
 type kecDetail struct {
@@ -177,6 +180,10 @@ func (h *Handler) pkmRows(kode string) []pkmRow {
 
 func (h *Handler) toRow(p *Puskesmas) pkmRow {
 	r := pkmRow{ID: p.ID, Nama: p.Nama, Jenis: p.Jenis(), Ranap: p.Ranap, Href: "/public/puskesmas/" + p.ID, Lokasi: p.Anchor}
+	for _, d := range p.Wilker {
+		r.Desa = append(r.Desa, d.Nama)
+	}
+	sort.Strings(r.Desa)
 	if p.Loc != nil {
 		r.Placed = true
 		r.Gmaps = fmt.Sprintf("https://maps.google.com/?q=%.5f,%.5f", p.Loc.Lat, p.Loc.Lon)
@@ -238,11 +245,17 @@ func (h *Handler) kecamatanMap(k *Kecamatan) mapView {
 	polys = append(polys, k.Polys...)
 	proj := NewProjection(boundsOf(polys))
 	mv := mapView{ViewBox: proj.ViewBox(), PinR: fmt.Sprintf("%.1f", math.Max(proj.W, proj.H)*0.014), Label: "Peta desa dan kelurahan Kecamatan " + k.Nama}
+	cls := h.wilkerClasses(k)
+	names := map[string]string{}
+	for _, p := range h.pkm {
+		names[p.ID] = p.Nama
+	}
 	for _, d := range k.Desa {
-		mv.Shapes = append(mv.Shapes, shape{
-			Kode: d.Kode, Nama: d.Nama, D: proj.PathD(d.Polys),
-			Tip: fmt.Sprintf("%s %s", d.Jenis, d.Nama),
-		})
+		tip := fmt.Sprintf("%s %s", d.Jenis, d.Nama)
+		if n, ok := names[d.PkmID]; ok {
+			tip += " · Wilayah kerja " + n
+		}
+		mv.Shapes = append(mv.Shapes, shape{Kode: d.Kode, Nama: d.Nama, D: proj.PathD(d.Polys), Tip: tip, Class: cls[d.PkmID]})
 	}
 	for _, p := range h.pkm {
 		if p.KecKode != k.Kode || p.Loc == nil {
@@ -252,6 +265,26 @@ func (h *Handler) kecamatanMap(k *Kecamatan) mapView {
 		mv.Pins = append(mv.Pins, pin{ID: p.ID, Nama: p.Nama, X: fmt.Sprintf("%.1f", x), Y: fmt.Sprintf("%.1f", y), Href: "/public/puskesmas/" + p.ID, Ranap: p.Ranap})
 	}
 	return mv
+}
+
+// wilkerClasses memberi tiap Puskesmas di kecamatan k satu kelas warna (w0..w5), urut menurut nama.
+func (h *Handler) wilkerClasses(k *Kecamatan) map[string]string {
+	ids := map[string]string{}
+	for _, d := range k.Desa {
+		if d.PkmID != "" {
+			ids[d.PkmID] = d.PkmID
+		}
+	}
+	order := make([]string, 0, len(ids))
+	for id := range ids {
+		order = append(order, id)
+	}
+	sort.Strings(order)
+	out := make(map[string]string, len(order))
+	for i, id := range order {
+		out[id] = fmt.Sprintf("w%d", i%6)
+	}
+	return out
 }
 
 func (h *Handler) homeData() homeData {
@@ -304,6 +337,10 @@ func (h *Handler) kecamatan(w http.ResponseWriter, r *http.Request) {
 	d.Title = "Kecamatan " + k.Nama
 	d.Map = h.kecamatanMap(k)
 	kd := &kecDetail{Nama: k.Nama, JmlDesa: len(k.Desa), JmlPKM: h.countPKM(k.Kode), PKM: h.pkmRows(k.Kode)}
+	cls := h.wilkerClasses(k)
+	for i := range kd.PKM {
+		kd.PKM[i].Class = cls[kd.PKM[i].ID]
+	}
 	for _, x := range k.Desa {
 		if x.Jenis == "Kelurahan" {
 			kd.JmlKel++

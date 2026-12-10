@@ -19,6 +19,7 @@
   --map-bg: #f0f9ff; --map-fill: #99d5cc; --map-fill-hover: #5eead4; --map-stroke: #0f766e;
   --desa-fill: #bfe6df; --teal: #0f766e; --teal-dark: #115e59;
   --ctx-0: #e2e8f0; --ctx-1: #d9e0e8; --ctx-2: #eceff4; --ctx-pulau: #eef1f5;
+  --w0: #f9a8d4; --w1: #7dd3fc; --w2: #fcd34d; --w3: #86efac; --w4: #c4b5fd; --w5: #fdba74;
   --green: #16a34a; --amber: #d97706; --red: #dc2626;
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
@@ -37,6 +38,7 @@ html[data-theme="dark"] {
   --map-bg: #0b1324; --map-fill: #115e59; --map-fill-hover: #0d9488; --map-stroke: #5eead4;
   --desa-fill: #134e4a; --teal: #14b8a6; --teal-dark: #0d9488;
   --ctx-0: #1b2638; --ctx-1: #223047; --ctx-2: #172033; --ctx-pulau: #131c2c;
+  --w0: #a8335f; --w1: #1d6f96; --w2: #a17a0c; --w3: #2f7a4b; --w4: #6d52b8; --w5: #b05a1c;
   --green: #22c55e; --amber: #f59e0b; --red: #ef4444;
   --shadow: none;
 }
@@ -155,7 +157,15 @@ a { color: inherit; }
 .peta .area:hover path, .peta .area:focus-visible path { fill: var(--map-fill-hover); stroke-width: 2; }
 .peta .area:focus-visible { outline: none; }
 .peta path.desa { fill: var(--desa-fill); }
-.peta path.desa:hover { fill: var(--map-fill-hover); }
+.peta path.desa.w0 { fill: var(--w0); } .peta path.desa.w1 { fill: var(--w1); } .peta path.desa.w2 { fill: var(--w2); }
+.peta path.desa.w3 { fill: var(--w3); } .peta path.desa.w4 { fill: var(--w4); } .peta path.desa.w5 { fill: var(--w5); }
+.peta path.desa:hover { filter: brightness(1.12); stroke-width: 2; }
+.swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 0.25rem; margin-right: 0.45rem; vertical-align: -0.05rem; border: 1px solid var(--border); background: var(--desa-fill); }
+.swatch.w0 { background: var(--w0); } .swatch.w1 { background: var(--w1); } .swatch.w2 { background: var(--w2); }
+.swatch.w3 { background: var(--w3); } .swatch.w4 { background: var(--w4); } .swatch.w5 { background: var(--w5); }
+.wilker { margin: 0 0 0.6rem; font-size: 0.82rem; }
+.wilker summary { cursor: pointer; color: var(--teal); font-weight: 600; }
+.wilker ul { margin: 0.35rem 0 0 1.1rem; columns: 2; }
 .peta .pin circle { fill: var(--green); stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: pointer; }
 .peta .pin.ranap circle { fill: var(--amber); }
 .peta .pin:hover circle, .peta .pin:focus-visible circle { stroke: var(--text-main); }

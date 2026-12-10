@@ -2,6 +2,7 @@
 package publicportal
 
 import (
+	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,6 +27,7 @@ type Kecamatan struct {
 
 // Desa adalah satu desa atau kelurahan.
 type Desa struct {
+	PkmID    string // ID Puskesmas pemilik wilayah kerja desa ini
 	Kode     string
 	Nama     string
 	Jenis    string
@@ -112,6 +114,10 @@ func LoadWilayah(fsys fs.FS) (*Wilayah, error) {
 	}
 	kapuas := boundsOf(all)
 	w.Proj = NewProjection(kapuas)
+
+	if err := w.loadWilayahKerja(fsys); err != nil {
+		return nil, err
+	}
 
 	if err := w.loadKonteks(fsys); err != nil {
 		return nil, err
@@ -410,4 +416,55 @@ func (p Projection) BoxFor(b Bounds) string {
 	x0, y0 := p.XY(Pt{Lon: b.MinLon, Lat: b.MaxLat})
 	x1, y1 := p.XY(Pt{Lon: b.MaxLon, Lat: b.MinLat})
 	return fmt.Sprintf("%.1f %.1f %.1f %.1f", x0, y0, x1-x0, y1-y0)
+}
+
+// SlugPuskesmas membentuk ID Puskesmas dari namanya (mis. "Terusan Tengah" menjadi "pkm-terusan-tengah").
+func SlugPuskesmas(nama string) string {
+	s := strings.ToLower(strings.TrimSpace(nama))
+	var sb strings.Builder
+	dash := false
+	for _, r := range s {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			sb.WriteRune(r)
+			dash = false
+		} else if !dash && sb.Len() > 0 {
+			sb.WriteByte('-')
+			dash = true
+		}
+	}
+	return "pkm-" + strings.TrimRight(sb.String(), "-")
+}
+
+// loadWilayahKerja membaca data/wilayah/wilayah-kerja.csv (kode_desa, desa, kecamatan, puskesmas, pencocokan).
+// Sumber: Target Penduduk Pusdatin 2027 (KMK 920/2025), dicocokkan ke kode desa GeoJSON.
+func (w *Wilayah) loadWilayahKerja(fsys fs.FS) error {
+	f, err := fsys.Open("data/wilayah/wilayah-kerja.csv")
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil // wilayah kerja opsional
+	}
+	if err != nil {
+		return fmt.Errorf("buka wilayah kerja: %w", err)
+	}
+	defer func() { _ = f.Close() }()
+	rows, err := csv.NewReader(f).ReadAll()
+	if err != nil {
+		return fmt.Errorf("baca wilayah kerja: %w", err)
+	}
+	byKode := map[string]*Desa{}
+	for _, k := range w.Kecamatan {
+		for _, d := range k.Desa {
+			byKode[d.Kode] = d
+		}
+	}
+	for i, r := range rows {
+		if i == 0 || len(r) < 4 {
+			continue
+		}
+		d, ok := byKode[r[0]]
+		if !ok {
+			return fmt.Errorf("wilayah kerja baris %d: kode desa %q tidak ada di GeoJSON", i+1, r[0])
+		}
+		d.PkmID = SlugPuskesmas(r[3])
+	}
+	return nil
 }

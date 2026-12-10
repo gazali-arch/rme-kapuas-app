@@ -4,7 +4,7 @@
     <header class="card-head">
       <div>
         <h2 id="judul-peta">{{if .Kec}}Kecamatan {{.Kec.Nama}}{{else}}Peta Wilayah Kabupaten Kapuas{{end}}</h2>
-        <p class="muted small">{{if .Kec}}Batas desa dan kelurahan. Titik hijau menandai lokasi Puskesmas (indikatif).{{else}}Arahkan kursor atau pilih kecamatan untuk melihat desa dan Puskesmasnya.{{end}}</p>
+        <p class="muted small">{{if .Kec}}Warna menunjukkan wilayah kerja Puskesmas. Titik menandai lokasi Puskesmas (indikatif).{{else}}Arahkan kursor atau pilih kecamatan untuk melihat desa dan Puskesmasnya.{{end}}</p>
       </div>
       {{if .Kec}}<a class="btn btn-ghost" href="/" data-frag="#peta-area">« Kembali ke Peta Kabupaten</a>{{end}}
     </header>
@@ -12,7 +12,7 @@
       <svg class="peta" viewBox="{{.Map.ViewBox}}"{{if .Map.Zoomable}} data-levels="{{.Map.Levels}}" data-names="{{.Map.LevelNames}}" data-zoom="0"{{if .Map.PulauURL}} data-pulau-url="{{.Map.PulauURL}}"{{end}}{{end}} role="group" aria-label="{{.Map.Label}}" preserveAspectRatio="xMidYMid meet">
         {{if .Map.Konteks}}<g class="ctx-kab" aria-hidden="true">{{range .Map.Konteks}}<g class="ctx {{.Class}}" data-tip="Kab. {{.Nama}}">{{range .Paths}}<path d="{{.}}"/>{{end}}</g>{{end}}</g>
         <g class="ctx-label kab" aria-hidden="true">{{range .Map.Labels}}<text x="{{.X}}" y="{{.Y}}" font-size="{{$.Map.LabelSize}}">{{.Nama}}</text>{{end}}</g>{{end}}
-        {{range .Map.Shapes}}{{if .Href}}<a class="area" href="{{.Href}}" data-frag="#peta-area" data-tip="{{.Tip}}" aria-label="{{.Tip}}"><path d="{{.D}}"/></a>{{else}}<path class="desa" d="{{.D}}" data-tip="{{.Tip}}"/>{{end}}{{end}}
+        {{range .Map.Shapes}}{{if .Href}}<a class="area" href="{{.Href}}" data-frag="#peta-area" data-tip="{{.Tip}}" aria-label="{{.Tip}}"><path d="{{.D}}"/></a>{{else}}<path class="desa {{.Class}}" d="{{.D}}" data-tip="{{.Tip}}"/>{{end}}{{end}}
         {{range .Map.Pins}}<a class="pin{{if .Ranap}} ranap{{end}}" href="{{.Href}}" data-drawer data-tip="{{.Nama}}" aria-label="{{.Nama}}"><circle cx="{{.X}}" cy="{{.Y}}" r="{{$.Map.PinR}}"/></a>{{end}}
       </svg>
       {{if .Map.Zoomable}}
@@ -32,8 +32,9 @@
       <p class="muted small tabular">{{.Kec.JmlDesa}} desa/kelurahan ({{.Kec.JmlKel}} kelurahan) · {{.Kec.JmlPKM}} Puskesmas tercatat</p>
       {{range .Kec.PKM}}
       <article class="pkm-item">
-        <div class="pkm-name">{{.Nama}}</div>
-        <div class="pkm-meta">{{.Jenis}}</div>
+        <div class="pkm-name"><span class="swatch {{.Class}}" aria-hidden="true"></span>{{.Nama}}</div>
+        <div class="pkm-meta">{{.Jenis}} · wilayah kerja {{len .Desa}} desa/kelurahan</div>
+        <details class="wilker"><summary>Lihat wilayah kerja</summary><ul>{{range .Desa}}<li>{{.}}</li>{{end}}</ul></details>
         <div class="row">
           <a class="btn btn-outline" href="{{.Href}}" data-drawer>Lihat profil</a>
           {{if .Gmaps}}<a class="btn btn-outline" href="{{.Gmaps}}" target="_blank" rel="noopener noreferrer">{{icon "navigation"}} Petunjuk Arah</a>{{end}}

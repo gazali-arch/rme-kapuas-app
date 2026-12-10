@@ -2,7 +2,7 @@ package publicportal
 
 import (
 	"log"
-	"regexp"
+	"math"
 	"strings"
 )
 
@@ -15,6 +15,7 @@ type Puskesmas struct {
 	KecNama string
 	Loc     *Pt
 	Anchor  string
+	Wilker  []*Desa // wilayah kerja (desa/kelurahan)
 }
 
 // Jenis mengembalikan teks jenis layanan.
@@ -28,78 +29,79 @@ func (p *Puskesmas) Jenis() string {
 type pkmSeed struct {
 	Nama  string
 	Ranap bool
-	Desa  string // nama desa penanda lokasi (opsional)
-	Kec   string // nama kecamatan penanda
 }
 
-// Daftar 26 Puskesmas dari PRD Bagian 2 butir 3. Penanda lokasi adalah tebakan prototipe
-// (pusat desa/kecamatan) dan WAJIB diganti dengan koordinat resmi dari master data.
+// Daftar 26 Puskesmas dari PRD Bagian 2 butir 3 beserta jenisnya.
 var pkmSeeds = []pkmSeed{
-	{"Terusan Tengah", true, "", "Bataguh"},
-	{"Pulau Kupang", true, "Pulau Kupang", "Bataguh"},
-	{"Anjir Serapat", true, "Anjir Serapat Tengah", "Kapuas Timur"},
-	{"Lupak", true, "Lupak Dalam", "Kapuas Kuala"},
-	{"Tamban Catur", true, "", "Tamban Catur"},
-	{"Dadahup", true, "Dadahup", "Dadahup"},
-	{"Mandomai", true, "Mandomai", "Kapuas Barat"},
-	{"Mantangai", true, "Mantangai Hilir", "Mantangai"},
-	{"Danau Rawah", true, "Danau Rawah", "Mantangai"},
-	{"Lamunti", true, "Lamunti", "Mantangai"},
-	{"Timpah", true, "Timpah", "Timpah"},
-	{"Pujon", true, "Pujon", "Kapuas Tengah"},
-	{"Sei Hanyo", true, "Sei Hanyo", "Kapuas Hulu"},
-	{"Tamban Baru", false, "Tamban Baru Tengah", "Tamban Catur"},
-	{"Pulau Telo", false, "Pulau Telo", "Selat"},
-	{"Panamas", false, "Panamas", "Selat"},
-	{"Selat", false, "Selat Tengah", "Selat"},
-	{"Melati", false, "", "Selat"},
-	{"Basarang", false, "Basarang", "Basarang"},
-	{"Barimba", false, "Barimba", "Kapuas Hilir"},
-	{"Sei Tatas", false, "Sei Tatas", "Pulau Petak"},
-	{"Palangkau", false, "Palangkau Baru", "Kapuas Murung"},
-	{"Palingkau", false, "Palingkau Baru", "Kapuas Murung"},
-	{"Talekung Punei", false, "Talekung Punei", "Kapuas Murung"},
-	{"Jangkang", false, "Jangkang", "Pasak Talawang"},
-	{"Sei Pinang", false, "Sei Pinang", "Mandau Talawang"},
+	{"Terusan Tengah", true}, {"Pulau Kupang", true}, {"Anjir Serapat", true}, {"Lupak", true},
+	{"Tamban Catur", true}, {"Dadahup", true}, {"Mandomai", true}, {"Mantangai", true},
+	{"Danau Rawah", true}, {"Lamunti", true}, {"Timpah", true}, {"Pujon", true}, {"Sei Hanyo", true},
+	{"Tamban Baru", false}, {"Pulau Telo", false}, {"Panamas", false}, {"Selat", false},
+	{"Melati", false}, {"Basarang", false}, {"Barimba", false}, {"Sei Tatas", false},
+	{"Palangkau", false}, {"Palingkau", false}, {"Talekung Punei", false}, {"Jangkang", false},
+	{"Sei Pinang", false},
 }
 
-var nonSlug = regexp.MustCompile(`[^a-z0-9]+`)
-
-// BuildPuskesmas menempatkan Puskesmas contoh pada peta bila penandanya ditemukan.
+// BuildPuskesmas menyusun daftar Puskesmas dan menempatkan titiknya dari wilayah kerja:
+// desa bernama sama (atau berawalan sama) dengan Puskesmas bila ada di wilayah kerjanya,
+// jika tidak desa yang paling dekat dengan pusat wilayah kerja. Lokasi ini indikatif.
 func BuildPuskesmas(w *Wilayah) []*Puskesmas {
+	byID := map[string]*Puskesmas{}
 	out := make([]*Puskesmas, 0, len(pkmSeeds))
 	for _, s := range pkmSeeds {
-		p := &Puskesmas{
-			ID:    "pkm-" + strings.Trim(nonSlug.ReplaceAllString(strings.ToLower(s.Nama), "-"), "-"),
-			Nama:  "Puskesmas " + s.Nama,
-			Ranap: s.Ranap,
-		}
-		if s.Kec != "" {
-			for _, k := range w.Kecamatan {
-				if k.Nama != s.Kec {
-					continue
-				}
-				p.KecKode, p.KecNama = k.Kode, k.Nama
-				pt := k.Centroid
-				p.Anchor = "pusat kecamatan " + k.Nama
-				if s.Desa != "" {
-					found := false
-					for _, d := range k.Desa {
-						if d.Nama == s.Desa {
-							pt, found = d.Centroid, true
-							p.Anchor = "pusat " + strings.ToLower(d.Jenis) + " " + d.Nama
-							break
-						}
-					}
-					if !found {
-						log.Printf("peringatan: penanda %q tidak ditemukan di kecamatan %s", s.Desa, s.Kec)
-					}
-				}
-				p.Loc = &pt
-				break
-			}
-		}
+		p := &Puskesmas{ID: SlugPuskesmas(s.Nama), Nama: "Puskesmas " + s.Nama, Ranap: s.Ranap}
+		byID[p.ID] = p
 		out = append(out, p)
 	}
+	kecOf := map[*Desa]*Kecamatan{}
+	for _, k := range w.Kecamatan {
+		for _, d := range k.Desa {
+			kecOf[d] = k
+			if p, ok := byID[d.PkmID]; ok {
+				p.Wilker = append(p.Wilker, d)
+			}
+		}
+	}
+	for _, p := range out {
+		if len(p.Wilker) == 0 {
+			log.Printf("peringatan: %s belum punya wilayah kerja", p.Nama)
+			continue
+		}
+		var polys [][][]Pt
+		for _, d := range p.Wilker {
+			polys = append(polys, d.Polys...)
+		}
+		center := weightedCentroid(polys)
+		key := normNama(strings.TrimPrefix(p.Nama, "Puskesmas "))
+		var best *Desa
+		bestRank, bestDist := 3, math.Inf(1)
+		for _, d := range p.Wilker {
+			rank := 2
+			switch n := normNama(d.Nama); {
+			case n == key:
+				rank = 0
+			case strings.HasPrefix(n, key):
+				rank = 1
+			}
+			dist := math.Hypot(d.Centroid.Lon-center.Lon, d.Centroid.Lat-center.Lat)
+			if rank < bestRank || (rank == bestRank && dist < bestDist) {
+				best, bestRank, bestDist = d, rank, dist
+			}
+		}
+		pt := best.Centroid
+		p.Loc = &pt
+		p.KecKode, p.KecNama = kecOf[best].Kode, kecOf[best].Nama
+		p.Anchor = "pusat " + strings.ToLower(best.Jenis) + " " + best.Nama
+	}
 	return out
+}
+
+func normNama(s string) string {
+	var sb strings.Builder
+	for _, r := range strings.ToLower(s) {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			sb.WriteRune(r)
+		}
+	}
+	return sb.String()
 }

@@ -9,6 +9,8 @@
     <dt>Alamat</dt><dd>menyusul dari master data</dd>
     <dt>Lokasi di peta</dt><dd>{{if .P.Lokasi}}{{.P.Lokasi}} (indikatif){{else}}belum dipetakan{{end}}</dd>
   </dl>
+  <h3>Wilayah kerja ({{len .P.Desa}} desa/kelurahan)</h3>
+  <p class="small">{{range $i, $d := .P.Desa}}{{if $i}}, {{end}}{{$d}}{{end}}</p>
   <h3>Jam pelayanan (contoh)</h3>
   <ul class="plain">{{range .Jam}}<li>{{.}}</li>{{end}}</ul>
   {{if .P.Gmaps}}<p><a class="btn btn-outline" href="{{.P.Gmaps}}" target="_blank" rel="noopener noreferrer">{{icon "navigation"}} Petunjuk Arah (Google Maps)</a></p>{{end}}

@@ -45,9 +45,21 @@ Opsi `-pulau` menerima satu atau beberapa GeoJSON (dipisah koma) berisi Polygon/
 lain (provinsi bernama KALIMANTAN dibuang) sebagai latar redup. Perintah yang dipakai sekarang ada di riwayat PR
 (berkas dari `rme-kapuas-referensi/master-data/wilayah/`).
 
+## Wilayah kerja Puskesmas
+`data/wilayah/wilayah-kerja.csv` memetakan 231 desa/kelurahan ke 26 Puskesmas. Sumbernya sheet "Penduduk 2027"
+pada `Target Penduduk Pusdatin 2027-2030.xlsx` (repositori referensi, dasar KMK 920/2025), lalu dicocokkan ke
+kode desa GeoJSON. Hasil: 209 cocok persis atau tanpa kode, 10 cocok karena beda ejaan, 2 manual, dan 2 desa
+non-definitif Dadahup (Sri Mulya/F2 dan Sumber Makmur/F5, penduduk 0) dilewati. Kolom `pencocokan` mencatat caranya.
+Beda ejaan yang perlu dibakukan: Bandar Raya/Bandaraya, Sakalagun/Saka Lagon, Talekung Punai/Punei,
+Menteng Raya/Menteng Karya, Penda Ketapi/Katapi, Lungku/Lungkuh Layang, Sei Hanyu/Hanyo, Tumbang Puruh/Puroh,
+Baronang/Barunang II, Tumbang Bokoi/Bukoi, Sungai Teras/Sei Teras, Teluk Batu/Bukit Batu.
+`Laporan Lansia` (sheet PILIH DESA) memuat pemetaan serupa dan dapat dipakai sebagai pembanding.
+
+Titik Puskesmas di peta ditentukan dari wilayah kerjanya: desa bernama sama bila ada, jika tidak desa terdekat
+dengan pusat wilayah kerja. Ini penanda indikatif, bukan koordinat resmi.
+
 ## Data contoh dan keterbatasan
-- Lokasi Puskesmas = pusat desa/kecamatan terdekat sebagai penanda sementara. *Terusan Tengah*
-  dan *Melati* belum punya penanda. Ganti dengan koordinat resmi dari master data.
+- Lokasi Puskesmas hanya penanda indikatif (lihat bagian Wilayah kerja). Ganti dengan koordinat resmi dari master data.
 - Angka "Capaian SPM" dan tab profil Puskesmas hanyalah tempat kosong.
 - Jumlah desa dari GeoJSON: 231 (215 Desa, 16 Kelurahan). PRD menyebut 214 dan 17. Perlu dicocokkan dengan KMK 920/2025.
 
