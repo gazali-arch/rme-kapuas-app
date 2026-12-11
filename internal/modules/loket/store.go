@@ -1,13 +1,17 @@
 package loket
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
+	"log"
 	"sort"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
 
 // Store menyimpan seluruh data prototipe di memori. Data hilang saat server dimulai ulang.
@@ -24,7 +28,7 @@ type Store struct {
 	seqNomor  map[string]int
 	seqKw     map[string]int
 	unitOf    map[string]string // ID kunjungan ke ID unit
-	aksi      []Aksi
+	audit     audit.Pencatat
 	Now       func() time.Time
 }
 
@@ -46,7 +50,8 @@ func NewStore(fsys fs.FS) (*Store, error) {
 		Units: units, Desa: desa, Tarif: tarif,
 		pasien: map[string]*Pasien{}, kunjungan: map[string]*Kunjungan{},
 		seqNomor: map[string]int{}, seqKw: map[string]int{}, unitOf: map[string]string{},
-		Now: func() time.Time { return time.Now().In(WIB) },
+		Now:   func() time.Time { return time.Now().In(WIB) },
+		audit: audit.NewMemori(),
 	}
 	s.seed()
 	return s, nil
@@ -247,16 +252,31 @@ func (s *Store) SeqDarurat() int {
 }
 
 func (s *Store) catat(peran, aksi, target string) {
-	s.aksi = append(s.aksi, Aksi{Waktu: s.Now(), Peran: peran, Aksi: aksi, Target: target})
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := s.audit.Catat(ctx, Aksi{Waktu: s.Now(), Peran: peran, Aksi: aksi, Target: target}); err != nil {
+		log.Printf("jejak aktivitas tidak tercatat: %v", err)
+	}
+}
+
+// SetAudit mengganti pencatat jejak aktivitas (mis. ke PostgreSQL). Dipanggil sekali saat server mulai.
+func (s *Store) SetAudit(p audit.Pencatat) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.audit = p
 }
 
 // Jejak mengembalikan n aktivitas terakhir (terbaru lebih dulu).
 func (s *Store) Jejak(n int) []Aksi {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	out := make([]Aksi, 0, n)
-	for i := len(s.aksi) - 1; i >= 0 && len(out) < n; i-- {
-		out = append(out, s.aksi[i])
+	p := s.audit
+	s.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	out, err := p.Terbaru(ctx, n)
+	if err != nil {
+		log.Printf("baca jejak aktivitas: %v", err)
+		return nil
 	}
 	return out
 }

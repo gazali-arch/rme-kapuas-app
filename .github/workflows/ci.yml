@@ -60,3 +60,10 @@ jobs:
           for f in db/tests/*.sql; do jalan psql -v ON_ERROR_STOP=1 -q -f "$f"; echo "uji: $f lulus"; done
           jalan db/jalankan-migrasi.sh down
           jalan db/jalankan-migrasi.sh up
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Uji Go terhadap PostgreSQL (migrasi goose dan audit log)
+        run: |
+          psql -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE rme_uji"
+          DATABASE_URL_UJI="postgres://postgres:uji@localhost:5432/rme_uji?sslmode=disable" .github/ci-ringkas.sh go test -race -count=1 -run Postgres -v ./internal/platform/...

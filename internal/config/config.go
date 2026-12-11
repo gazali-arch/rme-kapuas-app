@@ -15,6 +15,9 @@ type Config struct {
 	Version             string
 	// DemoPassword adalah kata sandi bersama akun contoh. Kosong di lingkungan non-uji berarti tidak ada akun contoh.
 	DemoPassword string
+	// DatabaseURL adalah alamat PostgreSQL (mis. postgres://user:sandi@host:5432/rme). Kosong berarti jejak aktivitas
+	// hanya di memori. Jangan menulis sandi di kode; isi lewat variabel lingkungan.
+	DatabaseURL string
 }
 
 // Load membaca konfigurasi. Nilai bawaan cocok untuk prototipe lokal.
@@ -25,6 +28,7 @@ func Load() Config {
 		AllowPublicIndexing: get("ALLOW_PUBLIC_INDEXING", "false") == "true",
 		FragmentTimeoutMS:   getInt("FRAGMENT_TIMEOUT_MS", 8000),
 		DemoPassword:        os.Getenv("APP_DEMO_PASSWORD"),
+		DatabaseURL:         os.Getenv("DATABASE_URL"),
 	}
 }
 

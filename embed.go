@@ -3,7 +3,7 @@ package rmekapuas
 
 import "embed"
 
-// Assets berisi template, berkas statis, dan data wilayah.
+// Assets berisi template, berkas statis, data wilayah, dan migrasi database.
 //
-//go:embed templates static data
+//go:embed templates static data db/migrations
 var Assets embed.FS

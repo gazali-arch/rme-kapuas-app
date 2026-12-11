@@ -22,7 +22,9 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pengaturan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
@@ -39,7 +41,25 @@ func run() error {
 	cfg := config.Load()
 	cfg.Version = version + " (aset " + assetFingerprint(rmekapuas.Assets) + ")"
 
-	handler, err := newHandler(cfg, auth.Argon2id{})
+	var pencatat audit.Pencatat
+	if cfg.DatabaseURL != "" {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		pool, err := db.Buka(ctx, cfg.DatabaseURL)
+		if err == nil {
+			err = db.Migrasi(ctx, pool, rmekapuas.Assets)
+		}
+		cancel()
+		if err != nil {
+			return fmt.Errorf("siapkan database: %w", err)
+		}
+		defer pool.Close()
+		pencatat = &audit.Postgres{Pool: pool}
+		log.Printf("jejak aktivitas disimpan di PostgreSQL")
+	} else {
+		log.Printf("DATABASE_URL kosong: jejak aktivitas hanya di memori")
+	}
+
+	handler, err := newHandler(cfg, auth.Argon2id{}, pencatat)
 	if err != nil {
 		return err
 	}
@@ -78,7 +98,8 @@ func run() error {
 }
 
 // newHandler merangkai seluruh modul menjadi satu http.Handler. Dipisah dari run agar dapat diuji.
-func newHandler(cfg config.Config, hasher auth.Hasher) (http.Handler, error) {
+// pencatat nil berarti jejak aktivitas di memori.
+func newHandler(cfg config.Config, hasher auth.Hasher, pencatat audit.Pencatat) (http.Handler, error) {
 	wil, err := publicportal.LoadWilayah(rmekapuas.Assets)
 	if err != nil {
 		return nil, fmt.Errorf("muat wilayah: %w", err)
@@ -120,6 +141,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher) (http.Handler, error) {
 	store, err := loket.NewStore(rmekapuas.Assets)
 	if err != nil {
 		return nil, fmt.Errorf("siapkan data Loket: %w", err)
+	}
+	if pencatat != nil {
+		store.SetAudit(pencatat)
 	}
 	// Akun contoh hanya ada di lingkungan uji, atau bila kata sandi contoh diisi eksplisit (APP_DEMO_PASSWORD).
 	sandi := cfg.DemoPassword

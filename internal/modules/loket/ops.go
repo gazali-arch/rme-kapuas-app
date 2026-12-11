@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
 
 // KuotaDokter adalah batas lunak jumlah pasien per dokter per hari (peringatan, bukan penolakan).
@@ -87,7 +89,7 @@ func (s *Store) seed() {
 		}
 	}
 	s.mu.Lock()
-	s.aksi = nil // jejak awal dari data contoh tidak ditampilkan
+	s.audit = audit.NewMemori() // jejak awal dari data contoh tidak ditampilkan
 	s.mu.Unlock()
 }
 
