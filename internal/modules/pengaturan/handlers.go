@@ -29,7 +29,11 @@ type Handler struct {
 	cat   *rajal.Catalog
 	wil   *publicportal.Wilayah
 	auth  *auth.Service
+	akun  *auth.Pengelola
 }
+
+// SetPengelola mengaktifkan pengelolaan akun (butuh database).
+func (h *Handler) SetPengelola(p *auth.Pengelola) { h.akun = p }
 
 // SetAuth menyambungkan layanan akun untuk halaman ganti kata sandi.
 func (h *Handler) SetAuth(a *auth.Service) { h.auth = a }
@@ -52,6 +56,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/keluar", h.keluar)
 	mux.HandleFunc("GET "+auth.JalurSandi, h.sandiForm)
 	mux.HandleFunc("POST "+auth.JalurSandi, h.sandiSimpan)
+	mux.HandleFunc("POST /rme/admin/akun/{aksi}", h.akunAksi)
 	mux.HandleFunc("GET "+auth.JalurTOTP, h.totpForm)
 	mux.HandleFunc("POST "+auth.JalurTOTP, h.totpKirim)
 }
@@ -68,7 +73,8 @@ var subPengaturan = []Sub{
 var subAdmin = []Sub{
 	{"jadwal", "Jadwal dan poli", "clock", "Jam pelayanan dan poli yang aktif", "Organisasi"},
 	{"fitur", "Fitur Puskesmas", "toggle-right", "Saklar modul sesuai kemampuan pelayanan", ""},
-	{"pegawai", "Pegawai dan pengguna", "users", "Akun, penugasan peran, dan delegasi", ""},
+	{"pegawai", "Data pegawai", "users", "Kelompok tenaga, NIP, dan nomor IHS", ""},
+	{"akun", "Akun dan peran", "key-round", "Akun masuk petugas dan penugasan peran", ""},
 	{"ruang", "Ruang dan bed", "building-2", "Ruang perawatan dan tempat tidur", ""},
 	{"diagnosa", "Diagnosa", "database", "ICD-10 dan 144 diagnosis FKTP (lihat saja)", "Master data"},
 	{"tindakan", "Tindakan dan tarif", "receipt", "Tarif retribusi Perda 1/2024 (lihat saja)", ""},
@@ -121,6 +127,15 @@ type page struct {
 	Kembali       string
 	Pesan         string // galat formulir ganti kata sandi
 	Wajib         bool   // kata sandi sementara wajib diganti
+
+	Akun       []auth.AkunUnit
+	PeranOpsi  []peranOpsi
+	NamaPeran  map[string]string
+	BisaKelola bool
+	AdaDB      bool
+	Berhasil   string // pesan berhasil
+	SandiBaru  string // kata sandi sementara, tampil sekali
+	UntukAkun  string
 
 	Tahap     string       // tahap TOTP sesi
 	Rahasia   string       // rahasia TOTP untuk diketik manual
@@ -278,6 +293,8 @@ func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
 				d.TanpaIHS++
 			}
 		}
+	case "akun":
+		h.isiAkun(r, &d)
 	case "puskesmas":
 		// Admin Puskesmas hanya melihat unitnya sendiri. Daftar seluruh Puskesmas hanya di A-Dinkes.
 		d.Puskes = []loket.Unit{d.Unit}
@@ -439,4 +456,95 @@ func pesanTOTP(err error) string {
 	}
 	log.Printf("TOTP: %v", err)
 	return "Kode belum dapat diperiksa karena gangguan. Coba lagi."
+}
+
+type peranOpsi struct{ Kode, Nama string }
+
+func (h *Handler) isiAkun(r *http.Request, d *page) {
+	d.AdaDB = h.akun != nil
+	d.BisaKelola = auth.Boleh(d.PeranAktif, auth.IzinKelolaAkun)
+	if h.akun == nil {
+		return
+	}
+	ctx := r.Context()
+	nama, err := auth.NamaPeran(ctx, h.akun.Pool)
+	if err != nil {
+		log.Printf("katalog peran: %v", err)
+	}
+	d.NamaPeran = nama
+	for _, k := range auth.PeranBolehDitugaskanPuskesmas {
+		n := nama[k]
+		if n == "" {
+			n = k
+		}
+		d.PeranOpsi = append(d.PeranOpsi, peranOpsi{k, n})
+	}
+	if d.Akun, err = h.akun.Daftar(ctx, d.Unit.ID); err != nil {
+		log.Printf("daftar akun: %v", err)
+		d.Pesan = "Daftar akun belum dapat dibaca. Coba muat ulang."
+	}
+}
+
+func (h *Handler) akunAksi(w http.ResponseWriter, r *http.Request) {
+	d := h.base(r, "Administrasi Puskesmas")
+	d.Judul, d.Sub, d.Menu, d.Dasar = "Administrasi Puskesmas", "akun", subAdmin, "/rme/admin/"
+	if h.akun == nil {
+		http.Error(w, "Pengelolaan akun membutuhkan database.", http.StatusServiceUnavailable)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca", http.StatusBadRequest)
+		return
+	}
+	ctx, oleh := r.Context(), auth.PelakuDari(r, "")
+	unit, user, peran := d.Unit.ID, r.PostFormValue("username"), r.PostFormValue("peran")
+	var err error
+	switch r.PathValue("aksi") {
+	case "buat":
+		d.SandiBaru, err = h.akun.Buat(ctx, oleh, unit, user, r.PostFormValue("nama"), peran)
+		d.Berhasil = "Akun dibuat."
+	case "tugaskan":
+		err = h.akun.TugaskanPeran(ctx, oleh, unit, user, peran)
+		d.Berhasil = "Peran ditambahkan."
+	case "cabut":
+		err = h.akun.CabutPeran(ctx, oleh, unit, user, peran)
+		d.Berhasil = "Peran dicabut."
+	case "lepas":
+		err = h.akun.LepasDariUnit(ctx, oleh, unit, user)
+		d.Berhasil = "Akun tidak lagi bertugas di Puskesmas ini."
+	case "reset":
+		d.SandiBaru, err = h.akun.ResetSandi(ctx, oleh, unit, user)
+		d.Berhasil = "Kata sandi direset."
+	default:
+		http.NotFound(w, r)
+		return
+	}
+	status := http.StatusOK
+	if err != nil {
+		d.Berhasil, d.SandiBaru, d.Pesan, status = "", "", pesanAkun(err), http.StatusUnprocessableEntity
+	} else if d.SandiBaru != "" {
+		d.UntukAkun = strings.ToLower(strings.TrimSpace(user))
+	}
+	h.isiAkun(r, &d)
+	w.Header().Set("Cache-Control", "no-store")
+	h.render(w, status, "admin", d)
+}
+
+// pesanAkun meneruskan pesan validasi; gangguan teknis diganti pesan umum.
+func pesanAkun(err error) string {
+	for _, aman := range []error{auth.ErrPeranTidakBoleh, auth.ErrDiriSendiri, auth.ErrAkunLuar, auth.ErrAkunTidakAda} {
+		if errors.Is(err, aman) {
+			m := aman.Error()
+			return strings.ToUpper(m[:1]) + m[1:] + "."
+		}
+	}
+	m := err.Error()
+	for _, awal := range []string{"nama pengguna", "nama lengkap", "peran ini"} {
+		if strings.HasPrefix(m, awal) {
+			return strings.ToUpper(m[:1]) + m[1:] + "."
+		}
+	}
+	log.Printf("kelola akun: %v", err)
+	return "Perubahan belum tersimpan karena gangguan. Coba lagi."
 }

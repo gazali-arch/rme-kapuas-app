@@ -211,6 +211,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	rajal.New(cfg, rend, periksa).Routes(mux)
 	peng := pengaturan.New(cfg, rend, store, cat, wil)
 	peng.SetAuth(authSvc)
+	if pool != nil {
+		peng.SetPengelola(&auth.Pengelola{Pool: pool, Hasher: hasher, Audit: store.Catat})
+	}
 	peng.Routes(mux)
 
 	// Seluruh /rme/ wajib masuk. Izin diperiksa menurut peran aktif; awalan terpanjang menang (AGENTS 3.2).
@@ -222,6 +225,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/peran", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/pengaturan", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/admin", Izin: auth.IzinAdmin},
+		{Awalan: "/rme/admin/akun/", Izin: auth.IzinKelolaAkun}, // tindakan ubah akun: hanya admin_puskesmas
 		{Awalan: "/rme/loket", Izin: auth.IzinLoket},
 		{Awalan: "/rme/loket/kasir", Izin: auth.IzinKasir},
 		{Awalan: "/rme/loket/kuitansi", Izin: auth.IzinKasir},

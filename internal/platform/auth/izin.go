@@ -12,6 +12,7 @@ const (
 	IzinPeriksa     Izin = "periksa"          // mengisi dan melihat isi pemeriksaan (SOAP, diagnosis, resep)
 	IzinAdmin       Izin = "admin.puskesmas"  // Administrasi Puskesmas
 	IzinPengaturan  Izin = "pengaturan"       // pengaturan pribadi
+	IzinKelolaAkun  Izin = "akun.kelola"      // membuat akun dan menugaskan peran di Puskesmas sendiri (AGENTS 3.6 Lapis 2)
 )
 
 // matriks memetakan kode peran (katalog AGENTS 3.6) ke izin. Loket dan Kasir sengaja tidak memegang IzinPeriksa:
@@ -23,7 +24,7 @@ var matriks = map[string][]Izin{
 	"perawat":             {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan},
 	"bidan":               {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan},
 	"kapus":               {IzinAdmin, IzinIdentitas, IzinPengaturan},
-	"admin_puskesmas":     {IzinAdmin, IzinPengaturan},
+	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinPengaturan},
 	"apoteker_unit":       {IzinPengaturan},
 	"lab_analyst":         {IzinPengaturan},
 	"pj_klaster":          {IzinPengaturan},

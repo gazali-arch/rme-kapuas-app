@@ -433,6 +433,21 @@ func TestPeringatanSesi(t *testing.T) {
 	}
 }
 
+func TestKelolaAkunTanpaDatabase(t *testing.T) {
+	srv := testServer(t)
+	ka := masuk(t, srv, "admin1")
+	_, body, _ := ka.get(t, "/rme/admin/akun", nil)
+	if !strings.Contains(body, "tersambung ke database") {
+		t.Error("tanpa database halaman akun harus menjelaskan bahwa fitur butuh database")
+	}
+	if code, _ := ka.post(t, "/rme/admin/akun/buat", url.Values{"username": {"x.uji"}, "nama": {"X"}, "peran": {"perawat"}}, nil); code != http.StatusServiceUnavailable {
+		t.Errorf("buat akun tanpa database = %d, want 503", code)
+	}
+	if code, _ := masuk(t, srv, "kapus1").post(t, "/rme/admin/akun/buat", url.Values{"username": {"x.uji"}}, nil); code != http.StatusForbidden {
+		t.Errorf("kapus mengubah akun = %d, want 403 (hanya admin_puskesmas)", code)
+	}
+}
+
 func TestMasterDataDiAdministrasi(t *testing.T) {
 	k := masuk(t, testServer(t), "admin1")
 	for path, want := range map[string]string{

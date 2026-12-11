@@ -19,7 +19,7 @@
     <table class="lk-tbl"><thead><tr><th>Modul</th><th>Status</th><th>Keterangan</th></tr></thead>
       <tbody>{{range .Fitur}}<tr><td>{{.Nama}}</td><td>{{if .Aktif}}<span class="chip st-ok">{{.Status}}</span>{{else}}<span class="chip fx">{{.Status}}</span>{{end}}</td><td class="small muted">{{.Alasan}}</td></tr>{{end}}</tbody></table>
   {{else if eq .Sub "pegawai"}}
-    <h1 id="h-sub">Pegawai dan pengguna</h1>
+    <h1 id="h-sub">Data pegawai</h1>
     <p class="muted small">Master pegawai {{.Unit.Nama}}: kelompok tenaga, NIP, nomor IHS Practitioner, dan akun masuk. Seluruh isi di bawah <strong>data contoh fiktif</strong>.</p>
     <form method="get" class="cari-form filter-pegawai" role="search">
       <label class="small muted" for="f-status">Tampilkan data</label>
@@ -51,6 +51,53 @@
       <li>Pegawai mutasi dinonaktifkan, bukan dihapus.</li>
       <li>Trusted Device dan delegasi Plh.</li>
     </ul>
+  {{else if eq .Sub "akun"}}
+    <h1 id="h-sub">Akun dan peran</h1>
+    {{if not .AdaDB}}
+      <div class="empty">{{icon "key-round"}}<p>Pengelolaan akun aktif bila aplikasi tersambung ke database (server uji coba). Pada mode coba di komputer ini akun contoh dipakai.</p></div>
+    {{else}}
+    <p class="muted small">Akun masuk petugas {{.Unit.Nama}}. Peran Kepala Puskesmas, Admin Puskesmas, dan peran tingkat kabupaten ditetapkan lewat Tim IT Dinkes. Akun tidak pernah dihapus: pegawai mutasi dilepas dari Puskesmas ini.</p>
+    {{if .Berhasil}}<p class="demo-banner" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
+    {{if .Pesan}}<p class="field-err" role="alert">{{.Pesan}}</p>{{end}}
+    {{if .SandiBaru}}
+    <div class="card sandi-baru" role="alert">
+      <h2>Kata sandi sementara untuk <code class="mono">{{.UntukAkun}}</code></h2>
+      <p class="mono kode-besar">{{.SandiBaru}}</p>
+      <p class="small">Serahkan langsung kepada petugas (tatap muka). Kata sandi ini hanya tampil sekali dan wajib diganti saat masuk pertama. Jangan kirim lewat WhatsApp.</p>
+    </div>
+    {{end}}
+    {{if .Akun}}
+    <table class="lk-tbl compact"><thead><tr><th>Nama</th><th>Akun</th><th>Peran di Puskesmas ini</th><th>Status</th>{{if .BisaKelola}}<th><span class="sr">Aksi</span></th>{{end}}</tr></thead>
+      <tbody>{{range $a := .Akun}}<tr>
+        <td>{{$a.Nama}}</td><td class="mono small">{{$a.Username}}</td>
+        <td class="small">{{range $i, $p := $a.Peran}}{{if $i}}<br>{{end}}{{with index $.NamaPeran $p}}{{.}}{{else}}{{$p}}{{end}}{{if $.BisaKelola}}
+          <form method="post" action="/rme/admin/akun/cabut" class="inline-form"><input type="hidden" name="username" value="{{$a.Username}}"><input type="hidden" name="peran" value="{{$p}}"><button class="btn btn-ghost btn-xs" type="submit" title="Cabut peran {{$p}}">cabut</button></form>{{end}}{{end}}</td>
+        <td class="small">{{if $a.Aktif}}<span class="chip st-ok">Aktif</span>{{else}}<span class="chip st-no">Nonaktif</span>{{end}}{{if $a.WajibGantiSandi}} <span class="chip fx" title="Belum mengganti kata sandi sementara">Sandi sementara</span>{{end}}{{if $a.PunyaTOTP}} <span class="chip fx" title="Verifikasi dua langkah terpasang">TOTP</span>{{end}}{{if $a.TempatLain}}<br><span class="muted">juga bertugas di tempat lain</span>{{end}}</td>
+        {{if $.BisaKelola}}<td class="small aksi-akun">
+          <form method="post" action="/rme/admin/akun/reset" class="inline-form"><input type="hidden" name="username" value="{{$a.Username}}"><button class="btn btn-outline btn-xs" type="submit">Reset sandi</button></form>
+          <form method="post" action="/rme/admin/akun/lepas" class="inline-form"><input type="hidden" name="username" value="{{$a.Username}}"><button class="btn btn-ghost btn-xs" type="submit" title="Cabut semua peran di Puskesmas ini">Lepas dari Puskesmas</button></form>
+        </td>{{end}}
+      </tr>{{end}}</tbody></table>
+    {{else}}<div class="empty">{{icon "users"}}<p>Belum ada akun petugas di Puskesmas ini.</p></div>{{end}}
+
+    {{if .BisaKelola}}
+    <h2>Buat akun baru</h2>
+    <form method="post" action="/rme/admin/akun/buat" class="cari-form">
+      <label class="small muted" for="ak-nama">Nama lengkap dan gelar</label>
+      <input class="form-control" id="ak-nama" name="nama" required placeholder="mis. Siti Contoh, A.Md.Kep">
+      <input class="form-control" name="username" required aria-label="Nama pengguna" placeholder="nama pengguna, mis. siti.mantangai" pattern="[a-z0-9][a-z0-9._\-]{2,39}">
+      <select class="form-select form-select-sm" name="peran" aria-label="Peran" required>{{range .PeranOpsi}}<option value="{{.Kode}}">{{.Nama}}</option>{{end}}</select>
+      <button class="btn btn-primary btn-sm" type="submit">{{icon "user-plus"}} Buat akun</button>
+    </form>
+    <h2>Tambah peran ke akun yang sudah ada</h2>
+    <p class="muted small">Untuk petugas yang sudah punya akun (termasuk dari Puskesmas lain) dan juga bertugas di sini.</p>
+    <form method="post" action="/rme/admin/akun/tugaskan" class="cari-form">
+      <input class="form-control" name="username" required aria-label="Nama pengguna" placeholder="nama pengguna">
+      <select class="form-select form-select-sm" name="peran" aria-label="Peran" required>{{range .PeranOpsi}}<option value="{{.Kode}}">{{.Nama}}</option>{{end}}</select>
+      <button class="btn btn-outline btn-sm" type="submit">Tambah peran</button>
+    </form>
+    {{else}}<p class="muted small">Hanya peran Admin Puskesmas yang dapat mengubah akun. Peran aktif Anda: {{.PeranAktif}}.</p>{{end}}
+    {{end}}
   {{else if eq .Sub "ruang"}}
     <h1 id="h-sub">Ruang dan bed</h1>
     <div class="empty">{{icon "building-2"}}<p>Belum dibuat. Dibutuhkan saat modul Rawat Inap dan PONED (Fase 1A).</p></div>
