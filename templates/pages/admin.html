@@ -19,7 +19,7 @@
     <table class="lk-tbl"><thead><tr><th>Modul</th><th>Status</th><th>Keterangan</th></tr></thead>
       <tbody>{{range .Fitur}}<tr><td>{{.Nama}}</td><td>{{if .Aktif}}<span class="chip st-ok">{{.Status}}</span>{{else}}<span class="chip fx">{{.Status}}</span>{{end}}</td><td class="small muted">{{.Alasan}}</td></tr>{{end}}</tbody></table>
   {{else if eq .Sub "pegawai"}}
-    <h1 id="h-sub">Pegawai dan peran</h1>
+    <h1 id="h-sub">Pegawai dan pengguna</h1>
     <div class="empty">{{icon "users"}}<p>Belum dibuat. Menunggu pondasi login dan peran (Fase 0 langkah 5).</p></div>
     <h2>Yang direncanakan (PRD 3.1, AGENTS 3.6)</h2>
     <ul class="rincian">
@@ -32,6 +32,54 @@
   {{else if eq .Sub "ruang"}}
     <h1 id="h-sub">Ruang dan bed</h1>
     <div class="empty">{{icon "building-2"}}<p>Belum dibuat. Dibutuhkan saat modul Rawat Inap dan PONED (Fase 1A).</p></div>
+  {{else if eq .Sub "diagnosa"}}
+    <h1 id="h-sub">Master diagnosa</h1>
+    <p class="muted small">{{.JmlICD}} kode ICD-10 (versi 2010) dan daftar 144 diagnosis yang harus tuntas di FKTP (ditandai Tuntas). Dikelola terpusat oleh Dinkes; Puskesmas hanya melihat.</p>
+    <form method="get" class="cari-form" role="search">
+      <label class="small muted" for="q-dx">Cari kode atau nama diagnosis</label>
+      <input class="form-control" id="q-dx" name="q" value="{{.Q}}" placeholder="mis. ISPA, J06, hipertensi" autocomplete="off">
+      <button class="btn btn-outline btn-sm" type="submit">{{icon "search"}} Cari</button>
+    </form>
+    {{if .Icd}}<table class="lk-tbl compact"><thead><tr><th>Kode</th><th>Nama</th><th></th></tr></thead>
+      <tbody>{{range .Icd}}<tr><td class="mono">{{.Kode}}</td><td>{{.Display}}{{if .Alias}}<br><span class="muted small">{{.Alias}}</span>{{end}}</td><td>{{if .Tuntas}}<span class="chip st-ok">Tuntas</span>{{end}}</td></tr>{{end}}</tbody></table>
+    {{else if .Dicari}}<div class="empty">{{icon "search-x"}}<p>Tidak ada diagnosis yang cocok.</p></div>{{end}}
+  {{else if eq .Sub "obat"}}
+    <h1 id="h-sub">Master obat</h1>
+    <p class="muted small">{{.JmlObat}} obat Fornas dengan kode KFA. Dikelola terpusat oleh Dinkes; Puskesmas hanya melihat.</p>
+    <form method="get" class="cari-form" role="search">
+      <label class="small muted" for="q-ob">Cari nama obat</label>
+      <input class="form-control" id="q-ob" name="q" value="{{.Q}}" placeholder="mis. parasetamol, amoksisilin" autocomplete="off">
+      <button class="btn btn-outline btn-sm" type="submit">{{icon "search"}} Cari</button>
+    </form>
+    {{if .Obat}}<table class="lk-tbl compact"><thead><tr><th>KFA</th><th>Nama</th><th>Bentuk</th><th>Satuan</th></tr></thead>
+      <tbody>{{range .Obat}}<tr><td class="mono small">{{.Kode}}</td><td>{{.Nama}}</td><td class="small">{{.Bentuk}}</td><td class="small">{{.Satuan}}</td></tr>{{end}}</tbody></table>
+    {{else if .Dicari}}<div class="empty">{{icon "search-x"}}<p>Tidak ada obat yang cocok.</p></div>{{end}}
+  {{else if eq .Sub "tindakan"}}
+    <h1 id="h-sub">Tindakan dan tarif</h1>
+    <p class="muted small">Tarif retribusi pelayanan kesehatan pada Puskesmas menurut Perda Kab. Kapuas No. 1 Tahun 2024. Hanya lihat.</p>
+    {{range .Tarif}}<h2>{{.Label}}</h2>
+    <table class="lk-tbl compact"><thead><tr><th>Kode</th><th>Uraian</th><th>Satuan</th><th class="num">Tarif (Rp)</th></tr></thead>
+      <tbody>{{range .Item}}<tr><td class="mono small">{{.Kode}}</td><td>{{.Uraian}}</td><td class="small">{{.Satuan}}</td><td class="num mono">{{rupiah .Tarif}}</td></tr>{{end}}</tbody></table>{{end}}
+  {{else if eq .Sub "wilayah"}}
+    <h1 id="h-sub">Wilayah kerja dan sarana: {{.Unit.Nama}}</h1>
+    <p class="muted small">Kosong ("–") berarti datanya belum ada, bukan nol. Sekolah baru terisi untuk 5 kecamatan yang datanya lengkap.</p>
+    <table class="lk-tbl compact"><thead><tr><th>Desa/kelurahan</th><th>Kecamatan</th><th>Pustu</th><th>Poskesdes</th><th>Polindes</th><th>Posyandu</th><th>SD/MI</th><th>SMP/MTs</th><th>SMA/MA/SMK</th></tr></thead>
+      <tbody>{{range .Desa}}<tr><td>{{.Jenis}} {{.Nama}}</td><td class="small">{{.Kec}}</td>{{if .Ada}}<td>{{.Pustu}}</td><td>{{.Poskesdes}}</td><td>{{.Polindes}}</td><td>{{.Posyandu}}</td><td>{{.SD}}</td><td>{{.SMP}}</td><td>{{.SMA}}</td>{{else}}<td colspan="7" class="muted small">belum ada data</td>{{end}}</tr>{{end}}</tbody></table>
+  {{else if eq .Sub "puskesmas"}}
+    <h1 id="h-sub">Puskesmas</h1>
+    <table class="lk-tbl compact"><thead><tr><th>Nama</th><th>Kode</th><th>Kemampuan</th><th>Karakteristik</th></tr></thead>
+      <tbody>{{range .Puskes}}<tr><td>{{.Nama}}</td><td class="mono small">{{.Kode}}</td><td class="small">{{.Kemampuan}}</td><td class="small">{{.Karakteristik}}</td></tr>{{end}}</tbody></table>
+  {{else if eq .Sub "lainnya"}}
+    <h1 id="h-sub">Master lain</h1>
+    <p class="muted small">Daftar master data yang direncanakan. Belum ada tampilannya di prototipe.</p>
+    <table class="lk-tbl"><thead><tr><th>Master</th><th>Sumber</th><th>Status</th></tr></thead>
+      <tbody>{{range .Lain}}<tr><td>{{.Nama}}</td><td class="small">{{.Sumber}}</td><td><span class="chip fx">{{.Status}}</span></td></tr>{{end}}</tbody></table>
+  {{else if eq .Sub "jejak"}}
+    <h1 id="h-sub">Jejak aktivitas</h1>
+    {{if .Jejak}}<table class="lk-tbl compact"><thead><tr><th>Waktu</th><th>Peran</th><th>Aksi</th><th>Target</th></tr></thead>
+      <tbody>{{range .Jejak}}<tr><td class="mono small">{{jam .Waktu}}</td><td class="small">{{.Peran}}</td><td class="small">{{.Aksi}}</td><td class="mono small">{{.Target}}</td></tr>{{end}}</tbody></table>
+    {{else}}<div class="empty">{{icon "history"}}<p>Belum ada aktivitas sejak server dimulai.</p></div>{{end}}
+    <p class="muted small">Cuplikan audit log. Pada sistem sebenarnya jejak ini tidak dapat dihapus dan hanya terbuka bagi Admin dan Kapus.</p>
   {{else if eq .Sub "bridging"}}
     <h1 id="h-sub">Monitoring bridging</h1>
     <p class="muted small">Contoh tampilan. Kegagalan sementara dicoba ulang otomatis; yang ditolak data (4xx) muncul di sini untuk diperbaiki lalu dikirim ulang.</p>

@@ -171,7 +171,7 @@ func TestRawatJalanUntukDokter(t *testing.T) {
 
 func TestAdministrasiUntukAdmin(t *testing.T) {
 	k := masuk(t, testServer(t), "admin1")
-	for _, path := range []string{"/rme/admin", "/rme/admin/jadwal", "/rme/admin/fitur", "/rme/admin/pegawai", "/rme/admin/ruang", "/rme/admin/bridging", "/rme/admin/koneksi"} {
+	for _, path := range []string{"/rme/admin", "/rme/admin/jadwal", "/rme/admin/fitur", "/rme/admin/pegawai", "/rme/admin/ruang", "/rme/admin/bridging", "/rme/admin/koneksi", "/rme/admin/jejak"} {
 		if code, _, _ := k.get(t, path, nil); code != http.StatusOK {
 			t.Errorf("GET %s = %d", path, code)
 		}
@@ -364,11 +364,19 @@ func TestGantiPeran(t *testing.T) {
 	}
 }
 
-func TestJejakMencatatPeranAktifDanLogin(t *testing.T) {
+func TestJejakHanyaDiAdministrasi(t *testing.T) {
 	srv := testServer(t)
 	_, _, _ = tamu(t, srv).masukCoba(t, "loket1", "salah")
-	k := masuk(t, srv, "loket1")
-	_, body, _ := k.get(t, "/rme/loket", nil)
+	kl := masuk(t, srv, "loket1")
+	_, body, _ := kl.get(t, "/rme/loket", nil)
+	if strings.Contains(body, "Cuplikan audit log") || strings.Contains(body, "FAILED_LOGIN") {
+		t.Error("Loket tidak boleh menampilkan jejak aktivitas")
+	}
+	if code, _, _ := kl.get(t, "/rme/admin/jejak", nil); code != http.StatusForbidden {
+		t.Errorf("loket membuka jejak = %d, want 403", code)
+	}
+	ka := masuk(t, srv, "admin1")
+	_, body, _ = ka.get(t, "/rme/admin/jejak", nil)
 	for _, want := range []string{"FAILED_LOGIN", "LOGIN", "loket_kasir"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("jejak aktivitas tanpa %q", want)
@@ -376,6 +384,39 @@ func TestJejakMencatatPeranAktifDanLogin(t *testing.T) {
 	}
 	if strings.Contains(body, "salah") {
 		t.Error("kata sandi yang salah tidak boleh tercatat di jejak")
+	}
+}
+
+func TestMasterDataDiAdministrasi(t *testing.T) {
+	k := masuk(t, testServer(t), "admin1")
+	for path, want := range map[string]string{
+		"/rme/admin/diagnosa?q=J06":      "J06",
+		"/rme/admin/obat?q=parasetamol":  "KFA",
+		"/rme/admin/tindakan":            "Perda",
+		"/rme/admin/wilayah":             "Posyandu",
+		"/rme/admin/puskesmas":           "Puskesmas Mantangai",
+		"/rme/admin/lainnya":             "Laboratorium",
+		"/rme/admin/diagnosa?q=zzzzqqqq": "Tidak ada diagnosis",
+		"/rme/admin/jadwal":              "Master data",
+	} {
+		code, body, _ := k.get(t, path, nil)
+		if code != http.StatusOK || !strings.Contains(body, want) {
+			t.Errorf("GET %s = %d, tanpa %q", path, code, want)
+		}
+	}
+}
+
+func TestKeluarDenganKonfirmasi(t *testing.T) {
+	k := masuk(t, testServer(t), "dokter1")
+	code, body, _ := k.get(t, "/rme/keluar", nil)
+	if code != http.StatusOK || !strings.Contains(body, "Keluar dari akun?") || !strings.Contains(body, `action="/keluar"`) {
+		t.Fatalf("halaman konfirmasi keluar: %d", code)
+	}
+	if code, _, _ := k.get(t, "/rme/poli", nil); code != http.StatusOK {
+		t.Errorf("membuka halaman konfirmasi tidak boleh mengakhiri sesi: %d", code)
+	}
+	if code, _, _ := tamu(t, testServer(t)).getTahan(t, "/rme/keluar"); code != http.StatusSeeOther {
+		t.Errorf("tanpa sesi /rme/keluar = %d, want 303", code)
 	}
 }
 

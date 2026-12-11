@@ -65,7 +65,7 @@ func TestSetiapDesaPunyaSatuPuskesmas(t *testing.T) {
 
 func TestSaranaDesa(t *testing.T) {
 	w, _ := muat(t)
-	desa, pustu, pos, lin := 0, 0, 0, 0
+	desa, pustu, pos, lin, posyandu, sekolah := 0, 0, 0, 0, 0, 0
 	for _, k := range w.Kecamatan {
 		for _, d := range k.Desa {
 			if d.Sarana == nil {
@@ -78,6 +78,12 @@ func TestSaranaDesa(t *testing.T) {
 			pustu += d.Sarana.Pustu
 			pos += d.Sarana.Poskesdes
 			lin += d.Sarana.Polindes
+			if d.Sarana.Posyandu > 0 {
+				posyandu += d.Sarana.Posyandu
+			}
+			if d.Sarana.SD >= 0 {
+				sekolah++
+			}
 		}
 	}
 	if desa != 231 {
@@ -86,6 +92,13 @@ func TestSaranaDesa(t *testing.T) {
 	// Total menurut Keputusan Bupati Kapuas 22/DINKES/000/XII.2026: 295 UPKDK.
 	if pustu != 123 || pos != 128 || lin != 44 || pustu+pos+lin != 295 {
 		t.Errorf("UPKDK: pustu %d, poskesdes %d, polindes %d (total %d), want 123/128/44 (295)", pustu, pos, lin, pustu+pos+lin)
+	}
+	// Posyandu: 299 baris sumber cocok dengan desa. Sekolah: hanya 5 kecamatan yang jumlahnya cocok dengan ringkasan PDF (55 desa).
+	if posyandu != 299 {
+		t.Errorf("total posyandu = %d, want 299", posyandu)
+	}
+	if sekolah != 55 {
+		t.Errorf("desa dengan data sekolah = %d, want 55", sekolah)
 	}
 }
 
@@ -99,7 +112,7 @@ func TestTipDesa(t *testing.T) {
 	}
 	d.Sarana.Posyandu, d.Sarana.SD, d.Sarana.SMP, d.Sarana.SMA, d.Sarana.Status = 5, 3, 1, 0, "contoh"
 	got = publicportal.TipDesa(d, "")
-	for _, want := range []string{"Posyandu 5", "SD 3", "SMP 1", "SMA 0", "data sarana contoh"} {
+	for _, want := range []string{"Posyandu 5", "SD/MI 3", "SMP/MTs 1", "SMA/MA/SMK 0", "data sarana contoh"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("tooltip lengkap tidak memuat %q:\n%s", want, got)
 		}
