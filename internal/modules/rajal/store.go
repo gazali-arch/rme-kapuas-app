@@ -55,7 +55,10 @@ var bagian = map[string]struct{ fields, multi []string }{
 	"penunjang":   {fields: []string{"penunjang_ket"}, multi: []string{"lab"}},
 	"soap":        {fields: []string{"soap_s", "soap_o", "soap_a", "soap_p"}},
 	"tatalaksana": {fields: []string{"tindakan"}, multi: []string{"edukasi"}},
-	"akhir":       {fields: []string{"prognosis", "rtl", "tgl_kontrol", "tujuan_rujuk", "kondisi_keluar", "cara_keluar"}},
+	"sehat": {fields: []string{"td_sis", "td_dia", "suhu", "nadi", "napas", "tb", "bb", "lila",
+		"imun_vaksin", "imun_batch", "imun_ed", "imun_dosis", "anc_uk", "anc_ket", "kb_metode", "kb_ket", "konseling_topik", "catatan_sehat"},
+		multi: []string{"layanan"}},
+	"akhir": {fields: []string{"prognosis", "rtl", "tgl_kontrol", "tujuan_rujuk", "kondisi_keluar", "cara_keluar"}},
 }
 
 // Store menyimpan pemeriksaan di memori, dan ke Penyimpan (PostgreSQL) bila tersambung.
@@ -324,6 +327,7 @@ var batas = map[string]rentang{
 	"td_sis": {40, 300, "Tekanan darah sistolik"}, "td_dia": {20, 200, "Tekanan darah diastolik"},
 	"suhu": {30, 45, "Suhu"}, "nadi": {20, 250, "Nadi"}, "napas": {5, 80, "Frekuensi napas"},
 	"spo2": {50, 100, "SpO2"}, "tb": {30, 250, "Tinggi badan"}, "bb": {1, 300, "Berat badan"},
+	"lila": {5, 60, "Lingkar lengan atas"},
 }
 
 // Validasi memeriksa isian angka tanda vital dan antropometri. Mengembalikan pesan per isian.

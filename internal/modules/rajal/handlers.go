@@ -33,7 +33,9 @@ type Handler struct {
 func (h *Handler) oleh(r *http.Request) audit.Pelaku { return auth.PelakuDari(r, peranCadangan) }
 
 // Funcs mengembalikan fungsi template khusus Rawat Jalan.
-func Funcs() template.FuncMap { return template.FuncMap{"antibiotik": Antibiotik} }
+func Funcs() template.FuncMap {
+	return template.FuncMap{"antibiotik": Antibiotik, "split": strings.Split}
+}
 
 // New membuat Handler.
 func New(cfg config.Config, r *web.Renderer, s *Store) *Handler {
@@ -233,8 +235,43 @@ func (h *Handler) periksa(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if ModeSehat(row.K) {
+		h.render(w, http.StatusOK, "rajal_sehat", "layout", h.halamanSehat(row, b))
+		return
+	}
 	d := h.halaman(r, row, b)
 	h.render(w, http.StatusOK, "rajal_periksa", "layout", d)
+}
+
+// sehatPage adalah data layar Kunjungan Sehat.
+type sehatPage struct {
+	pageBase
+	B       loket.Baris
+	E       Encounter
+	F       map[string]string
+	Err     map[string]string
+	IMT     string
+	Kunci   bool
+	Layanan []Pilihan
+	Vaksin  []Vaksin
+	KB      []string
+	Syarat  []string // alasan belum boleh diselesaikan
+}
+
+func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
+	e := h.s.Get(row.K.ID)
+	d := sehatPage{pageBase: b, B: row, E: e, F: e.Fields, IMT: IMT(e.Fields), Kunci: e.Selesai, Vaksin: h.s.Cat.Vaksin, KB: MetodeKB}
+	d.Tab = "periksa"
+	d.Err = h.s.Cat.ValidasiSehat(e.Fields, e.Multi["layanan"], b.Now)
+	if len(e.Multi["layanan"]) == 0 {
+		// Belum memilih layanan: belum perlu menampilkan galat isian wajib.
+		d.Err = Validasi(e.Fields)
+	}
+	for _, l := range LayananSehat {
+		l.On = contains(e.Multi["layanan"], l.Nilai)
+		d.Layanan = append(d.Layanan, l)
+	}
+	return d
 }
 
 // autosaveResp adalah jawaban JSON untuk simpan otomatis dari JavaScript (header X-Autosave: 1).
@@ -271,7 +308,20 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 		}
 		e := h.s.Get(row.K.ID)
 		errs := Validasi(e.Fields)
+		if ModeSehat(row.K) {
+			errs = h.s.Cat.ValidasiSehat(e.Fields, e.Multi["layanan"], b.Now)
+		}
 		h.tulisJSON(w, http.StatusOK, autosaveResp{OK: true, Waktu: h.s.Lk.Now().Format("15.04"), Stat: statusBagian(e, errs, ISPANonPneumonia(e.Dx)), Err: errs})
+		return
+	}
+	if err != nil && ModeSehat(row.K) {
+		d := h.halamanSehat(row, b)
+		d.Pesan = strings.ToUpper(err.Error()[:1]) + err.Error()[1:] + "."
+		status := http.StatusUnprocessableEntity
+		if errors.Is(err, ErrTerkunci) {
+			status = http.StatusConflict
+		}
+		h.render(w, status, "rajal_sehat", "layout", d)
 		return
 	}
 	if err != nil {
@@ -400,6 +450,20 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	e := h.s.Get(row.K.ID)
 	if e.Selesai {
 		h.ulang(w, r, ErrTerkunci, "")
+		return
+	}
+	if ModeSehat(row.K) {
+		if syarat := h.s.Cat.SyaratSelesaiSehat(e, b.Now); len(syarat) > 0 {
+			d := h.halamanSehat(row, b)
+			d.Syarat = syarat
+			h.render(w, http.StatusUnprocessableEntity, "rajal_sehat", "layout", d)
+			return
+		}
+		if err := h.s.Selesai(row.K.ID, nil, h.oleh(r)); err != nil {
+			h.ulang(w, r, err, "")
+			return
+		}
+		http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID, http.StatusSeeOther)
 		return
 	}
 	warn := Kesiapan(e, row.P, row.K.Penjamin)

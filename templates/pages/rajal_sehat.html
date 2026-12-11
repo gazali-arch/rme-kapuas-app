@@ -1,0 +1,78 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "ss"}}<abbr class="mikro" title="Dikirim ke SATUSEHAT">SS</abbr>{{end}}
+{{define "content"}}
+{{template "poli_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+
+<section class="card pasien-bar sticky-bar" aria-label="Pasien">
+  <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · {{.B.P.NoRM}}</span></div>
+  <div class="small">{{.B.K.Nomor}} · Kunjungan Sehat · {{.B.K.Nakes}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
+  <div>{{template "status_chip" .B.K.Status}} <span class="autosave small muted" id="autosave" role="status" aria-live="polite"></span></div>
+</section>
+
+{{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Kunjungan sehat selesai {{jam .E.SelesaiAt}} dan terkunci.</p>{{end}}
+
+{{if .Syarat}}
+<section class="card soft-warn" role="alert" aria-labelledby="h-syarat">
+  <h2 id="h-syarat">{{icon "info"}} Belum dapat diselesaikan</h2>
+  <ul>{{range .Syarat}}<li>{{.}}</li>{{end}}</ul>
+</section>
+{{end}}
+
+<section class="card sec" id="sehat" aria-labelledby="h-sehat">
+  <h2 id="h-sehat">Kunjungan Sehat</h2>
+  <p class="muted small">Layar ringkas tanpa diagnosis sakit. Bila ditemukan keluhan atau tanda bahaya, daftarkan pasien ke poli lain lewat Loket.</p>
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/sehat" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <h3>Tanda vital dasar {{template "ss"}}</h3>
+    <div class="vital">
+      {{range $f := list "td_sis|Sistolik (mmHg)" "td_dia|Diastolik (mmHg)" "suhu|Suhu (°C)" "nadi|Nadi (/menit)" "napas|Napas (/menit)"}}{{$k := index (split $f "|") 0}}
+      <div><label class="form-label" for="{{$k}}">{{index (split $f "|") 1}}</label><input class="form-input mono" id="{{$k}}" name="{{$k}}" value="{{index $.F $k}}" inputmode="decimal" {{if index $.Err $k}}aria-invalid="true"{{end}}>{{with index $.Err $k}}<p class="field-err">{{.}}</p>{{end}}</div>{{end}}
+    </div>
+    <h3>Antropometri {{template "ss"}}</h3>
+    <div class="vital">
+      {{range $f := list "tb|Tinggi badan (cm)" "bb|Berat badan (kg)" "lila|LiLA (cm)"}}{{$k := index (split $f "|") 0}}
+      <div><label class="form-label" for="{{$k}}">{{index (split $f "|") 1}}</label><input class="form-input mono" id="{{$k}}" name="{{$k}}" value="{{index $.F $k}}" inputmode="decimal" {{if index $.Err $k}}aria-invalid="true"{{end}}>{{with index $.Err $k}}<p class="field-err">{{.}}</p>{{end}}</div>{{end}}
+      <div><span class="form-label">IMT (otomatis)</span><p class="mono imt">{{if .IMT}}{{.IMT}} kg/m²{{else}}—{{end}}</p></div>
+    </div>
+
+    <h3>Layanan yang diberikan</h3>
+    <div class="cek-grid" role="group" aria-label="Layanan">
+      {{range .Layanan}}<label class="cek"><input type="checkbox" name="layanan" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}
+    </div>
+
+    <h3>Imunisasi {{template "ss"}}</h3>
+    <div class="row2">
+      <div><label class="form-label" for="imun_vaksin">Vaksin</label>
+        <select class="form-select" id="imun_vaksin" name="imun_vaksin" {{if index .Err "imun_vaksin"}}aria-invalid="true"{{end}}><option value="">Pilih</option>{{range .Vaksin}}<option value="{{.Kode}}" {{if eq .Kode (index $.F "imun_vaksin")}}selected{{end}}>{{.Nama}} · {{.Sasaran}}</option>{{end}}</select>{{with index .Err "imun_vaksin"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="imun_dosis">Dosis ke-</label><input class="form-input mono" id="imun_dosis" name="imun_dosis" value="{{index .F "imun_dosis"}}" inputmode="numeric"></div>
+      <div><label class="form-label" for="imun_batch">Nomor batch/lot</label><input class="form-input mono" id="imun_batch" name="imun_batch" value="{{index .F "imun_batch"}}" {{if index .Err "imun_batch"}}aria-invalid="true"{{end}}>{{with index .Err "imun_batch"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="imun_ed">Kedaluwarsa (ED)</label><input class="form-input mono" id="imun_ed" name="imun_ed" type="date" value="{{index .F "imun_ed"}}" {{if index .Err "imun_ed"}}aria-invalid="true"{{end}}>{{with index .Err "imun_ed"}}<p class="field-err">{{.}}</p>{{end}}</div>
+    </div>
+
+    <h3>ANC</h3>
+    <div class="row2">
+      <div><label class="form-label" for="anc_uk">Usia kehamilan (minggu)</label><input class="form-input mono" id="anc_uk" name="anc_uk" value="{{index .F "anc_uk"}}" inputmode="numeric" {{if index .Err "anc_uk"}}aria-invalid="true"{{end}}>{{with index .Err "anc_uk"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="anc_ket">Catatan ANC</label><input class="form-input" id="anc_ket" name="anc_ket" value="{{index .F "anc_ket"}}"></div>
+    </div>
+
+    <h3>KB</h3>
+    <div class="row2">
+      <div><label class="form-label" for="kb_metode">Metode</label>
+        <select class="form-select" id="kb_metode" name="kb_metode" {{if index .Err "kb_metode"}}aria-invalid="true"{{end}}><option value="">Pilih</option>{{range .KB}}<option {{if eq . (index $.F "kb_metode")}}selected{{end}}>{{.}}</option>{{end}}</select>{{with index .Err "kb_metode"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="kb_ket">Catatan KB</label><input class="form-input" id="kb_ket" name="kb_ket" value="{{index .F "kb_ket"}}"></div>
+    </div>
+
+    <h3>Konseling</h3>
+    <div><label class="form-label" for="konseling_topik">Topik</label><input class="form-input" id="konseling_topik" name="konseling_topik" value="{{index .F "konseling_topik"}}" {{if index .Err "konseling_topik"}}aria-invalid="true"{{end}}>{{with index .Err "konseling_topik"}}<p class="field-err">{{.}}</p>{{end}}</div>
+    <div><label class="form-label" for="catatan_sehat">Catatan lain</label><textarea class="form-input" id="catatan_sehat" name="catatan_sehat" rows="2">{{index .F "catatan_sehat"}}</textarea></div>
+    <noscript><p><button class="btn btn-outline btn-sm" type="submit">Simpan</button></p></noscript>
+  </fieldset></form>
+
+  {{if not .Kunci}}
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="selesai-row">
+    <button class="btn btn-primary" type="submit">{{icon "badge-check"}} Selesaikan kunjungan sehat</button>
+    <span class="muted small">Imunisasi wajib vaksin, nomor batch, dan tanggal kedaluwarsa yang masih berlaku.</span>
+  </form>
+  {{end}}
+</section>
+{{end}}

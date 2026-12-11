@@ -8,3 +8,7 @@
 - `frasa-cepat.csv`: pilihan frasa umum (chip) dan teks "normal" untuk temuan fisik. Petugas tinggal klik; teks tetap bisa diubah atau diganti
   sepenuhnya. Frasa bukan diagnosis dan bukan saran klinis. Kolom: `kolom` (nama isian), `label`, `teks`, `jenis` (`frasa` atau `normal`).
 - `template-soap-contoh.csv` kini dirangkum dari KMK 1186/2022 dan, untuk hipertensi dan DM tipe 2, KMK 1936/2022 yang menggantikan bagiannya (kolom `sumber` memuat halaman). Tetap CONTOH sampai ditinjau dokter.
+
+- `vaksin-program.csv`: daftar vaksin program imunisasi nasional untuk pilihan pada Kunjungan Sehat. Kolom `kode`
+  adalah kode internal aplikasi, **bukan** kode KFA/CVX. Pemetaan KFA dan CVX (AGENTS 8B.G.2, 10.3) disimpan di tabel
+  terminologi berversi yang dikelola A-Dinkes dan menyusul bersama bridging SATUSEHAT.
