@@ -14,9 +14,10 @@ var (
 	ErrDiblokir   = errors.New("terlalu banyak percobaan; coba lagi 15 menit lagi")
 )
 
-// UserStore mencari akun menurut nama pengguna.
+// UserStore mencari akun menurut nama pengguna. ok bernilai false bila akun tidak ada; err untuk gangguan
+// penyimpanan (mis. database tidak terhubung), yang tidak boleh dianggap sebagai kata sandi salah.
 type UserStore interface {
-	Cari(username string) (User, bool)
+	Cari(username string) (u User, ok bool, err error)
 }
 
 // MemUsers adalah UserStore di memori (akun contoh pada prototipe).
@@ -32,9 +33,18 @@ func NewMemUsers(users ...User) *MemUsers {
 }
 
 // Cari mengembalikan akun; nama pengguna tidak peka huruf besar.
-func (m *MemUsers) Cari(username string) (User, bool) {
+func (m *MemUsers) Cari(username string) (User, bool, error) {
 	u, ok := m.m[strings.ToLower(strings.TrimSpace(username))]
-	return u, ok
+	return u, ok, nil
+}
+
+// Semua mengembalikan seluruh akun (dipakai untuk menyalin akun contoh ke database).
+func (m *MemUsers) Semua() []User {
+	out := make([]User, 0, len(m.m))
+	for _, u := range m.m {
+		out = append(out, u)
+	}
+	return out
 }
 
 // Service menggabungkan penyimpan akun, hasher, sesi, dan pembatas.
@@ -71,7 +81,10 @@ func (s *Service) Masuk(username, password, ip string) (Session, error) {
 		s.audit("-", "FAILED_LOGIN", "diblokir "+username)
 		return Session{}, ErrDiblokir
 	}
-	u, ok := s.Users.Cari(username)
+	u, ok, err := s.Users.Cari(username)
+	if err != nil {
+		return Session{}, fmt.Errorf("cari akun: %w", err)
+	}
 	hash := s.dummy
 	if ok {
 		hash = u.PasswordHash

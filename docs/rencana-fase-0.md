@@ -8,10 +8,10 @@ PRD Bagian 7 menempatkan repo, CI, database berpartisi, master data, portal publ
 | 2 | Tes otomatis dan `go test -race` di CI (AGENTS Bagian 6) | Ada |
 | 3 | Dependensi: pgx, goose, argon2. sqlc menyusul | Ada (go.mod, go.sum) |
 | 4 | Skema awal (goose): fasilitas, pengguna, peran, penugasan peran, `audit_logs` berpartisi | Ada di `db/migrations`, diuji CI pada PostgreSQL 16 |
-| 5 | Login petugas: Argon2id, sesi server (batas diam 30 menit), cookie HttpOnly dan SameSite=Strict, blokir 15 menit setelah 5 gagal, peran aktif dan pemisahan izin per peran | Ada untuk portal RME (akun contoh di memori). Belum: TOTP, Captcha SVG setelah 3 gagal, peringatan menit ke-28, penyimpanan akun di database |
+| 5 | Login petugas: Argon2id, sesi server (batas diam 30 menit), cookie HttpOnly dan SameSite=Strict, blokir 15 menit setelah 5 gagal, peran aktif dan pemisahan izin per peran | Ada untuk portal RME (akun contoh di memori). Akun dan penugasan peran dibaca dari PostgreSQL bila `DATABASE_URL` diisi (akun contoh disalin otomatis hanya di lingkungan uji). Belum: TOTP, Captcha SVG setelah 3 gagal, peringatan menit ke-28, sesi di database |
 | 6 | Audit log yang tidak bisa diubah, mencatat peran aktif | Ada. Bila `DATABASE_URL` diisi, server menjalankan migrasi goose saat mulai dan menulis jejak (LOGIN, FAILED_LOGIN, LOGOUT, SWITCH_ROLE, DENIED, aksi Loket dan Rawat Jalan) ke `audit_logs`; UPDATE/DELETE ditolak trigger. Tanpa `DATABASE_URL` jejak di memori. Diuji CI pada PostgreSQL 16. Belum: kolom pengguna (UUID) dan fasilitas, menunggu akun di database |
 | 7 | Master data wilayah dan Puskesmas masuk database (seed migration) | Ada: migrasi `00002` (17 kecamatan, 231 desa/kelurahan, 26 Puskesmas dengan koordinat, wilayah kerja berlaku-tanggal; satu desa tepat satu Puskesmas pada satu tanggal dijaga constraint). Uji Go memastikan isinya sama dengan CSV. Layar masih membaca CSV tertanam sampai langkah 8 |
-| 8 | Pasien, kunjungan, pemeriksaan, tarif dipindah dari memori ke database | Belum |
+| 8 | Pasien, kunjungan, pemeriksaan, tarif dipindah dari memori ke database | Berjalan bertahap: (8a) akun petugas ke database selesai; berikutnya (8b) pasien dan kunjungan Loket, (8c) pemeriksaan Rawat Jalan, (8d) tarif dan pembayaran |
 | 9 | Alur lengkap 1 Puskesmas percontohan | Belum |
 
 Aturan kerja: tiap langkah satu PR kecil, lulus CI, dan tidak memakai data pasien nyata.
