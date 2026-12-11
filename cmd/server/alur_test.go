@@ -300,3 +300,62 @@ func TestKunjunganCKGDewasa(t *testing.T) {
 		t.Errorf("selesai CKG = %d", code)
 	}
 }
+
+// TestKunjunganCKGBalita: balita contoh 30 bulan memakai paket balita; status gizi dinilai dari tabel Permenkes
+// 2/2020, Hb dan GDS wajib pada usia 2 tahun, dan pemeriksaan pilihan sesuai umur.
+func TestKunjunganCKGBalita(t *testing.T) {
+	srv := testServer(t)
+	loket := masuk(t, srv, "loket1")
+	_, _, h := loket.do(t, loket.tahan, http.MethodPost, "/rme/loket/daftar/P-0011", url.Values{
+		"poli": {"SEHAT|Ns. Contoh E"}, "penjamin": {"BPJS"}, "jenis": {"CKG"}, "lanjut": {"1"},
+	}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar CKG balita gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	p := masuk(t, srv, "perawat1")
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/mulai", nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("mulai = %d", code)
+	}
+	_, page, _ := p.get(t, "/rme/poli/periksa/"+vid, nil)
+	for _, want := range []string{"(balita dan anak prasekolah)", "30</span> bulan", "Pupil putih", "Hb dan GDS wajib diperiksa"} {
+		if !strings.Contains(strings.ToLower(page), strings.ToLower(want)) {
+			t.Errorf("layar CKG balita tanpa %q", want)
+		}
+	}
+	if strings.Contains(page, "tes E tumbling") || strings.Contains(page, "Lingkar perut") {
+		t.Error("usia 2 tahun tidak memakai tes E dan tidak mengukur lingkar perut")
+	}
+	auto := map[string]string{"X-Autosave": "1"}
+	// Perempuan 30 bulan: BB/U -2 SD 10,0 kg; TB 85 cm berdiri.
+	isian := url.Values{"bb": {"9,5"}, "tb": {"85"}, "cara_ukur": {"Berdiri"}, "lk": {"47"}, "kpsp_ya": {"8"}, "hb": {"10,5"}}
+	if code, body := p.post(t, "/rme/poli/"+vid+"/simpan/ckg_balita", isian, auto); code != http.StatusOK {
+		t.Fatalf("simpan CKG balita = %d: %s", code, body)
+	}
+	_, page, _ = p.get(t, "/rme/poli/periksa/"+vid, nil)
+	for _, want := range []string{"Berat badan kurang", "Meragukan", "Anemia", "Perlu pemeriksaan TB", "Permenkes 2/2020", "Alihkan ke dokter"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("hasil CKG balita tanpa %q", want)
+		}
+	}
+	if code, page := p.post(t, "/rme/poli/"+vid+"/selesai", nil, nil); code != http.StatusUnprocessableEntity ||
+		!strings.Contains(page, "Gula darah sewaktu wajib") || !strings.Contains(page, "Tes daya dengar (TDD) belum diisi") {
+		t.Errorf("selesai tanpa GDS dan TDD = %d, want 422", code)
+	}
+	for k, v := range map[string]string{"gds": "95", "lk_status": "Normal", "tdd": "Sesuai umur", "telinga_infeksi": "Tidak ada",
+		"telinga_serumen": "Tidak ada", "mata_pupil": "Normal", "gigi_karies": "Ada karies", "tb_risiko": "Tidak ada gejala dan faktor risiko",
+		"kusta": "Tidak ada", "skabies": "Tidak ada", "frambusia": "Tidak ada"} {
+		isian.Set(k, v)
+	}
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/simpan/ckg_balita", isian, auto); code != http.StatusOK {
+		t.Fatal("simpan ulang gagal")
+	}
+	if code, page := p.post(t, "/rme/poli/"+vid+"/selesai", nil, nil); code != http.StatusSeeOther {
+		t.Errorf("selesai CKG balita = %d: %s", code, page)
+	}
+	_, page, _ = p.get(t, "/rme/poli/periksa/"+vid, nil)
+	if !strings.Contains(page, "terkunci") || !strings.Contains(page, "Ada karies") {
+		t.Error("setelah selesai halaman terkunci dan hasil tetap tampil")
+	}
+}

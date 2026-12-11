@@ -64,8 +64,8 @@ func TestPostgresAlurMasuk(t *testing.T) {
 		(SELECT count(*) FROM encounters WHERE visited_at >= now() - interval '1 day')`).Scan(&nPasien, &nKunjungan); err != nil {
 		t.Fatal(err)
 	}
-	if nPasien != 10 || nKunjungan != 4 {
-		t.Errorf("data contoh di database: %d pasien, %d kunjungan; want 10 dan 4 (tanpa ganda walau server mulai 3 kali)", nPasien, nKunjungan)
+	if nPasien != 11 || nKunjungan != 4 {
+		t.Errorf("data contoh di database: %d pasien, %d kunjungan; want 11 dan 4 (tanpa ganda walau server mulai 3 kali)", nPasien, nKunjungan)
 	}
 
 	var nAkun, nPeranKapus int

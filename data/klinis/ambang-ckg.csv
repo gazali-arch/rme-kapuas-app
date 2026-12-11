@@ -30,3 +30,12 @@ versi,pemeriksaan,urut,hasil,min,max,abnormal,tindak_lanjut
 2026.1,gdp,2,Normal,700,999,tidak,Edukasi perilaku hidup sehat; periksa 1 tahun sekali.
 2026.1,gdp,3,Prediabetes,1000,1259,ya,Intensifikasi modifikasi gaya hidup; terapi farmakologi sesuai keputusan dokter; evaluasi 3-6 bulan.
 2026.1,gdp,4,Diabetes melitus,1260,99999,ya,Tata laksana DM tanpa penundaan oleh dokter; edukasi gaya hidup dan kepatuhan minum obat.
+2026.1,kpsp,1,Ada kemungkinan penyimpangan,0,69,ya,Dokumentasikan jenis dan jumlah penyimpangan; rujuk ke FPKTL.
+2026.1,kpsp,2,Meragukan,70,89,ya,Stimulasi lebih sering; periksa kesehatan bila perlu; nilai ulang KPSP 2 minggu lagi dan rujuk FPKTL bila tetap meragukan.
+2026.1,kpsp,3,Sesuai umur,90,100,tidak,Stimulasi dan pantau dengan ceklis perkembangan Buku KIA; KPSP rutin sesuai jadwal.
+2026.1,hb_anak,1,Anemia,0,109,ya,Periksa Hb MCV MCH dan RBC (darah lengkap) untuk membedakan anemia defisiensi besi dan curiga talasemia; curiga talasemia dirujuk ke FPKTL.
+2026.1,hb_anak,2,Normal,110,999,tidak,Pujian; pemeriksaan Hb berikutnya di kelas 7.
+2026.1,gds_anak,1,Hipoglikemia,0,699,ya,Edukasi perilaku hidup sehat; pantau hingga kondisi normal.
+2026.1,gds_anak,2,Normal,700,1399,tidak,Edukasi PMBA gizi seimbang dan pola hidup sehat; skrining faktor risiko DM setiap tahun.
+2026.1,gds_anak,3,Prediabetes,1400,1999,ya,Edukasi perilaku hidup sehat serta gejala dan tanda diabetes; pemantauan setiap tahun.
+2026.1,gds_anak,4,Hiperglikemia,2000,99999,ya,Rujuk ke FPKTL.
