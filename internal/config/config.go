@@ -19,6 +19,7 @@ type Config struct {
 	// hanya di memori. Jangan menulis sandi di kode; isi lewat variabel lingkungan.
 	DatabaseURL string
 	// Alamat aplikasi ekosistem Dinkes untuk dock portal publik. Kosong berarti tombolnya tampil "belum tersambung".
+	// Bawaan e-PKP dan e-BLUD dari Tim IT Dinkes (Desember 2026); SIMUTU dan SatuData menunggu alamat.
 	URLEPKP, URLEBLUD, URLSIMUTU, URLSatuData string
 }
 
@@ -31,8 +32,8 @@ func Load() Config {
 		FragmentTimeoutMS:   getInt("FRAGMENT_TIMEOUT_MS", 8000),
 		DemoPassword:        os.Getenv("APP_DEMO_PASSWORD"),
 		DatabaseURL:         os.Getenv("DATABASE_URL"),
-		URLEPKP:             os.Getenv("APP_URL_EPKP"),
-		URLEBLUD:            os.Getenv("APP_URL_EBLUD"),
+		URLEPKP:             get("APP_URL_EPKP", "https://pkp-puskesmas.vercel.app/login"),
+		URLEBLUD:            get("APP_URL_EBLUD", "https://blud-kapuas-uji.onrender.com/"),
 		URLSIMUTU:           os.Getenv("APP_URL_SIMUTU"),
 		URLSatuData:         os.Getenv("APP_URL_SATUDATA"),
 	}
