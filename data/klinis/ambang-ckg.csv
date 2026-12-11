@@ -1,0 +1,27 @@
+versi,pemeriksaan,urut,hasil,min,max,abnormal,tindak_lanjut
+2026.1,imt,1,Berat badan kurang,0,184,ya,Kaji asupan dan penyebab; tata laksana gizi sesuai pedoman.
+2026.1,imt,2,Normal,185,229,tidak,Edukasi gaya hidup sehat; periksa 1 tahun sekali.
+2026.1,imt,3,Berat badan lebih,230,249,ya,Edukasi faktor risiko obesitas: batasi gula garam lemak; aktivitas fisik minimal 30 menit sehari.
+2026.1,imt,4,Obesitas I,250,299,ya,Nilai komorbid dan komplikasi (ORCD); modifikasi gaya hidup 3 bulan dengan target turun 5%.
+2026.1,imt,5,Obesitas II,300,9999,ya,Nilai komorbid dan komplikasi (ORCD); modifikasi gaya hidup 3 bulan dengan target turun 5%; ORCD 3 dirujuk ke FKRTL.
+2026.1,lp_L,1,Normal,0,899,tidak,Edukasi faktor risiko obesitas dan gaya hidup sehat.
+2026.1,lp_L,2,Obesitas sentral,900,9999,ya,Nilai komorbid dan komplikasi (ORCD); modifikasi gaya hidup.
+2026.1,lp_P,1,Normal,0,799,tidak,Edukasi faktor risiko obesitas dan gaya hidup sehat.
+2026.1,lp_P,2,Obesitas sentral,800,9999,ya,Nilai komorbid dan komplikasi (ORCD); modifikasi gaya hidup.
+2026.1,td_sis,1,Normal,0,1299,tidak,Edukasi perilaku hidup sehat; periksa 1 tahun sekali.
+2026.1,td_sis,2,Prehipertensi,1300,1399,ya,Edukasi perilaku hidup sehat; periksa tekanan darah 3-6 bulan sekali.
+2026.1,td_sis,3,Hipertensi derajat 1,1400,1599,ya,Obat antihipertensi oleh dokter; edukasi gaya hidup; ajak Prolanis dan kontrol rutin.
+2026.1,td_sis,4,Hipertensi derajat 2,1600,1799,ya,Obat antihipertensi oleh dokter; edukasi gaya hidup; ajak Prolanis dan kontrol rutin.
+2026.1,td_sis,5,Hipertensi derajat 3,1800,9999,ya,Rujuk ke FKRTL.
+2026.1,td_dia,1,Normal,0,849,tidak,Edukasi perilaku hidup sehat; periksa 1 tahun sekali.
+2026.1,td_dia,2,Prehipertensi,850,899,ya,Edukasi perilaku hidup sehat; periksa tekanan darah 3-6 bulan sekali.
+2026.1,td_dia,3,Hipertensi derajat 1,900,999,ya,Obat antihipertensi oleh dokter; edukasi gaya hidup; ajak Prolanis dan kontrol rutin.
+2026.1,td_dia,4,Hipertensi derajat 2,1000,1099,ya,Obat antihipertensi oleh dokter; edukasi gaya hidup; ajak Prolanis dan kontrol rutin.
+2026.1,td_dia,5,Hipertensi derajat 3,1100,9999,ya,Rujuk ke FKRTL.
+2026.1,gds,1,Hipoglikemia,0,699,ya,Tangani hipoglikemia oleh dokter; edukasi perilaku hidup sehat.
+2026.1,gds,2,Normal,700,1399,tidak,Edukasi perilaku hidup sehat; periksa 1 tahun sekali.
+2026.1,gds,3,Prediabetes,1400,1999,ya,Intensifikasi modifikasi gaya hidup; terapi farmakologi sesuai keputusan dokter; evaluasi 3-6 bulan.
+2026.1,gds,4,Diabetes melitus,2000,99999,ya,Tata laksana DM oleh dokter; edukasi gaya hidup dan kepatuhan minum obat; kontrol rutin.
+2026.1,hb,1,Di bawah 11 g/dL (anemia sedang atau berat),0,109,ya,Tata laksana anemia sesuai juknis oleh dokter.
+2026.1,hb,2,Anemia ringan,110,119,ya,Tata laksana anemia ringan sesuai juknis; tingkatkan kepatuhan berobat.
+2026.1,hb,3,Normal,120,999,tidak,Tablet tambah darah 1 tablet per minggu untuk pencegahan (perempuan).

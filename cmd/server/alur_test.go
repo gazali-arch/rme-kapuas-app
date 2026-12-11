@@ -217,3 +217,66 @@ func TestKunjunganSehatImunisasi(t *testing.T) {
 		t.Error("setelah selesai halaman terkunci dan isian tetap tampil")
 	}
 }
+
+// TestKunjunganCKGDewasa: peserta lansia CKG; TD dan GDS tinggi wajib diukur ulang, hasil terklasifikasi, dan
+// hasil tidak normal dapat dialihkan ke Poli Umum dalam satu klik.
+func TestKunjunganCKGDewasa(t *testing.T) {
+	srv := testServer(t)
+	loket := masuk(t, srv, "loket1")
+	_, _, h := loket.do(t, loket.tahan, http.MethodPost, "/rme/loket/daftar/P-0004", url.Values{
+		"poli": {"SEHAT|Ns. Contoh E"}, "penjamin": {"BPJS"}, "jenis": {"CKG"}, "lanjut": {"1"},
+	}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar CKG gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	p := masuk(t, srv, "perawat1")
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/mulai", nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("mulai = %d", code)
+	}
+	auto := map[string]string{"X-Autosave": "1"}
+	isian := url.Values{"tb": {"165"}, "bb": {"80"}, "lp": {"95"}, "td_sis": {"152"}, "td_dia": {"96"}, "gds": {"250"}, "hb": {"13,1"},
+		"mata": {"Normal"}, "telinga": {"Normal"}, "gigi": {"Tidak normal"}, "kulit": {"Normal"}}
+	if code, body := p.post(t, "/rme/poli/"+vid+"/simpan/ckg", isian, auto); code != http.StatusOK {
+		t.Fatalf("simpan CKG = %d: %s", code, body)
+	}
+	_, page, _ := p.get(t, "/rme/poli/periksa/"+vid, nil)
+	for _, want := range []string{"Cek Kesehatan Gratis (lansia)", "Sistolik ulang", "GDS ulang", "Obesitas I", "Obesitas sentral", "Alihkan ke dokter"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("layar CKG tanpa %q", want)
+		}
+	}
+	if code, page := p.post(t, "/rme/poli/"+vid+"/selesai", nil, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "ukur ulang") {
+		t.Errorf("selesai tanpa pengukuran ulang = %d, want 422", code)
+	}
+	isian.Set("td_sis2", "148")
+	isian.Set("td_dia2", "94")
+	isian.Set("gds2", "230")
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/simpan/ckg", isian, auto); code != http.StatusOK {
+		t.Fatal("simpan ulang gagal")
+	}
+	_, page, _ = p.get(t, "/rme/poli/periksa/"+vid, nil)
+	for _, want := range []string{"Hipertensi derajat 1", "150/95 mmHg (rerata 2 pengukuran)", "Diabetes melitus"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("hasil tanpa %q", want)
+		}
+	}
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/alihkan", nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("alihkan = %d", code)
+	}
+	_, page, _ = p.get(t, "/rme/poli/periksa/"+vid, nil)
+	if !strings.Contains(page, "Sudah dialihkan ke Poli Umum") {
+		t.Error("status pengalihan tidak tampil")
+	}
+	_, antre, _ := masuk(t, srv, "dokter1").get(t, "/rme/poli?poli=UMUM", nil)
+	if !strings.Contains(antre, "Ahmad Fauzi Dummy") {
+		t.Error("peserta yang dialihkan harus masuk antrean Poli Umum")
+	}
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/alihkan", nil, nil); code != http.StatusSeeOther {
+		t.Errorf("alihkan kedua tidak boleh membuat kunjungan ganda (= %d)", code)
+	}
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/selesai", nil, nil); code != http.StatusSeeOther {
+		t.Errorf("selesai CKG = %d", code)
+	}
+}
