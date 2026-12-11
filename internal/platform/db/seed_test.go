@@ -2,6 +2,7 @@ package db_test
 
 import (
 	"encoding/csv"
+	"fmt"
 	"io/fs"
 	"strings"
 	"testing"
@@ -55,6 +56,25 @@ func TestSeedSesuaiCSV(t *testing.T) {
 		}
 		if !strings.Contains(sql, "('"+r["kode_desa"]+"', '"+r["desa"]+"', ") {
 			t.Errorf("desa %s (%s) tidak ada di migrasi", r["desa"], r["kode_desa"])
+		}
+	}
+}
+
+// TestSeedTarifSesuaiCSV memastikan migrasi 00005 memuat 144 tarif yang sama dengan CSV aplikasi.
+func TestSeedTarifSesuaiCSV(t *testing.T) {
+	b, err := fs.ReadFile(rmekapuas.Assets, "db/migrations/00005_tarif_layanan.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sql := strings.ReplaceAll(string(b), "''", "'")
+	rows := bacaCSV(t, "data/tarif/tarif-puskesmas.csv")
+	if len(rows) != 144 {
+		t.Fatalf("tarif-puskesmas.csv = %d baris", len(rows))
+	}
+	for i, r := range rows {
+		want := fmt.Sprintf("('%s', %d, '%s', '%s', '%s', %s, ", r["kode"], i+1, r["kelompok"], r["uraian"], r["satuan"], r["tarif"])
+		if !strings.Contains(sql, want) {
+			t.Errorf("tarif %s tidak sama dengan CSV", r["kode"])
 		}
 	}
 }

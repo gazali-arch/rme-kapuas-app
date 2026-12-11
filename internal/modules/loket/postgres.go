@@ -132,3 +132,26 @@ func (pg *Postgres) Muat(ctx context.Context, sejak time.Time) ([]Pasien, []Kunj
 	}
 	return pas, kun, nil
 }
+
+// TarifBerlaku membaca master tarif yang berlaku pada tanggal tertentu, menurut urutan lampiran Perda.
+func (pg *Postgres) TarifBerlaku(ctx context.Context, tgl time.Time) ([]Tarif, error) {
+	rows, err := pg.Pool.Query(ctx, `
+		SELECT kode, kelompok, uraian, satuan, tarif, coalesce(catatan, ''), to_char(lower(berlaku), 'YYYY-MM-DD')
+		  FROM tarif_layanan WHERE berlaku @> $1::date ORDER BY urutan`, tgl.In(WIB).Format("2006-01-02"))
+	if err != nil {
+		return nil, fmt.Errorf("baca tarif: %w", err)
+	}
+	defer rows.Close()
+	var out []Tarif
+	for rows.Next() {
+		var t Tarif
+		if err := rows.Scan(&t.Kode, &t.Kelompok, &t.Uraian, &t.Satuan, &t.Tarif, &t.Catatan, &t.BerlakuSejak); err != nil {
+			return nil, fmt.Errorf("baca tarif: %w", err)
+		}
+		out = append(out, t)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("baca tarif: %w", err)
+	}
+	return out, nil
+}

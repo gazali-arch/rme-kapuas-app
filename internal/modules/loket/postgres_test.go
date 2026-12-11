@@ -33,9 +33,18 @@ func TestPostgresPenyimpan(t *testing.T) {
 		}
 	})
 	pg := &loket.Postgres{Pool: pool}
+	csvTarif := newStore(t).Tarif
 	s := newStore(t)
 	if err := s.PakaiPenyimpan(ctx, pg, true); err != nil {
 		t.Fatal(err)
+	}
+	if len(s.Tarif) != len(csvTarif) || len(s.Tarif) != 144 {
+		t.Fatalf("tarif dari database = %d baris, CSV = %d", len(s.Tarif), len(csvTarif))
+	}
+	for i := range csvTarif {
+		if s.Tarif[i] != csvTarif[i] {
+			t.Errorf("tarif baris %d: database %+v, CSV %+v", i+1, s.Tarif[i], csvTarif[i])
+		}
 	}
 	u := s.UnitByID("pkm-mantangai")
 	// Pasien darurat: tanpa NIK, jenis kelamin, dan tanggal lahir.

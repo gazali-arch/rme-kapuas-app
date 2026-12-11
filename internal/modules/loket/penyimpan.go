@@ -17,6 +17,11 @@ type Penyimpan interface {
 	Muat(ctx context.Context, sejak time.Time) ([]Pasien, []KunjunganUnit, error)
 }
 
+// SumberTarif dipenuhi penyimpan yang juga menyimpan master tarif berversi (opsional).
+type SumberTarif interface {
+	TarifBerlaku(ctx context.Context, tgl time.Time) ([]Tarif, error)
+}
+
 // KunjunganUnit adalah kunjungan beserta ID Puskesmasnya.
 type KunjunganUnit struct {
 	Kunjungan
@@ -67,6 +72,16 @@ func salin(k *Kunjungan) Kunjungan {
 func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if st, ok := p.(SumberTarif); ok {
+		tarif, err := st.TarifBerlaku(ctx, s.Now())
+		if err != nil {
+			return fmt.Errorf("muat tarif: %w", err)
+		}
+		if len(tarif) == 0 {
+			return fmt.Errorf("muat tarif: tidak ada tarif yang berlaku pada %s", s.Now().Format("2006-01-02"))
+		}
+		s.Tarif = tarif
+	}
 	pas, kun, err := p.Muat(ctx, s.Now().Add(-JendelaMuat))
 	if err != nil {
 		return fmt.Errorf("muat pasien dan kunjungan: %w", err)
