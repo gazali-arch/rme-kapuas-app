@@ -197,8 +197,13 @@ func (s *Store) UbahStatus(id, status, peran string) error {
 			if status == "BATAL" {
 				aksi = "CANCEL kunjungan"
 			}
+			baru := salin(k)
+			baru.Status = status
+			if err := s.simpanKunjungan(baru); err != nil {
+				return err
+			}
 			s.catat(peran, aksi, id+" "+k.Status+"→"+status)
-			k.Status = status
+			*k = baru
 			return nil
 		}
 	}
@@ -223,17 +228,24 @@ func (s *Store) TambahItem(id, kode string, qty int, peran string) error {
 	if !ok {
 		return errors.New("kode tarif tidak dikenal")
 	}
-	for i := range k.Bayar.Items {
-		if k.Bayar.Items[i].Kode == kode {
-			k.Bayar.Items[i].Qty += qty
-			k.Bayar.Items[i].Jumlah = k.Bayar.Items[i].Qty * t.Tarif
-			s.hitung(k)
-			s.catat(peran, "UPDATE rincian", id+" +"+kode)
-			return nil
+	baru := salin(k)
+	ada := false
+	for i := range baru.Bayar.Items {
+		if baru.Bayar.Items[i].Kode == kode {
+			baru.Bayar.Items[i].Qty += qty
+			baru.Bayar.Items[i].Jumlah = baru.Bayar.Items[i].Qty * t.Tarif
+			ada = true
+			break
 		}
 	}
-	k.Bayar.Items = append(k.Bayar.Items, Item{Kode: t.Kode, Uraian: t.Uraian, Satuan: t.Satuan, Tarif: t.Tarif, Qty: qty, Jumlah: qty * t.Tarif})
-	s.hitung(k)
+	if !ada {
+		baru.Bayar.Items = append(baru.Bayar.Items, Item{Kode: t.Kode, Uraian: t.Uraian, Satuan: t.Satuan, Tarif: t.Tarif, Qty: qty, Jumlah: qty * t.Tarif})
+	}
+	s.hitung(&baru)
+	if err := s.simpanKunjungan(baru); err != nil {
+		return err
+	}
+	*k = baru
 	s.catat(peran, "UPDATE rincian", id+" +"+kode)
 	return nil
 }
@@ -253,8 +265,13 @@ func (s *Store) HapusItem(id string, idx int, peran string) error {
 		return errors.New("baris tidak ditemukan")
 	}
 	kode := k.Bayar.Items[idx].Kode
-	k.Bayar.Items = append(k.Bayar.Items[:idx], k.Bayar.Items[idx+1:]...)
-	s.hitung(k)
+	baru := salin(k)
+	baru.Bayar.Items = append(baru.Bayar.Items[:idx], baru.Bayar.Items[idx+1:]...)
+	s.hitung(&baru)
+	if err := s.simpanKunjungan(baru); err != nil {
+		return err
+	}
+	*k = baru
 	s.catat(peran, "UPDATE rincian", id+" -"+kode)
 	return nil
 }
@@ -282,19 +299,29 @@ func (s *Store) Bayar(u Unit, id, metode, peran string) error {
 		return errors.New("metode pembayaran tidak dikenal")
 	}
 	now := s.Now()
-	if k.Bayar.Total == 0 {
-		k.Bayar.Status = "TANPA_RETRIBUSI"
-		k.Bayar.Metode = "-"
-		k.Bayar.Dibayar = now
+	baru := salin(k)
+	if baru.Bayar.Total == 0 {
+		baru.Bayar.Status = "TANPA_RETRIBUSI"
+		baru.Bayar.Metode = "-"
+		baru.Bayar.Dibayar = now
+		if err := s.simpanKunjungan(baru); err != nil {
+			return err
+		}
+		*k = baru
 		s.catat(peran, "UPDATE pembayaran", id+" tanpa retribusi")
 		return nil
 	}
 	kunci := u.ID + "|" + now.Format("200601")
 	s.seqKw[kunci]++
-	k.Bayar.NoKuitansi = fmt.Sprintf("KW/%s/%s/%04d", strings.ToUpper(strings.TrimPrefix(u.ID, "pkm-")), now.Format("2006/01"), s.seqKw[kunci])
-	k.Bayar.Status = "LUNAS"
-	k.Bayar.Metode = metode
-	k.Bayar.Dibayar = now
+	baru.Bayar.NoKuitansi = fmt.Sprintf("KW/%s/%s/%04d", strings.ToUpper(strings.TrimPrefix(u.ID, "pkm-")), now.Format("2006/01"), s.seqKw[kunci])
+	baru.Bayar.Status = "LUNAS"
+	baru.Bayar.Metode = metode
+	baru.Bayar.Dibayar = now
+	if err := s.simpanKunjungan(baru); err != nil {
+		s.seqKw[kunci]--
+		return err
+	}
+	*k = baru
 	s.catat(peran, "UPDATE pembayaran", id+" "+k.Bayar.NoKuitansi)
 	return nil
 }

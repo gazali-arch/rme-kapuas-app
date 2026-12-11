@@ -116,18 +116,22 @@ type Kunjungan struct {
 
 // Pembayaran memuat rincian retribusi dan statusnya.
 type Pembayaran struct {
-	Status     string // BELUM, LUNAS, DITANGGUNG_JKN
-	Items      []Item
-	Total      int
-	Metode     string
-	NoKuitansi string
-	Dibayar    time.Time
+	Status     string    `json:"status"` // BELUM, LUNAS, DITANGGUNG_JKN, TANPA_RETRIBUSI
+	Items      []Item    `json:"items,omitempty"`
+	Total      int       `json:"total"`
+	Metode     string    `json:"metode,omitempty"`
+	NoKuitansi string    `json:"no_kuitansi,omitempty"`
+	Dibayar    time.Time `json:"dibayar,omitzero"`
 }
 
 // Item adalah satu baris tarif pada rincian.
 type Item struct {
-	Kode, Uraian, Satuan string
-	Tarif, Qty, Jumlah   int
+	Kode   string `json:"kode"`
+	Uraian string `json:"uraian"`
+	Satuan string `json:"satuan"`
+	Tarif  int    `json:"tarif"`
+	Qty    int    `json:"qty"`
+	Jumlah int    `json:"jumlah"`
 }
 
 // Tarif adalah satu baris master tarif retribusi.

@@ -145,6 +145,13 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	}
 	if pool != nil {
 		store.SetAudit(&audit.Postgres{Pool: pool})
+		// Data contoh hanya disalin ke database kosong di lingkungan uji.
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := store.PakaiPenyimpan(ctx, &loket.Postgres{Pool: pool}, cfg.Staging())
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan Loket ke database: %w", err)
+		}
 	}
 	// Akun contoh hanya ada di lingkungan uji, atau bila kata sandi contoh diisi eksplisit (APP_DEMO_PASSWORD).
 	sandi := cfg.DemoPassword
