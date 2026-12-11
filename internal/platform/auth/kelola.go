@@ -148,7 +148,7 @@ func Nonaktifkan(ctx context.Context, pool *pgxpool.Pool, username string) error
 	if tag.RowsAffected() == 0 {
 		return ErrAkunTidakAda
 	}
-	return nil
+	return hapusSesiNama(ctx, pool, username)
 }
 
 // GantiSandi mengganti kata sandi akun (mis. saat petugas lupa sandi).
@@ -168,7 +168,7 @@ func GantiSandi(ctx context.Context, pool *pgxpool.Pool, h Hasher, username, san
 	if tag.RowsAffected() == 0 {
 		return ErrAkunTidakAda
 	}
-	return nil
+	return hapusSesiNama(ctx, pool, username)
 }
 
 // ResetTOTP mencabut aplikasi autentikator akun (mis. HP hilang). Saat masuk berikutnya petugas memasang ulang.
@@ -188,8 +188,19 @@ func ResetTOTP(ctx context.Context, pool *pgxpool.Pool, username string) error {
 	if _, err := tx.Exec(ctx, `DELETE FROM user_recovery_codes WHERE user_id = $1::uuid`, id); err != nil {
 		return fmt.Errorf("reset TOTP: %w", err)
 	}
+	if _, err := tx.Exec(ctx, `DELETE FROM sesi WHERE user_id = $1::uuid`, id); err != nil {
+		return fmt.Errorf("reset TOTP: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("reset TOTP: %w", err)
+	}
+	return nil
+}
+
+// hapusSesiNama mengakhiri semua sesi akun di database; server yang sedang berjalan menyadarinya dalam SelaSentuh.
+func hapusSesiNama(ctx context.Context, pool *pgxpool.Pool, username string) error {
+	if _, err := pool.Exec(ctx, `DELETE FROM sesi WHERE user_id = (SELECT id FROM users WHERE lower(username) = lower($1))`, strings.TrimSpace(username)); err != nil {
+		return fmt.Errorf("akhiri sesi: %w", err)
 	}
 	return nil
 }

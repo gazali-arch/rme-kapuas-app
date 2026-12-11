@@ -73,8 +73,8 @@ Setiap perintah tercatat di jejak aktivitas.
 cd ~/rme-kapuas-app && git pull && cd deploy && sudo docker compose --env-file .env up -d --build
 ```
 
-Migrasi database berjalan otomatis saat aplikasi mulai. Sesi petugas hilang saat aplikasi dimulai ulang (sesi masih
-di memori), jadi perbarui di luar jam pelayanan.
+Migrasi database berjalan otomatis saat aplikasi mulai. Sesi petugas tersimpan di database, jadi petugas tidak perlu
+masuk ulang setelah pembaruan. Tetap lakukan di luar jam sibuk karena layanan berhenti sekitar satu menit.
 
 ## 5. Cadangan
 
@@ -90,6 +90,5 @@ sudo docker compose exec -T db pg_restore -U rme -d rme_pulih < cadangan/<berkas
 
 ## 6. Yang belum ada (perlu dilengkapi selama uji coba)
 
-- Sesi di database (agar petugas tidak keluar saat aplikasi diperbarui).
 - Bridging SATUSEHAT, BPJS, dan Dukcapil.
 - Pemantauan server dan peringatan otomatis.

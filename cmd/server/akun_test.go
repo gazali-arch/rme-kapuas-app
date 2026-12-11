@@ -105,6 +105,21 @@ func TestPostgresKelolaAkunOlehAdmin(t *testing.T) {
 			t.Errorf("daftar akun tanpa %q", want)
 		}
 	}
+	// Sesi bertahan saat aplikasi dinyalakan ulang (sesi di database).
+	h2, err := newHandler(cfg, hasherUji{}, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv2 := httptest.NewServer(h2)
+	defer srv2.Close()
+	admin.srv = srv2
+	if code, _, _ := admin.get(t, "/rme/admin/akun", nil); code != http.StatusOK {
+		t.Errorf("setelah mulai ulang, admin masih masuk = %d, want 200", code)
+	}
+	var nSesi int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM sesi WHERE length(id_hash) = 64`).Scan(&nSesi); err != nil || nSesi == 0 {
+		t.Errorf("sesi tersimpan di database = %d (%v)", nSesi, err)
+	}
 	// Reset sandi tatap muka, cabut peran, lalu lepas dari Puskesmas: akun menjadi nonaktif, tidak dihapus.
 	if code, _ := aksi("reset", url.Values{"username": {"siti.mantangai"}}); code != http.StatusOK {
 		t.Errorf("reset sandi = %d", code)
@@ -114,6 +129,10 @@ func TestPostgresKelolaAkunOlehAdmin(t *testing.T) {
 	}
 	if code, _ := aksi("lepas", url.Values{"username": {"siti.mantangai"}}); code != http.StatusOK {
 		t.Errorf("lepas dari Puskesmas = %d", code)
+	}
+	var sisa int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM sesi s JOIN users u ON u.id = s.user_id WHERE u.username = 'siti.mantangai'`).Scan(&sisa); err != nil || sisa != 0 {
+		t.Errorf("sesi akun yang dilepas = %d (%v), want 0", sisa, err)
 	}
 	var status string
 	if err := pool.QueryRow(ctx, `SELECT status FROM users WHERE username = 'siti.mantangai'`).Scan(&status); err != nil || status != "inactive" {
