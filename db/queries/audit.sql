@@ -1,6 +1,5 @@
--- Jejak aktivitas (audit_logs). Hanya INSERT dan SELECT: tabel menolak UPDATE dan DELETE.
-
 -- name: CatatAudit :exec
+-- Jejak aktivitas (audit_logs) hanya disisipkan: tabel menolak UPDATE dan DELETE.
 INSERT INTO audit_logs (occurred_at, user_id, facility_id, active_role, action, target, detail)
 VALUES (@occurred_at, sqlc.narg(user_id), sqlc.narg(facility_id), @active_role, @action, @target, @detail);
 
