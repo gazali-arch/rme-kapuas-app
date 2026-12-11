@@ -15,6 +15,9 @@ Diskominfosantik; tahap uji coba memakai server cloud sewaan (keputusan Tim IT D
 
 ## 2. Pemasangan pertama
 
+Untuk server gratis Oracle Cloud (region Batam) dan subdomain DuckDNS, ikuti `docs/server-gratis.md`; pemasangan
+cukup satu perintah (`deploy/pasang-server.sh`). Cara manual:
+
 Masuk ke server lewat SSH, lalu:
 
 ```bash
