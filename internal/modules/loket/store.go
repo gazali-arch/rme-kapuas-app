@@ -98,6 +98,20 @@ var jamHari = map[time.Weekday][2][2]int{
 	time.Thursday: {{7, 30}, {11, 30}}, time.Friday: {{7, 30}, {10, 30}}, time.Saturday: {{7, 30}, {11, 0}},
 }
 
+// JamPerHari mengembalikan jam pelayanan rawat jalan tiap hari (Senin–Minggu) untuk tampilan pengaturan.
+func JamPerHari() [][2]string {
+	var out [][2]string
+	for _, d := range []time.Weekday{time.Monday, time.Tuesday, time.Wednesday, time.Thursday, time.Friday, time.Saturday, time.Sunday} {
+		nama := [...]string{"Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"}[d]
+		if j, ok := jamHari[d]; ok {
+			out = append(out, [2]string{nama, fmt.Sprintf("%02d.%02d–%02d.%02d", j[0][0], j[0][1], j[1][0], j[1][1])})
+		} else {
+			out = append(out, [2]string{nama, "Tutup"})
+		}
+	}
+	return out
+}
+
 // Jadwal mengembalikan teks jam layanan poli pada hari now dan apakah sedang buka.
 func Jadwal(p Poli, now time.Time) (string, bool) {
 	if p.Duapuluhempat {

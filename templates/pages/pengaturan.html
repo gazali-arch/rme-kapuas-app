@@ -1,0 +1,61 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<div class="pengaturan-grid">
+  {{template "sub_menu" .}}
+  <section class="card pengaturan-isi" aria-labelledby="h-sub">
+  {{if eq .Sub "preferensi"}}
+    <h1 id="h-sub">Preferensi</h1>
+    <p class="muted small">Tersimpan di perambah ini saja, tidak mengubah akun orang lain.</p>
+
+    <h2>Tema</h2>
+    <div class="ikon-pilih" role="group" aria-label="Tema tampilan">
+      <button type="button" class="ikon-opsi" data-set-theme="light" title="Terang" aria-label="Tema terang">{{icon "sun"}}<span>Terang</span></button>
+      <button type="button" class="ikon-opsi" data-set-theme="mixed" title="Campuran: bilah gelap, area kerja terang" aria-label="Tema campuran">{{icon "sun-moon"}}<span>Campuran</span></button>
+      <button type="button" class="ikon-opsi" data-set-theme="dark" title="Gelap, nyaman untuk shift malam" aria-label="Tema gelap">{{icon "moon"}}<span>Gelap</span></button>
+    </div>
+
+    <h2>Kepadatan</h2>
+    <div class="ikon-pilih" role="group" aria-label="Kepadatan tampilan">
+      <button type="button" class="ikon-opsi" data-set-density="nyaman" aria-label="Ukuran nyaman"><span class="kep kep-nyaman" aria-hidden="true"></span><span>Nyaman</span></button>
+      <button type="button" class="ikon-opsi" data-set-density="padat" aria-label="Ukuran padat"><span class="kep kep-padat" aria-hidden="true"></span><span>Padat</span></button>
+    </div>
+    <p class="muted small">Mode Padat memakai kolom 34 px, di bawah target sentuh 40 px, jadi hanya untuk layar desktop.</p>
+
+    <h2>Layar pemeriksaan</h2>
+    <div class="ikon-pilih" role="group" aria-label="Bagian pemeriksaan">
+      <button type="button" class="ikon-opsi lebar" data-pref-bagian="satu"><span>Satu bagian terbuka</span></button>
+      <button type="button" class="ikon-opsi lebar" data-pref-bagian="semua"><span>Semua terbuka</span></button>
+    </div>
+
+    <h2>Puskesmas contoh</h2>
+    <form method="get" action="/rme/unit" class="inline-form">
+      <input type="hidden" name="ke" value="/rme/pengaturan/preferensi">
+      <label class="small muted" for="unit-pilih">Hanya untuk mencoba prototipe</label>
+      <select class="form-select" id="unit-pilih" name="u">
+        {{range .Units}}<option value="{{.ID}}" {{if eq .ID $.Unit.ID}}selected{{end}}>{{.Nama}} ({{.Kemampuan}})</option>{{end}}
+      </select>
+      <button class="btn btn-outline" type="submit">Ganti</button>
+    </form>
+    <p class="muted small">Di sistem sebenarnya, Puskesmas ditentukan oleh akun, bukan oleh pilihan ini.</p>
+  {{else}}
+    <h1 id="h-sub">Panduan</h1>
+    <h2>Pintasan papan ketik</h2>
+    <dl class="dl pintasan">
+      <dt><kbd>Ctrl</kbd> + <kbd>K</kbd></dt><dd>Cari menu, pengaturan, dan bantuan. Tidak mencari data pasien.</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Menutup menu samping, panel, atau pencarian.</dd>
+      <dt>Klik dua kali nama pasien</dt><dd>Membuka rincian pasien di panel kanan. Dengan papan ketik: fokus pada nama lalu tekan <kbd>Enter</kbd>.</dd>
+      <dt>Tepi kiri layar</dt><dd>Klik strip tipis untuk membuka menu samping.</dd>
+    </dl>
+    <h2>Alur kerja singkat</h2>
+    <ol class="alur">
+      <li><strong>Loket</strong>: cari pasien dengan data yang cocok persis, daftarkan kunjungan, cetak tiket.</li>
+      <li><strong>Rawat Jalan</strong>: pilih pasien di antrean poli, isi bagian demi bagian (tersimpan otomatis), lalu <em>Selesaikan pemeriksaan</em> di bagian Akhir.</li>
+      <li><strong>Kasir</strong>: tambahkan tarif sesuai Perda, terima pembayaran, cetak kuitansi.</li>
+    </ol>
+    <h2>Perlu bantuan lain?</h2>
+    <p><a class="btn btn-outline" href="/rencana/rme/bantuan" data-drawer>Bantuan halaman ini</a> <a class="btn btn-ghost" href="/rencana/rme">Rencana isi aplikasi</a></p>
+    <p class="muted small">Prototipe ini memakai data dummy. Jangan memasukkan data pasien sebenarnya.</p>
+  {{end}}
+  </section>
+</div>
+{{end}}

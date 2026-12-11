@@ -25,7 +25,7 @@ alamat IP selama 15 menit (dalam memori).
 
 ## Yang bisa dicoba
 - **Rencana Isi Aplikasi** (`/rencana`, juga tombol di header): sidebar menu ciut (jalur ikon 64 px, status tersimpan) dan kartu modul per ruang kerja, lengkap dengan chip fase menurut PRD. Setelah "masuk" demo, halaman yang sama dibuka sebagai `/demo/{portal}`.
-- Klik kecamatan pada peta, lalu klik titik Puskesmas: peta berganti menjadi **wilayah kerja Puskesmas itu saja** (`/public/wilker/{id}`). Tombol *Lihat profil* membuka drawer kanan. Gulir di atas peta kabupaten hanya melakukan zoom dan tidak menggeser halaman.
+- Klik kecamatan pada peta, lalu klik titik Puskesmas: peta berganti menjadi **wilayah kerja Puskesmas itu saja** (`/public/wilker/{id}`). Tombol *Lihat profil* membuka drawer kanan. Gulir di atas peta kabupaten hanya melakukan zoom dan tidak menggeser halaman. Arahkan kursor ke desa untuk melihat tooltip: nama, wilayah kerja, dan jumlah Pustu, Puskesdes, Posyandu, SD, SMP, SMA dari `data/wilayah/sarana-desa.csv` (**angka saat ini data contoh**).
 - Pengalih tema Terang / Campuran / Gelap (tersimpan di `localStorage`).
 - Dock portal petugas di bawah halaman dan menu *Masuk Petugas*.
 - Skeleton dan batas waktu: pada footer (lingkungan uji) pilih *Uji coba sinyal*
@@ -57,6 +57,9 @@ Buka lewat menu *Kunjungan* di ruang kerja RME Puskesmas (`/rme/poli`). Data dum
 - **Selesaikan pemeriksaan**: pengecekan kesiapan dilakukan lokal dan hanya memberi peringatan. Dokter dapat memilih *Lengkapi sekarang* atau *Tetap selesaikan*; peringatan yang diabaikan tercatat. Setelah selesai, isian terkunci (addendum belum ada).
 - **Belum ada**: head-to-toe 26 bagian, ICD-9-CM tindakan, hasil laboratorium, kirim ke SATUSEHAT/P-Care, tanda tangan PIN, mode Sehat/CKG/Lainnya.
 - **Layar kerja (Loket dan Rawat Jalan)** menyembunyikan menu samping sepenuhnya. Klik strip tipis di tepi kiri (atau tombol menu di atas) untuk membuka, Esc atau klik di luar untuk menutup. Tombol *Selesaikan pemeriksaan* ada di bagian Akhir; di bilah pasien muncul label *Belum diselesaikan*. Pilihan cepat anamnesis hanya tampil saat kolomnya diklik.
+- **Header ramping**: hanya nama Puskesmas, tombol cari (Ctrl+K), pemberitahuan (contoh), dan akun. Tema, kepadatan, dan panduan ada di **Pengaturan** (ikon roda gigi di menu samping atau menu akun). **Administrasi Puskesmas** (`/rme/admin/...`) memuat jadwal dan poli, fitur per Puskesmas, pegawai dan peran, ruang dan bed, monitoring bridging, dan status koneksi; seluruhnya hanya-baca di prototipe. Kredensial koneksi BPJS, SATUSEHAT, SISRUTE, dan CKG tidak diatur di sini, hanya di A-Dinkes (AGENTS 7.1). Pencarian Ctrl+K hanya mencari menu dan pengaturan, bukan data pasien (PRD 4.D.3).
+- **Simpan otomatis**: kolom tersimpan sendiri saat Anda pindah kolom atau mengubah pilihan; di samping bilah bagian tampil "Tersimpan hh.mm WIB" atau pesan gagal. Tanpa JavaScript tombol simpan per bagian muncul kembali.
+- **Satu bagian terbuka** (bawaan): hanya satu bagian terbuka dan tombol *Lanjut* membuka bagian berikutnya; pilih *Semua terbuka* untuk mode lama. **Nyaman/Padat** di bilah atas mengubah ukuran huruf dan jarak. Mode padat memakai kolom 34 px (di bawah target sentuh 40 px AGENTS), jadi hanya untuk layar desktop.
 - **Bagian lipat**: tiap bagian pemeriksaan dapat diciutkan (tersimpan di perambah), ada pintasan bagian dengan titik status, dan label kecil di samping judul (Belum diisi, Terisi, Versi ringkas, dan sebagainya).
 - Pencarian diagnosis dan obat memakai JavaScript (fragmen HTML). Tanpa JavaScript, kotak saran tidak muncul.
 
@@ -120,4 +123,4 @@ koordinat dari `master-data/faskes/database-puskesmas.txt` di repositori referen
 - Font `Plus Jakarta Sans` (variabel) dan `Roboto` (Regular, Medium, Bold) sudah lokal di `static/fonts/`. `Roboto Mono` (Regular, Medium) dipakai untuk kode; angka tabel memakai `tabular-nums`.
 - Ikon memakai Lucide (lisensi ISC/MIT, `static/icons/lucide/LICENSE.txt`), disisipkan inline lewat fungsi template `icon`. Delapan ikon Loket (printer, ticket, receipt, user-plus, user-search, history, search-x) ditulis ulang dari ingatan karena lingkungan pembuatan tanpa akses unduhan; ganti dengan berkas resmi Lucide bila ada. Ikon gigi (`static/icons/kustom/tooth.svg`) gambar sendiri karena Lucide tidak punya ikon gigi.
 - Logo Puskesmas memakai SVG dari `rme-kapuas-referensi/aset/logo/`. Lambang Kabupaten Kapuas masih PNG kecil (287×327 px); ganti dengan SVG atau PNG resolusi tinggi resmi.
-- Belum ada pengujian otomatis.
+- Pengujian otomatis: `go test -race ./...` (aturan Loket dan Rawat Jalan, kecocokan data klinis, jumlah wilayah, tes asap semua halaman, simpan otomatis). CI juga menjalankan `golangci-lint`.

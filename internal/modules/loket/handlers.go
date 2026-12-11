@@ -116,7 +116,7 @@ func (h *Handler) redirect(w http.ResponseWriter, r *http.Request, to string) {
 func (h *Handler) gantiUnit(w http.ResponseWriter, r *http.Request) {
 	u := h.store.UnitByID(r.URL.Query().Get("u"))
 	http.SetCookie(w, &http.Cookie{Name: unitCookie, Value: u.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: 86400 * 30})
-	h.redirect(w, r, "/rme/loket") // tujuan tetap agar tidak menjadi open redirect
+	h.redirect(w, r, tujuanAman(r.URL.Query().Get("ke")))
 }
 
 // ---------- Pencarian pasien ----------
@@ -644,4 +644,12 @@ func (h *Handler) pasienDetail(w http.ResponseWriter, r *http.Request) {
 		log.Printf("render detail pasien: %v", err)
 		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
 	}
+}
+
+// tujuanAman hanya menerima jalur internal di bawah /rme/ agar tidak menjadi open redirect.
+func tujuanAman(ke string) string {
+	if strings.HasPrefix(ke, "/rme/") && !strings.ContainsAny(ke, "\\\r\n") && !strings.HasPrefix(ke, "//") && !strings.Contains(ke, "..") {
+		return ke
+	}
+	return "/rme/loket"
 }

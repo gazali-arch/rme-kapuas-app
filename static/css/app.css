@@ -513,3 +513,68 @@ details.sec .form-label { margin: 0.45rem 0 0.2rem; }
 details.sec textarea.form-input { min-height: 52px; }
 .selesai-row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
 .sticky-bar { padding: 0.6rem 1rem; }
+
+/* ---------- Simpan otomatis, mode bagian, kepadatan ---------- */
+html.js .simpan-manual { display: none; }
+.lanjut { display: none; margin-top: 0.75rem; }
+body.mode-satu .lanjut { display: block; }
+.autosave { min-width: 9rem; text-align: right; }
+.autosave.bad { color: var(--red); font-weight: 600; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; }
+.seg-btn { border: none; background: transparent; color: var(--text-main); padding: 0.28rem 0.7rem; font-size: 0.76rem; cursor: pointer; font-family: inherit; min-height: 30px; }
+.seg-btn + .seg-btn { border-left: 1px solid var(--border); }
+.seg-btn[aria-pressed="true"] { background: var(--teal); color: #fff; }
+.jump-ctl { display: flex; gap: 0.6rem; align-items: center; }
+html[data-density="padat"] { font-size: 14px; }
+html[data-density="padat"] .form-input, html[data-density="padat"] .form-select { min-height: 34px; padding: 0.35rem 0.6rem; }
+html[data-density="padat"] .card { padding: 0.8rem; }
+html[data-density="padat"] details.sec.card { padding: 0.5rem 0.8rem; }
+html[data-density="padat"] .sticky-bar { padding: 0.4rem 0.8rem; }
+html[data-density="padat"] .form-label { margin: 0.3rem 0 0.15rem; }
+html[data-density="padat"] .lk-tbl td { padding: 0.35rem 0.5rem; }
+html[data-density="padat"] .btn { padding: 0.4rem 0.8rem; }
+.map-tooltip { white-space: pre-line; max-width: 260px; line-height: 1.35; font-weight: 600; }
+
+/* ---------- Header ramping, pencarian, pemberitahuan, pengaturan ---------- */
+.topbar .brand-title { font-size: 0.95rem; }
+.menu-wrap { position: relative; }
+.notif-badge { position: absolute; top: -4px; right: -4px; min-width: 1.05rem; height: 1.05rem; padding: 0 0.25rem; background: var(--red); color: #fff; border-radius: 99px; font-size: 0.62rem; font-weight: 700; line-height: 1.05rem; text-align: center; }
+.icon-btn { position: relative; }
+.dropdown.dd-right { right: 0; left: auto; min-width: 260px; }
+.menu-wrap .dropdown { position: absolute; top: calc(100% + 6px); }
+.dd-judul { padding: 0.5rem 0.75rem 0.25rem; font-weight: 700; font-size: 0.82rem; display: flex; gap: 0.5rem; align-items: center; }
+.dd-field { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0.75rem; }
+.palette { position: fixed; inset: 0; z-index: 120; background: rgba(15, 23, 42, 0.45); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.palette[hidden] { display: none; }
+.palette-box { width: min(600px, 92vw); background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border); border-radius: 0.9rem; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); overflow: hidden; }
+.palette-cari { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); }
+.palette-cari input { flex: 1; border: none; background: transparent; color: inherit; font-size: 1rem; font-family: inherit; outline: none; min-height: 36px; }
+.palette-list { list-style: none; max-height: 52vh; overflow-y: auto; padding: 0.35rem; }
+.palette-item { display: flex; align-items: center; gap: 0.7rem; width: 100%; padding: 0.55rem 0.7rem; border: none; background: transparent; color: inherit; text-decoration: none; border-radius: 0.5rem; font: inherit; font-size: 0.9rem; cursor: pointer; text-align: left; min-height: 40px; }
+.palette-item span:nth-of-type(1) { flex: 1; }
+.palette-item.aktif, .palette-item:hover { background: rgba(20, 184, 166, 0.16); }
+.palette-catatan { padding: 0.5rem 1rem 0.7rem; border-top: 1px solid var(--border); }
+.pengaturan-grid { display: grid; grid-template-columns: 260px 1fr; gap: 1.25rem; align-items: start; }
+.sub-menu { background: var(--card-bg); border: 1px solid var(--border); border-radius: 0.75rem; padding: 0.75rem; position: sticky; top: 72px; }
+.sub-judul { font-size: 0.95rem; padding: 0.2rem 0.5rem 0.5rem; }
+.sub-menu ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.sub-item { display: flex; gap: 0.65rem; align-items: flex-start; padding: 0.55rem 0.6rem; border-radius: 0.5rem; text-decoration: none; color: var(--text-main); font-size: 0.88rem; }
+.sub-item .icon { margin-top: 0.15rem; color: var(--teal); flex: none; }
+.sub-item:hover { background: rgba(20, 184, 166, 0.12); }
+.sub-item[aria-current="page"] { background: rgba(20, 184, 166, 0.18); }
+.pengaturan-isi h1 { font-size: 1.25rem; margin-bottom: 0.4rem; }
+.pengaturan-isi h2 { font-size: 0.98rem; margin: 1.1rem 0 0.4rem; }
+.ikon-pilih { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.ikon-opsi { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; min-width: 96px; min-height: 76px; padding: 0.6rem 0.9rem; border: 1px solid var(--border); border-radius: 0.7rem; background: var(--card-inner); color: var(--text-main); cursor: pointer; font: inherit; font-size: 0.82rem; }
+.ikon-opsi .icon { width: 1.6rem; height: 1.6rem; }
+.ikon-opsi.lebar { min-height: 48px; flex-direction: row; }
+.ikon-opsi:hover { border-color: var(--teal); }
+.ikon-opsi[aria-pressed="true"] { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.35); color: var(--teal); font-weight: 700; }
+.kep { display: block; width: 1.6rem; height: 1.6rem; border-top: 3px solid currentColor; border-bottom: 3px solid currentColor; position: relative; }
+.kep::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 3px solid currentColor; transform: translateY(-50%); }
+.kep-padat { border-top-width: 2px; border-bottom-width: 2px; height: 1.3rem; }
+.kep-padat::after { border-top-width: 2px; }
+.pintasan { grid-template-columns: 14rem 1fr; }
+kbd { font-family: var(--font-mono); font-size: 0.78rem; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 0.3rem; padding: 0 0.35rem; background: var(--card-inner); }
+.alur { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.9rem; }
+@media (max-width: 900px) { .pengaturan-grid { grid-template-columns: 1fr; } .sub-menu { position: static; } }
