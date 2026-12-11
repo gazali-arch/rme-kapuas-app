@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"time"
 
+	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -41,11 +42,7 @@ func (p *PgSesi) SimpanSesi(ctx context.Context, idHash string, s Session) error
 	if err != nil {
 		return fmt.Errorf("kodekan sesi: %w", err)
 	}
-	_, err = p.Pool.Exec(ctx, `
-		INSERT INTO sesi (id_hash, user_id, data, dibuat, terakhir) VALUES ($1, $2::uuid, $3, $4, $5)
-		ON CONFLICT (id_hash) DO UPDATE SET data = EXCLUDED.data, terakhir = EXCLUDED.terakhir`,
-		idHash, s.UserID, b, s.Dibuat, s.Terakhir)
-	if err != nil {
+	if err := kueri.New(p.Pool).SimpanSesi(ctx, kueri.SimpanSesiParams{IDHash: idHash, UserID: s.UserID, Data: b, Dibuat: s.Dibuat, Terakhir: s.Terakhir}); err != nil {
 		return fmt.Errorf("simpan sesi: %w", err)
 	}
 	return nil
@@ -53,10 +50,7 @@ func (p *PgSesi) SimpanSesi(ctx context.Context, idHash string, s Session) error
 
 // MuatSesi membaca sesi; akun yang sudah nonaktif dianggap tidak punya sesi.
 func (p *PgSesi) MuatSesi(ctx context.Context, idHash string) (Session, bool, error) {
-	var b []byte
-	var terakhir time.Time
-	err := p.Pool.QueryRow(ctx, `SELECT s.data, s.terakhir FROM sesi s JOIN users u ON u.id = s.user_id
-		WHERE s.id_hash = $1 AND u.status = 'active'`, idHash).Scan(&b, &terakhir)
+	r, err := kueri.New(p.Pool).MuatSesi(ctx, idHash)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Session{}, false, nil
 	}
@@ -64,26 +58,25 @@ func (p *PgSesi) MuatSesi(ctx context.Context, idHash string) (Session, bool, er
 		return Session{}, false, fmt.Errorf("muat sesi: %w", err)
 	}
 	var s Session
-	if err := json.Unmarshal(b, &s); err != nil {
+	if err := json.Unmarshal(r.Data, &s); err != nil {
 		return Session{}, false, fmt.Errorf("baca sesi: %w", err)
 	}
-	s.Terakhir = terakhir
+	s.Terakhir = r.Terakhir
 	return s, true, nil
 }
 
 // SentuhSesi memperbarui waktu aktif sesi milik akun yang masih aktif.
 func (p *PgSesi) SentuhSesi(ctx context.Context, idHash string, t time.Time) (bool, error) {
-	tag, err := p.Pool.Exec(ctx, `UPDATE sesi SET terakhir = $2 WHERE id_hash = $1
-		AND EXISTS (SELECT 1 FROM users u WHERE u.id = sesi.user_id AND u.status = 'active')`, idHash, t)
+	n, err := kueri.New(p.Pool).SentuhSesi(ctx, kueri.SentuhSesiParams{Terakhir: t, IDHash: idHash})
 	if err != nil {
 		return false, fmt.Errorf("sentuh sesi: %w", err)
 	}
-	return tag.RowsAffected() == 1, nil
+	return n == 1, nil
 }
 
 // HapusSesi menghapus satu sesi (keluar).
 func (p *PgSesi) HapusSesi(ctx context.Context, idHash string) error {
-	if _, err := p.Pool.Exec(ctx, `DELETE FROM sesi WHERE id_hash = $1`, idHash); err != nil {
+	if err := kueri.New(p.Pool).HapusSesi(ctx, idHash); err != nil {
 		return fmt.Errorf("hapus sesi: %w", err)
 	}
 	return nil
@@ -91,7 +84,7 @@ func (p *PgSesi) HapusSesi(ctx context.Context, idHash string) error {
 
 // HapusSesiAkun mengakhiri semua sesi satu akun (dilepas, dinonaktifkan, atau sandinya direset).
 func (p *PgSesi) HapusSesiAkun(ctx context.Context, userID string) error {
-	if _, err := p.Pool.Exec(ctx, `DELETE FROM sesi WHERE user_id = $1::uuid`, userID); err != nil {
+	if err := kueri.New(p.Pool).HapusSesiAkun(ctx, userID); err != nil {
 		return fmt.Errorf("hapus sesi akun: %w", err)
 	}
 	return nil
@@ -99,7 +92,7 @@ func (p *PgSesi) HapusSesiAkun(ctx context.Context, userID string) error {
 
 // HapusKedaluwarsa menghapus sesi yang diam sejak sebelum waktu tertentu.
 func (p *PgSesi) HapusKedaluwarsa(ctx context.Context, sebelum time.Time) error {
-	if _, err := p.Pool.Exec(ctx, `DELETE FROM sesi WHERE terakhir < $1`, sebelum); err != nil {
+	if err := kueri.New(p.Pool).HapusSesiKedaluwarsa(ctx, sebelum); err != nil {
 		return fmt.Errorf("hapus sesi kedaluwarsa: %w", err)
 	}
 	return nil

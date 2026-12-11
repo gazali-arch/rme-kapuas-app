@@ -139,6 +139,14 @@ type Role struct {
 	Sensitif  bool
 }
 
+type Sesi struct {
+	IDHash   string
+	UserID   string
+	Data     []byte
+	Dibuat   time.Time
+	Terakhir time.Time
+}
+
 type TarifLayanan struct {
 	Kode     string
 	Urutan   int32

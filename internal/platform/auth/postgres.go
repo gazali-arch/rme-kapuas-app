@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -16,39 +17,30 @@ type PgUsers struct {
 	Pool *pgxpool.Pool
 }
 
+func ctxAkun() (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.Background(), 5*time.Second)
+}
+
 // Cari mencari akun menurut nama pengguna (tidak peka huruf besar).
 func (p *PgUsers) Cari(username string) (User, bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := ctxAkun()
 	defer cancel()
-	var u User
-	var status string
-	err := p.Pool.QueryRow(ctx,
-		`SELECT id::text, username, nama_lengkap, password_hash, status, wajib_ganti_sandi, totp_secret IS NOT NULL
-		   FROM users WHERE lower(username) = lower($1)`,
-		strings.TrimSpace(username)).Scan(&u.ID, &u.Username, &u.Nama, &u.PasswordHash, &status, &u.WajibGantiSandi, &u.PunyaTOTP)
+	q := kueri.New(p.Pool)
+	r, err := q.CariAkun(ctx, strings.TrimSpace(username))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, false, nil
 	}
 	if err != nil {
 		return User{}, false, fmt.Errorf("baca akun: %w", err)
 	}
-	u.Aktif = status == "active"
-	rows, err := p.Pool.Query(ctx,
-		`SELECT role_kode, coalesce(facility_id, '') FROM user_roles
-		  WHERE user_id = $1::uuid AND revoked_at IS NULL ORDER BY id`, u.ID)
+	u := User{ID: r.ID, Username: r.Username, Nama: r.NamaLengkap, PasswordHash: r.PasswordHash, Aktif: r.Status == "active",
+		WajibGantiSandi: r.WajibGantiSandi, PunyaTOTP: r.PunyaTotp}
+	peran, err := q.PenugasanAktif(ctx, u.ID)
 	if err != nil {
 		return User{}, false, fmt.Errorf("baca peran: %w", err)
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var pg Penugasan
-		if err := rows.Scan(&pg.Peran, &pg.FacilityID); err != nil {
-			return User{}, false, fmt.Errorf("baca peran: %w", err)
-		}
-		u.Penugasan = append(u.Penugasan, pg)
-	}
-	if err := rows.Err(); err != nil {
-		return User{}, false, fmt.Errorf("baca peran: %w", err)
+	for _, pr := range peran {
+		u.Penugasan = append(u.Penugasan, Penugasan{Peran: pr.RoleKode, FacilityID: pr.FacilityID})
 	}
 	return u, true, nil
 }
@@ -65,11 +57,8 @@ func SalinAkunContoh(ctx context.Context, pool *pgxpool.Pool, users []User) erro
 		return fmt.Errorf("salin akun contoh: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	var sistem string
-	err = tx.QueryRow(ctx, `
-		INSERT INTO users (username, nama_lengkap, password_hash, status) VALUES ($1, 'Sistem (akun contoh)', '!', 'inactive')
-		ON CONFLICT ((lower(username))) DO UPDATE SET updated_at = now()
-		RETURNING id::text`, akunSistem).Scan(&sistem)
+	q := kueri.New(tx)
+	sistem, err := q.UpsertAkunSistem(ctx, kueri.UpsertAkunSistemParams{Username: akunSistem, NamaLengkap: "Sistem (akun contoh)"})
 	if err != nil {
 		return fmt.Errorf("akun sistem: %w", err)
 	}
@@ -78,24 +67,12 @@ func SalinAkunContoh(ctx context.Context, pool *pgxpool.Pool, users []User) erro
 		if u.Aktif {
 			status = "active"
 		}
-		var id string
-		err := tx.QueryRow(ctx, `
-			INSERT INTO users (username, nama_lengkap, password_hash, status) VALUES ($1, $2, $3, $4)
-			ON CONFLICT ((lower(username))) DO UPDATE
-			   SET nama_lengkap = EXCLUDED.nama_lengkap, password_hash = EXCLUDED.password_hash,
-			       status = EXCLUDED.status, updated_at = now()
-			RETURNING id::text`, u.Username, u.Nama, u.PasswordHash, status).Scan(&id)
+		id, err := q.UpsertAkunContoh(ctx, kueri.UpsertAkunContohParams{Username: u.Username, NamaLengkap: u.Nama, PasswordHash: u.PasswordHash, Status: status})
 		if err != nil {
 			return fmt.Errorf("akun %s: %w", u.Username, err)
 		}
 		for _, pg := range u.Penugasan {
-			_, err := tx.Exec(ctx, `
-				INSERT INTO user_roles (user_id, role_kode, facility_id, assigned_by)
-				SELECT $1::uuid, $2, f.id, $3::uuid FROM facilities f
-				 WHERE f.jenis = 'PUSKESMAS' AND f.id <> 'pkm-uji'
-				ON CONFLICT (user_id, role_kode, COALESCE(facility_id, '')) WHERE revoked_at IS NULL DO NOTHING`,
-				id, pg.Peran, sistem)
-			if err != nil {
+			if err := q.TugaskanDiSemuaPuskesmas(ctx, kueri.TugaskanDiSemuaPuskesmasParams{UserID: id, RoleKode: pg.Peran, AssignedBy: sistem}); err != nil {
 				return fmt.Errorf("peran %s untuk %s: %w", pg.Peran, u.Username, err)
 			}
 		}
@@ -108,13 +85,13 @@ func SalinAkunContoh(ctx context.Context, pool *pgxpool.Pool, users []User) erro
 
 // SimpanSandi menyimpan kata sandi baru dan mencabut kewajiban ganti sandi.
 func (p *PgUsers) SimpanSandi(userID, hash string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := ctxAkun()
 	defer cancel()
-	tag, err := p.Pool.Exec(ctx, `UPDATE users SET password_hash = $1, wajib_ganti_sandi = false, updated_at = now() WHERE id = $2::uuid`, hash, userID)
+	n, err := kueri.New(p.Pool).SimpanSandiSendiri(ctx, kueri.SimpanSandiSendiriParams{PasswordHash: hash, ID: userID})
 	if err != nil {
 		return fmt.Errorf("simpan kata sandi: %w", err)
 	}
-	if tag.RowsAffected() != 1 {
+	if n != 1 {
 		return errors.New("akun tidak ditemukan")
 	}
 	return nil
@@ -122,10 +99,10 @@ func (p *PgUsers) SimpanSandi(userID, hash string) error {
 
 // RahasiaTOTP membaca rahasia TOTP terenkripsi.
 func (p *PgUsers) RahasiaTOTP(userID string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := ctxAkun()
 	defer cancel()
-	var b []byte
-	if err := p.Pool.QueryRow(ctx, `SELECT totp_secret FROM users WHERE id = $1::uuid AND totp_secret IS NOT NULL`, userID).Scan(&b); err != nil {
+	b, err := kueri.New(p.Pool).RahasiaTOTP(ctx, userID)
+	if err != nil {
 		return nil, fmt.Errorf("baca rahasia TOTP: %w", err)
 	}
 	return b, nil
@@ -140,14 +117,15 @@ func (p *PgUsers) SimpanTOTP(userID string, rahasia []byte, hashPemulihan []stri
 		return fmt.Errorf("simpan TOTP: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if _, err := tx.Exec(ctx, `UPDATE users SET totp_secret = $1, updated_at = now() WHERE id = $2::uuid`, rahasia, userID); err != nil {
+	q := kueri.New(tx)
+	if err := q.SetRahasiaTOTP(ctx, kueri.SetRahasiaTOTPParams{TotpSecret: rahasia, ID: userID}); err != nil {
 		return fmt.Errorf("simpan TOTP: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM user_recovery_codes WHERE user_id = $1::uuid`, userID); err != nil {
+	if err := q.HapusKodePemulihan(ctx, userID); err != nil {
 		return fmt.Errorf("hapus kode pemulihan lama: %w", err)
 	}
 	for _, h := range hashPemulihan {
-		if _, err := tx.Exec(ctx, `INSERT INTO user_recovery_codes (user_id, code_hash) VALUES ($1::uuid, $2)`, userID, h); err != nil {
+		if err := q.TambahKodePemulihan(ctx, kueri.TambahKodePemulihanParams{UserID: userID, CodeHash: h}); err != nil {
 			return fmt.Errorf("simpan kode pemulihan: %w", err)
 		}
 	}
@@ -161,33 +139,19 @@ func (p *PgUsers) SimpanTOTP(userID string, rahasia []byte, hashPemulihan []stri
 func (p *PgUsers) PakaiKodePemulihan(userID string, cocok func(hash string) bool) (bool, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	rows, err := p.Pool.Query(ctx, `SELECT id, code_hash FROM user_recovery_codes WHERE user_id = $1::uuid AND used_at IS NULL`, userID)
+	q := kueri.New(p.Pool)
+	kode, err := q.KodePemulihanAktif(ctx, userID)
 	if err != nil {
 		return false, fmt.Errorf("baca kode pemulihan: %w", err)
 	}
-	var id int64
-	ketemu := false
-	for rows.Next() {
-		var x int64
-		var h string
-		if err := rows.Scan(&x, &h); err != nil {
-			rows.Close()
-			return false, fmt.Errorf("baca kode pemulihan: %w", err)
-		}
-		if !ketemu && cocok(h) {
-			id, ketemu = x, true
+	for _, k := range kode {
+		if cocok(k.CodeHash) {
+			n, err := q.PakaiKodePemulihan(ctx, k.ID)
+			if err != nil {
+				return false, fmt.Errorf("pakai kode pemulihan: %w", err)
+			}
+			return n == 1, nil
 		}
 	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return false, fmt.Errorf("baca kode pemulihan: %w", err)
-	}
-	if !ketemu {
-		return false, nil
-	}
-	tag, err := p.Pool.Exec(ctx, `UPDATE user_recovery_codes SET used_at = now() WHERE id = $1 AND used_at IS NULL`, id)
-	if err != nil {
-		return false, fmt.Errorf("pakai kode pemulihan: %w", err)
-	}
-	return tag.RowsAffected() == 1, nil
+	return false, nil
 }
