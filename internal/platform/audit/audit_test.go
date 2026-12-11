@@ -16,7 +16,7 @@ func TestMemori(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	got, _ := m.Terbaru(ctx, 10)
+	got, _ := m.Terbaru(ctx, "", 10)
 	if len(got) != 3 || got[0].Aksi != "D" || got[2].Aksi != "B" {
 		t.Fatalf("Terbaru = %+v, want D, C, B", got)
 	}

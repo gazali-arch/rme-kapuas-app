@@ -8,18 +8,35 @@ import (
 	"time"
 )
 
-// Entri adalah satu baris jejak aktivitas. Peran adalah peran AKTIF saat aksi dilakukan, bukan gabungan peran.
+// Pelaku adalah siapa yang melakukan aksi: akun, peran AKTIF (bukan gabungan peran), dan Puskesmas tempat bertugas.
+type Pelaku struct {
+	UserID, Username, Peran, FacilityID string
+}
+
+// Sebagai membuat Pelaku yang hanya berisi peran (proses sistem, data contoh, atau uji).
+func Sebagai(peran string) Pelaku { return Pelaku{Peran: peran} }
+
+// Entri adalah satu baris jejak aktivitas (AGENTS 3.6: user_id, facility_id, active_role, action, target).
 type Entri struct {
-	Waktu  time.Time
-	Peran  string
-	Aksi   string
-	Target string
+	Waktu      time.Time
+	UserID     string
+	Username   string
+	FacilityID string
+	Peran      string
+	Aksi       string
+	Target     string
+}
+
+// Baru membuat entri dari pelaku, aksi, dan sasaran.
+func Baru(oleh Pelaku, aksi, target string) Entri {
+	return Entri{UserID: oleh.UserID, Username: oleh.Username, FacilityID: oleh.FacilityID, Peran: oleh.Peran, Aksi: aksi, Target: target}
 }
 
 // Pencatat menyimpan dan membaca jejak aktivitas. Catat tidak boleh mengubah atau menghapus entri lama.
 type Pencatat interface {
 	Catat(ctx context.Context, e Entri) error
-	Terbaru(ctx context.Context, n int) ([]Entri, error)
+	// Terbaru mengembalikan n entri terakhir milik satu Puskesmas (isolasi antar-Puskesmas), terbaru lebih dulu.
+	Terbaru(ctx context.Context, facilityID string, n int) ([]Entri, error)
 }
 
 // Memori menyimpan jejak di memori, paling banyak Batas entri terakhir. Hilang saat server berhenti.
@@ -46,13 +63,15 @@ func (m *Memori) Catat(_ context.Context, e Entri) error {
 	return nil
 }
 
-// Terbaru mengembalikan n entri terakhir, terbaru lebih dulu.
-func (m *Memori) Terbaru(_ context.Context, n int) ([]Entri, error) {
+// Terbaru mengembalikan n entri terakhir milik satu Puskesmas, terbaru lebih dulu.
+func (m *Memori) Terbaru(_ context.Context, facilityID string, n int) ([]Entri, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := make([]Entri, 0, n)
 	for i := len(m.isi) - 1; i >= 0 && len(out) < n; i-- {
-		out = append(out, m.isi[i])
+		if m.isi[i].FacilityID == facilityID {
+			out = append(out, m.isi[i])
+		}
 	}
 	return out, nil
 }

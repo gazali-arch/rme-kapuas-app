@@ -2,6 +2,7 @@ package loket_test
 
 import (
 	"errors"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"strings"
 	"sync"
 	"testing"
@@ -80,11 +81,11 @@ func TestCariHanyaKecocokanTepat(t *testing.T) {
 
 func TestTambahPasienNIKGanda(t *testing.T) {
 	s := newStore(t)
-	_, err := s.TambahPasien(loket.Pasien{NIK: "9999000000000001", Nama: "Ganda"}, "loket_kasir")
+	_, err := s.TambahPasien(loket.Pasien{NIK: "9999000000000001", Nama: "Ganda"}, audit.Sebagai("loket_kasir"))
 	if !errors.Is(err, loket.ErrNIKGanda) {
 		t.Fatalf("err = %v, want ErrNIKGanda", err)
 	}
-	p, err := s.TambahPasien(loket.Pasien{NIK: "9999000000000555", Nama: "Baru"}, "loket_kasir")
+	p, err := s.TambahPasien(loket.Pasien{NIK: "9999000000000555", Nama: "Baru"}, audit.Sebagai("loket_kasir"))
 	if err != nil || p.ID == "" || p.NoRM == "" {
 		t.Fatalf("pasien baru gagal: %+v, %v", p, err)
 	}
@@ -116,7 +117,7 @@ func TestAturanRegistrasi(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.nama, func(t *testing.T) {
-			_, err := s.DaftarKunjungan(tc.unit, tc.pasien, tc.poli, tc.nakes, tc.jamin, tc.jenis, "loket_kasir")
+			_, err := s.DaftarKunjungan(tc.unit, tc.pasien, tc.poli, tc.nakes, tc.jamin, tc.jenis, audit.Sebagai("loket_kasir"))
 			switch {
 			case tc.wantErr == "" && err != nil:
 				t.Errorf("tidak diharapkan galat: %v", err)
@@ -130,22 +131,22 @@ func TestAturanRegistrasi(t *testing.T) {
 func TestStatusAntrean(t *testing.T) {
 	s := newStore(t)
 	u := s.UnitByID("pkm-mantangai")
-	k, err := s.DaftarKunjungan(u, "P-0007", "UMUM", "dr. Contoh A", "UMUM", "Sakit", "loket_kasir")
+	k, err := s.DaftarKunjungan(u, "P-0007", "UMUM", "dr. Contoh A", "UMUM", "Sakit", audit.Sebagai("loket_kasir"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.UbahStatus(k.ID, "SELESAI", "dokter"); err == nil {
+	if err := s.UbahStatus(k.ID, "SELESAI", audit.Sebagai("dokter")); err == nil {
 		t.Error("MENUNGGU langsung ke SELESAI harus ditolak")
 	}
 	for _, st := range []string{"DIPANGGIL", "DIPERIKSA", "SELESAI"} {
-		if err := s.UbahStatus(k.ID, st, "dokter"); err != nil {
+		if err := s.UbahStatus(k.ID, st, audit.Sebagai("dokter")); err != nil {
 			t.Fatalf("ke %s: %v", st, err)
 		}
 	}
-	if err := s.UbahStatus(k.ID, "BATAL", "loket_kasir"); err == nil {
+	if err := s.UbahStatus(k.ID, "BATAL", audit.Sebagai("loket_kasir")); err == nil {
 		t.Error("kunjungan SELESAI tidak boleh dibatalkan")
 	}
-	if err := s.UbahStatus("V-9999", "BATAL", "loket_kasir"); err == nil {
+	if err := s.UbahStatus("V-9999", "BATAL", audit.Sebagai("loket_kasir")); err == nil {
 		t.Error("kunjungan tidak ada harus galat")
 	}
 }
@@ -153,37 +154,37 @@ func TestStatusAntrean(t *testing.T) {
 func TestKasir(t *testing.T) {
 	s := newStore(t)
 	u := s.UnitByID("pkm-mantangai")
-	k, err := s.DaftarKunjungan(u, "P-0008", "UMUM", "dr. Contoh A", "UMUM", "Sakit", "loket_kasir")
+	k, err := s.DaftarKunjungan(u, "P-0008", "UMUM", "dr. Contoh A", "UMUM", "Sakit", audit.Sebagai("loket_kasir"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if k.Bayar.Status != "BELUM" || k.Bayar.Total != 10000 || len(k.Bayar.Items) != 1 {
 		t.Fatalf("retribusi awal tidak sesuai Perda A.1: %+v", k.Bayar)
 	}
-	if err := s.TambahItem(k.ID, "TIDAK-ADA", 1, "loket_kasir"); err == nil {
+	if err := s.TambahItem(k.ID, "TIDAK-ADA", 1, audit.Sebagai("loket_kasir")); err == nil {
 		t.Error("kode tarif tidak dikenal harus ditolak")
 	}
-	if err := s.TambahItem(k.ID, "A.1", 100, "loket_kasir"); err == nil {
+	if err := s.TambahItem(k.ID, "A.1", 100, audit.Sebagai("loket_kasir")); err == nil {
 		t.Error("jumlah di atas 99 harus ditolak")
 	}
-	if err := s.Bayar(u, k.ID, "Kartu kredit", "loket_kasir"); err == nil {
+	if err := s.Bayar(u, k.ID, "Kartu kredit", audit.Sebagai("loket_kasir")); err == nil {
 		t.Error("metode tidak dikenal harus ditolak")
 	}
-	if err := s.Bayar(u, k.ID, "Tunai", "loket_kasir"); err != nil {
+	if err := s.Bayar(u, k.ID, "Tunai", audit.Sebagai("loket_kasir")); err != nil {
 		t.Fatal(err)
 	}
 	b, _ := s.KunjunganByID(k.ID)
 	if b.K.Bayar.Status != "LUNAS" || !strings.HasPrefix(b.K.Bayar.NoKuitansi, "KW/MANTANGAI/") {
 		t.Errorf("setelah bayar: %+v", b.K.Bayar)
 	}
-	if err := s.TambahItem(k.ID, "A.1", 1, "loket_kasir"); err == nil {
+	if err := s.TambahItem(k.ID, "A.1", 1, audit.Sebagai("loket_kasir")); err == nil {
 		t.Error("rincian yang sudah lunas tidak boleh diubah")
 	}
-	if err := s.Bayar(u, k.ID, "Tunai", "loket_kasir"); err == nil {
+	if err := s.Bayar(u, k.ID, "Tunai", audit.Sebagai("loket_kasir")); err == nil {
 		t.Error("pembayaran ganda harus ditolak")
 	}
 	// BPJS: ditanggung JKN, tidak ada retribusi.
-	kb, err := s.DaftarKunjungan(u, "P-0001", "PTM", "dr. Contoh A", "BPJS", "Sakit", "loket_kasir")
+	kb, err := s.DaftarKunjungan(u, "P-0001", "PTM", "dr. Contoh A", "BPJS", "Sakit", audit.Sebagai("loket_kasir"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +198,7 @@ func TestNomorAntreanUnikSaatSerentak(t *testing.T) {
 	u := s.UnitByID("pkm-mantangai")
 	var pasien []string
 	for i := 0; i < 40; i++ {
-		p, err := s.TambahPasien(loket.Pasien{Nama: "Serentak", JK: "L", StatusBPJS: "-"}, "loket_kasir")
+		p, err := s.TambahPasien(loket.Pasien{Nama: "Serentak", JK: "L", StatusBPJS: "-"}, audit.Sebagai("loket_kasir"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -209,7 +210,7 @@ func TestNomorAntreanUnikSaatSerentak(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			k, err := s.DaftarKunjungan(u, id, "KIA", "Bd. Contoh C", "UMUM", "Sakit", "loket_kasir")
+			k, err := s.DaftarKunjungan(u, id, "KIA", "Bd. Contoh C", "UMUM", "Sakit", audit.Sebagai("loket_kasir"))
 			if err != nil {
 				t.Error(err)
 				return

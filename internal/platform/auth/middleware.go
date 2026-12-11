@@ -78,7 +78,7 @@ func (s *Service) Wajib(next http.Handler, awalan string, aturan []Aturan) http.
 			}
 		}
 		if butuh != "" && !Boleh(sess.Aktif.Peran, butuh) {
-			s.audit(sess.Aktif.Peran, "DENIED", r.Method+" "+r.URL.Path)
+			s.audit(sess.Pelaku(UnitID(r.WithContext(WithSession(r.Context(), sess)))), "DENIED", r.Method+" "+r.URL.Path)
 			if r.Header.Get("X-Autosave") == "1" {
 				tulisJSON(w, http.StatusForbidden, map[string]any{"ok": false, "pesan": "Peran aktif tidak berhak melakukan ini."})
 				return
@@ -130,7 +130,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /keluar", func(w http.ResponseWriter, r *http.Request) {
 		if c, err := r.Cookie(CookieSesi); err == nil {
 			if sess, ok := s.Sessions.Get(c.Value); ok {
-				s.audit(sess.Aktif.Peran, "LOGOUT", sess.Username)
+				s.audit(sess.Pelaku(UnitID(r.WithContext(WithSession(r.Context(), sess)))), "LOGOUT", sess.Username)
 			}
 			s.Keluar(c.Value)
 		}
@@ -152,7 +152,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 			http.Error(w, "Peran tidak tersedia untuk akun ini", http.StatusForbidden)
 			return
 		}
-		s.audit(peran, "SWITCH_ROLE", sess.Aktif.Peran+" ke "+peran)
+		oleh := PelakuDari(r, "")
+		oleh.Peran = peran
+		s.audit(oleh, "SWITCH_ROLE", sess.Aktif.Peran+" ke "+peran)
 		http.Redirect(w, r, Landing(peran), http.StatusSeeOther)
 	})
 }

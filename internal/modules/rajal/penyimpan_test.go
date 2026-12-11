@@ -3,6 +3,7 @@ package rajal_test
 import (
 	"context"
 	"errors"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"testing"
 	"time"
 
@@ -40,10 +41,10 @@ func TestPemeriksaanTulisDuluDanMuatUlang(t *testing.T) {
 		t.Fatal(err)
 	}
 	const vid = "V-0001"
-	if err := s.Simpan(vid, "anamnesis", map[string]string{"keluhan_utama": "batuk 3 hari"}, nil, "dokter"); err != nil {
+	if err := s.Simpan(vid, "anamnesis", map[string]string{"keluhan_utama": "batuk 3 hari"}, nil, audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.TambahDx(vid, "J06.9", "ISPA", "dokter"); err != nil {
+	if err := s.TambahDx(vid, "J06.9", "ISPA", audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
 	if got := m.isi[vid]; got.Fields["keluhan_utama"] != "batuk 3 hari" || len(got.Dx) != 1 {
@@ -51,7 +52,7 @@ func TestPemeriksaanTulisDuluDanMuatUlang(t *testing.T) {
 	}
 
 	m.gagal = true
-	if err := s.Simpan(vid, "anamnesis", map[string]string{"keluhan_utama": "tidak tersimpan"}, nil, "dokter"); err == nil {
+	if err := s.Simpan(vid, "anamnesis", map[string]string{"keluhan_utama": "tidak tersimpan"}, nil, audit.Sebagai("dokter")); err == nil {
 		t.Error("Simpan harus gagal bila penyimpanan gagal")
 	}
 	if got := s.Get(vid); got.Fields["keluhan_utama"] != "batuk 3 hari" {
@@ -59,10 +60,10 @@ func TestPemeriksaanTulisDuluDanMuatUlang(t *testing.T) {
 	}
 	m.gagal = false
 
-	if err := lk.UbahStatus(vid, "DIPERIKSA", "dokter"); err != nil {
+	if err := lk.UbahStatus(vid, "DIPERIKSA", audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Selesai(vid, nil, "dokter"); err != nil {
+	if err := s.Selesai(vid, nil, audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
 	s2 := rajal.NewStore(lk, s.Cat)
@@ -73,7 +74,7 @@ func TestPemeriksaanTulisDuluDanMuatUlang(t *testing.T) {
 	if !got.Selesai || got.Fields["keluhan_utama"] != "batuk 3 hari" || len(got.Dx) != 1 || got.Dx[0].Kode != "J06.9" {
 		t.Fatalf("termuat ulang = %+v", got)
 	}
-	if err := s2.Simpan(vid, "soap", map[string]string{"soap_s": "x"}, nil, "dokter"); !errors.Is(err, rajal.ErrTerkunci) {
+	if err := s2.Simpan(vid, "soap", map[string]string{"soap_s": "x"}, nil, audit.Sebagai("dokter")); !errors.Is(err, rajal.ErrTerkunci) {
 		t.Errorf("setelah muat ulang pemeriksaan harus tetap terkunci, galat = %v", err)
 	}
 }

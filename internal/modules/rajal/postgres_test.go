@@ -2,6 +2,7 @@ package rajal_test
 
 import (
 	"context"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"os"
 	"strings"
 	"testing"
@@ -43,16 +44,16 @@ func TestPostgresPemeriksaan(t *testing.T) {
 		t.Fatal(err)
 	}
 	const vid = "V-0001"
-	if err := s.Simpan(vid, "fisik", map[string]string{"td_sis": "120", "td_dia": "80", "f_dada": "Vesikuler"}, nil, "dokter"); err != nil {
+	if err := s.Simpan(vid, "fisik", map[string]string{"td_sis": "120", "td_dia": "80", "f_dada": "Vesikuler"}, nil, audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.TambahDx(vid, "J06.9", "ISPA", "dokter"); err != nil {
+	if err := s.TambahDx(vid, "J06.9", "ISPA", audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
-	if err := lk.UbahStatus(vid, "DIPERIKSA", "dokter"); err != nil {
+	if err := lk.UbahStatus(vid, "DIPERIKSA", audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Selesai(vid, []string{"akhir"}, "dokter"); err != nil {
+	if err := s.Selesai(vid, []string{"akhir"}, audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
 	var waktuSama bool

@@ -102,8 +102,9 @@
       <tbody>{{range .Lain}}<tr><td>{{.Nama}}</td><td class="small">{{.Sumber}}</td><td><span class="chip fx">{{.Status}}</span></td></tr>{{end}}</tbody></table>
   {{else if eq .Sub "jejak"}}
     <h1 id="h-sub">Jejak aktivitas</h1>
-    {{if .Jejak}}<table class="lk-tbl compact"><thead><tr><th>Waktu</th><th>Peran</th><th>Aksi</th><th>Target</th></tr></thead>
-      <tbody>{{range .Jejak}}<tr><td class="mono small">{{jam .Waktu}}</td><td class="small">{{.Peran}}</td><td class="small">{{.Aksi}}</td><td class="mono small">{{.Target}}</td></tr>{{end}}</tbody></table>
+    <p class="muted small">Hanya aktivitas di {{.Unit.Nama}}.</p>
+    {{if .Jejak}}<table class="lk-tbl compact"><thead><tr><th>Waktu</th><th>Akun</th><th>Peran aktif</th><th>Aksi</th><th>Target</th></tr></thead>
+      <tbody>{{range .Jejak}}<tr><td class="mono small">{{jam .Waktu}}</td><td class="mono small">{{if .Username}}{{.Username}}{{else}}–{{end}}</td><td class="small">{{.Peran}}</td><td class="small">{{.Aksi}}</td><td class="mono small">{{.Target}}</td></tr>{{end}}</tbody></table>
     {{else}}<div class="empty">{{icon "history"}}<p>Belum ada aktivitas sejak server dimulai.</p></div>{{end}}
     <p class="muted small">Cuplikan audit log. Pada sistem sebenarnya jejak ini tidak dapat dihapus dan hanya terbuka bagi Admin dan Kapus.</p>
   {{else if eq .Sub "bridging"}}

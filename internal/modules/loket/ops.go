@@ -65,7 +65,7 @@ func (s *Store) seed() {
 	for _, p := range contoh {
 		p.Verifikasi = "Terverifikasi Dukcapil/IHS (simulasi)"
 		p.WAOptIn = p.Telepon != ""
-		saved, err := s.TambahPasien(p, "seed")
+		saved, err := s.TambahPasien(p, audit.Sebagai("seed"))
 		if err == nil {
 			ids = append(ids, saved.ID)
 		}
@@ -84,7 +84,7 @@ func (s *Store) seed() {
 		{3, "PTM", "dr. Contoh A", "BPJS", "Sakit"},
 		{5, "ANAK", "Ns. Contoh E", "BPJS", "Sakit"},
 	} {
-		if _, err := s.DaftarKunjungan(u, ids[r.idx], r.poli, r.nakes, r.penjamin, r.jenis, "seed"); err != nil {
+		if _, err := s.DaftarKunjungan(u, ids[r.idx], r.poli, r.nakes, r.penjamin, r.jenis, audit.Sebagai("seed")); err != nil {
 			continue
 		}
 	}
@@ -178,7 +178,7 @@ func (s *Store) AdaAktif(u Unit, pasienID, poli string) bool {
 
 // UbahStatus mengubah status antrean. Transisi yang diizinkan: MENUNGGU→DIPANGGIL→DIPERIKSA→SELESAI,
 // MENUNGGU→DIPERIKSA (ruang periksa memulai langsung), MENUNGGU/DIPANGGIL→BATAL, dan DIPANGGIL→MENUNGGU.
-func (s *Store) UbahStatus(id, status, peran string) error {
+func (s *Store) UbahStatus(id, status string, oleh audit.Pelaku) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k, ok := s.kunjungan[id]
@@ -202,7 +202,7 @@ func (s *Store) UbahStatus(id, status, peran string) error {
 			if err := s.simpanKunjungan(baru); err != nil {
 				return err
 			}
-			s.catat(peran, aksi, id+" "+k.Status+"→"+status)
+			s.catat(oleh, aksi, id+" "+k.Status+"→"+status)
 			*k = baru
 			return nil
 		}
@@ -211,7 +211,7 @@ func (s *Store) UbahStatus(id, status, peran string) error {
 }
 
 // TambahItem menambah baris tarif pada rincian yang belum dibayar.
-func (s *Store) TambahItem(id, kode string, qty int, peran string) error {
+func (s *Store) TambahItem(id, kode string, qty int, oleh audit.Pelaku) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k, ok := s.kunjungan[id]
@@ -246,12 +246,12 @@ func (s *Store) TambahItem(id, kode string, qty int, peran string) error {
 		return err
 	}
 	*k = baru
-	s.catat(peran, "UPDATE rincian", id+" +"+kode)
+	s.catat(oleh, "UPDATE rincian", id+" +"+kode)
 	return nil
 }
 
 // HapusItem membuang satu baris dari rincian yang belum dibayar (draf, bukan rekam medis).
-func (s *Store) HapusItem(id string, idx int, peran string) error {
+func (s *Store) HapusItem(id string, idx int, oleh audit.Pelaku) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k, ok := s.kunjungan[id]
@@ -272,7 +272,7 @@ func (s *Store) HapusItem(id string, idx int, peran string) error {
 		return err
 	}
 	*k = baru
-	s.catat(peran, "UPDATE rincian", id+" -"+kode)
+	s.catat(oleh, "UPDATE rincian", id+" -"+kode)
 	return nil
 }
 
@@ -285,7 +285,7 @@ func (s *Store) hitung(k *Kunjungan) {
 }
 
 // Bayar menutup rincian. Metode: "Tunai" atau "QRIS (simulasi)".
-func (s *Store) Bayar(u Unit, id, metode, peran string) error {
+func (s *Store) Bayar(u Unit, id, metode string, oleh audit.Pelaku) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k, ok := s.kunjungan[id]
@@ -308,7 +308,7 @@ func (s *Store) Bayar(u Unit, id, metode, peran string) error {
 			return err
 		}
 		*k = baru
-		s.catat(peran, "UPDATE pembayaran", id+" tanpa retribusi")
+		s.catat(oleh, "UPDATE pembayaran", id+" tanpa retribusi")
 		return nil
 	}
 	kunci := u.ID + "|" + now.Format("200601")
@@ -322,7 +322,7 @@ func (s *Store) Bayar(u Unit, id, metode, peran string) error {
 		return err
 	}
 	*k = baru
-	s.catat(peran, "UPDATE pembayaran", id+" "+k.Bayar.NoKuitansi)
+	s.catat(oleh, "UPDATE pembayaran", id+" "+k.Bayar.NoKuitansi)
 	return nil
 }
 
@@ -338,8 +338,8 @@ func (s *Store) KunjunganPasien(u Unit, pasienID string) []Baris {
 }
 
 // Catat menambahkan satu baris ke jejak aktivitas atas nama modul lain.
-func (s *Store) Catat(peran, aksi, target string) {
+func (s *Store) Catat(oleh audit.Pelaku, aksi, target string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.catat(peran, aksi, target)
+	s.catat(oleh, aksi, target)
 }

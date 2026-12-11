@@ -2,6 +2,8 @@ package auth
 
 import (
 	"strings"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"testing"
 	"time"
 )
@@ -169,13 +171,13 @@ func TestMasukPesanNetralDanAudit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc.Audit = func(peran, aksi, target string) { jejak = append(jejak, peran+"|"+aksi+"|"+target) }
+	svc.Audit = func(oleh audit.Pelaku, aksi, target string) { jejak = append(jejak, oleh.Peran+"|"+aksi+"|"+target) }
 	for _, c := range [][2]string{{"dokter1", "salah"}, {"tidak-ada", "rahasia"}, {"nonaktif1", "rahasia"}} {
-		if _, err := svc.Masuk(c[0], c[1], "1.2.3.4"); err != ErrKredensial {
+		if _, err := svc.Masuk(c[0], c[1], "1.2.3.4", ""); err != ErrKredensial {
 			t.Errorf("Masuk(%s) err = %v, want ErrKredensial", c[0], err)
 		}
 	}
-	sess, err := svc.Masuk(" Dokter1 ", "rahasia", "1.2.3.4")
+	sess, err := svc.Masuk(" Dokter1 ", "rahasia", "1.2.3.4", "")
 	if err != nil || sess.Aktif.Peran != "dokter" {
 		t.Fatalf("masuk benar gagal: %+v %v", sess, err)
 	}

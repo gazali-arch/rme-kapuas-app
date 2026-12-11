@@ -221,7 +221,7 @@ func (s *Store) PasienByID(id string) (Pasien, bool) {
 var ErrNIKGanda = errors.New("nik sudah terdaftar")
 
 // TambahPasien menyimpan pasien baru dan mengembalikan salinannya. NIK harus unik.
-func (s *Store) TambahPasien(p Pasien, peran string) (Pasien, error) {
+func (s *Store) TambahPasien(p Pasien, oleh audit.Pelaku) (Pasien, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if p.NIK != "" {
@@ -239,7 +239,7 @@ func (s *Store) TambahPasien(p Pasien, peran string) (Pasien, error) {
 		return Pasien{}, err
 	}
 	s.pasien[p.ID] = &p
-	s.catat(peran, "CREATE pasien", p.NoRM)
+	s.catat(oleh, "CREATE pasien", p.NoRM)
 	return p, nil
 }
 
@@ -256,10 +256,16 @@ func (s *Store) SeqDarurat() int {
 	return n
 }
 
-func (s *Store) catat(peran, aksi, target string) {
+func (s *Store) entri(oleh audit.Pelaku, aksi, target string) Aksi {
+	e := audit.Baru(oleh, aksi, target)
+	e.Waktu = s.Now()
+	return e
+}
+
+func (s *Store) catat(oleh audit.Pelaku, aksi, target string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	if err := s.audit.Catat(ctx, Aksi{Waktu: s.Now(), Peran: peran, Aksi: aksi, Target: target}); err != nil {
+	if err := s.audit.Catat(ctx, s.entri(oleh, aksi, target)); err != nil {
 		log.Printf("jejak aktivitas tidak tercatat: %v", err)
 	}
 }
@@ -271,14 +277,14 @@ func (s *Store) SetAudit(p audit.Pencatat) {
 	s.audit = p
 }
 
-// Jejak mengembalikan n aktivitas terakhir (terbaru lebih dulu).
-func (s *Store) Jejak(n int) []Aksi {
+// Jejak mengembalikan n aktivitas terakhir satu Puskesmas (terbaru lebih dulu).
+func (s *Store) Jejak(facilityID string, n int) []Aksi {
 	s.mu.Lock()
 	p := s.audit
 	s.mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	out, err := p.Terbaru(ctx, n)
+	out, err := p.Terbaru(ctx, facilityID, n)
 	if err != nil {
 		log.Printf("baca jejak aktivitas: %v", err)
 		return nil
@@ -287,7 +293,7 @@ func (s *Store) Jejak(n int) []Aksi {
 }
 
 // DaftarKunjungan membuat kunjungan baru dan mengembalikan salinannya.
-func (s *Store) DaftarKunjungan(u Unit, pasienID, poliKode, nakes, penjamin, jenis, peran string) (Kunjungan, error) {
+func (s *Store) DaftarKunjungan(u Unit, pasienID, poliKode, nakes, penjamin, jenis string, oleh audit.Pelaku) (Kunjungan, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	p, ok := s.pasien[pasienID]
@@ -350,7 +356,7 @@ func (s *Store) DaftarKunjungan(u Unit, pasienID, poliKode, nakes, penjamin, jen
 	}
 	s.kunjungan[k.ID] = k
 	s.urutan = append(s.urutan, k.ID)
-	s.catat(peran, "CREATE kunjungan", k.ID+" "+k.Nomor+" ("+p.NoRM+")")
+	s.catat(oleh, "CREATE kunjungan", k.ID+" "+k.Nomor+" ("+p.NoRM+")")
 	return *k, nil
 }
 
