@@ -694,6 +694,7 @@ type wsPage struct {
 	NFase    map[string]int
 	NMenu    int
 	Prototip int
+	IdleMS   int64 // halaman rencana tanpa sesi: tanpa peringatan sesi
 }
 
 func (h *Handler) wsData(ws *workspace.Workspace, demo bool) wsPage {

@@ -418,6 +418,21 @@ func TestCaptchaMunculSetelahTigaGagal(t *testing.T) {
 	}
 }
 
+func TestPeringatanSesi(t *testing.T) {
+	srv := testServer(t)
+	k := masuk(t, srv, "perawat1")
+	_, body, _ := k.get(t, "/rme/poli", nil)
+	if !strings.Contains(body, `data-idle-ms="1800000"`) || !strings.Contains(body, `id="sesi-peringatan"`) {
+		t.Error("layar kerja harus membawa batas diam 30 menit dan dialog peringatan sesi")
+	}
+	if code, _ := k.post(t, "/rme/sesi", nil, map[string]string{"X-Fragment": "1"}); code != http.StatusNoContent {
+		t.Errorf("perpanjang sesi = %d, want 204", code)
+	}
+	if code, _ := tamu(t, srv).post(t, "/rme/sesi", nil, map[string]string{"X-Fragment": "1"}); code != http.StatusUnauthorized {
+		t.Errorf("perpanjang tanpa sesi = %d, want 401", code)
+	}
+}
+
 func TestMasterDataDiAdministrasi(t *testing.T) {
 	k := masuk(t, testServer(t), "admin1")
 	for path, want := range map[string]string{

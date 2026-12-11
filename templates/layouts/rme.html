@@ -8,7 +8,7 @@
   <script src="/static/js/theme-init.js"></script>
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
-<body data-timeout="{{.TimeoutMS}}" data-staging="{{.Staging}}" class="app{{if .Fokus}} is-fokus{{end}}">
+<body data-timeout="{{.TimeoutMS}}" data-staging="{{.Staging}}" data-idle-ms="{{.IdleMS}}" class="app{{if .Fokus}} is-fokus{{end}}">
 {{if .Staging}}<div class="staging-banner" role="status">LINGKUNGAN UJI COBA — DATA DUMMY</div>{{end}}
 <a class="skip" href="#konten">Lewati ke konten</a>
 <header class="topbar">
@@ -106,6 +106,20 @@
   </div>
 </div>
 <div id="map-tooltip" class="map-tooltip" hidden></div>
+<div id="sesi-peringatan" class="sesi-peringatan" role="alertdialog" aria-labelledby="sesi-judul" aria-describedby="sesi-isi" hidden>
+  <div class="sesi-kotak">
+    <h2 id="sesi-judul">Sesi akan berakhir</h2>
+    <p id="sesi-isi">Tidak ada aktivitas hampir 30 menit. Sesi berakhir dalam <strong id="sesi-hitung" class="mono">2:00</strong>.</p>
+    <div class="keluar-aksi"><button type="button" class="btn btn-primary" id="sesi-lanjut">Tetap masuk</button><a class="btn btn-outline" href="/rme/keluar">Keluar</a></div>
+  </div>
+</div>
+<div id="sesi-habis" class="sesi-peringatan" role="alertdialog" aria-labelledby="sesi-habis-judul" hidden>
+  <div class="sesi-kotak">
+    <h2 id="sesi-habis-judul">Sesi sudah berakhir</h2>
+    <p>Demi keamanan data pasien, sesi diakhiri setelah 30 menit tanpa aktivitas. Isian yang belum tersimpan masih ada di layar; salin bila perlu, lalu masuk kembali.</p>
+    <div class="keluar-aksi"><a class="btn btn-primary" id="sesi-masuk" href="/login/rme">Masuk kembali</a></div>
+  </div>
+</div>
 <script src="/static/js/app.js"></script>
 </body>
 </html>{{end}}

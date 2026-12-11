@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
@@ -36,6 +37,7 @@ func PeranAktif(ctx context.Context, cadangan string) string {
 func IsiBase(ctx context.Context, b *web.Base) {
 	if s, ok := FromContext(ctx); ok {
 		b.Pengguna, b.PeranAktif, b.PeranTersedia = s.Nama, s.Aktif.Peran, s.Peran()
+		b.IdleMS = BatasDiam.Milliseconds()
 	}
 }
 
@@ -135,6 +137,12 @@ func htmlEscape(s string) string {
 	return r.Replace(s)
 }
 
+// BatasDiam adalah batas diam sesi petugas (AGENTS 3.7: 30 menit, peringatan di menit ke-28).
+const BatasDiam = 30 * time.Minute
+
+// JalurSesi memperpanjang sesi tanpa mengubah apa pun (tombol "Tetap masuk" pada peringatan sesi).
+const JalurSesi = "/rme/sesi"
+
 // JalurSandi adalah halaman ganti kata sandi petugas.
 const JalurSandi = "/rme/sandi"
 
@@ -157,6 +165,11 @@ func (s *Service) Routes(mux *http.ServeMux) {
 		}
 		Hapus(w, r)
 		http.Redirect(w, r, "/", http.StatusSeeOther)
+	})
+	// Middleware Wajib sudah memperbarui waktu aktif sesi; di sini cukup menjawab tanpa isi.
+	mux.HandleFunc("POST "+JalurSesi, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("POST /rme/peran", func(w http.ResponseWriter, r *http.Request) {
 		sess, ok := FromContext(r.Context())

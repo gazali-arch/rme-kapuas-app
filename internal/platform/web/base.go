@@ -12,4 +12,6 @@ type Base struct {
 	Pengguna      string
 	PeranAktif    string
 	PeranTersedia []string
+	// IdleMS adalah batas diam sesi dalam milidetik (0 = tanpa sesi). Peramban memperingatkan 2 menit sebelumnya.
+	IdleMS int64
 }
