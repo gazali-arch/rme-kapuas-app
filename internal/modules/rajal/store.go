@@ -12,13 +12,22 @@ import (
 )
 
 // Dx adalah satu diagnosis pada pemeriksaan. Diagnosis pertama adalah diagnosis utama.
-type Dx struct{ Kode, Display, Alias string }
+type Dx struct {
+	Kode    string `json:"kode"`
+	Display string `json:"display"`
+	Alias   string `json:"alias,omitempty"`
+}
 
 // Resep adalah satu baris obat.
 type Resep struct {
-	Kfa, Nama, Bentuk, Dosis, Aturan, Catatan string
-	Jumlah                                    int
-	Paket                                     bool // berasal dari paket contoh
+	Kfa     string `json:"kfa"`
+	Nama    string `json:"nama"`
+	Bentuk  string `json:"bentuk,omitempty"`
+	Dosis   string `json:"dosis,omitempty"`
+	Aturan  string `json:"aturan,omitempty"`
+	Catatan string `json:"catatan,omitempty"`
+	Jumlah  int    `json:"jumlah"`
+	Paket   bool   `json:"paket,omitempty"` // berasal dari paket contoh
 }
 
 // Encounter memuat isi pemeriksaan satu kunjungan.
@@ -48,13 +57,14 @@ var bagian = map[string]struct{ fields, multi []string }{
 	"akhir":       {fields: []string{"prognosis", "rtl", "tgl_kontrol", "tujuan_rujuk", "kondisi_keluar", "cara_keluar"}},
 }
 
-// Store menyimpan pemeriksaan di memori. Data hilang saat server dimulai ulang.
+// Store menyimpan pemeriksaan di memori, dan ke Penyimpan (PostgreSQL) bila tersambung.
 type Store struct {
-	mu   sync.Mutex
-	enc  map[string]*Encounter
-	Cat  *Catalog
-	Lk   *loket.Store
-	Nowf func() time.Time
+	mu     sync.Mutex
+	enc    map[string]*Encounter
+	simpan Penyimpan
+	Cat    *Catalog
+	Lk     *loket.Store
+	Nowf   func() time.Time
 }
 
 // NewStore membuat Store di atas Loket dan katalog.
@@ -74,6 +84,11 @@ func (s *Store) Get(vid string) Encounter {
 	if !ok {
 		return *newEncounter(vid)
 	}
+	return salinEnc(e)
+}
+
+// salinEnc membuat salinan dalam (deep copy) agar perubahan bisa dibatalkan bila penyimpanan gagal.
+func salinEnc(e *Encounter) Encounter {
 	cp := *e
 	cp.Fields = map[string]string{}
 	for k, v := range e.Fields {
@@ -97,14 +112,18 @@ func (s *Store) edit(vid, peran, aksi string, fn func(e *Encounter) error) error
 	e, ok := s.enc[vid]
 	if !ok {
 		e = newEncounter(vid)
-		s.enc[vid] = e
 	}
 	if e.Selesai {
 		return ErrTerkunci
 	}
-	if err := fn(e); err != nil {
+	baru := salinEnc(e)
+	if err := fn(&baru); err != nil {
 		return err
 	}
+	if err := s.simpanEnc(baru); err != nil {
+		return err
+	}
+	s.enc[vid] = &baru
 	s.Lk.Catat(peran, aksi, vid)
 	return nil
 }
@@ -271,9 +290,16 @@ func contains(l []string, v string) bool {
 
 // Selesai mengunci pemeriksaan dan menandai kunjungan SELESAI. Peringatan yang diabaikan dicatat.
 func (s *Store) Selesai(vid string, abaikan []string, peran string) error {
+	// Periksa status kunjungan lebih dulu agar pemeriksaan tidak terkunci sementara status kunjungan gagal diubah.
+	if s.Get(vid).Selesai {
+		return ErrTerkunci
+	}
+	if b, ok := s.Lk.KunjunganByID(vid); ok && b.K.Status != "DIPERIKSA" {
+		return fmt.Errorf("kunjungan berstatus %s; pemeriksaan hanya dapat diselesaikan saat pasien sedang diperiksa", b.K.Status)
+	}
 	err := s.edit(vid, peran, "SIGN pemeriksaan", func(e *Encounter) error {
 		e.Selesai = true
-		e.SelesaiAt = s.Nowf()
+		e.SelesaiAt = s.Nowf().Truncate(time.Microsecond)
 		e.Diabaikan = abaikan
 		return nil
 	})
