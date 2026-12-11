@@ -49,6 +49,14 @@ type Pengelola struct {
 	Pool   *pgxpool.Pool
 	Hasher Hasher
 	Audit  func(oleh audit.Pelaku, aksi, target string)
+	// Sesi diakhiri untuk akun yang peran atau kata sandinya diubah. Boleh nil.
+	Sesi *Sessions
+}
+
+func (p *Pengelola) akhiriSesi(userID string) {
+	if p.Sesi != nil && userID != "" {
+		p.Sesi.HapusAkun(userID)
+	}
 }
 
 func (p *Pengelola) catat(oleh audit.Pelaku, aksi, target string) {
@@ -181,7 +189,8 @@ func (p *Pengelola) TugaskanPeran(ctx context.Context, oleh audit.Pelaku, facili
 // CabutPeran mencabut satu peran di Puskesmas Admin. Bila akun tidak punya peran aktif lagi di mana pun, akun
 // dinonaktifkan (pegawai mutasi: nonaktif, tidak dihapus).
 func (p *Pengelola) CabutPeran(ctx context.Context, oleh audit.Pelaku, facilityID, username, peran string) error {
-	return p.tx(ctx, func(tx pgx.Tx) error {
+	var sasaran string
+	err := p.tx(ctx, func(tx pgx.Tx) error {
 		id, diUnit, _, err := akunDiUnit(ctx, tx, oleh, username, facilityID)
 		if err != nil {
 			return err
@@ -189,6 +198,7 @@ func (p *Pengelola) CabutPeran(ctx context.Context, oleh audit.Pelaku, facilityI
 		if !diUnit {
 			return ErrAkunTidakAda
 		}
+		sasaran = id
 		tag, err := tx.Exec(ctx, `UPDATE user_roles SET revoked_at = now() WHERE user_id = $1::uuid AND role_kode = $2 AND facility_id = $3 AND revoked_at IS NULL`,
 			id, peran, facilityID)
 		if err != nil {
@@ -203,11 +213,17 @@ func (p *Pengelola) CabutPeran(ctx context.Context, oleh audit.Pelaku, facilityI
 		p.catat(oleh, "REVOKE peran "+peran, username)
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	p.akhiriSesi(sasaran)
+	return nil
 }
 
 // LepasDariUnit mencabut semua peran akun di Puskesmas Admin (pegawai mutasi atau berhenti).
 func (p *Pengelola) LepasDariUnit(ctx context.Context, oleh audit.Pelaku, facilityID, username string) error {
-	return p.tx(ctx, func(tx pgx.Tx) error {
+	var sasaran string
+	err := p.tx(ctx, func(tx pgx.Tx) error {
 		id, diUnit, _, err := akunDiUnit(ctx, tx, oleh, username, facilityID)
 		if err != nil {
 			return err
@@ -215,6 +231,7 @@ func (p *Pengelola) LepasDariUnit(ctx context.Context, oleh audit.Pelaku, facili
 		if !diUnit {
 			return ErrAkunTidakAda
 		}
+		sasaran = id
 		if _, err := tx.Exec(ctx, `UPDATE user_roles SET revoked_at = now() WHERE user_id = $1::uuid AND facility_id = $2 AND revoked_at IS NULL`, id, facilityID); err != nil {
 			return fmt.Errorf("lepas dari Puskesmas: %w", err)
 		}
@@ -224,6 +241,11 @@ func (p *Pengelola) LepasDariUnit(ctx context.Context, oleh audit.Pelaku, facili
 		p.catat(oleh, "DEACTIVATE akun di Puskesmas", username)
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	p.akhiriSesi(sasaran)
+	return nil
 }
 
 // ResetSandi membuat kata sandi sementara baru (reset tatap muka oleh Admin, AGENTS 3.7). Hanya untuk akun yang
@@ -237,6 +259,7 @@ func (p *Pengelola) ResetSandi(ctx context.Context, oleh audit.Pelaku, facilityI
 	if err != nil {
 		return "", fmt.Errorf("hash kata sandi: %w", err)
 	}
+	var sasaran string
 	err = p.tx(ctx, func(tx pgx.Tx) error {
 		id, diUnit, luar, err := akunDiUnit(ctx, tx, oleh, username, facilityID)
 		if err != nil {
@@ -248,6 +271,7 @@ func (p *Pengelola) ResetSandi(ctx context.Context, oleh audit.Pelaku, facilityI
 		if luar {
 			return ErrAkunLuar
 		}
+		sasaran = id
 		if _, err := tx.Exec(ctx, `UPDATE users SET password_hash = $1, wajib_ganti_sandi = true, updated_at = now() WHERE id = $2::uuid`, hash, id); err != nil {
 			return fmt.Errorf("reset sandi: %w", err)
 		}
@@ -257,6 +281,7 @@ func (p *Pengelola) ResetSandi(ctx context.Context, oleh audit.Pelaku, facilityI
 	if err != nil {
 		return "", err
 	}
+	p.akhiriSesi(sasaran)
 	return sandi, nil
 }
 

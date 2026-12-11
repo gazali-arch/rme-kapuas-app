@@ -190,6 +190,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	}
 	authSvc.Audit = store.Catat
 	authSvc.TOTP = pengaturTOTP
+	if pool != nil {
+		authSvc.Sessions.PakaiPenyimpan(&auth.PgSesi{Pool: pool})
+	}
 	pub := publicportal.New(cfg, rend, wil, pkm)
 	pub.SetAuth(authSvc, sandi)
 	pub.Routes(mux)
@@ -212,7 +215,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	peng := pengaturan.New(cfg, rend, store, cat, wil)
 	peng.SetAuth(authSvc)
 	if pool != nil {
-		peng.SetPengelola(&auth.Pengelola{Pool: pool, Hasher: hasher, Audit: store.Catat})
+		peng.SetPengelola(&auth.Pengelola{Pool: pool, Hasher: hasher, Audit: store.Catat, Sesi: authSvc.Sessions})
 	}
 	peng.Routes(mux)
 

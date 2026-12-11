@@ -1,10 +1,12 @@
 package auth
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"log"
 	"sync"
 	"time"
 )
@@ -53,17 +55,66 @@ func (s Session) Peran() []string {
 // ErrPeranTidakDimiliki dikembalikan bila pengguna meminta peran yang tidak ditugaskan kepadanya.
 var ErrPeranTidakDimiliki = errors.New("peran tidak ditugaskan kepada pengguna ini")
 
-// Sessions menyimpan sesi di memori. Sesi hilang bila server dimulai ulang.
+// Sessions menyimpan sesi di memori, dan di PenyimpanSesi (database) bila tersambung agar sesi tetap ada saat
+// aplikasi dinyalakan ulang. Salinan memori diperiksa ulang ke database paling lama tiap SelaSentuh, sehingga sesi
+// yang dicabut dari tempat lain (perintah akun, server lain) berakhir dalam waktu itu.
 type Sessions struct {
-	mu   sync.Mutex
-	m    map[string]*Session
-	idle time.Duration
-	now  func() time.Time
+	mu     sync.Mutex
+	m      map[string]*Session
+	idle   time.Duration
+	now    func() time.Time
+	simpan PenyimpanSesi
+	sentuh map[string]time.Time // ID sesi -> terakhir diperiksa ke database
+	sapuDB time.Time
 }
+
+// SelaSentuh adalah jarak antar-pemeriksaan sesi ke database.
+const SelaSentuh = time.Minute
 
 // NewSessions membuat penyimpan sesi dengan batas diam (idle timeout), 30 menit untuk petugas (AGENTS 3.7).
 func NewSessions(idle time.Duration) *Sessions {
-	return &Sessions{m: map[string]*Session{}, idle: idle, now: time.Now}
+	return &Sessions{m: map[string]*Session{}, idle: idle, now: time.Now, sentuh: map[string]time.Time{}}
+}
+
+// PakaiPenyimpan menyambungkan penyimpan permanen. Dipanggil sekali saat server mulai.
+func (s *Sessions) PakaiPenyimpan(p PenyimpanSesi) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.simpan = p
+}
+
+func ctxSesi() (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.Background(), 3*time.Second)
+}
+
+// tulis menyimpan sesi ke database. Pemanggil memegang kunci.
+func (s *Sessions) tulis(ss *Session) error {
+	if s.simpan == nil {
+		return nil
+	}
+	ctx, cancel := ctxSesi()
+	defer cancel()
+	salinan := *ss
+	salinan.ID = "" // token asli hanya di cookie; database hanya menyimpan sidiknya
+	if err := s.simpan.SimpanSesi(ctx, hashToken(ss.ID), salinan); err != nil {
+		return err
+	}
+	s.sentuh[ss.ID] = s.now()
+	return nil
+}
+
+// buang menghapus sesi dari memori dan database. Pemanggil memegang kunci.
+func (s *Sessions) buang(id string) {
+	delete(s.m, id)
+	delete(s.sentuh, id)
+	if s.simpan == nil {
+		return
+	}
+	ctx, cancel := ctxSesi()
+	defer cancel()
+	if err := s.simpan.HapusSesi(ctx, hashToken(id)); err != nil {
+		log.Printf("hapus sesi: %v", err)
+	}
 }
 
 func acak(n int) (string, error) {
@@ -88,25 +139,59 @@ func (s *Sessions) Create(u User) (Session, error) {
 	s.sapu()
 	now := s.now()
 	ss := &Session{ID: id, UserID: u.ID, Username: u.Username, Nama: u.Nama, Penugasan: append([]Penugasan(nil), u.Penugasan...), Aktif: u.Penugasan[0], WajibGantiSandi: u.WajibGantiSandi, Dibuat: now, Terakhir: now}
+	if err := s.tulis(ss); err != nil {
+		return Session{}, fmt.Errorf("simpan sesi: %w", err)
+	}
 	s.m[id] = ss
 	return *ss, nil
 }
 
-// Get mengembalikan salinan sesi dan memperbarui waktu aktif. Sesi yang melewati batas diam dihapus.
+// Get mengembalikan salinan sesi dan memperbarui waktu aktif. Sesi yang melewati batas diam dihapus. Setelah
+// aplikasi dinyalakan ulang, sesi dibaca kembali dari database.
 func (s *Sessions) Get(id string) (Session, bool) {
 	if id == "" {
 		return Session{}, false
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	now := s.now()
 	ss, ok := s.m[id]
+	if !ok && s.simpan != nil {
+		ctx, cancel := ctxSesi()
+		dimuat, ada, err := s.simpan.MuatSesi(ctx, hashToken(id))
+		cancel()
+		if err != nil {
+			log.Printf("muat sesi: %v", err)
+			return Session{}, false
+		}
+		if ada {
+			dimuat.ID = id
+			ss, ok = &dimuat, true
+			s.m[id] = ss
+			s.sentuh[id] = now
+		}
+	}
 	if !ok {
 		return Session{}, false
 	}
-	now := s.now()
 	if now.Sub(ss.Terakhir) > s.idle {
-		delete(s.m, id)
+		s.buang(id)
 		return Session{}, false
+	}
+	if s.simpan != nil && now.Sub(s.sentuh[id]) >= SelaSentuh {
+		ctx, cancel := ctxSesi()
+		masih, err := s.simpan.SentuhSesi(ctx, hashToken(id), now)
+		cancel()
+		switch {
+		case err != nil:
+			log.Printf("sentuh sesi: %v", err) // gangguan sementara: sesi tetap dipakai dari memori
+		case !masih:
+			delete(s.m, id)
+			delete(s.sentuh, id)
+			return Session{}, false
+		default:
+			s.sentuh[id] = now
+		}
 	}
 	ss.Terakhir = now
 	return *ss, true
@@ -118,6 +203,9 @@ func (s *Sessions) SetTahap(id, tahap string) {
 	defer s.mu.Unlock()
 	if ss, ok := s.m[id]; ok {
 		ss.Tahap = tahap
+		if err := s.tulis(ss); err != nil {
+			log.Printf("simpan tahap sesi: %v", err)
+		}
 	}
 }
 
@@ -127,6 +215,9 @@ func (s *Sessions) SelesaiGantiSandi(id string) {
 	defer s.mu.Unlock()
 	if ss, ok := s.m[id]; ok {
 		ss.WajibGantiSandi = false
+		if err := s.tulis(ss); err != nil {
+			log.Printf("simpan sesi: %v", err)
+		}
 	}
 }
 
@@ -134,7 +225,27 @@ func (s *Sessions) SelesaiGantiSandi(id string) {
 func (s *Sessions) Delete(id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	delete(s.m, id)
+	s.buang(id)
+}
+
+// HapusAkun mengakhiri semua sesi satu akun (dilepas, dinonaktifkan, atau kata sandinya direset).
+func (s *Sessions) HapusAkun(userID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for id, ss := range s.m {
+		if ss.UserID == userID {
+			delete(s.m, id)
+			delete(s.sentuh, id)
+		}
+	}
+	if s.simpan == nil {
+		return
+	}
+	ctx, cancel := ctxSesi()
+	defer cancel()
+	if err := s.simpan.HapusSesiAkun(ctx, userID); err != nil {
+		log.Printf("hapus sesi akun: %v", err)
+	}
 }
 
 // SetPeran mengganti peran aktif dengan peran yang memang ditugaskan kepada pengguna.
@@ -147,26 +258,40 @@ func (s *Sessions) SetPeran(id, peran string) error {
 	}
 	for _, p := range ss.Penugasan {
 		if p.Peran == peran {
+			lama := ss.Aktif
 			ss.Aktif = p
+			if err := s.tulis(ss); err != nil {
+				ss.Aktif = lama
+				return fmt.Errorf("simpan sesi: %w", err)
+			}
 			return nil
 		}
 	}
 	return ErrPeranTidakDimiliki
 }
 
-// Jumlah mengembalikan banyaknya sesi yang tersimpan (untuk uji).
+// Jumlah mengembalikan banyaknya sesi yang tersimpan di memori (untuk uji).
 func (s *Sessions) Jumlah() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return len(s.m)
 }
 
-// sapu menghapus sesi kedaluwarsa. Pemanggil memegang kunci.
+// sapu menghapus sesi kedaluwarsa dari memori, dan dari database paling sering tiap 10 menit. Pemanggil memegang kunci.
 func (s *Sessions) sapu() {
 	now := s.now()
 	for id, ss := range s.m {
 		if now.Sub(ss.Terakhir) > s.idle {
 			delete(s.m, id)
+			delete(s.sentuh, id)
+		}
+	}
+	if s.simpan != nil && now.Sub(s.sapuDB) > 10*time.Minute {
+		s.sapuDB = now
+		ctx, cancel := ctxSesi()
+		defer cancel()
+		if err := s.simpan.HapusKedaluwarsa(ctx, now.Add(-s.idle)); err != nil {
+			log.Printf("hapus sesi kedaluwarsa: %v", err)
 		}
 	}
 }
