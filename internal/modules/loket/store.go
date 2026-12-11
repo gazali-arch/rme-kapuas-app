@@ -29,6 +29,7 @@ type Store struct {
 	seqKw     map[string]int
 	unitOf    map[string]string // ID kunjungan ke ID unit
 	audit     audit.Pencatat
+	simpan    Penyimpan // nil berarti hanya di memori
 	Now       func() time.Time
 }
 
@@ -233,6 +234,10 @@ func (s *Store) TambahPasien(p Pasien, peran string) (Pasien, error) {
 	s.seqPas++
 	p.ID = fmt.Sprintf("P-%04d", s.seqPas)
 	p.NoRM = fmt.Sprintf("RM-%06d", 100000+s.seqPas)
+	if err := s.simpanPasien(p); err != nil {
+		s.seqPas--
+		return Pasien{}, err
+	}
 	s.pasien[p.ID] = &p
 	s.catat(peran, "CREATE pasien", p.NoRM)
 	return p, nil
@@ -308,7 +313,7 @@ func (s *Store) DaftarKunjungan(u Unit, pasienID, poliKode, nakes, penjamin, jen
 	if !nakesSah(poli, nakes) {
 		return Kunjungan{}, errors.New("tenaga kesehatan tidak sesuai dengan poli")
 	}
-	now := s.Now()
+	now := s.Now().Truncate(time.Microsecond) // presisi timestamptz PostgreSQL; juga kunci partisi
 	tgl := now.Format("2006-01-02")
 	kunci := u.ID + "|" + poli.Kode + "|" + tgl
 	s.seqNomor[kunci]++
@@ -336,9 +341,15 @@ func (s *Store) DaftarKunjungan(u Unit, pasienID, poliKode, nakes, penjamin, jen
 			}
 		}
 	}
+	s.unitOf[k.ID] = u.ID
+	if err := s.simpanKunjungan(*k); err != nil {
+		delete(s.unitOf, k.ID)
+		s.seqNomor[kunci]--
+		s.seqKun--
+		return Kunjungan{}, err
+	}
 	s.kunjungan[k.ID] = k
 	s.urutan = append(s.urutan, k.ID)
-	s.unitOf[k.ID] = u.ID
 	s.catat(peran, "CREATE kunjungan", k.ID+" "+k.Nomor+" ("+p.NoRM+")")
 	return *k, nil
 }
