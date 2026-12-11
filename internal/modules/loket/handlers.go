@@ -149,7 +149,6 @@ type cariPage struct {
 	Q      Query
 	Hasil  []Pasien
 	Dicari bool
-	Jejak  []Aksi
 	Desa   []desaGrup
 	Ringk  []poliRingkas
 }
@@ -175,7 +174,7 @@ func (h *Handler) cari(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "Pendaftaran", "daftar")
 	q := r.URL.Query()
 	qq := Query{Q: strings.TrimSpace(q.Get("q")), Nama: strings.TrimSpace(q.Get("nama")), Tgl: q.Get("tgl"), Desa: q.Get("desa")}
-	p := cariPage{pageBase: b, Q: qq, Desa: h.desaGrup(b.Unit), Jejak: h.store.Jejak(8), Ringk: h.ringkas(b.Unit, b.Now)}
+	p := cariPage{pageBase: b, Q: qq, Desa: h.desaGrup(b.Unit), Ringk: h.ringkas(b.Unit, b.Now)}
 	if qq.Q != "" || qq.Nama != "" || qq.Tgl != "" || qq.Desa != "" {
 		p.Dicari = true
 		p.Hasil, p.Pesan = h.store.Cari(qq)

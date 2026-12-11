@@ -2,7 +2,7 @@
 <nav class="sub-menu" aria-label="{{.Judul}}">
   <h2 class="sub-judul">{{.Judul}}</h2>
   <ul>
-    {{range .Menu}}<li><a class="sub-item" href="{{$.Dasar}}{{.Slug}}" {{if eq .Slug $.Sub}}aria-current="page"{{end}}>{{icon .Ikon}}<span><strong>{{.Nama}}</strong><br><span class="muted small">{{.Ringkas}}</span></span></a></li>{{end}}
+    {{range .Menu}}{{if .Grup}}<li class="sub-grup" aria-hidden="true">{{.Grup}}</li>{{end}}<li><a class="sub-item" href="{{$.Dasar}}{{.Slug}}" {{if eq .Slug $.Sub}}aria-current="page"{{end}}>{{icon .Ikon}}<span><strong>{{.Nama}}</strong><br><span class="muted small">{{.Ringkas}}</span></span></a></li>{{end}}
   </ul>
 </nav>
 {{end}}

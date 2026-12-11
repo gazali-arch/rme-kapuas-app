@@ -545,10 +545,15 @@ func TipDesa(d *Desa, pkmNama string) string {
 	}
 	if s := d.Sarana; s != nil {
 		lines = append(lines, fmt.Sprintf("Pustu %s · Poskesdes %s · Polindes %s", angka(s.Pustu), angka(s.Poskesdes), angka(s.Polindes)))
-		if s.Posyandu < 0 && s.SD < 0 && s.SMP < 0 && s.SMA < 0 {
-			lines = append(lines, "Posyandu dan sekolah: belum ada data")
+		if s.Posyandu < 0 {
+			lines = append(lines, "Posyandu: belum ada data")
 		} else {
-			lines = append(lines, fmt.Sprintf("Posyandu %s · SD %s · SMP %s · SMA %s", angka(s.Posyandu), angka(s.SD), angka(s.SMP), angka(s.SMA)))
+			lines = append(lines, "Posyandu "+angka(s.Posyandu))
+		}
+		if s.SD < 0 && s.SMP < 0 && s.SMA < 0 {
+			lines = append(lines, "Sekolah: belum ada data")
+		} else {
+			lines = append(lines, fmt.Sprintf("SD/MI %s · SMP/MTs %s · SMA/MA/SMK %s", angka(s.SD), angka(s.SMP), angka(s.SMA)))
 		}
 		if s.Status == "contoh" {
 			lines = append(lines, "(data sarana contoh)")

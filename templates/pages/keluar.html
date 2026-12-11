@@ -1,0 +1,12 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<section class="card keluar-kotak" aria-labelledby="h-keluar">
+  <h1 id="h-keluar">Keluar dari akun?</h1>
+  <p>Akun <strong>{{.Pengguna}}</strong>, peran aktif <strong>{{.PeranAktif}}</strong>.</p>
+  <p class="muted small">Isian pemeriksaan yang sedang dikerjakan sudah tersimpan otomatis. Setelah keluar, Anda perlu masuk lagi untuk melanjutkan.</p>
+  <div class="keluar-aksi">
+    <form method="post" action="/keluar"><button class="btn btn-primary" type="submit">{{icon "log-out"}} Ya, keluar</button></form>
+    <a class="btn btn-outline" href="{{.Kembali}}">Batal</a>
+  </div>
+</section>
+{{end}}

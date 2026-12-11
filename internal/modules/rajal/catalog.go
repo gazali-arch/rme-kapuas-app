@@ -332,3 +332,9 @@ func wordPrefixAll(s string, terms []string) bool {
 	}
 	return len(terms) > 0
 }
+
+// JumlahICD mengembalikan jumlah kode ICD-10 pada katalog.
+func (c *Catalog) JumlahICD() int { return len(c.icd) }
+
+// JumlahObat mengembalikan jumlah obat Fornas pada katalog.
+func (c *Catalog) JumlahObat() int { return len(c.obat) }

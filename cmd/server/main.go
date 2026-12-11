@@ -147,7 +147,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher) (http.Handler, error) {
 		return nil, fmt.Errorf("siapkan katalog klinis: %w", err)
 	}
 	rajal.New(cfg, rend, rajal.NewStore(store, cat)).Routes(mux)
-	pengaturan.New(cfg, rend, store).Routes(mux)
+	pengaturan.New(cfg, rend, store, cat, wil).Routes(mux)
 
 	// Seluruh /rme/ wajib masuk. Izin diperiksa menurut peran aktif; awalan terpanjang menang (AGENTS 3.2).
 	handler := authSvc.Wajib(mux, "/rme/", []auth.Aturan{

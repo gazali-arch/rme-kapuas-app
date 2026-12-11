@@ -6,10 +6,14 @@ package pengaturan
 import (
 	"log"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
@@ -22,11 +26,13 @@ type Handler struct {
 	cfg   config.Config
 	r     *web.Renderer
 	store *loket.Store
+	cat   *rajal.Catalog
+	wil   *publicportal.Wilayah
 }
 
 // New membuat Handler.
-func New(cfg config.Config, r *web.Renderer, s *loket.Store) *Handler {
-	return &Handler{cfg: cfg, r: r, store: s}
+func New(cfg config.Config, r *web.Renderer, s *loket.Store, cat *rajal.Catalog, wil *publicportal.Wilayah) *Handler {
+	return &Handler{cfg: cfg, r: r, store: s, cat: cat, wil: wil}
 }
 
 // Routes mendaftarkan rute.
@@ -39,23 +45,32 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 		http.Redirect(w, r, "/rme/admin/jadwal", http.StatusSeeOther)
 	})
 	mux.HandleFunc("GET /rme/admin/{sub}", h.admin)
+	mux.HandleFunc("GET /rme/keluar", h.keluar)
 }
 
 // Sub adalah satu submenu.
-type Sub struct{ Slug, Nama, Ikon, Ringkas string }
+// Grup diisi hanya pada submenu pertama tiap kelompok, sebagai judul kelompok.
+type Sub struct{ Slug, Nama, Ikon, Ringkas, Grup string }
 
 var subPengaturan = []Sub{
-	{"preferensi", "Preferensi", "sliders-horizontal", "Tema, kepadatan, dan tampilan pemeriksaan"},
-	{"panduan", "Panduan", "book-open", "Pintasan papan ketik dan alur kerja"},
+	{"preferensi", "Preferensi", "sliders-horizontal", "Tema, kepadatan, dan tampilan pemeriksaan", ""},
+	{"panduan", "Panduan", "book-open", "Pintasan papan ketik dan alur kerja", ""},
 }
 
 var subAdmin = []Sub{
-	{"jadwal", "Jadwal dan poli", "clock", "Jam pelayanan dan poli yang aktif"},
-	{"fitur", "Fitur Puskesmas", "toggle-right", "Saklar modul sesuai kemampuan pelayanan"},
-	{"pegawai", "Pegawai dan peran", "users", "Akun, penugasan peran, dan delegasi"},
-	{"ruang", "Ruang dan bed", "building-2", "Ruang perawatan dan tempat tidur"},
-	{"bridging", "Monitoring bridging", "activity", "Pengiriman yang gagal dan perlu perbaikan"},
-	{"koneksi", "Status koneksi", "plug", "Status SATUSEHAT, BPJS, SISRUTE, CKG (hanya lihat)"},
+	{"jadwal", "Jadwal dan poli", "clock", "Jam pelayanan dan poli yang aktif", "Organisasi"},
+	{"fitur", "Fitur Puskesmas", "toggle-right", "Saklar modul sesuai kemampuan pelayanan", ""},
+	{"pegawai", "Pegawai dan pengguna", "users", "Akun, penugasan peran, dan delegasi", ""},
+	{"ruang", "Ruang dan bed", "building-2", "Ruang perawatan dan tempat tidur", ""},
+	{"diagnosa", "Diagnosa", "database", "ICD-10 dan 144 diagnosis FKTP (lihat saja)", "Master data"},
+	{"tindakan", "Tindakan dan tarif", "receipt", "Tarif retribusi Perda 1/2024 (lihat saja)", ""},
+	{"obat", "Obat", "pill", "Obat Fornas dengan kode KFA (lihat saja)", ""},
+	{"wilayah", "Wilayah kerja dan sarana", "map-pin", "Desa, Posyandu, sekolah, UPKDK (lihat saja)", ""},
+	{"puskesmas", "Puskesmas", "hospital", "Profil 26 Puskesmas (lihat saja)", ""},
+	{"lainnya", "Master lain", "archive", "Laboratorium, imunisasi, asuransi, dan lainnya", ""},
+	{"bridging", "Monitoring bridging", "activity", "Pengiriman yang gagal dan perlu perbaikan", "Monitoring"},
+	{"koneksi", "Status koneksi", "plug", "Status SATUSEHAT, BPJS, SISRUTE, CKG (hanya lihat)", ""},
+	{"jejak", "Jejak aktivitas", "history", "Cuplikan audit log masuk, keluar, dan akses ditolak", ""},
 }
 
 // Koneksi adalah satu baris status koneksi eksternal (contoh).
@@ -81,7 +96,42 @@ type page struct {
 	Fitur   []fiturRow
 	Koneksi []Koneksi
 	Gagal   []Bridging
+
+	Q       string
+	Icd     []rajal.HasilICD
+	Obat    []rajal.Obat
+	Dicari  bool
+	JmlICD  int
+	JmlObat int
+	Tarif   []tarifGrup
+	Desa    []desaRow
+	Kec     string
+	Puskes  []loket.Unit
+	Jejak   []loket.Aksi
+	Lain    []masterLain
+	Kembali string
 }
+
+type tarifGrup struct {
+	Label string
+	Item  []loket.Tarif
+}
+
+type desaRow struct {
+	Kec, Nama, Jenis                                   string
+	Ada                                                bool
+	Pustu, Poskesdes, Polindes, Posyandu, SD, SMP, SMA string
+}
+
+// angkaSarana menampilkan "–" bila datanya belum ada (nilai negatif).
+func angkaSarana(n int) string {
+	if n < 0 {
+		return "–"
+	}
+	return strconv.Itoa(n)
+}
+
+type masterLain struct{ Nama, Sumber, Status string }
 
 type poliRow struct {
 	Poli  loket.Poli
@@ -157,6 +207,58 @@ func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
 			{"Rawat Inap", map[bool]string{true: "Aktif", false: "Tidak tersedia"}[ranap], map[bool]string{true: "Puskesmas Rawat Inap", false: "Hanya untuk Puskesmas Rawat Inap (KMK 1206/2026)"}[ranap], ranap},
 			{"Farmasi, Laboratorium, Laporan", "Belum dibuat", "Fase 1A", false},
 		}
+	case "diagnosa":
+		d.Q = strings.TrimSpace(r.URL.Query().Get("q"))
+		d.JmlICD = h.cat.JumlahICD()
+		if d.Q != "" {
+			d.Dicari = true
+			d.Icd = h.cat.CariICD(d.Q, 50)
+		}
+	case "obat":
+		d.Q = strings.TrimSpace(r.URL.Query().Get("q"))
+		d.JmlObat = h.cat.JumlahObat()
+		if d.Q != "" {
+			d.Dicari = true
+			d.Obat = h.cat.CariObat(d.Q, 50)
+			if len(d.Obat) > 50 {
+				d.Obat = d.Obat[:50]
+			}
+		}
+	case "tindakan":
+		for _, t := range h.store.Tarif {
+			if n := len(d.Tarif); n == 0 || d.Tarif[n-1].Label != t.Kelompok {
+				d.Tarif = append(d.Tarif, tarifGrup{Label: t.Kelompok})
+			}
+			d.Tarif[len(d.Tarif)-1].Item = append(d.Tarif[len(d.Tarif)-1].Item, t)
+		}
+	case "wilayah":
+		for _, k := range h.wil.Kecamatan {
+			for _, dd := range k.Desa {
+				if dd.PkmID == d.Unit.ID {
+					row := desaRow{Kec: k.Nama, Nama: dd.Nama, Jenis: dd.Jenis}
+					if sa := dd.Sarana; sa != nil {
+						row.Ada = true
+						row.Pustu, row.Poskesdes, row.Polindes, row.Posyandu = angkaSarana(sa.Pustu), angkaSarana(sa.Poskesdes), angkaSarana(sa.Polindes), angkaSarana(sa.Posyandu)
+						row.SD, row.SMP, row.SMA = angkaSarana(sa.SD), angkaSarana(sa.SMP), angkaSarana(sa.SMA)
+					}
+					d.Desa = append(d.Desa, row)
+				}
+			}
+		}
+	case "puskesmas":
+		d.Puskes = h.store.Units
+	case "lainnya":
+		d.Lain = []masterLain{
+			{"Laboratorium dan paket laboratorium", "LOINC (7 tes contoh di referensi)", "Belum dibuat (Fase 1A)"},
+			{"Imunisasi", "Program imunisasi nasional", "Belum dibuat"},
+			{"Asuransi dan metode pembayaran", "BPJS, umum", "Belum dibuat"},
+			{"Komponen tarif", "Perda 1/2024", "Belum dibuat"},
+			{"Industri farmasi dan PBF", "Katalog KFA", "Belum dibuat"},
+			{"Sasaran program dan proyeksi", "Rasio sasaran dan CBR (Konfigurasi Berversi)", "Belum dibuat"},
+			{"Kegiatan dan perlengkapan", "-", "Belum dibuat"},
+		}
+	case "jejak":
+		d.Jejak = h.store.Jejak(30)
 	case "bridging":
 		d.Gagal = []Bridging{
 			{"09.14", "Encounter SATUSEHAT", "ID IHS pasien belum ada (contoh)", "Perbaiki data pasien lalu Kirim Ulang"},
@@ -173,4 +275,12 @@ func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.render(w, http.StatusOK, "admin", d)
+}
+
+// keluar menampilkan halaman konfirmasi. Keluar sebenarnya lewat POST /keluar.
+func (h *Handler) keluar(w http.ResponseWriter, r *http.Request) {
+	d := h.base(r, "Keluar")
+	d.Judul = "Keluar"
+	d.Kembali = auth.Landing(d.PeranAktif)
+	h.render(w, http.StatusOK, "keluar", d)
 }

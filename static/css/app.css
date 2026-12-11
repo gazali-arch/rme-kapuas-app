@@ -584,5 +584,13 @@ kbd { font-family: var(--font-mono); font-size: 0.78rem; border: 1px solid var(-
 .theme-btn .icon { width: 1.05rem; height: 1.05rem; display: block; }
 .theme-switcher .theme-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 32px; }
 
-button.dropdown-item.btn-menu { width: 100%; background: transparent; border: none; text-align: left; font: inherit; cursor: pointer; color: inherit; }
+button.dropdown-item.btn-menu { width: 100%; background: transparent; border: none; text-align: left; font-family: inherit; font-size: 0.86rem; line-height: inherit; cursor: pointer; color: inherit; }
+button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
+.rail-keluar { margin-top: 0.15rem; }
+.sub-grup { list-style: none; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); padding: 0.75rem 0.75rem 0.25rem; }
+.keluar-kotak { max-width: 34rem; margin: 2rem auto; display: flex; flex-direction: column; gap: 0.75rem; }
+.keluar-aksi { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .dd-field .btn { align-self: flex-start; margin-top: 0.25rem; }
+.cari-form { display: flex; gap: 0.5rem; align-items: end; flex-wrap: wrap; margin: 0.5rem 0 0.75rem; }
+.cari-form label { flex-basis: 100%; }
+.cari-form .form-control { flex: 1 1 14rem; max-width: 24rem; }
