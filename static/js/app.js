@@ -10,38 +10,38 @@
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
-  /* ---------- Tema ---------- */
-  var themeButtons = $all('[data-set-theme]');
-  function currentTheme() { return document.documentElement.getAttribute('data-theme') || 'light'; }
-  function markTheme() {
-    themeButtons.forEach(function (b) {
-      b.setAttribute('aria-pressed', String(b.getAttribute('data-set-theme') === currentTheme()));
-    });
+  /* ---------- Tema dan kepadatan (tersimpan di localStorage) ---------- */
+  var root = document.documentElement;
+  function setTheme(t) {
+    root.setAttribute('data-theme', t);
+    try { localStorage.setItem('rme-theme', t); } catch (e) { /* abaikan */ }
+    markPressed();
   }
-  themeButtons.forEach(function (b) {
-    b.addEventListener('click', function () {
-      var t = b.getAttribute('data-set-theme');
-      document.documentElement.setAttribute('data-theme', t);
-      try { localStorage.setItem('rme-theme', t); } catch (e) { /* abaikan */ }
-      markTheme();
-
-  var densityButtons = $all('[data-set-density]');
-  var markDensity = function () {
-    var cur = document.documentElement.getAttribute('data-density') || 'nyaman';
-    densityButtons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-set-density') === cur)); });
-  };
-  densityButtons.forEach(function (b) {
-    b.addEventListener('click', function () {
-      var d = b.getAttribute('data-set-density');
-      document.documentElement.setAttribute('data-density', d);
-      try { localStorage.setItem('rme-density', d); } catch (e) { /* abaikan */ }
-      markDensity();
-    });
+  function setDensity(d) {
+    root.setAttribute('data-density', d);
+    try { localStorage.setItem('rme-density', d); } catch (e) { /* abaikan */ }
+    markPressed();
+  }
+  function markPressed() {
+    var t = root.getAttribute('data-theme') || 'light';
+    var d = root.getAttribute('data-density') || 'nyaman';
+    $all('[data-set-theme]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-set-theme') === t)); });
+    $all('[data-set-density]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-set-density') === d)); });
+    var m = 'satu';
+    try { m = localStorage.getItem('rme-sec-mode') === 'semua' ? 'semua' : 'satu'; } catch (e) { /* abaikan */ }
+    $all('[data-pref-bagian]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pref-bagian') === m)); });
+  }
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-set-theme],[data-set-density],[data-pref-bagian]') : null;
+    if (!el) { return; }
+    if (el.hasAttribute('data-set-theme')) { setTheme(el.getAttribute('data-set-theme')); }
+    if (el.hasAttribute('data-set-density')) { setDensity(el.getAttribute('data-set-density')); }
+    if (el.hasAttribute('data-pref-bagian')) {
+      try { localStorage.setItem('rme-sec-mode', el.getAttribute('data-pref-bagian')); } catch (err) { /* abaikan */ }
+      markPressed();
+    }
   });
-  markDensity();
-    });
-  });
-  markTheme();
+  markPressed();
 
   /* ---------- Rail menu: ciut (portal rencana) atau tersembunyi (layar kerja) ---------- */
   var shell = $('#shell');
@@ -76,19 +76,79 @@
     });
   }
 
-  /* ---------- Menu Masuk Petugas ---------- */
-  var btnPortal = $('#btn-portal');
-  var dropdown = $('#portal-dropdown');
-  if (btnPortal && dropdown) {
-    var closeMenu = function () { dropdown.hidden = true; btnPortal.setAttribute('aria-expanded', 'false'); };
-    btnPortal.addEventListener('click', function (e) {
-      e.stopPropagation();
-      var open = dropdown.hidden;
-      dropdown.hidden = !open;
-      btnPortal.setAttribute('aria-expanded', String(open));
+  /* ---------- Menu tarik-turun: portal, pemberitahuan, akun ---------- */
+  var dropdowns = [['btn-portal', 'portal-dropdown'], ['btn-notif', 'notif-panel'], ['btn-user', 'user-panel']]
+    .map(function (p) { return { btn: document.getElementById(p[0]), panel: document.getElementById(p[1]) }; })
+    .filter(function (d) { return d.btn && d.panel; });
+  function tutupDropdown(except) {
+    dropdowns.forEach(function (d) {
+      if (d !== except) { d.panel.hidden = true; d.btn.setAttribute('aria-expanded', 'false'); }
     });
-    document.addEventListener('click', function (e) { if (!dropdown.contains(e.target)) { closeMenu(); } });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeMenu(); } });
+  }
+  dropdowns.forEach(function (d) {
+    d.btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var buka = d.panel.hidden;
+      tutupDropdown(d);
+      d.panel.hidden = !buka;
+      d.btn.setAttribute('aria-expanded', String(buka));
+    });
+  });
+  document.addEventListener('click', function (e) {
+    var dalam = dropdowns.some(function (d) { return d.panel.contains(e.target); });
+    if (!dalam) { tutupDropdown(null); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { tutupDropdown(null); } });
+
+  /* ---------- Pencarian menu (Ctrl+K). Hanya menu dan pengaturan, tidak mencari data pasien ---------- */
+  var palette = $('#palette');
+  var palInput = $('#palette-input');
+  if (palette && palInput) {
+    var palItems = $all('.palette-item', palette);
+    var palAktif = -1;
+    var terlihat = function () { return palItems.filter(function (i) { return !i.parentNode.hidden; }); };
+    var tandai = function (idx) {
+      var v = terlihat();
+      v.forEach(function (i) { i.classList.remove('aktif'); });
+      if (!v.length) { palAktif = -1; return; }
+      palAktif = (idx + v.length) % v.length;
+      v[palAktif].classList.add('aktif');
+      v[palAktif].scrollIntoView({ block: 'nearest' });
+    };
+    var saring = function () {
+      var terms = palInput.value.toLowerCase().split(/\s+/).filter(Boolean);
+      palItems.forEach(function (i) {
+        var teks = ((i.getAttribute('data-kata') || '') + ' ' + i.textContent).toLowerCase();
+        i.parentNode.hidden = !terms.every(function (t) { return teks.indexOf(t) !== -1; });
+      });
+      tandai(0);
+    };
+    var bukaPalet = function () {
+      tutupDropdown(null);
+      palette.hidden = false;
+      palInput.value = '';
+      saring();
+      palInput.focus();
+    };
+    var tutupPalet = function () { palette.hidden = true; };
+    var btnCari = $('#btn-search');
+    if (btnCari) { btnCari.addEventListener('click', bukaPalet); }
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); bukaPalet(); return; }
+      if (palette.hidden) { return; }
+      if (e.key === 'Escape') { tutupPalet(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); tandai(palAktif + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); tandai(palAktif - 1); }
+      else if (e.key === 'Enter') {
+        var v = terlihat();
+        if (v[palAktif]) { e.preventDefault(); v[palAktif].click(); }
+      }
+    });
+    palInput.addEventListener('input', saring);
+    palette.addEventListener('click', function (e) {
+      if (e.target === palette) { tutupPalet(); return; }
+      if (e.target.closest && e.target.closest('.palette-item')) { tutupPalet(); }
+    });
   }
 
   /* ---------- Tooltip peta ---------- */

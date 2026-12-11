@@ -19,6 +19,7 @@ import (
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pengaturan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
@@ -126,6 +127,7 @@ func newHandler(cfg config.Config) (http.Handler, error) {
 		return nil, fmt.Errorf("siapkan katalog klinis: %w", err)
 	}
 	rajal.New(cfg, rend, rajal.NewStore(store, cat)).Routes(mux)
+	pengaturan.New(cfg, rend, store).Routes(mux)
 
 	var handler http.Handler = mux
 	if cfg.Staging() {

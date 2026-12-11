@@ -1,0 +1,48 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<div class="pengaturan-grid">
+  {{template "sub_menu" .}}
+  <section class="card pengaturan-isi" aria-labelledby="h-sub">
+  <p class="demo-banner" role="note">{{icon "info"}} Untuk peran <strong>admin_puskesmas</strong> dan <strong>kapus</strong>. Prototipe: halaman ini baru hanya-baca. Kredensial koneksi BPJS, SATUSEHAT, SISRUTE, dan CKG tidak diatur di sini, tetapi di A-Dinkes.</p>
+  {{if eq .Sub "jadwal"}}
+    <h1 id="h-sub">Jadwal dan poli</h1>
+    <h2>Jam pelayanan rawat jalan</h2>
+    <table class="lk-tbl compact"><thead><tr><th>Hari</th><th>Jam (WIB)</th></tr></thead>
+      <tbody>{{range .Jam}}<tr><td>{{index . 0}}</td><td class="mono">{{index . 1}}</td></tr>{{end}}</tbody></table>
+    <p class="muted small">Berlaku sama untuk semua Puskesmas. Jam per Puskesmas dan shift jaga belum dapat diubah di prototipe. Pegawai masuk 07.00 dan pulang 14.00.</p>
+    <h2>Poli di {{.Unit.Nama}}</h2>
+    <table class="lk-tbl"><thead><tr><th>Poli</th><th>Layanan</th><th>Tenaga kesehatan</th></tr></thead>
+      <tbody>{{range .Poli}}<tr><td>{{icon .Poli.Ikon}} {{.Poli.Nama}}</td><td>{{if .Poli.Duapuluhempat}}24 jam{{else}}Jam rawat jalan{{end}}{{if .Poli.Dokter}} · kuota dokter{{end}}</td><td class="small">{{range $i, $n := .Poli.Nakes}}{{if $i}}, {{end}}{{$n}}{{end}}</td></tr>{{end}}</tbody></table>
+  {{else if eq .Sub "fitur"}}
+    <h1 id="h-sub">Fitur Puskesmas</h1>
+    <p class="muted small">Saklar modul mengikuti kemampuan pelayanan menurut KMK 1206/2026. {{.Unit.Nama}}: <strong>{{.Unit.Kemampuan}}</strong>.</p>
+    <table class="lk-tbl"><thead><tr><th>Modul</th><th>Status</th><th>Keterangan</th></tr></thead>
+      <tbody>{{range .Fitur}}<tr><td>{{.Nama}}</td><td>{{if .Aktif}}<span class="chip st-ok">{{.Status}}</span>{{else}}<span class="chip fx">{{.Status}}</span>{{end}}</td><td class="small muted">{{.Alasan}}</td></tr>{{end}}</tbody></table>
+  {{else if eq .Sub "pegawai"}}
+    <h1 id="h-sub">Pegawai dan peran</h1>
+    <div class="empty">{{icon "users"}}<p>Belum dibuat. Menunggu pondasi login dan peran (Fase 0 langkah 5).</p></div>
+    <h2>Yang direncanakan (PRD 3.1, AGENTS 3.6)</h2>
+    <ul class="rincian">
+      <li>Admin Puskesmas membuat akun dan memilih peran dari katalog yang dikunci oleh tim IT Dinkes.</li>
+      <li>Tidak boleh menugaskan peran kepada diri sendiri. Peran sensitif hanya lewat Admin Dinkes.</li>
+      <li>Satu pegawai boleh punya banyak peran, tetapi izin dihitung dari satu peran aktif.</li>
+      <li>Pegawai mutasi dinonaktifkan, bukan dihapus.</li>
+      <li>Trusted Device dan delegasi Plh.</li>
+    </ul>
+  {{else if eq .Sub "ruang"}}
+    <h1 id="h-sub">Ruang dan bed</h1>
+    <div class="empty">{{icon "building-2"}}<p>Belum dibuat. Dibutuhkan saat modul Rawat Inap dan PONED (Fase 1A).</p></div>
+  {{else if eq .Sub "bridging"}}
+    <h1 id="h-sub">Monitoring bridging</h1>
+    <p class="muted small">Contoh tampilan. Kegagalan sementara dicoba ulang otomatis; yang ditolak data (4xx) muncul di sini untuk diperbaiki lalu dikirim ulang.</p>
+    <table class="lk-tbl"><thead><tr><th>Waktu</th><th>Jenis</th><th>Penyebab</th><th>Tindakan</th></tr></thead>
+      <tbody>{{range .Gagal}}<tr><td class="mono">{{.Waktu}}</td><td>{{.Jenis}}</td><td>{{.Penyebab}}</td><td class="small">{{.Tindakan}}</td></tr>{{end}}</tbody></table>
+  {{else}}
+    <h1 id="h-sub">Status koneksi</h1>
+    <p class="muted small">Hanya menampilkan status. Mengubah kredensial atau alamat layanan hanya dapat dilakukan Admin A-Dinkes dengan TOTP.</p>
+    <table class="lk-tbl"><thead><tr><th>Layanan</th><th>Dipakai untuk</th><th>Jadwal</th><th>Pengelola</th></tr></thead>
+      <tbody>{{range .Koneksi}}<tr><td><strong>{{.Nama}}</strong></td><td class="small">{{.Fungsi}}</td><td class="small">{{.Fase}}</td><td><span class="chip fx">{{.Status}}</span></td></tr>{{end}}</tbody></table>
+  {{end}}
+  </section>
+</div>
+{{end}}

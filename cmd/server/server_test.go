@@ -67,6 +67,8 @@ func TestHalamanUtamaDapatDibuka(t *testing.T) {
 		"/public/kecamatan/62.03.01", "/public/wilker/pkm-mantangai", "/public/puskesmas/pkm-mantangai",
 		"/rme/loket", "/rme/loket/pasien-baru", "/rme/loket/antrean", "/rme/loket/kasir", "/rme/loket/kasir/V-0002",
 		"/rme/loket/daftar/P-0001", "/rme/loket/tiket/V-0001", "/rme/loket/pasien/P-0001", "/rme/poli", "/rme/poli?poli=KIA",
+		"/rme/pengaturan", "/rme/pengaturan/preferensi", "/rme/pengaturan/panduan", "/rme/admin", "/rme/admin/jadwal", "/rme/admin/fitur",
+		"/rme/admin/pegawai", "/rme/admin/ruang", "/rme/admin/bridging", "/rme/admin/koneksi",
 		"/rme/poli/saran/icd?v=V-0001&q=hipertensi", "/rme/poli/saran/obat?v=V-0001&q=paracetamol",
 	} {
 		code, body, _ := get(t, srv, path, nil)
@@ -77,7 +79,7 @@ func TestHalamanUtamaDapatDibuka(t *testing.T) {
 			t.Errorf("GET %s menampilkan galat server", path)
 		}
 	}
-	for _, path := range []string{"/rme/loket/tiket/V-9999", "/rme/loket/pasien/P-9999", "/public/wilker/tidak-ada", "/public/kecamatan/00", "/rme/poli/periksa/V-9999"} {
+	for _, path := range []string{"/rme/loket/tiket/V-9999", "/rme/loket/pasien/P-9999", "/public/wilker/tidak-ada", "/public/kecamatan/00", "/rme/poli/periksa/V-9999", "/rme/pengaturan/tidak-ada", "/rme/admin/tidak-ada"} {
 		if code, _, _ := get(t, srv, path, nil); code != http.StatusNotFound {
 			t.Errorf("GET %s = %d, want 404", path, code)
 		}
@@ -149,5 +151,36 @@ func TestAlurPemeriksaanDanSimpanOtomatis(t *testing.T) {
 	}
 	if code, _ := post(t, srv, "/rme/poli/V-0004/simpan/anamnesis", url.Values{"keluhan_utama": {"x"}}, auto); code != http.StatusConflict {
 		t.Errorf("simpan setelah selesai = %d, want 409", code)
+	}
+}
+
+func TestGantiUnitTidakMenjadiOpenRedirect(t *testing.T) {
+	srv := testServer(t)
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	for ke, want := range map[string]string{
+		"https://jahat.example/": "/rme/loket", "//jahat.example/": "/rme/loket", "/rme/../x": "/rme/loket", "/lain": "/rme/loket", "": "/rme/loket",
+		"/rme/pengaturan/preferensi": "/rme/pengaturan/preferensi",
+	} {
+		resp, err := client.Get(srv.URL + "/rme/unit?u=pkm-basarang&ke=" + url.QueryEscape(ke))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if got := resp.Header.Get("Location"); got != want {
+			t.Errorf("ke=%q: Location = %q, want %q", ke, got, want)
+		}
+	}
+}
+
+func TestAdminTidakMemuatKredensial(t *testing.T) {
+	srv := testServer(t)
+	_, body, _ := get(t, srv, "/rme/admin/koneksi", nil)
+	for _, terlarang := range []string{"password", "token", "secret", "client_id", "api key"} {
+		if strings.Contains(strings.ToLower(body), terlarang) {
+			t.Errorf("halaman status koneksi memuat %q; kredensial hanya di A-Dinkes", terlarang)
+		}
+	}
+	if !strings.Contains(body, "Dikelola A-Dinkes") {
+		t.Error("harus menyatakan koneksi dikelola A-Dinkes")
 	}
 }
