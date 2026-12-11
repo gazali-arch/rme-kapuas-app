@@ -1,0 +1,82 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "ss"}}<abbr class="mikro" title="Dikirim ke SATUSEHAT">SS</abbr>{{end}}
+{{define "angka"}}{{$k := index . 1}}{{$d := index . 0}}<div><label class="form-label" for="{{$k}}">{{index . 2}}</label><input class="form-input mono" id="{{$k}}" name="{{$k}}" value="{{index $d.F $k}}" inputmode="decimal" {{if index $d.Err $k}}aria-invalid="true"{{end}}>{{with index $d.Err $k}}<p class="field-err">{{.}}</p>{{end}}</div>{{end}}
+{{define "content"}}
+{{template "poli_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+
+<section class="card pasien-bar sticky-bar" aria-label="Pasien">
+  <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · {{.B.P.NoRM}}</span></div>
+  <div class="small">{{.B.K.Nomor}} · Cek Kesehatan Gratis{{if .Lansia}} (lansia){{else}} (dewasa){{end}} · {{.B.K.Nakes}}</div>
+  <div>{{template "status_chip" .B.K.Status}} <span class="autosave small muted" id="autosave" role="status" aria-live="polite"></span></div>
+</section>
+
+{{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} CKG selesai {{jam .E.SelesaiAt}} dan terkunci.</p>{{end}}
+{{if .BukanPaket}}<p class="form-note warn" role="alert">Peserta berusia {{.Umur}} tahun. Paket CKG di RME baru untuk dewasa (18–59 tahun) dan lansia. Balita dan anak prasekolah memakai paket balita; anak usia sekolah mengikuti Juknis CKG Sekolah.</p>{{end}}
+
+{{if .Syarat}}
+<section class="card soft-warn" role="alert" aria-labelledby="h-syarat">
+  <h2 id="h-syarat">{{icon "info"}} Belum dapat diselesaikan</h2>
+  <ul>{{range .Syarat}}<li>{{.}}</li>{{end}}</ul>
+</section>
+{{end}}
+
+<section class="card sec" id="ckg" aria-labelledby="h-ckg">
+  <h2 id="h-ckg">Pemeriksaan CKG oleh tenaga kesehatan</h2>
+  <p class="muted small">Kuesioner merokok, aktivitas fisik, kesehatan jiwa, TB, hepatitis, dan kanker usus diisi peserta sendiri di SATUSEHAT Mobile atau Chatbot WA Kemenkes, jadi tidak diulang di sini (KMK HK.01.07/MENKES/84/2026).</p>
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/ckg" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <h3>Status gizi {{template "ss"}}</h3>
+    <div class="vital">
+      {{template "angka" (list2 . "tb" "Tinggi badan (cm)")}}
+      {{template "angka" (list2 . "bb" "Berat badan (kg)")}}
+      {{template "angka" (list2 . "lp" "Lingkar perut (cm)")}}
+    </div>
+    <h3>Tekanan darah {{template "ss"}}</h3>
+    <div class="vital">
+      {{template "angka" (list2 . "td_sis" "Sistolik (mmHg)")}}
+      {{template "angka" (list2 . "td_dia" "Diastolik (mmHg)")}}
+      {{if .PerluTD2}}
+      {{template "angka" (list2 . "td_sis2" "Sistolik ulang")}}
+      {{template "angka" (list2 . "td_dia2" "Diastolik ulang")}}
+      {{end}}
+    </div>
+    {{if .PerluTD2}}<p class="muted small">Pengukuran pertama ≥140/90 mmHg: ukur ulang setelah 3–5 menit. Yang dinilai adalah rerata dua pengukuran.</p>{{end}}
+    <h3>Pemeriksaan darah (PoCT) {{template "ss"}}</h3>
+    <div class="vital">
+      {{template "angka" (list2 . "gds" "Gula darah sewaktu (mg/dL)")}}
+      {{if .PerluGDS2}}{{template "angka" (list2 . "gds2" "GDS ulang (mg/dL)")}}{{end}}
+      {{template "angka" (list2 . "hb" "Hemoglobin (g/dL)")}}
+    </div>
+    {{if .PerluGDS2}}<p class="muted small">GDS pertama ≥140 mg/dL: periksa ulang setelah 30 menit sampai 1 jam. Yang dinilai adalah pemeriksaan ulang.</p>{{end}}
+    <h3>Pemeriksaan fisik</h3>
+    <div class="row2">
+      {{range .Fisik}}<div><label class="form-label" for="{{.Kode}}">{{.Nama}}</label>
+        <select class="form-select" id="{{.Kode}}" name="{{.Kode}}"><option value="">Belum diperiksa</option>{{$v := index $.F .Kode}}<option {{if eq $v "Normal"}}selected{{end}}>Normal</option><option {{if eq $v "Tidak normal"}}selected{{end}}>Tidak normal</option></select></div>{{end}}
+    </div>
+    <div><label class="form-label" for="catatan_ckg">Catatan</label><textarea class="form-input" id="catatan_ckg" name="catatan_ckg" rows="2">{{index .F "catatan_ckg"}}</textarea></div>
+    <noscript><p><button class="btn btn-outline btn-sm" type="submit">Simpan</button></p></noscript>
+  </fieldset></form>
+</section>
+
+<section class="card" aria-labelledby="h-hasil">
+  <h2 id="h-hasil">Hasil dan tindak lanjut</h2>
+  {{if .Hasil}}
+  <table class="lk-tbl compact"><thead><tr><th>Pemeriksaan</th><th>Nilai</th><th>Hasil</th><th>Tindak lanjut</th></tr></thead>
+    <tbody>{{range .Hasil}}<tr><td>{{.Pemeriksaan}}</td><td class="mono small">{{.Nilai}}</td><td>{{if .Abnormal}}<span class="chip st-wait">{{.Hasil}}</span>{{else}}<span class="chip st-ok">{{.Hasil}}</span>{{end}}</td><td class="small">{{.TindakLanjut}}</td></tr>{{end}}</tbody></table>
+  <p class="muted small">Klasifikasi otomatis menurut KMK HK.01.07/MENKES/84/2026 (tabel ambang versi {{.VersiAmbang}}). Tindak lanjut adalah ringkasan; keputusan terapi tetap pada dokter.</p>
+  {{else}}<div class="empty">{{icon "clipboard-list"}}<p>Hasil tampil setelah isian diisi.</p></div>{{end}}
+
+  {{with index .F "dialihkan_ke"}}<p class="form-note ok" role="status">{{icon "stethoscope"}} Sudah dialihkan ke Poli Umum: {{.}}.</p>
+  {{else}}{{if and .Abnormal (not .BukanPaket)}}
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/alihkan" class="row-actions">
+    <button class="btn btn-outline" type="submit">{{icon "stethoscope"}} Alihkan ke dokter (Poli Umum)</button>
+    <span class="muted small">Mendaftarkan kunjungan Sakit ke Poli Umum hari ini untuk hasil yang tidak normal.</span>
+  </form>{{end}}{{end}}
+
+  {{if and (not .Kunci) (not .BukanPaket)}}
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="selesai-row">
+    <button class="btn btn-primary" type="submit">{{icon "badge-check"}} Selesaikan CKG</button>
+  </form>
+  {{end}}
+</section>
+{{end}}

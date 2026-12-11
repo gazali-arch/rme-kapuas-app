@@ -34,7 +34,8 @@ func (h *Handler) oleh(r *http.Request) audit.Pelaku { return auth.PelakuDari(r,
 
 // Funcs mengembalikan fungsi template khusus Rawat Jalan.
 func Funcs() template.FuncMap {
-	return template.FuncMap{"antibiotik": Antibiotik, "split": strings.Split}
+	return template.FuncMap{"antibiotik": Antibiotik, "split": strings.Split,
+		"list2": func(d any, k, l string) []any { return []any{d, k, l} }}
 }
 
 // New membuat Handler.
@@ -58,6 +59,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/hapus", h.resepHapus)
 	mux.HandleFunc("POST /rme/poli/{vid}/template", h.template)
 	mux.HandleFunc("POST /rme/poli/{vid}/selesai", h.selesai)
+	mux.HandleFunc("POST /rme/poli/{vid}/alihkan", h.alihkan)
 }
 
 type pageBase struct {
@@ -239,6 +241,10 @@ func (h *Handler) periksa(w http.ResponseWriter, r *http.Request) {
 		h.render(w, http.StatusOK, "rajal_sehat", "layout", h.halamanSehat(row, b))
 		return
 	}
+	if ModeCKG(row.K) {
+		h.render(w, http.StatusOK, "rajal_ckg", "layout", h.halamanCKG(row, b))
+		return
+	}
 	d := h.halaman(r, row, b)
 	h.render(w, http.StatusOK, "rajal_periksa", "layout", d)
 }
@@ -311,7 +317,20 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 		if ModeSehat(row.K) {
 			errs = h.s.Cat.ValidasiSehat(e.Fields, e.Multi["layanan"], b.Now)
 		}
+		if ModeCKG(row.K) {
+			errs = ValidasiCKG(e.Fields)
+		}
 		h.tulisJSON(w, http.StatusOK, autosaveResp{OK: true, Waktu: h.s.Lk.Now().Format("15.04"), Stat: statusBagian(e, errs, ISPANonPneumonia(e.Dx)), Err: errs})
+		return
+	}
+	if err != nil && ModeCKG(row.K) {
+		d := h.halamanCKG(row, b)
+		d.Pesan = strings.ToUpper(err.Error()[:1]) + err.Error()[1:] + "."
+		status := http.StatusUnprocessableEntity
+		if errors.Is(err, ErrTerkunci) {
+			status = http.StatusConflict
+		}
+		h.render(w, status, "rajal_ckg", "layout", d)
 		return
 	}
 	if err != nil && ModeSehat(row.K) {
@@ -452,6 +471,20 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 		h.ulang(w, r, ErrTerkunci, "")
 		return
 	}
+	if ModeCKG(row.K) {
+		if syarat := SyaratSelesaiCKG(e.Fields); len(syarat) > 0 {
+			d := h.halamanCKG(row, b)
+			d.Syarat = syarat
+			h.render(w, http.StatusUnprocessableEntity, "rajal_ckg", "layout", d)
+			return
+		}
+		if err := h.s.Selesai(row.K.ID, nil, h.oleh(r)); err != nil {
+			h.ulang(w, r, err, "")
+			return
+		}
+		http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID, http.StatusSeeOther)
+		return
+	}
 	if ModeSehat(row.K) {
 		if syarat := h.s.Cat.SyaratSelesaiSehat(e, b.Now); len(syarat) > 0 {
 			d := h.halamanSehat(row, b)
@@ -553,4 +586,70 @@ func statusBagian(e Encounter, errs map[string]string, porISPA bool) map[string]
 	}
 	st["akhir"] = ak
 	return st
+}
+
+// ckgPage adalah data layar Kunjungan CKG.
+type ckgPage struct {
+	pageBase
+	B           loket.Baris
+	E           Encounter
+	F           map[string]string
+	Err         map[string]string
+	Kunci       bool
+	Umur        int
+	BukanPaket  bool // peserta di bawah 18 tahun
+	Lansia      bool
+	Hasil       []HasilCKG
+	Abnormal    bool
+	PerluTD2    bool
+	PerluGDS2   bool
+	Fisik       []struct{ Kode, Nama, TindakLanjut string }
+	Syarat      []string
+	VersiAmbang string
+}
+
+func (h *Handler) halamanCKG(row loket.Baris, b pageBase) ckgPage {
+	e := h.s.Get(row.K.ID)
+	d := ckgPage{pageBase: b, B: row, E: e, F: e.Fields, Err: ValidasiCKG(e.Fields), Kunci: e.Selesai, Fisik: pemeriksaanFisikCKG}
+	d.Tab = "periksa"
+	d.Umur = UmurTahun(row.P, b.Now)
+	d.BukanPaket = d.Umur >= 0 && d.Umur < UsiaMinCKGDewasa
+	d.Lansia = d.Umur >= 60
+	d.Hasil = h.s.Cat.KlasifikasiCKG(e.Fields, row.P.JK)
+	d.Abnormal = AdaAbnormal(d.Hasil)
+	_, _, d.PerluTD2, _ = TDDipakai(e.Fields)
+	_, d.PerluGDS2, _ = GDSDipakai(e.Fields)
+	if a := h.s.Cat.Ambang["imt"]; len(a) > 0 {
+		d.VersiAmbang = a[0].Versi
+	}
+	return d
+}
+
+// alihkan mendaftarkan peserta CKG dengan hasil tidak normal ke Poli Umum (kunjungan Sakit) dalam satu klik.
+func (h *Handler) alihkan(w http.ResponseWriter, r *http.Request) {
+	row, b, ok := h.muat(w, r)
+	if !ok {
+		return
+	}
+	e := h.s.Get(row.K.ID)
+	if !ModeCKG(row.K) || !AdaAbnormal(h.s.Cat.KlasifikasiCKG(e.Fields, row.P.JK)) {
+		h.kosong(w, r, http.StatusUnprocessableEntity, "Pengalihan ke dokter hanya untuk hasil CKG yang tidak normal.")
+		return
+	}
+	if e.Fields["dialihkan_ke"] != "" {
+		http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID, http.StatusSeeOther)
+		return
+	}
+	poli, _ := loket.PoliByKode("UMUM")
+	k, err := h.s.Lk.DaftarKunjungan(b.Unit, row.P.ID, poli.Kode, poli.Nakes[0], row.K.Penjamin, "Sakit", h.oleh(r))
+	if err == nil {
+		err = h.s.Simpan(row.K.ID, "ckg_alih", map[string]string{"dialihkan_ke": k.ID + " " + k.Nomor}, nil, h.oleh(r))
+	}
+	if err != nil {
+		d := h.halamanCKG(row, b)
+		d.Pesan = "Belum dapat dialihkan: " + err.Error() + "."
+		h.render(w, http.StatusUnprocessableEntity, "rajal_ckg", "layout", d)
+		return
+	}
+	http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID, http.StatusSeeOther)
 }

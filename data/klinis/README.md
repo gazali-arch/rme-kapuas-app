@@ -12,3 +12,11 @@
 - `vaksin-program.csv`: daftar vaksin program imunisasi nasional untuk pilihan pada Kunjungan Sehat. Kolom `kode`
   adalah kode internal aplikasi, **bukan** kode KFA/CVX. Pemetaan KFA dan CVX (AGENTS 8B.G.2, 10.3) disimpan di tabel
   terminologi berversi yang dikelola A-Dinkes dan menyusul bersama bridging SATUSEHAT.
+
+- `ambang-ckg.csv`: ambang klasifikasi hasil Cek Kesehatan Gratis dewasa dan lansia menurut KMK HK.01.07/MENKES/84/2026
+  (Juknis CKG), Tabel 5.3–5.5. Nilai `min`/`max` dalam **persepuluhan** satuan (IMT 18,5 = 185; TD 130 mmHg = 1300;
+  GDS 140 mg/dL = 1400; Hb 12,0 g/dL = 120; lingkar perut 90 cm = 900) agar klasifikasi memakai bilangan bulat.
+  Kolom `versi` dinaikkan bila juknis berubah. Tekanan darah memakai kategori tertinggi dari sistolik dan diastolik
+  ("dan/atau"). GDS dinilai dari pemeriksaan ulang bila pemeriksaan pertama ≥140 mg/dL. Batas IMT kurang dari 18,5 dan
+  diastolik normal ≤84 disimpulkan dari batas bawah kategori berikutnya karena teks tabel di PDF tidak terbaca utuh.
+  `tindak_lanjut` adalah ringkasan; keputusan klinis tetap pada dokter.

@@ -58,7 +58,10 @@ var bagian = map[string]struct{ fields, multi []string }{
 	"sehat": {fields: []string{"td_sis", "td_dia", "suhu", "nadi", "napas", "tb", "bb", "lila",
 		"imun_vaksin", "imun_batch", "imun_ed", "imun_dosis", "anc_uk", "anc_ket", "kb_metode", "kb_ket", "konseling_topik", "catatan_sehat"},
 		multi: []string{"layanan"}},
-	"akhir": {fields: []string{"prognosis", "rtl", "tgl_kontrol", "tujuan_rujuk", "kondisi_keluar", "cara_keluar"}},
+	"ckg": {fields: []string{"tb", "bb", "lp", "td_sis", "td_dia", "td_sis2", "td_dia2", "gds", "gds2", "hb",
+		"mata", "telinga", "gigi", "kulit", "catatan_ckg"}},
+	"ckg_alih": {fields: []string{"dialihkan_ke"}},
+	"akhir":    {fields: []string{"prognosis", "rtl", "tgl_kontrol", "tujuan_rujuk", "kondisi_keluar", "cara_keluar"}},
 }
 
 // Store menyimpan pemeriksaan di memori, dan ke Penyimpan (PostgreSQL) bila tersambung.

@@ -48,6 +48,16 @@ Pakai pasien uji dengan nama berakhiran "Dummy" pada hari pertama, sebelum memak
 | S4 | Isi tanggal kedaluwarsa yang sudah lewat | Ditolak: vaksin kedaluwarsa | | |
 | S5 | Lengkapi vaksin, batch, ED yang berlaku, lalu selesaikan | Selesai dan terkunci | | |
 
+## C3. Cek Kesehatan Gratis dewasa dan lansia
+
+| No | Langkah | Yang diharapkan | Hasil | Catatan |
+|---|---|---|---|---|
+| K1 | Loket mendaftarkan peserta 18 tahun ke atas ke Layanan Sehat dan CKG, jenis CKG | Tiket antrean S-... | | |
+| K2 | Isi TB, BB, lingkar perut, TD, GDS, Hb, dan pemeriksaan mata/telinga/gigi/kulit | Hasil dan tindak lanjut tampil otomatis | | |
+| K3 | TD pertama ≥140/90 atau GDS ≥140 | Diminta pengukuran ulang; belum bisa diselesaikan | | |
+| K4 | Ada hasil tidak normal, tekan Alihkan ke dokter | Peserta masuk antrean Poli Umum | | |
+| K5 | Bandingkan klasifikasi dengan tabel juknis | Sama dengan Tabel 5.3–5.5 KMK 84/2026 | | |
+
 ## D. Kasir
 
 | No | Langkah | Yang diharapkan | Hasil | Catatan |
