@@ -65,33 +65,47 @@ func TestSetiapDesaPunyaSatuPuskesmas(t *testing.T) {
 
 func TestSaranaDesa(t *testing.T) {
 	w, _ := muat(t)
-	adaSarana := 0
+	desa, pustu, pos, lin := 0, 0, 0, 0
 	for _, k := range w.Kecamatan {
 		for _, d := range k.Desa {
-			if d.Sarana != nil {
-				adaSarana++
-				if d.Sarana.Status == "" {
-					t.Errorf("desa %s: status sumber sarana kosong", d.Nama)
-				}
+			if d.Sarana == nil {
+				continue
 			}
+			desa++
+			if d.Sarana.Status == "" {
+				t.Errorf("desa %s: sumber data sarana kosong", d.Nama)
+			}
+			pustu += d.Sarana.Pustu
+			pos += d.Sarana.Poskesdes
+			lin += d.Sarana.Polindes
 		}
 	}
-	if adaSarana != 231 {
-		t.Errorf("desa dengan data sarana = %d, want 231", adaSarana)
+	if desa != 231 {
+		t.Errorf("desa dengan data sarana = %d, want 231", desa)
+	}
+	// Total menurut Keputusan Bupati Kapuas 22/DINKES/000/XII.2026: 295 UPKDK.
+	if pustu != 123 || pos != 128 || lin != 44 || pustu+pos+lin != 295 {
+		t.Errorf("UPKDK: pustu %d, poskesdes %d, polindes %d (total %d), want 123/128/44 (295)", pustu, pos, lin, pustu+pos+lin)
 	}
 }
 
 func TestTipDesa(t *testing.T) {
-	d := &publicportal.Desa{Jenis: "Desa", Nama: "Contoh", Sarana: &publicportal.Sarana{Pustu: 1, Puskesdes: 0, Posyandu: 5, SD: 3, SMP: 1, SMA: 0, Status: "contoh"}}
+	d := &publicportal.Desa{Jenis: "Desa", Nama: "Contoh", Sarana: &publicportal.Sarana{Pustu: 1, Poskesdes: 2, Polindes: 0, Posyandu: -1, SD: -1, SMP: -1, SMA: -1, Status: "Kepbup 22/2026"}}
 	got := publicportal.TipDesa(d, "Puskesmas Uji")
-	for _, want := range []string{"Desa Contoh", "Wilayah kerja Puskesmas Uji", "Pustu 1", "Puskesdes 0", "Posyandu 5", "SD 3", "SMP 1", "SMA 0", "data sarana contoh"} {
+	for _, want := range []string{"Desa Contoh", "Wilayah kerja Puskesmas Uji", "Pustu 1", "Poskesdes 2", "Polindes 0", "belum ada data", "Sumber: Kepbup 22/2026"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("tooltip tidak memuat %q:\n%s", want, got)
 		}
 	}
-	d.Sarana.Status = "Dapodik 2026"
-	if got := publicportal.TipDesa(d, ""); strings.Contains(got, "contoh") || !strings.Contains(got, "Sumber: Dapodik 2026") || strings.Contains(got, "Wilayah kerja") {
-		t.Errorf("tooltip sumber resmi: %q", got)
+	d.Sarana.Posyandu, d.Sarana.SD, d.Sarana.SMP, d.Sarana.SMA, d.Sarana.Status = 5, 3, 1, 0, "contoh"
+	got = publicportal.TipDesa(d, "")
+	for _, want := range []string{"Posyandu 5", "SD 3", "SMP 1", "SMA 0", "data sarana contoh"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("tooltip lengkap tidak memuat %q:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "Wilayah kerja") {
+		t.Errorf("tanpa nama Puskesmas tidak boleh ada baris wilayah kerja: %q", got)
 	}
 	d.Sarana = nil
 	if got := publicportal.TipDesa(d, ""); got != "Desa Contoh" {

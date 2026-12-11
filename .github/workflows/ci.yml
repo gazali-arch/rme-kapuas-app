@@ -31,3 +31,32 @@ jobs:
           path: |
             rme-prototipe-windows-amd64.exe
             rme-prototipe-linux-amd64
+  migrasi:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: uji
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: uji
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Migrasi naik, uji, turun, naik lagi
+        run: |
+          set -o pipefail
+          jalan() { "$@" 2> /tmp/galat.txt || { echo "::error::$(tr '\n' ' ' < /tmp/galat.txt | cut -c1-1500)"; exit 1; }; }
+          jalan db/jalankan-migrasi.sh up
+          for f in db/tests/*.sql; do jalan psql -v ON_ERROR_STOP=1 -q -f "$f"; echo "uji: $f lulus"; done
+          jalan db/jalankan-migrasi.sh down
+          jalan db/jalankan-migrasi.sh up

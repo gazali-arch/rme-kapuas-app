@@ -29,12 +29,22 @@
   <section class="card" aria-labelledby="judul-panel">
     {{if .Wil}}
       <h2 id="judul-panel"><span class="swatch {{.Wil.Class}}" aria-hidden="true"></span>{{.Wil.Pkm.Nama}}</h2>
-      <p class="muted small">{{.Wil.Pkm.Jenis}}{{if .Wil.Pkm.Karakteristik}} · {{.Wil.Pkm.Karakteristik}}{{end}} · Kecamatan {{.Wil.KecNama}}</p>
-      <p class="tabular"><strong>{{.Wil.JmlDesa}}</strong> desa/kelurahan dalam wilayah kerja:</p>
+      <p class="muted small">{{.Wil.Pkm.Jenis}}{{if .Wil.Pkm.Karakteristik}} · {{.Wil.Pkm.Karakteristik}}{{end}}</p>
+      <dl class="dl">
+        <dt>Kecamatan</dt><dd>{{.Wil.KecNama}}</dd>
+        <dt>Kode Puskesmas</dt><dd class="mono">{{if .Wil.Pkm.Kode}}{{.Wil.Pkm.Kode}}{{else}}belum tersedia{{end}}</dd>
+        <dt>Alamat</dt><dd>{{if .Wil.Pkm.Alamat}}{{.Wil.Pkm.Alamat}}{{else}}belum tersedia{{end}}</dd>
+        <dt>Lokasi di peta</dt><dd>{{if .Wil.Pkm.Lokasi}}{{.Wil.Pkm.Lokasi}}{{else}}belum dipetakan{{end}}</dd>
+      </dl>
+      <h3>Jam pelayanan</h3>
+      <p class="jam-judul">Rawat Jalan</p>
+      <ul class="plain jam-list">{{range .Wil.Jam}}<li>{{.}}</li>{{end}}</ul>
+      {{if .Wil.Jam24}}<p class="jam-judul">IGD dan Rawat Inap</p><ul class="plain jam-list"><li>24 jam</li></ul>{{end}}
+      <h3>Wilayah kerja ({{.Wil.JmlDesa}} desa/kelurahan)</h3>
       {{if .Wil.Pkm.Desa}}<ul class="wilker-list">{{range .Wil.Pkm.Desa}}<li>{{.}}</li>{{end}}</ul>
       {{else}}<div class="empty"><p>Wilayah kerja Puskesmas ini belum dipetakan.</p></div>{{end}}
       <div class="row">
-        <a class="btn btn-outline" href="{{.Wil.Pkm.Href}}" data-drawer>Lihat profil</a>
+        <a class="btn btn-primary" href="{{.Wil.Pkm.Href}}" data-drawer>{{icon "chart-column"}} Lihat capaian</a>
         {{if .Wil.Pkm.Gmaps}}<a class="btn btn-outline" href="{{.Wil.Pkm.Gmaps}}" target="_blank" rel="noopener noreferrer">{{icon "navigation"}} Petunjuk Arah</a>{{end}}
       </div>
     {{else if .Kec}}
@@ -47,7 +57,7 @@
         <details class="wilker"><summary>Lihat wilayah kerja</summary><ul>{{range .Desa}}<li>{{.}}</li>{{end}}</ul></details>
         <div class="row">
           <a class="btn btn-outline" href="/public/wilker/{{.ID}}" data-frag="#peta-area">Lihat di peta</a>
-          <a class="btn btn-outline" href="{{.Href}}" data-drawer>Lihat profil</a>
+          <a class="btn btn-outline" href="{{.Href}}" data-drawer>Lihat capaian</a>
           {{if .Gmaps}}<a class="btn btn-outline" href="{{.Gmaps}}" target="_blank" rel="noopener noreferrer">{{icon "navigation"}} Petunjuk Arah</a>{{end}}
         </div>
       </article>

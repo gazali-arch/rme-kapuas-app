@@ -112,6 +112,28 @@ func JamPerHari() [][2]string {
 	return out
 }
 
+// JamRingkas mengembalikan jam rawat jalan sebagai baris-baris ringkas, hari berurutan yang jamnya sama digabung,
+// mis. "Senin–Kamis 07.30–11.30", "Jumat 07.30–10.30", "Sabtu 07.30–11.00". Hari tutup tidak dimasukkan.
+func JamRingkas() []string {
+	var out []string
+	hari := JamPerHari()
+	for i := 0; i < len(hari); {
+		j := i
+		for j+1 < len(hari) && hari[j+1][1] == hari[i][1] {
+			j++
+		}
+		if hari[i][1] != "Tutup" {
+			nama := hari[i][0]
+			if j > i {
+				nama += "–" + hari[j][0]
+			}
+			out = append(out, nama+" "+hari[i][1])
+		}
+		i = j + 1
+	}
+	return out
+}
+
 // Jadwal mengembalikan teks jam layanan poli pada hari now dan apakah sedang buka.
 func Jadwal(p Poli, now time.Time) (string, bool) {
 	if p.Duapuluhempat {
