@@ -26,6 +26,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // version diisi saat build (-ldflags "-X main.version=..."); "dev" bila dibangun lokal.
@@ -41,10 +42,11 @@ func run() error {
 	cfg := config.Load()
 	cfg.Version = version + " (aset " + assetFingerprint(rmekapuas.Assets) + ")"
 
-	var pencatat audit.Pencatat
+	var pool *pgxpool.Pool
 	if cfg.DatabaseURL != "" {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		pool, err := db.Buka(ctx, cfg.DatabaseURL)
+		var err error
+		pool, err = db.Buka(ctx, cfg.DatabaseURL)
 		if err == nil {
 			err = db.Migrasi(ctx, pool, rmekapuas.Assets)
 		}
@@ -53,13 +55,12 @@ func run() error {
 			return fmt.Errorf("siapkan database: %w", err)
 		}
 		defer pool.Close()
-		pencatat = &audit.Postgres{Pool: pool}
-		log.Printf("jejak aktivitas disimpan di PostgreSQL")
+		log.Printf("akun petugas dan jejak aktivitas disimpan di PostgreSQL")
 	} else {
-		log.Printf("DATABASE_URL kosong: jejak aktivitas hanya di memori")
+		log.Printf("DATABASE_URL kosong: akun contoh dan jejak aktivitas hanya di memori")
 	}
 
-	handler, err := newHandler(cfg, auth.Argon2id{}, pencatat)
+	handler, err := newHandler(cfg, auth.Argon2id{}, pool)
 	if err != nil {
 		return err
 	}
@@ -98,8 +99,8 @@ func run() error {
 }
 
 // newHandler merangkai seluruh modul menjadi satu http.Handler. Dipisah dari run agar dapat diuji.
-// pencatat nil berarti jejak aktivitas di memori.
-func newHandler(cfg config.Config, hasher auth.Hasher, pencatat audit.Pencatat) (http.Handler, error) {
+// pool nil berarti akun contoh dan jejak aktivitas di memori.
+func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http.Handler, error) {
 	wil, err := publicportal.LoadWilayah(rmekapuas.Assets)
 	if err != nil {
 		return nil, fmt.Errorf("muat wilayah: %w", err)
@@ -142,19 +143,31 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pencatat audit.Pencatat) 
 	if err != nil {
 		return nil, fmt.Errorf("siapkan data Loket: %w", err)
 	}
-	if pencatat != nil {
-		store.SetAudit(pencatat)
+	if pool != nil {
+		store.SetAudit(&audit.Postgres{Pool: pool})
 	}
 	// Akun contoh hanya ada di lingkungan uji, atau bila kata sandi contoh diisi eksplisit (APP_DEMO_PASSWORD).
 	sandi := cfg.DemoPassword
 	if sandi == "" && cfg.Staging() {
 		sandi = "demo"
 	}
-	users := auth.NewMemUsers()
+	mem := auth.NewMemUsers()
 	if sandi != "" {
-		if users, err = auth.DemoUsers(hasher, sandi); err != nil {
+		if mem, err = auth.DemoUsers(hasher, sandi); err != nil {
 			return nil, fmt.Errorf("siapkan akun contoh: %w", err)
 		}
+	}
+	var users auth.UserStore = mem
+	if pool != nil {
+		if sandi != "" {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			err := auth.SalinAkunContoh(ctx, pool, mem.Semua())
+			cancel()
+			if err != nil {
+				return nil, fmt.Errorf("salin akun contoh ke database: %w", err)
+			}
+		}
+		users = &auth.PgUsers{Pool: pool}
 	}
 	authSvc, err := auth.NewService(users, hasher, 30*time.Minute)
 	if err != nil {
