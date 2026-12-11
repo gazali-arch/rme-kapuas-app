@@ -1,0 +1,173 @@
+package main
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
+	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
+)
+
+// TestPostgresAlurLengkapSatuPuskesmas adalah Fase 0 langkah 9: satu pasien baru melewati Loket, Poli, dan Kasir di
+// Puskesmas Mantangai lewat layar yang sama dengan petugas, lalu server dinyalakan ulang dan semua data harus utuh.
+func TestPostgresAlurLengkapSatuPuskesmas(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL_UJI")
+	if dsn == "" {
+		t.Skip("DATABASE_URL_UJI kosong; uji PostgreSQL dilewati")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	pool, err := db.Buka(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	if err := db.Migrasi(ctx, pool, rmekapuas.Assets); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := pool.Exec(context.Background(), `DELETE FROM user_recovery_codes; DELETE FROM user_roles; DELETE FROM users`); err != nil {
+			t.Errorf("hapus akun uji: %v", err)
+		}
+		if err := db.MigrasiTurun(context.Background(), pool, rmekapuas.Assets); err != nil {
+			t.Errorf("migrasi turun: %v", err)
+		}
+	})
+	cfg := config.Load()
+	cfg.Env, cfg.Version, cfg.DemoPassword = "staging", "uji", "demo"
+	nyalakan := func() *httptest.Server {
+		h, err := newHandler(cfg, hasherUji{}, pool)
+		if err != nil {
+			t.Fatal(err)
+		}
+		srv := httptest.NewServer(h)
+		t.Cleanup(srv.Close)
+		return srv
+	}
+	srv := nyalakan()
+	vid, noKw := jalankanAlur(t, srv)
+
+	// 5. Isi database.
+	var status, bayar string
+	var selesai bool
+	if err := pool.QueryRow(ctx, `SELECT e.status, e.pembayaran->>'status', p.selesai
+		FROM encounters e JOIN pemeriksaan p ON p.encounter_id = e.id
+		WHERE e.id = $1 AND e.visited_at >= now() - interval '1 day'`, vid).Scan(&status, &bayar, &selesai); err != nil {
+		t.Fatal(err)
+	}
+	if status != "SELESAI" || bayar != "LUNAS" || !selesai {
+		t.Errorf("database: kunjungan %s, pembayaran %s, pemeriksaan selesai %v", status, bayar, selesai)
+	}
+	var tanpaPelaku int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM audit_logs
+		WHERE occurred_at >= now() - interval '1 day' AND action IN ('CREATE pasien', 'CREATE kunjungan', 'SIGN pemeriksaan', 'UPDATE pembayaran')
+		  AND (user_id IS NULL OR facility_id IS DISTINCT FROM 'pkm-mantangai')`).Scan(&tanpaPelaku); err != nil {
+		t.Fatal(err)
+	}
+	if tanpaPelaku != 0 {
+		t.Errorf("%d jejak aksi alur tanpa akun atau Puskesmas", tanpaPelaku)
+	}
+
+	// 6. Server dinyalakan ulang: semua data dibaca kembali dari database.
+	srv2 := nyalakan()
+	dokter2 := masuk(t, srv2, "dokter1")
+	_, periksa, _ := dokter2.get(t, "/rme/poli/periksa/"+vid, nil)
+	for _, want := range []string{"Batuk pilek 3 hari", "J06.9", "Paracetamol"} {
+		if !strings.Contains(periksa, want) {
+			t.Errorf("setelah mulai ulang, pemeriksaan tanpa %q", want)
+		}
+	}
+	loket2 := masuk(t, srv2, "loket1")
+	if _, kw2, _ := loket2.get(t, "/rme/loket/kuitansi/"+vid, nil); !strings.Contains(kw2, noKw) {
+		t.Errorf("setelah mulai ulang, kuitansi %s hilang", noKw)
+	}
+	if _, admin, _ := masuk(t, srv2, "admin1").get(t, "/rme/admin/jejak", nil); !strings.Contains(admin, "SIGN pemeriksaan") || !strings.Contains(admin, "dokter1") {
+		t.Error("jejak alur tidak tampil di Administrasi setelah mulai ulang")
+	}
+}
+
+// jalankanAlur memerankan Loket, dokter, dan kasir untuk satu pasien baru. Mengembalikan ID kunjungan dan nomor kuitansi.
+func jalankanAlur(t *testing.T, srv *httptest.Server) (vid, noKw string) {
+	t.Helper()
+	lokasi := func(h http.Header) string { return h.Get("Location") }
+
+	// 1. Loket: pasien baru (data dummy).
+	loket := masuk(t, srv, "loket1")
+	code, body, h := loket.do(t, loket.tahan, http.MethodPost, "/rme/loket/pasien-baru", url.Values{
+		"nama": {"Pasien Alur Dummy"}, "jk": {"P"}, "tempat_lahir": {"Mantangai"}, "tgl_lahir": {"1991-05-17"},
+		"nik": {"9999000000007777"}, "alamat": {"Jl. Contoh Alur No. 1"}, "desa": {"Mantangai Hilir"},
+	}, nil)
+	m := regexp.MustCompile(`^/rme/loket/daftar/(P-\d+)$`).FindStringSubmatch(lokasi(h))
+	if code != http.StatusSeeOther || m == nil {
+		t.Fatalf("pasien baru = %d ke %q: %.300s", code, lokasi(h), body)
+	}
+	pid := m[1]
+
+	// 2. Loket: daftar ke Poli Umum, penjamin Umum.
+	code, body, h = loket.do(t, loket.tahan, http.MethodPost, "/rme/loket/daftar/"+pid, url.Values{
+		"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"},
+	}, nil)
+	m = regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(lokasi(h))
+	if code != http.StatusSeeOther || m == nil {
+		t.Fatalf("daftar kunjungan = %d ke %q: %.300s", code, lokasi(h), body)
+	}
+	vid = m[1]
+
+	// 3. Poli: dokter memeriksa, mendiagnosis, meresepkan, lalu menyelesaikan.
+	dokter := masuk(t, srv, "dokter1")
+	auto := map[string]string{"X-Autosave": "1"}
+	langkah := []struct {
+		path string
+		form url.Values
+		hdr  map[string]string
+		want int
+	}{
+		{"/rme/poli/" + vid + "/mulai", nil, nil, http.StatusSeeOther},
+		{"/rme/poli/" + vid + "/simpan/anamnesis", url.Values{"keluhan_utama": {"Batuk pilek 3 hari"}}, auto, http.StatusOK},
+		{"/rme/poli/" + vid + "/simpan/fisik", url.Values{"td_sis": {"120"}, "td_dia": {"80"}, "suhu": {"37.8"}, "nadi": {"88"}}, auto, http.StatusOK},
+		{"/rme/poli/" + vid + "/dx", url.Values{"kode": {"J06.9"}}, nil, http.StatusSeeOther},
+		{"/rme/poli/" + vid + "/resep", url.Values{"kfa": {"92001092"}}, nil, http.StatusSeeOther},
+		{"/rme/poli/" + vid + "/selesai", url.Values{"tetap": {"1"}}, nil, http.StatusSeeOther},
+	}
+	for _, l := range langkah {
+		if code, body := dokter.post(t, l.path, l.form, l.hdr); code != l.want {
+			t.Fatalf("POST %s = %d, want %d: %.300s", l.path, code, l.want, body)
+		}
+	}
+
+	// 4. Kasir: tambah tindakan, bayar tunai, cetak kuitansi.
+	if code, body := loket.post(t, "/rme/loket/kasir/"+vid+"/item", url.Values{"kode": {"A.3"}, "qty": {"1"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("tambah rincian = %d: %.300s", code, body)
+	}
+	if code, body := loket.post(t, "/rme/loket/kasir/"+vid+"/bayar", url.Values{"metode": {"Tunai"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("bayar = %d: %.300s", code, body)
+	}
+	_, kw, _ := loket.get(t, "/rme/loket/kuitansi/"+vid, nil)
+	noKw = regexp.MustCompile(`KW/MANTANGAI/\d{4}/\d{2}/\d{4}`).FindString(kw)
+	if noKw == "" {
+		t.Fatal("kuitansi tanpa nomor")
+	}
+	// Loket tidak boleh membuka isi pemeriksaan (AGENTS 3.2).
+	if code, _, _ := loket.get(t, "/rme/poli/periksa/"+vid, nil); code != http.StatusForbidden {
+		t.Errorf("loket membuka pemeriksaan = %d, want 403", code)
+	}
+
+	return vid, noKw
+}
+
+// TestAlurLengkapSatuPuskesmas menjalankan alur yang sama tanpa database (data di memori).
+func TestAlurLengkapSatuPuskesmas(t *testing.T) {
+	srv := testServer(t)
+	vid, noKw := jalankanAlur(t, srv)
+	if vid == "" || noKw == "" {
+		t.Fatal("alur tidak menghasilkan kunjungan dan kuitansi")
+	}
+}
