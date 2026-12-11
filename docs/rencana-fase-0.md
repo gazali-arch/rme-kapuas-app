@@ -31,4 +31,4 @@ git add go.mod go.sum
 git commit -m "Tambah go.mod dan go.sum untuk pgx, goose, argon2"
 git push -u origin deps/pgx-goose-argon2
 ```
-Lalu buka PR dari cabang itu. CI akan memeriksa hasilnya.
+Jalankan ini **setelah PR #4 di-merge** (berkas penahan `deps.go` harus sudah ada di `main`, kalau tidak `go mod tidy` membuang modul yang belum dipakai). Lalu buka PR dari cabang itu; CI memeriksa hasilnya.
