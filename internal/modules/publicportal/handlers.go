@@ -553,13 +553,31 @@ func (h *Handler) loginRME(w http.ResponseWriter, r *http.Request) {
 			unitID = x.ID
 		}
 	}
-	sess, err := h.auth.Masuk(r.PostFormValue("username"), r.PostFormValue("password"), h.clientIP(r), unitID)
+	ip, username := h.clientIP(r), r.PostFormValue("username")
+	sess, err := h.auth.Masuk(auth.Permintaan{Username: username, Password: r.PostFormValue("password"), IP: ip, UnitID: unitID,
+		CaptchaID: r.PostFormValue("captcha_id"), Captcha: r.PostFormValue("captcha")})
+	// Setelah 3 kali gagal, jawaban gagal menyertakan Captcha baru untuk percobaan berikutnya.
+	gagal := func(status int, pesan string) {
+		resp := loginResp{Msg: pesan}
+		if h.auth.PerluCaptcha(ip, username) {
+			id, gambar, cerr := h.auth.Captcha.Buat()
+			if cerr != nil {
+				log.Printf("buat captcha: %v", cerr)
+			} else {
+				resp.CaptchaID, resp.Captcha = id, gambar
+			}
+		}
+		writeJSON(w, status, resp)
+	}
 	switch {
 	case errors.Is(err, auth.ErrDiblokir):
 		writeJSON(w, http.StatusTooManyRequests, loginResp{Msg: "Terlalu banyak percobaan. Coba lagi 15 menit lagi."})
 		return
+	case errors.Is(err, auth.ErrCaptcha):
+		gagal(http.StatusUnauthorized, "Ketik kode pada gambar dengan benar, lalu masukkan kata sandi lagi.")
+		return
 	case errors.Is(err, auth.ErrKredensial):
-		writeJSON(w, http.StatusUnauthorized, loginResp{Msg: "Kombinasi pengguna dan kata sandi tidak sesuai"})
+		gagal(http.StatusUnauthorized, "Kombinasi pengguna dan kata sandi tidak sesuai")
 		return
 	case err != nil:
 		log.Printf("masuk: %v", err)
@@ -578,7 +596,11 @@ func (h *Handler) loginRME(w http.ResponseWriter, r *http.Request) {
 			http.SetCookie(w, &http.Cookie{Name: auth.CookieUnit, Value: x.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: 86400 * 30})
 		}
 	}
-	writeJSON(w, http.StatusOK, loginResp{OK: true, Next: auth.TujuanAman(r.PostFormValue("next"), auth.Landing(sess.Aktif.Peran))})
+	next := auth.TujuanAman(r.PostFormValue("next"), auth.Landing(sess.Aktif.Peran))
+	if sess.WajibGantiSandi {
+		next = auth.JalurSandi
+	}
+	writeJSON(w, http.StatusOK, loginResp{OK: true, Next: next})
 }
 
 func (h *Handler) loginPage(w http.ResponseWriter, r *http.Request) {
@@ -608,9 +630,11 @@ func (h *Handler) loginPage(w http.ResponseWriter, r *http.Request) {
 }
 
 type loginResp struct {
-	OK   bool   `json:"ok"`
-	Next string `json:"next,omitempty"`
-	Msg  string `json:"msg,omitempty"`
+	OK        bool   `json:"ok"`
+	Next      string `json:"next,omitempty"`
+	Msg       string `json:"msg,omitempty"`
+	CaptchaID string `json:"captcha_id,omitempty"`
+	Captcha   string `json:"captcha,omitempty"` // gambar SVG sebagai data URI
 }
 
 func writeJSON(w http.ResponseWriter, status int, v loginResp) {

@@ -640,6 +640,13 @@
           } else {
             frame.classList.add('is-error');
             msg.textContent = res.j.msg || 'Gagal masuk.';
+            if (res.j.captcha) {
+              $('#captcha-img').src = res.j.captcha;
+              $('#captcha-id').value = res.j.captcha_id;
+              $('#captcha').value = '';
+              $('#captcha-box').hidden = false;
+              pass.value = '';
+            }
             setTimeout(reset, 1500);
           }
         })

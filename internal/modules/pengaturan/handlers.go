@@ -4,6 +4,7 @@
 package pengaturan
 
 import (
+	"errors"
 	"log"
 	"net/http"
 	"strconv"
@@ -26,7 +27,11 @@ type Handler struct {
 	store *loket.Store
 	cat   *rajal.Catalog
 	wil   *publicportal.Wilayah
+	auth  *auth.Service
 }
+
+// SetAuth menyambungkan layanan akun untuk halaman ganti kata sandi.
+func (h *Handler) SetAuth(a *auth.Service) { h.auth = a }
 
 // New membuat Handler.
 func New(cfg config.Config, r *web.Renderer, s *loket.Store, cat *rajal.Catalog, wil *publicportal.Wilayah) *Handler {
@@ -44,6 +49,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("GET /rme/admin/{sub}", h.admin)
 	mux.HandleFunc("GET /rme/keluar", h.keluar)
+	mux.HandleFunc("GET "+auth.JalurSandi, h.sandiForm)
+	mux.HandleFunc("POST "+auth.JalurSandi, h.sandiSimpan)
 }
 
 // Sub adalah satu submenu.
@@ -108,6 +115,8 @@ type page struct {
 	Jejak   []loket.Aksi
 	Lain    []masterLain
 	Kembali string
+	Pesan   string // galat formulir ganti kata sandi
+	Wajib   bool   // kata sandi sementara wajib diganti
 
 	Pegawai   []PegawaiBaris
 	TanpaIHS  int
@@ -295,4 +304,51 @@ func (h *Handler) keluar(w http.ResponseWriter, r *http.Request) {
 	d.Judul = "Keluar"
 	d.Kembali = auth.Landing(d.PeranAktif)
 	h.render(w, http.StatusOK, "keluar", d)
+}
+
+func (h *Handler) sandiForm(w http.ResponseWriter, r *http.Request) {
+	d := h.base(r, "Ganti kata sandi")
+	d.Judul = "Ganti kata sandi"
+	if sess, ok := auth.FromContext(r.Context()); ok {
+		d.Wajib = sess.WajibGantiSandi
+		d.Kembali = auth.Landing(sess.Aktif.Peran)
+	}
+	h.render(w, http.StatusOK, "sandi", d)
+}
+
+func (h *Handler) sandiSimpan(w http.ResponseWriter, r *http.Request) {
+	sess, ok := auth.FromContext(r.Context())
+	if !ok || h.auth == nil {
+		http.Error(w, "Sesi tidak ditemukan", http.StatusUnauthorized)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca", http.StatusBadRequest)
+		return
+	}
+	baru := r.PostFormValue("baru")
+	err := errors.New("ulangi kata sandi baru dengan sama persis")
+	if baru == r.PostFormValue("ulangi") {
+		err = h.auth.GantiSandiSendiri(sess, auth.PelakuDari(r, ""), r.PostFormValue("lama"), baru)
+	}
+	if err != nil {
+		d := h.base(r, "Ganti kata sandi")
+		d.Judul, d.Wajib, d.Kembali, d.Pesan = "Ganti kata sandi", sess.WajibGantiSandi, auth.Landing(sess.Aktif.Peran), pesanSandi(err)
+		h.render(w, http.StatusBadRequest, "sandi", d)
+		return
+	}
+	http.Redirect(w, r, auth.Landing(sess.Aktif.Peran), http.StatusSeeOther)
+}
+
+// pesanSandi hanya meneruskan pesan validasi ke layar; gangguan teknis diganti pesan umum.
+func pesanSandi(err error) string {
+	msg := err.Error()
+	for _, aman := range []string{"kata sandi lama tidak sesuai", "kata sandi baru", "ulangi kata sandi"} {
+		if strings.HasPrefix(msg, aman) {
+			return strings.ToUpper(msg[:1]) + msg[1:] + "."
+		}
+	}
+	log.Printf("ganti sandi: %v", err)
+	return "Kata sandi belum tersimpan karena gangguan. Coba lagi."
 }

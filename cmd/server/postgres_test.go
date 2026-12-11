@@ -116,9 +116,19 @@ func TestPostgresAlurMasuk(t *testing.T) {
 	if code != http.StatusForbidden {
 		t.Errorf("masuk ke Puskesmas lain = %d (%s), want 403", code, j)
 	}
-	code, _, _ = kp.do(t, kp.tahan, http.MethodPost, "/login/rme", url.Values{"username": {"perawat.palingkau"}, "password": {"sandi-uji-panjang"}, "unit": {"Puskesmas Palingkau"}}, nil)
-	if code != http.StatusOK {
-		t.Fatalf("masuk ke Puskesmas sendiri = %d", code)
+	code, body, _ = kp.do(t, kp.tahan, http.MethodPost, "/login/rme", url.Values{"username": {"perawat.palingkau"}, "password": {"sandi-uji-panjang"}, "unit": {"Puskesmas Palingkau"}}, nil)
+	if code != http.StatusOK || !strings.Contains(body, `"next":"/rme/sandi"`) {
+		t.Fatalf("masuk ke Puskesmas sendiri = %d %s (akun baru wajib ganti sandi)", code, body)
+	}
+	// Sebelum mengganti kata sandi sementara, halaman lain dialihkan ke halaman ganti sandi.
+	if code, _, h := kp.getTahan(t, "/rme/poli"); code != http.StatusSeeOther || h.Get("Location") != "/rme/sandi" {
+		t.Errorf("sandi sementara: /rme/poli = %d ke %q, want 303 ke /rme/sandi", code, h.Get("Location"))
+	}
+	if code, _ := kp.post(t, "/rme/sandi", url.Values{"lama": {"sandi-uji-panjang"}, "baru": {"sungai kapuas pagi"}, "ulangi": {"sungai kapuas pagi"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("ganti sandi = %d", code)
+	}
+	if code, _, _ := kp.get(t, "/rme/poli", nil); code != http.StatusOK {
+		t.Errorf("setelah ganti sandi /rme/poli = %d", code)
 	}
 	if code, _, _ := kp.get(t, "/rme/unit?u=pkm-mantangai&ke=/rme/poli", nil); code != http.StatusForbidden {
 		t.Errorf("ganti ke Puskesmas lain = %d, want 403", code)

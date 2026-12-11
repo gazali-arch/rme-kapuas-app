@@ -47,6 +47,7 @@
       </label>{{end}}
       <a class="dropdown-item" href="/rme/pengaturan/preferensi"><span>{{icon "settings"}} Pengaturan</span></a>
       <a class="dropdown-item" href="/rme/pengaturan/panduan"><span>{{icon "book-open"}} Panduan</span></a>
+      {{if .Pengguna}}<a class="dropdown-item" href="/rme/sandi"><span>{{icon "key-round"}} Ganti kata sandi</span></a>{{end}}
       <a class="dropdown-item" href="/rencana/{{.WS.Slug}}/bantuan" data-drawer><span>{{icon "circle-question-mark"}} Bantuan halaman ini</span></a>
       <a class="dropdown-item" href="/"><span>{{icon "arrow-left"}} Portal publik</span></a>
       {{if .Pengguna}}<a class="dropdown-item" href="/rme/keluar"><span>{{icon "log-out"}} Keluar</span></a>{{end}}

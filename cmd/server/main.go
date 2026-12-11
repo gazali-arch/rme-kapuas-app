@@ -200,11 +200,14 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		}
 	}
 	rajal.New(cfg, rend, periksa).Routes(mux)
-	pengaturan.New(cfg, rend, store, cat, wil).Routes(mux)
+	peng := pengaturan.New(cfg, rend, store, cat, wil)
+	peng.SetAuth(authSvc)
+	peng.Routes(mux)
 
 	// Seluruh /rme/ wajib masuk. Izin diperiksa menurut peran aktif; awalan terpanjang menang (AGENTS 3.2).
 	handler := authSvc.Wajib(mux, "/rme/", []auth.Aturan{
 		{Awalan: "/rme/unit", Izin: auth.IzinPengaturan},
+		{Awalan: auth.JalurSandi, Izin: ""}, // setiap akun yang masuk boleh mengganti kata sandinya
 		{Awalan: "/rme/peran", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/pengaturan", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/admin", Izin: auth.IzinAdmin},

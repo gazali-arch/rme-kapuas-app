@@ -70,6 +70,15 @@ func (s *Service) Wajib(next http.Handler, awalan string, aturan []Aturan) http.
 			http.Redirect(w, r, "/login/rme?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
 			return
 		}
+		// Kata sandi sementara: hanya halaman ganti kata sandi yang boleh dibuka (keluar ada di luar /rme/).
+		if sess.WajibGantiSandi && r.URL.Path != JalurSandi && r.URL.Path != "/rme/keluar" {
+			if r.Header.Get("X-Autosave") == "1" || r.Header.Get("X-Fragment") == "1" {
+				tulisJSON(w, http.StatusForbidden, map[string]any{"ok": false, "pesan": "Ganti kata sandi sementara lebih dulu."})
+				return
+			}
+			http.Redirect(w, r, JalurSandi, http.StatusSeeOther)
+			return
+		}
 		var butuh Izin
 		panjang := -1
 		for _, a := range aturan {
@@ -116,6 +125,9 @@ func htmlEscape(s string) string {
 	r := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;")
 	return r.Replace(s)
 }
+
+// JalurSandi adalah halaman ganti kata sandi petugas.
+const JalurSandi = "/rme/sandi"
 
 // TujuanAman hanya menerima jalur internal di bawah /rme/ agar tidak menjadi open redirect.
 func TujuanAman(ke, cadangan string) string {

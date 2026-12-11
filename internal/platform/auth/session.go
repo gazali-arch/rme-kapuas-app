@@ -16,6 +16,7 @@ type Penugasan struct{ Peran, FacilityID string }
 type User struct {
 	ID, Username, Nama, PasswordHash string
 	Aktif                            bool
+	WajibGantiSandi                  bool // kata sandi sementara; wajib diganti sebelum memakai aplikasi
 	Penugasan                        []Penugasan
 }
 
@@ -27,8 +28,10 @@ type Session struct {
 	Nama      string
 	Penugasan []Penugasan
 	Aktif     Penugasan
-	Dibuat    time.Time
-	Terakhir  time.Time
+	// WajibGantiSandi: hanya halaman ganti kata sandi dan keluar yang boleh dibuka.
+	WajibGantiSandi bool
+	Dibuat          time.Time
+	Terakhir        time.Time
 }
 
 // Peran mengembalikan daftar kode peran yang dimiliki pengguna tanpa duplikat.
@@ -81,7 +84,7 @@ func (s *Sessions) Create(u User) (Session, error) {
 	defer s.mu.Unlock()
 	s.sapu()
 	now := s.now()
-	ss := &Session{ID: id, UserID: u.ID, Username: u.Username, Nama: u.Nama, Penugasan: append([]Penugasan(nil), u.Penugasan...), Aktif: u.Penugasan[0], Dibuat: now, Terakhir: now}
+	ss := &Session{ID: id, UserID: u.ID, Username: u.Username, Nama: u.Nama, Penugasan: append([]Penugasan(nil), u.Penugasan...), Aktif: u.Penugasan[0], WajibGantiSandi: u.WajibGantiSandi, Dibuat: now, Terakhir: now}
 	s.m[id] = ss
 	return *ss, nil
 }
@@ -104,6 +107,15 @@ func (s *Sessions) Get(id string) (Session, bool) {
 	}
 	ss.Terakhir = now
 	return *ss, true
+}
+
+// SelesaiGantiSandi mencabut kewajiban ganti kata sandi pada sesi.
+func (s *Sessions) SelesaiGantiSandi(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if ss, ok := s.m[id]; ok {
+		ss.WajibGantiSandi = false
+	}
 }
 
 // Delete menghapus sesi (keluar).

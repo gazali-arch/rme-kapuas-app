@@ -1,0 +1,21 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<section class="card keluar-kotak" aria-labelledby="h-sandi">
+  <h1 id="h-sandi">Ganti kata sandi</h1>
+  {{if .Wajib}}<p class="demo-banner" role="note">{{icon "info"}} Anda masuk dengan kata sandi sementara dari Tim IT. Buat kata sandi baru sebelum memakai aplikasi.</p>{{end}}
+  <form method="post" action="/rme/sandi" class="form-tumpuk">
+    <div class="form-group"><label class="form-label" for="lama">Kata sandi saat ini</label>
+      <input class="form-input" id="lama" name="lama" type="password" autocomplete="current-password" required></div>
+    <div class="form-group"><label class="form-label" for="baru">Kata sandi baru</label>
+      <input class="form-input" id="baru" name="baru" type="password" autocomplete="new-password" minlength="10" required aria-describedby="sandi-aturan"></div>
+    <div class="form-group"><label class="form-label" for="ulangi">Ulangi kata sandi baru</label>
+      <input class="form-input" id="ulangi" name="ulangi" type="password" autocomplete="new-password" minlength="10" required></div>
+    <p id="sandi-aturan" class="muted small">Minimal 10 karakter, beda dari kata sandi lama, dan tidak memuat nama pengguna. Kalimat pendek yang mudah diingat lebih aman daripada kata acak yang ditulis di kertas.</p>
+    {{if .Pesan}}<p class="field-err" role="alert">{{.Pesan}}</p>{{end}}
+    <div class="keluar-aksi">
+      <button class="btn btn-primary" type="submit">{{icon "key-round"}} Simpan kata sandi</button>
+      {{if .Wajib}}<a class="btn btn-outline" href="/rme/keluar">Keluar</a>{{else}}<a class="btn btn-outline" href="{{.Kembali}}">Batal</a>{{end}}
+    </div>
+  </form>
+</section>
+{{end}}

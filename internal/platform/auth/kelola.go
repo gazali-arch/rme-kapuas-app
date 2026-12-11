@@ -74,7 +74,7 @@ func BuatAkun(ctx context.Context, pool *pgxpool.Pool, h Hasher, username, nama,
 		return err
 	}
 	var id string
-	err = tx.QueryRow(ctx, `INSERT INTO users (username, nama_lengkap, password_hash) VALUES ($1, $2, $3) RETURNING id::text`,
+	err = tx.QueryRow(ctx, `INSERT INTO users (username, nama_lengkap, password_hash, wajib_ganti_sandi) VALUES ($1, $2, $3, true) RETURNING id::text`,
 		username, strings.TrimSpace(nama), hash).Scan(&id)
 	if err != nil {
 		return fmt.Errorf("buat akun %s (mungkin sudah ada): %w", username, err)
@@ -160,7 +160,7 @@ func GantiSandi(ctx context.Context, pool *pgxpool.Pool, h Hasher, username, san
 	if err != nil {
 		return fmt.Errorf("hash kata sandi: %w", err)
 	}
-	tag, err := pool.Exec(ctx, `UPDATE users SET password_hash = $1, updated_at = now() WHERE lower(username) = lower($2) AND username <> $3`,
+	tag, err := pool.Exec(ctx, `UPDATE users SET password_hash = $1, wajib_ganti_sandi = true, updated_at = now() WHERE lower(username) = lower($2) AND username <> $3`,
 		hash, strings.TrimSpace(username), akunSistemIT)
 	if err != nil {
 		return fmt.Errorf("ganti sandi: %w", err)

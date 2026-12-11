@@ -23,8 +23,8 @@ func (p *PgUsers) Cari(username string) (User, bool, error) {
 	var u User
 	var status string
 	err := p.Pool.QueryRow(ctx,
-		`SELECT id::text, username, nama_lengkap, password_hash, status FROM users WHERE lower(username) = lower($1)`,
-		strings.TrimSpace(username)).Scan(&u.ID, &u.Username, &u.Nama, &u.PasswordHash, &status)
+		`SELECT id::text, username, nama_lengkap, password_hash, status, wajib_ganti_sandi FROM users WHERE lower(username) = lower($1)`,
+		strings.TrimSpace(username)).Scan(&u.ID, &u.Username, &u.Nama, &u.PasswordHash, &status, &u.WajibGantiSandi)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, false, nil
 	}
@@ -101,6 +101,20 @@ func SalinAkunContoh(ctx context.Context, pool *pgxpool.Pool, users []User) erro
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("salin akun contoh: %w", err)
+	}
+	return nil
+}
+
+// SimpanSandi menyimpan kata sandi baru dan mencabut kewajiban ganti sandi.
+func (p *PgUsers) SimpanSandi(userID, hash string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	tag, err := p.Pool.Exec(ctx, `UPDATE users SET password_hash = $1, wajib_ganti_sandi = false, updated_at = now() WHERE id = $2::uuid`, hash, userID)
+	if err != nil {
+		return fmt.Errorf("simpan kata sandi: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return errors.New("akun tidak ditemukan")
 	}
 	return nil
 }
