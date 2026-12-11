@@ -38,9 +38,10 @@ type Desa struct {
 }
 
 // Sarana adalah jumlah sarana kesehatan dan pendidikan pada satu desa/kelurahan.
+// Nilai -1 berarti datanya belum ada (kolom kosong pada CSV).
 type Sarana struct {
-	Pustu, Puskesdes, Posyandu, SD, SMP, SMA int
-	Status                                   string // "contoh" atau nama sumber data
+	Pustu, Poskesdes, Polindes, Posyandu, SD, SMP, SMA int
+	Status                                             string // nama sumber data
 }
 
 // KabKonteks adalah satu kabupaten sekitar yang hanya dipakai sebagai latar peta (netral).
@@ -497,7 +498,7 @@ func (w *Wilayah) loadSarana(fsys fs.FS) error {
 	for i, h := range rows[0] {
 		col[h] = i
 	}
-	for _, name := range []string{"kode_desa", "pustu", "puskesdes", "posyandu", "sd", "smp", "sma", "status"} {
+	for _, name := range []string{"kode_desa", "pustu", "poskesdes", "polindes", "posyandu", "sd", "smp", "sma", "status"} {
 		if _, ok := col[name]; !ok {
 			return fmt.Errorf("sarana-desa.csv: kolom %q tidak ada", name)
 		}
@@ -514,6 +515,9 @@ func (w *Wilayah) loadSarana(fsys fs.FS) error {
 			continue
 		}
 		num := func(name string) (int, error) {
+			if strings.TrimSpace(r[col[name]]) == "" {
+				return -1, nil
+			}
 			v, err := strconv.Atoi(strings.TrimSpace(r[col[name]]))
 			if err != nil || v < 0 {
 				return 0, fmt.Errorf("sarana-desa.csv baris %d: kolom %s tidak valid", n+2, name)
@@ -521,7 +525,7 @@ func (w *Wilayah) loadSarana(fsys fs.FS) error {
 			return v, nil
 		}
 		s := &Sarana{Status: r[col["status"]]}
-		for name, dst := range map[string]*int{"pustu": &s.Pustu, "puskesdes": &s.Puskesdes, "posyandu": &s.Posyandu, "sd": &s.SD, "smp": &s.SMP, "sma": &s.SMA} {
+		for name, dst := range map[string]*int{"pustu": &s.Pustu, "poskesdes": &s.Poskesdes, "polindes": &s.Polindes, "posyandu": &s.Posyandu, "sd": &s.SD, "smp": &s.SMP, "sma": &s.SMA} {
 			v, err := num(name)
 			if err != nil {
 				return err
@@ -540,9 +544,12 @@ func TipDesa(d *Desa, pkmNama string) string {
 		lines = append(lines, "Wilayah kerja "+pkmNama)
 	}
 	if s := d.Sarana; s != nil {
-		lines = append(lines,
-			fmt.Sprintf("Pustu %d · Puskesdes %d · Posyandu %d", s.Pustu, s.Puskesdes, s.Posyandu),
-			fmt.Sprintf("SD %d · SMP %d · SMA %d", s.SD, s.SMP, s.SMA))
+		lines = append(lines, fmt.Sprintf("Pustu %s · Poskesdes %s · Polindes %s", angka(s.Pustu), angka(s.Poskesdes), angka(s.Polindes)))
+		if s.Posyandu < 0 && s.SD < 0 && s.SMP < 0 && s.SMA < 0 {
+			lines = append(lines, "Posyandu dan sekolah: belum ada data")
+		} else {
+			lines = append(lines, fmt.Sprintf("Posyandu %s · SD %s · SMP %s · SMA %s", angka(s.Posyandu), angka(s.SD), angka(s.SMP), angka(s.SMA)))
+		}
 		if s.Status == "contoh" {
 			lines = append(lines, "(data sarana contoh)")
 		} else if s.Status != "" {
@@ -550,4 +557,11 @@ func TipDesa(d *Desa, pkmNama string) string {
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+func angka(n int) string {
+	if n < 0 {
+		return "–"
+	}
+	return strconv.Itoa(n)
 }

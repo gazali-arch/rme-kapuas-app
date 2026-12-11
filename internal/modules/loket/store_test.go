@@ -246,3 +246,16 @@ func TestPasienHelper(t *testing.T) {
 		t.Errorf("NIK kosong = %q", got)
 	}
 }
+
+func TestJamRingkas(t *testing.T) {
+	got := loket.JamRingkas()
+	want := []string{"Senin–Kamis 07.30–11.30", "Jumat 07.30–10.30", "Sabtu 07.30–11.00"}
+	if len(got) != len(want) {
+		t.Fatalf("JamRingkas = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("baris %d = %q, want %q", i, got[i], want[i])
+		}
+	}
+}

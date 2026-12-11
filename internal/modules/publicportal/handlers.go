@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
@@ -152,6 +153,9 @@ type wilDetail struct {
 	KecHref string
 	JmlDesa int
 	Class   string
+	Kec     string   // kecamatan lokasi Puskesmas
+	Jam     []string // jam rawat jalan, satu baris per kelompok hari
+	Jam24   bool     // IGD/Rawat Inap 24 jam
 }
 
 type homeData struct {
@@ -404,6 +408,8 @@ func (h *Handler) wilayahKerja(w http.ResponseWriter, r *http.Request) {
 		d.Wil.Pkm = h.toRow(p)
 		d.Wil.KecNama = p.KecNama
 		d.Wil.JmlDesa = len(p.Wilker)
+		d.Wil.Jam = loket.JamRingkas()
+		d.Wil.Jam24 = p.Ranap
 		d.Wil.Class = cls
 		d.Map = h.wilayahKerjaMap(p, cls)
 		if len(p.Wilker) == 0 {
@@ -423,7 +429,6 @@ type drawerData struct {
 	page
 	P      pkmRow
 	Kec    string
-	Jam    []string
 	SPM    []string
 	Contoh string
 }
@@ -435,10 +440,6 @@ func (h *Handler) puskesmas(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		d := drawerData{page: h.base(p.Nama), P: h.toRow(p), Kec: p.KecNama}
-		d.Jam = []string{"Rawat jalan Senin–Kamis 07.30–11.30", "Jumat 07.30–10.30", "Sabtu 07.30–11.00"}
-		if p.Ranap {
-			d.Jam = append(d.Jam, "IGD/Rawat Inap 24 jam")
-		}
 		d.SPM = []string{
 			"Pelayanan kesehatan ibu hamil", "Pelayanan kesehatan ibu bersalin", "Pelayanan kesehatan bayi baru lahir",
 			"Pelayanan kesehatan balita", "Pelayanan kesehatan pada usia pendidikan dasar", "Pelayanan kesehatan pada usia produktif",

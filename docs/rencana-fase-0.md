@@ -7,7 +7,7 @@ PRD Bagian 7 menempatkan repo, CI, database berpartisi, master data, portal publ
 | 1 | CI: gofmt, vet, golangci-lint, build | Ada |
 | 2 | Tes otomatis dan `go test -race` di CI (AGENTS Bagian 6) | Belum |
 | 3 | Dependensi: pgx, goose, argon2 (butuh internet). `internal/platform/deps/deps.go` sudah menahannya; `go.mod` dan `go.sum` harus dibuat di komputer yang punya internet (lihat bawah). sqlc menyusul | Menunggu `go get` |
-| 4 | Skema awal (goose): fasilitas, pengguna, peran, penugasan peran, `audit_logs` berpartisi | Belum |
+| 4 | Skema awal (goose): fasilitas, pengguna, peran, penugasan peran, `audit_logs` berpartisi | Ada di `db/migrations`, diuji CI pada PostgreSQL 16 |
 | 5 | Login petugas: Argon2id, sesi server, batas percobaan, peran aktif, `RequireWorkspaceScope` | Prototipe saja (akun demo) |
 | 6 | Audit log yang tidak bisa diubah, mencatat peran aktif | Prototipe saja (cuplikan di memori) |
 | 7 | Master data wilayah dan Puskesmas masuk database (seed migration) | CSV/GeoJSON tertanam |

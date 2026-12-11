@@ -1,20 +1,9 @@
 {{define "drawer"}}
-<article class="pkm-profile">
+<article class="pkm-profile" data-title="Capaian {{.P.Nama}}">
   <img class="pkm-logo" src="/static/img/logo-puskesmas.svg" width="44" height="48" alt="">
-  <p><span class="chip">{{.P.Jenis}}</span> <span class="chip">{{.P.Karakteristik}}</span> <span class="chip contoh">jam umum, belum per Puskesmas</span></p>
-  <h2>{{.P.Nama}}</h2>
-  <dl class="dl">
-    <dt>Karakteristik wilayah kerja</dt><dd>{{if .P.Karakteristik}}{{.P.Karakteristik}}{{else}}belum tersedia{{end}}</dd>
-    <dt>Kecamatan</dt><dd>{{if .Kec}}{{.Kec}}{{else}}belum dipetakan{{end}}</dd>
-    <dt>Kode Puskesmas</dt><dd class="mono">{{if .P.Kode}}{{.P.Kode}}{{else}}belum tersedia{{end}}</dd>
-    <dt>Alamat</dt><dd>{{if .P.Alamat}}{{.P.Alamat}}{{else}}belum tersedia{{end}}</dd>
-    <dt>Lokasi di peta</dt><dd>{{if .P.Lokasi}}{{.P.Lokasi}}{{else}}belum dipetakan{{end}}</dd>
-  </dl>
-  <h3>Wilayah kerja ({{len .P.Desa}} desa/kelurahan)</h3>
-  <p class="small">{{range $i, $d := .P.Desa}}{{if $i}}, {{end}}{{$d}}{{end}}</p>
-  <h3>Jam pelayanan</h3>
-  <ul class="plain">{{range .Jam}}<li>{{.}}</li>{{end}}</ul>
-  {{if .P.Gmaps}}<p><a class="btn btn-outline" href="{{.P.Gmaps}}" target="_blank" rel="noopener noreferrer">{{icon "navigation"}} Petunjuk Arah (Google Maps)</a></p>{{end}}
+  <p><span class="chip">{{.P.Jenis}}</span> <span class="chip contoh">angka masih contoh</span></p>
+  <h2>Capaian {{.P.Nama}}</h2>
+  <p class="muted small">Capaian layanan dan kinerja. Profil, alamat, jam pelayanan, dan wilayah kerja ada di panel samping peta.</p>
 
   <div class="tabs" role="tablist" aria-label="Capaian publik">
     <button type="button" role="tab" class="tab" aria-selected="true" data-tab="spm">SPM</button>

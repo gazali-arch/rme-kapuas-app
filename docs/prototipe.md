@@ -25,7 +25,7 @@ alamat IP selama 15 menit (dalam memori).
 
 ## Yang bisa dicoba
 - **Rencana Isi Aplikasi** (`/rencana`, juga tombol di header): sidebar menu ciut (jalur ikon 64 px, status tersimpan) dan kartu modul per ruang kerja, lengkap dengan chip fase menurut PRD. Setelah "masuk" demo, halaman yang sama dibuka sebagai `/demo/{portal}`.
-- Klik kecamatan pada peta, lalu klik titik Puskesmas: peta berganti menjadi **wilayah kerja Puskesmas itu saja** (`/public/wilker/{id}`). Tombol *Lihat profil* membuka drawer kanan. Gulir di atas peta kabupaten hanya melakukan zoom dan tidak menggeser halaman. Arahkan kursor ke desa untuk melihat tooltip: nama, wilayah kerja, dan jumlah Pustu, Puskesdes, Posyandu, SD, SMP, SMA dari `data/wilayah/sarana-desa.csv` (**angka saat ini data contoh**).
+- Klik kecamatan pada peta, lalu klik titik Puskesmas: peta berganti menjadi **wilayah kerja Puskesmas itu saja** (`/public/wilker/{id}`), dengan panel samping berisi kecamatan, kode, alamat, jam pelayanan, daftar desa, dan tombol Petunjuk Arah. Tombol *Lihat capaian* membuka drawer kanan berisi angka SPM, PKP, mutu, dan anggaran saja. Gulir di atas peta kabupaten hanya melakukan zoom dan tidak menggeser halaman. Arahkan kursor ke desa untuk melihat tooltip: nama, wilayah kerja, dan jumlah Pustu, Puskesdes, Posyandu, SD, SMP, SMA dari `data/wilayah/sarana-desa.csv` (**angka saat ini data contoh**).
 - Pengalih tema Terang / Campuran / Gelap (tersimpan di `localStorage`).
 - Dock portal petugas di bawah halaman dan menu *Masuk Petugas*.
 - Skeleton dan batas waktu: pada footer (lingkungan uji) pilih *Uji coba sinyal*

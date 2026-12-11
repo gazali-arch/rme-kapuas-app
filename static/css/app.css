@@ -578,3 +578,8 @@ html[data-density="padat"] .btn { padding: 0.4rem 0.8rem; }
 kbd { font-family: var(--font-mono); font-size: 0.78rem; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 0.3rem; padding: 0 0.35rem; background: var(--card-inner); }
 .alur { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.9rem; }
 @media (max-width: 900px) { .pengaturan-grid { grid-template-columns: 1fr; } .sub-menu { position: static; } }
+.jam-judul { font-weight: 700; font-size: 0.86rem; margin-top: 0.35rem; }
+.jam-list { list-style: none; font-size: 0.88rem; margin-bottom: 0.4rem; }
+.pengaturan-isi .dl, .map-section .dl { grid-template-columns: 8.5rem 1fr; }
+.theme-btn .icon { width: 1.05rem; height: 1.05rem; display: block; }
+.theme-switcher .theme-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 32px; }
