@@ -392,7 +392,7 @@ func TestMasterDataDiAdministrasi(t *testing.T) {
 	for path, want := range map[string]string{
 		"/rme/admin/diagnosa?q=J06":      "J06",
 		"/rme/admin/obat?q=parasetamol":  "KFA",
-		"/rme/admin/tindakan":            "Perda",
+		"/rme/admin/tindakan":            "tarif-grup",
 		"/rme/admin/wilayah":             "Posyandu",
 		"/rme/admin/puskesmas":           "Puskesmas Mantangai",
 		"/rme/admin/lainnya":             "Laboratorium",
