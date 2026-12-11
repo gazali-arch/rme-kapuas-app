@@ -37,6 +37,14 @@ func TestPostgres(t *testing.T) {
 		}
 	})
 
+	var nDesa, nPkm int
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM desa), (SELECT count(*) FROM wilayah_kerja WHERE berlaku @> current_date)`).Scan(&nDesa, &nPkm); err != nil {
+		t.Fatal(err)
+	}
+	if nDesa != 231 || nPkm != 231 {
+		t.Errorf("seed wilayah: desa %d, wilayah kerja %d; seharusnya 231", nDesa, nPkm)
+	}
+
 	p := &audit.Postgres{Pool: pool}
 	t0 := time.Now()
 	for i, a := range []string{"LOGIN", "CREATE pasien", "LOGOUT"} {
