@@ -32,7 +32,10 @@ func TestPostgresAlurMasuk(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		// audit_logs menolak DELETE, jadi baris pengguna yang dirujuknya tidak dihapus satu per satu; tabel dibongkar.
+		// Migrasi turun menolak menghapus Puskesmas yang masih punya penugasan; hapus penugasan dan akun contoh dulu.
+		if _, err := pool.Exec(context.Background(), `DELETE FROM user_roles; DELETE FROM users`); err != nil {
+			t.Errorf("hapus akun uji: %v", err)
+		}
 		if err := db.MigrasiTurun(context.Background(), pool, rmekapuas.Assets); err != nil {
 			t.Errorf("migrasi turun: %v", err)
 		}
