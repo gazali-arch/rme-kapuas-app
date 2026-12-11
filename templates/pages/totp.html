@@ -1,0 +1,38 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<section class="card keluar-kotak" aria-labelledby="h-totp">
+  {{if .KodePulih}}
+  <h1 id="h-totp">Simpan kode pemulihan</h1>
+  <p>Aplikasi autentikator sudah terpasang. Bila HP hilang atau rusak, salah satu kode di bawah bisa dipakai sekali untuk masuk.</p>
+  <ul class="kode-pulih mono">{{range .KodePulih}}<li>{{.}}</li>{{end}}</ul>
+  <p class="muted small">Tulis di kertas dan simpan di tempat aman. Kode ini hanya tampil sekali. Bila semua kode habis atau hilang, minta Tim IT Dinkes mencabut autentikator Anda.</p>
+  <div class="keluar-aksi"><a class="btn btn-primary" href="{{.Kembali}}">Sudah saya simpan, lanjut</a></div>
+  {{else if eq .Tahap "daftar_totp"}}
+  <h1 id="h-totp">Pasang verifikasi dua langkah</h1>
+  <p>Peran Anda wajib memakai kode dari aplikasi autentikator di HP (mis. Google Authenticator, Microsoft Authenticator, atau Aegis). Kode berfungsi tanpa sinyal.</p>
+  <ol class="alur">
+    <li>Buka aplikasi autentikator, pilih tambah akun, lalu pindai gambar ini.</li>
+    <li>Bila tidak bisa memindai, ketik kode rahasia di bawah secara manual.</li>
+    <li>Ketik 6 angka yang tampil di aplikasi.</li>
+  </ol>
+  {{if .QR}}<img class="totp-qr" src="{{.QR}}" alt="Kode QR untuk aplikasi autentikator" width="220" height="220">{{end}}
+  <p class="small">Kode rahasia: <code class="mono">{{.Rahasia}}</code></p>
+  <form method="post" action="/rme/totp" class="form-tumpuk">
+    <div class="form-group"><label class="form-label" for="kode">Kode 6 angka</label>
+      <input class="form-input mono" id="kode" name="kode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus></div>
+    {{if .Pesan}}<p class="field-err" role="alert">{{.Pesan}}</p>{{end}}
+    <div class="keluar-aksi"><button class="btn btn-primary" type="submit">Pasang</button><a class="btn btn-outline" href="/rme/keluar">Keluar</a></div>
+  </form>
+  {{else}}
+  <h1 id="h-totp">Masukkan kode autentikator</h1>
+  <p>Buka aplikasi autentikator di HP Anda dan ketik 6 angka untuk SIKDA-RME Kapuas.</p>
+  <form method="post" action="/rme/totp" class="form-tumpuk">
+    <div class="form-group"><label class="form-label" for="kode">Kode 6 angka, atau kode pemulihan (mis. ABCD-EFGH)</label>
+      <input class="form-input mono" id="kode" name="kode" autocomplete="one-time-code" maxlength="9" required autofocus></div>
+    {{if .Pesan}}<p class="field-err" role="alert">{{.Pesan}}</p>{{end}}
+    <p class="muted small">Setelah 5 kali salah Anda harus masuk ulang dari awal.</p>
+    <div class="keluar-aksi"><button class="btn btn-primary" type="submit">Lanjut</button><a class="btn btn-outline" href="/rme/keluar">Keluar</a></div>
+  </form>
+  {{end}}
+</section>
+{{end}}

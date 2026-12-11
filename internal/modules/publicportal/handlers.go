@@ -600,6 +600,9 @@ func (h *Handler) loginRME(w http.ResponseWriter, r *http.Request) {
 	if sess.WajibGantiSandi {
 		next = auth.JalurSandi
 	}
+	if sess.Tahap != "" {
+		next = auth.JalurTOTP
+	}
 	writeJSON(w, http.StatusOK, loginResp{OK: true, Next: next})
 }
 

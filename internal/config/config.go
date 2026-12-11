@@ -21,6 +21,10 @@ type Config struct {
 	// TrustProxy: aplikasi berada di balik reverse proxy tepercaya (mis. Caddy) yang mengisi X-Forwarded-For.
 	// Tanpa ini, pembatas percobaan masuk akan melihat semua pengguna sebagai satu alamat (alamat proxy).
 	TrustProxy bool
+	// TOTPMode "wajib" atau "mati". Bawaan: wajib di luar lingkungan uji. Hanya berlaku bila DATABASE_URL diisi.
+	TOTPMode string
+	// TOTPKey adalah kunci AES-256 (32 byte, base64) untuk mengenkripsi rahasia TOTP. Terpisah dari kunci lain.
+	TOTPKey string
 	// Alamat aplikasi ekosistem Dinkes untuk dock portal publik. Kosong berarti tombolnya tampil "belum tersambung".
 	// Bawaan e-PKP dan e-BLUD dari Tim IT Dinkes (Desember 2026); SIMUTU dan SatuData menunggu alamat.
 	URLEPKP, URLEBLUD, URLSIMUTU, URLSatuData string
@@ -28,9 +32,16 @@ type Config struct {
 
 // Load membaca konfigurasi. Nilai bawaan cocok untuk prototipe lokal.
 func Load() Config {
+	env := get("APP_ENV", "staging")
+	totpBawaan := "wajib"
+	if env == "staging" {
+		totpBawaan = "mati"
+	}
 	return Config{
+		TOTPMode:            get("APP_TOTP", totpBawaan),
+		TOTPKey:             os.Getenv("APP_TOTP_KEY"),
 		Addr:                get("APP_ADDR", "127.0.0.1:8080"),
-		Env:                 get("APP_ENV", "staging"),
+		Env:                 env,
 		AllowPublicIndexing: get("ALLOW_PUBLIC_INDEXING", "false") == "true",
 		FragmentTimeoutMS:   getInt("FRAGMENT_TIMEOUT_MS", 8000),
 		DemoPassword:        os.Getenv("APP_DEMO_PASSWORD"),

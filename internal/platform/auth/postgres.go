@@ -23,8 +23,9 @@ func (p *PgUsers) Cari(username string) (User, bool, error) {
 	var u User
 	var status string
 	err := p.Pool.QueryRow(ctx,
-		`SELECT id::text, username, nama_lengkap, password_hash, status, wajib_ganti_sandi FROM users WHERE lower(username) = lower($1)`,
-		strings.TrimSpace(username)).Scan(&u.ID, &u.Username, &u.Nama, &u.PasswordHash, &status, &u.WajibGantiSandi)
+		`SELECT id::text, username, nama_lengkap, password_hash, status, wajib_ganti_sandi, totp_secret IS NOT NULL
+		   FROM users WHERE lower(username) = lower($1)`,
+		strings.TrimSpace(username)).Scan(&u.ID, &u.Username, &u.Nama, &u.PasswordHash, &status, &u.WajibGantiSandi, &u.PunyaTOTP)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, false, nil
 	}
@@ -117,4 +118,76 @@ func (p *PgUsers) SimpanSandi(userID, hash string) error {
 		return errors.New("akun tidak ditemukan")
 	}
 	return nil
+}
+
+// RahasiaTOTP membaca rahasia TOTP terenkripsi.
+func (p *PgUsers) RahasiaTOTP(userID string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	var b []byte
+	if err := p.Pool.QueryRow(ctx, `SELECT totp_secret FROM users WHERE id = $1::uuid AND totp_secret IS NOT NULL`, userID).Scan(&b); err != nil {
+		return nil, fmt.Errorf("baca rahasia TOTP: %w", err)
+	}
+	return b, nil
+}
+
+// SimpanTOTP menyimpan rahasia terenkripsi dan mengganti seluruh kode pemulihan lama.
+func (p *PgUsers) SimpanTOTP(userID string, rahasia []byte, hashPemulihan []string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	tx, err := p.Pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("simpan TOTP: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `UPDATE users SET totp_secret = $1, updated_at = now() WHERE id = $2::uuid`, rahasia, userID); err != nil {
+		return fmt.Errorf("simpan TOTP: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM user_recovery_codes WHERE user_id = $1::uuid`, userID); err != nil {
+		return fmt.Errorf("hapus kode pemulihan lama: %w", err)
+	}
+	for _, h := range hashPemulihan {
+		if _, err := tx.Exec(ctx, `INSERT INTO user_recovery_codes (user_id, code_hash) VALUES ($1::uuid, $2)`, userID, h); err != nil {
+			return fmt.Errorf("simpan kode pemulihan: %w", err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("simpan TOTP: %w", err)
+	}
+	return nil
+}
+
+// PakaiKodePemulihan menandai satu kode pemulihan yang cocok sebagai terpakai.
+func (p *PgUsers) PakaiKodePemulihan(userID string, cocok func(hash string) bool) (bool, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	rows, err := p.Pool.Query(ctx, `SELECT id, code_hash FROM user_recovery_codes WHERE user_id = $1::uuid AND used_at IS NULL`, userID)
+	if err != nil {
+		return false, fmt.Errorf("baca kode pemulihan: %w", err)
+	}
+	var id int64
+	ketemu := false
+	for rows.Next() {
+		var x int64
+		var h string
+		if err := rows.Scan(&x, &h); err != nil {
+			rows.Close()
+			return false, fmt.Errorf("baca kode pemulihan: %w", err)
+		}
+		if !ketemu && cocok(h) {
+			id, ketemu = x, true
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return false, fmt.Errorf("baca kode pemulihan: %w", err)
+	}
+	if !ketemu {
+		return false, nil
+	}
+	tag, err := p.Pool.Exec(ctx, `UPDATE user_recovery_codes SET used_at = now() WHERE id = $1 AND used_at IS NULL`, id)
+	if err != nil {
+		return false, fmt.Errorf("pakai kode pemulihan: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
 }

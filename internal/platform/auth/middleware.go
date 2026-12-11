@@ -70,8 +70,17 @@ func (s *Service) Wajib(next http.Handler, awalan string, aturan []Aturan) http.
 			http.Redirect(w, r, "/login/rme?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
 			return
 		}
+		// TOTP belum dipasang atau kodenya belum dimasukkan: hanya halaman TOTP dan keluar.
+		if sess.Tahap != "" && r.URL.Path != JalurTOTP && r.URL.Path != "/rme/keluar" {
+			if r.Header.Get("X-Autosave") == "1" || r.Header.Get("X-Fragment") == "1" {
+				tulisJSON(w, http.StatusForbidden, map[string]any{"ok": false, "pesan": "Masukkan kode autentikator lebih dulu."})
+				return
+			}
+			http.Redirect(w, r, JalurTOTP, http.StatusSeeOther)
+			return
+		}
 		// Kata sandi sementara: hanya halaman ganti kata sandi yang boleh dibuka (keluar ada di luar /rme/).
-		if sess.WajibGantiSandi && r.URL.Path != JalurSandi && r.URL.Path != "/rme/keluar" {
+		if sess.Tahap == "" && sess.WajibGantiSandi && r.URL.Path != JalurSandi && r.URL.Path != "/rme/keluar" {
 			if r.Header.Get("X-Autosave") == "1" || r.Header.Get("X-Fragment") == "1" {
 				tulisJSON(w, http.StatusForbidden, map[string]any{"ok": false, "pesan": "Ganti kata sandi sementara lebih dulu."})
 				return

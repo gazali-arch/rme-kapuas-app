@@ -4,6 +4,7 @@
 //	akun peran    -u <nama.pengguna> -peran <kode> -puskesmas <id>
 //	akun nonaktif -u <nama.pengguna>
 //	akun sandi    -u <nama.pengguna>
+//	akun reset-totp -u <nama.pengguna>   (HP hilang: cabut aplikasi autentikator)
 //	akun daftar-peran
 //
 // Kata sandi sementara dibuat acak dan ditampilkan sekali; serahkan langsung kepada petugas. Butuh DATABASE_URL.
@@ -31,7 +32,7 @@ func main() {
 
 func jalan(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("perintah: tambah, peran, nonaktif, sandi, daftar-peran")
+		return fmt.Errorf("perintah: tambah, peran, nonaktif, sandi, reset-totp, daftar-peran")
 	}
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	user := fs.String("u", "", "nama pengguna")
@@ -94,6 +95,12 @@ func jalan(args []string) error {
 		}
 		catat("RESET sandi")
 		fmt.Printf("Kata sandi baru %s: %s\n", *user, sandi)
+	case "reset-totp":
+		if err := auth.ResetTOTP(ctx, pool, *user); err != nil {
+			return fmt.Errorf("%s: %w", args[0], err)
+		}
+		catat("RESET totp")
+		fmt.Printf("Aplikasi autentikator %s dicabut. Petugas memasang ulang saat masuk berikutnya.\n", *user)
 	case "daftar-peran":
 		rows, err := pool.Query(ctx, `SELECT kode, nama FROM roles ORDER BY workspace, kode`)
 		if err != nil {

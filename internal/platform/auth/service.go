@@ -27,13 +27,15 @@ type UserStore interface {
 
 // MemUsers adalah UserStore di memori (akun contoh pada prototipe).
 type MemUsers struct {
-	mu sync.RWMutex
-	m  map[string]User
+	mu      sync.RWMutex
+	m       map[string]User
+	totp    map[string][]byte   // ID akun -> rahasia terenkripsi
+	pemulih map[string][]string // ID akun -> hash kode pemulihan yang belum dipakai
 }
 
 // NewMemUsers membuat penyimpan akun.
 func NewMemUsers(users ...User) *MemUsers {
-	m := &MemUsers{m: map[string]User{}}
+	m := &MemUsers{m: map[string]User{}, totp: map[string][]byte{}, pemulih: map[string][]string{}}
 	for _, u := range users {
 		m.m[strings.ToLower(u.Username)] = u
 	}
@@ -68,6 +70,8 @@ type Service struct {
 	perIP    *Limiter // kunci: IP
 	dummy    string   // hash pembanding agar waktu proses akun tidak ada sama dengan akun ada
 	Captcha  *Captcha
+	// TOTP nil berarti TOTP tidak diwajibkan (lingkungan uji tanpa database).
+	TOTP *TOTP
 	// Audit mencatat LOGIN, FAILED_LOGIN, dan perubahan peran. Boleh nil.
 	Audit func(oleh audit.Pelaku, aksi, target string)
 }
@@ -140,6 +144,13 @@ func (s *Service) Masuk(p Permintaan) (Session, error) {
 		return Session{}, fmt.Errorf("buat sesi: %w", err)
 	}
 	s.perUser.Reset(kunci)
+	if s.TOTP != nil && perluTOTP(u) {
+		sess.Tahap = TahapDaftarTOTP
+		if u.PunyaTOTP {
+			sess.Tahap = TahapKodeTOTP
+		}
+		s.Sessions.SetTahap(sess.ID, sess.Tahap)
+	}
 	s.audit(sess.Pelaku(p.UnitID), "LOGIN", u.Username)
 	return sess, nil
 }
@@ -206,7 +217,12 @@ func (m *MemUsers) SimpanSandi(userID, hash string) error {
 }
 
 // Keluar menghapus sesi.
-func (s *Service) Keluar(id string) { s.Sessions.Delete(id) }
+func (s *Service) Keluar(id string) {
+	s.Sessions.Delete(id)
+	if s.TOTP != nil {
+		s.TOTP.HapusCalon(id)
+	}
+}
 
 // CookieSesi adalah nama cookie sesi.
 const CookieSesi = "rme-sesi"
@@ -247,4 +263,42 @@ func DemoUsers(h Hasher, password string) (*MemUsers, error) {
 		mk("admin1", "Admin Puskesmas Contoh", "admin_puskesmas"),
 		User{ID: "demo-nonaktif1", Username: "nonaktif1", Nama: "Pegawai Mutasi Contoh", PasswordHash: hash, Aktif: false, Penugasan: []Penugasan{{Peran: "dokter"}}},
 	), nil
+}
+
+// RahasiaTOTP membaca rahasia TOTP akun di memori.
+func (m *MemUsers) RahasiaTOTP(userID string) ([]byte, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	b, ok := m.totp[userID]
+	if !ok {
+		return nil, errors.New("TOTP belum dipasang")
+	}
+	return b, nil
+}
+
+// SimpanTOTP menyimpan rahasia dan kode pemulihan di memori.
+func (m *MemUsers) SimpanTOTP(userID string, rahasia []byte, hash []string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.totp[userID], m.pemulih[userID] = rahasia, append([]string(nil), hash...)
+	for k, u := range m.m {
+		if u.ID == userID {
+			u.PunyaTOTP = true
+			m.m[k] = u
+		}
+	}
+	return nil
+}
+
+// PakaiKodePemulihan memakai satu kode pemulihan di memori.
+func (m *MemUsers) PakaiKodePemulihan(userID string, cocok func(string) bool) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i, h := range m.pemulih[userID] {
+		if cocok(h) {
+			m.pemulih[userID] = append(m.pemulih[userID][:i], m.pemulih[userID][i+1:]...)
+			return true, nil
+		}
+	}
+	return false, nil
 }
