@@ -50,7 +50,7 @@ func run() error {
 		}
 		cancel()
 		if err != nil {
-			return err
+			return fmt.Errorf("siapkan database: %w", err)
 		}
 		defer pool.Close()
 		pencatat = &audit.Postgres{Pool: pool}

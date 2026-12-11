@@ -24,7 +24,7 @@ func TestPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	t.Cleanup(pool.Close) // didaftarkan lebih dulu agar berjalan paling akhir, setelah migrasi turun
 	if err := db.Migrasi(ctx, pool, rmekapuas.Assets); err != nil {
 		t.Fatal(err)
 	}
