@@ -65,6 +65,7 @@ type Catalog struct {
 	paket     []PaketItem
 	Frasa     map[string][]Frasa // per isian
 	Normal    map[string]string  // teks "normal" per isian temuan fisik
+	Vaksin    []Vaksin           // vaksin program imunisasi (Kunjungan Sehat)
 }
 
 func readCSV(fsys fs.FS, name string) ([]map[string]string, error) {
@@ -125,6 +126,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 	}
 	for i := range c.obat {
 		c.obatByKfa[c.obat[i].Kode] = &c.obat[i]
+	}
+	if c.Vaksin, err = loadVaksin(fsys); err != nil {
+		return nil, err
 	}
 	rows, err = readCSV(fsys, "data/klinis/template-soap-contoh.csv")
 	if err != nil {

@@ -171,3 +171,49 @@ func TestAlurLengkapSatuPuskesmas(t *testing.T) {
 		t.Fatal("alur tidak menghasilkan kunjungan dan kuitansi")
 	}
 }
+
+// TestKunjunganSehatImunisasi: pasien didaftarkan ke Layanan Sehat; perawat memakai layar ringkas tanpa diagnosis,
+// dan imunisasi tidak dapat diselesaikan tanpa batch dan tanggal kedaluwarsa yang masih berlaku.
+func TestKunjunganSehatImunisasi(t *testing.T) {
+	srv := testServer(t)
+	loket := masuk(t, srv, "loket1")
+	_, _, h := loket.do(t, loket.tahan, http.MethodPost, "/rme/loket/daftar/P-0002", url.Values{
+		"poli": {"SEHAT|Ns. Contoh E"}, "penjamin": {"UMUM"}, "jenis": {"Sehat"}, "lanjut": {"1"},
+	}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar Layanan Sehat gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	p := masuk(t, srv, "perawat1")
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/mulai", nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("mulai = %d", code)
+	}
+	_, page, _ := p.get(t, "/rme/poli/periksa/"+vid, nil)
+	if !strings.Contains(page, "Kunjungan Sehat") || strings.Contains(page, "Diagnosis ICD-10") {
+		t.Fatal("layanan sehat harus memakai layar ringkas tanpa diagnosis")
+	}
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/selesai", nil, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("selesai tanpa layanan = %d, want 422", code)
+	}
+	auto := map[string]string{"X-Autosave": "1"}
+	isian := url.Values{"layanan": {"imunisasi"}, "bb": {"9.5"}, "tb": {"76"}, "imun_vaksin": {"MR"}, "imun_batch": {"MR-26-118"}, "imun_ed": {"2020-01-31"}}
+	code, body := p.post(t, "/rme/poli/"+vid+"/simpan/sehat", isian, auto)
+	if code != http.StatusOK || !strings.Contains(body, "kedaluwarsa") {
+		t.Fatalf("simpan otomatis vaksin kedaluwarsa = %d: %s", code, body)
+	}
+	if code, page := p.post(t, "/rme/poli/"+vid+"/selesai", nil, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "kedaluwarsa") {
+		t.Errorf("selesai dengan vaksin kedaluwarsa = %d, want 422", code)
+	}
+	isian.Set("imun_ed", "2099-12-31")
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/simpan/sehat", isian, auto); code != http.StatusOK {
+		t.Fatalf("simpan = %d", code)
+	}
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/selesai", nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("selesai kunjungan sehat = %d", code)
+	}
+	_, page, _ = p.get(t, "/rme/poli/periksa/"+vid, nil)
+	if !strings.Contains(page, "terkunci") || !strings.Contains(page, "MR-26-118") {
+		t.Error("setelah selesai halaman terkunci dan isian tetap tampil")
+	}
+}

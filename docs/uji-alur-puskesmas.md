@@ -38,6 +38,16 @@ Pakai pasien uji dengan nama berakhiran "Dummy" pada hari pertama, sebelum memak
 | C5 | Coba ubah pemeriksaan yang sudah selesai | Ditolak (terkunci) | | |
 | C6 | Petugas Loket mencoba membuka pemeriksaan | Ditolak | | |
 
+## C2. Kunjungan Sehat (imunisasi, ANC, KB, konseling)
+
+| No | Langkah | Yang diharapkan | Hasil | Catatan |
+|---|---|---|---|---|
+| S1 | Loket mendaftarkan pasien ke Layanan Sehat dan CKG, jenis Sehat | Tiket antrean S-... | | |
+| S2 | Perawat/bidan membuka pemeriksaan | Layar ringkas satu halaman, tanpa diagnosis | | |
+| S3 | Pilih Imunisasi tanpa nomor batch atau tanggal kedaluwarsa | Tidak bisa diselesaikan | | |
+| S4 | Isi tanggal kedaluwarsa yang sudah lewat | Ditolak: vaksin kedaluwarsa | | |
+| S5 | Lengkapi vaksin, batch, ED yang berlaku, lalu selesaikan | Selesai dan terkunci | | |
+
 ## D. Kasir
 
 | No | Langkah | Yang diharapkan | Hasil | Catatan |
