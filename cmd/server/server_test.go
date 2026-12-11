@@ -436,7 +436,7 @@ func TestDockEkosistemDanProfilUnit(t *testing.T) {
 	}
 	dock := body[i:]
 	dock = dock[:strings.Index(dock, "</nav>")]
-	for _, want := range []string{"e-PKP", "e-BLUD", "SIMUTU", "SatuData", "belum tersambung"} {
+	for _, want := range []string{"e-PKP", "e-BLUD", "SIMUTU", "SatuData", "belum tersambung", `href="https://pkp-puskesmas.vercel.app/login"`, `href="https://blud-kapuas-uji.onrender.com/"`} {
 		if !strings.Contains(dock, want) {
 			t.Errorf("dock tanpa %q", want)
 		}
