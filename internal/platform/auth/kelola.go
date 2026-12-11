@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 
+	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -36,11 +37,7 @@ func SandiSementara() (string, error) {
 }
 
 func idSistemIT(ctx context.Context, tx pgx.Tx) (string, error) {
-	var id string
-	err := tx.QueryRow(ctx, `
-		INSERT INTO users (username, nama_lengkap, password_hash, status) VALUES ($1, 'Sistem (Tim IT Dinkes)', '!', 'inactive')
-		ON CONFLICT ((lower(username))) DO UPDATE SET updated_at = now()
-		RETURNING id::text`, akunSistemIT).Scan(&id)
+	id, err := kueri.New(tx).UpsertAkunSistem(ctx, kueri.UpsertAkunSistemParams{Username: akunSistemIT, NamaLengkap: "Sistem (Tim IT Dinkes)"})
 	if err != nil {
 		return "", fmt.Errorf("akun sistem: %w", err)
 	}
@@ -73,9 +70,7 @@ func BuatAkun(ctx context.Context, pool *pgxpool.Pool, h Hasher, username, nama,
 	if err != nil {
 		return err
 	}
-	var id string
-	err = tx.QueryRow(ctx, `INSERT INTO users (username, nama_lengkap, password_hash, wajib_ganti_sandi) VALUES ($1, $2, $3, true) RETURNING id::text`,
-		username, strings.TrimSpace(nama), hash).Scan(&id)
+	id, err := kueri.New(tx).BuatAkunBaru(ctx, kueri.BuatAkunBaruParams{Username: username, NamaLengkap: strings.TrimSpace(nama), PasswordHash: hash})
 	if err != nil {
 		return fmt.Errorf("buat akun %s (mungkin sudah ada): %w", username, err)
 	}
@@ -93,8 +88,7 @@ func tambahPeran(ctx context.Context, tx pgx.Tx, userID, peran, facilityID, oleh
 	if facilityID != "" {
 		fac = &facilityID
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO user_roles (user_id, role_kode, facility_id, assigned_by) VALUES ($1::uuid, $2, $3, $4::uuid)`,
-		userID, peran, fac, oleh)
+	err := kueri.New(tx).TugaskanPeran(ctx, kueri.TugaskanPeranParams{UserID: userID, RoleKode: peran, FacilityID: fac, AssignedBy: oleh})
 	if err != nil {
 		return fmt.Errorf("tugaskan peran %s di %q (periksa kode peran dan Puskesmas): %w", peran, facilityID, err)
 	}
@@ -102,9 +96,7 @@ func tambahPeran(ctx context.Context, tx pgx.Tx, userID, peran, facilityID, oleh
 }
 
 func idAkun(ctx context.Context, tx pgx.Tx, username string) (string, error) {
-	var id string
-	err := tx.QueryRow(ctx, `SELECT id::text FROM users WHERE lower(username) = lower($1) AND username <> $2`,
-		strings.TrimSpace(username), akunSistemIT).Scan(&id)
+	id, err := kueri.New(tx).IDAkunBukanSistem(ctx, kueri.IDAkunBukanSistemParams{Username: strings.TrimSpace(username), Sistem: akunSistemIT})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ErrAkunTidakAda
 	}
@@ -140,12 +132,11 @@ func TambahPeran(ctx context.Context, pool *pgxpool.Pool, username, peran, facil
 
 // Nonaktifkan menonaktifkan akun (pegawai mutasi). Akun tidak dihapus.
 func Nonaktifkan(ctx context.Context, pool *pgxpool.Pool, username string) error {
-	tag, err := pool.Exec(ctx, `UPDATE users SET status = 'inactive', updated_at = now() WHERE lower(username) = lower($1) AND username <> $2`,
-		strings.TrimSpace(username), akunSistemIT)
+	n, err := kueri.New(pool).NonaktifkanAkun(ctx, kueri.NonaktifkanAkunParams{Username: strings.TrimSpace(username), Sistem: akunSistemIT})
 	if err != nil {
 		return fmt.Errorf("nonaktifkan: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
+	if n == 0 {
 		return ErrAkunTidakAda
 	}
 	return hapusSesiNama(ctx, pool, username)
@@ -160,12 +151,11 @@ func GantiSandi(ctx context.Context, pool *pgxpool.Pool, h Hasher, username, san
 	if err != nil {
 		return fmt.Errorf("hash kata sandi: %w", err)
 	}
-	tag, err := pool.Exec(ctx, `UPDATE users SET password_hash = $1, wajib_ganti_sandi = true, updated_at = now() WHERE lower(username) = lower($2) AND username <> $3`,
-		hash, strings.TrimSpace(username), akunSistemIT)
+	n, err := kueri.New(pool).ResetSandiAkun(ctx, kueri.ResetSandiAkunParams{PasswordHash: hash, Username: strings.TrimSpace(username), Sistem: akunSistemIT})
 	if err != nil {
 		return fmt.Errorf("ganti sandi: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
+	if n == 0 {
 		return ErrAkunTidakAda
 	}
 	return hapusSesiNama(ctx, pool, username)
@@ -182,13 +172,14 @@ func ResetTOTP(ctx context.Context, pool *pgxpool.Pool, username string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE users SET totp_secret = NULL, updated_at = now() WHERE id = $1::uuid`, id); err != nil {
+	q := kueri.New(tx)
+	if err := q.CabutRahasiaTOTP(ctx, id); err != nil {
 		return fmt.Errorf("reset TOTP: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM user_recovery_codes WHERE user_id = $1::uuid`, id); err != nil {
+	if err := q.HapusKodePemulihan(ctx, id); err != nil {
 		return fmt.Errorf("reset TOTP: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM sesi WHERE user_id = $1::uuid`, id); err != nil {
+	if err := q.HapusSesiPengguna(ctx, id); err != nil {
 		return fmt.Errorf("reset TOTP: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -199,7 +190,7 @@ func ResetTOTP(ctx context.Context, pool *pgxpool.Pool, username string) error {
 
 // hapusSesiNama mengakhiri semua sesi akun di database; server yang sedang berjalan menyadarinya dalam SelaSentuh.
 func hapusSesiNama(ctx context.Context, pool *pgxpool.Pool, username string) error {
-	if _, err := pool.Exec(ctx, `DELETE FROM sesi WHERE user_id = (SELECT id FROM users WHERE lower(username) = lower($1))`, strings.TrimSpace(username)); err != nil {
+	if err := kueri.New(pool).HapusSesiNama(ctx, strings.TrimSpace(username)); err != nil {
 		return fmt.Errorf("akhiri sesi: %w", err)
 	}
 	return nil

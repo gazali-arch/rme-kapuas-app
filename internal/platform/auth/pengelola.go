@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -67,39 +68,23 @@ func (p *Pengelola) catat(oleh audit.Pelaku, aksi, target string) {
 
 // Daftar mengembalikan akun yang punya peran aktif di Puskesmas, urut nama.
 func (p *Pengelola) Daftar(ctx context.Context, facilityID string) ([]AkunUnit, error) {
-	rows, err := p.Pool.Query(ctx, `
-		SELECT u.id::text, u.username, u.nama_lengkap, u.status = 'active', u.totp_secret IS NOT NULL, u.wajib_ganti_sandi,
-		       coalesce(array_agg(r.role_kode ORDER BY r.role_kode) FILTER (WHERE r.facility_id = $1), '{}'),
-		       bool_or(r.facility_id IS DISTINCT FROM $1)
-		  FROM users u JOIN user_roles r ON r.user_id = u.id AND r.revoked_at IS NULL
-		 WHERE u.id IN (SELECT user_id FROM user_roles WHERE facility_id = $1 AND revoked_at IS NULL)
-		 GROUP BY u.id ORDER BY lower(u.nama_lengkap)`, facilityID)
+	rows, err := kueri.New(p.Pool).DaftarAkunUnit(ctx, facilityID)
 	if err != nil {
 		return nil, fmt.Errorf("daftar akun: %w", err)
 	}
-	defer rows.Close()
-	var out []AkunUnit
-	for rows.Next() {
-		var a AkunUnit
-		if err := rows.Scan(&a.ID, &a.Username, &a.Nama, &a.Aktif, &a.PunyaTOTP, &a.WajibGantiSandi, &a.Peran, &a.TempatLain); err != nil {
-			return nil, fmt.Errorf("daftar akun: %w", err)
-		}
-		out = append(out, a)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("daftar akun: %w", err)
+	out := make([]AkunUnit, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, AkunUnit{ID: r.ID, Username: r.Username, Nama: r.NamaLengkap, Aktif: r.Aktif, PunyaTOTP: r.PunyaTotp,
+			WajibGantiSandi: r.WajibGantiSandi, Peran: r.Peran, TempatLain: r.TempatLain})
 	}
 	return out, nil
 }
 
 // akunDiUnit membaca akun sasaran beserta status penugasannya, dan menolak akun sendiri.
 func akunDiUnit(ctx context.Context, tx pgx.Tx, oleh audit.Pelaku, username, facilityID string) (id string, diUnit, luar bool, err error) {
-	err = tx.QueryRow(ctx, `
-		SELECT u.id::text,
-		       EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.revoked_at IS NULL AND r.facility_id = $2),
-		       EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.revoked_at IS NULL AND r.facility_id IS DISTINCT FROM $2)
-		  FROM users u WHERE lower(u.username) = lower($1) AND u.username NOT IN ($3, $4) FOR UPDATE OF u`,
-		strings.TrimSpace(username), facilityID, akunSistemIT, akunSistem).Scan(&id, &diUnit, &luar)
+	r, err := kueri.New(tx).AkunSasaran(ctx, kueri.AkunSasaranParams{FacilityID: facilityID, Username: strings.TrimSpace(username),
+		Sistem: []string{akunSistemIT, akunSistem}})
+	id, diUnit, luar = r.ID, r.DiUnit, r.Luar
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", false, false, ErrAkunTidakAda
 	}
@@ -137,16 +122,16 @@ func (p *Pengelola) Buat(ctx context.Context, oleh audit.Pelaku, facilityID, use
 		return "", fmt.Errorf("buat akun: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	var ada bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE lower(username) = lower($1))`, username).Scan(&ada); err != nil {
+	q := kueri.New(tx)
+	ada, err := q.NamaPenggunaDipakai(ctx, username)
+	if err != nil {
 		return "", fmt.Errorf("buat akun: %w", err)
 	}
 	if ada {
 		return "", errors.New("nama pengguna sudah dipakai; pilih nama lain")
 	}
-	var id string
-	if err := tx.QueryRow(ctx, `INSERT INTO users (username, nama_lengkap, password_hash, wajib_ganti_sandi) VALUES ($1, $2, $3, true) RETURNING id::text`,
-		username, strings.TrimSpace(nama), hash).Scan(&id); err != nil {
+	id, err := q.BuatAkunBaru(ctx, kueri.BuatAkunBaruParams{Username: username, NamaLengkap: strings.TrimSpace(nama), PasswordHash: hash})
+	if err != nil {
 		return "", fmt.Errorf("buat akun: %w", err)
 	}
 	if err := tambahPeran(ctx, tx, id, peran, facilityID, oleh.UserID); err != nil {
@@ -170,9 +155,8 @@ func (p *Pengelola) TugaskanPeran(ctx context.Context, oleh audit.Pelaku, facili
 		if err != nil {
 			return err
 		}
-		var sudah bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM user_roles WHERE user_id = $1::uuid AND role_kode = $2 AND facility_id = $3 AND revoked_at IS NULL)`,
-			id, peran, facilityID).Scan(&sudah); err != nil {
+		sudah, err := kueri.New(tx).PeranSudahAda(ctx, kueri.PeranSudahAdaParams{UserID: id, RoleKode: peran, FacilityID: facilityID})
+		if err != nil {
 			return fmt.Errorf("tugaskan peran: %w", err)
 		}
 		if sudah {
@@ -199,12 +183,11 @@ func (p *Pengelola) CabutPeran(ctx context.Context, oleh audit.Pelaku, facilityI
 			return ErrAkunTidakAda
 		}
 		sasaran = id
-		tag, err := tx.Exec(ctx, `UPDATE user_roles SET revoked_at = now() WHERE user_id = $1::uuid AND role_kode = $2 AND facility_id = $3 AND revoked_at IS NULL`,
-			id, peran, facilityID)
+		n, err := kueri.New(tx).CabutPeranDiUnit(ctx, kueri.CabutPeranDiUnitParams{UserID: id, RoleKode: peran, FacilityID: facilityID})
 		if err != nil {
 			return fmt.Errorf("cabut peran: %w", err)
 		}
-		if tag.RowsAffected() == 0 {
+		if n == 0 {
 			return errors.New("peran ini tidak dimiliki akun tersebut di Puskesmas ini")
 		}
 		if err := nonaktifBilaTanpaPeran(ctx, tx, id); err != nil {
@@ -232,7 +215,7 @@ func (p *Pengelola) LepasDariUnit(ctx context.Context, oleh audit.Pelaku, facili
 			return ErrAkunTidakAda
 		}
 		sasaran = id
-		if _, err := tx.Exec(ctx, `UPDATE user_roles SET revoked_at = now() WHERE user_id = $1::uuid AND facility_id = $2 AND revoked_at IS NULL`, id, facilityID); err != nil {
+		if err := kueri.New(tx).CabutSemuaPeranDiUnit(ctx, kueri.CabutSemuaPeranDiUnitParams{UserID: id, FacilityID: facilityID}); err != nil {
 			return fmt.Errorf("lepas dari Puskesmas: %w", err)
 		}
 		if err := nonaktifBilaTanpaPeran(ctx, tx, id); err != nil {
@@ -272,7 +255,7 @@ func (p *Pengelola) ResetSandi(ctx context.Context, oleh audit.Pelaku, facilityI
 			return ErrAkunLuar
 		}
 		sasaran = id
-		if _, err := tx.Exec(ctx, `UPDATE users SET password_hash = $1, wajib_ganti_sandi = true, updated_at = now() WHERE id = $2::uuid`, hash, id); err != nil {
+		if err := kueri.New(tx).SetSandiSementara(ctx, kueri.SetSandiSementaraParams{PasswordHash: hash, ID: id}); err != nil {
 			return fmt.Errorf("reset sandi: %w", err)
 		}
 		p.catat(oleh, "RESET sandi", username)
@@ -286,8 +269,7 @@ func (p *Pengelola) ResetSandi(ctx context.Context, oleh audit.Pelaku, facilityI
 }
 
 func nonaktifBilaTanpaPeran(ctx context.Context, tx pgx.Tx, userID string) error {
-	_, err := tx.Exec(ctx, `UPDATE users SET status = 'inactive', updated_at = now() WHERE id = $1::uuid
-		AND NOT EXISTS (SELECT 1 FROM user_roles WHERE user_id = $1::uuid AND revoked_at IS NULL)`, userID)
+	err := kueri.New(tx).NonaktifBilaTanpaPeran(ctx, userID)
 	if err != nil {
 		return fmt.Errorf("nonaktifkan akun: %w", err)
 	}
@@ -311,21 +293,13 @@ func (p *Pengelola) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 
 // NamaPeran mengembalikan nama peran dari katalog untuk tampilan, urut sesuai PeranBolehDitugaskanPuskesmas.
 func NamaPeran(ctx context.Context, pool *pgxpool.Pool) (map[string]string, error) {
-	rows, err := pool.Query(ctx, `SELECT kode, nama FROM roles`)
+	rows, err := kueri.New(pool).KatalogPeran(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("katalog peran: %w", err)
 	}
-	defer rows.Close()
-	out := map[string]string{}
-	for rows.Next() {
-		var k, n string
-		if err := rows.Scan(&k, &n); err != nil {
-			return nil, fmt.Errorf("katalog peran: %w", err)
-		}
-		out[k] = n
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("katalog peran: %w", err)
+	out := make(map[string]string, len(rows))
+	for _, r := range rows {
+		out[r.Kode] = r.Nama
 	}
 	return out, nil
 }

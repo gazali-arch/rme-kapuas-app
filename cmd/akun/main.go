@@ -18,6 +18,7 @@ import (
 	"time"
 
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
+	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
@@ -102,20 +103,12 @@ func jalan(args []string) error {
 		catat("RESET totp")
 		fmt.Printf("Aplikasi autentikator %s dicabut. Petugas memasang ulang saat masuk berikutnya.\n", *user)
 	case "daftar-peran":
-		rows, err := pool.Query(ctx, `SELECT kode, nama FROM roles ORDER BY workspace, kode`)
+		rows, err := kueri.New(pool).DaftarPeran(ctx)
 		if err != nil {
 			return fmt.Errorf("baca peran: %w", err)
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var k, n string
-			if err := rows.Scan(&k, &n); err != nil {
-				return fmt.Errorf("baca peran: %w", err)
-			}
-			fmt.Printf("%-18s %s\n", k, n)
-		}
-		if err := rows.Err(); err != nil {
-			return fmt.Errorf("baca peran: %w", err)
+		for _, r := range rows {
+			fmt.Printf("%-18s %s\n", r.Kode, r.Nama)
 		}
 	default:
 		return fmt.Errorf("perintah %q tidak dikenal", args[0])
