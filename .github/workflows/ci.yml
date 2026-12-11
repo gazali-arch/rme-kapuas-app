@@ -15,10 +15,13 @@ jobs:
         run: test -z "$(gofmt -l .)"
       - name: go vet
         run: .github/ci-ringkas.sh go vet ./...
-      - name: golangci-lint
+      - name: Pasang golangci-lint
         uses: golangci/golangci-lint-action@v8
         with:
           version: latest
+          install-only: true
+      - name: golangci-lint
+        run: RINGKAS_HEAD=1 .github/ci-ringkas.sh golangci-lint run ./...
       - name: go test
         run: .github/ci-ringkas.sh go test -race ./...
       - name: Build Windows
