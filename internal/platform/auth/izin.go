@@ -1,0 +1,54 @@
+package auth
+
+// Izin adalah satu kemampuan yang dapat diberikan kepada peran.
+type Izin string
+
+// Daftar izin pada prototipe. Izin dihitung dari SATU peran aktif saja, tidak dari gabungan semua peran (AGENTS 3.6).
+const (
+	IzinLoket       Izin = "loket"            // pendaftaran dan antrean loket
+	IzinKasir       Izin = "kasir"            // retribusi dan kuitansi
+	IzinIdentitas   Izin = "pasien.identitas" // melihat identitas dasar pasien
+	IzinAntreanPoli Izin = "poli.antrean"     // melihat antrean poli
+	IzinPeriksa     Izin = "periksa"          // mengisi dan melihat isi pemeriksaan (SOAP, diagnosis, resep)
+	IzinAdmin       Izin = "admin.puskesmas"  // Administrasi Puskesmas
+	IzinPengaturan  Izin = "pengaturan"       // pengaturan pribadi
+)
+
+// matriks memetakan kode peran (katalog AGENTS 3.6) ke izin. Loket dan Kasir sengaja tidak memegang IzinPeriksa:
+// peran itu dilarang melihat SOAP, diagnosis, atau hasil lab (AGENTS Bagian 3 nomor 2).
+var matriks = map[string][]Izin{
+	"loket_kasir":         {IzinLoket, IzinKasir, IzinIdentitas, IzinPengaturan},
+	"dokter":              {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan},
+	"dokter_gigi":         {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan},
+	"perawat":             {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan},
+	"bidan":               {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan},
+	"kapus":               {IzinAdmin, IzinIdentitas, IzinPengaturan},
+	"admin_puskesmas":     {IzinAdmin, IzinPengaturan},
+	"apoteker_unit":       {IzinPengaturan},
+	"lab_analyst":         {IzinPengaturan},
+	"pj_klaster":          {IzinPengaturan},
+	"koordinator_program": {IzinPengaturan},
+}
+
+// Boleh menyatakan apakah peran memegang izin. Peran tidak dikenal tidak memegang izin apa pun.
+func Boleh(peran string, izin Izin) bool {
+	for _, i := range matriks[peran] {
+		if i == izin {
+			return true
+		}
+	}
+	return false
+}
+
+// Landing mengembalikan halaman awal setelah masuk atau berganti peran.
+func Landing(peran string) string {
+	switch {
+	case Boleh(peran, IzinLoket):
+		return "/rme/loket"
+	case Boleh(peran, IzinAntreanPoli):
+		return "/rme/poli"
+	case Boleh(peran, IzinAdmin):
+		return "/rme/admin/jadwal"
+	}
+	return "/rme/pengaturan/preferensi"
+}

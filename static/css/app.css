@@ -583,3 +583,6 @@ kbd { font-family: var(--font-mono); font-size: 0.78rem; border: 1px solid var(-
 .pengaturan-isi .dl, .map-section .dl { grid-template-columns: 8.5rem 1fr; }
 .theme-btn .icon { width: 1.05rem; height: 1.05rem; display: block; }
 .theme-switcher .theme-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 32px; }
+
+button.dropdown-item.btn-menu { width: 100%; background: transparent; border: none; text-align: left; font: inherit; cursor: pointer; color: inherit; }
+.dd-field .btn { align-self: flex-start; margin-top: 0.25rem; }

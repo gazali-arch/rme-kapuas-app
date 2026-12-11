@@ -11,6 +11,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
@@ -97,10 +98,12 @@ func (h *Handler) base(r *http.Request, title string) page {
 	if c, err := r.Cookie(unitCookie); err == nil {
 		u = h.store.UnitByID(c.Value)
 	}
-	return page{
+	pg := page{
 		Base: web.Base{Version: h.cfg.Version, Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS, Fokus: true},
 		WS:   workspace.BySlug("rme"), All: workspace.Catalog, Unit: u, Units: h.store.Units, Now: h.store.Now(),
 	}
+	auth.IsiBase(r.Context(), &pg.Base)
+	return pg
 }
 
 func (h *Handler) render(w http.ResponseWriter, status int, pg string, d page) {

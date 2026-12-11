@@ -37,13 +37,19 @@
   <div class="menu-wrap">
     <button type="button" class="icon-btn" id="btn-user" aria-label="Akun dan pengaturan" aria-expanded="false" aria-controls="user-panel">{{icon "user-round"}}</button>
     <div id="user-panel" class="dropdown dd-right" hidden>
-      <label class="dd-field small muted" for="peran-aktif">Peran aktif (contoh)
+      {{if .Pengguna}}<p class="dd-judul">{{icon "user-round"}} {{.Pengguna}}</p>
+      <form method="post" action="/rme/peran" class="dd-field">
+        <label class="small muted" for="peran-aktif">Peran aktif</label>
+        <select class="form-select form-select-sm" id="peran-aktif" name="peran">{{range .PeranTersedia}}<option value="{{.}}" {{if eq . $.PeranAktif}}selected{{end}}>{{.}}</option>{{end}}</select>
+        <button class="btn btn-outline btn-sm" type="submit">Pakai peran ini</button>
+      </form>{{else}}<label class="dd-field small muted" for="peran-aktif">Peran (contoh)
         <select class="form-select form-select-sm" id="peran-aktif">{{range .WS.Peran}}<option>{{.}}</option>{{end}}</select>
-      </label>
+      </label>{{end}}
       <a class="dropdown-item" href="/rme/pengaturan/preferensi"><span>{{icon "settings"}} Pengaturan</span></a>
       <a class="dropdown-item" href="/rme/pengaturan/panduan"><span>{{icon "book-open"}} Panduan</span></a>
       <a class="dropdown-item" href="/rencana/{{.WS.Slug}}/bantuan" data-drawer><span>{{icon "circle-question-mark"}} Bantuan halaman ini</span></a>
       <a class="dropdown-item" href="/"><span>{{icon "arrow-left"}} Portal publik</span></a>
+      {{if .Pengguna}}<form method="post" action="/keluar"><button class="dropdown-item btn-menu" type="submit"><span>{{icon "lock"}} Keluar</span></button></form>{{end}}
     </div>
   </div>
 </header>

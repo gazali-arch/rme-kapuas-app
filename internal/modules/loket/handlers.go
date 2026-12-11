@@ -13,6 +13,7 @@ import (
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
@@ -84,16 +85,21 @@ type pageBase struct {
 	Pesan string
 }
 
+// peran mengembalikan peran aktif dari sesi; PeranLoket hanya dipakai bila tidak ada sesi (uji unit).
+func (h *Handler) peran(r *http.Request) string { return auth.PeranAktif(r.Context(), PeranLoket) }
+
 func (h *Handler) base(r *http.Request, title, tab string) pageBase {
 	u := h.store.UnitByID("")
 	if c, err := r.Cookie(unitCookie); err == nil {
 		u = h.store.UnitByID(c.Value)
 	}
-	return pageBase{
+	pb := pageBase{
 		Base: web.Base{Version: h.cfg.Version, Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS, Fokus: true},
 		WS:   workspace.BySlug("rme"), All: workspace.Catalog,
 		Unit: u, Units: h.store.Units, Tab: tab, Now: h.store.Now(),
 	}
+	auth.IsiBase(r.Context(), &pb.Base)
+	return pb
 }
 
 func (h *Handler) render(w http.ResponseWriter, status int, page string, data any) {
@@ -116,7 +122,7 @@ func (h *Handler) redirect(w http.ResponseWriter, r *http.Request, to string) {
 func (h *Handler) gantiUnit(w http.ResponseWriter, r *http.Request) {
 	u := h.store.UnitByID(r.URL.Query().Get("u"))
 	http.SetCookie(w, &http.Cookie{Name: unitCookie, Value: u.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: 86400 * 30})
-	h.redirect(w, r, tujuanAman(r.URL.Query().Get("ke")))
+	h.redirect(w, r, auth.TujuanAman(r.URL.Query().Get("ke"), "/rme/loket"))
 }
 
 // ---------- Pencarian pasien ----------
@@ -272,7 +278,7 @@ func (h *Handler) baruSubmit(w http.ResponseWriter, r *http.Request) {
 		NIK: f["nik"], Nama: f["nama"], JK: f["jk"], TempatLahir: f["tempat_lahir"], TglLahir: tgl,
 		Alamat: f["alamat"], Desa: f["desa"], Telepon: f["telepon"], WAOptIn: f["wa"] == "1" && f["telepon"] != "",
 		NoBPJS: f["no_bpjs"], StatusBPJS: statusBPJS, Verifikasi: verif,
-	}, PeranLoket)
+	}, h.peran(r))
 	if errors.Is(err, ErrNIKGanda) {
 		page.Err["nik"] = "NIK ini sudah terdaftar. Gunakan data pasien yang ada, jangan buat ganda."
 		page.Dup = &p
@@ -321,14 +327,14 @@ func (h *Handler) darurat(w http.ResponseWriter, r *http.Request) {
 	p, err := h.store.TambahPasien(Pasien{
 		Nama: fmt.Sprintf("Mr. X %03d", n), JK: jk, UmurPerkiraan: umur, Darurat: true, StatusBPJS: "-",
 		Desa: "-", Alamat: "-", Verifikasi: "Identitas belum diketahui; digabung (soft-merge) setelah pasien dikenali",
-	}, PeranLoket)
+	}, h.peran(r))
 	if err != nil {
 		log.Printf("pasien darurat: %v", err)
 		h.notFound(w, r, "Pasien darurat belum tersimpan. Coba lagi.")
 		return
 	}
 	ugd, _ := PoliByKode("UGD")
-	k, err := h.store.DaftarKunjungan(b.Unit, p.ID, "UGD", ugd.Nakes[0], "UMUM", "Sakit", PeranLoket)
+	k, err := h.store.DaftarKunjungan(b.Unit, p.ID, "UGD", ugd.Nakes[0], "UMUM", "Sakit", h.peran(r))
 	if err != nil {
 		log.Printf("daftar darurat: %v", err)
 		h.notFound(w, r, "Kunjungan darurat belum tersimpan. Coba lagi.")
@@ -425,7 +431,7 @@ func (h *Handler) daftarSubmit(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	k, err := h.store.DaftarKunjungan(b.Unit, p.ID, poli, nakes, page.Penjamin, page.Jenis, PeranLoket)
+	k, err := h.store.DaftarKunjungan(b.Unit, p.ID, poli, nakes, page.Penjamin, page.Jenis, h.peran(r))
 	if err != nil {
 		field := "poli"
 		switch {
@@ -499,7 +505,7 @@ func (h *Handler) ubahStatus(w http.ResponseWriter, r *http.Request) {
 		h.notFound(w, r, "Aksi tidak dikenal.")
 		return
 	}
-	if err := h.store.UbahStatus(vid, st, PeranLoket); err != nil {
+	if err := h.store.UbahStatus(vid, st, h.peran(r)); err != nil {
 		ap := antreanPage{pageBase: b, Baris: h.store.HariIni(b.Unit, ""), Ringk: h.ringkas(b.Unit, b.Now)}
 		ap.Pesan = capital(err.Error()) + "."
 		h.render(w, http.StatusConflict, "loket_antrean", ap)
@@ -593,7 +599,7 @@ func (h *Handler) itemTambah(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return errors.New("jumlah harus berupa angka")
 		}
-		return h.store.TambahItem(vid, r.PostFormValue("kode"), qty, PeranLoket)
+		return h.store.TambahItem(vid, r.PostFormValue("kode"), qty, h.peran(r))
 	})
 }
 
@@ -603,13 +609,13 @@ func (h *Handler) itemHapus(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return errors.New("baris tidak valid")
 		}
-		return h.store.HapusItem(vid, idx, PeranLoket)
+		return h.store.HapusItem(vid, idx, h.peran(r))
 	})
 }
 
 func (h *Handler) bayar(w http.ResponseWriter, r *http.Request) {
 	h.kasirAksi(w, r, func(vid string, d kasirDetailPage) error {
-		return h.store.Bayar(d.Unit, vid, r.PostFormValue("metode"), PeranLoket)
+		return h.store.Bayar(d.Unit, vid, r.PostFormValue("metode"), h.peran(r))
 	})
 }
 
@@ -644,12 +650,4 @@ func (h *Handler) pasienDetail(w http.ResponseWriter, r *http.Request) {
 		log.Printf("render detail pasien: %v", err)
 		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
 	}
-}
-
-// tujuanAman hanya menerima jalur internal di bawah /rme/ agar tidak menjadi open redirect.
-func tujuanAman(ke string) string {
-	if strings.HasPrefix(ke, "/rme/") && !strings.ContainsAny(ke, "\\\r\n") && !strings.HasPrefix(ke, "//") && !strings.Contains(ke, "..") {
-		return ke
-	}
-	return "/rme/loket"
 }
