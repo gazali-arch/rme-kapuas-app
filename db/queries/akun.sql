@@ -72,3 +72,6 @@ UPDATE users SET totp_secret = NULL, updated_at = now() WHERE id = @id;
 
 -- name: DaftarPeran :many
 SELECT kode, nama FROM roles ORDER BY workspace, kode;
+
+-- name: HapusSesiPengguna :exec
+DELETE FROM sesi WHERE user_id = @user_id;
