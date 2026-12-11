@@ -150,7 +150,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher) (http.Handler, error) {
 	pengaturan.New(cfg, rend, store).Routes(mux)
 
 	// Seluruh /rme/ wajib masuk. Izin diperiksa menurut peran aktif; awalan terpanjang menang (AGENTS 3.2).
-	var handler http.Handler = authSvc.Wajib(mux, "/rme/", []auth.Aturan{
+	handler := authSvc.Wajib(mux, "/rme/", []auth.Aturan{
 		{Awalan: "/rme/unit", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/peran", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/pengaturan", Izin: auth.IzinPengaturan},
