@@ -49,7 +49,7 @@ func jalan(args []string) error {
 	defer cancel()
 	pool, err := db.Buka(ctx, url)
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", args[0], err)
 	}
 	defer pool.Close()
 	if err := db.Migrasi(ctx, pool, rmekapuas.Assets); err != nil {
@@ -65,32 +65,32 @@ func jalan(args []string) error {
 	case "tambah":
 		sandi, err := auth.SandiSementara()
 		if err != nil {
-			return err
+			return fmt.Errorf("%s: %w", args[0], err)
 		}
 		if err := auth.BuatAkun(ctx, pool, h, *user, *nama, sandi, *peran, *pkm); err != nil {
-			return err
+			return fmt.Errorf("%s: %w", args[0], err)
 		}
 		catat("CREATE akun " + *peran + " " + *pkm)
 		fmt.Printf("Akun %s dibuat. Kata sandi sementara: %s\n", *user, sandi)
 	case "peran":
 		if err := auth.TambahPeran(ctx, pool, *user, *peran, *pkm); err != nil {
-			return err
+			return fmt.Errorf("%s: %w", args[0], err)
 		}
 		catat("ASSIGN peran " + *peran + " " + *pkm)
 		fmt.Printf("Peran %s di %s ditambahkan untuk %s.\n", *peran, *pkm, *user)
 	case "nonaktif":
 		if err := auth.Nonaktifkan(ctx, pool, *user); err != nil {
-			return err
+			return fmt.Errorf("%s: %w", args[0], err)
 		}
 		catat("DEACTIVATE akun")
 		fmt.Printf("Akun %s dinonaktifkan.\n", *user)
 	case "sandi":
 		sandi, err := auth.SandiSementara()
 		if err != nil {
-			return err
+			return fmt.Errorf("%s: %w", args[0], err)
 		}
 		if err := auth.GantiSandi(ctx, pool, h, *user, sandi); err != nil {
-			return err
+			return fmt.Errorf("%s: %w", args[0], err)
 		}
 		catat("RESET sandi")
 		fmt.Printf("Kata sandi baru %s: %s\n", *user, sandi)
