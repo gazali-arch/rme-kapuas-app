@@ -595,15 +595,15 @@ func (h *Handler) loginRME(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, loginResp{Msg: "Terjadi gangguan. Coba lagi."})
 		return
 	}
-	// Puskesmas dipilih saat masuk dan harus termasuk penugasan akun (akun contoh tidak dibatasi).
+	// Pilihan Puskesmas di layar masuk hanya preferensi. Bila akun tidak ditugaskan di sana, pilihan diabaikan dan
+	// akun bekerja di Puskesmas penugasannya. Sengaja tidak ada jawaban berbeda, karena jawaban "tidak ditugaskan"
+	// setelah kata sandi benar akan membocorkan bahwa kata sandinya benar kepada penebak kata sandi.
 	if unitID != "" && !sess.BolehUnit(unitID) {
-		h.auth.Keluar(sess.ID)
-		writeJSON(w, http.StatusForbidden, loginResp{Msg: "Akun ini tidak ditugaskan di Puskesmas yang dipilih."})
-		return
+		unitID = ""
 	}
 	auth.Pasang(w, r, sess)
 	for _, x := range h.pkm {
-		if x.ID == unitID {
+		if unitID != "" && x.ID == unitID {
 			http.SetCookie(w, &http.Cookie{Name: auth.CookieUnit, Value: x.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: 86400 * 30})
 		}
 	}
