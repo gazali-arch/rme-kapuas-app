@@ -97,7 +97,7 @@ func (s *Sessions) tulis(ss *Session) error {
 	salinan := *ss
 	salinan.ID = "" // token asli hanya di cookie; database hanya menyimpan sidiknya
 	if err := s.simpan.SimpanSesi(ctx, hashToken(ss.ID), salinan); err != nil {
-		return err
+		return fmt.Errorf("tulis sesi: %w", err)
 	}
 	s.sentuh[ss.ID] = s.now()
 	return nil
