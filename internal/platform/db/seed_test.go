@@ -78,3 +78,21 @@ func TestSeedTarifSesuaiCSV(t *testing.T) {
 		}
 	}
 }
+
+// TestSeedPendudukSesuaiCSV memastikan migrasi 00008 memuat penduduk yang sama dengan CSV aplikasi (KMK 920/2025).
+func TestSeedPendudukSesuaiCSV(t *testing.T) {
+	b, err := fs.ReadFile(rmekapuas.Assets, "db/migrations/00008_penduduk_desa.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sql := string(b)
+	rows := bacaCSV(t, "data/wilayah/penduduk-desa.csv")
+	if len(rows) != 4*231 {
+		t.Fatalf("penduduk-desa.csv = %d baris, want 924", len(rows))
+	}
+	for _, r := range rows {
+		if !strings.Contains(sql, fmt.Sprintf("('%s', %s, %s, %s, ", r["kode_desa"], r["tahun"], r["laki_laki"], r["perempuan"])) {
+			t.Errorf("penduduk %s %s tidak sama dengan CSV", r["kode_desa"], r["tahun"])
+		}
+	}
+}

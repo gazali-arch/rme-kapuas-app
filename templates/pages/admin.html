@@ -88,8 +88,8 @@
   {{else if eq .Sub "wilayah"}}
     <h1 id="h-sub">Wilayah kerja dan sarana: {{.Unit.Nama}}</h1>
     <p class="muted small">Kosong ("–") berarti datanya belum ada, bukan nol. Sekolah baru terisi untuk 5 kecamatan yang datanya lengkap.</p>
-    <table class="lk-tbl compact"><thead><tr><th>Desa/kelurahan</th><th>Kecamatan</th><th>Pustu</th><th>Poskesdes</th><th>Polindes</th><th>Posyandu</th><th>SD/MI</th><th>SMP/MTs</th><th>SMA/MA/SMK</th></tr></thead>
-      <tbody>{{range .Desa}}<tr><td>{{.Jenis}} {{.Nama}}</td><td class="small">{{.Kec}}</td>{{if .Ada}}<td>{{.Pustu}}</td><td>{{.Poskesdes}}</td><td>{{.Polindes}}</td><td>{{.Posyandu}}</td><td>{{.SD}}</td><td>{{.SMP}}</td><td>{{.SMA}}</td>{{else}}<td colspan="7" class="muted small">belum ada data</td>{{end}}</tr>{{end}}</tbody></table>
+    <table class="lk-tbl compact"><thead><tr><th>Desa/kelurahan</th><th>Kecamatan</th><th>Penduduk{{if .TahunPenduduk}} {{.TahunPenduduk}}{{end}}</th><th>Pustu</th><th>Poskesdes</th><th>Polindes</th><th>Posyandu</th><th>SD/MI</th><th>SMP/MTs</th><th>SMA/MA/SMK</th></tr></thead>
+      <tbody>{{range .Desa}}<tr><td>{{.Jenis}} {{.Nama}}</td><td class="small">{{.Kec}}</td><td class="mono">{{.Penduduk}}</td>{{if .Ada}}<td>{{.Pustu}}</td><td>{{.Poskesdes}}</td><td>{{.Polindes}}</td><td>{{.Posyandu}}</td><td>{{.SD}}</td><td>{{.SMP}}</td><td>{{.SMA}}</td>{{else}}<td colspan="7" class="muted small">belum ada data</td>{{end}}</tr>{{end}}</tbody></table>
   {{else if eq .Sub "puskesmas"}}
     <h1 id="h-sub">Profil Puskesmas</h1>
     <p class="muted small">Hanya Puskesmas tempat akun ini bertugas. Daftar seluruh Puskesmas dikelola di A-Dinkes.</p>

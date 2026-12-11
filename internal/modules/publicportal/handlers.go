@@ -171,6 +171,7 @@ type pkmRow struct {
 	Kode, Alamat, Karakteristik          string
 	Class                                string   // kelas warna wilayah kerja pada peta kecamatan
 	Desa                                 []string // nama desa/kelurahan wilayah kerja
+	Penduduk                             string   // total penduduk wilayah kerja, mis. "21.845 jiwa (2027)"
 }
 
 type kecDetail struct {
@@ -246,8 +247,18 @@ func KoordinatTeks(lat, lon float64) string {
 
 func (h *Handler) toRow(p *Puskesmas) pkmRow {
 	r := pkmRow{ID: p.ID, Nama: p.Nama, Jenis: p.Jenis(), Ranap: p.Ranap, Href: "/public/puskesmas/" + p.ID, Kode: p.Kode, Alamat: p.Alamat, Karakteristik: p.Karakteristik}
+	jiwa, tahun := 0, 0
 	for _, d := range p.Wilker {
 		r.Desa = append(r.Desa, d.Nama)
+		if tahun == 0 {
+			tahun = TahunPenduduk(d.Penduduk, time.Now().In(wib).Year())
+		}
+		if pd, ok := d.Penduduk[tahun]; ok {
+			jiwa += pd.Jumlah()
+		}
+	}
+	if tahun > 0 {
+		r.Penduduk = fmt.Sprintf("%s jiwa (proyeksi %d)", Ribuan(jiwa), tahun)
 	}
 	sort.Strings(r.Desa)
 	if p.Loc != nil {

@@ -34,6 +34,7 @@
         <dt>Kecamatan</dt><dd>{{.Wil.KecNama}}</dd>
         <dt>Kode Puskesmas</dt><dd class="mono">{{if .Wil.Pkm.Kode}}{{.Wil.Pkm.Kode}}{{else}}belum tersedia{{end}}</dd>
         <dt>Alamat</dt><dd>{{if .Wil.Pkm.Alamat}}{{.Wil.Pkm.Alamat}}{{else}}belum tersedia{{end}}</dd>
+        {{if .Wil.Pkm.Penduduk}}<dt>Penduduk wilayah kerja</dt><dd>{{.Wil.Pkm.Penduduk}}</dd>{{end}}
         <dt>Koordinat</dt><dd>{{if .Wil.Pkm.Lokasi}}{{.Wil.Pkm.Lokasi}}{{else}}belum dipetakan{{end}}</dd>
       </dl>
       <h3>Jam pelayanan</h3>
