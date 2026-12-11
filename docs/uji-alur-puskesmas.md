@@ -57,6 +57,8 @@ Pakai pasien uji dengan nama berakhiran "Dummy" pada hari pertama, sebelum memak
 | K3 | TD pertama ≥140/90 atau GDS ≥140 | Diminta pengukuran ulang; belum bisa diselesaikan | | |
 | K4 | Ada hasil tidak normal, tekan Alihkan ke dokter | Peserta masuk antrean Poli Umum | | |
 | K5 | Bandingkan klasifikasi dengan tabel juknis | Sama dengan Tabel 5.3–5.5 KMK 84/2026 | | |
+| K6 | Peserta 60 tahun ke atas: isi SKILAS dan AKS | Skor AKS dan kategori tampil; domain SKILAS yang terganggu menampilkan pemeriksaan lanjutan | | |
+| K7 | Peserta lansia tanpa SKILAS/AKS lengkap | Tidak bisa diselesaikan | | |
 
 ## D. Kasir
 

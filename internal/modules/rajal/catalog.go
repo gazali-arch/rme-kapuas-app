@@ -5,6 +5,7 @@ package rajal
 import (
 	"encoding/csv"
 	"fmt"
+	"github.com/gazali-arch/rme-kapuas-app/internal/lansia"
 	"io/fs"
 	"regexp"
 	"sort"
@@ -67,6 +68,7 @@ type Catalog struct {
 	Normal    map[string]string   // teks "normal" per isian temuan fisik
 	Vaksin    []Vaksin            // vaksin program imunisasi (Kunjungan Sehat)
 	Ambang    map[string][]Ambang // ambang klasifikasi CKG berversi
+	Lansia    *lansia.Instrumen   // SKILAS dan AKS (CKG lansia)
 }
 
 func readCSV(fsys fs.FS, name string) ([]map[string]string, error) {
@@ -133,6 +135,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 	}
 	if c.Ambang, err = loadAmbang(fsys); err != nil {
 		return nil, err
+	}
+	if c.Lansia, err = lansia.Muat(fsys); err != nil {
+		return nil, fmt.Errorf("instrumen lansia: %w", err)
 	}
 	rows, err = readCSV(fsys, "data/klinis/template-soap-contoh.csv")
 	if err != nil {

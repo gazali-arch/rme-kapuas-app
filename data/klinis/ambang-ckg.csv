@@ -22,6 +22,11 @@ versi,pemeriksaan,urut,hasil,min,max,abnormal,tindak_lanjut
 2026.1,gds,2,Normal,700,1399,tidak,Edukasi perilaku hidup sehat; periksa 1 tahun sekali.
 2026.1,gds,3,Prediabetes,1400,1999,ya,Intensifikasi modifikasi gaya hidup; terapi farmakologi sesuai keputusan dokter; evaluasi 3-6 bulan.
 2026.1,gds,4,Diabetes melitus,2000,99999,ya,Tata laksana DM oleh dokter; edukasi gaya hidup dan kepatuhan minum obat; kontrol rutin.
-2026.1,hb,1,Di bawah 11 g/dL (anemia sedang atau berat),0,109,ya,Tata laksana anemia sesuai juknis oleh dokter.
-2026.1,hb,2,Anemia ringan,110,119,ya,Tata laksana anemia ringan sesuai juknis; tingkatkan kepatuhan berobat.
+2026.1,hb,0,Anemia berat,0,79,ya,Rujuk ke FKRTL; bila Hb <7 g/dL dengan gejala berat dipertimbangkan transfusi.
+2026.1,hb,1,Anemia sedang,80,109,ya,Sulfas ferrosus 2 x 200 mg disertai vitamin C dan vitamin A sesuai juknis; keputusan dokter.
+2026.1,hb,2,Anemia ringan,110,119,ya,Sulfas ferrosus 1 x 200 mg disertai vitamin C dan vitamin A sesuai juknis; tingkatkan kepatuhan berobat.
 2026.1,hb,3,Normal,120,999,tidak,Tablet tambah darah 1 tablet per minggu untuk pencegahan (perempuan).
+2026.1,gdp,1,Hipoglikemia,0,699,ya,Edukasi perilaku hidup sehat; pantau hingga kondisi normal.
+2026.1,gdp,2,Normal,700,999,tidak,Edukasi perilaku hidup sehat; periksa 1 tahun sekali.
+2026.1,gdp,3,Prediabetes,1000,1259,ya,Intensifikasi modifikasi gaya hidup; terapi farmakologi sesuai keputusan dokter; evaluasi 3-6 bulan.
+2026.1,gdp,4,Diabetes melitus,1260,99999,ya,Tata laksana DM tanpa penundaan oleh dokter; edukasi gaya hidup dan kepatuhan minum obat.

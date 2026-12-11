@@ -45,6 +45,7 @@
     <div class="vital">
       {{template "angka" (list2 . "gds" "Gula darah sewaktu (mg/dL)")}}
       {{if .PerluGDS2}}{{template "angka" (list2 . "gds2" "GDS ulang (mg/dL)")}}{{end}}
+      {{if ge .Umur 40}}{{template "angka" (list2 . "gdp" "Gula darah puasa (mg/dL), bila puasa")}}{{end}}
       {{template "angka" (list2 . "hb" "Hemoglobin (g/dL)")}}
     </div>
     {{if .PerluGDS2}}<p class="muted small">GDS pertama ≥140 mg/dL: periksa ulang setelah 30 menit sampai 1 jam. Yang dinilai adalah pemeriksaan ulang.</p>{{end}}
@@ -57,6 +58,32 @@
     <noscript><p><button class="btn btn-outline btn-sm" type="submit">Simpan</button></p></noscript>
   </fieldset></form>
 </section>
+
+{{if .Lansia}}
+<section class="card sec" id="geriatri" aria-labelledby="h-geri">
+  <h2 id="h-geri">Skrining geriatri</h2>
+  <p class="muted small">SKILAS dan Aktivitas Kehidupan Sehari-hari (AKS) sesuai Buku Kesehatan Lanjut Usia Kemenkes 2025 (versi {{.Ins.Versi}}). Wajib untuk peserta lansia.</p>
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/geriatri" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <h3>SKILAS</h3>
+    <table class="lk-tbl compact"><thead><tr><th>Domain</th><th>Pertanyaan</th><th>Jawaban</th></tr></thead><tbody>
+    {{range .Ins.SKILAS}}{{$v := index $.F .Kode}}<tr><td class="small">{{.Domain}}</td><td class="small"><label for="{{.Kode}}">{{.Pertanyaan}}</label></td>
+      <td><select class="form-select form-select-sm" id="{{.Kode}}" name="{{.Kode}}"><option value="">Pilih</option><option {{if eq $v "Ya"}}selected{{end}}>Ya</option><option {{if eq $v "Tidak"}}selected{{end}}>Tidak</option></select></td></tr>{{end}}
+    </tbody></table>
+    <h3>Aktivitas Kehidupan Sehari-hari (AKS)</h3>
+    <div class="row2">
+    {{range .Ins.AKS}}{{$v := index $.F .Kode}}<div><label class="form-label" for="{{.Kode}}">{{.Nama}}</label>
+      <select class="form-select" id="{{.Kode}}" name="{{.Kode}}"><option value="">Pilih</option>{{range .Opsi}}<option value="{{.Skor}}" {{if eq (printf "%d" .Skor) $v}}selected{{end}}>{{.Skor}} · {{.Keterangan}}</option>{{end}}</select></div>{{end}}
+    </div>
+    <noscript><p><button class="btn btn-outline btn-sm" type="submit">Simpan</button></p></noscript>
+  </fieldset></form>
+  <h3>Hasil skrining geriatri</h3>
+  {{if .Geri.AKSLengkap}}<p>Skor AKS <strong class="mono">{{.Geri.SkorAKS}}</strong> dari 20: {{if .Geri.AKSAbnormal}}<span class="chip st-wait">{{.Geri.KategoriAKS}}</span>{{else}}<span class="chip st-ok">{{.Geri.KategoriAKS}}</span>{{end}}</p>{{else}}<p class="muted small">Skor AKS tampil setelah semua fungsi dinilai.</p>{{end}}
+  {{if .Geri.Positif}}<p>Penurunan kapasitas intrinsik, lanjutkan pemeriksaan:</p>
+  <ul>{{range .Geri.Positif}}<li><strong>{{.Domain}}</strong>: {{.TindakLanjut}}</li>{{end}}</ul>
+  <p class="muted small">Skrining lanjutan IADL (Lawton) dilakukan pada seluruh lansia; SARC-CalF dan RAPUH bila ada gangguan pada SKILAS (KMK 84/2026).</p>
+  {{else if .Geri.SKILASLengkap}}<p><span class="chip st-ok">SKILAS: tidak ada penurunan kapasitas intrinsik</span></p>{{end}}
+</section>
+{{end}}
 
 <section class="card" aria-labelledby="h-hasil">
   <h2 id="h-hasil">Hasil dan tindak lanjut</h2>
