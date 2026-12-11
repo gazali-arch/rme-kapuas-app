@@ -19,6 +19,7 @@ go run ./cmd/server
 Buka http://127.0.0.1:8080. Pengaturan lewat variabel lingkungan:
 `APP_ADDR` (bawaan `127.0.0.1:8080`), `APP_ENV` (bawaan `staging`),
 `ALLOW_PUBLIC_INDEXING` (bawaan `false`), `FRAGMENT_TIMEOUT_MS` (bawaan `8000`),
+`APP_URL_EPKP`, `APP_URL_EBLUD`, `APP_URL_SIMUTU`, `APP_URL_SATUDATA` (alamat https aplikasi ekosistem untuk dock portal publik; kosong = tombol "belum tersambung"),
 `DATABASE_URL` (kosong = jejak aktivitas di memori; diisi alamat PostgreSQL 16+ = migrasi otomatis dan jejak disimpan di `audit_logs`).
 
 Layar masuk RME: akun contoh `loket1`, `dokter1`, `perawat1`, `bidan1`, `kapus1`, `admin1`, kata sandi `demo`. Lima kali gagal memblokir

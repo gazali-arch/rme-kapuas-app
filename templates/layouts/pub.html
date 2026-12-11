@@ -40,8 +40,8 @@
 </main>
 
 <footer class="footer">
-  <nav class="macos-dock" aria-label="Pintu masuk petugas">
-    {{range .Portals}}<a href="/login/{{.Slug}}" class="dock-item" aria-label="{{.Nama}}"><span class="dock-label">{{.Nama}}</span>{{icon .Ikon}}</a>{{end}}
+  <nav class="macos-dock" aria-label="Aplikasi ekosistem Dinas Kesehatan">
+    {{range .Ekosistem}}{{if .URL}}<a href="{{.URL}}" class="dock-item" target="_blank" rel="noopener noreferrer" aria-label="{{.Nama}}: {{.Ringkas}} (tab baru)"><span class="dock-label">{{.Nama}}</span>{{icon .Ikon}}</a>{{else}}<span class="dock-item dock-off" role="link" aria-disabled="true" aria-label="{{.Nama}}: belum tersambung"><span class="dock-label">{{.Nama}} · belum tersambung</span>{{icon .Ikon}}</span>{{end}}{{end}}
   </nav>
   <p class="muted small">© Dinas Kesehatan Kab. Kapuas · Diskominfosantik · Prototipe, bukan sistem produksi · versi {{.Version}}</p>
   {{if .Staging}}

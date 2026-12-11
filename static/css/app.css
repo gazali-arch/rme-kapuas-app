@@ -596,3 +596,5 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 .cari-form .form-control { flex: 1 1 14rem; max-width: 24rem; }
 .tarif-grup { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.25rem 0.75rem; margin-bottom: 0.5rem; }
 .tarif-grup[open] { padding-bottom: 0.75rem; }
+.dock-off { opacity: 0.45; cursor: not-allowed; }
+.isi-normal-bar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0.25rem 0 0.5rem; }
