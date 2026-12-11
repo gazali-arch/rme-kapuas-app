@@ -70,7 +70,6 @@ func (q *Queries) AuditTerbaru(ctx context.Context, arg AuditTerbaruParams) ([]A
 }
 
 const catatAudit = `-- name: CatatAudit :exec
-
 INSERT INTO audit_logs (occurred_at, user_id, facility_id, active_role, action, target, detail)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
@@ -85,7 +84,7 @@ type CatatAuditParams struct {
 	Detail     []byte
 }
 
-// Jejak aktivitas (audit_logs). Hanya INSERT dan SELECT: tabel menolak UPDATE dan DELETE.
+// Jejak aktivitas (audit_logs) hanya disisipkan: tabel menolak UPDATE dan DELETE.
 func (q *Queries) CatatAudit(ctx context.Context, arg CatatAuditParams) error {
 	_, err := q.db.Exec(ctx, catatAudit,
 		arg.OccurredAt,
