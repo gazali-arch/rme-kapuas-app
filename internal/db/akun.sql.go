@@ -106,6 +106,15 @@ func (q *Queries) HapusKodePemulihan(ctx context.Context, userID string) error {
 	return err
 }
 
+const hapusSesiPengguna = `-- name: HapusSesiPengguna :exec
+DELETE FROM sesi WHERE user_id = $1
+`
+
+func (q *Queries) HapusSesiPengguna(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, hapusSesiPengguna, userID)
+	return err
+}
+
 const iDAkunBukanSistem = `-- name: IDAkunBukanSistem :one
 SELECT id FROM users WHERE lower(username) = lower($1) AND username <> $2
 `
