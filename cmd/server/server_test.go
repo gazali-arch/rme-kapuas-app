@@ -406,6 +406,27 @@ func TestMasterDataDiAdministrasi(t *testing.T) {
 	}
 }
 
+func TestMasterPegawaiContoh(t *testing.T) {
+	k := masuk(t, testServer(t), "admin1")
+	_, body, _ := k.get(t, "/rme/admin/pegawai", nil)
+	for _, want := range []string{"Kelompok pegawai", "Nomor IHS", "IHS-CONTOH-0001", "data contoh fiktif"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("master pegawai tanpa %q", want)
+		}
+	}
+	if strings.Contains(body, "(mutasi)") {
+		t.Error("pegawai nonaktif tidak boleh tampil pada saringan Aktif")
+	}
+	_, body, _ = k.get(t, "/rme/admin/pegawai?status=nonaktif", nil)
+	if !strings.Contains(body, "(mutasi)") {
+		t.Error("saringan Nonaktif harus menampilkan pegawai nonaktif")
+	}
+	_, body, _ = k.get(t, "/rme/admin/pegawai?q=bidan&kelompok=TENAGA+KEPERAWATAN+-+Bidan", nil)
+	if !strings.Contains(body, "Bidan Contoh Enam") || strings.Contains(body, "Perawat Contoh Empat") {
+		t.Error("saringan kelompok dan pencarian tidak bekerja")
+	}
+}
+
 func TestKeluarDenganKonfirmasi(t *testing.T) {
 	k := masuk(t, testServer(t), "dokter1")
 	code, body, _ := k.get(t, "/rme/keluar", nil)
