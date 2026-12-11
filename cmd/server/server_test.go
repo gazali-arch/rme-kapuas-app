@@ -403,6 +403,21 @@ func TestJejakTerpisahPerPuskesmas(t *testing.T) {
 	}
 }
 
+func TestCaptchaMunculSetelahTigaGagal(t *testing.T) {
+	k := tamu(t, testServer(t))
+	for i := 0; i < 3; i++ {
+		_, _, _ = k.masukCoba(t, "perawat1", "salah")
+	}
+	_, body, _ := k.do(t, k.tahan, http.MethodPost, "/login/rme", url.Values{"username": {"perawat1"}, "password": {"demo"}, "unit": {"Puskesmas Mantangai"}}, nil)
+	if !strings.Contains(body, `"captcha":"data:image/svg+xml;base64,`) || strings.Contains(body, `"ok":true`) {
+		t.Errorf("setelah 3 gagal, sandi benar tanpa Captcha harus ditolak dan Captcha dikirim: %s", body)
+	}
+	_, page, _ := k.get(t, "/login/rme", nil)
+	if !strings.Contains(page, `id="captcha-box"`) {
+		t.Error("layar masuk harus punya tempat Captcha")
+	}
+}
+
 func TestMasterDataDiAdministrasi(t *testing.T) {
 	k := masuk(t, testServer(t), "admin1")
 	for path, want := range map[string]string{

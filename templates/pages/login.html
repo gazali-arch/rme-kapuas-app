@@ -44,12 +44,18 @@
               <button type="button" class="btn-eye" id="toggle-pass" aria-label="Tampilkan kata sandi" data-shown="0"><span class="eye-on">{{icon "eye"}}</span><span class="eye-off">{{icon "eye-off"}}</span></button>
             </div>
           </div>
+          <div class="form-group captcha" id="captcha-box" hidden>
+            <label class="form-label" for="captcha">Ketik kode pada gambar</label>
+            <img id="captcha-img" alt="Kode pengaman: deretan huruf dan angka" width="180" height="56">
+            <input type="hidden" id="captcha-id" name="captcha_id">
+            <input id="captcha" name="captcha" class="form-input mono" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="5">
+          </div>
           <div class="hp" aria-hidden="true"><label>Situs web <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
           <p id="login-msg" class="form-msg" role="alert" aria-live="assertive"></p>
           <button id="login-btn" type="submit" class="btn-submit"><span id="login-btn-text">Masuk ke Aplikasi</span></button>
         </form>
         {{if .AkunDemo}}<p class="muted small demo-hint">Lingkungan uji dengan akun contoh: {{range $i, $a := .AkunDemo}}{{if $i}}, {{end}}<code>{{$a}}</code>{{end}}. Kata sandi: <code>{{.SandiDemo}}</code>. <code>kapus1</code> punya dua peran (kapus dan dokter). Data seluruhnya dummy.</p>
-        {{else}}<p class="muted small demo-hint">Mode prototipe: gunakan pengguna <code>demo</code> dan kata sandi <code>demo</code>. Ini bukan autentikasi sungguhan.</p>{{end}}
+        {{else if .Staging}}<p class="muted small demo-hint">Lingkungan uji tanpa akun contoh. Akun dibuat oleh Tim IT Dinkes.</p>{{end}}
       </div>
     </div>
   </section>

@@ -3,16 +3,20 @@ package auth
 import (
 	"errors"
 	"fmt"
-	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
 
 // Galat masuk. Pesan ke pengguna selalu netral agar tidak membocorkan keberadaan akun (AGENTS 3.7).
 var (
 	ErrKredensial = errors.New("kombinasi pengguna dan kata sandi tidak sesuai")
 	ErrDiblokir   = errors.New("terlalu banyak percobaan; coba lagi 15 menit lagi")
+	// ErrCaptcha: setelah 3 kali gagal, kode Captcha wajib diisi benar sebelum kata sandi diperiksa.
+	ErrCaptcha = errors.New("kode pada gambar belum diisi atau tidak sesuai")
 )
 
 // UserStore mencari akun menurut nama pengguna. ok bernilai false bila akun tidak ada; err untuk gangguan
@@ -22,7 +26,10 @@ type UserStore interface {
 }
 
 // MemUsers adalah UserStore di memori (akun contoh pada prototipe).
-type MemUsers struct{ m map[string]User }
+type MemUsers struct {
+	mu sync.RWMutex
+	m  map[string]User
+}
 
 // NewMemUsers membuat penyimpan akun.
 func NewMemUsers(users ...User) *MemUsers {
@@ -35,12 +42,16 @@ func NewMemUsers(users ...User) *MemUsers {
 
 // Cari mengembalikan akun; nama pengguna tidak peka huruf besar.
 func (m *MemUsers) Cari(username string) (User, bool, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
 	u, ok := m.m[strings.ToLower(strings.TrimSpace(username))]
 	return u, ok, nil
 }
 
 // Semua mengembalikan seluruh akun (dipakai untuk menyalin akun contoh ke database).
 func (m *MemUsers) Semua() []User {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
 	out := make([]User, 0, len(m.m))
 	for _, u := range m.m {
 		out = append(out, u)
@@ -56,6 +67,7 @@ type Service struct {
 	perUser  *Limiter // kunci: IP + nama pengguna
 	perIP    *Limiter // kunci: IP
 	dummy    string   // hash pembanding agar waktu proses akun tidak ada sama dengan akun ada
+	Captcha  *Captcha
 	// Audit mencatat LOGIN, FAILED_LOGIN, dan perubahan peran. Boleh nil.
 	Audit func(oleh audit.Pelaku, aksi, target string)
 }
@@ -66,7 +78,7 @@ func NewService(users UserStore, h Hasher, idle time.Duration) (*Service, error)
 	if err != nil {
 		return nil, fmt.Errorf("hash pembanding: %w", err)
 	}
-	return &Service{Users: users, Hasher: h, Sessions: NewSessions(idle), perUser: NewLimiter(5, 15*time.Minute), perIP: NewLimiter(30, 15*time.Minute), dummy: d}, nil
+	return &Service{Users: users, Hasher: h, Sessions: NewSessions(idle), perUser: NewLimiter(5, 15*time.Minute), perIP: NewLimiter(30, 15*time.Minute), dummy: d, Captcha: NewCaptcha()}, nil
 }
 
 func (s *Service) audit(oleh audit.Pelaku, aksi, target string) {
@@ -75,15 +87,40 @@ func (s *Service) audit(oleh audit.Pelaku, aksi, target string) {
 	}
 }
 
+// AmbangCaptcha adalah jumlah gagal masuk sebelum Captcha wajib diisi (AGENTS 3.7).
+const AmbangCaptcha = 3
+
+// Permintaan adalah isian layar masuk.
+type Permintaan struct {
+	Username, Password, IP string
+	UnitID                 string // Puskesmas yang dipilih (untuk jejak); boleh kosong
+	CaptchaID, Captcha     string
+}
+
+func kunciMasuk(ip, username string) string {
+	return ip + "|" + strings.ToLower(strings.TrimSpace(username))
+}
+
+// PerluCaptcha menyatakan apakah percobaan berikutnya untuk pengguna ini dari alamat ini wajib memakai Captcha.
+func (s *Service) PerluCaptcha(ip, username string) bool {
+	return s.perUser.Jumlah(kunciMasuk(ip, username)) >= AmbangCaptcha
+}
+
 // Masuk memeriksa kredensial. Akun tidak ada, tidak aktif, dan kata sandi salah menghasilkan galat yang sama.
-// unitID adalah Puskesmas yang dipilih di layar masuk (untuk jejak); boleh kosong.
-func (s *Service) Masuk(username, password, ip, unitID string) (Session, error) {
-	kunci := ip + "|" + strings.ToLower(strings.TrimSpace(username))
-	if s.perUser.Terblokir(kunci) || s.perIP.Terblokir(ip) {
-		s.audit(audit.Pelaku{Peran: "-", FacilityID: unitID}, "FAILED_LOGIN", "diblokir "+username)
+func (s *Service) Masuk(p Permintaan) (Session, error) {
+	kunci := kunciMasuk(p.IP, p.Username)
+	gagalOleh := audit.Pelaku{Peran: "-", FacilityID: p.UnitID}
+	if s.perUser.Terblokir(kunci) || s.perIP.Terblokir(p.IP) {
+		s.audit(gagalOleh, "FAILED_LOGIN", "diblokir "+p.Username)
 		return Session{}, ErrDiblokir
 	}
-	u, ok, err := s.Users.Cari(username)
+	if s.PerluCaptcha(p.IP, p.Username) && !s.Captcha.Cocok(p.CaptchaID, p.Captcha) {
+		s.perUser.Gagal(kunci)
+		s.perIP.Gagal(p.IP)
+		s.audit(gagalOleh, "FAILED_LOGIN", "captcha "+p.Username)
+		return Session{}, ErrCaptcha
+	}
+	u, ok, err := s.Users.Cari(p.Username)
 	if err != nil {
 		return Session{}, fmt.Errorf("cari akun: %w", err)
 	}
@@ -91,11 +128,11 @@ func (s *Service) Masuk(username, password, ip, unitID string) (Session, error) 
 	if ok {
 		hash = u.PasswordHash
 	}
-	benar, err := s.Hasher.Verify(password, hash)
+	benar, err := s.Hasher.Verify(p.Password, hash)
 	if err != nil || !ok || !benar || !u.Aktif || len(u.Penugasan) == 0 {
 		s.perUser.Gagal(kunci)
-		s.perIP.Gagal(ip)
-		s.audit(audit.Pelaku{Peran: "-", FacilityID: unitID}, "FAILED_LOGIN", username)
+		s.perIP.Gagal(p.IP)
+		s.audit(gagalOleh, "FAILED_LOGIN", p.Username)
 		return Session{}, ErrKredensial
 	}
 	sess, err := s.Sessions.Create(u)
@@ -103,8 +140,69 @@ func (s *Service) Masuk(username, password, ip, unitID string) (Session, error) 
 		return Session{}, fmt.Errorf("buat sesi: %w", err)
 	}
 	s.perUser.Reset(kunci)
-	s.audit(sess.Pelaku(unitID), "LOGIN", u.Username)
+	s.audit(sess.Pelaku(p.UnitID), "LOGIN", u.Username)
 	return sess, nil
+}
+
+// PenyimpanSandi dipenuhi UserStore yang dapat menyimpan kata sandi baru (dan mencabut kewajiban ganti sandi).
+type PenyimpanSandi interface {
+	SimpanSandi(userID, hash string) error
+}
+
+// GantiSandiSendiri dipakai petugas untuk mengganti kata sandinya sendiri (wajib saat masuk pertama).
+func (s *Service) GantiSandiSendiri(sess Session, oleh audit.Pelaku, lama, baru string) error {
+	ps, ok := s.Users.(PenyimpanSandi)
+	if !ok {
+		return errors.New("penyimpanan akun ini tidak mendukung ganti kata sandi")
+	}
+	u, ada, err := s.Users.Cari(sess.Username)
+	if err != nil {
+		return fmt.Errorf("cari akun: %w", err)
+	}
+	benar, err := s.Hasher.Verify(lama, u.PasswordHash)
+	if err != nil || !ada || !benar {
+		return errors.New("kata sandi lama tidak sesuai")
+	}
+	if err := SandiLayak(sess.Username, lama, baru); err != nil {
+		return err
+	}
+	hash, err := s.Hasher.Hash(baru)
+	if err != nil {
+		return fmt.Errorf("hash kata sandi: %w", err)
+	}
+	if err := ps.SimpanSandi(u.ID, hash); err != nil {
+		return fmt.Errorf("simpan kata sandi: %w", err)
+	}
+	s.Sessions.SelesaiGantiSandi(sess.ID)
+	s.audit(oleh, "UPDATE sandi", sess.Username)
+	return nil
+}
+
+// SandiLayak memeriksa kata sandi baru: minimal 10 karakter, beda dari yang lama, dan tidak memuat nama pengguna.
+func SandiLayak(username, lama, baru string) error {
+	switch {
+	case len([]rune(baru)) < 10:
+		return errors.New("kata sandi baru minimal 10 karakter")
+	case baru == lama:
+		return errors.New("kata sandi baru harus berbeda dari kata sandi lama")
+	case strings.Contains(strings.ToLower(baru), strings.ToLower(strings.TrimSpace(username))):
+		return errors.New("kata sandi baru tidak boleh memuat nama pengguna")
+	}
+	return nil
+}
+
+// SimpanSandi menyimpan kata sandi baru akun di memori.
+func (m *MemUsers) SimpanSandi(userID, hash string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for k, u := range m.m {
+		if u.ID == userID {
+			u.PasswordHash, u.WajibGantiSandi = hash, false
+			m.m[k] = u
+			return nil
+		}
+	}
+	return errors.New("akun tidak ditemukan")
 }
 
 // Keluar menghapus sesi.

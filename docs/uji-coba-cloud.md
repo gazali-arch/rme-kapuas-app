@@ -32,7 +32,8 @@ Dengan `APP_ENV=production` tidak ada akun contoh dan tidak ada data pasien cont
 
 ## 3. Membuat akun petugas
 
-Setiap akun diikat ke satu Puskesmas. Petugas tidak bisa masuk atau berpindah ke Puskesmas lain.
+Setiap akun diikat ke satu Puskesmas. Petugas tidak bisa masuk atau berpindah ke Puskesmas lain. Kata sandi sementara
+tampil sekali; serahkan langsung kepada petugas. Saat masuk pertama petugas wajib menggantinya.
 
 ```bash
 cd ~/rme-kapuas-app/deploy
@@ -75,7 +76,7 @@ sudo docker compose exec -T db pg_restore -U rme -d rme_pulih < cadangan/<berkas
 ## 6. Yang belum ada (perlu dilengkapi selama uji coba)
 
 - Layar pengelolaan akun untuk Admin Puskesmas (sekarang lewat perintah `akun`).
-- Wajib ganti kata sandi sementara saat masuk pertama, TOTP, dan Captcha.
+- TOTP untuk Kapus, Admin Puskesmas, dan A-Dinkes (menunggu pustaka `pquerna/otp`).
 - Sesi di database (agar petugas tidak keluar saat aplikasi diperbarui).
 - Bridging SATUSEHAT, BPJS, dan Dukcapil.
 - Pemantauan server dan peringatan otomatis.

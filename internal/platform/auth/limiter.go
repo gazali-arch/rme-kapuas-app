@@ -53,3 +53,14 @@ func (l *Limiter) Reset(kunci string) {
 	defer l.mu.Unlock()
 	delete(l.m, kunci)
 }
+
+// Jumlah mengembalikan jumlah kegagalan yang masih berlaku untuk kunci.
+func (l *Limiter) Jumlah(kunci string) int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	a := l.m[kunci]
+	if a == nil || l.now().After(a.sampai) {
+		return 0
+	}
+	return a.n
+}
