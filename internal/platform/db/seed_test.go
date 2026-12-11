@@ -1,0 +1,60 @@
+package db_test
+
+import (
+	"encoding/csv"
+	"io/fs"
+	"strings"
+	"testing"
+
+	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
+)
+
+func bacaCSV(t *testing.T, name string) []map[string]string {
+	t.Helper()
+	f, err := rmekapuas.Assets.Open(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	rows, err := csv.NewReader(f).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []map[string]string
+	for _, r := range rows[1:] {
+		m := map[string]string{}
+		for i, h := range rows[0] {
+			m[h] = r[i]
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// TestSeedSesuaiCSV memastikan migrasi 00002 memuat seluruh Puskesmas dan wilayah kerja yang sama dengan CSV aplikasi.
+func TestSeedSesuaiCSV(t *testing.T) {
+	b, err := fs.ReadFile(rmekapuas.Assets, "db/migrations/00002_wilayah_puskesmas.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sql := strings.ReplaceAll(string(b), "''", "'")
+	idOf := map[string]string{}
+	for _, p := range bacaCSV(t, "data/wilayah/puskesmas.csv") {
+		idOf[p["nama"]] = p["id"]
+		if !strings.Contains(sql, "('"+p["id"]+"', '"+p["kode"]+"', 'Puskesmas "+p["nama"]+"', 'PUSKESMAS', '"+p["kemampuan"]+"'") {
+			t.Errorf("Puskesmas %s tidak sama dengan CSV", p["nama"])
+		}
+	}
+	wk := bacaCSV(t, "data/wilayah/wilayah-kerja.csv")
+	if len(wk) != 231 {
+		t.Fatalf("wilayah-kerja.csv = %d baris", len(wk))
+	}
+	for _, r := range wk {
+		if !strings.Contains(sql, "('"+r["kode_desa"]+"', '"+idOf[r["puskesmas"]]+"')") {
+			t.Errorf("wilayah kerja desa %s (%s) tidak sama dengan CSV", r["desa"], r["kode_desa"])
+		}
+		if !strings.Contains(sql, "('"+r["kode_desa"]+"', '"+r["desa"]+"', ") {
+			t.Errorf("desa %s (%s) tidak ada di migrasi", r["desa"], r["kode_desa"])
+		}
+	}
+}
