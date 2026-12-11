@@ -115,9 +115,14 @@ func TestPostgresAlurMasuk(t *testing.T) {
 	}
 	kp := tamu(t, srv)
 	code, j, _ := kp.do(t, kp.tahan, http.MethodPost, "/login/rme", url.Values{"username": {"perawat.palingkau"}, "password": {"sandi-uji-panjang"}, "unit": {"Puskesmas Mantangai"}}, nil)
-	if code != http.StatusForbidden {
-		t.Errorf("masuk ke Puskesmas lain = %d (%s), want 403", code, j)
+	// Pilihan Puskesmas di luar penugasan diabaikan tanpa jawaban berbeda (tidak membocorkan kata sandi benar).
+	if code != http.StatusOK {
+		t.Errorf("masuk dengan pilihan Puskesmas lain = %d (%s), want 200", code, j)
 	}
+	if _, hlm, _ := kp.get(t, "/rme/pengaturan/preferensi", nil); !strings.Contains(hlm, `<span class="brand-title">Puskesmas Palingkau</span>`) {
+		t.Error("akun harus bekerja di Puskesmas penugasannya (Palingkau), bukan pilihan di layar masuk")
+	}
+	kp = tamu(t, srv)
 	code, body, _ = kp.do(t, kp.tahan, http.MethodPost, "/login/rme", url.Values{"username": {"perawat.palingkau"}, "password": {"sandi-uji-panjang"}, "unit": {"Puskesmas Palingkau"}}, nil)
 	if code != http.StatusOK || !strings.Contains(body, `"next":"/rme/sandi"`) {
 		t.Fatalf("masuk ke Puskesmas sendiri = %d %s (akun baru wajib ganti sandi)", code, body)

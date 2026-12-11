@@ -144,6 +144,9 @@ func (s *Service) Masuk(p Permintaan) (Session, error) {
 		return Session{}, fmt.Errorf("buat sesi: %w", err)
 	}
 	s.perUser.Reset(kunci)
+	if p.UnitID != "" && !sess.BolehUnit(p.UnitID) {
+		p.UnitID = sess.unitUtama() // pilihan di luar penugasan diabaikan; jejak mencatat Puskesmas yang benar
+	}
 	if s.TOTP != nil && perluTOTP(u) {
 		sess.Tahap = TahapDaftarTOTP
 		if u.PunyaTOTP {
