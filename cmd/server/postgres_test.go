@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -11,19 +12,20 @@ import (
 
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
 )
 
 // TestPostgresAlurMasuk menjalankan server dengan PostgreSQL sungguhan (DATABASE_URL_UJI, CI job migrasi):
 // akun contoh disalin ke tabel users, masuk dibaca dari database, dan jejak tersimpan di audit_logs.
 func TestPostgresAlurMasuk(t *testing.T) {
-	url := os.Getenv("DATABASE_URL_UJI")
-	if url == "" {
+	dsn := os.Getenv("DATABASE_URL_UJI")
+	if dsn == "" {
 		t.Skip("DATABASE_URL_UJI kosong; uji PostgreSQL dilewati")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	pool, err := db.Buka(ctx, url)
+	pool, err := db.Buka(ctx, dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,6 +101,42 @@ func TestPostgresAlurMasuk(t *testing.T) {
 			t.Errorf("GET %s dari database = %d", path, code)
 		}
 	}
+	// Akun asli dibuat Tim IT (perintah akun): hanya boleh masuk ke Puskesmas penugasannya.
+	if err := auth.BuatAkun(ctx, pool, hasherUji{}, "perawat.palingkau", "Perawat Palingkau Contoh", "sandi-uji-panjang", "perawat", "pkm-palingkau"); err != nil {
+		t.Fatal(err)
+	}
+	if err := auth.BuatAkun(ctx, pool, hasherUji{}, "perawat.palingkau", "Ganda", "sandi-uji-panjang", "perawat", "pkm-palingkau"); err == nil {
+		t.Error("nama pengguna ganda harus ditolak")
+	}
+	if err := auth.BuatAkun(ctx, pool, hasherUji{}, "x.peran.salah", "Uji", "sandi-uji-panjang", "bukan_peran", "pkm-palingkau"); err == nil {
+		t.Error("kode peran yang tidak ada di katalog harus ditolak")
+	}
+	kp := tamu(t, srv)
+	code, j, _ := kp.do(t, kp.tahan, http.MethodPost, "/login/rme", url.Values{"username": {"perawat.palingkau"}, "password": {"sandi-uji-panjang"}, "unit": {"Puskesmas Mantangai"}}, nil)
+	if code != http.StatusForbidden {
+		t.Errorf("masuk ke Puskesmas lain = %d (%s), want 403", code, j)
+	}
+	code, _, _ = kp.do(t, kp.tahan, http.MethodPost, "/login/rme", url.Values{"username": {"perawat.palingkau"}, "password": {"sandi-uji-panjang"}, "unit": {"Puskesmas Palingkau"}}, nil)
+	if code != http.StatusOK {
+		t.Fatalf("masuk ke Puskesmas sendiri = %d", code)
+	}
+	if code, _, _ := kp.get(t, "/rme/unit?u=pkm-mantangai&ke=/rme/poli", nil); code != http.StatusForbidden {
+		t.Errorf("ganti ke Puskesmas lain = %d, want 403", code)
+	}
+	if err := auth.GantiSandi(ctx, pool, hasherUji{}, "perawat.palingkau", "sandi-baru-panjang"); err != nil {
+		t.Fatal(err)
+	}
+	if err := auth.Nonaktifkan(ctx, pool, "perawat.palingkau"); err != nil {
+		t.Fatal(err)
+	}
+	kn := tamu(t, srv)
+	if code, _, _ := kn.do(t, kn.tahan, http.MethodPost, "/login/rme", url.Values{"username": {"perawat.palingkau"}, "password": {"sandi-baru-panjang"}, "unit": {"Puskesmas Palingkau"}}, nil); code != http.StatusUnauthorized {
+		t.Errorf("akun nonaktif masuk = %d, want 401", code)
+	}
+	if err := auth.Nonaktifkan(ctx, pool, "sistem.it"); err == nil {
+		t.Error("akun sistem tidak boleh diubah lewat perintah akun")
+	}
+
 	if code, _, _ := masuk(t, srv, "kapus1").get(t, "/rme/admin/jadwal", nil); code != http.StatusOK {
 		t.Errorf("kapus1 (peran pertama kapus) membuka Administrasi = %d", code)
 	}

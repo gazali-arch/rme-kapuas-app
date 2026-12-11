@@ -19,8 +19,6 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
-const unitCookie = "rme-unit"
-
 // Handler melayani halaman pengaturan.
 type Handler struct {
 	cfg   config.Config
@@ -150,10 +148,7 @@ type fiturRow struct {
 }
 
 func (h *Handler) base(r *http.Request, title string) page {
-	u := h.store.UnitByID("")
-	if c, err := r.Cookie(unitCookie); err == nil {
-		u = h.store.UnitByID(c.Value)
-	}
+	u := h.store.UnitByID(auth.UnitID(r))
 	pg := page{
 		Base: web.Base{Version: h.cfg.Version, Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS, Fokus: true},
 		WS:   workspace.BySlug("rme"), All: workspace.Catalog, Unit: u, Units: h.store.Units, Now: h.store.Now(),

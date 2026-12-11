@@ -547,7 +547,7 @@ func (h *Handler) loginRME(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, loginResp{Msg: auth.ErrKredensial.Error()})
 		return
 	}
-	sess, err := h.auth.Masuk(r.PostFormValue("username"), r.PostFormValue("password"), clientIP(r))
+	sess, err := h.auth.Masuk(r.PostFormValue("username"), r.PostFormValue("password"), h.clientIP(r))
 	switch {
 	case errors.Is(err, auth.ErrDiblokir):
 		writeJSON(w, http.StatusTooManyRequests, loginResp{Msg: "Terlalu banyak percobaan. Coba lagi 15 menit lagi."})
@@ -560,11 +560,22 @@ func (h *Handler) loginRME(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, loginResp{Msg: "Terjadi gangguan. Coba lagi."})
 		return
 	}
-	auth.Pasang(w, r, sess)
-	// Pada prototipe, Puskesmas dipilih saat masuk. Pada sistem sebenarnya ditentukan oleh penugasan akun.
+	// Puskesmas dipilih saat masuk dan harus termasuk penugasan akun (akun contoh tidak dibatasi).
+	unitID := ""
 	for _, x := range h.pkm {
 		if x.Nama == r.PostFormValue("unit") {
-			http.SetCookie(w, &http.Cookie{Name: "rme-unit", Value: x.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: 86400 * 30})
+			unitID = x.ID
+		}
+	}
+	if unitID != "" && !sess.BolehUnit(unitID) {
+		h.auth.Keluar(sess.ID)
+		writeJSON(w, http.StatusForbidden, loginResp{Msg: "Akun ini tidak ditugaskan di Puskesmas yang dipilih."})
+		return
+	}
+	auth.Pasang(w, r, sess)
+	for _, x := range h.pkm {
+		if x.ID == unitID {
+			http.SetCookie(w, &http.Cookie{Name: auth.CookieUnit, Value: x.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: 86400 * 30})
 		}
 	}
 	writeJSON(w, http.StatusOK, loginResp{OK: true, Next: auth.TujuanAman(r.PostFormValue("next"), auth.Landing(sess.Aktif.Peran))})
@@ -622,7 +633,7 @@ func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
 		h.loginRME(w, r)
 		return
 	}
-	ip := clientIP(r)
+	ip := h.clientIP(r)
 	if h.lim.blocked(ip) {
 		writeJSON(w, http.StatusTooManyRequests, loginResp{Msg: "Terlalu banyak percobaan. Coba lagi 15 menit lagi."})
 		return
@@ -744,7 +755,17 @@ func (l *limiter) reset(ip string) {
 	delete(l.m, ip)
 }
 
-func clientIP(r *http.Request) string {
+// clientIP mengembalikan alamat pengguna. Di balik proxy tepercaya dipakai entri paling kanan X-Forwarded-For,
+// yaitu alamat yang dilihat proxy itu sendiri (entri di kirinya bisa dipalsukan pengguna).
+func (h *Handler) clientIP(r *http.Request) string {
+	if h.cfg.TrustProxy {
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			parts := strings.Split(xff, ",")
+			if ip := net.ParseIP(strings.TrimSpace(parts[len(parts)-1])); ip != nil {
+				return ip.String()
+			}
+		}
+	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr

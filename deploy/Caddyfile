@@ -1,0 +1,6 @@
+# HTTPS otomatis (Let's Encrypt) untuk alamat di DOMAIN. Caddy mengisi X-Forwarded-For dan X-Forwarded-Proto.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:8080
+	header Strict-Transport-Security "max-age=31536000"
+}

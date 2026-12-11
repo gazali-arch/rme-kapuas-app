@@ -18,7 +18,6 @@ import (
 )
 
 const (
-	unitCookie    = "rme-unit"
 	peranCadangan = "dokter" // dipakai hanya bila tidak ada sesi (uji unit)
 )
 
@@ -69,10 +68,7 @@ type pageBase struct {
 }
 
 func (h *Handler) base(r *http.Request, title string) pageBase {
-	u := h.s.Lk.UnitByID("")
-	if c, err := r.Cookie(unitCookie); err == nil {
-		u = h.s.Lk.UnitByID(c.Value)
-	}
+	u := h.s.Lk.UnitByID(auth.UnitID(r))
 	pb := pageBase{
 		Base: web.Base{Version: h.cfg.Version, Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS, Fokus: true},
 		WS:   workspace.BySlug("rme"), All: workspace.Catalog, Unit: u, Units: h.s.Lk.Units, Now: h.s.Lk.Now(),
