@@ -34,6 +34,13 @@ type Desa struct {
 	KecKode  string
 	Polys    [][][]Pt
 	Centroid Pt
+	Sarana   *Sarana // jumlah sarana pada desa; nil bila belum ada data
+}
+
+// Sarana adalah jumlah sarana kesehatan dan pendidikan pada satu desa/kelurahan.
+type Sarana struct {
+	Pustu, Puskesdes, Posyandu, SD, SMP, SMA int
+	Status                                   string // "contoh" atau nama sumber data
 }
 
 // KabKonteks adalah satu kabupaten sekitar yang hanya dipakai sebagai latar peta (netral).
@@ -119,6 +126,9 @@ func LoadWilayah(fsys fs.FS) (*Wilayah, error) {
 		return nil, err
 	}
 
+	if err := w.loadSarana(fsys); err != nil {
+		return nil, err
+	}
 	if err := w.loadKonteks(fsys); err != nil {
 		return nil, err
 	}
@@ -467,4 +477,77 @@ func (w *Wilayah) loadWilayahKerja(fsys fs.FS) error {
 		d.PkmID = SlugPuskesmas(r[3])
 	}
 	return nil
+}
+
+// loadSarana membaca data/wilayah/sarana-desa.csv. Berkas boleh tidak ada; tooltip peta lalu hanya menampilkan nama desa.
+func (w *Wilayah) loadSarana(fsys fs.FS) error {
+	f, err := fsys.Open("data/wilayah/sarana-desa.csv")
+	if err != nil {
+		return nil //nolint:nilerr // berkas opsional
+	}
+	defer func() { _ = f.Close() }()
+	rows, err := csv.NewReader(f).ReadAll()
+	if err != nil {
+		return fmt.Errorf("baca sarana-desa.csv: %w", err)
+	}
+	if len(rows) < 2 {
+		return nil
+	}
+	col := map[string]int{}
+	for i, h := range rows[0] {
+		col[h] = i
+	}
+	for _, name := range []string{"kode_desa", "pustu", "puskesdes", "posyandu", "sd", "smp", "sma", "status"} {
+		if _, ok := col[name]; !ok {
+			return fmt.Errorf("sarana-desa.csv: kolom %q tidak ada", name)
+		}
+	}
+	byKode := map[string]*Desa{}
+	for _, k := range w.Kecamatan {
+		for _, d := range k.Desa {
+			byKode[d.Kode] = d
+		}
+	}
+	for n, r := range rows[1:] {
+		d, ok := byKode[r[col["kode_desa"]]]
+		if !ok {
+			continue
+		}
+		num := func(name string) (int, error) {
+			v, err := strconv.Atoi(strings.TrimSpace(r[col[name]]))
+			if err != nil || v < 0 {
+				return 0, fmt.Errorf("sarana-desa.csv baris %d: kolom %s tidak valid", n+2, name)
+			}
+			return v, nil
+		}
+		s := &Sarana{Status: r[col["status"]]}
+		for name, dst := range map[string]*int{"pustu": &s.Pustu, "puskesdes": &s.Puskesdes, "posyandu": &s.Posyandu, "sd": &s.SD, "smp": &s.SMP, "sma": &s.SMA} {
+			v, err := num(name)
+			if err != nil {
+				return err
+			}
+			*dst = v
+		}
+		d.Sarana = s
+	}
+	return nil
+}
+
+// TipDesa menyusun teks tooltip peta: nama desa, wilayah kerja, dan jumlah sarana bila ada.
+func TipDesa(d *Desa, pkmNama string) string {
+	lines := []string{d.Jenis + " " + d.Nama}
+	if pkmNama != "" {
+		lines = append(lines, "Wilayah kerja "+pkmNama)
+	}
+	if s := d.Sarana; s != nil {
+		lines = append(lines,
+			fmt.Sprintf("Pustu %d · Puskesdes %d · Posyandu %d", s.Pustu, s.Puskesdes, s.Posyandu),
+			fmt.Sprintf("SD %d · SMP %d · SMA %d", s.SD, s.SMP, s.SMA))
+		if s.Status == "contoh" {
+			lines = append(lines, "(data sarana contoh)")
+		} else if s.Status != "" {
+			lines = append(lines, "Sumber: "+s.Status)
+		}
+	}
+	return strings.Join(lines, "\n")
 }

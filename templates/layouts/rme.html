@@ -27,6 +27,10 @@
   <label class="role-switch small muted">Peran aktif (contoh)
     <select class="form-select form-select-sm" aria-label="Peran aktif">{{range .WS.Peran}}<option>{{.}}</option>{{end}}</select>
   </label>
+  {{if .Fokus}}<div class="theme-switcher" role="group" aria-label="Kepadatan tampilan">
+    <button type="button" class="theme-btn" data-set-density="nyaman" title="Ukuran nyaman">Nyaman</button>
+    <button type="button" class="theme-btn" data-set-density="padat" title="Lebih padat, muat lebih banyak">Padat</button>
+  </div>{{end}}
   <div class="theme-switcher" role="group" aria-label="Mode tampilan">
     <button type="button" class="theme-btn" data-set-theme="light">Terang</button>
     <button type="button" class="theme-btn" data-set-theme="mixed">Campuran</button>

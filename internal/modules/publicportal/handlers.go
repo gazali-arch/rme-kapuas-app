@@ -267,10 +267,7 @@ func (h *Handler) kecamatanMap(k *Kecamatan) mapView {
 		names[p.ID] = p.Nama
 	}
 	for _, d := range k.Desa {
-		tip := fmt.Sprintf("%s %s", d.Jenis, d.Nama)
-		if n, ok := names[d.PkmID]; ok {
-			tip += " · Wilayah kerja " + n
-		}
+		tip := TipDesa(d, names[d.PkmID])
 		mv.Shapes = append(mv.Shapes, shape{Kode: d.Kode, Nama: d.Nama, D: proj.PathD(d.Polys), Tip: tip, Class: cls[d.PkmID]})
 	}
 	for _, p := range h.pkm {
@@ -292,7 +289,7 @@ func (h *Handler) wilayahKerjaMap(p *Puskesmas, class string) mapView {
 	proj := NewProjection(boundsOf(polys))
 	mv := mapView{ViewBox: proj.ViewBox(), PinR: fmt.Sprintf("%.1f", math.Max(proj.W, proj.H)*0.014), Label: "Peta wilayah kerja " + p.Nama}
 	for _, d := range p.Wilker {
-		mv.Shapes = append(mv.Shapes, shape{Kode: d.Kode, Nama: d.Nama, D: proj.PathD(d.Polys), Tip: fmt.Sprintf("%s %s · Wilayah kerja %s", d.Jenis, d.Nama, p.Nama), Class: class})
+		mv.Shapes = append(mv.Shapes, shape{Kode: d.Kode, Nama: d.Nama, D: proj.PathD(d.Polys), Tip: TipDesa(d, p.Nama), Class: class})
 	}
 	if p.Loc != nil {
 		x, y := proj.XY(*p.Loc)

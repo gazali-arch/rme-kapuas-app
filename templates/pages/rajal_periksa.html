@@ -13,9 +13,14 @@
     {{$a := index .F "alergi_jenis"}}{{if and $a (ne $a "Tidak ada")}}<span class="chip st-no" title="Alergi {{$a}}: {{index .F "alergi_ket"}}">Alergi {{$a}}{{with index .F "alergi_ket"}}: {{.}}{{end}}</span>{{end}}
   </div>
   <nav class="jump" aria-label="Pintasan bagian">
-    {{range .Jump}}<a class="jump-item {{.Kelas}}" href="#{{.ID}}" title="{{.Teks}}">{{.Nama}}</a>{{end}}
-    <span class="jump-ctl"><button type="button" class="btn btn-ghost btn-sm" data-sec-semua="tutup">Ciutkan semua</button>
-    <button type="button" class="btn btn-ghost btn-sm" data-sec-semua="buka">Buka semua</button></span>
+    {{range .Jump}}<a class="jump-item {{.Kelas}}" data-jump="{{.ID}}" href="#{{.ID}}" title="{{.Teks}}">{{.Nama}}</a>{{end}}
+    <span class="jump-ctl">
+      <span class="autosave small muted" id="autosave" role="status" aria-live="polite"></span>
+      <span class="seg" role="group" aria-label="Cara menampilkan bagian">
+        <button type="button" class="seg-btn" data-mode-bagian="satu" aria-pressed="true" title="Hanya satu bagian terbuka; tombol Lanjut membuka berikutnya">Satu bagian</button>
+        <button type="button" class="seg-btn" data-mode-bagian="semua" aria-pressed="false" title="Semua bagian terbuka">Semua terbuka</button>
+      </span>
+    </span>
   </nav>
 </section>
 
@@ -36,9 +41,9 @@
 
 <!-- ANAMNESIS -->
 <details class="card sec" id="anamnesis" open>
-  <summary class="sec-sum"><h2 id="h-anam">1. Anamnesis</h2>{{with index .Stat "anamnesis"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <summary class="sec-sum"><h2 id="h-anam">1. Anamnesis</h2>{{with index .Stat "anamnesis"}}<span class="stat {{.Kelas}}" data-stat="anamnesis">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
   <div class="sec-body">
-  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/anamnesis" class="form-grid"><fieldset class="wide fs" {{if .Kunci}}disabled{{end}}>
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/anamnesis" data-autosave class="form-grid"><fieldset class="wide fs" {{if .Kunci}}disabled{{end}}>
     <label class="form-label" for="keluhan_utama">Keluhan utama {{template "ss"}}</label>
     <div class="fw">
     <textarea class="form-input" id="keluhan_utama" name="keluhan_utama" rows="2" placeholder="Ketik, atau klik kolom ini untuk pilihan cepat">{{index .F "keluhan_utama"}}</textarea>
@@ -70,16 +75,17 @@
     <textarea class="form-input" id="riwayat_obat" name="riwayat_obat" rows="2" placeholder="Ketik, atau klik kolom ini untuk pilihan cepat">{{index .F "riwayat_obat"}}</textarea>
     {{if not .Kunci}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range index .Frasa "riwayat_obat"}}<button type="button" class="frasa" data-isi-ke="riwayat_obat" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
     </div>
-    <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan anamnesis</button></div>
+    <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan anamnesis</button></div>
   </fieldset></form>
+  <p class="lanjut"><button type="button" class="btn btn-ghost btn-sm" data-lanjut="fisik">Lanjut ke Pemeriksaan fisik ›</button></p>
   </div>
 </details>
 
 <!-- PEMERIKSAAN FISIK -->
 <details class="card sec" id="fisik" open>
-  <summary class="sec-sum"><h2 id="h-fisik">2. Pemeriksaan fisik</h2>{{with index .Stat "fisik"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <summary class="sec-sum"><h2 id="h-fisik">2. Pemeriksaan fisik</h2>{{with index .Stat "fisik"}}<span class="stat {{.Kelas}}" data-stat="fisik">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
   <div class="sec-body">
-  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/fisik"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/fisik" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
     <h3>Tanda vital {{template "ss"}}</h3>
     <div class="vital">
       <div><label class="form-label" for="td_sis">Sistolik (mmHg)</label><input class="form-input mono" id="td_sis" name="td_sis" value="{{index .F "td_sis"}}" inputmode="decimal" {{if index .Err "td_sis"}}aria-invalid="true"{{end}}>{{with index .Err "td_sis"}}<p class="field-err">{{.}}</p>{{end}}</div>
@@ -114,29 +120,31 @@
     </div>
     {{if not .Kunci}}<p><button type="button" class="btn btn-ghost btn-sm" data-isi-normal>Isi temuan normal pada kolom yang kosong</button> <span class="muted small">Teks dapat diubah setelah terisi.</span></p>{{end}}
     <p class="muted small">Prototipe memakai 8 wilayah ringkas. Daftar lengkap 26 bagian head-to-toe (Postman Rawat Jalan) menyusul.</p>
-    <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan pemeriksaan fisik</button></div>
+    <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan pemeriksaan fisik</button></div>
   </fieldset></form>
+  <p class="lanjut"><button type="button" class="btn btn-ghost btn-sm" data-lanjut="penunjang">Lanjut ke Penunjang ›</button></p>
   </div>
 </details>
 
 <!-- PENUNJANG -->
 <details class="card sec" id="penunjang" open>
-  <summary class="sec-sum"><h2 id="h-pen">3. Pemeriksaan penunjang</h2>{{with index .Stat "penunjang"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <summary class="sec-sum"><h2 id="h-pen">3. Pemeriksaan penunjang</h2>{{with index .Stat "penunjang"}}<span class="stat {{.Kelas}}" data-stat="penunjang">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
   <div class="sec-body">
-  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/penunjang"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/penunjang" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
     <p class="form-label">Order laboratorium {{template "ss"}}</p>
     <div class="cek-grid">{{range .Lab}}<label class="check"><input type="checkbox" name="lab" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}</div>
     <label class="form-label" for="penunjang_ket">Catatan penunjang lain (radiologi, EKG)</label>
     <textarea class="form-input" id="penunjang_ket" name="penunjang_ket" rows="2">{{index .F "penunjang_ket"}}</textarea>
     <p class="muted small">Kode LOINC diambil dari terminologi laboratorium v1.1. Hasil laboratorium belum ada di prototipe.</p>
-    <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan penunjang</button></div>
+    <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan penunjang</button></div>
   </fieldset></form>
+  <p class="lanjut"><button type="button" class="btn btn-ghost btn-sm" data-lanjut="diagnosis">Lanjut ke Diagnosis ›</button></p>
   </div>
 </details>
 
 <!-- DIAGNOSIS -->
 <details class="card sec" id="diagnosis" open>
-  <summary class="sec-sum"><h2 id="h-dx">4. Diagnosis (ICD-10) {{template "ss"}} {{template "jkn"}}</h2>{{with index .Stat "diagnosis"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <summary class="sec-sum"><h2 id="h-dx">4. Diagnosis (ICD-10) {{template "ss"}} {{template "jkn"}}</h2>{{with index .Stat "diagnosis"}}<span class="stat {{.Kelas}}" data-stat="diagnosis">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
   <div class="sec-body">
   {{if .E.Dx}}
   <ol class="dx-list">
@@ -159,16 +167,17 @@
   </div>
   <p class="muted small">Template hanya mengisi bagian yang masih kosong, menambah diagnosis, edukasi, dan obat paket contoh. Dokter wajib meninjau semuanya.</p>
   {{end}}
+  <p class="lanjut"><button type="button" class="btn btn-ghost btn-sm" data-lanjut="soap">Lanjut ke SOAP ›</button></p>
   </div>
 </details>
 
 <!-- SOAP -->
 <details class="card sec" id="soap" open>
-  <summary class="sec-sum"><h2 id="h-soap">5. Ringkasan SOAP</h2>{{with index .Stat "soap"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <summary class="sec-sum"><h2 id="h-soap">5. Ringkasan SOAP</h2>{{with index .Stat "soap"}}<span class="stat {{.Kelas}}" data-stat="soap">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
   <div class="sec-body">
   {{range .Dipakai}}<div class="form-note tpl-info"><strong>{{.Nama}}</strong>: template contoh, {{.Sumber}}. Belum ditinjau dokter.
     <br>Komplikasi yang perlu diwaspadai: {{.Komplikasi}}.<br>Kriteria rujukan: {{.RujukBila}}.</div>{{end}}
-  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/soap"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/soap" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
     <label class="form-label" for="soap_s">S: Subjektif</label>
     <textarea class="form-input" id="soap_s" name="soap_s" rows="3">{{index .F "soap_s"}}</textarea>
     <label class="form-label" for="soap_o">O: Objektif</label>
@@ -177,33 +186,35 @@
     <textarea class="form-input" id="soap_a" name="soap_a" rows="2">{{index .F "soap_a"}}</textarea>
     <label class="form-label" for="soap_p">P: Rencana (plan)</label>
     <textarea class="form-input" id="soap_p" name="soap_p" rows="3">{{index .F "soap_p"}}</textarea>
-    <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan SOAP</button></div>
+    <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan SOAP</button></div>
   </fieldset></form>
+  <p class="lanjut"><button type="button" class="btn btn-ghost btn-sm" data-lanjut="tatalaksana">Lanjut ke Tatalaksana ›</button></p>
   </div>
 </details>
 
 <!-- TATALAKSANA -->
 <details class="card sec" id="tatalaksana" open>
-  <summary class="sec-sum"><h2 id="h-tata">6. Tatalaksana</h2>{{with index .Stat "tatalaksana"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <summary class="sec-sum"><h2 id="h-tata">6. Tatalaksana</h2>{{with index .Stat "tatalaksana"}}<span class="stat {{.Kelas}}" data-stat="tatalaksana">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
   <div class="sec-body">
-  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/tatalaksana"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/tatalaksana" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
     <p class="form-label">Edukasi {{template "ss"}}</p>
     <div class="cek-grid">{{range .Edukasi}}<label class="check"><input type="checkbox" name="edukasi" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}</div>
     <label class="form-label" for="tindakan">Tindakan atau prosedur {{template "ss"}}</label>
     <textarea class="form-input" id="tindakan" name="tindakan" rows="2">{{index .F "tindakan"}}</textarea>
-    <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan tatalaksana</button></div>
+    <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan tatalaksana</button></div>
   </fieldset></form>
+  <p class="lanjut"><button type="button" class="btn btn-ghost btn-sm" data-lanjut="resep">Lanjut ke Resep ›</button></p>
   </div>
 </details>
 
 <!-- RESEP -->
 <details class="card sec" id="resep" open>
-  <summary class="sec-sum"><h2 id="h-resep">7. Resep obat {{template "ss"}}</h2>{{with index .Stat "resep"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <summary class="sec-sum"><h2 id="h-resep">7. Resep obat {{template "ss"}}</h2>{{with index .Stat "resep"}}<span class="stat {{.Kelas}}" data-stat="resep">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
   <div class="sec-body">
   {{if .E.Resep}}
   <div class="resep-list">
     {{range $i, $r := .E.Resep}}
-    <form method="post" action="/rme/poli/{{$.B.K.ID}}/resep/{{$i}}/ubah" class="resep-row">
+    <form method="post" action="/rme/poli/{{$.B.K.ID}}/resep/{{$i}}/ubah" class="resep-row" data-autosave>
       <fieldset class="fs" {{if $.Kunci}}disabled{{end}}>
         <div class="resep-nama"><strong>{{$r.Nama}}</strong> <span class="muted small mono">KFA {{$r.Kfa}}</span>{{if $r.Paket}} <span class="chip contoh">paket contoh</span>{{end}}</div>
         <div class="resep-field"><label class="small" for="dosis-{{$i}}">Dosis</label><input class="form-input" id="dosis-{{$i}}" name="dosis" value="{{$r.Dosis}}"></div>
@@ -211,7 +222,7 @@
         <div class="resep-field"><label class="small" for="atr-{{$i}}">Aturan pakai</label><input class="form-input" id="atr-{{$i}}" name="aturan" value="{{$r.Aturan}}"></div>
         {{if $r.Catatan}}<p class="muted small resep-cat">Catatan paket: {{$r.Catatan}}</p>{{end}}
         {{if and $.PORISPA (antibiotik $r.Nama)}}<p class="form-note warn">Antibiotik pada ISPA non-pneumonia perlu ditinjau (penggunaan obat rasional).</p>{{end}}
-        {{if not $.Kunci}}<div class="row-actions"><button class="btn btn-outline btn-sm" type="submit">Simpan baris</button>
+        {{if not $.Kunci}}<div class="row-actions"><button class="btn btn-outline btn-sm simpan-manual" type="submit">Simpan baris</button>
           <button class="btn btn-ghost btn-sm" type="submit" formaction="/rme/poli/{{$.B.K.ID}}/resep/{{$i}}/hapus" formnovalidate>Hapus</button></div>{{end}}
       </fieldset>
     </form>
@@ -224,14 +235,15 @@
   <div id="hasil-obat" class="saran-box" aria-live="polite"></div>
   {{end}}
   <p class="muted small">Peresepan memakai produk induk KFA (kode 92). Kode produk bermerek (93) dipilih farmasi saat pengeluaran obat.</p>
+  <p class="lanjut"><button type="button" class="btn btn-ghost btn-sm" data-lanjut="akhir">Lanjut ke Akhir ›</button></p>
   </div>
 </details>
 
 <!-- AKHIR -->
 <details class="card sec" id="akhir" open>
-  <summary class="sec-sum"><h2 id="h-akhir">8. Prognosis, tindak lanjut, dan cara keluar</h2>{{with index .Stat "akhir"}}<span class="stat {{.Kelas}}">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
+  <summary class="sec-sum"><h2 id="h-akhir">8. Prognosis, tindak lanjut, dan cara keluar</h2>{{with index .Stat "akhir"}}<span class="stat {{.Kelas}}" data-stat="akhir">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
   <div class="sec-body">
-  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/akhir"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/akhir" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
     <div class="row2">
       <div><label class="form-label" for="prognosis">Prognosis {{template "ss"}}</label>
         <select class="form-select" id="prognosis" name="prognosis"><option value="">Pilih</option>{{range .PrognosisOpsi}}<option {{if eq . (index $.F "prognosis")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
@@ -244,7 +256,7 @@
       <div><label class="form-label" for="cara_keluar">Cara keluar {{template "ss"}} {{template "jkn"}}</label>
         <select class="form-select" id="cara_keluar" name="cara_keluar"><option value="">Pilih</option>{{range .CaraOpsi}}<option {{if eq . (index $.F "cara_keluar")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
     </div>
-    <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan bagian ini</button></div>
+    <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan bagian ini</button></div>
   </fieldset></form>
   {{if not .Kunci}}
   <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="selesai-row">

@@ -513,3 +513,24 @@ details.sec .form-label { margin: 0.45rem 0 0.2rem; }
 details.sec textarea.form-input { min-height: 52px; }
 .selesai-row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
 .sticky-bar { padding: 0.6rem 1rem; }
+
+/* ---------- Simpan otomatis, mode bagian, kepadatan ---------- */
+html.js .simpan-manual { display: none; }
+.lanjut { display: none; margin-top: 0.75rem; }
+body.mode-satu .lanjut { display: block; }
+.autosave { min-width: 9rem; text-align: right; }
+.autosave.bad { color: var(--red); font-weight: 600; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; }
+.seg-btn { border: none; background: transparent; color: var(--text-main); padding: 0.28rem 0.7rem; font-size: 0.76rem; cursor: pointer; font-family: inherit; min-height: 30px; }
+.seg-btn + .seg-btn { border-left: 1px solid var(--border); }
+.seg-btn[aria-pressed="true"] { background: var(--teal); color: #fff; }
+.jump-ctl { display: flex; gap: 0.6rem; align-items: center; }
+html[data-density="padat"] { font-size: 14px; }
+html[data-density="padat"] .form-input, html[data-density="padat"] .form-select { min-height: 34px; padding: 0.35rem 0.6rem; }
+html[data-density="padat"] .card { padding: 0.8rem; }
+html[data-density="padat"] details.sec.card { padding: 0.5rem 0.8rem; }
+html[data-density="padat"] .sticky-bar { padding: 0.4rem 0.8rem; }
+html[data-density="padat"] .form-label { margin: 0.3rem 0 0.15rem; }
+html[data-density="padat"] .lk-tbl td { padding: 0.35rem 0.5rem; }
+html[data-density="padat"] .btn { padding: 0.4rem 0.8rem; }
+.map-tooltip { white-space: pre-line; max-width: 260px; line-height: 1.35; font-weight: 600; }

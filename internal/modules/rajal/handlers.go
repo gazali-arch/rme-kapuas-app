@@ -1,6 +1,7 @@
 package rajal
 
 import (
+	"encoding/json"
 	"errors"
 	"html/template"
 	"log"
@@ -233,9 +234,41 @@ func (h *Handler) periksa(w http.ResponseWriter, r *http.Request) {
 	h.render(w, http.StatusOK, "rajal_periksa", "layout", d)
 }
 
+// autosaveResp adalah jawaban JSON untuk simpan otomatis dari JavaScript (header X-Autosave: 1).
+type autosaveResp struct {
+	OK    bool              `json:"ok"`
+	Pesan string            `json:"pesan,omitempty"`
+	Waktu string            `json:"waktu,omitempty"`
+	Stat  map[string]Stat   `json:"stat,omitempty"`
+	Err   map[string]string `json:"err,omitempty"`
+}
+
+func (h *Handler) tulisJSON(w http.ResponseWriter, status int, v autosaveResp) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("tulis json: %v", err)
+	}
+}
+
 func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, anchor string) {
 	row, b, ok := h.muat(w, r)
 	if !ok {
+		return
+	}
+	if r.Header.Get("X-Autosave") == "1" {
+		if err != nil {
+			status := http.StatusUnprocessableEntity
+			if errors.Is(err, ErrTerkunci) {
+				status = http.StatusConflict
+			}
+			h.tulisJSON(w, status, autosaveResp{Pesan: strings.ToUpper(err.Error()[:1]) + err.Error()[1:] + "."})
+			return
+		}
+		e := h.s.Get(row.K.ID)
+		errs := Validasi(e.Fields)
+		h.tulisJSON(w, http.StatusOK, autosaveResp{OK: true, Waktu: h.s.Lk.Now().Format("15.04"), Stat: statusBagian(e, errs, ISPANonPneumonia(e.Dx)), Err: errs})
 		return
 	}
 	if err != nil {
