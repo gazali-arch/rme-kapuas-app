@@ -24,6 +24,7 @@
         <h2>Masuk ke Sistem</h2>
         {{if .Portal.Catatan}}<p class="muted small note">{{.Portal.Catatan}}</p>{{end}}
         <form id="login-form" action="/login/{{.Portal.Slug}}" method="post" novalidate>
+          {{if .Next}}<input type="hidden" name="next" value="{{.Next}}">{{end}}
           {{if .Units}}
           <div class="form-group">
             <label class="form-label" for="unit">Puskesmas / Unit Kerja</label>
@@ -47,7 +48,8 @@
           <p id="login-msg" class="form-msg" role="alert" aria-live="assertive"></p>
           <button id="login-btn" type="submit" class="btn-submit"><span id="login-btn-text">Masuk ke Aplikasi</span></button>
         </form>
-        <p class="muted small demo-hint">Mode prototipe: gunakan pengguna <code>demo</code> dan kata sandi <code>demo</code>. Ini bukan autentikasi sungguhan.</p>
+        {{if .AkunDemo}}<p class="muted small demo-hint">Lingkungan uji dengan akun contoh: {{range $i, $a := .AkunDemo}}{{if $i}}, {{end}}<code>{{$a}}</code>{{end}}. Kata sandi: <code>{{.SandiDemo}}</code>. <code>kapus1</code> punya dua peran (kapus dan dokter). Data seluruhnya dummy.</p>
+        {{else}}<p class="muted small demo-hint">Mode prototipe: gunakan pengguna <code>demo</code> dan kata sandi <code>demo</code>. Ini bukan autentikasi sungguhan.</p>{{end}}
       </div>
     </div>
   </section>

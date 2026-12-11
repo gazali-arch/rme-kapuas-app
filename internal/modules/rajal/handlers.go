@@ -13,12 +13,13 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
 const (
-	unitCookie = "rme-unit"
-	peran      = "dokter" // peran contoh; prototipe belum memakai autentikasi
+	unitCookie    = "rme-unit"
+	peranCadangan = "dokter" // dipakai hanya bila tidak ada sesi (uji unit)
 )
 
 // Handler melayani layar Rawat Jalan pada ruang kerja RME Puskesmas.
@@ -27,6 +28,8 @@ type Handler struct {
 	r   *web.Renderer
 	s   *Store
 }
+
+func (h *Handler) peran(r *http.Request) string { return auth.PeranAktif(r.Context(), peranCadangan) }
 
 // Funcs mengembalikan fungsi template khusus Rawat Jalan.
 func Funcs() template.FuncMap { return template.FuncMap{"antibiotik": Antibiotik} }
@@ -70,10 +73,12 @@ func (h *Handler) base(r *http.Request, title string) pageBase {
 	if c, err := r.Cookie(unitCookie); err == nil {
 		u = h.s.Lk.UnitByID(c.Value)
 	}
-	return pageBase{
+	pb := pageBase{
 		Base: web.Base{Version: h.cfg.Version, Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS, Fokus: true},
 		WS:   workspace.BySlug("rme"), All: workspace.Catalog, Unit: u, Units: h.s.Lk.Units, Now: h.s.Lk.Now(),
 	}
+	auth.IsiBase(r.Context(), &pb.Base)
+	return pb
 }
 
 func (h *Handler) render(w http.ResponseWriter, status int, page, tmpl string, data any) {
@@ -133,7 +138,7 @@ func (h *Handler) mulai(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if row.K.Status == "MENUNGGU" || row.K.Status == "DIPANGGIL" {
-		if err := h.s.Lk.UbahStatus(row.K.ID, "DIPERIKSA", peran); err != nil {
+		if err := h.s.Lk.UbahStatus(row.K.ID, "DIPERIKSA", h.peran(r)); err != nil {
 			h.kosong(w, r, http.StatusConflict, err.Error())
 			return
 		}
@@ -296,7 +301,7 @@ func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	nama := r.PathValue("bagian")
-	err := h.s.Simpan(r.PathValue("vid"), nama, single, r.PostForm, peran)
+	err := h.s.Simpan(r.PathValue("vid"), nama, single, r.PostForm, h.peran(r))
 	h.ulang(w, r, err, nama)
 }
 
@@ -331,7 +336,7 @@ func (h *Handler) dxTambah(w http.ResponseWriter, r *http.Request) {
 		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
 		return
 	}
-	h.ulang(w, r, h.s.TambahDx(r.PathValue("vid"), r.PostFormValue("kode"), r.PostFormValue("alias"), peran), "diagnosis")
+	h.ulang(w, r, h.s.TambahDx(r.PathValue("vid"), r.PostFormValue("kode"), r.PostFormValue("alias"), h.peran(r)), "diagnosis")
 }
 
 func idx(r *http.Request) int {
@@ -343,11 +348,11 @@ func idx(r *http.Request) int {
 }
 
 func (h *Handler) dxHapus(w http.ResponseWriter, r *http.Request) {
-	h.ulang(w, r, h.s.HapusDx(r.PathValue("vid"), idx(r), peran), "diagnosis")
+	h.ulang(w, r, h.s.HapusDx(r.PathValue("vid"), idx(r), h.peran(r)), "diagnosis")
 }
 
 func (h *Handler) dxUtama(w http.ResponseWriter, r *http.Request) {
-	h.ulang(w, r, h.s.UtamakanDx(r.PathValue("vid"), idx(r), peran), "diagnosis")
+	h.ulang(w, r, h.s.UtamakanDx(r.PathValue("vid"), idx(r), h.peran(r)), "diagnosis")
 }
 
 func (h *Handler) resepTambah(w http.ResponseWriter, r *http.Request) {
@@ -355,7 +360,7 @@ func (h *Handler) resepTambah(w http.ResponseWriter, r *http.Request) {
 		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
 		return
 	}
-	h.ulang(w, r, h.s.TambahResep(r.PathValue("vid"), r.PostFormValue("kfa"), peran), "resep")
+	h.ulang(w, r, h.s.TambahResep(r.PathValue("vid"), r.PostFormValue("kfa"), h.peran(r)), "resep")
 }
 
 func (h *Handler) resepUbah(w http.ResponseWriter, r *http.Request) {
@@ -368,11 +373,11 @@ func (h *Handler) resepUbah(w http.ResponseWriter, r *http.Request) {
 		h.ulang(w, r, errors.New("jumlah obat harus berupa angka"), "resep")
 		return
 	}
-	h.ulang(w, r, h.s.UbahResep(r.PathValue("vid"), idx(r), r.PostFormValue("dosis"), r.PostFormValue("aturan"), n, peran), "resep")
+	h.ulang(w, r, h.s.UbahResep(r.PathValue("vid"), idx(r), r.PostFormValue("dosis"), r.PostFormValue("aturan"), n, h.peran(r)), "resep")
 }
 
 func (h *Handler) resepHapus(w http.ResponseWriter, r *http.Request) {
-	h.ulang(w, r, h.s.HapusResep(r.PathValue("vid"), idx(r), peran), "resep")
+	h.ulang(w, r, h.s.HapusResep(r.PathValue("vid"), idx(r), h.peran(r)), "resep")
 }
 
 func (h *Handler) template(w http.ResponseWriter, r *http.Request) {
@@ -380,7 +385,7 @@ func (h *Handler) template(w http.ResponseWriter, r *http.Request) {
 		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
 		return
 	}
-	h.ulang(w, r, h.s.TerapkanTemplate(r.PathValue("vid"), r.PostFormValue("kode"), peran), "soap")
+	h.ulang(w, r, h.s.TerapkanTemplate(r.PathValue("vid"), r.PostFormValue("kode"), h.peran(r)), "soap")
 }
 
 // ---------- Selesaikan (pengecekan kesiapan lunak) ----------
@@ -410,7 +415,7 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	for _, p := range warn {
 		abai = append(abai, p.Kode)
 	}
-	if err := h.s.Selesai(row.K.ID, abai, peran); err != nil {
+	if err := h.s.Selesai(row.K.ID, abai, h.peran(r)); err != nil {
 		h.ulang(w, r, err, "")
 		return
 	}

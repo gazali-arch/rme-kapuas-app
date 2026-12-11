@@ -22,6 +22,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pengaturan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
@@ -38,7 +39,7 @@ func run() error {
 	cfg := config.Load()
 	cfg.Version = version + " (aset " + assetFingerprint(rmekapuas.Assets) + ")"
 
-	handler, err := newHandler(cfg)
+	handler, err := newHandler(cfg, auth.Argon2id{})
 	if err != nil {
 		return err
 	}
@@ -77,7 +78,7 @@ func run() error {
 }
 
 // newHandler merangkai seluruh modul menjadi satu http.Handler. Dipisah dari run agar dapat diuji.
-func newHandler(cfg config.Config) (http.Handler, error) {
+func newHandler(cfg config.Config, hasher auth.Hasher) (http.Handler, error) {
 	wil, err := publicportal.LoadWilayah(rmekapuas.Assets)
 	if err != nil {
 		return nil, fmt.Errorf("muat wilayah: %w", err)
@@ -116,11 +117,30 @@ func newHandler(cfg config.Config) (http.Handler, error) {
 		}
 		writeText(w, "User-agent: *\nAllow: /\n")
 	})
-	publicportal.New(cfg, rend, wil, pkm).Routes(mux)
 	store, err := loket.NewStore(rmekapuas.Assets)
 	if err != nil {
 		return nil, fmt.Errorf("siapkan data Loket: %w", err)
 	}
+	// Akun contoh hanya ada di lingkungan uji, atau bila kata sandi contoh diisi eksplisit (APP_DEMO_PASSWORD).
+	sandi := cfg.DemoPassword
+	if sandi == "" && cfg.Staging() {
+		sandi = "demo"
+	}
+	users := auth.NewMemUsers()
+	if sandi != "" {
+		if users, err = auth.DemoUsers(hasher, sandi); err != nil {
+			return nil, fmt.Errorf("siapkan akun contoh: %w", err)
+		}
+	}
+	authSvc, err := auth.NewService(users, hasher, 30*time.Minute)
+	if err != nil {
+		return nil, fmt.Errorf("siapkan autentikasi: %w", err)
+	}
+	authSvc.Audit = store.Catat
+	pub := publicportal.New(cfg, rend, wil, pkm)
+	pub.SetAuth(authSvc, sandi)
+	pub.Routes(mux)
+	authSvc.Routes(mux)
 	loket.New(cfg, rend, store).Routes(mux)
 	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
 	if err != nil {
@@ -129,7 +149,21 @@ func newHandler(cfg config.Config) (http.Handler, error) {
 	rajal.New(cfg, rend, rajal.NewStore(store, cat)).Routes(mux)
 	pengaturan.New(cfg, rend, store).Routes(mux)
 
-	var handler http.Handler = mux
+	// Seluruh /rme/ wajib masuk. Izin diperiksa menurut peran aktif; awalan terpanjang menang (AGENTS 3.2).
+	var handler http.Handler = authSvc.Wajib(mux, "/rme/", []auth.Aturan{
+		{Awalan: "/rme/unit", Izin: auth.IzinPengaturan},
+		{Awalan: "/rme/peran", Izin: auth.IzinPengaturan},
+		{Awalan: "/rme/pengaturan", Izin: auth.IzinPengaturan},
+		{Awalan: "/rme/admin", Izin: auth.IzinAdmin},
+		{Awalan: "/rme/loket", Izin: auth.IzinLoket},
+		{Awalan: "/rme/loket/kasir", Izin: auth.IzinKasir},
+		{Awalan: "/rme/loket/kuitansi", Izin: auth.IzinKasir},
+		{Awalan: "/rme/loket/pasien/", Izin: auth.IzinIdentitas},
+		{Awalan: "/rme/poli", Izin: auth.IzinAntreanPoli},
+		{Awalan: "/rme/poli/saran", Izin: auth.IzinPeriksa},
+		{Awalan: "/rme/poli/periksa", Izin: auth.IzinPeriksa},
+		{Awalan: "/rme/poli/V-", Izin: auth.IzinPeriksa},
+	})
 	if cfg.Staging() {
 		handler = web.SimulateLatency(handler)
 		if !cfg.AllowPublicIndexing {

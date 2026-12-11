@@ -1,0 +1,197 @@
+package auth
+
+import (
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestArgon2idHashDanVerify(t *testing.T) {
+	var h Argon2id
+	enc, err := h.Hash("kata-sandi-uji")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(enc, "$argon2id$v=19$m=65536,t=3,p=2$") {
+		t.Errorf("format hash tidak sesuai PHC: %s", enc)
+	}
+	if strings.Contains(enc, "kata-sandi-uji") {
+		t.Error("hash memuat kata sandi asli")
+	}
+	if ok, err := h.Verify("kata-sandi-uji", enc); err != nil || !ok {
+		t.Errorf("kata sandi benar ditolak: %v %v", ok, err)
+	}
+	if ok, err := h.Verify("salah", enc); err != nil || ok {
+		t.Errorf("kata sandi salah diterima: %v %v", ok, err)
+	}
+	enc2, _ := h.Hash("kata-sandi-uji")
+	if enc == enc2 {
+		t.Error("garam harus acak: dua hash kata sandi sama tidak boleh identik")
+	}
+}
+
+func TestArgon2idMenolakHashRusakDanBerbahaya(t *testing.T) {
+	var h Argon2id
+	for _, enc := range []string{
+		"", "plain", "$bcrypt$v=19$m=65536,t=3,p=2$AAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAA",
+		"$argon2id$v=19$m=4294967295,t=3,p=2$AAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", // memori sangat besar
+		"$argon2id$v=19$m=65536,t=99,p=2$AAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+		"$argon2id$v=19$m=65536,t=3,p=2$%%%$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+		"$argon2id$v=18$m=65536,t=3,p=2$AAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+	} {
+		if ok, err := h.Verify("x", enc); ok || err == nil {
+			t.Errorf("hash %q seharusnya ditolak dengan galat (ok=%v err=%v)", enc, ok, err)
+		}
+	}
+}
+
+func TestBolehMemisahkanPeran(t *testing.T) {
+	tests := []struct {
+		peran string
+		izin  Izin
+		want  bool
+	}{
+		{"loket_kasir", IzinLoket, true},
+		{"loket_kasir", IzinKasir, true},
+		{"loket_kasir", IzinPeriksa, false}, // dilarang melihat SOAP
+		{"loket_kasir", IzinAntreanPoli, false},
+		{"dokter", IzinPeriksa, true},
+		{"dokter", IzinKasir, false},
+		{"dokter", IzinLoket, false},
+		{"perawat", IzinPeriksa, true},
+		{"bidan", IzinPeriksa, true},
+		{"kapus", IzinAdmin, true},
+		{"kapus", IzinPeriksa, false},
+		{"admin_puskesmas", IzinAdmin, true},
+		{"admin_puskesmas", IzinPeriksa, false},
+		{"admin_puskesmas", IzinKasir, false},
+		{"peran_palsu", IzinPengaturan, false},
+		{"", IzinPengaturan, false},
+	}
+	for _, tc := range tests {
+		if got := Boleh(tc.peran, tc.izin); got != tc.want {
+			t.Errorf("Boleh(%q, %q) = %v, want %v", tc.peran, tc.izin, got, tc.want)
+		}
+	}
+	for peran := range matriks {
+		if !Boleh(peran, IzinPengaturan) {
+			t.Errorf("peran %s harus punya izin pengaturan pribadi", peran)
+		}
+		if Landing(peran) == "" {
+			t.Errorf("peran %s tanpa halaman awal", peran)
+		}
+	}
+}
+
+func TestSesiBatasDiamDanPeranAktif(t *testing.T) {
+	now := time.Date(2027, 1, 4, 8, 0, 0, 0, time.UTC)
+	s := NewSessions(30 * time.Minute)
+	s.now = func() time.Time { return now }
+	u := User{Username: "kapus1", Nama: "Kapus", Penugasan: []Penugasan{{Peran: "kapus"}, {Peran: "dokter"}}}
+	sess, err := s.Create(u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sess.ID) < 40 {
+		t.Errorf("ID sesi terlalu pendek: %d", len(sess.ID))
+	}
+	if sess.Aktif.Peran != "kapus" {
+		t.Errorf("peran aktif awal = %s", sess.Aktif.Peran)
+	}
+	if err := s.SetPeran(sess.ID, "loket_kasir"); err != ErrPeranTidakDimiliki {
+		t.Errorf("peran tak ditugaskan: err = %v", err)
+	}
+	if err := s.SetPeran(sess.ID, "dokter"); err != nil {
+		t.Fatal(err)
+	}
+	if g, _ := s.Get(sess.ID); g.Aktif.Peran != "dokter" {
+		t.Errorf("peran aktif = %s, want dokter", g.Aktif.Peran)
+	}
+	// Aktivitas memperpanjang sesi; diam melewati batas menghapusnya.
+	now = now.Add(29 * time.Minute)
+	if _, ok := s.Get(sess.ID); !ok {
+		t.Fatal("sesi harus masih hidup pada menit ke-29")
+	}
+	now = now.Add(29 * time.Minute)
+	if _, ok := s.Get(sess.ID); !ok {
+		t.Fatal("aktivitas harus memperpanjang sesi")
+	}
+	now = now.Add(31 * time.Minute)
+	if _, ok := s.Get(sess.ID); ok {
+		t.Fatal("sesi harus berakhir setelah 30 menit tanpa aktivitas")
+	}
+	if s.Jumlah() != 0 {
+		t.Errorf("sesi kedaluwarsa harus terhapus, tersisa %d", s.Jumlah())
+	}
+	if _, ok := s.Get(""); ok {
+		t.Error("ID kosong tidak boleh valid")
+	}
+	if _, err := s.Create(User{Username: "x"}); err == nil {
+		t.Error("pengguna tanpa peran tidak boleh mendapat sesi")
+	}
+}
+
+func TestLimiter(t *testing.T) {
+	now := time.Date(2027, 1, 4, 8, 0, 0, 0, time.UTC)
+	l := NewLimiter(5, 15*time.Minute)
+	l.now = func() time.Time { return now }
+	for i := 0; i < 4; i++ {
+		l.Gagal("k")
+	}
+	if l.Terblokir("k") {
+		t.Error("belum boleh diblokir setelah 4 gagal")
+	}
+	l.Gagal("k")
+	if !l.Terblokir("k") {
+		t.Error("harus diblokir setelah 5 gagal")
+	}
+	if l.Terblokir("lain") {
+		t.Error("kunci lain tidak ikut diblokir")
+	}
+	now = now.Add(16 * time.Minute)
+	if l.Terblokir("k") {
+		t.Error("blokir harus berakhir setelah 15 menit")
+	}
+	l.Gagal("k")
+	l.Reset("k")
+	if l.Gagal("k") != 1 {
+		t.Error("Reset harus menghapus hitungan")
+	}
+}
+
+func TestMasukPesanNetralDanAudit(t *testing.T) {
+	var jejak []string
+	users, err := DemoUsers(cepat{}, "rahasia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc, err := NewService(users, cepat{}, 30*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc.Audit = func(peran, aksi, target string) { jejak = append(jejak, peran+"|"+aksi+"|"+target) }
+	for _, c := range [][2]string{{"dokter1", "salah"}, {"tidak-ada", "rahasia"}, {"nonaktif1", "rahasia"}} {
+		if _, err := svc.Masuk(c[0], c[1], "1.2.3.4"); err != ErrKredensial {
+			t.Errorf("Masuk(%s) err = %v, want ErrKredensial", c[0], err)
+		}
+	}
+	sess, err := svc.Masuk(" Dokter1 ", "rahasia", "1.2.3.4")
+	if err != nil || sess.Aktif.Peran != "dokter" {
+		t.Fatalf("masuk benar gagal: %+v %v", sess, err)
+	}
+	joined := strings.Join(jejak, "\n")
+	for _, want := range []string{"-|FAILED_LOGIN|dokter1", "dokter|LOGIN|dokter1"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("audit tanpa %q:\n%s", want, joined)
+		}
+	}
+	if strings.Contains(joined, "rahasia") || strings.Contains(joined, "salah") {
+		t.Error("kata sandi tidak boleh masuk jejak audit")
+	}
+}
+
+// cepat adalah Hasher uji tanpa biaya komputasi.
+type cepat struct{}
+
+func (cepat) Hash(p string) (string, error)    { return "h:" + p, nil }
+func (cepat) Verify(p, e string) (bool, error) { return e == "h:"+p, nil }

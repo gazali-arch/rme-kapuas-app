@@ -14,13 +14,13 @@ jobs:
       - name: gofmt
         run: test -z "$(gofmt -l .)"
       - name: go vet
-        run: go vet ./...
+        run: .github/ci-ringkas.sh go vet ./...
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v8
         with:
-          version: v2.1.6
+          version: latest
       - name: go test
-        run: go test -race ./...
+        run: .github/ci-ringkas.sh go test -race ./...
       - name: Build Windows
         run: GOOS=windows GOARCH=amd64 go build -ldflags "-X main.version=${GITHUB_SHA::7}" -o rme-prototipe-windows-amd64.exe ./cmd/server
       - name: Build Linux

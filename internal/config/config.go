@@ -13,6 +13,8 @@ type Config struct {
 	AllowPublicIndexing bool
 	FragmentTimeoutMS   int
 	Version             string
+	// DemoPassword adalah kata sandi bersama akun contoh. Kosong di lingkungan non-uji berarti tidak ada akun contoh.
+	DemoPassword string
 }
 
 // Load membaca konfigurasi. Nilai bawaan cocok untuk prototipe lokal.
@@ -22,6 +24,7 @@ func Load() Config {
 		Env:                 get("APP_ENV", "staging"),
 		AllowPublicIndexing: get("ALLOW_PUBLIC_INDEXING", "false") == "true",
 		FragmentTimeoutMS:   getInt("FRAGMENT_TIMEOUT_MS", 8000),
+		DemoPassword:        os.Getenv("APP_DEMO_PASSWORD"),
 	}
 }
 

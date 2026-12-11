@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
 	"strings"
@@ -12,12 +13,21 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 )
 
+// hasherUji meniru Argon2id dengan cepat agar tes tidak lambat. Hasher asli diuji di paket auth.
+type hasherUji struct{}
+
+func (hasherUji) Hash(p string) (string, error) { return "uji$" + p, nil }
+func (hasherUji) Verify(p, enc string) (bool, error) {
+	return strings.TrimPrefix(enc, "uji$") == p && strings.HasPrefix(enc, "uji$"), nil
+}
+
 func testServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	cfg := config.Load()
 	cfg.Env = "staging"
 	cfg.Version = "uji"
-	h, err := newHandler(cfg)
+	cfg.DemoPassword = "demo"
+	h, err := newHandler(cfg, hasherUji{})
 	if err != nil {
 		t.Fatalf("newHandler: %v", err)
 	}
@@ -26,107 +36,356 @@ func testServer(t *testing.T) *httptest.Server {
 	return srv
 }
 
-func get(t *testing.T, srv *httptest.Server, path string, header map[string]string) (int, string, http.Header) {
+// klien membawa cookie sesi. ikuti mengikuti pengalihan; tahan tidak.
+type klien struct {
+	srv          *httptest.Server
+	ikuti, tahan *http.Client
+}
+
+func tamu(t *testing.T, srv *httptest.Server) *klien {
 	t.Helper()
-	req, _ := http.NewRequest(http.MethodGet, srv.URL+path, nil)
-	req.Header.Set("Accept-Encoding", "identity")
-	for k, v := range header {
-		req.Header.Set(k, v)
-	}
-	resp, err := http.DefaultClient.Do(req)
+	jar, err := cookiejar.New(nil)
 	if err != nil {
-		t.Fatalf("GET %s: %v", path, err)
+		t.Fatal(err)
+	}
+	return &klien{srv: srv,
+		ikuti: &http.Client{Jar: jar},
+		tahan: &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+}
+
+func (k *klien) do(t *testing.T, c *http.Client, method, path string, form url.Values, header map[string]string) (int, string, http.Header) {
+	t.Helper()
+	var body io.Reader
+	if form != nil {
+		body = strings.NewReader(form.Encode())
+	}
+	req, err := http.NewRequest(method, k.srv.URL+path, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Accept-Encoding", "identity")
+	if form != nil {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	for kk, v := range header {
+		req.Header.Set(kk, v)
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		t.Fatalf("%s %s: %v", method, path, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	b, _ := io.ReadAll(resp.Body)
 	return resp.StatusCode, string(b), resp.Header
 }
 
-func post(t *testing.T, srv *httptest.Server, path string, form url.Values, header map[string]string) (int, string) {
-	t.Helper()
-	req, _ := http.NewRequest(http.MethodPost, srv.URL+path, strings.NewReader(form.Encode()))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Accept-Encoding", "identity")
-	for k, v := range header {
-		req.Header.Set(k, v)
-	}
-	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	resp, err := client.Do(req)
-	if err != nil {
-		t.Fatalf("POST %s: %v", path, err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	b, _ := io.ReadAll(resp.Body)
-	return resp.StatusCode, string(b)
+func (k *klien) get(t *testing.T, path string, header map[string]string) (int, string, http.Header) {
+	return k.do(t, k.ikuti, http.MethodGet, path, nil, header)
 }
 
-func TestHalamanUtamaDapatDibuka(t *testing.T) {
+func (k *klien) getTahan(t *testing.T, path string) (int, string, http.Header) {
+	return k.do(t, k.tahan, http.MethodGet, path, nil, nil)
+}
+
+func (k *klien) post(t *testing.T, path string, form url.Values, header map[string]string) (int, string) {
+	c, b, _ := k.do(t, k.tahan, http.MethodPost, path, form, header)
+	return c, b
+}
+
+type jawabMasuk struct {
+	OK   bool   `json:"ok"`
+	Next string `json:"next"`
+	Msg  string `json:"msg"`
+}
+
+func (k *klien) masukCoba(t *testing.T, user, sandi string) (int, jawabMasuk, http.Header) {
+	t.Helper()
+	code, body, h := k.do(t, k.tahan, http.MethodPost, "/login/rme", url.Values{"username": {user}, "password": {sandi}, "unit": {"Puskesmas Mantangai"}}, nil)
+	var j jawabMasuk
+	if err := json.Unmarshal([]byte(body), &j); err != nil {
+		t.Fatalf("jawaban masuk bukan JSON: %v (%s)", err, body)
+	}
+	return code, j, h
+}
+
+func masuk(t *testing.T, srv *httptest.Server, user string) *klien {
+	t.Helper()
+	k := tamu(t, srv)
+	code, j, _ := k.masukCoba(t, user, "demo")
+	if code != http.StatusOK || !j.OK {
+		t.Fatalf("masuk %s gagal: %d %+v", user, code, j)
+	}
+	return k
+}
+
+func TestHalamanPublikDapatDibuka(t *testing.T) {
 	srv := testServer(t)
+	k := tamu(t, srv)
 	for _, path := range []string{
-		"/", "/healthz", "/robots.txt", "/rencana", "/rencana/rme", "/rencana/rme/bantuan", "/login/rme", "/public/cek-qr",
+		"/", "/healthz", "/robots.txt", "/rencana", "/rencana/rme", "/rencana/rme/bantuan", "/login/rme", "/login/dinkes", "/public/cek-qr",
 		"/public/kecamatan/62.03.01", "/public/wilker/pkm-mantangai", "/public/puskesmas/pkm-mantangai",
-		"/rme/loket", "/rme/loket/pasien-baru", "/rme/loket/antrean", "/rme/loket/kasir", "/rme/loket/kasir/V-0002",
-		"/rme/loket/daftar/P-0001", "/rme/loket/tiket/V-0001", "/rme/loket/pasien/P-0001", "/rme/poli", "/rme/poli?poli=KIA",
-		"/rme/pengaturan", "/rme/pengaturan/preferensi", "/rme/pengaturan/panduan", "/rme/admin", "/rme/admin/jadwal", "/rme/admin/fitur",
-		"/rme/admin/pegawai", "/rme/admin/ruang", "/rme/admin/bridging", "/rme/admin/koneksi",
-		"/rme/poli/saran/icd?v=V-0001&q=hipertensi", "/rme/poli/saran/obat?v=V-0001&q=paracetamol",
 	} {
-		code, body, _ := get(t, srv, path, nil)
-		if code != http.StatusOK {
+		code, body, _ := k.get(t, path, nil)
+		if code != http.StatusOK || strings.Contains(body, "Terjadi gangguan") {
 			t.Errorf("GET %s = %d", path, code)
 		}
-		if strings.Contains(body, "Terjadi gangguan") {
-			t.Errorf("GET %s menampilkan galat server", path)
-		}
 	}
-	for _, path := range []string{"/rme/loket/tiket/V-9999", "/rme/loket/pasien/P-9999", "/public/wilker/tidak-ada", "/public/kecamatan/00", "/rme/poli/periksa/V-9999", "/rme/pengaturan/tidak-ada", "/rme/admin/tidak-ada"} {
-		if code, _, _ := get(t, srv, path, nil); code != http.StatusNotFound {
+	for _, path := range []string{"/public/wilker/tidak-ada", "/public/kecamatan/00"} {
+		if code, _, _ := k.get(t, path, nil); code != http.StatusNotFound {
 			t.Errorf("GET %s = %d, want 404", path, code)
 		}
 	}
 }
 
-func TestSemuaPuskesmasPunyaPetaWilayahKerja(t *testing.T) {
-	srv := testServer(t)
-	_, home, _ := get(t, srv, "/", nil)
-	if n := strings.Count(home, `data-frag="#peta-area"`); n == 0 {
-		t.Fatal("beranda tidak memuat tautan peta")
-	}
-	total := 0
-	for _, id := range []string{"pkm-mantangai", "pkm-danau-rawah", "pkm-palingkau", "pkm-basarang"} {
-		code, body, _ := get(t, srv, "/public/wilker/"+id, map[string]string{"X-Fragment": "1"})
-		if code != http.StatusOK || !strings.Contains(body, `class="desa w`) {
-			t.Errorf("wilker %s: kode %d, tanpa desa", id, code)
+func TestLoketUntukPeranLoket(t *testing.T) {
+	k := masuk(t, testServer(t), "loket1")
+	for _, path := range []string{
+		"/rme/loket", "/rme/loket/pasien-baru", "/rme/loket/antrean", "/rme/loket/kasir", "/rme/loket/kasir/V-0002", "/rme/loket/daftar/P-0001",
+		"/rme/loket/tiket/V-0001", "/rme/loket/pasien/P-0001", "/rme/pengaturan", "/rme/pengaturan/preferensi", "/rme/pengaturan/panduan",
+	} {
+		if code, body, _ := k.get(t, path, nil); code != http.StatusOK || strings.Contains(body, "Terjadi gangguan") {
+			t.Errorf("GET %s = %d", path, code)
 		}
-		total += strings.Count(body, `class="desa w`)
 	}
-	if total == 0 {
-		t.Error("tidak ada desa pada peta wilayah kerja")
+	for _, path := range []string{"/rme/loket/tiket/V-9999", "/rme/loket/pasien/P-9999", "/rme/pengaturan/tidak-ada"} {
+		if code, _, _ := k.get(t, path, nil); code != http.StatusNotFound {
+			t.Errorf("GET %s = %d, want 404", path, code)
+		}
 	}
 }
 
-func TestHeaderKeamanan(t *testing.T) {
+func TestRawatJalanUntukDokter(t *testing.T) {
+	k := masuk(t, testServer(t), "dokter1")
+	for _, path := range []string{
+		"/rme/poli", "/rme/poli?poli=KIA", "/rme/loket/pasien/P-0001", "/rme/poli/saran/icd?v=V-0001&q=hipertensi",
+		"/rme/poli/saran/obat?v=V-0001&q=paracetamol", "/rme/pengaturan/preferensi",
+	} {
+		if code, body, _ := k.get(t, path, nil); code != http.StatusOK || strings.Contains(body, "Terjadi gangguan") {
+			t.Errorf("GET %s = %d", path, code)
+		}
+	}
+	if code, _, _ := k.get(t, "/rme/poli/periksa/V-9999", nil); code != http.StatusNotFound {
+		t.Errorf("kunjungan tidak ada = %d, want 404", code)
+	}
+}
+
+func TestAdministrasiUntukAdmin(t *testing.T) {
+	k := masuk(t, testServer(t), "admin1")
+	for _, path := range []string{"/rme/admin", "/rme/admin/jadwal", "/rme/admin/fitur", "/rme/admin/pegawai", "/rme/admin/ruang", "/rme/admin/bridging", "/rme/admin/koneksi"} {
+		if code, _, _ := k.get(t, path, nil); code != http.StatusOK {
+			t.Errorf("GET %s = %d", path, code)
+		}
+	}
+	if code, _, _ := k.get(t, "/rme/admin/tidak-ada", nil); code != http.StatusNotFound {
+		t.Errorf("submenu tidak ada = %d, want 404", code)
+	}
+	_, body, _ := k.get(t, "/rme/admin/koneksi", nil)
+	for _, terlarang := range []string{"password", "token", "secret", "client_id", "api key"} {
+		if strings.Contains(strings.ToLower(body), terlarang) {
+			t.Errorf("status koneksi memuat %q; kredensial hanya di A-Dinkes", terlarang)
+		}
+	}
+	if !strings.Contains(body, "Dikelola A-Dinkes") {
+		t.Error("harus menyatakan koneksi dikelola A-Dinkes")
+	}
+}
+
+func TestBelumMasukDialihkanKeLogin(t *testing.T) {
 	srv := testServer(t)
-	_, _, h := get(t, srv, "/", nil)
-	if csp := h.Get("Content-Security-Policy"); !strings.Contains(csp, "script-src 'self'") || strings.Contains(csp, "unsafe-inline") {
-		t.Errorf("CSP tidak ketat: %q", csp)
+	k := tamu(t, srv)
+	for _, path := range []string{"/rme/loket", "/rme/poli", "/rme/admin/jadwal", "/rme/pengaturan/preferensi", "/rme/poli/periksa/V-0001"} {
+		code, _, h := k.getTahan(t, path)
+		if code != http.StatusSeeOther || !strings.HasPrefix(h.Get("Location"), "/login/rme?next=") {
+			t.Errorf("GET %s tanpa sesi = %d, Location %q", path, code, h.Get("Location"))
+		}
 	}
-	if h.Get("X-Robots-Tag") == "" {
-		t.Error("lingkungan uji harus mengirim X-Robots-Tag noindex")
+	if code, _ := k.post(t, "/rme/poli/V-0001/simpan/anamnesis", url.Values{"keluhan_utama": {"x"}}, map[string]string{"X-Autosave": "1"}); code != http.StatusUnauthorized {
+		t.Errorf("simpan otomatis tanpa sesi = %d, want 401", code)
 	}
-	_, robots, _ := get(t, srv, "/robots.txt", nil)
-	if !strings.Contains(robots, "Disallow: /") {
-		t.Errorf("robots.txt staging harus melarang: %q", robots)
+	if code, _ := k.post(t, "/rme/poli/V-0001/mulai", nil, nil); code != http.StatusSeeOther {
+		t.Errorf("POST tanpa sesi harus dialihkan, dapat %d", code)
+	}
+	if code, _, _ := k.getTahan(t, "/rme/poli/saran/icd?q=ispa"); code != http.StatusSeeOther {
+		t.Errorf("saran ICD tanpa sesi harus dialihkan, dapat %d", code)
+	}
+}
+
+func TestPemisahanPeran(t *testing.T) {
+	srv := testServer(t)
+	tests := []struct {
+		user, path string
+		want       int
+	}{
+		// Loket dan Kasir dilarang melihat isi pemeriksaan (AGENTS 3.2).
+		{"loket1", "/rme/poli", http.StatusForbidden},
+		{"loket1", "/rme/poli/periksa/V-0001", http.StatusForbidden},
+		{"loket1", "/rme/poli/saran/icd?q=ispa", http.StatusForbidden},
+		{"loket1", "/rme/admin/jadwal", http.StatusForbidden},
+		{"loket1", "/rme/loket/kasir", http.StatusOK},
+		// Tenaga medis tidak memegang loket dan kasir.
+		{"dokter1", "/rme/loket", http.StatusForbidden},
+		{"dokter1", "/rme/loket/kasir", http.StatusForbidden},
+		{"dokter1", "/rme/loket/kuitansi/V-0002", http.StatusForbidden},
+		{"dokter1", "/rme/admin/jadwal", http.StatusForbidden},
+		{"dokter1", "/rme/poli", http.StatusOK},
+		{"perawat1", "/rme/poli/periksa/V-0003", http.StatusOK},
+		{"bidan1", "/rme/poli/periksa/V-0003", http.StatusOK},
+		// Admin dan Kapus tidak melihat isi pemeriksaan.
+		{"admin1", "/rme/poli/periksa/V-0003", http.StatusForbidden},
+		{"admin1", "/rme/loket", http.StatusForbidden},
+		{"kapus1", "/rme/poli/periksa/V-0003", http.StatusForbidden},
+		{"kapus1", "/rme/admin/fitur", http.StatusOK},
+	}
+	for _, tc := range tests {
+		k := masuk(t, srv, tc.user)
+		if code, _, _ := k.get(t, tc.path, nil); code != tc.want {
+			t.Errorf("%s GET %s = %d, want %d", tc.user, tc.path, code, tc.want)
+		}
+	}
+	// Tulis juga ditolak, bukan hanya baca.
+	k := masuk(t, srv, "loket1")
+	if code, _ := k.post(t, "/rme/poli/V-0003/mulai", nil, nil); code != http.StatusForbidden {
+		t.Errorf("loket1 POST mulai periksa = %d, want 403", code)
+	}
+	if code, body := k.post(t, "/rme/poli/V-0003/simpan/anamnesis", url.Values{"keluhan_utama": {"x"}}, map[string]string{"X-Autosave": "1"}); code != http.StatusForbidden || !strings.Contains(body, "tidak berhak") {
+		t.Errorf("loket1 autosave = %d %s", code, body)
+	}
+	d := masuk(t, srv, "dokter1")
+	if code, _ := d.post(t, "/rme/loket/pasien-baru", url.Values{"nama": {"x"}}, nil); code != http.StatusForbidden {
+		t.Errorf("dokter1 POST pasien baru = %d, want 403", code)
+	}
+}
+
+func TestMasukKeluarDanPesanNetral(t *testing.T) {
+	srv := testServer(t)
+	k := tamu(t, srv)
+	var pesan []string
+	for _, c := range []struct{ user, sandi string }{{"dokter1", "salah"}, {"tidak-ada", "demo"}, {"nonaktif1", "demo"}} {
+		code, j, _ := k.masukCoba(t, c.user, c.sandi)
+		if code != http.StatusUnauthorized || j.OK {
+			t.Errorf("masuk %s: %d %+v, want 401", c.user, code, j)
+		}
+		pesan = append(pesan, j.Msg)
+	}
+	if pesan[0] != pesan[1] || pesan[1] != pesan[2] || pesan[0] == "" {
+		t.Errorf("pesan gagal harus sama untuk semua sebab (anti-enumerasi): %q", pesan)
+	}
+	if code, _, _ := k.getTahan(t, "/rme/poli"); code != http.StatusSeeOther {
+		t.Error("login gagal tidak boleh membuat sesi")
+	}
+
+	code, j, h := k.masukCoba(t, "DOKTER1", "demo") // nama pengguna tidak peka huruf besar
+	if code != http.StatusOK || !j.OK || j.Next != "/rme/poli" {
+		t.Fatalf("masuk dokter1: %d %+v", code, j)
+	}
+	ck := strings.Join(h.Values("Set-Cookie"), ";")
+	for _, want := range []string{"rme-sesi=", "HttpOnly", "SameSite=Strict"} {
+		if !strings.Contains(ck, want) {
+			t.Errorf("cookie sesi tanpa %q: %s", want, ck)
+		}
+	}
+	if code, _, _ := k.get(t, "/rme/poli", nil); code != http.StatusOK {
+		t.Errorf("setelah masuk /rme/poli = %d", code)
+	}
+	if code, _ := k.post(t, "/keluar", nil, nil); code != http.StatusSeeOther {
+		t.Errorf("keluar = %d", code)
+	}
+	if code, _, _ := k.getTahan(t, "/rme/poli"); code != http.StatusSeeOther {
+		t.Errorf("setelah keluar /rme/poli = %d, want 303", code)
+	}
+}
+
+func TestMasukMengarahkanSesuaiPeranDanNext(t *testing.T) {
+	srv := testServer(t)
+	for user, want := range map[string]string{"loket1": "/rme/loket", "dokter1": "/rme/poli", "admin1": "/rme/admin/jadwal", "kapus1": "/rme/admin/jadwal"} {
+		_, j, _ := tamu(t, srv).masukCoba(t, user, "demo")
+		if j.Next != want {
+			t.Errorf("%s: next = %q, want %q", user, j.Next, want)
+		}
+	}
+	k := tamu(t, srv)
+	code, _, _ := k.do(t, k.tahan, http.MethodPost, "/login/rme", url.Values{"username": {"dokter1"}, "password": {"demo"}, "next": {"https://jahat.example/"}}, nil)
+	if code != http.StatusOK {
+		t.Fatal(code)
+	}
+	k2 := tamu(t, srv)
+	_, body, _ := k2.do(t, k2.tahan, http.MethodPost, "/login/rme", url.Values{"username": {"dokter1"}, "password": {"demo"}, "next": {"//jahat.example/"}}, nil)
+	if strings.Contains(body, "jahat") {
+		t.Errorf("next di luar /rme/ harus diabaikan: %s", body)
+	}
+	k3 := tamu(t, srv)
+	_, body, _ = k3.do(t, k3.tahan, http.MethodPost, "/login/rme", url.Values{"username": {"dokter1"}, "password": {"demo"}, "next": {"/rme/poli/periksa/V-0003"}}, nil)
+	if !strings.Contains(body, "/rme/poli/periksa/V-0003") {
+		t.Errorf("next internal harus dipakai: %s", body)
+	}
+}
+
+func TestPembatasanPercobaanMasuk(t *testing.T) {
+	srv := testServer(t)
+	k := tamu(t, srv)
+	for i := 0; i < 5; i++ {
+		if code, _, _ := k.masukCoba(t, "loket1", "salah"); code != http.StatusUnauthorized {
+			t.Fatalf("percobaan %d = %d, want 401", i+1, code)
+		}
+	}
+	code, j, _ := k.masukCoba(t, "loket1", "demo") // sandi benar, tetap diblokir
+	if code != http.StatusTooManyRequests || j.OK {
+		t.Errorf("setelah 5 gagal: %d %+v, want 429", code, j)
+	}
+	// Akun lain dari klien yang sama tidak terkunci oleh pembatas per-akun, tetapi akun yang diserang tetap aman.
+	if code, _, _ := tamu(t, srv).masukCoba(t, "dokter1", "demo"); code != http.StatusOK {
+		t.Errorf("akun lain = %d, want 200", code)
+	}
+}
+
+func TestGantiPeran(t *testing.T) {
+	srv := testServer(t)
+	k := masuk(t, srv, "kapus1") // peran: kapus lalu dokter
+	if code, _, _ := k.get(t, "/rme/admin/jadwal", nil); code != http.StatusOK {
+		t.Fatalf("kapus: admin = %d", code)
+	}
+	if code, _, _ := k.get(t, "/rme/poli", nil); code != http.StatusForbidden {
+		t.Errorf("kapus: poli = %d, want 403", code)
+	}
+	if code, _ := k.post(t, "/rme/peran", url.Values{"peran": {"loket_kasir"}}, nil); code != http.StatusForbidden {
+		t.Errorf("peran yang tidak ditugaskan harus ditolak, dapat %d", code)
+	}
+	if code, _, _ := k.get(t, "/rme/admin/jadwal", nil); code != http.StatusOK {
+		t.Error("peran gagal diganti tidak boleh mengubah peran aktif")
+	}
+	if code, _ := k.post(t, "/rme/peran", url.Values{"peran": {"dokter"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("ganti ke dokter = %d", code)
+	}
+	if code, _, _ := k.get(t, "/rme/poli", nil); code != http.StatusOK {
+		t.Errorf("dokter: poli = %d", code)
+	}
+	if code, _, _ := k.get(t, "/rme/admin/jadwal", nil); code != http.StatusForbidden {
+		t.Errorf("setelah jadi dokter, admin = %d, want 403 (izin dari satu peran aktif, bukan gabungan)", code)
+	}
+}
+
+func TestJejakMencatatPeranAktifDanLogin(t *testing.T) {
+	srv := testServer(t)
+	_, _, _ = tamu(t, srv).masukCoba(t, "loket1", "salah")
+	k := masuk(t, srv, "loket1")
+	_, body, _ := k.get(t, "/rme/loket", nil)
+	for _, want := range []string{"FAILED_LOGIN", "LOGIN", "loket_kasir"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("jejak aktivitas tanpa %q", want)
+		}
+	}
+	if strings.Contains(body, "salah") {
+		t.Error("kata sandi yang salah tidak boleh tercatat di jejak")
 	}
 }
 
 func TestAlurPemeriksaanDanSimpanOtomatis(t *testing.T) {
-	srv := testServer(t)
-	if code, _ := post(t, srv, "/rme/poli/V-0004/mulai", nil, nil); code != http.StatusSeeOther {
+	k := masuk(t, testServer(t), "dokter1")
+	if code, _ := k.post(t, "/rme/poli/V-0004/mulai", nil, nil); code != http.StatusSeeOther {
 		t.Fatalf("mulai = %d", code)
 	}
 	auto := map[string]string{"X-Autosave": "1"}
-	code, body := post(t, srv, "/rme/poli/V-0004/simpan/fisik", url.Values{"td_sis": {"80"}, "td_dia": {"120"}}, auto)
+	code, body := k.post(t, "/rme/poli/V-0004/simpan/fisik", url.Values{"td_sis": {"80"}, "td_dia": {"120"}}, auto)
 	if code != http.StatusOK {
 		t.Fatalf("simpan otomatis = %d: %s", code, body)
 	}
@@ -142,45 +401,54 @@ func TestAlurPemeriksaanDanSimpanOtomatis(t *testing.T) {
 		t.Errorf("validasi tekanan darah tidak terbaca: %+v", j)
 	}
 	// Peringatan kesiapan bersifat lunak: menyelesaikan tanpa lengkap tetap bisa dengan tetap=1.
-	code, body = post(t, srv, "/rme/poli/V-0004/selesai", nil, nil)
-	if code != http.StatusOK || !strings.Contains(body, "Tetap selesaikan pemeriksaan") {
-		t.Errorf("peringatan kesiapan tidak tampil: %d", code)
+	_, html, _ := k.do(t, k.ikuti, http.MethodPost, "/rme/poli/V-0004/selesai", url.Values{}, nil)
+	if !strings.Contains(html, "Tetap selesaikan pemeriksaan") {
+		t.Error("peringatan kesiapan tidak tampil")
 	}
-	if code, _ := post(t, srv, "/rme/poli/V-0004/selesai", url.Values{"tetap": {"1"}}, nil); code != http.StatusSeeOther {
+	if code, _ := k.post(t, "/rme/poli/V-0004/selesai", url.Values{"tetap": {"1"}}, nil); code != http.StatusSeeOther {
 		t.Errorf("tetap selesaikan = %d", code)
 	}
-	if code, _ := post(t, srv, "/rme/poli/V-0004/simpan/anamnesis", url.Values{"keluhan_utama": {"x"}}, auto); code != http.StatusConflict {
+	if code, _ := k.post(t, "/rme/poli/V-0004/simpan/anamnesis", url.Values{"keluhan_utama": {"x"}}, auto); code != http.StatusConflict {
 		t.Errorf("simpan setelah selesai = %d, want 409", code)
 	}
 }
 
 func TestGantiUnitTidakMenjadiOpenRedirect(t *testing.T) {
-	srv := testServer(t)
-	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	k := masuk(t, testServer(t), "loket1")
 	for ke, want := range map[string]string{
 		"https://jahat.example/": "/rme/loket", "//jahat.example/": "/rme/loket", "/rme/../x": "/rme/loket", "/lain": "/rme/loket", "": "/rme/loket",
 		"/rme/pengaturan/preferensi": "/rme/pengaturan/preferensi",
 	} {
-		resp, err := client.Get(srv.URL + "/rme/unit?u=pkm-basarang&ke=" + url.QueryEscape(ke))
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = resp.Body.Close()
-		if got := resp.Header.Get("Location"); got != want {
-			t.Errorf("ke=%q: Location = %q, want %q", ke, got, want)
+		code, _, h := k.getTahan(t, "/rme/unit?u=pkm-basarang&ke="+url.QueryEscape(ke))
+		if code != http.StatusSeeOther || h.Get("Location") != want {
+			t.Errorf("ke=%q: %d Location = %q, want %q", ke, code, h.Get("Location"), want)
 		}
 	}
 }
 
-func TestAdminTidakMemuatKredensial(t *testing.T) {
+func TestPetaWilayahKerjaDanHeaderKeamanan(t *testing.T) {
 	srv := testServer(t)
-	_, body, _ := get(t, srv, "/rme/admin/koneksi", nil)
-	for _, terlarang := range []string{"password", "token", "secret", "client_id", "api key"} {
-		if strings.Contains(strings.ToLower(body), terlarang) {
-			t.Errorf("halaman status koneksi memuat %q; kredensial hanya di A-Dinkes", terlarang)
+	k := tamu(t, srv)
+	total := 0
+	for _, id := range []string{"pkm-mantangai", "pkm-danau-rawah", "pkm-palingkau", "pkm-basarang"} {
+		code, body, _ := k.get(t, "/public/wilker/"+id, map[string]string{"X-Fragment": "1"})
+		if code != http.StatusOK || !strings.Contains(body, `class="desa w`) {
+			t.Errorf("wilker %s: kode %d, tanpa desa", id, code)
 		}
+		total += strings.Count(body, `class="desa w`)
 	}
-	if !strings.Contains(body, "Dikelola A-Dinkes") {
-		t.Error("harus menyatakan koneksi dikelola A-Dinkes")
+	if total == 0 {
+		t.Error("tidak ada desa pada peta wilayah kerja")
+	}
+	_, _, h := k.get(t, "/", nil)
+	if csp := h.Get("Content-Security-Policy"); !strings.Contains(csp, "script-src 'self'") || strings.Contains(csp, "unsafe-inline") {
+		t.Errorf("CSP tidak ketat: %q", csp)
+	}
+	if h.Get("X-Robots-Tag") == "" {
+		t.Error("lingkungan uji harus mengirim X-Robots-Tag noindex")
+	}
+	_, robots, _ := k.get(t, "/robots.txt", nil)
+	if !strings.Contains(robots, "Disallow: /") {
+		t.Errorf("robots.txt staging harus melarang: %q", robots)
 	}
 }

@@ -1,0 +1,158 @@
+package auth
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
+)
+
+type ctxKey struct{}
+
+// WithSession menyimpan sesi pada konteks permintaan.
+func WithSession(ctx context.Context, s Session) context.Context {
+	return context.WithValue(ctx, ctxKey{}, s)
+}
+
+// FromContext mengambil sesi dari konteks.
+func FromContext(ctx context.Context) (Session, bool) {
+	s, ok := ctx.Value(ctxKey{}).(Session)
+	return s, ok
+}
+
+// PeranAktif mengembalikan kode peran aktif, atau cadangan bila tidak ada sesi (mis. pada uji unit).
+func PeranAktif(ctx context.Context, cadangan string) string {
+	if s, ok := FromContext(ctx); ok {
+		return s.Aktif.Peran
+	}
+	return cadangan
+}
+
+// IsiBase mengisi keterangan pengguna pada web.Base agar layout dapat menampilkannya.
+func IsiBase(ctx context.Context, b *web.Base) {
+	if s, ok := FromContext(ctx); ok {
+		b.Pengguna, b.PeranAktif, b.PeranTersedia = s.Nama, s.Aktif.Peran, s.Peran()
+	}
+}
+
+// Aturan menetapkan izin untuk satu awalan jalur. Izin kosong berarti cukup sudah masuk.
+type Aturan struct {
+	Awalan string
+	Izin   Izin
+}
+
+// Wajib mewajibkan sesi untuk jalur berawalan awalan, dan memeriksa izin peran aktif menurut aturan
+// (awalan terpanjang yang cocok). Jalur di luar awalan diteruskan tanpa pemeriksaan.
+func (s *Service) Wajib(next http.Handler, awalan string, aturan []Aturan) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path, awalan) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		var sess Session
+		var ok bool
+		if c, err := r.Cookie(CookieSesi); err == nil {
+			sess, ok = s.Sessions.Get(c.Value)
+		}
+		if !ok {
+			if r.Header.Get("X-Autosave") == "1" {
+				tulisJSON(w, http.StatusUnauthorized, map[string]any{"ok": false, "pesan": "Sesi berakhir. Masuk kembali; isian yang belum tersimpan masih ada di layar."})
+				return
+			}
+			if r.Header.Get("X-Fragment") == "1" {
+				http.Error(w, "Sesi berakhir. Muat ulang halaman dan masuk kembali.", http.StatusUnauthorized)
+				return
+			}
+			http.Redirect(w, r, "/login/rme?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
+			return
+		}
+		var butuh Izin
+		panjang := -1
+		for _, a := range aturan {
+			if strings.HasPrefix(r.URL.Path, a.Awalan) && len(a.Awalan) > panjang {
+				butuh, panjang = a.Izin, len(a.Awalan)
+			}
+		}
+		if butuh != "" && !Boleh(sess.Aktif.Peran, butuh) {
+			s.audit(sess.Aktif.Peran, "DENIED", r.Method+" "+r.URL.Path)
+			if r.Header.Get("X-Autosave") == "1" {
+				tulisJSON(w, http.StatusForbidden, map[string]any{"ok": false, "pesan": "Peran aktif tidak berhak melakukan ini."})
+				return
+			}
+			tolak(w, sess)
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(WithSession(r.Context(), sess)))
+	})
+}
+
+func tulisJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("tulis json: %v", err)
+	}
+}
+
+// tolak menulis halaman 403 sederhana. Tanpa gaya inline karena CSP melarangnya.
+func tolak(w http.ResponseWriter, sess Session) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusForbidden)
+	_, err := w.Write([]byte(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Tidak berhak</title>` +
+		`<link rel="stylesheet" href="/static/css/app.css"></head><body class="app"><main class="container"><div class="card empty" role="alert">` +
+		`<h1>Peran aktif tidak berhak membuka halaman ini</h1><p class="muted">Peran aktif Anda saat ini: <strong>` + htmlEscape(sess.Aktif.Peran) + `</strong>. ` +
+		`Ganti peran lewat menu akun bila Anda punya peran lain.</p><a class="btn btn-primary" href="` + Landing(sess.Aktif.Peran) + `">Ke halaman awal peran ini</a></div></main></body></html>`))
+	if err != nil {
+		log.Printf("tulis 403: %v", err)
+	}
+}
+
+func htmlEscape(s string) string {
+	r := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;")
+	return r.Replace(s)
+}
+
+// TujuanAman hanya menerima jalur internal di bawah /rme/ agar tidak menjadi open redirect.
+func TujuanAman(ke, cadangan string) string {
+	if strings.HasPrefix(ke, "/rme/") && !strings.ContainsAny(ke, "\\\r\n") && !strings.HasPrefix(ke, "//") && !strings.Contains(ke, "..") {
+		return ke
+	}
+	return cadangan
+}
+
+// Routes mendaftarkan keluar dan ganti peran.
+func (s *Service) Routes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /keluar", func(w http.ResponseWriter, r *http.Request) {
+		if c, err := r.Cookie(CookieSesi); err == nil {
+			if sess, ok := s.Sessions.Get(c.Value); ok {
+				s.audit(sess.Aktif.Peran, "LOGOUT", sess.Username)
+			}
+			s.Keluar(c.Value)
+		}
+		Hapus(w, r)
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+	})
+	mux.HandleFunc("POST /rme/peran", func(w http.ResponseWriter, r *http.Request) {
+		sess, ok := FromContext(r.Context())
+		if !ok {
+			http.Error(w, "Sesi tidak ditemukan", http.StatusUnauthorized)
+			return
+		}
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, "Formulir tidak dapat dibaca", http.StatusBadRequest)
+			return
+		}
+		peran := r.PostFormValue("peran")
+		if err := s.Sessions.SetPeran(sess.ID, peran); err != nil {
+			http.Error(w, "Peran tidak tersedia untuk akun ini", http.StatusForbidden)
+			return
+		}
+		s.audit(peran, "SWITCH_ROLE", sess.Aktif.Peran+" ke "+peran)
+		http.Redirect(w, r, Landing(peran), http.StatusSeeOther)
+	})
+}

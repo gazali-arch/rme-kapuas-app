@@ -3,6 +3,7 @@ package publicportal
 import (
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"math"
@@ -16,6 +17,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
@@ -55,6 +57,9 @@ type Handler struct {
 	pkm  []*Puskesmas
 	lim  *limiter
 	demo struct{ user, pass string }
+	auth *auth.Service // bila terisi, portal "rme" memakai akun dan sesi sungguhan
+	// sandiDemo ditampilkan pada layar masuk lingkungan uji.
+	sandiDemo string
 }
 
 // New membuat Handler.
@@ -88,7 +93,11 @@ type page struct {
 	Staging   bool
 	TimeoutMS int
 	Fokus     bool // tidak dipakai di portal publik; diperlukan oleh layout rme
-	Portals   []Portal
+	// Keterangan pengguna (diperlukan oleh layout rme; kosong di portal publik).
+	Pengguna      string
+	PeranAktif    string
+	PeranTersedia []string
+	Portals       []Portal
 }
 
 type shape struct{ Kode, Nama, D, Href, Tip, Class string }
@@ -473,9 +482,51 @@ func (h *Handler) cekQR(w http.ResponseWriter, r *http.Request) {
 
 type loginData struct {
 	page
-	Portal Portal
-	Units  []string
-	Unit   string
+	Portal    Portal
+	Units     []string
+	Unit      string
+	Next      string
+	AkunDemo  []string
+	SandiDemo string
+}
+
+// SetAuth mengaktifkan akun dan sesi sungguhan untuk portal RME. sandiDemo hanya ditampilkan di lingkungan uji.
+func (h *Handler) SetAuth(a *auth.Service, sandiDemo string) {
+	h.auth, h.sandiDemo = a, sandiDemo
+}
+
+// loginRME memeriksa akun melalui layanan auth, membuat sesi, dan mengarahkan ke halaman awal peran.
+func (h *Handler) loginRME(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := r.ParseForm(); err != nil {
+		writeJSON(w, http.StatusBadRequest, loginResp{Msg: "Permintaan tidak valid"})
+		return
+	}
+	if r.PostFormValue("website") != "" { // honeypot
+		writeJSON(w, http.StatusUnauthorized, loginResp{Msg: auth.ErrKredensial.Error()})
+		return
+	}
+	sess, err := h.auth.Masuk(r.PostFormValue("username"), r.PostFormValue("password"), clientIP(r))
+	switch {
+	case errors.Is(err, auth.ErrDiblokir):
+		writeJSON(w, http.StatusTooManyRequests, loginResp{Msg: "Terlalu banyak percobaan. Coba lagi 15 menit lagi."})
+		return
+	case errors.Is(err, auth.ErrKredensial):
+		writeJSON(w, http.StatusUnauthorized, loginResp{Msg: "Kombinasi pengguna dan kata sandi tidak sesuai"})
+		return
+	case err != nil:
+		log.Printf("masuk: %v", err)
+		writeJSON(w, http.StatusInternalServerError, loginResp{Msg: "Terjadi gangguan. Coba lagi."})
+		return
+	}
+	auth.Pasang(w, r, sess)
+	// Pada prototipe, Puskesmas dipilih saat masuk. Pada sistem sebenarnya ditentukan oleh penugasan akun.
+	for _, x := range h.pkm {
+		if x.Nama == r.PostFormValue("unit") {
+			http.SetCookie(w, &http.Cookie{Name: "rme-unit", Value: x.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: 86400 * 30})
+		}
+	}
+	writeJSON(w, http.StatusOK, loginResp{OK: true, Next: auth.TujuanAman(r.PostFormValue("next"), auth.Landing(sess.Aktif.Peran))})
 }
 
 func (h *Handler) loginPage(w http.ResponseWriter, r *http.Request) {
@@ -484,7 +535,10 @@ func (h *Handler) loginPage(w http.ResponseWriter, r *http.Request) {
 		h.notFound(w)
 		return
 	}
-	d := loginData{page: h.base("Masuk " + p.Nama), Portal: p}
+	d := loginData{page: h.base("Masuk " + p.Nama), Portal: p, Next: auth.TujuanAman(r.URL.Query().Get("next"), "")}
+	if p.Slug == "rme" && h.auth != nil && h.cfg.Staging() {
+		d.AkunDemo, d.SandiDemo = []string{"loket1", "dokter1", "perawat1", "bidan1", "kapus1", "admin1"}, h.sandiDemo
+	}
 	if p.PerluUnit {
 		for _, x := range h.pkm {
 			d.Units = append(d.Units, x.Nama)
@@ -521,6 +575,10 @@ func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
 	p, ok := portalBySlug(r.PathValue("portal"))
 	if !ok {
 		writeJSON(w, http.StatusNotFound, loginResp{Msg: "Portal tidak ditemukan"})
+		return
+	}
+	if p.Slug == "rme" && h.auth != nil {
+		h.loginRME(w, r)
 		return
 	}
 	ip := clientIP(r)
