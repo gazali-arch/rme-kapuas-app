@@ -170,3 +170,26 @@ func GantiSandi(ctx context.Context, pool *pgxpool.Pool, h Hasher, username, san
 	}
 	return nil
 }
+
+// ResetTOTP mencabut aplikasi autentikator akun (mis. HP hilang). Saat masuk berikutnya petugas memasang ulang.
+func ResetTOTP(ctx context.Context, pool *pgxpool.Pool, username string) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("reset TOTP: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	id, err := idAkun(ctx, tx, username)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE users SET totp_secret = NULL, updated_at = now() WHERE id = $1::uuid`, id); err != nil {
+		return fmt.Errorf("reset TOTP: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM user_recovery_codes WHERE user_id = $1::uuid`, id); err != nil {
+		return fmt.Errorf("reset TOTP: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("reset TOTP: %w", err)
+	}
+	return nil
+}

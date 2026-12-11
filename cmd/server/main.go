@@ -176,11 +176,20 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		}
 		users = &auth.PgUsers{Pool: pool}
 	}
+	var pengaturTOTP *auth.TOTP
+	if pool != nil && cfg.TOTPMode == "wajib" {
+		kunci, err := auth.KunciDariBase64(cfg.TOTPKey)
+		if err != nil {
+			return nil, fmt.Errorf("APP_TOTP_KEY: %w", err)
+		}
+		pengaturTOTP = auth.NewTOTP(kunci, "SIKDA-RME Kapuas")
+	}
 	authSvc, err := auth.NewService(users, hasher, 30*time.Minute)
 	if err != nil {
 		return nil, fmt.Errorf("siapkan autentikasi: %w", err)
 	}
 	authSvc.Audit = store.Catat
+	authSvc.TOTP = pengaturTOTP
 	pub := publicportal.New(cfg, rend, wil, pkm)
 	pub.SetAuth(authSvc, sandi)
 	pub.Routes(mux)
@@ -208,6 +217,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	handler := authSvc.Wajib(mux, "/rme/", []auth.Aturan{
 		{Awalan: "/rme/unit", Izin: auth.IzinPengaturan},
 		{Awalan: auth.JalurSandi, Izin: ""}, // setiap akun yang masuk boleh mengganti kata sandinya
+		{Awalan: auth.JalurTOTP, Izin: ""},
 		{Awalan: "/rme/peran", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/pengaturan", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/admin", Izin: auth.IzinAdmin},

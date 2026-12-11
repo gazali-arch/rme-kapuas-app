@@ -22,7 +22,8 @@ sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2 git
 git clone https://github.com/gazali-arch/rme-kapuas-app.git
 cd rme-kapuas-app/deploy
 cp env.contoh .env
-nano .env        # isi DOMAIN dan DB_PASSWORD (24+ karakter huruf dan angka)
+openssl rand -base64 32   # salin hasilnya ke APP_TOTP_KEY
+nano .env        # isi DOMAIN, DB_PASSWORD (24+ karakter huruf dan angka), dan APP_TOTP_KEY
 sudo docker compose --env-file .env up -d --build
 ```
 
@@ -45,9 +46,15 @@ sudo docker compose exec app /app/akun tambah -u siti.mantangai -nama "Siti Cont
 sudo docker compose exec app /app/akun peran -u budi.mantangai -peran dokter -puskesmas pkm-mantangai
 # lupa kata sandi
 sudo docker compose exec app /app/akun sandi -u siti.mantangai
+# HP Kapus/Admin hilang: cabut aplikasi autentikator, petugas memasang ulang saat masuk
+sudo docker compose exec app /app/akun reset-totp -u budi.mantangai
 # pegawai mutasi (akun tidak dihapus)
 sudo docker compose exec app /app/akun nonaktif -u siti.mantangai
 ```
+
+Peran `kapus` dan `admin_puskesmas` wajib verifikasi dua langkah (TOTP). Saat masuk pertama mereka memindai kode QR
+dengan aplikasi autentikator di HP (Google Authenticator, Microsoft Authenticator, atau Aegis) dan menyimpan 8 kode
+pemulihan. Simpan salinan `APP_TOTP_KEY` di tempat aman; bila hilang, semua autentikator harus dipasang ulang.
 
 ID Puskesmas ada di `data/wilayah/puskesmas.csv` kolom `id` (mis. `pkm-mantangai`, `pkm-palingkau`).
 Setiap perintah tercatat di jejak aktivitas.
@@ -76,7 +83,6 @@ sudo docker compose exec -T db pg_restore -U rme -d rme_pulih < cadangan/<berkas
 ## 6. Yang belum ada (perlu dilengkapi selama uji coba)
 
 - Layar pengelolaan akun untuk Admin Puskesmas (sekarang lewat perintah `akun`).
-- TOTP untuk Kapus, Admin Puskesmas, dan A-Dinkes (menunggu pustaka `pquerna/otp`).
 - Sesi di database (agar petugas tidak keluar saat aplikasi diperbarui).
 - Bridging SATUSEHAT, BPJS, dan Dukcapil.
 - Pemantauan server dan peringatan otomatis.

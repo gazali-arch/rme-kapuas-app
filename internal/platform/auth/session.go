@@ -17,6 +17,7 @@ type User struct {
 	ID, Username, Nama, PasswordHash string
 	Aktif                            bool
 	WajibGantiSandi                  bool // kata sandi sementara; wajib diganti sebelum memakai aplikasi
+	PunyaTOTP                        bool // aplikasi autentikator sudah terpasang
 	Penugasan                        []Penugasan
 }
 
@@ -30,8 +31,10 @@ type Session struct {
 	Aktif     Penugasan
 	// WajibGantiSandi: hanya halaman ganti kata sandi dan keluar yang boleh dibuka.
 	WajibGantiSandi bool
-	Dibuat          time.Time
-	Terakhir        time.Time
+	// Tahap kosong berarti sesi penuh; selain itu hanya halaman TOTP dan keluar yang boleh dibuka.
+	Tahap    string
+	Dibuat   time.Time
+	Terakhir time.Time
 }
 
 // Peran mengembalikan daftar kode peran yang dimiliki pengguna tanpa duplikat.
@@ -107,6 +110,15 @@ func (s *Sessions) Get(id string) (Session, bool) {
 	}
 	ss.Terakhir = now
 	return *ss, true
+}
+
+// SetTahap mengubah tahap sesi (kosong = sesi penuh).
+func (s *Sessions) SetTahap(id, tahap string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if ss, ok := s.m[id]; ok {
+		ss.Tahap = tahap
+	}
 }
 
 // SelesaiGantiSandi mencabut kewajiban ganti kata sandi pada sesi.

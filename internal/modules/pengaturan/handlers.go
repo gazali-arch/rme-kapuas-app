@@ -51,6 +51,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/keluar", h.keluar)
 	mux.HandleFunc("GET "+auth.JalurSandi, h.sandiForm)
 	mux.HandleFunc("POST "+auth.JalurSandi, h.sandiSimpan)
+	mux.HandleFunc("GET "+auth.JalurTOTP, h.totpForm)
+	mux.HandleFunc("POST "+auth.JalurTOTP, h.totpKirim)
 }
 
 // Sub adalah satu submenu.
@@ -117,6 +119,11 @@ type page struct {
 	Kembali string
 	Pesan   string // galat formulir ganti kata sandi
 	Wajib   bool   // kata sandi sementara wajib diganti
+
+	Tahap     string   // tahap TOTP sesi
+	Rahasia   string   // rahasia TOTP untuk diketik manual
+	QR        string   // gambar QR (data URI)
+	KodePulih []string // kode pemulihan, tampil sekali
 
 	Pegawai   []PegawaiBaris
 	TanpaIHS  int
@@ -351,4 +358,75 @@ func pesanSandi(err error) string {
 	}
 	log.Printf("ganti sandi: %v", err)
 	return "Kata sandi belum tersimpan karena gangguan. Coba lagi."
+}
+
+func (h *Handler) totpHalaman(w http.ResponseWriter, r *http.Request, sess auth.Session, status int, pesan string) {
+	d := h.base(r, "Verifikasi dua langkah")
+	d.Judul, d.Tahap, d.Pesan = "Verifikasi dua langkah", sess.Tahap, pesan
+	if sess.Tahap == auth.TahapDaftarTOTP && h.auth != nil {
+		var err error
+		if d.Rahasia, d.QR, err = h.auth.MulaiDaftarTOTP(sess); err != nil {
+			log.Printf("mulai TOTP: %v", err)
+			d.Pesan = "Pemasangan belum dapat dimulai. Muat ulang halaman."
+		}
+	}
+	h.render(w, status, "totp", d)
+}
+
+func (h *Handler) totpForm(w http.ResponseWriter, r *http.Request) {
+	sess, ok := auth.FromContext(r.Context())
+	if !ok {
+		http.Error(w, "Sesi tidak ditemukan", http.StatusUnauthorized)
+		return
+	}
+	if sess.Tahap == "" {
+		http.Redirect(w, r, auth.Landing(sess.Aktif.Peran), http.StatusSeeOther)
+		return
+	}
+	h.totpHalaman(w, r, sess, http.StatusOK, "")
+}
+
+func (h *Handler) totpKirim(w http.ResponseWriter, r *http.Request) {
+	sess, ok := auth.FromContext(r.Context())
+	if !ok || h.auth == nil {
+		http.Error(w, "Sesi tidak ditemukan", http.StatusUnauthorized)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 2<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca", http.StatusBadRequest)
+		return
+	}
+	kode, oleh := r.PostFormValue("kode"), auth.PelakuDari(r, "")
+	switch sess.Tahap {
+	case auth.TahapDaftarTOTP:
+		pulih, err := h.auth.KonfirmasiDaftarTOTP(sess, oleh, kode)
+		if err != nil {
+			h.totpHalaman(w, r, sess, http.StatusBadRequest, pesanTOTP(err))
+			return
+		}
+		d := h.base(r, "Kode pemulihan")
+		d.Judul, d.KodePulih, d.Kembali = "Kode pemulihan", pulih, auth.Landing(sess.Aktif.Peran)
+		h.render(w, http.StatusOK, "totp", d)
+	case auth.TahapKodeTOTP:
+		if err := h.auth.VerifikasiTOTP(sess, oleh, kode); err != nil {
+			if _, masih := h.auth.Sessions.Get(sess.ID); !masih {
+				http.Redirect(w, r, "/login/rme", http.StatusSeeOther)
+				return
+			}
+			h.totpHalaman(w, r, sess, http.StatusBadRequest, pesanTOTP(err))
+			return
+		}
+		http.Redirect(w, r, auth.Landing(sess.Aktif.Peran), http.StatusSeeOther)
+	default:
+		http.Redirect(w, r, auth.Landing(sess.Aktif.Peran), http.StatusSeeOther)
+	}
+}
+
+func pesanTOTP(err error) string {
+	if errors.Is(err, auth.ErrKodeTOTP) {
+		return "Kode tidak sesuai. Periksa jam di HP sudah benar, lalu ketik kode yang sedang tampil."
+	}
+	log.Printf("TOTP: %v", err)
+	return "Kode belum dapat diperiksa karena gangguan. Coba lagi."
 }

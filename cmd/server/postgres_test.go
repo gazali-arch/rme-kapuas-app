@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
+	"github.com/pquerna/otp/totp"
 )
 
 // TestPostgresAlurMasuk menjalankan server dengan PostgreSQL sungguhan (DATABASE_URL_UJI, CI job migrasi):
@@ -149,5 +151,75 @@ func TestPostgresAlurMasuk(t *testing.T) {
 
 	if code, _, _ := masuk(t, srv, "kapus1").get(t, "/rme/admin/jadwal", nil); code != http.StatusOK {
 		t.Errorf("kapus1 (peran pertama kapus) membuka Administrasi = %d", code)
+	}
+}
+
+// TestPostgresTOTPKapus: akun Kapus baru wajib memasang TOTP, menyimpan kode pemulihan, lalu mengganti sandi sementara.
+func TestPostgresTOTPKapus(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL_UJI")
+	if dsn == "" {
+		t.Skip("DATABASE_URL_UJI kosong; uji PostgreSQL dilewati")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	pool, err := db.Buka(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	if err := db.Migrasi(ctx, pool, rmekapuas.Assets); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := pool.Exec(context.Background(), `DELETE FROM user_recovery_codes; DELETE FROM user_roles; DELETE FROM users`); err != nil {
+			t.Errorf("hapus akun uji: %v", err)
+		}
+		if err := db.MigrasiTurun(context.Background(), pool, rmekapuas.Assets); err != nil {
+			t.Errorf("migrasi turun: %v", err)
+		}
+	})
+	cfg := config.Load()
+	cfg.Env, cfg.Version, cfg.DemoPassword = "production", "uji", ""
+	cfg.TOTPMode, cfg.TOTPKey = "wajib", "dWppdWppdWppdWppdWppdWppdWppdWppdWppdWppdWo="
+	h, err := newHandler(cfg, hasherUji{}, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+	if err := auth.BuatAkun(ctx, pool, hasherUji{}, "kapus.mantangai", "Kapus Contoh", "sementara-uji-1", "kapus", "pkm-mantangai"); err != nil {
+		t.Fatal(err)
+	}
+	k := tamu(t, srv)
+	_, body, _ := k.do(t, k.tahan, http.MethodPost, "/login/rme", url.Values{"username": {"kapus.mantangai"}, "password": {"sementara-uji-1"}, "unit": {"Puskesmas Mantangai"}}, nil)
+	if !strings.Contains(body, `"next":"/rme/totp"`) {
+		t.Fatalf("Kapus harus diarahkan ke TOTP: %s", body)
+	}
+	if code, _, hd := k.getTahan(t, "/rme/admin/jadwal"); code != http.StatusSeeOther || hd.Get("Location") != "/rme/totp" {
+		t.Errorf("sebelum TOTP, Administrasi = %d ke %q", code, hd.Get("Location"))
+	}
+	_, page, _ := k.get(t, "/rme/totp", nil)
+	m := regexp.MustCompile(`Kode rahasia: <code class="mono">([A-Z2-7]+)</code>`).FindStringSubmatch(page)
+	if m == nil {
+		t.Fatalf("halaman pasang TOTP tanpa kode rahasia")
+	}
+	if !strings.Contains(page, `src="data:image/png;base64,`) {
+		t.Error("halaman pasang TOTP harus menampilkan kode QR")
+	}
+	kode, err := totp.GenerateCode(m[1], time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, page := k.post(t, "/rme/totp", url.Values{"kode": {kode}}, nil)
+	if code != http.StatusOK || strings.Count(page, "<li>") < 8 {
+		t.Fatalf("konfirmasi TOTP = %d, kode pemulihan tidak tampil", code)
+	}
+	var terenkripsi bool
+	if err := pool.QueryRow(ctx, `SELECT totp_secret IS NOT NULL AND position($1::bytea in totp_secret) = 0 FROM users WHERE username = 'kapus.mantangai'`, []byte(m[1])).Scan(&terenkripsi); err != nil || !terenkripsi {
+		t.Errorf("rahasia TOTP harus tersimpan terenkripsi (err %v)", err)
+	}
+	// Setelah TOTP, sandi sementara wajib diganti.
+	if code, _, hd := k.getTahan(t, "/rme/admin/jadwal"); code != http.StatusSeeOther || hd.Get("Location") != "/rme/sandi" {
+		t.Errorf("setelah TOTP, sandi sementara: %d ke %q", code, hd.Get("Location"))
 	}
 }
