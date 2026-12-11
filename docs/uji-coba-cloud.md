@@ -36,6 +36,11 @@ Dengan `APP_ENV=production` tidak ada akun contoh dan tidak ada data pasien cont
 
 ## 3. Membuat akun petugas
 
+Tim IT cukup membuat **satu akun Admin Puskesmas** per Puskesmas uji coba dengan perintah di bawah. Setelah itu Admin
+Puskesmas membuat dan mengelola akun petugas lain sendiri lewat **Administrasi → Akun dan peran** (buat akun, tambah
+atau cabut peran, reset kata sandi tatap muka, lepas pegawai mutasi). Peran Kepala Puskesmas, Admin Puskesmas, dan peran
+tingkat kabupaten tetap lewat Tim IT.
+
 Setiap akun diikat ke satu Puskesmas. Petugas tidak bisa masuk atau berpindah ke Puskesmas lain. Kata sandi sementara
 tampil sekali; serahkan langsung kepada petugas. Saat masuk pertama petugas wajib menggantinya.
 
@@ -85,7 +90,6 @@ sudo docker compose exec -T db pg_restore -U rme -d rme_pulih < cadangan/<berkas
 
 ## 6. Yang belum ada (perlu dilengkapi selama uji coba)
 
-- Layar pengelolaan akun untuk Admin Puskesmas (sekarang lewat perintah `akun`).
 - Sesi di database (agar petugas tidak keluar saat aplikasi diperbarui).
 - Bridging SATUSEHAT, BPJS, dan Dukcapil.
 - Pemantauan server dan peringatan otomatis.
