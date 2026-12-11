@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
 
 // Pasien adalah data inti pasien (dummy).
@@ -142,10 +144,5 @@ type Unit struct {
 // Ranap menyatakan apakah unit berstatus Rawat Inap menurut KMK 1206/2026.
 func (u Unit) Ranap() bool { return u.Kemampuan == "Rawat Inap" }
 
-// Aksi adalah catatan jejak aktivitas (cuplikan audit log).
-type Aksi struct {
-	Waktu  time.Time
-	Peran  string
-	Aksi   string
-	Target string
-}
+// Aksi adalah catatan jejak aktivitas (audit log). Sama dengan audit.Entri.
+type Aksi = audit.Entri

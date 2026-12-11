@@ -27,7 +27,7 @@ func testServer(t *testing.T) *httptest.Server {
 	cfg.Env = "staging"
 	cfg.Version = "uji"
 	cfg.DemoPassword = "demo"
-	h, err := newHandler(cfg, hasherUji{})
+	h, err := newHandler(cfg, hasherUji{}, nil)
 	if err != nil {
 		t.Fatalf("newHandler: %v", err)
 	}
