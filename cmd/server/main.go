@@ -184,7 +184,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		}
 		pengaturTOTP = auth.NewTOTP(kunci, "SIKDA-RME Kapuas")
 	}
-	authSvc, err := auth.NewService(users, hasher, 30*time.Minute)
+	authSvc, err := auth.NewService(users, hasher, auth.BatasDiam)
 	if err != nil {
 		return nil, fmt.Errorf("siapkan autentikasi: %w", err)
 	}
@@ -218,6 +218,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/unit", Izin: auth.IzinPengaturan},
 		{Awalan: auth.JalurSandi, Izin: ""}, // setiap akun yang masuk boleh mengganti kata sandinya
 		{Awalan: auth.JalurTOTP, Izin: ""},
+		{Awalan: auth.JalurSesi, Izin: ""},
 		{Awalan: "/rme/peran", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/pengaturan", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/admin", Izin: auth.IzinAdmin},

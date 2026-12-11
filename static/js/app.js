@@ -659,4 +659,52 @@
         });
     });
   }
+
+  /* ---------- Peringatan sesi (AGENTS 3.7): menit ke-28 dari batas diam 30 menit ---------- */
+  var idleMs = parseInt(body.getAttribute('data-idle-ms'), 10) || 0;
+  var dlgSesi = $('#sesi-peringatan');
+  if (idleMs > 0 && dlgSesi) {
+    var dlgHabis = $('#sesi-habis');
+    var KUNCI = 'rme-aktif-terakhir';
+    var tandai = function () {
+      try { localStorage.setItem(KUNCI, String(Date.now())); } catch (e) { /* mode privat */ }
+    };
+    var terakhir = function () {
+      var v = 0;
+      try { v = parseInt(localStorage.getItem(KUNCI), 10) || 0; } catch (e) { v = 0; }
+      return v;
+    };
+    tandai();
+    // Setiap permintaan ke server (simpan otomatis, fragmen) ikut memperpanjang sesi di server.
+    var fetchAsli = window.fetch;
+    window.fetch = function () { tandai(); return fetchAsli.apply(this, arguments); };
+    var habis = false;
+    var tampil = function (el, ya) { el.hidden = !ya; };
+    setInterval(function () {
+      if (habis) { return; }
+      var sisa = idleMs - (Date.now() - terakhir());
+      if (sisa <= 0) {
+        habis = true;
+        tampil(dlgSesi, false);
+        $('#sesi-masuk').href = '/login/rme?next=' + encodeURIComponent(location.pathname + location.search);
+        tampil(dlgHabis, true);
+        return;
+      }
+      if (sisa <= 120000) {
+        var dtk = Math.ceil(sisa / 1000);
+        $('#sesi-hitung').textContent = Math.floor(dtk / 60) + ':' + ('0' + (dtk % 60)).slice(-2);
+        if (dlgSesi.hidden) { tampil(dlgSesi, true); $('#sesi-lanjut').focus(); }
+      } else if (!dlgSesi.hidden) {
+        tampil(dlgSesi, false); // diperpanjang dari tab lain
+      }
+    }, 1000);
+    $('#sesi-lanjut').addEventListener('click', function () {
+      fetch('/rme/sesi', { method: 'POST', credentials: 'same-origin', headers: { 'X-Fragment': '1' } })
+        .then(function (r) {
+          if (r.status === 204) { tandai(); tampil(dlgSesi, false); return; }
+          habis = true; tampil(dlgSesi, false); tampil(dlgHabis, true);
+        })
+        .catch(function () { $('#sesi-isi').textContent = 'Koneksi terputus. Coba tekan Tetap masuk sekali lagi.'; });
+    });
+  }
 })();
