@@ -64,7 +64,14 @@ func TestKlasifikasiCKGBatas(t *testing.T) {
 		{map[string]string{"gds": "300", "gds2": "120"}, "L", "Gula darah sewaktu", "Normal"},
 		{map[string]string{"hb": "12"}, "P", "Hemoglobin", "Normal"},
 		{map[string]string{"hb": "11,9"}, "P", "Hemoglobin", "Anemia ringan"},
-		{map[string]string{"hb": "10,9"}, "P", "Hemoglobin", "Di bawah 11 g/dL (anemia sedang atau berat)"},
+		{map[string]string{"hb": "10,9"}, "P", "Hemoglobin", "Anemia sedang"},
+		{map[string]string{"hb": "8"}, "P", "Hemoglobin", "Anemia sedang"},
+		{map[string]string{"hb": "7,9"}, "P", "Hemoglobin", "Anemia berat"},
+		{map[string]string{"gdp": "99"}, "L", "Gula darah puasa", "Normal"},
+		{map[string]string{"gdp": "100"}, "L", "Gula darah puasa", "Prediabetes"},
+		{map[string]string{"gdp": "125"}, "L", "Gula darah puasa", "Prediabetes"},
+		{map[string]string{"gdp": "126"}, "L", "Gula darah puasa", "Diabetes melitus"},
+		{map[string]string{"gdp": "69"}, "L", "Gula darah puasa", "Hipoglikemia"},
 	} {
 		if got := hasil(t, c.f, c.jk, c.nama); got.Hasil != c.want {
 			t.Errorf("%v (%s): %s = %q, want %q", c.f, c.jk, c.nama, got.Hasil, c.want)

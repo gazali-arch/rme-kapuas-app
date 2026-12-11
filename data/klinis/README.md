@@ -17,6 +17,13 @@
   (Juknis CKG), Tabel 5.3–5.5. Nilai `min`/`max` dalam **persepuluhan** satuan (IMT 18,5 = 185; TD 130 mmHg = 1300;
   GDS 140 mg/dL = 1400; Hb 12,0 g/dL = 120; lingkar perut 90 cm = 900) agar klasifikasi memakai bilangan bulat.
   Kolom `versi` dinaikkan bila juknis berubah. Tekanan darah memakai kategori tertinggi dari sistolik dan diastolik
-  ("dan/atau"). GDS dinilai dari pemeriksaan ulang bila pemeriksaan pertama ≥140 mg/dL. Batas IMT kurang dari 18,5 dan
-  diastolik normal ≤84 disimpulkan dari batas bawah kategori berikutnya karena teks tabel di PDF tidak terbaca utuh.
+  ("dan/atau"). GDS dinilai dari pemeriksaan ulang bila pemeriksaan pertama ≥140 mg/dL. GDP (gula darah puasa, usia
+  40 tahun ke atas) dinilai tersendiri. Seluruh angka dicocokkan dengan versi Word juknis (tabel terbaca utuh).
+  Obesitas II ditulis "IMT > 30" di juknis; IMT tepat 30,0 dimasukkan ke Obesitas II agar tidak ada celah dengan Obesitas I (25–29,9).
   `tindak_lanjut` adalah ringkasan; keputusan klinis tetap pada dokter.
+
+- `skilas.csv`, `aks.csv`, `aks-kategori.csv`: Skrining Lansia Sederhana (SKILAS, 6 domain kapasitas intrinsik) dan
+  Skrining Aktivitas Kehidupan Sehari-hari (AKS, skor 0–20) dari Buku Kesehatan Lanjut Usia Kemenkes 2025 halaman 15–16
+  (`rme-kapuas-referensi/juknis/buku-pasien/`), dipakai pada CKG lansia (KMK 84/2026 Bab II.E.4). Kalimat pertanyaan
+  SKILAS diringkas tanpa mengubah maksud; `positif_jika` adalah jawaban yang menandai penurunan kapasitas. Kategori AKS:
+  20 mandiri, 12–19 ringan, 9–11 sedang, 5–8 berat, 0–4 total.

@@ -1,0 +1,31 @@
+versi,kode,fungsi,skor,keterangan
+2025.1,aks_bab,Mengendalikan rangsang buang air besar,0,Tidak terkendali/tak teratur (perlu pencahar)
+2025.1,aks_bab,Mengendalikan rangsang buang air besar,1,Kadang-kadang tak terkendali (1 x/minggu)
+2025.1,aks_bab,Mengendalikan rangsang buang air besar,2,Terkendali teratur
+2025.1,aks_bak,Mengendalikan rangsang buang air kecil,0,Tak terkendali atau pakai kateter
+2025.1,aks_bak,Mengendalikan rangsang buang air kecil,1,Kadang-kadang tak terkendali (hanya 1 x/24 jam)
+2025.1,aks_bak,Mengendalikan rangsang buang air kecil,2,Mandiri
+2025.1,aks_bersih,"Membersihkan diri (mencuci wajah, menyikat rambut, mencukur kumis, sikat gigi)",0,Butuh pertolongan orang lain
+2025.1,aks_bersih,"Membersihkan diri (mencuci wajah, menyikat rambut, mencukur kumis, sikat gigi)",1,Mandiri
+2025.1,aks_wc,"Penggunaan WC (keluar masuk WC, melepas/memakai celana, cebok, menyiram)",0,Tergantung pertolongan orang lain
+2025.1,aks_wc,"Penggunaan WC (keluar masuk WC, melepas/memakai celana, cebok, menyiram)",1,"Perlu pertolongan pada beberapa kegiatan, tetapi dapat mengerjakan sendiri beberapa kegiatan lain"
+2025.1,aks_wc,"Penggunaan WC (keluar masuk WC, melepas/memakai celana, cebok, menyiram)",2,Mandiri
+2025.1,aks_makan,"Makan minum (jika makan harus berupa potongan, dianggap dibantu)",0,Tidak mampu
+2025.1,aks_makan,"Makan minum (jika makan harus berupa potongan, dianggap dibantu)",1,Perlu ditolong memotong makanan
+2025.1,aks_makan,"Makan minum (jika makan harus berupa potongan, dianggap dibantu)",2,Mandiri
+2025.1,aks_pindah,"Bergerak dari kursi roda ke tempat tidur dan sebaliknya (termasuk duduk di tempat tidur)",0,Tidak mampu
+2025.1,aks_pindah,"Bergerak dari kursi roda ke tempat tidur dan sebaliknya (termasuk duduk di tempat tidur)",1,Perlu banyak bantuan untuk bisa duduk (2 orang)
+2025.1,aks_pindah,"Bergerak dari kursi roda ke tempat tidur dan sebaliknya (termasuk duduk di tempat tidur)",2,Bantuan minimal 1 orang
+2025.1,aks_pindah,"Bergerak dari kursi roda ke tempat tidur dan sebaliknya (termasuk duduk di tempat tidur)",3,Mandiri
+2025.1,aks_jalan,"Berjalan di tempat rata (atau jika tidak bisa berjalan, menjalankan kursi roda)",0,Tidak mampu
+2025.1,aks_jalan,"Berjalan di tempat rata (atau jika tidak bisa berjalan, menjalankan kursi roda)",1,Bisa (pindah) dengan kursi roda
+2025.1,aks_jalan,"Berjalan di tempat rata (atau jika tidak bisa berjalan, menjalankan kursi roda)",2,Berjalan dengan bantuan 1 orang
+2025.1,aks_jalan,"Berjalan di tempat rata (atau jika tidak bisa berjalan, menjalankan kursi roda)",3,Mandiri
+2025.1,aks_pakaian,Berpakaian (mis. mengancing baju),0,Tergantung orang lain
+2025.1,aks_pakaian,Berpakaian (mis. mengancing baju),1,Sebagian dibantu
+2025.1,aks_pakaian,Berpakaian (mis. mengancing baju),2,Mandiri
+2025.1,aks_tangga,Naik turun tangga,0,Tidak mampu
+2025.1,aks_tangga,Naik turun tangga,1,Butuh pertolongan
+2025.1,aks_tangga,Naik turun tangga,2,Mandiri
+2025.1,aks_mandi,Mandi,0,Tergantung orang lain
+2025.1,aks_mandi,Mandi,1,Mandiri

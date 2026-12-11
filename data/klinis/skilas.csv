@@ -1,0 +1,12 @@
+versi,domain,kode,pertanyaan,positif_jika,tindak_lanjut
+2025.1,Penurunan kognitif,kog_orientasi,"Mengingat tiga kata (mis. bunga, pintu, nasi), lalu orientasi waktu dan tempat: tanggal berapa sekarang, di mana Anda berada sekarang. Apakah salah pada salah satu pertanyaan?",Ya,Mini-Cog dan AD-8
+2025.1,Penurunan kognitif,kog_ulang,Ulangi ketiga kata tadi. Apakah tidak dapat mengulang ketiga kata?,Ya,Mini-Cog dan AD-8
+2025.1,Keterbatasan mobilisasi,mob_kursi,Tes berdiri dari kursi lima kali tanpa bantuan tangan. Apakah dapat berdiri dari kursi 5 kali dalam 14 detik?,Tidak,Short Physical Performance Battery (SPPB)
+2025.1,Malnutrisi,gizi_bb,Apakah berat badan berkurang lebih dari 3 kg dalam 3 bulan terakhir atau pakaian menjadi lebih longgar?,Ya,Mini Nutritional Assessment Short-Form (MNA-SF)
+2025.1,Malnutrisi,gizi_nafsu,"Apakah hilang nafsu makan atau mengalami kesulitan makan (mis. batuk atau tersedak saat makan, memakai selang makan/sonde)?",Ya,Mini Nutritional Assessment Short-Form (MNA-SF)
+2025.1,Malnutrisi,gizi_lila,Apakah ukuran lingkar lengan atas (LiLA) kurang dari 23 cm?,Ya,Mini Nutritional Assessment Short-Form (MNA-SF)
+2025.1,Gangguan penglihatan,lihat_masalah,"Apakah ada masalah pada mata (kesulitan melihat jauh, membaca, penyakit mata, atau sedang dalam pengobatan diabetes/tekanan darah tinggi)?",Ya,Tes penglihatan dengan Bagan Mata Sederhana WHO atau Snellen Chart
+2025.1,Gangguan penglihatan,lihat_jari,Bila tidak ada masalah mata: tes melihat. Apakah jawaban hitung jari benar 3 kali berturut-turut?,Tidak,Tes penglihatan dengan Bagan Mata Sederhana WHO atau Snellen Chart
+2025.1,Gangguan pendengaran,dengar_bisik,Apakah mendengar bisikan saat tes bisik? (Bila tes bisik tidak dapat dilakukan: rujuk ke Puskesmas),Tidak,"Tes bisik, garpu tala, atau otoskop"
+2025.1,Gejala depresi,dep_sedih,"Selama dua minggu terakhir, apakah merasa terganggu oleh perasaan sedih, tertekan, atau putus asa?",Ya,Geriatric Depression Scale (GDS-4)
+2025.1,Gejala depresi,dep_minat,"Selama dua minggu terakhir, apakah merasa terganggu oleh sedikit minat atau kesenangan dalam melakukan sesuatu?",Ya,Geriatric Depression Scale (GDS-4)

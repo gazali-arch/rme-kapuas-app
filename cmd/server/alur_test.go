@@ -276,6 +276,26 @@ func TestKunjunganCKGDewasa(t *testing.T) {
 	if code, _ := p.post(t, "/rme/poli/"+vid+"/alihkan", nil, nil); code != http.StatusSeeOther {
 		t.Errorf("alihkan kedua tidak boleh membuat kunjungan ganda (= %d)", code)
 	}
+	// Lansia: skrining geriatri wajib sebelum selesai.
+	if code, page := p.post(t, "/rme/poli/"+vid+"/selesai", nil, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "SKILAS belum dijawab") {
+		t.Errorf("selesai tanpa geriatri = %d, want 422", code)
+	}
+	geri := url.Values{"kog_orientasi": {"Tidak"}, "kog_ulang": {"Tidak"}, "mob_kursi": {"Tidak"}, "gizi_bb": {"Tidak"}, "gizi_nafsu": {"Tidak"},
+		"gizi_lila": {"Tidak"}, "lihat_masalah": {"Tidak"}, "lihat_jari": {"Ya"}, "dengar_bisik": {"Ya"}, "dep_sedih": {"Tidak"}, "dep_minat": {"Tidak"},
+		"aks_bab": {"2"}, "aks_bak": {"2"}, "aks_bersih": {"1"}, "aks_wc": {"2"}, "aks_makan": {"2"}, "aks_pindah": {"3"}, "aks_jalan": {"2"},
+		"aks_pakaian": {"2"}, "aks_tangga": {"1"}, "aks_mandi": {"1"}}
+	if code, body := p.post(t, "/rme/poli/"+vid+"/simpan/geriatri", geri, auto); code != http.StatusOK {
+		t.Fatalf("simpan geriatri = %d: %s", code, body)
+	}
+	_, page, _ = p.get(t, "/rme/poli/periksa/"+vid, nil)
+	for _, want := range []string{"Skor AKS <strong class=\"mono\">18</strong>", "Ketergantungan ringan", "Keterbatasan mobilisasi", "Short Physical Performance Battery"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("hasil geriatri tanpa %q", want)
+		}
+	}
+	if !strings.Contains(page, "Hipertensi derajat 1") {
+		t.Error("menyimpan geriatri tidak boleh menghapus isian CKG lain")
+	}
 	if code, _ := p.post(t, "/rme/poli/"+vid+"/selesai", nil, nil); code != http.StatusSeeOther {
 		t.Errorf("selesai CKG = %d", code)
 	}

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/lansia"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
@@ -472,7 +473,17 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if ModeCKG(row.K) {
-		if syarat := SyaratSelesaiCKG(e.Fields); len(syarat) > 0 {
+		syarat := SyaratSelesaiCKG(e.Fields)
+		if UmurTahun(row.P, b.Now) >= 60 {
+			g := h.s.Cat.Geriatri(e.Fields)
+			if !g.SKILASLengkap {
+				syarat = append(syarat, "Skrining geriatri SKILAS belum dijawab lengkap.")
+			}
+			if !g.AKSLengkap {
+				syarat = append(syarat, "Skrining aktivitas sehari-hari (AKS) belum dinilai lengkap.")
+			}
+		}
+		if len(syarat) > 0 {
 			d := h.halamanCKG(row, b)
 			d.Syarat = syarat
 			h.render(w, http.StatusUnprocessableEntity, "rajal_ckg", "layout", d)
@@ -606,6 +617,8 @@ type ckgPage struct {
 	Fisik       []struct{ Kode, Nama, TindakLanjut string }
 	Syarat      []string
 	VersiAmbang string
+	Ins         *lansia.Instrumen
+	Geri        GeriatriCKG
 }
 
 func (h *Handler) halamanCKG(row loket.Baris, b pageBase) ckgPage {
@@ -617,6 +630,11 @@ func (h *Handler) halamanCKG(row loket.Baris, b pageBase) ckgPage {
 	d.Lansia = d.Umur >= 60
 	d.Hasil = h.s.Cat.KlasifikasiCKG(e.Fields, row.P.JK)
 	d.Abnormal = AdaAbnormal(d.Hasil)
+	if d.Lansia {
+		d.Ins = h.s.Cat.Lansia
+		d.Geri = h.s.Cat.Geriatri(e.Fields)
+		d.Abnormal = d.Abnormal || d.Geri.Abnormal()
+	}
 	_, _, d.PerluTD2, _ = TDDipakai(e.Fields)
 	_, d.PerluGDS2, _ = GDSDipakai(e.Fields)
 	if a := h.s.Cat.Ambang["imt"]; len(a) > 0 {
@@ -632,7 +650,11 @@ func (h *Handler) alihkan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	e := h.s.Get(row.K.ID)
-	if !ModeCKG(row.K) || !AdaAbnormal(h.s.Cat.KlasifikasiCKG(e.Fields, row.P.JK)) {
+	abn := AdaAbnormal(h.s.Cat.KlasifikasiCKG(e.Fields, row.P.JK))
+	if UmurTahun(row.P, b.Now) >= 60 {
+		abn = abn || h.s.Cat.Geriatri(e.Fields).Abnormal()
+	}
+	if !ModeCKG(row.K) || !abn {
 		h.kosong(w, r, http.StatusUnprocessableEntity, "Pengalihan ke dokter hanya untuk hasil CKG yang tidak normal.")
 		return
 	}

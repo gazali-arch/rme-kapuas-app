@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/lansia"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 )
 
@@ -198,6 +199,11 @@ func (c *Catalog) KlasifikasiCKG(f map[string]string, jk string) []HasilCKG {
 			tambah("Gula darah sewaktu", nilai, a)
 		}
 	}
+	if g, ok := Persepuluhan(f["gdp"]); ok {
+		if a, ok := c.cariAmbang("gdp", g); ok {
+			tambah("Gula darah puasa", teksPersepuluhan(g)+" mg/dL", a)
+		}
+	}
 	if hb, ok := Persepuluhan(f["hb"]); ok {
 		if a, ok := c.cariAmbang("hb", hb); ok {
 			tambah("Hemoglobin", teksPersepuluhan(hb)+" g/dL", a)
@@ -271,7 +277,7 @@ var ErrBukanDewasa = errors.New("paket CKG di RME baru untuk dewasa dan lansia; 
 
 var batasCKG = map[string]rentang{
 	"lp": {30, 250, "Lingkar perut"}, "td_sis2": {40, 300, "Tekanan darah sistolik ulang"}, "td_dia2": {20, 200, "Tekanan darah diastolik ulang"},
-	"gds": {10, 1000, "Gula darah sewaktu"}, "gds2": {10, 1000, "Gula darah sewaktu ulang"}, "hb": {2, 25, "Hemoglobin"},
+	"gds": {10, 1000, "Gula darah sewaktu"}, "gdp": {10, 1000, "Gula darah puasa"}, "gds2": {10, 1000, "Gula darah sewaktu ulang"}, "hb": {2, 25, "Hemoglobin"},
 }
 
 // ValidasiCKG memeriksa rentang wajar isian CKG (tanda vital, antropometri, PoCT).
@@ -292,3 +298,29 @@ func ValidasiCKG(f map[string]string) map[string]string {
 	}
 	return out
 }
+
+// GeriatriCKG adalah hasil skrining geriatri lansia (SKILAS dan AKS).
+type GeriatriCKG struct {
+	Positif       []lansia.DomainPositif
+	SKILASLengkap bool
+	SkorAKS       int
+	KategoriAKS   string
+	AKSAbnormal   bool
+	AKSLengkap    bool
+}
+
+// Geriatri menilai SKILAS dan AKS dari isian.
+func (c *Catalog) Geriatri(f map[string]string) GeriatriCKG {
+	var g GeriatriCKG
+	if c.Lansia == nil {
+		return g
+	}
+	g.Positif, g.SKILASLengkap = c.Lansia.HasilSKILAS(f)
+	if skor, k, err := c.Lansia.SkorAKS(f); err == nil {
+		g.SkorAKS, g.KategoriAKS, g.AKSAbnormal, g.AKSLengkap = skor, k.Hasil, k.Abnormal, true
+	}
+	return g
+}
+
+// Abnormal menyatakan apakah skrining geriatri perlu tindak lanjut dokter.
+func (g GeriatriCKG) Abnormal() bool { return len(g.Positif) > 0 || g.AKSAbnormal }
