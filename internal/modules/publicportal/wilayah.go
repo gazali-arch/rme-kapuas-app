@@ -538,6 +538,7 @@ func (w *Wilayah) loadSarana(fsys fs.FS) error {
 }
 
 // TipDesa menyusun teks tooltip peta: nama desa, wilayah kerja, dan jumlah sarana bila ada.
+// Nama sumber sengaja tidak ditampilkan (dicatat di data/wilayah/README.md).
 func TipDesa(d *Desa, pkmNama string) string {
 	lines := []string{d.Jenis + " " + d.Nama}
 	if pkmNama != "" {
@@ -557,8 +558,6 @@ func TipDesa(d *Desa, pkmNama string) string {
 		}
 		if s.Status == "contoh" {
 			lines = append(lines, "(data sarana contoh)")
-		} else if s.Status != "" {
-			lines = append(lines, "Sumber: "+s.Status)
 		}
 	}
 	return strings.Join(lines, "\n")

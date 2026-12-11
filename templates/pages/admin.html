@@ -79,9 +79,12 @@
   {{else if eq .Sub "tindakan"}}
     <h1 id="h-sub">Tindakan dan tarif</h1>
     <p class="muted small">Tarif retribusi pelayanan kesehatan pada Puskesmas menurut Perda Kab. Kapuas No. 1 Tahun 2024. Hanya lihat.</p>
-    {{range .Tarif}}<h2>{{.Label}}</h2>
-    <table class="lk-tbl compact"><thead><tr><th>Kode</th><th>Uraian</th><th>Satuan</th><th class="num">Tarif (Rp)</th></tr></thead>
-      <tbody>{{range .Item}}<tr><td class="mono small">{{.Kode}}</td><td>{{.Uraian}}</td><td class="small">{{.Satuan}}</td><td class="num mono">{{rupiah .Tarif}}</td></tr>{{end}}</tbody></table>{{end}}
+    <p class="muted small">Klik nama kelompok untuk membuka atau menyembunyikan daftarnya.</p>
+    {{range .Tarif}}<details class="sec tarif-grup">
+      <summary><strong>{{.Label}}</strong> <span class="chip fx">{{len .Item}} tindakan</span></summary>
+      <table class="lk-tbl compact"><thead><tr><th>Kode</th><th>Uraian</th><th>Satuan</th><th class="num">Tarif (Rp)</th></tr></thead>
+        <tbody>{{range .Item}}<tr><td class="mono small">{{.Kode}}</td><td>{{.Uraian}}</td><td class="small">{{.Satuan}}</td><td class="num mono">{{rupiah .Tarif}}</td></tr>{{end}}</tbody></table>
+    </details>{{end}}
   {{else if eq .Sub "wilayah"}}
     <h1 id="h-sub">Wilayah kerja dan sarana: {{.Unit.Nama}}</h1>
     <p class="muted small">Kosong ("–") berarti datanya belum ada, bukan nol. Sekolah baru terisi untuk 5 kecamatan yang datanya lengkap.</p>

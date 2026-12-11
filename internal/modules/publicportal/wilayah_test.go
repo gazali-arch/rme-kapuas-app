@@ -105,10 +105,13 @@ func TestSaranaDesa(t *testing.T) {
 func TestTipDesa(t *testing.T) {
 	d := &publicportal.Desa{Jenis: "Desa", Nama: "Contoh", Sarana: &publicportal.Sarana{Pustu: 1, Poskesdes: 2, Polindes: 0, Posyandu: -1, SD: -1, SMP: -1, SMA: -1, Status: "Kepbup 22/2026"}}
 	got := publicportal.TipDesa(d, "Puskesmas Uji")
-	for _, want := range []string{"Desa Contoh", "Wilayah kerja Puskesmas Uji", "Pustu 1", "Poskesdes 2", "Polindes 0", "belum ada data", "Sumber: Kepbup 22/2026"} {
+	for _, want := range []string{"Desa Contoh", "Wilayah kerja Puskesmas Uji", "Pustu 1", "Poskesdes 2", "Polindes 0", "belum ada data"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("tooltip tidak memuat %q:\n%s", want, got)
 		}
+	}
+	if strings.Contains(got, "Sumber") || strings.Contains(got, "Kepbup") {
+		t.Errorf("tooltip tidak boleh menyebut sumber: %q", got)
 	}
 	d.Sarana.Posyandu, d.Sarana.SD, d.Sarana.SMP, d.Sarana.SMA, d.Sarana.Status = 5, 3, 1, 0, "contoh"
 	got = publicportal.TipDesa(d, "")
