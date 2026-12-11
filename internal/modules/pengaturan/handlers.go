@@ -5,6 +5,7 @@ package pengaturan
 
 import (
 	"errors"
+	"html/template"
 	"log"
 	"net/http"
 	"strconv"
@@ -120,10 +121,10 @@ type page struct {
 	Pesan   string // galat formulir ganti kata sandi
 	Wajib   bool   // kata sandi sementara wajib diganti
 
-	Tahap     string   // tahap TOTP sesi
-	Rahasia   string   // rahasia TOTP untuk diketik manual
-	QR        string   // gambar QR (data URI)
-	KodePulih []string // kode pemulihan, tampil sekali
+	Tahap     string       // tahap TOTP sesi
+	Rahasia   string       // rahasia TOTP untuk diketik manual
+	QR        template.URL // gambar QR PNG buatan server (data URI); aman karena bukan masukan pengguna
+	KodePulih []string     // kode pemulihan, tampil sekali
 
 	Pegawai   []PegawaiBaris
 	TanpaIHS  int
@@ -364,10 +365,14 @@ func (h *Handler) totpHalaman(w http.ResponseWriter, r *http.Request, sess auth.
 	d := h.base(r, "Verifikasi dua langkah")
 	d.Judul, d.Tahap, d.Pesan = "Verifikasi dua langkah", sess.Tahap, pesan
 	if sess.Tahap == auth.TahapDaftarTOTP && h.auth != nil {
-		var err error
-		if d.Rahasia, d.QR, err = h.auth.MulaiDaftarTOTP(sess); err != nil {
+		rahasia, qr, err := h.auth.MulaiDaftarTOTP(sess)
+		if err != nil {
 			log.Printf("mulai TOTP: %v", err)
 			d.Pesan = "Pemasangan belum dapat dimulai. Muat ulang halaman."
+		}
+		d.Rahasia = rahasia
+		if strings.HasPrefix(qr, "data:image/png;base64,") {
+			d.QR = template.URL(qr) //nolint:gosec // dibuat server dari pustaka TOTP, bukan masukan pengguna
 		}
 	}
 	h.render(w, status, "totp", d)
