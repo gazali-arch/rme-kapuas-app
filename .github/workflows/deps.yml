@@ -1,0 +1,34 @@
+# Menghasilkan go.mod dan go.sum untuk dependensi baru. Dipicu hanya oleh dorongan ke cabang deps/**.
+# Dipakai karena lingkungan pengembangan tidak dapat mengunduh modul Go. Hasilnya berupa artefak yang diperiksa lalu dikomit.
+name: deps
+on:
+  push:
+    branches: ['deps/**']
+permissions:
+  contents: read
+jobs:
+  deps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - name: Ambil dependensi
+        run: |
+          go version
+          go get github.com/jackc/pgx/v5 github.com/pressly/goose/v3 golang.org/x/crypto
+          go mod tidy
+          go mod verify
+          go build ./...
+          go vet -tags tools ./internal/platform/deps/
+      - name: Tampilkan hasil
+        run: |
+          head -5 go.mod
+          grep -E "pgx|goose|x/crypto" go.mod
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-mod-sum
+          path: |
+            go.mod
+            go.sum
