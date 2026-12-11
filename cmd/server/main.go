@@ -190,7 +190,16 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	if err != nil {
 		return nil, fmt.Errorf("siapkan katalog klinis: %w", err)
 	}
-	rajal.New(cfg, rend, rajal.NewStore(store, cat)).Routes(mux)
+	periksa := rajal.NewStore(store, cat)
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := periksa.PakaiPenyimpan(ctx, &rajal.Postgres{Pool: pool})
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan Rawat Jalan ke database: %w", err)
+		}
+	}
+	rajal.New(cfg, rend, periksa).Routes(mux)
 	pengaturan.New(cfg, rend, store, cat, wil).Routes(mux)
 
 	// Seluruh /rme/ wajib masuk. Izin diperiksa menurut peran aktif; awalan terpanjang menang (AGENTS 3.2).
