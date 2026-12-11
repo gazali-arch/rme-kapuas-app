@@ -37,8 +37,8 @@ UPDATE users SET password_hash = @password_hash, wajib_ganti_sandi = true, updat
 
 -- name: NonaktifBilaTanpaPeran :exec
 -- Pegawai mutasi: akun tanpa peran aktif menjadi nonaktif, tidak dihapus.
-UPDATE users SET status = 'inactive', updated_at = now() WHERE id = @id
-   AND NOT EXISTS (SELECT 1 FROM user_roles WHERE user_id = @id AND revoked_at IS NULL);
+UPDATE users u SET status = 'inactive', updated_at = now() WHERE u.id = @user_id
+   AND NOT EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.revoked_at IS NULL);
 
 -- name: KatalogPeran :many
 SELECT kode, nama FROM roles;
