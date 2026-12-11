@@ -9,6 +9,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/url"
 	"sort"
 	"strings"
 	"sync"
@@ -29,6 +30,28 @@ type Portal struct {
 	Ringkas   string
 	PerluUnit bool
 	Catatan   string
+}
+
+// Ekosistem adalah satu aplikasi Dinkes yang berdiri sendiri (PRD 2: e-PKP, e-BLUD, SIMUTU, SatuData).
+// URL kosong berarti alamatnya belum diatur; tombol tampil nonaktif.
+type Ekosistem struct{ Nama, Ikon, Ringkas, URL string }
+
+func (h *Handler) ekosistem() []Ekosistem {
+	return []Ekosistem{
+		{"e-PKP", "chart-column", "Penilaian Kinerja Puskesmas", aman(h.cfg.URLEPKP)},
+		{"e-BLUD", "receipt", "Keuangan BLUD Puskesmas", aman(h.cfg.URLEBLUD)},
+		{"SIMUTU", "badge-check", "Indikator mutu pelayanan", aman(h.cfg.URLSIMUTU)},
+		{"SatuData", "database", "Data kesehatan terpadu", aman(h.cfg.URLSatuData)},
+	}
+}
+
+// aman hanya menerima alamat https yang valid agar dock tidak menjadi tautan javascript: atau http.
+func aman(u string) string {
+	v, err := url.Parse(strings.TrimSpace(u))
+	if err != nil || v.Scheme != "https" || v.Host == "" {
+		return ""
+	}
+	return v.String()
 }
 
 var portals = []Portal{
@@ -98,6 +121,7 @@ type page struct {
 	PeranAktif    string
 	PeranTersedia []string
 	Portals       []Portal
+	Ekosistem     []Ekosistem
 }
 
 type shape struct{ Kode, Nama, D, Href, Tip, Class string }
@@ -183,7 +207,7 @@ type stat struct {
 }
 
 func (h *Handler) base(title string) page {
-	return page{Version: h.cfg.Version, Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS, Portals: portals}
+	return page{Version: h.cfg.Version, Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS, Portals: portals, Ekosistem: h.ekosistem()}
 }
 
 func (h *Handler) countPKM(kode string) int {
@@ -207,8 +231,21 @@ func (h *Handler) pkmRows(kode string) []pkmRow {
 	return rows
 }
 
+// KoordinatTeks menulis lintang dan bujur, mis. "2,84444° LS, 114,51916° BT".
+func KoordinatTeks(lat, lon float64) string {
+	ns, ew := "LU", "BT"
+	if lat < 0 {
+		ns, lat = "LS", -lat
+	}
+	if lon < 0 {
+		ew, lon = "BB", -lon
+	}
+	f := func(v float64) string { return strings.Replace(fmt.Sprintf("%.5f", v), ".", ",", 1) }
+	return f(lat) + "° " + ns + ", " + f(lon) + "° " + ew
+}
+
 func (h *Handler) toRow(p *Puskesmas) pkmRow {
-	r := pkmRow{ID: p.ID, Nama: p.Nama, Jenis: p.Jenis(), Ranap: p.Ranap, Href: "/public/puskesmas/" + p.ID, Lokasi: p.Anchor, Kode: p.Kode, Alamat: p.Alamat, Karakteristik: p.Karakteristik}
+	r := pkmRow{ID: p.ID, Nama: p.Nama, Jenis: p.Jenis(), Ranap: p.Ranap, Href: "/public/puskesmas/" + p.ID, Kode: p.Kode, Alamat: p.Alamat, Karakteristik: p.Karakteristik}
 	for _, d := range p.Wilker {
 		r.Desa = append(r.Desa, d.Nama)
 	}
@@ -216,6 +253,10 @@ func (h *Handler) toRow(p *Puskesmas) pkmRow {
 	if p.Loc != nil {
 		r.Placed = true
 		r.Gmaps = fmt.Sprintf("https://maps.google.com/?q=%.5f,%.5f", p.Loc.Lat, p.Loc.Lon)
+		r.Lokasi = KoordinatTeks(p.Loc.Lat, p.Loc.Lon)
+		if p.Perkiraan {
+			r.Lokasi += " (perkiraan: " + p.Anchor + ")"
+		}
 	}
 	return r
 }

@@ -66,7 +66,7 @@ var subAdmin = []Sub{
 	{"tindakan", "Tindakan dan tarif", "receipt", "Tarif retribusi Perda 1/2024 (lihat saja)", ""},
 	{"obat", "Obat", "pill", "Obat Fornas dengan kode KFA (lihat saja)", ""},
 	{"wilayah", "Wilayah kerja dan sarana", "map-pin", "Desa, Posyandu, sekolah, UPKDK (lihat saja)", ""},
-	{"puskesmas", "Puskesmas", "hospital", "Profil 26 Puskesmas (lihat saja)", ""},
+	{"puskesmas", "Profil Puskesmas", "hospital", "Profil Puskesmas ini (lihat saja)", ""},
 	{"lainnya", "Master lain", "archive", "Laboratorium, imunisasi, asuransi, dan lainnya", ""},
 	{"bridging", "Monitoring bridging", "activity", "Pengiriman yang gagal dan perlu perbaikan", "Monitoring"},
 	{"koneksi", "Status koneksi", "plug", "Status SATUSEHAT, BPJS, SISRUTE, CKG (hanya lihat)", ""},
@@ -262,7 +262,8 @@ func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	case "puskesmas":
-		d.Puskes = h.store.Units
+		// Admin Puskesmas hanya melihat unitnya sendiri. Daftar seluruh Puskesmas hanya di A-Dinkes.
+		d.Puskes = []loket.Unit{d.Unit}
 	case "lainnya":
 		d.Lain = []masterLain{
 			{"Laboratorium dan paket laboratorium", "LOINC (7 tes contoh di referensi)", "Belum dibuat (Fase 1A)"},

@@ -20,8 +20,10 @@ type Puskesmas struct {
 	KecNama string
 	Loc     *Pt
 	Anchor  string
-	Kode    string // kode Puskesmas menurut KMK 1206/2026
-	Alamat  string
+	// Perkiraan bernilai true bila titik di peta adalah pusat desa, bukan koordinat Puskesmas.
+	Perkiraan bool
+	Kode      string // kode Puskesmas menurut KMK 1206/2026
+	Alamat    string
 	// Kemampuan pelayanan dan karakteristik wilayah kerja menurut KMK 1206/2026.
 	Kemampuan     string
 	Karakteristik string
@@ -149,10 +151,11 @@ func BuildPuskesmas(w *Wilayah, db map[string]PkmData) []*Puskesmas {
 			}
 		}
 		pt := best.Centroid
-		p.Anchor = "pusat " + strings.ToLower(best.Jenis) + " " + best.Nama + " (indikatif)"
+		p.Anchor = "pusat " + strings.ToLower(best.Jenis) + " " + best.Nama
+		p.Perkiraan = true
 		if d, ok := db[p.ID]; ok {
 			pt = d.Loc
-			p.Anchor = "koordinat dari database Puskesmas"
+			p.Anchor, p.Perkiraan = "", false
 		}
 		p.Loc = &pt
 		p.KecKode, p.KecNama = kecOf[best].Kode, kecOf[best].Nama

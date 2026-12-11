@@ -108,6 +108,7 @@
       <div><span class="form-label">IMT (otomatis)</span><p class="mono imt">{{if .IMT}}{{.IMT}} kg/m²{{else}}—{{end}}</p></div>
     </div>
     <h3>Temuan fisik {{template "ss"}}</h3>
+    {{if not .Kunci}}<p class="isi-normal-bar"><button type="button" class="btn btn-outline btn-sm" data-isi-normal>{{icon "badge-check"}} Isi otomatis: temuan normal</button> <span class="muted small">Mengisi kolom yang masih kosong dengan teks normal. Ubah bagian yang tidak normal.</span></p>{{end}}
     <div class="row2">
       <div><label class="form-label" for="f_kepala">Kepala dan wajah</label><input class="form-input" id="f_kepala" name="f_kepala" value="{{index .F "f_kepala"}}" data-normal="{{index .Normal "f_kepala"}}"></div>
       <div><label class="form-label" for="f_mata">Mata</label><input class="form-input" id="f_mata" name="f_mata" value="{{index .F "f_mata"}}" data-normal="{{index .Normal "f_mata"}}"></div>
@@ -118,7 +119,6 @@
       <div><label class="form-label" for="f_ekstremitas">Ekstremitas dan sendi</label><input class="form-input" id="f_ekstremitas" name="f_ekstremitas" value="{{index .F "f_ekstremitas"}}" data-normal="{{index .Normal "f_ekstremitas"}}"></div>
       <div><label class="form-label" for="f_kulit">Kulit</label><input class="form-input" id="f_kulit" name="f_kulit" value="{{index .F "f_kulit"}}" data-normal="{{index .Normal "f_kulit"}}"></div>
     </div>
-    {{if not .Kunci}}<p><button type="button" class="btn btn-ghost btn-sm" data-isi-normal>Isi temuan normal pada kolom yang kosong</button> <span class="muted small">Teks dapat diubah setelah terisi.</span></p>{{end}}
     <p class="muted small">Prototipe memakai 8 wilayah ringkas. Daftar lengkap 26 bagian head-to-toe (Postman Rawat Jalan) menyusul.</p>
     <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan pemeriksaan fisik</button></div>
   </fieldset></form>

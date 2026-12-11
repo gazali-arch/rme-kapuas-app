@@ -427,6 +427,49 @@ func TestMasterPegawaiContoh(t *testing.T) {
 	}
 }
 
+func TestDockEkosistemDanProfilUnit(t *testing.T) {
+	srv := testServer(t)
+	_, body, _ := tamu(t, srv).get(t, "/", nil)
+	i := strings.Index(body, `class="macos-dock"`)
+	if i < 0 {
+		t.Fatal("dock tidak ada")
+	}
+	dock := body[i:]
+	dock = dock[:strings.Index(dock, "</nav>")]
+	for _, want := range []string{"e-PKP", "e-BLUD", "SIMUTU", "SatuData", "belum tersambung"} {
+		if !strings.Contains(dock, want) {
+			t.Errorf("dock tanpa %q", want)
+		}
+	}
+	if strings.Contains(dock, "/login/") {
+		t.Error("dock tidak boleh mengulang pintu Masuk Petugas")
+	}
+	k := masuk(t, srv, "admin1")
+	_, body, _ = k.get(t, "/rme/admin/puskesmas", nil)
+	if !strings.Contains(body, "Puskesmas Mantangai") || strings.Contains(body, "Puskesmas Palingkau") {
+		t.Error("admin Puskesmas hanya boleh melihat profil Puskesmasnya sendiri")
+	}
+}
+
+func TestDockMemakaiAlamatHTTPS(t *testing.T) {
+	cfg := config.Load()
+	cfg.Env, cfg.Version, cfg.DemoPassword = "staging", "uji", "demo"
+	cfg.URLEPKP, cfg.URLEBLUD = "https://epkp.contoh.go.id/", "javascript:alert(1)"
+	h, err := newHandler(cfg, hasherUji{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+	_, body, _ := tamu(t, srv).get(t, "/", nil)
+	if !strings.Contains(body, `href="https://epkp.contoh.go.id/"`) || !strings.Contains(body, `rel="noopener noreferrer"`) {
+		t.Error("e-PKP harus tertaut ke alamat https yang diatur")
+	}
+	if strings.Contains(body, "javascript:") {
+		t.Error("alamat bukan https tidak boleh dipakai")
+	}
+}
+
 func TestKeluarDenganKonfirmasi(t *testing.T) {
 	k := masuk(t, testServer(t), "dokter1")
 	code, body, _ := k.get(t, "/rme/keluar", nil)

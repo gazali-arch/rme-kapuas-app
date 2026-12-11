@@ -128,3 +128,9 @@ func TestTipDesa(t *testing.T) {
 		t.Errorf("tanpa data sarana: %q", got)
 	}
 }
+
+func TestKoordinatTeks(t *testing.T) {
+	if got := publicportal.KoordinatTeks(-2.844443, 114.519157); got != "2,84444° LS, 114,51916° BT" {
+		t.Errorf("KoordinatTeks = %q", got)
+	}
+}
