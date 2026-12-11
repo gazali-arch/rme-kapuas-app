@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -21,6 +22,21 @@ func kosongNil(s string) *string {
 	return &s
 }
 
+func nolNil(n int) *int32 {
+	if n <= 0 {
+		return nil
+	}
+	v := int32(n) //nolint:gosec // umur perkiraan 0..130 (dijaga CHECK database)
+	return &v
+}
+
+func isi(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}
+
 // SimpanPasien menyisipkan atau memperbarui satu pasien.
 func (pg *Postgres) SimpanPasien(ctx context.Context, p Pasien) error {
 	var tgl *time.Time
@@ -28,27 +44,16 @@ func (pg *Postgres) SimpanPasien(ctx context.Context, p Pasien) error {
 		t := p.TglLahir
 		tgl = &t
 	}
-	var umur *int
-	if p.UmurPerkiraan > 0 {
-		u := p.UmurPerkiraan
-		umur = &u
-	}
 	status := p.StatusBPJS
 	if status == "" {
 		status = "-"
 	}
-	_, err := pg.Pool.Exec(ctx, `
-		INSERT INTO patients (id, no_rm, nik, nama, jk, tempat_lahir, tgl_lahir, umur_perkiraan, alamat, desa, telepon,
-		                      wa_opt_in, no_bpjs, status_bpjs, darurat, verifikasi)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-		ON CONFLICT (id) DO UPDATE SET
-		    nik = EXCLUDED.nik, nama = EXCLUDED.nama, jk = EXCLUDED.jk, tempat_lahir = EXCLUDED.tempat_lahir,
-		    tgl_lahir = EXCLUDED.tgl_lahir, umur_perkiraan = EXCLUDED.umur_perkiraan, alamat = EXCLUDED.alamat,
-		    desa = EXCLUDED.desa, telepon = EXCLUDED.telepon, wa_opt_in = EXCLUDED.wa_opt_in, no_bpjs = EXCLUDED.no_bpjs,
-		    status_bpjs = EXCLUDED.status_bpjs, darurat = EXCLUDED.darurat, verifikasi = EXCLUDED.verifikasi,
-		    updated_at = now()`,
-		p.ID, p.NoRM, kosongNil(p.NIK), p.Nama, kosongNil(p.JK), kosongNil(p.TempatLahir), tgl, umur, kosongNil(p.Alamat),
-		kosongNil(p.Desa), kosongNil(p.Telepon), p.WAOptIn, kosongNil(p.NoBPJS), status, p.Darurat, kosongNil(p.Verifikasi))
+	err := kueri.New(pg.Pool).SimpanPasien(ctx, kueri.SimpanPasienParams{
+		ID: p.ID, NoRm: p.NoRM, Nik: kosongNil(p.NIK), Nama: p.Nama, Jk: kosongNil(p.JK), TempatLahir: kosongNil(p.TempatLahir),
+		TglLahir: tgl, UmurPerkiraan: nolNil(p.UmurPerkiraan), Alamat: kosongNil(p.Alamat), Desa: kosongNil(p.Desa),
+		Telepon: kosongNil(p.Telepon), WaOptIn: p.WAOptIn, NoBpjs: kosongNil(p.NoBPJS), StatusBpjs: status, Darurat: p.Darurat,
+		Verifikasi: kosongNil(p.Verifikasi),
+	})
 	if err != nil {
 		return fmt.Errorf("simpan pasien %s: %w", p.ID, err)
 	}
@@ -61,15 +66,15 @@ func (pg *Postgres) SimpanKunjungan(ctx context.Context, k Kunjungan, unitID str
 	if err != nil {
 		return fmt.Errorf("kodekan pembayaran %s: %w", k.ID, err)
 	}
-	_, err = pg.Pool.Exec(ctx, `
-		INSERT INTO encounters (id, visited_at, facility_id, patient_id, tanggal, poli_kode, nakes, penjamin, jenis,
-		                        nomor_antrean, status, prioritas, pembayaran)
-		VALUES ($1, $2, $3, $4, $5::date, $6, $7, $8, $9, $10, $11, $12, $13)
-		ON CONFLICT (id, visited_at) DO UPDATE SET
-		    nakes = EXCLUDED.nakes, status = EXCLUDED.status, prioritas = EXCLUDED.prioritas,
-		    pembayaran = EXCLUDED.pembayaran, updated_at = now()`,
-		k.ID, k.Daftar, unitID, k.PasienID, k.Tanggal, k.PoliKode, kosongNil(k.Nakes), k.Penjamin, k.Jenis,
-		k.Nomor, k.Status, k.Prioritas, bayar)
+	tgl, err := time.Parse("2006-01-02", k.Tanggal)
+	if err != nil {
+		return fmt.Errorf("tanggal kunjungan %s: %w", k.ID, err)
+	}
+	err = kueri.New(pg.Pool).SimpanKunjungan(ctx, kueri.SimpanKunjunganParams{
+		ID: k.ID, VisitedAt: k.Daftar, FacilityID: unitID, PatientID: k.PasienID, Tanggal: tgl, PoliKode: k.PoliKode,
+		Nakes: kosongNil(k.Nakes), Penjamin: k.Penjamin, Jenis: k.Jenis, NomorAntrean: k.Nomor, Status: k.Status,
+		Prioritas: k.Prioritas, Pembayaran: bayar,
+	})
 	if err != nil {
 		return fmt.Errorf("simpan kunjungan %s: %w", k.ID, err)
 	}
@@ -78,80 +83,52 @@ func (pg *Postgres) SimpanKunjungan(ctx context.Context, k Kunjungan, unitID str
 
 // Muat membaca semua pasien dan kunjungan sejak waktu tertentu.
 func (pg *Postgres) Muat(ctx context.Context, sejak time.Time) ([]Pasien, []KunjunganUnit, error) {
-	rows, err := pg.Pool.Query(ctx, `
-		SELECT id, no_rm, coalesce(nik, ''), nama, coalesce(jk, ''), coalesce(tempat_lahir, ''), tgl_lahir,
-		       coalesce(umur_perkiraan, 0), coalesce(alamat, ''), coalesce(desa, ''), coalesce(telepon, ''), wa_opt_in,
-		       coalesce(no_bpjs, ''), status_bpjs, darurat, coalesce(verifikasi, '')
-		  FROM patients ORDER BY id`)
+	q := kueri.New(pg.Pool)
+	baris, err := q.SemuaPasien(ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("baca pasien: %w", err)
 	}
-	var pas []Pasien
-	for rows.Next() {
-		var p Pasien
-		var tgl *time.Time
-		if err := rows.Scan(&p.ID, &p.NoRM, &p.NIK, &p.Nama, &p.JK, &p.TempatLahir, &tgl, &p.UmurPerkiraan, &p.Alamat,
-			&p.Desa, &p.Telepon, &p.WAOptIn, &p.NoBPJS, &p.StatusBPJS, &p.Darurat, &p.Verifikasi); err != nil {
-			rows.Close()
-			return nil, nil, fmt.Errorf("baca pasien: %w", err)
+	pas := make([]Pasien, 0, len(baris))
+	for _, r := range baris {
+		p := Pasien{ID: r.ID, NoRM: r.NoRm, NIK: isi(r.Nik), Nama: r.Nama, JK: isi(r.Jk), TempatLahir: isi(r.TempatLahir),
+			Alamat: isi(r.Alamat), Desa: isi(r.Desa), Telepon: isi(r.Telepon), WAOptIn: r.WaOptIn, NoBPJS: isi(r.NoBpjs),
+			StatusBPJS: r.StatusBpjs, Darurat: r.Darurat, Verifikasi: isi(r.Verifikasi)}
+		if r.TglLahir != nil {
+			p.TglLahir = *r.TglLahir
 		}
-		if tgl != nil {
-			p.TglLahir = *tgl
+		if r.UmurPerkiraan != nil {
+			p.UmurPerkiraan = int(*r.UmurPerkiraan)
 		}
 		pas = append(pas, p)
 	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, nil, fmt.Errorf("baca pasien: %w", err)
-	}
-
-	rows, err = pg.Pool.Query(ctx, `
-		SELECT id, visited_at, facility_id, patient_id, to_char(tanggal, 'YYYY-MM-DD'), poli_kode, coalesce(nakes, ''),
-		       penjamin, jenis, nomor_antrean, status, prioritas, pembayaran
-		  FROM encounters WHERE visited_at >= $1 ORDER BY visited_at, id`, sejak)
+	kb, err := q.KunjunganSejak(ctx, sejak)
 	if err != nil {
 		return nil, nil, fmt.Errorf("baca kunjungan: %w", err)
 	}
-	defer rows.Close()
-	var kun []KunjunganUnit
-	for rows.Next() {
-		var k KunjunganUnit
-		var bayar []byte
-		if err := rows.Scan(&k.ID, &k.Daftar, &k.UnitID, &k.PasienID, &k.Tanggal, &k.PoliKode, &k.Nakes, &k.Penjamin,
-			&k.Jenis, &k.Nomor, &k.Status, &k.Prioritas, &bayar); err != nil {
-			return nil, nil, fmt.Errorf("baca kunjungan: %w", err)
+	kun := make([]KunjunganUnit, 0, len(kb))
+	for _, r := range kb {
+		k := KunjunganUnit{UnitID: r.FacilityID, Kunjungan: Kunjungan{ID: r.ID, Daftar: r.VisitedAt.In(WIB), PasienID: r.PatientID,
+			Tanggal: r.Tanggal, PoliKode: r.PoliKode, Nakes: r.Nakes, Penjamin: r.Penjamin, Jenis: r.Jenis, Nomor: r.NomorAntrean,
+			Status: r.Status, Prioritas: r.Prioritas}}
+		if err := json.Unmarshal(r.Pembayaran, &k.Bayar); err != nil {
+			return nil, nil, fmt.Errorf("baca pembayaran %s: %w", r.ID, err)
 		}
-		if err := json.Unmarshal(bayar, &k.Bayar); err != nil {
-			return nil, nil, fmt.Errorf("baca pembayaran %s: %w", k.ID, err)
-		}
-		k.Daftar = k.Daftar.In(WIB)
 		kun = append(kun, k)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, nil, fmt.Errorf("baca kunjungan: %w", err)
 	}
 	return pas, kun, nil
 }
 
 // TarifBerlaku membaca master tarif yang berlaku pada tanggal tertentu, menurut urutan lampiran Perda.
 func (pg *Postgres) TarifBerlaku(ctx context.Context, tgl time.Time) ([]Tarif, error) {
-	rows, err := pg.Pool.Query(ctx, `
-		SELECT kode, kelompok, uraian, satuan, tarif, coalesce(catatan, ''), to_char(lower(berlaku), 'YYYY-MM-DD')
-		  FROM tarif_layanan WHERE berlaku @> $1::date ORDER BY urutan`, tgl.In(WIB).Format("2006-01-02"))
+	y, m, d := tgl.In(WIB).Date()
+	rows, err := kueri.New(pg.Pool).TarifBerlaku(ctx, time.Date(y, m, d, 0, 0, 0, 0, time.UTC))
 	if err != nil {
 		return nil, fmt.Errorf("baca tarif: %w", err)
 	}
-	defer rows.Close()
-	var out []Tarif
-	for rows.Next() {
-		var t Tarif
-		if err := rows.Scan(&t.Kode, &t.Kelompok, &t.Uraian, &t.Satuan, &t.Tarif, &t.Catatan, &t.BerlakuSejak); err != nil {
-			return nil, fmt.Errorf("baca tarif: %w", err)
-		}
-		out = append(out, t)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("baca tarif: %w", err)
+	out := make([]Tarif, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, Tarif{Kode: r.Kode, Kelompok: r.Kelompok, Uraian: r.Uraian, Satuan: r.Satuan, Tarif: int(r.Tarif),
+			Catatan: r.Catatan, BerlakuSejak: r.BerlakuSejak})
 	}
 	return out, nil
 }
