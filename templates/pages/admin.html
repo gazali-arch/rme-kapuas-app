@@ -20,7 +20,29 @@
       <tbody>{{range .Fitur}}<tr><td>{{.Nama}}</td><td>{{if .Aktif}}<span class="chip st-ok">{{.Status}}</span>{{else}}<span class="chip fx">{{.Status}}</span>{{end}}</td><td class="small muted">{{.Alasan}}</td></tr>{{end}}</tbody></table>
   {{else if eq .Sub "pegawai"}}
     <h1 id="h-sub">Pegawai dan pengguna</h1>
-    <div class="empty">{{icon "users"}}<p>Belum dibuat. Menunggu pondasi login dan peran (Fase 0 langkah 5).</p></div>
+    <p class="muted small">Master pegawai {{.Unit.Nama}}: kelompok tenaga, NIP, nomor IHS Practitioner, dan akun masuk. Seluruh isi di bawah <strong>data contoh fiktif</strong>.</p>
+    <form method="get" class="cari-form filter-pegawai" role="search">
+      <label class="small muted" for="f-status">Tampilkan data</label>
+      <select class="form-select form-select-sm" id="f-status" name="status">
+        <option value="aktif" {{if or (eq .FStatus "") (eq .FStatus "aktif")}}selected{{end}}>Aktif</option>
+        <option value="nonaktif" {{if eq .FStatus "nonaktif"}}selected{{end}}>Nonaktif</option>
+        <option value="semua" {{if eq .FStatus "semua"}}selected{{end}}>Semua</option>
+      </select>
+      <select class="form-select form-select-sm" name="kelompok" aria-label="Kelompok pegawai">
+        <option value="">Semua kelompok</option>
+        {{range .Kelompok}}<option value="{{.}}" {{if eq . $.FKelompok}}selected{{end}}>{{.}}</option>{{end}}
+      </select>
+      <input class="form-control" name="q" value="{{.Q}}" placeholder="Nama, NIP, atau nomor IHS" aria-label="Pencarian pegawai" autocomplete="off">
+      <button class="btn btn-outline btn-sm" type="submit">{{icon "search"}} Cari</button>
+      <a class="btn btn-ghost btn-sm" href="/rme/admin/pegawai">Reset</a>
+      <button class="btn btn-primary btn-sm" type="button" disabled title="Belum dapat menambah di prototipe">{{icon "user-plus"}} Buat baru</button>
+    </form>
+    {{if .Pegawai}}
+    <table class="lk-tbl compact"><thead><tr><th>No.</th><th>Puskesmas</th><th>Kelompok pegawai</th><th>NIP</th><th>Nomor IHS</th><th>Nama</th><th>Akun</th></tr></thead>
+      <tbody>{{range $p := .Pegawai}}<tr><td>{{$p.No}}</td><td class="small">{{$.Unit.Nama}}</td><td class="small">{{$p.Kelompok}}</td><td class="mono small">{{if $p.NIP}}{{$p.NIP}}{{else}}–{{end}}</td><td class="mono small">{{if $p.IHS}}{{$p.IHS}}{{else}}<span class="chip st-no">Belum ada</span>{{end}}</td><td>{{$p.Nama}}</td><td class="mono small">{{if $p.Akun}}{{$p.Akun}}{{else}}–{{end}}</td></tr>{{end}}</tbody></table>
+    <p class="muted small">{{len .Pegawai}} pegawai ditampilkan{{if .TanpaIHS}}, {{.TanpaIHS}} belum punya nomor IHS (belum dapat dikirim ke SATUSEHAT){{end}}.</p>
+    {{else}}<div class="empty">{{icon "search-x"}}<p>Tidak ada pegawai yang cocok.</p></div>{{end}}
+    <p class="muted small">Nomor IHS diambil dari SATUSEHAT oleh bridging yang dikelola A-Dinkes, bukan diketik manual. Pegawai mutasi dinonaktifkan, tidak dihapus.</p>
     <h2>Yang direncanakan (PRD 3.1, AGENTS 3.6)</h2>
     <ul class="rincian">
       <li>Admin Puskesmas membuat akun dan memilih peran dari katalog yang dikunci oleh tim IT Dinkes.</li>

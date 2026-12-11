@@ -93,12 +93,12 @@ func TestSaranaDesa(t *testing.T) {
 	if pustu != 123 || pos != 128 || lin != 44 || pustu+pos+lin != 295 {
 		t.Errorf("UPKDK: pustu %d, poskesdes %d, polindes %d (total %d), want 123/128/44 (295)", pustu, pos, lin, pustu+pos+lin)
 	}
-	// Posyandu: 299 baris sumber cocok dengan desa. Sekolah: hanya 5 kecamatan yang jumlahnya cocok dengan ringkasan PDF (55 desa).
-	if posyandu != 299 {
-		t.Errorf("total posyandu = %d, want 299", posyandu)
+	// Posyandu: 398 dari 402 baris sumber cocok dengan desa. Sekolah: seluruh 231 desa terisi (SD sampai SMA/SMK).
+	if posyandu != 398 {
+		t.Errorf("total posyandu = %d, want 398", posyandu)
 	}
-	if sekolah != 55 {
-		t.Errorf("desa dengan data sekolah = %d, want 55", sekolah)
+	if sekolah != 231 {
+		t.Errorf("desa dengan data sekolah = %d, want 231", sekolah)
 	}
 }
 

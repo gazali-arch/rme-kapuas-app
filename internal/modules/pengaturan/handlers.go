@@ -110,6 +110,12 @@ type page struct {
 	Jejak   []loket.Aksi
 	Lain    []masterLain
 	Kembali string
+
+	Pegawai   []PegawaiBaris
+	TanpaIHS  int
+	Kelompok  []string
+	FStatus   string
+	FKelompok string
 }
 
 type tarifGrup struct {
@@ -243,6 +249,16 @@ func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
 					}
 					d.Desa = append(d.Desa, row)
 				}
+			}
+		}
+	case "pegawai":
+		qq := r.URL.Query()
+		d.Q, d.FStatus, d.FKelompok = strings.TrimSpace(qq.Get("q")), qq.Get("status"), qq.Get("kelompok")
+		d.Kelompok = kelompokPegawai
+		d.Pegawai = PegawaiFilter(d.FStatus, d.FKelompok, d.Q)
+		for _, p := range d.Pegawai {
+			if p.IHS == "" {
+				d.TanpaIHS++
 			}
 		}
 	case "puskesmas":
