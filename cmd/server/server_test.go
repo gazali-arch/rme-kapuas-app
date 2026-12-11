@@ -439,7 +439,7 @@ func TestMasterDataDiAdministrasi(t *testing.T) {
 		"/rme/admin/diagnosa?q=J06":      "J06",
 		"/rme/admin/obat?q=parasetamol":  "KFA",
 		"/rme/admin/tindakan":            "tarif-grup",
-		"/rme/admin/wilayah":             "Posyandu",
+		"/rme/admin/wilayah":             "Penduduk",
 		"/rme/admin/puskesmas":           "Puskesmas Mantangai",
 		"/rme/admin/lainnya":             "Laboratorium",
 		"/rme/admin/diagnosa?q=zzzzqqqq": "Tidak ada diagnosis",

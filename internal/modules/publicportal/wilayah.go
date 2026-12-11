@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Pt adalah titik geografis (derajat, WGS84).
@@ -35,6 +36,44 @@ type Desa struct {
 	Polys    [][][]Pt
 	Centroid Pt
 	Sarana   *Sarana // jumlah sarana pada desa; nil bila belum ada data
+	// Penduduk per tahun (proyeksi KMK 920/2025); kosong bila belum ada data.
+	Penduduk map[int]Penduduk
+}
+
+// Penduduk adalah jumlah penduduk satu desa pada satu tahun.
+type Penduduk struct{ LakiLaki, Perempuan int }
+
+// Jumlah mengembalikan total jiwa.
+func (p Penduduk) Jumlah() int { return p.LakiLaki + p.Perempuan }
+
+// TahunPenduduk memilih tahun data penduduk yang ditampilkan: tahun berjalan bila ada, jika tidak tahun terdekat
+// sesudahnya, jika tidak ada juga tahun terakhir yang tersedia. 0 bila tidak ada data.
+func TahunPenduduk(data map[int]Penduduk, sekarang int) int {
+	pilih, terakhir := 0, 0
+	for th := range data {
+		if th >= sekarang && (pilih == 0 || th < pilih) {
+			pilih = th
+		}
+		if th > terakhir {
+			terakhir = th
+		}
+	}
+	if pilih == 0 {
+		return terakhir
+	}
+	return pilih
+}
+
+// Ribuan menulis bilangan dengan titik pemisah ribuan, mis. 443276 -> "443.276".
+func Ribuan(n int) string {
+	s := strconv.Itoa(n)
+	if n < 0 {
+		return "-" + Ribuan(-n)
+	}
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "." + s[i:]
+	}
+	return s
 }
 
 // Sarana adalah jumlah sarana kesehatan dan pendidikan pada satu desa/kelurahan.
@@ -128,6 +167,9 @@ func LoadWilayah(fsys fs.FS) (*Wilayah, error) {
 	}
 
 	if err := w.loadSarana(fsys); err != nil {
+		return nil, err
+	}
+	if err := w.loadPenduduk(fsys); err != nil {
 		return nil, err
 	}
 	if err := w.loadKonteks(fsys); err != nil {
@@ -544,6 +586,9 @@ func TipDesa(d *Desa, pkmNama string) string {
 	if pkmNama != "" {
 		lines = append(lines, "Wilayah kerja "+pkmNama)
 	}
+	if th := TahunPenduduk(d.Penduduk, time.Now().In(wib).Year()); th > 0 {
+		lines = append(lines, fmt.Sprintf("Penduduk %d: %s jiwa", th, Ribuan(d.Penduduk[th].Jumlah())))
+	}
 	if s := d.Sarana; s != nil {
 		lines = append(lines, fmt.Sprintf("Pustu %s · Poskesdes %s · Polindes %s", angka(s.Pustu), angka(s.Poskesdes), angka(s.Polindes)))
 		if s.Posyandu < 0 {
@@ -569,3 +614,56 @@ func angka(n int) string {
 	}
 	return strconv.Itoa(n)
 }
+
+// loadPenduduk membaca data/wilayah/penduduk-desa.csv (KMK 920/2025). Berkas boleh tidak ada.
+func (w *Wilayah) loadPenduduk(fsys fs.FS) error {
+	f, err := fsys.Open("data/wilayah/penduduk-desa.csv")
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("buka penduduk-desa.csv: %w", err)
+	}
+	defer func() { _ = f.Close() }()
+	rows, err := csv.NewReader(f).ReadAll()
+	if err != nil {
+		return fmt.Errorf("baca penduduk-desa.csv: %w", err)
+	}
+	byKode := map[string]*Desa{}
+	for _, k := range w.Kecamatan {
+		for _, d := range k.Desa {
+			byKode[d.Kode] = d
+		}
+	}
+	for i, r := range rows {
+		if i == 0 {
+			continue
+		}
+		if len(r) < 4 {
+			return fmt.Errorf("penduduk-desa.csv baris %d: kolom kurang", i+1)
+		}
+		d, ok := byKode[r[0]]
+		if !ok {
+			return fmt.Errorf("penduduk-desa.csv baris %d: kode desa %s tidak dikenal", i+1, r[0])
+		}
+		th, e1 := strconv.Atoi(r[1])
+		l, e2 := strconv.Atoi(r[2])
+		p, e3 := strconv.Atoi(r[3])
+		if e1 != nil || e2 != nil || e3 != nil || l < 0 || p < 0 {
+			return fmt.Errorf("penduduk-desa.csv baris %d: angka tidak valid", i+1)
+		}
+		if d.Penduduk == nil {
+			d.Penduduk = map[int]Penduduk{}
+		}
+		d.Penduduk[th] = Penduduk{LakiLaki: l, Perempuan: p}
+	}
+	return nil
+}
+
+// wib adalah zona waktu tampilan (AGENTS 2: Asia/Jakarta). Bila basis zona tidak tersedia dipakai UTC+7 tetap.
+var wib = func() *time.Location {
+	if l, err := time.LoadLocation("Asia/Jakarta"); err == nil {
+		return l
+	}
+	return time.FixedZone("WIB", 7*3600)
+}()

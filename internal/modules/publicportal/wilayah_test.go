@@ -134,3 +134,32 @@ func TestKoordinatTeks(t *testing.T) {
 		t.Errorf("KoordinatTeks = %q", got)
 	}
 }
+
+func TestPendudukKMK920(t *testing.T) {
+	w, _ := muat(t)
+	total, desa := 0, 0
+	for _, k := range w.Kecamatan {
+		for _, d := range k.Desa {
+			if p, ok := d.Penduduk[2027]; ok {
+				total += p.Jumlah()
+				desa++
+			}
+		}
+	}
+	// KMK HK.01.07/MENKES/920/2025, proyeksi 2027.
+	if desa != 231 || total != 443276 {
+		t.Errorf("penduduk 2027: %d desa, %d jiwa; want 231 dan 443276", desa, total)
+	}
+	data := map[int]publicportal.Penduduk{2027: {}, 2028: {}, 2030: {}}
+	for sekarang, want := range map[int]int{2026: 2027, 2027: 2027, 2029: 2030, 2031: 2030} {
+		if got := publicportal.TahunPenduduk(data, sekarang); got != want {
+			t.Errorf("TahunPenduduk(%d) = %d, want %d", sekarang, got, want)
+		}
+	}
+	if publicportal.TahunPenduduk(nil, 2026) != 0 {
+		t.Error("tanpa data harus 0")
+	}
+	if got := publicportal.Ribuan(443276); got != "443.276" {
+		t.Errorf("Ribuan = %q", got)
+	}
+}

@@ -105,21 +105,22 @@ type page struct {
 	Koneksi []Koneksi
 	Gagal   []Bridging
 
-	Q       string
-	Icd     []rajal.HasilICD
-	Obat    []rajal.Obat
-	Dicari  bool
-	JmlICD  int
-	JmlObat int
-	Tarif   []tarifGrup
-	Desa    []desaRow
-	Kec     string
-	Puskes  []loket.Unit
-	Jejak   []loket.Aksi
-	Lain    []masterLain
-	Kembali string
-	Pesan   string // galat formulir ganti kata sandi
-	Wajib   bool   // kata sandi sementara wajib diganti
+	Q             string
+	Icd           []rajal.HasilICD
+	Obat          []rajal.Obat
+	Dicari        bool
+	JmlICD        int
+	JmlObat       int
+	Tarif         []tarifGrup
+	Desa          []desaRow
+	Kec           string
+	TahunPenduduk int
+	Puskes        []loket.Unit
+	Jejak         []loket.Aksi
+	Lain          []masterLain
+	Kembali       string
+	Pesan         string // galat formulir ganti kata sandi
+	Wajib         bool   // kata sandi sementara wajib diganti
 
 	Tahap     string       // tahap TOTP sesi
 	Rahasia   string       // rahasia TOTP untuk diketik manual
@@ -139,7 +140,7 @@ type tarifGrup struct {
 }
 
 type desaRow struct {
-	Kec, Nama, Jenis                                   string
+	Kec, Nama, Jenis, Penduduk                         string
 	Ada                                                bool
 	Pustu, Poskesdes, Polindes, Posyandu, SD, SMP, SMA string
 }
@@ -253,7 +254,11 @@ func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
 		for _, k := range h.wil.Kecamatan {
 			for _, dd := range k.Desa {
 				if dd.PkmID == d.Unit.ID {
-					row := desaRow{Kec: k.Nama, Nama: dd.Nama, Jenis: dd.Jenis}
+					row := desaRow{Kec: k.Nama, Nama: dd.Nama, Jenis: dd.Jenis, Penduduk: "–"}
+					if th := publicportal.TahunPenduduk(dd.Penduduk, d.Now.Year()); th > 0 {
+						row.Penduduk = publicportal.Ribuan(dd.Penduduk[th].Jumlah())
+						d.TahunPenduduk = th
+					}
 					if sa := dd.Sarana; sa != nil {
 						row.Ada = true
 						row.Pustu, row.Poskesdes, row.Polindes, row.Posyandu = angkaSarana(sa.Pustu), angkaSarana(sa.Poskesdes), angkaSarana(sa.Polindes), angkaSarana(sa.Posyandu)
