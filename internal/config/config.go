@@ -18,6 +18,9 @@ type Config struct {
 	// DatabaseURL adalah alamat PostgreSQL (mis. postgres://user:sandi@host:5432/rme). Kosong berarti jejak aktivitas
 	// hanya di memori. Jangan menulis sandi di kode; isi lewat variabel lingkungan.
 	DatabaseURL string
+	// TrustProxy: aplikasi berada di balik reverse proxy tepercaya (mis. Caddy) yang mengisi X-Forwarded-For.
+	// Tanpa ini, pembatas percobaan masuk akan melihat semua pengguna sebagai satu alamat (alamat proxy).
+	TrustProxy bool
 	// Alamat aplikasi ekosistem Dinkes untuk dock portal publik. Kosong berarti tombolnya tampil "belum tersambung".
 	// Bawaan e-PKP dan e-BLUD dari Tim IT Dinkes (Desember 2026); SIMUTU dan SatuData menunggu alamat.
 	URLEPKP, URLEBLUD, URLSIMUTU, URLSatuData string
@@ -32,6 +35,7 @@ func Load() Config {
 		FragmentTimeoutMS:   getInt("FRAGMENT_TIMEOUT_MS", 8000),
 		DemoPassword:        os.Getenv("APP_DEMO_PASSWORD"),
 		DatabaseURL:         os.Getenv("DATABASE_URL"),
+		TrustProxy:          get("APP_TRUST_PROXY", "false") == "true",
 		URLEPKP:             get("APP_URL_EPKP", "https://pkp-puskesmas.vercel.app/login"),
 		URLEBLUD:            get("APP_URL_EBLUD", "https://blud-kapuas-uji.onrender.com/"),
 		URLSIMUTU:           os.Getenv("APP_URL_SIMUTU"),

@@ -67,3 +67,29 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE rme_uji"
           DATABASE_URL_UJI="postgres://postgres:uji@localhost:5432/rme_uji?sslmode=disable" .github/ci-ringkas.sh go test -race -count=1 -p 1 -run Postgres -v ./internal/... ./cmd/...
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Periksa berkas compose
+        run: DOMAIN=uji.contoh.id DB_PASSWORD=uji docker compose -f deploy/compose.yml config -q
+      - name: Bangun image dan uji jalan dengan PostgreSQL
+        run: |
+          set -euo pipefail
+          gagal() { echo "::error title=Uji Docker::$1 $(docker logs app 2>&1 | tail -n 15 | tr '\n' ' ' | cut -c1-1500)"; exit 1; }
+          docker build --build-arg VERSI=${GITHUB_SHA::7} -t rme-kapuas:uji . || gagal "build image gagal"
+          docker network create uji
+          docker run -d --name db --network uji -e POSTGRES_PASSWORD=uji -e POSTGRES_DB=rme postgres:16
+          for i in $(seq 1 30); do docker exec db pg_isready -U postgres -d rme && break; sleep 2; done
+          URL="postgres://postgres:uji@db:5432/rme?sslmode=disable"
+          docker run -d --name app --network uji -p 8080:8080 -e DATABASE_URL="$URL" rme-kapuas:uji
+          ok=""; for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8080/healthz; then ok=1; break; fi; sleep 2; done
+          [ -n "$ok" ] || gagal "server tidak menjawab /healthz"
+          out=$(docker run --rm --network uji -e DATABASE_URL="$URL" --entrypoint /app/akun rme-kapuas:uji tambah -u perawat.uji -nama "Perawat Uji" -peran perawat -puskesmas pkm-mantangai) || gagal "perintah akun gagal"
+          echo "$out" | grep -q "Kata sandi sementara" || gagal "perintah akun tanpa kata sandi sementara"
+          sandi=$(echo "$out" | sed 's/.*sementara: //')
+          kode=$(curl -s -o /dev/null -w '%{http_code}' -X POST -d "username=perawat.uji&password=$sandi&unit=Puskesmas+Mantangai" http://127.0.0.1:8080/login/rme)
+          [ "$kode" = "200" ] || gagal "masuk dengan akun baru = $kode"
+          kode=$(curl -s -o /dev/null -w '%{http_code}' -X POST -d "username=admin1&password=demo&unit=Puskesmas+Mantangai" http://127.0.0.1:8080/login/rme)
+          [ "$kode" = "401" ] || gagal "produksi tidak boleh punya akun contoh (admin1 = $kode)"
+          echo "uji Docker lulus"

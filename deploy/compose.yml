@@ -1,0 +1,70 @@
+# Uji coba di satu server cloud: aplikasi, PostgreSQL 16, HTTPS otomatis, dan cadangan database harian.
+# Jalankan dari folder deploy: docker compose --env-file .env up -d --build
+name: rme-kapuas
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rme
+      POSTGRES_USER: rme
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di .env}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rme -d rme"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: ..
+      args:
+        VERSI: ${VERSI:-uji}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://rme:${DB_PASSWORD}@db:5432/rme?sslmode=disable
+      APP_ENV: ${APP_ENV:-production}
+      APP_TRUST_PROXY: "true"
+      APP_URL_EPKP: ${APP_URL_EPKP:-https://pkp-puskesmas.vercel.app/login}
+      APP_URL_EBLUD: ${APP_URL_EBLUD:-https://blud-kapuas-uji.onrender.com/}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?isi DOMAIN di .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on:
+      - app
+
+  # Cadangan harian format custom pg_dump, disimpan 14 hari di folder deploy/cadangan.
+  # Salin juga ke tempat lain (aturan 3-2-1); cadangan di server yang sama tidak menolong bila server hilang.
+  cadangan:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: rme
+      PGDATABASE: rme
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./cadangan:/cadangan
+    entrypoint: ["sh", "-c", "while true; do pg_dump -Fc -f /cadangan/rme-$$(date +%Y%m%d-%H%M).dump && find /cadangan -name '*.dump' -mtime +14 -delete; sleep 86400; done"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dbdata:
+  caddydata:

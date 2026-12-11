@@ -1,0 +1,6 @@
+.git
+.github
+*.exe
+rme-prototipe-*
+cadangan
+.env

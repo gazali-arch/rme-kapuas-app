@@ -17,8 +17,6 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
-const unitCookie = "rme-unit"
-
 // Handler melayani layar Loket pada ruang kerja RME Puskesmas.
 type Handler struct {
 	cfg   config.Config
@@ -89,10 +87,7 @@ type pageBase struct {
 func (h *Handler) peran(r *http.Request) string { return auth.PeranAktif(r.Context(), PeranLoket) }
 
 func (h *Handler) base(r *http.Request, title, tab string) pageBase {
-	u := h.store.UnitByID("")
-	if c, err := r.Cookie(unitCookie); err == nil {
-		u = h.store.UnitByID(c.Value)
-	}
+	u := h.store.UnitByID(auth.UnitID(r))
 	pb := pageBase{
 		Base: web.Base{Version: h.cfg.Version, Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS, Fokus: true},
 		WS:   workspace.BySlug("rme"), All: workspace.Catalog,
@@ -121,7 +116,11 @@ func (h *Handler) redirect(w http.ResponseWriter, r *http.Request, to string) {
 
 func (h *Handler) gantiUnit(w http.ResponseWriter, r *http.Request) {
 	u := h.store.UnitByID(r.URL.Query().Get("u"))
-	http.SetCookie(w, &http.Cookie{Name: unitCookie, Value: u.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: 86400 * 30})
+	if sess, ok := auth.FromContext(r.Context()); ok && !sess.BolehUnit(u.ID) {
+		http.Error(w, "Akun ini tidak ditugaskan di "+u.Nama+".", http.StatusForbidden)
+		return
+	}
+	http.SetCookie(w, &http.Cookie{Name: auth.CookieUnit, Value: u.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: 86400 * 30})
 	h.redirect(w, r, auth.TujuanAman(r.URL.Query().Get("ke"), "/rme/loket"))
 }
 
