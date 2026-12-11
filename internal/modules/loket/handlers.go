@@ -90,7 +90,7 @@ func (h *Handler) base(r *http.Request, title, tab string) pageBase {
 		u = h.store.UnitByID(c.Value)
 	}
 	return pageBase{
-		Base: web.Base{Version: h.cfg.Version, Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS},
+		Base: web.Base{Version: h.cfg.Version, Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS, Fokus: true},
 		WS:   workspace.BySlug("rme"), All: workspace.Catalog,
 		Unit: u, Units: h.store.Units, Tab: tab, Now: h.store.Now(),
 	}

@@ -86,6 +86,7 @@ type page struct {
 	Title     string
 	Staging   bool
 	TimeoutMS int
+	Fokus     bool // tidak dipakai di portal publik; diperlukan oleh layout rme
 	Portals   []Portal
 }
 

@@ -8,7 +8,7 @@
   <script src="/static/js/theme-init.js"></script>
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
-<body data-timeout="{{.TimeoutMS}}" data-staging="{{.Staging}}" class="app">
+<body data-timeout="{{.TimeoutMS}}" data-staging="{{.Staging}}" class="app{{if .Fokus}} is-fokus{{end}}">
 {{if .Staging}}<div class="staging-banner" role="status">LINGKUNGAN UJI COBA — DATA DUMMY</div>{{end}}
 <a class="skip" href="#konten">Lewati ke konten</a>
 <header class="topbar">
@@ -35,7 +35,9 @@
   <a class="icon-btn" href="/rencana/{{.WS.Slug}}/bantuan" data-drawer aria-label="Bantuan halaman ini">{{icon "circle-question-mark"}}</a>
 </header>
 
-<div class="shell" id="shell">
+<div class="shell{{if .Fokus}} fokus{{end}}" id="shell">
+  {{if .Fokus}}<button type="button" class="rail-edge" id="rail-edge" aria-label="Buka menu ruang kerja" aria-expanded="false" title="Klik untuk membuka menu"><span aria-hidden="true">›</span></button>
+  <div class="rail-scrim" id="rail-scrim" hidden></div>{{end}}
   <nav class="rail" aria-label="Menu {{.WS.Nama}}">
     <ul>
       {{range .WS.Menu}}

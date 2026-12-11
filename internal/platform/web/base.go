@@ -6,4 +6,6 @@ type Base struct {
 	Title     string
 	Staging   bool
 	TimeoutMS int
+	// Fokus menyembunyikan menu samping (rail) pada layar kerja; menu dibuka dengan klik di tepi kiri.
+	Fokus bool
 }
