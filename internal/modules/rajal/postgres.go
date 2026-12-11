@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -35,11 +36,9 @@ func (pg *Postgres) SimpanPemeriksaan(ctx context.Context, e Encounter, visitedA
 		t := e.SelesaiAt
 		selesaiAt = &t
 	}
-	_, err = pg.Pool.Exec(ctx, `
-		INSERT INTO pemeriksaan (encounter_id, visited_at, isi, selesai, selesai_at) VALUES ($1, $2, $3, $4, $5)
-		ON CONFLICT (encounter_id) DO UPDATE SET
-		    isi = EXCLUDED.isi, selesai = EXCLUDED.selesai, selesai_at = EXCLUDED.selesai_at, updated_at = now()`,
-		e.VID, visitedAt, b, e.Selesai, selesaiAt)
+	err = kueri.New(pg.Pool).SimpanPemeriksaan(ctx, kueri.SimpanPemeriksaanParams{
+		EncounterID: e.VID, VisitedAt: visitedAt, Isi: b, Selesai: e.Selesai, SelesaiAt: selesaiAt,
+	})
 	if err != nil {
 		return fmt.Errorf("simpan pemeriksaan %s: %w", e.VID, err)
 	}
@@ -48,32 +47,22 @@ func (pg *Postgres) SimpanPemeriksaan(ctx context.Context, e Encounter, visitedA
 
 // MuatPemeriksaan membaca pemeriksaan sejak waktu tertentu.
 func (pg *Postgres) MuatPemeriksaan(ctx context.Context, sejak time.Time) ([]Encounter, error) {
-	rows, err := pg.Pool.Query(ctx, `
-		SELECT encounter_id, isi, selesai, selesai_at FROM pemeriksaan WHERE visited_at >= $1 ORDER BY visited_at`, sejak)
+	rows, err := kueri.New(pg.Pool).PemeriksaanSejak(ctx, sejak)
 	if err != nil {
 		return nil, fmt.Errorf("baca pemeriksaan: %w", err)
 	}
-	defer rows.Close()
-	var out []Encounter
-	for rows.Next() {
-		var e Encounter
-		var b []byte
-		var selesaiAt *time.Time
-		if err := rows.Scan(&e.VID, &b, &e.Selesai, &selesaiAt); err != nil {
-			return nil, fmt.Errorf("baca pemeriksaan: %w", err)
-		}
+	out := make([]Encounter, 0, len(rows))
+	for _, r := range rows {
+		e := Encounter{VID: r.EncounterID, Selesai: r.Selesai}
 		var x isi
-		if err := json.Unmarshal(b, &x); err != nil {
-			return nil, fmt.Errorf("baca isi pemeriksaan %s: %w", e.VID, err)
+		if err := json.Unmarshal(r.Isi, &x); err != nil {
+			return nil, fmt.Errorf("baca isi pemeriksaan %s: %w", r.EncounterID, err)
 		}
 		e.Fields, e.Multi, e.Dx, e.Resep, e.Diabaikan, e.Templates = x.Fields, x.Multi, x.Dx, x.Resep, x.Diabaikan, x.Templates
-		if selesaiAt != nil {
-			e.SelesaiAt = *selesaiAt
+		if r.SelesaiAt != nil {
+			e.SelesaiAt = *r.SelesaiAt
 		}
 		out = append(out, e)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("baca pemeriksaan: %w", err)
 	}
 	return out, nil
 }
