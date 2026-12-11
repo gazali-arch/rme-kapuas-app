@@ -6,7 +6,7 @@ PRD Bagian 7 menempatkan repo, CI, database berpartisi, master data, portal publ
 |---|---|---|
 | 1 | CI: gofmt, vet, golangci-lint, build | Ada |
 | 2 | Tes otomatis dan `go test -race` di CI (AGENTS Bagian 6) | Belum |
-| 3 | Dependensi: pgx, goose, sqlc, argon2 (butuh internet; dibuat lewat CI lalu go.mod/go.sum dikomit) | Belum |
+| 3 | Dependensi: pgx, goose, argon2 (butuh internet). `internal/platform/deps/deps.go` sudah menahannya; `go.mod` dan `go.sum` harus dibuat di komputer yang punya internet (lihat bawah). sqlc menyusul | Menunggu `go get` |
 | 4 | Skema awal (goose): fasilitas, pengguna, peran, penugasan peran, `audit_logs` berpartisi | Belum |
 | 5 | Login petugas: Argon2id, sesi server, batas percobaan, peran aktif, `RequireWorkspaceScope` | Prototipe saja (akun demo) |
 | 6 | Audit log yang tidak bisa diubah, mencatat peran aktif | Prototipe saja (cuplikan di memori) |
@@ -15,3 +15,20 @@ PRD Bagian 7 menempatkan repo, CI, database berpartisi, master data, portal publ
 | 9 | Alur lengkap 1 Puskesmas percontohan | Belum |
 
 Aturan kerja: tiap langkah satu PR kecil, lulus CI, dan tidak memakai data pasien nyata.
+
+## Langkah 3: membuat go.mod dan go.sum (di komputer dengan internet)
+Lingkungan pengembangan agen tidak bisa mengunduh modul Go, dan agen tidak bisa mengambil hasil unduhan dari CI. Jalankan di PowerShell pada komputer Tim IT:
+
+```powershell
+cd C:\Users\W11\Documents\rme-kapuas-app
+git checkout main
+git pull
+go get github.com/jackc/pgx/v5 github.com/pressly/goose/v3 golang.org/x/crypto
+go mod tidy
+go build ./...
+git checkout -b deps/pgx-goose-argon2
+git add go.mod go.sum
+git commit -m "Tambah go.mod dan go.sum untuk pgx, goose, argon2"
+git push -u origin deps/pgx-goose-argon2
+```
+Lalu buka PR dari cabang itu. CI akan memeriksa hasilnya.
