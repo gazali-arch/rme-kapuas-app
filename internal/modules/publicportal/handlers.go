@@ -547,7 +547,13 @@ func (h *Handler) loginRME(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, loginResp{Msg: auth.ErrKredensial.Error()})
 		return
 	}
-	sess, err := h.auth.Masuk(r.PostFormValue("username"), r.PostFormValue("password"), h.clientIP(r))
+	unitID := ""
+	for _, x := range h.pkm {
+		if x.Nama == r.PostFormValue("unit") {
+			unitID = x.ID
+		}
+	}
+	sess, err := h.auth.Masuk(r.PostFormValue("username"), r.PostFormValue("password"), h.clientIP(r), unitID)
 	switch {
 	case errors.Is(err, auth.ErrDiblokir):
 		writeJSON(w, http.StatusTooManyRequests, loginResp{Msg: "Terlalu banyak percobaan. Coba lagi 15 menit lagi."})
@@ -561,12 +567,6 @@ func (h *Handler) loginRME(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Puskesmas dipilih saat masuk dan harus termasuk penugasan akun (akun contoh tidak dibatasi).
-	unitID := ""
-	for _, x := range h.pkm {
-		if x.Nama == r.PostFormValue("unit") {
-			unitID = x.ID
-		}
-	}
 	if unitID != "" && !sess.BolehUnit(unitID) {
 		h.auth.Keluar(sess.ID)
 		writeJSON(w, http.StatusForbidden, loginResp{Msg: "Akun ini tidak ditugaskan di Puskesmas yang dipilih."})

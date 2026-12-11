@@ -3,6 +3,7 @@ package auth
 import (
 	"errors"
 	"fmt"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"net/http"
 	"strings"
 	"time"
@@ -56,7 +57,7 @@ type Service struct {
 	perIP    *Limiter // kunci: IP
 	dummy    string   // hash pembanding agar waktu proses akun tidak ada sama dengan akun ada
 	// Audit mencatat LOGIN, FAILED_LOGIN, dan perubahan peran. Boleh nil.
-	Audit func(peran, aksi, target string)
+	Audit func(oleh audit.Pelaku, aksi, target string)
 }
 
 // NewService membuat layanan. Memanggil Hasher sekali untuk hash pembanding.
@@ -68,17 +69,18 @@ func NewService(users UserStore, h Hasher, idle time.Duration) (*Service, error)
 	return &Service{Users: users, Hasher: h, Sessions: NewSessions(idle), perUser: NewLimiter(5, 15*time.Minute), perIP: NewLimiter(30, 15*time.Minute), dummy: d}, nil
 }
 
-func (s *Service) audit(peran, aksi, target string) {
+func (s *Service) audit(oleh audit.Pelaku, aksi, target string) {
 	if s.Audit != nil {
-		s.Audit(peran, aksi, target)
+		s.Audit(oleh, aksi, target)
 	}
 }
 
 // Masuk memeriksa kredensial. Akun tidak ada, tidak aktif, dan kata sandi salah menghasilkan galat yang sama.
-func (s *Service) Masuk(username, password, ip string) (Session, error) {
+// unitID adalah Puskesmas yang dipilih di layar masuk (untuk jejak); boleh kosong.
+func (s *Service) Masuk(username, password, ip, unitID string) (Session, error) {
 	kunci := ip + "|" + strings.ToLower(strings.TrimSpace(username))
 	if s.perUser.Terblokir(kunci) || s.perIP.Terblokir(ip) {
-		s.audit("-", "FAILED_LOGIN", "diblokir "+username)
+		s.audit(audit.Pelaku{Peran: "-", FacilityID: unitID}, "FAILED_LOGIN", "diblokir "+username)
 		return Session{}, ErrDiblokir
 	}
 	u, ok, err := s.Users.Cari(username)
@@ -93,7 +95,7 @@ func (s *Service) Masuk(username, password, ip string) (Session, error) {
 	if err != nil || !ok || !benar || !u.Aktif || len(u.Penugasan) == 0 {
 		s.perUser.Gagal(kunci)
 		s.perIP.Gagal(ip)
-		s.audit("-", "FAILED_LOGIN", username)
+		s.audit(audit.Pelaku{Peran: "-", FacilityID: unitID}, "FAILED_LOGIN", username)
 		return Session{}, ErrKredensial
 	}
 	sess, err := s.Sessions.Create(u)
@@ -101,7 +103,7 @@ func (s *Service) Masuk(username, password, ip string) (Session, error) {
 		return Session{}, fmt.Errorf("buat sesi: %w", err)
 	}
 	s.perUser.Reset(kunci)
-	s.audit(sess.Aktif.Peran, "LOGIN", u.Username)
+	s.audit(sess.Pelaku(unitID), "LOGIN", u.Username)
 	return sess, nil
 }
 

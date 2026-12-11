@@ -270,7 +270,7 @@ func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
 			{"Kegiatan dan perlengkapan", "-", "Belum dibuat"},
 		}
 	case "jejak":
-		d.Jejak = h.store.Jejak(30)
+		d.Jejak = h.store.Jejak(d.Unit.ID, 30)
 	case "bridging":
 		d.Gagal = []Bridging{
 			{"09.14", "Encounter SATUSEHAT", "ID IHS pasien belum ada (contoh)", "Perbaiki data pasien lalu Kirim Ulang"},

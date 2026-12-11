@@ -48,16 +48,25 @@ func TestPostgres(t *testing.T) {
 	p := &audit.Postgres{Pool: pool}
 	t0 := time.Now()
 	for i, a := range []string{"LOGIN", "CREATE pasien", "LOGOUT"} {
-		if err := p.Catat(ctx, audit.Entri{Waktu: t0.Add(time.Duration(i) * time.Second), Peran: "loket_kasir", Aksi: a, Target: "uji"}); err != nil {
+		e := audit.Entri{Waktu: t0.Add(time.Duration(i) * time.Second), UserID: "6f1c2a4e-0000-4000-8000-000000000001", Username: "loket.uji",
+			FacilityID: "pkm-mantangai", Peran: "loket_kasir", Aksi: a, Target: "uji"}
+		if err := p.Catat(ctx, e); err != nil {
 			t.Fatal(err)
 		}
 	}
-	got, err := p.Terbaru(ctx, 2)
+	if err := p.Catat(ctx, audit.Entri{UserID: "demo-bukan-uuid", FacilityID: "pkm-palingkau", Peran: "dokter", Aksi: "LOGIN"}); err != nil {
+		t.Fatalf("ID akun bukan UUID harus tetap tercatat (tanpa user_id): %v", err)
+	}
+	got, err := p.Terbaru(ctx, "pkm-mantangai", 2)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 || got[0].Aksi != "LOGOUT" || got[1].Aksi != "CREATE pasien" || got[0].Peran != "loket_kasir" {
+	if len(got) != 2 || got[0].Aksi != "LOGOUT" || got[1].Aksi != "CREATE pasien" || got[0].Peran != "loket_kasir" ||
+		got[0].UserID != "6f1c2a4e-0000-4000-8000-000000000001" || got[0].Username != "loket.uji" || got[0].FacilityID != "pkm-mantangai" {
 		t.Fatalf("Terbaru = %+v", got)
+	}
+	if lain, _ := p.Terbaru(ctx, "pkm-palingkau", 10); len(lain) != 1 || lain[0].Aksi != "LOGIN" || lain[0].UserID != "" {
+		t.Errorf("isolasi antar-Puskesmas: Palingkau = %+v", lain)
 	}
 	for _, q := range []string{`UPDATE audit_logs SET action = 'X'`, `DELETE FROM audit_logs`} {
 		_, err := pool.Exec(ctx, q)

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
 
 // Dx adalah satu diagnosis pada pemeriksaan. Diagnosis pertama adalah diagnosis utama.
@@ -106,7 +107,7 @@ func salinEnc(e *Encounter) Encounter {
 }
 
 // edit menjalankan fn pada pemeriksaan yang belum terkunci.
-func (s *Store) edit(vid, peran, aksi string, fn func(e *Encounter) error) error {
+func (s *Store) edit(vid string, oleh audit.Pelaku, aksi string, fn func(e *Encounter) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	e, ok := s.enc[vid]
@@ -124,17 +125,17 @@ func (s *Store) edit(vid, peran, aksi string, fn func(e *Encounter) error) error
 		return err
 	}
 	s.enc[vid] = &baru
-	s.Lk.Catat(peran, aksi, vid)
+	s.Lk.Catat(oleh, aksi, vid)
 	return nil
 }
 
 // Simpan menyimpan isian satu bagian formulir. Hanya isian yang ada di daftar putih bagian itu yang diterima.
-func (s *Store) Simpan(vid, nama string, single map[string]string, multi map[string][]string, peran string) error {
+func (s *Store) Simpan(vid, nama string, single map[string]string, multi map[string][]string, oleh audit.Pelaku) error {
 	b, ok := bagian[nama]
 	if !ok {
 		return fmt.Errorf("bagian %q tidak dikenal", nama)
 	}
-	return s.edit(vid, peran, "UPDATE pemeriksaan "+nama, func(e *Encounter) error {
+	return s.edit(vid, oleh, "UPDATE pemeriksaan "+nama, func(e *Encounter) error {
 		for _, f := range b.fields {
 			e.Fields[f] = strings.TrimSpace(single[f])
 		}
@@ -146,12 +147,12 @@ func (s *Store) Simpan(vid, nama string, single map[string]string, multi map[str
 }
 
 // TambahDx menambah diagnosis (diagnosis pertama menjadi utama).
-func (s *Store) TambahDx(vid, kode, alias, peran string) error {
+func (s *Store) TambahDx(vid, kode, alias string, oleh audit.Pelaku) error {
 	i, ok := s.Cat.ICD(kode)
 	if !ok {
 		return errors.New("kode ICD-10 tidak dikenal")
 	}
-	return s.edit(vid, peran, "CREATE diagnosis "+kode, func(e *Encounter) error {
+	return s.edit(vid, oleh, "CREATE diagnosis "+kode, func(e *Encounter) error {
 		for _, d := range e.Dx {
 			if d.Kode == kode {
 				return errors.New("diagnosis sudah ada")
@@ -163,8 +164,8 @@ func (s *Store) TambahDx(vid, kode, alias, peran string) error {
 }
 
 // HapusDx membuang diagnosis dari draf. Pemeriksaan yang sudah selesai tidak dapat diubah.
-func (s *Store) HapusDx(vid string, idx int, peran string) error {
-	return s.edit(vid, peran, "UPDATE diagnosis", func(e *Encounter) error {
+func (s *Store) HapusDx(vid string, idx int, oleh audit.Pelaku) error {
+	return s.edit(vid, oleh, "UPDATE diagnosis", func(e *Encounter) error {
 		if idx < 0 || idx >= len(e.Dx) {
 			return errors.New("diagnosis tidak ditemukan")
 		}
@@ -174,8 +175,8 @@ func (s *Store) HapusDx(vid string, idx int, peran string) error {
 }
 
 // UtamakanDx memindahkan diagnosis ke urutan pertama.
-func (s *Store) UtamakanDx(vid string, idx int, peran string) error {
-	return s.edit(vid, peran, "UPDATE diagnosis utama", func(e *Encounter) error {
+func (s *Store) UtamakanDx(vid string, idx int, oleh audit.Pelaku) error {
+	return s.edit(vid, oleh, "UPDATE diagnosis utama", func(e *Encounter) error {
 		if idx < 0 || idx >= len(e.Dx) {
 			return errors.New("diagnosis tidak ditemukan")
 		}
@@ -186,12 +187,12 @@ func (s *Store) UtamakanDx(vid string, idx int, peran string) error {
 }
 
 // TambahResep menambah obat dari daftar KFA.
-func (s *Store) TambahResep(vid, kfa, peran string) error {
+func (s *Store) TambahResep(vid, kfa string, oleh audit.Pelaku) error {
 	o, ok := s.Cat.Obat(kfa)
 	if !ok {
 		return errors.New("kode KFA tidak dikenal")
 	}
-	return s.edit(vid, peran, "CREATE resep "+kfa, func(e *Encounter) error {
+	return s.edit(vid, oleh, "CREATE resep "+kfa, func(e *Encounter) error {
 		for _, r := range e.Resep {
 			if r.Kfa == kfa {
 				return errors.New("obat sudah ada di resep")
@@ -203,11 +204,11 @@ func (s *Store) TambahResep(vid, kfa, peran string) error {
 }
 
 // UbahResep mengubah dosis, jumlah, dan aturan pakai satu baris.
-func (s *Store) UbahResep(vid string, idx int, dosis, aturan string, jumlah int, peran string) error {
+func (s *Store) UbahResep(vid string, idx int, dosis, aturan string, jumlah int, oleh audit.Pelaku) error {
 	if jumlah < 0 || jumlah > 999 {
 		return errors.New("jumlah obat harus antara 0 dan 999")
 	}
-	return s.edit(vid, peran, "UPDATE resep", func(e *Encounter) error {
+	return s.edit(vid, oleh, "UPDATE resep", func(e *Encounter) error {
 		if idx < 0 || idx >= len(e.Resep) {
 			return errors.New("baris resep tidak ditemukan")
 		}
@@ -219,8 +220,8 @@ func (s *Store) UbahResep(vid string, idx int, dosis, aturan string, jumlah int,
 }
 
 // HapusResep membuang baris resep dari draf.
-func (s *Store) HapusResep(vid string, idx int, peran string) error {
-	return s.edit(vid, peran, "UPDATE resep", func(e *Encounter) error {
+func (s *Store) HapusResep(vid string, idx int, oleh audit.Pelaku) error {
+	return s.edit(vid, oleh, "UPDATE resep", func(e *Encounter) error {
 		if idx < 0 || idx >= len(e.Resep) {
 			return errors.New("baris resep tidak ditemukan")
 		}
@@ -230,7 +231,7 @@ func (s *Store) HapusResep(vid string, idx int, peran string) error {
 }
 
 // TerapkanTemplate mengisi SOAP (hanya bagian yang masih kosong), menambah diagnosis, edukasi, dan paket resep contoh.
-func (s *Store) TerapkanTemplate(vid, kode, peran string) error {
+func (s *Store) TerapkanTemplate(vid, kode string, oleh audit.Pelaku) error {
 	t, ok := s.Cat.Template(kode)
 	if !ok {
 		return errors.New("template tidak ditemukan")
@@ -239,7 +240,7 @@ func (s *Store) TerapkanTemplate(vid, kode, peran string) error {
 	if !ok {
 		return errors.New("kode ICD-10 template tidak dikenal")
 	}
-	return s.edit(vid, peran, "UPDATE template "+kode, func(e *Encounter) error {
+	return s.edit(vid, oleh, "UPDATE template "+kode, func(e *Encounter) error {
 		isi := func(k, v string) {
 			if strings.TrimSpace(e.Fields[k]) == "" {
 				e.Fields[k] = v
@@ -289,7 +290,7 @@ func contains(l []string, v string) bool {
 }
 
 // Selesai mengunci pemeriksaan dan menandai kunjungan SELESAI. Peringatan yang diabaikan dicatat.
-func (s *Store) Selesai(vid string, abaikan []string, peran string) error {
+func (s *Store) Selesai(vid string, abaikan []string, oleh audit.Pelaku) error {
 	// Periksa status kunjungan lebih dulu agar pemeriksaan tidak terkunci sementara status kunjungan gagal diubah.
 	if s.Get(vid).Selesai {
 		return ErrTerkunci
@@ -297,7 +298,7 @@ func (s *Store) Selesai(vid string, abaikan []string, peran string) error {
 	if b, ok := s.Lk.KunjunganByID(vid); ok && b.K.Status != "DIPERIKSA" {
 		return fmt.Errorf("kunjungan berstatus %s; pemeriksaan hanya dapat diselesaikan saat pasien sedang diperiksa", b.K.Status)
 	}
-	err := s.edit(vid, peran, "SIGN pemeriksaan", func(e *Encounter) error {
+	err := s.edit(vid, oleh, "SIGN pemeriksaan", func(e *Encounter) error {
 		e.Selesai = true
 		e.SelesaiAt = s.Nowf().Truncate(time.Microsecond)
 		e.Diabaikan = abaikan
@@ -306,7 +307,7 @@ func (s *Store) Selesai(vid string, abaikan []string, peran string) error {
 	if err != nil {
 		return err
 	}
-	if err := s.Lk.UbahStatus(vid, "SELESAI", peran); err != nil {
+	if err := s.Lk.UbahStatus(vid, "SELESAI", oleh); err != nil {
 		return fmt.Errorf("ubah status kunjungan: %w", err)
 	}
 	return nil

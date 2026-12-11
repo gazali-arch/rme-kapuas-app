@@ -2,6 +2,7 @@ package loket_test
 
 import (
 	"context"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"os"
 	"testing"
 	"time"
@@ -48,21 +49,21 @@ func TestPostgresPenyimpan(t *testing.T) {
 	}
 	u := s.UnitByID("pkm-mantangai")
 	// Pasien darurat: tanpa NIK, jenis kelamin, dan tanggal lahir.
-	p, err := s.TambahPasien(loket.Pasien{Nama: "Tanpa Identitas Dummy", UmurPerkiraan: 40, Darurat: true, StatusBPJS: "-"}, "loket_kasir")
+	p, err := s.TambahPasien(loket.Pasien{Nama: "Tanpa Identitas Dummy", UmurPerkiraan: 40, Darurat: true, StatusBPJS: "-"}, audit.Sebagai("loket_kasir"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	k, err := s.DaftarKunjungan(u, p.ID, "UMUM", "dr. Contoh A", "UMUM", "Sakit", "loket_kasir")
+	k, err := s.DaftarKunjungan(u, p.ID, "UMUM", "dr. Contoh A", "UMUM", "Sakit", audit.Sebagai("loket_kasir"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.TambahItem(k.ID, "A.1", 1, "loket_kasir"); err != nil {
+	if err := s.TambahItem(k.ID, "A.1", 1, audit.Sebagai("loket_kasir")); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Bayar(u, k.ID, "Tunai", "loket_kasir"); err != nil {
+	if err := s.Bayar(u, k.ID, "Tunai", audit.Sebagai("loket_kasir")); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.UbahStatus(k.ID, "BATAL", "loket_kasir"); err != nil {
+	if err := s.UbahStatus(k.ID, "BATAL", audit.Sebagai("loket_kasir")); err != nil {
 		t.Fatal(err)
 	}
 	asli, _ := s.KunjunganByID(k.ID)

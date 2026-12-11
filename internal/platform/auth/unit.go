@@ -1,6 +1,10 @@
 package auth
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+)
 
 // CookieUnit menyimpan pilihan Puskesmas. Nilainya hanya dipakai bila akun memang ditugaskan di Puskesmas itu.
 const CookieUnit = "rme-unit"
@@ -47,4 +51,19 @@ func UnitID(r *http.Request) string {
 		return u
 	}
 	return pilihan
+}
+
+// Pelaku membentuk identitas pencatat jejak dari sesi pada Puskesmas tertentu.
+func (s Session) Pelaku(facilityID string) audit.Pelaku {
+	return audit.Pelaku{UserID: s.UserID, Username: s.Username, Peran: s.Aktif.Peran, FacilityID: facilityID}
+}
+
+// PelakuDari mengembalikan pelaku untuk permintaan ini: akun, peran aktif, dan Puskesmas yang sedang dipakai.
+// Tanpa sesi (mis. uji unit) hanya berisi peran cadangan.
+func PelakuDari(r *http.Request, cadangan string) audit.Pelaku {
+	sess, ok := FromContext(r.Context())
+	if !ok {
+		return audit.Sebagai(cadangan)
+	}
+	return sess.Pelaku(UnitID(r))
 }

@@ -387,6 +387,22 @@ func TestJejakHanyaDiAdministrasi(t *testing.T) {
 	}
 }
 
+func TestJejakTerpisahPerPuskesmas(t *testing.T) {
+	srv := testServer(t)
+	kp := tamu(t, srv)
+	if code, _, _ := kp.do(t, kp.tahan, http.MethodPost, "/login/rme", url.Values{"username": {"bidan1"}, "password": {"demo"}, "unit": {"Puskesmas Palingkau"}}, nil); code != http.StatusOK {
+		t.Fatalf("masuk bidan1 di Palingkau = %d", code)
+	}
+	ka := masuk(t, srv, "admin1") // Mantangai
+	_, body, _ := ka.get(t, "/rme/admin/jejak", nil)
+	if strings.Contains(body, "bidan1") {
+		t.Error("jejak Puskesmas lain tidak boleh tampil di Administrasi Mantangai")
+	}
+	if !strings.Contains(body, "admin1") || !strings.Contains(body, "Puskesmas Mantangai") {
+		t.Error("jejak harus menampilkan akun pelaku dan nama Puskesmas")
+	}
+}
+
 func TestMasterDataDiAdministrasi(t *testing.T) {
 	k := masuk(t, testServer(t), "admin1")
 	for path, want := range map[string]string{

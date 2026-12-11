@@ -2,6 +2,7 @@ package rajal_test
 
 import (
 	"errors"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"strings"
 	"testing"
 
@@ -193,13 +194,13 @@ func TestKesiapanLunak(t *testing.T) {
 func TestTemplateDanKunci(t *testing.T) {
 	lk, s := stores(t)
 	const vid = "V-0002"
-	if err := lk.UbahStatus(vid, "DIPERIKSA", "dokter"); err != nil {
+	if err := lk.UbahStatus(vid, "DIPERIKSA", audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.TerapkanTemplate(vid, "J00", "dokter"); err != nil {
+	if err := s.TerapkanTemplate(vid, "J00", audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.TerapkanTemplate(vid, "J00", "dokter"); err != nil { // dua kali tidak menggandakan
+	if err := s.TerapkanTemplate(vid, "J00", audit.Sebagai("dokter")); err != nil { // dua kali tidak menggandakan
 		t.Fatal(err)
 	}
 	e := s.Get(vid)
@@ -218,27 +219,27 @@ func TestTemplateDanKunci(t *testing.T) {
 		t.Error("SOAP dan edukasi harus terisi dari template")
 	}
 	// Teks yang sudah diisi dokter tidak ditimpa template.
-	if err := s.Simpan(vid, "soap", map[string]string{"soap_s": "Catatan dokter"}, nil, "dokter"); err != nil {
+	if err := s.Simpan(vid, "soap", map[string]string{"soap_s": "Catatan dokter"}, nil, audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.TerapkanTemplate(vid, "K29.7", "dokter"); err != nil {
+	if err := s.TerapkanTemplate(vid, "K29.7", audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
 	if got := s.Get(vid).Fields["soap_s"]; got != "Catatan dokter" {
 		t.Errorf("soap_s tertimpa template: %q", got)
 	}
 	// Isian di luar daftar putih diabaikan.
-	if err := s.Simpan(vid, "anamnesis", map[string]string{"keluhan_utama": "batuk", "nama_aneh": "x"}, nil, "dokter"); err != nil {
+	if err := s.Simpan(vid, "anamnesis", map[string]string{"keluhan_utama": "batuk", "nama_aneh": "x"}, nil, audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
 	if _, ada := s.Get(vid).Fields["nama_aneh"]; ada {
 		t.Error("isian di luar daftar putih tersimpan")
 	}
-	if err := s.Simpan(vid, "bagian-palsu", nil, nil, "dokter"); err == nil {
+	if err := s.Simpan(vid, "bagian-palsu", nil, nil, audit.Sebagai("dokter")); err == nil {
 		t.Error("bagian tidak dikenal harus ditolak")
 	}
 	// Selesai: status kunjungan berubah dan semua perubahan berikutnya ditolak.
-	if err := s.Selesai(vid, []string{"akhir"}, "dokter"); err != nil {
+	if err := s.Selesai(vid, []string{"akhir"}, audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
 	b, _ := lk.KunjunganByID(vid)
@@ -246,12 +247,12 @@ func TestTemplateDanKunci(t *testing.T) {
 		t.Errorf("status kunjungan = %s, want SELESAI", b.K.Status)
 	}
 	for nama, err := range map[string]error{
-		"simpan":   s.Simpan(vid, "anamnesis", map[string]string{"keluhan_utama": "ubah"}, nil, "dokter"),
-		"tambahDx": s.TambahDx(vid, "I10", "", "dokter"),
-		"hapusDx":  s.HapusDx(vid, 0, "dokter"),
-		"resep":    s.TambahResep(vid, "92001267", "dokter"),
-		"template": s.TerapkanTemplate(vid, "I10", "dokter"),
-		"selesai":  s.Selesai(vid, nil, "dokter"),
+		"simpan":   s.Simpan(vid, "anamnesis", map[string]string{"keluhan_utama": "ubah"}, nil, audit.Sebagai("dokter")),
+		"tambahDx": s.TambahDx(vid, "I10", "", audit.Sebagai("dokter")),
+		"hapusDx":  s.HapusDx(vid, 0, audit.Sebagai("dokter")),
+		"resep":    s.TambahResep(vid, "92001267", audit.Sebagai("dokter")),
+		"template": s.TerapkanTemplate(vid, "I10", audit.Sebagai("dokter")),
+		"selesai":  s.Selesai(vid, nil, audit.Sebagai("dokter")),
 	} {
 		if !errors.Is(err, rajal.ErrTerkunci) {
 			t.Errorf("%s setelah selesai: err = %v, want ErrTerkunci", nama, err)
@@ -266,29 +267,29 @@ func TestDiagnosisUtamaDanResep(t *testing.T) {
 	_, s := stores(t)
 	const vid = "V-0003"
 	for _, k := range []string{"I10", "E11"} {
-		if err := s.TambahDx(vid, k, "", "dokter"); err != nil {
+		if err := s.TambahDx(vid, k, "", audit.Sebagai("dokter")); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := s.TambahDx(vid, "I10", "", "dokter"); err == nil {
+	if err := s.TambahDx(vid, "I10", "", audit.Sebagai("dokter")); err == nil {
 		t.Error("diagnosis ganda harus ditolak")
 	}
-	if err := s.TambahDx(vid, "ZZZ99", "", "dokter"); err == nil {
+	if err := s.TambahDx(vid, "ZZZ99", "", audit.Sebagai("dokter")); err == nil {
 		t.Error("kode ICD tidak dikenal harus ditolak")
 	}
-	if err := s.UtamakanDx(vid, 1, "dokter"); err != nil {
+	if err := s.UtamakanDx(vid, 1, audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
 	if got := s.Get(vid).Dx[0].Kode; got != "E11" {
 		t.Errorf("diagnosis utama = %s, want E11", got)
 	}
-	if err := s.TambahResep(vid, "92001058", "dokter"); err != nil {
+	if err := s.TambahResep(vid, "92001058", audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.UbahResep(vid, 0, "1 x 1", "pagi", 1000, "dokter"); err == nil {
+	if err := s.UbahResep(vid, 0, "1 x 1", "pagi", 1000, audit.Sebagai("dokter")); err == nil {
 		t.Error("jumlah 1000 harus ditolak")
 	}
-	if err := s.UbahResep(vid, 0, "1 x 1", "pagi", 30, "dokter"); err != nil {
+	if err := s.UbahResep(vid, 0, "1 x 1", "pagi", 30, audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
 	if r := s.Get(vid).Resep[0]; r.Dosis != "1 x 1" || r.Jumlah != 30 {

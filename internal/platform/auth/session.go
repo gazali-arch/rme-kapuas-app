@@ -22,6 +22,7 @@ type User struct {
 // Session adalah sesi di sisi server. Satu sesi membawa tepat satu peran aktif (AGENTS 3.6).
 type Session struct {
 	ID        string
+	UserID    string
 	Username  string
 	Nama      string
 	Penugasan []Penugasan
@@ -80,7 +81,7 @@ func (s *Sessions) Create(u User) (Session, error) {
 	defer s.mu.Unlock()
 	s.sapu()
 	now := s.now()
-	ss := &Session{ID: id, Username: u.Username, Nama: u.Nama, Penugasan: append([]Penugasan(nil), u.Penugasan...), Aktif: u.Penugasan[0], Dibuat: now, Terakhir: now}
+	ss := &Session{ID: id, UserID: u.ID, Username: u.Username, Nama: u.Nama, Penugasan: append([]Penugasan(nil), u.Penugasan...), Aktif: u.Penugasan[0], Dibuat: now, Terakhir: now}
 	s.m[id] = ss
 	return *ss, nil
 }
