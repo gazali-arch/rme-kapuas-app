@@ -1,0 +1,46 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title">
+    <h1>{{icon "chart-column"}} Laporan</h1>
+    <p class="muted small">{{.Unit.Nama}} · {{tgl .Now}} · {{jam .Now}}</p>
+  </div>
+  <form class="unit-form" method="get" action="/rme/unit">
+    <input type="hidden" name="ke" value="/rme/laporan/lb1">
+    <label class="small muted" for="unit-pilih">Puskesmas (contoh)</label>
+    <select class="form-select form-select-sm" id="unit-pilih" name="u">
+      {{range .Units}}<option value="{{.ID}}" {{if eq .ID $.Unit.ID}}selected{{end}}>{{.Nama}}</option>{{end}}
+    </select>
+    <button class="btn btn-ghost btn-sm" type="submit">Ganti</button>
+  </form>
+</header>
+<p class="demo-banner" role="note">{{icon "info"}} Prototipe dengan data dummy. Angka agregat tanpa identitas pasien. Hanya kunjungan yang pemeriksaannya sudah selesai yang dihitung.</p>
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card" aria-labelledby="h-lb1">
+  <h2 id="h-lb1">LB-1 · Formulir 11 Data Kesakitan Umum <span class="muted small">· {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
+  <form class="inline-form" method="get" action="/rme/laporan/lb1">
+    <label class="small" for="bulan">Bulan</label>
+    <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    <label class="check"><input type="checkbox" name="sembunyi" value="1" {{if .Sembunyi}}checked{{end}}> Sembunyikan baris nol (hanya di layar)</label>
+    <button class="btn btn-outline" type="submit">Tampilkan</button>
+    <a class="btn btn-primary" href="/rme/laporan/lb1.xlsx?bulan={{.Bulan}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+  </form>
+  <p class="muted small">Kasus baru <span class="num">{{index .TotalBaru 0}}</span> L / <span class="num">{{index .TotalBaru 1}}</span> P · kasus lama <span class="num">{{index .TotalLama 0}}</span> L / <span class="num">{{index .TotalLama 1}}</span> P.
+    Diagnosis blok Z00–Z99 (kontak sehat: CKG, ANC normal, imunisasi, KB) tidak dihitung: <span class="num">{{.L.BlokZ}}</span>.
+    {{if .L.TanpaUmur}}Tanpa tanggal lahir: <span class="num">{{.L.TanpaUmur}}</span>. {{end}}{{if .L.TanpaJK}}Tanpa jenis kelamin: <span class="num">{{.L.TanpaJK}}</span>.{{end}}
+    Unduhan Excel selalu memuat seluruh baris acuan termasuk yang nol.</p>
+  {{if .Tampil}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>Kode</th><th>Jenis penyakit</th><th class="r">Baru L</th><th class="r">Baru P</th><th class="r">Lama L</th><th class="r">Lama P</th><th class="r">Total</th></tr></thead>
+    <tbody>{{range .Tampil}}{{$jb := .JumlahBaru}}<tr><td class="mono">{{.Kode}}</td><td>{{.Nama}}</td><td class="r mono">{{index $jb 0}}</td><td class="r mono">{{index $jb 1}}</td><td class="r mono">{{index .Lama 0}}</td><td class="r mono">{{index .Lama 1}}</td><td class="r mono"><strong>{{.Total}}</strong></td></tr>{{end}}</tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "chart-column"}}<p>Belum ada kasus pada bulan ini.</p><a class="btn btn-outline" href="/rme/laporan/lb1?bulan={{.Bulan}}">Tampilkan semua baris</a></div>{{end}}
+</section>
+<section class="card" aria-labelledby="h-umur">
+  <h2 id="h-umur">Kasus baru menurut kelompok umur <span class="muted small">· L/P, hanya penyakit yang ada kasusnya</span></h2>
+  <table class="lk-tbl compact">
+    <thead><tr><th>Kode</th>{{range .Kelompok}}<th class="r">{{.}}</th>{{end}}</tr></thead>
+    <tbody>{{range .L.Baris}}{{if .Total}}<tr><td class="mono">{{.Kode}}</td>{{range .Baru}}<td class="r mono small">{{index . 0}}/{{index . 1}}</td>{{end}}</tr>{{end}}{{end}}</tbody>
+  </table>
+</section>
+{{end}}

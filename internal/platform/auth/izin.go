@@ -14,6 +14,7 @@ const (
 	IzinPengaturan  Izin = "pengaturan"       // pengaturan pribadi
 	IzinApotek      Izin = "apotek"           // antrean resep, penyerahan obat, stok obat Puskesmas
 	IzinLab         Izin = "lab"              // worklist, pengisian, dan validasi hasil laboratorium Puskesmas
+	IzinLaporan     Izin = "laporan"          // laporan agregat Puskesmas (LB-1), tanpa identitas pasien
 	IzinKelolaAkun  Izin = "akun.kelola"      // membuat akun dan menugaskan peran di Puskesmas sendiri (AGENTS 3.6 Lapis 2)
 )
 
@@ -25,11 +26,11 @@ var matriks = map[string][]Izin{
 	"dokter_gigi":         {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan},
 	"perawat":             {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan},
 	"bidan":               {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan},
-	"kapus":               {IzinAdmin, IzinIdentitas, IzinPengaturan},
-	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinPengaturan},
+	"kapus":               {IzinAdmin, IzinLaporan, IzinIdentitas, IzinPengaturan},
+	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinLaporan, IzinPengaturan},
 	"apoteker_unit":       {IzinApotek, IzinIdentitas, IzinPengaturan},
 	"lab_analyst":         {IzinLab, IzinIdentitas, IzinPengaturan},
-	"pj_klaster":          {IzinPengaturan},
+	"pj_klaster":          {IzinLaporan, IzinPengaturan},
 	"koordinator_program": {IzinPengaturan},
 }
 

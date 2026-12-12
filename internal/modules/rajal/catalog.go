@@ -397,3 +397,28 @@ func (c *Catalog) KFAPaket() []string {
 	}
 	return out
 }
+
+// AcuanLB1 mengembalikan kategori ICD-10 (3 karakter) dari 144 diagnosis tuntas FKTP, urut kode. Dipakai sebagai
+// baris acuan LB-1 yang tetap tercetak walau nol (Zero Reporting).
+func (c *Catalog) AcuanLB1() []string {
+	out := make([]string, 0, len(c.tuntas))
+	for k := range c.tuntas {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// NamaKategori mengembalikan judul kategori ICD-10 3 karakter (judul WHO dari icd10.csv), atau nama diagnosis FKTP
+// bila judul tidak ada.
+func (c *Catalog) NamaKategori(kat string) string {
+	if p, ok := c.icdByCode[kat]; ok {
+		return p.Display
+	}
+	for _, a := range c.aliases {
+		if a.kode == kat {
+			return a.nama
+		}
+	}
+	return kat
+}

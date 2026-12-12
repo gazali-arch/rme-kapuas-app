@@ -20,6 +20,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pengaturan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
@@ -251,6 +252,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	lh := lab.New(cfg, rend, labor)
 	lh.PIN = authSvc // validasi hasil dengan PIN tanda tangan analis
 	lh.Routes(mux)
+	laporan.New(cfg, rend, periksa).Routes(mux)
 	peng := pengaturan.New(cfg, rend, store, cat, wil)
 	peng.SetAuth(authSvc)
 	if pool != nil {
@@ -278,6 +280,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/poli/V-", Izin: auth.IzinPeriksa},
 		{Awalan: "/rme/apotek", Izin: auth.IzinApotek},
 		{Awalan: "/rme/lab", Izin: auth.IzinLab},
+		{Awalan: "/rme/laporan", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/poli/rm", Izin: auth.IzinPeriksa}, // rekam medis pasien (/rm/{pid} dan /rm-lintas): hanya tenaga kesehatan pemeriksa
 	})
 	if cfg.Staging() {

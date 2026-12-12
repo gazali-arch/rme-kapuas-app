@@ -423,3 +423,20 @@ func (s *Store) RiwayatPasien(pasienID string) []BarisUnit {
 	sort.SliceStable(out, func(i, j int) bool { return out[i].K.Daftar.After(out[j].K.Daftar) })
 	return out
 }
+
+// KunjunganPeriode mengembalikan kunjungan tidak batal pada unit dengan waktu daftar dalam [dari, sampai).
+func (s *Store) KunjunganPeriode(u Unit, dari, sampai time.Time) []Baris {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []Baris
+	for _, id := range s.urutan {
+		k := s.kunjungan[id]
+		if k == nil || s.unitOf[id] != u.ID || k.Status == "BATAL" || k.Daftar.Before(dari) || !k.Daftar.Before(sampai) {
+			continue
+		}
+		if b, ok := s.baris(id); ok {
+			out = append(out, b)
+		}
+	}
+	return out
+}

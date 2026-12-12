@@ -1,0 +1,260 @@
+// Package laporan menampilkan laporan wajib Puskesmas dari mesin agregasi internal/reporting. Tahap 1: LB-1
+// (Formulir 11, data kesakitan umum) bulanan, layar dan unduhan Excel. Hanya angka agregat tanpa identitas pasien.
+package laporan
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
+	"github.com/gazali-arch/rme-kapuas-app/internal/reporting"
+	"github.com/xuri/excelize/v2"
+)
+
+// PeranLaporan adalah peran cadangan untuk jejak bila tidak ada sesi (uji unit).
+const PeranLaporan = "kapus"
+
+// Handler melayani layar laporan.
+type Handler struct {
+	cfg config.Config
+	r   *web.Renderer
+	rj  *rajal.Store
+}
+
+// New membuat Handler.
+func New(cfg config.Config, r *web.Renderer, rj *rajal.Store) *Handler {
+	return &Handler{cfg: cfg, r: r, rj: rj}
+}
+
+// Routes mendaftarkan rute laporan.
+func (h *Handler) Routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /rme/laporan/lb1", h.lb1)
+	mux.HandleFunc("GET /rme/laporan/lb1.xlsx", h.lb1XLSX)
+}
+
+type pageBase struct {
+	web.Base
+	WS    *workspace.Workspace
+	All   []*workspace.Workspace
+	Unit  loket.Unit
+	Units []loket.Unit
+	Now   time.Time
+	Pesan string
+}
+
+func (h *Handler) base(r *http.Request, title string) pageBase {
+	lk := h.rj.Lk
+	pb := pageBase{
+		Base: web.Base{Version: h.cfg.Version, Title: title, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS, Fokus: true},
+		WS:   workspace.BySlug("rme"), All: workspace.Catalog, Unit: lk.UnitByID(auth.UnitID(r)), Units: lk.Units, Now: lk.Now(),
+	}
+	auth.IsiBase(r.Context(), &pb.Base)
+	return pb
+}
+
+func (h *Handler) oleh(r *http.Request) audit.Pelaku { return auth.PelakuDari(r, PeranLaporan) }
+
+var namaBulan = [...]string{"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
+
+// JendelaBulan adalah jumlah bulan terakhir yang dapat dipilih. Data kunjungan di memori mencakup 90 hari.
+const JendelaBulan = 3
+
+// bulanLaporan membaca ?bulan=YYYY-MM; bawaan bulan lalu (laporan bulan yang sudah selesai).
+func bulanLaporan(q string, now time.Time) time.Time {
+	awalIni := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loket.WIB)
+	if t, err := time.ParseInLocation("2006-01", q, loket.WIB); err == nil && !t.After(awalIni) && !t.Before(awalIni.AddDate(0, -(JendelaBulan-1), 0)) {
+		return t
+	}
+	return awalIni.AddDate(0, -1, 0)
+}
+
+// Hitung menyusun LB-1 unit untuk satu bulan dari kunjungan yang pemeriksaannya sudah selesai.
+func (h *Handler) Hitung(u loket.Unit, awal time.Time) reporting.LB1 {
+	var kasus []reporting.Kasus
+	for _, b := range h.rj.Lk.KunjunganPeriode(u, awal, awal.AddDate(0, 1, 0)) {
+		e := h.rj.Get(b.K.ID)
+		if !e.Selesai {
+			continue
+		}
+		for _, d := range e.Dx {
+			kasus = append(kasus, reporting.Kasus{Kode: d.Kode, Lahir: b.P.TglLahir, JK: b.P.JK, Kunjungan: b.K.Daftar.In(loket.WIB), Lama: d.Kasus == rajal.KasusLama})
+		}
+	}
+	return reporting.HitungLB1(kasus, h.rj.Cat.AcuanLB1(), h.rj.Cat.NamaKategori)
+}
+
+type lb1Page struct {
+	pageBase
+	L         reporting.LB1
+	Tampil    []reporting.BarisLB1
+	Kelompok  []string
+	Bulan     string
+	Periode   string
+	Berjalan  bool
+	Sembunyi  bool
+	TotalBaru [2]int
+	TotalLama [2]int
+	Pilihan   []struct{ Nilai, Label string }
+}
+
+func (h *Handler) lb1(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "LB-1 Data Kesakitan")
+	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
+	d := lb1Page{pageBase: b, Kelompok: reporting.KelompokUmur, Bulan: awal.Format("2006-01"), Periode: periode(awal),
+		Berjalan: awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), Sembunyi: r.URL.Query().Get("sembunyi") == "1"}
+	awalIni := time.Date(b.Now.Year(), b.Now.Month(), 1, 0, 0, 0, 0, loket.WIB)
+	for i := 0; i < JendelaBulan; i++ {
+		t := awalIni.AddDate(0, -i, 0)
+		d.Pilihan = append(d.Pilihan, struct{ Nilai, Label string }{t.Format("2006-01"), periode(t)})
+	}
+	d.L = h.Hitung(b.Unit, awal)
+	for _, x := range d.L.Baris {
+		jb := x.JumlahBaru()
+		d.TotalBaru[0], d.TotalBaru[1] = d.TotalBaru[0]+jb[0], d.TotalBaru[1]+jb[1]
+		d.TotalLama[0], d.TotalLama[1] = d.TotalLama[0]+x.Lama[0], d.TotalLama[1]+x.Lama[1]
+		if d.Sembunyi && x.Total == 0 {
+			continue
+		}
+		d.Tampil = append(d.Tampil, x)
+	}
+	if err := h.r.Render(w, http.StatusOK, "laporan_lb1", "layout", d); err != nil {
+		log.Printf("render laporan_lb1: %v", err)
+		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+	}
+}
+
+func periode(t time.Time) string { return namaBulan[t.Month()] + " " + strconv.Itoa(t.Year()) }
+
+// aman mencegah injeksi rumus spreadsheet.
+func aman(s string) string {
+	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+		return "'" + s
+	}
+	return s
+}
+
+// lb1XLSX mengunduh LB-1 lengkap (semua baris acuan, termasuk nol). Unduhan dicatat EXPORT_DATA.
+func (h *Handler) lb1XLSX(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "LB-1")
+	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
+	data, err := BuatXLSX(b.Unit.Nama, periode(awal), awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), h.Hitung(b.Unit, awal))
+	if err != nil {
+		log.Printf("LB-1 xlsx: %v", err)
+		http.Error(w, "LB-1 belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
+		return
+	}
+	h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA LB1", b.Unit.ID+" "+awal.Format("2006-01"))
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", `attachment; filename="lb1-`+b.Unit.ID+"-"+awal.Format("2006-01")+`.xlsx"`)
+	w.Header().Set("Cache-Control", "no-store")
+	if _, err := w.Write(data); err != nil {
+		log.Printf("tulis LB-1 xlsx: %v", err)
+	}
+}
+
+// BuatXLSX menyusun workbook LB-1: satu baris per kategori ICD-10, kolom kasus baru per 10 kelompok umur (L/P),
+// jumlah kasus baru, kasus lama (L/P), dan total. Seluruh baris acuan tetap ada walau nol (Zero Reporting).
+func BuatXLSX(unit, per string, berjalan bool, l reporting.LB1) ([]byte, error) {
+	f := excelize.NewFile()
+	defer func() { _ = f.Close() }()
+	const sheet = "LB1"
+	if err := f.SetSheetName("Sheet1", sheet); err != nil {
+		return nil, fmt.Errorf("nama lembar: %w", err)
+	}
+	judul := "LB-1 Formulir 11 Data Kesakitan Umum · " + unit + " · " + per
+	if berjalan {
+		judul += " (sementara, bulan berjalan)"
+	}
+	if err := f.SetCellStr(sheet, "A1", aman(judul)); err != nil {
+		return nil, fmt.Errorf("judul: %w", err)
+	}
+	ket := fmt.Sprintf("Blok Z00–Z99 tidak dihitung (%d diagnosis). Tanpa umur: %d. Tanpa jenis kelamin: %d.", l.BlokZ, l.TanpaUmur, l.TanpaJK)
+	if err := f.SetCellStr(sheet, "A2", ket); err != nil {
+		return nil, fmt.Errorf("keterangan: %w", err)
+	}
+	header := []string{"No", "Kode ICD-10", "Jenis penyakit"}
+	for _, k := range reporting.KelompokUmur {
+		header = append(header, "Baru "+k+" L", "Baru "+k+" P")
+	}
+	header = append(header, "Jumlah baru L", "Jumlah baru P", "Kasus lama L", "Kasus lama P", "Total")
+	tulis := func(row, col int, v any) error {
+		cell, err := excelize.CoordinatesToCellName(col, row)
+		if err != nil {
+			return fmt.Errorf("alamat sel: %w", err)
+		}
+		switch x := v.(type) {
+		case int:
+			err = f.SetCellInt(sheet, cell, int64(x))
+		case string:
+			err = f.SetCellStr(sheet, cell, aman(x))
+		}
+		if err != nil {
+			return fmt.Errorf("tulis sel %s: %w", cell, err)
+		}
+		return nil
+	}
+	for i, hd := range header {
+		if err := tulis(3, i+1, hd); err != nil {
+			return nil, err
+		}
+	}
+	gaya, err := f.NewStyle(&excelize.Style{Font: &excelize.Font{Bold: true}})
+	if err != nil {
+		return nil, fmt.Errorf("gaya header: %w", err)
+	}
+	akhir, err := excelize.CoordinatesToCellName(len(header), 3)
+	if err != nil {
+		return nil, fmt.Errorf("alamat header: %w", err)
+	}
+	if err := f.SetCellStyle(sheet, "A3", akhir, gaya); err != nil {
+		return nil, fmt.Errorf("atur gaya header: %w", err)
+	}
+	if err := f.SetColWidth(sheet, "C", "C", 48); err != nil {
+		return nil, fmt.Errorf("lebar kolom: %w", err)
+	}
+	if err := f.SetPanes(sheet, &excelize.Panes{Freeze: true, XSplit: 3, YSplit: 3, TopLeftCell: "D4", ActivePane: "bottomRight"}); err != nil {
+		return nil, fmt.Errorf("bekukan header: %w", err)
+	}
+	var tot [25]int
+	for i, x := range l.Baris {
+		row := i + 4
+		nilai := []any{i + 1, x.Kode, x.Nama}
+		for _, k := range x.Baru {
+			nilai = append(nilai, k[0], k[1])
+		}
+		jb := x.JumlahBaru()
+		nilai = append(nilai, jb[0], jb[1], x.Lama[0], x.Lama[1], x.Total)
+		for c, v := range nilai {
+			if err := tulis(row, c+1, v); err != nil {
+				return nil, err
+			}
+			if n, ok := v.(int); ok && c >= 3 {
+				tot[c-3] += n
+			}
+		}
+	}
+	row := len(l.Baris) + 4
+	if err := tulis(row, 3, "JUMLAH"); err != nil {
+		return nil, err
+	}
+	for c := 0; c < len(header)-3; c++ {
+		if err := tulis(row, c+4, tot[c]); err != nil {
+			return nil, err
+		}
+	}
+	buf, err := f.WriteToBuffer()
+	if err != nil {
+		return nil, fmt.Errorf("tulis workbook: %w", err)
+	}
+	return buf.Bytes(), nil
+}
