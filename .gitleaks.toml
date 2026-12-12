@@ -1,0 +1,4 @@
+# Konfigurasi gitleaks: aturan bawaan gitleaks ditambah pengecualian yang sempit dan beralasan.
+# Jangan menambah pengecualian untuk berkas konfigurasi atau kode produksi; pindahkan rahasia ke .env atau vault.
+[extend]
+useDefault = true

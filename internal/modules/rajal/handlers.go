@@ -101,20 +101,56 @@ func (h *Handler) kosong(w http.ResponseWriter, r *http.Request, status int, pes
 
 type antreanPage struct {
 	pageBase
-	Poli  string
-	Polis []loket.Poli
-	Baris []loket.Baris
-	Enc   map[string]bool // ID kunjungan yang sudah punya diagnosis
+	Poli   string
+	Polis  []loket.Poli
+	Baris  []loket.Baris
+	Enc    map[string]bool // ID kunjungan yang sudah punya diagnosis
+	Jumlah map[string]int  // pasien aktif hari ini per kode poli
+}
+
+// cookiePoli menyimpan poli terakhir yang dipilih di antrean (bukan data pasien).
+const cookiePoli = "rme_poli"
+
+func namaNakes(r *http.Request) string {
+	if sess, ok := auth.FromContext(r.Context()); ok {
+		return sess.Nama
+	}
+	return ""
+}
+
+// poliAwal memilih poli yang dibuka bila belum pernah dipilih: poli tempat nakes yang masuk punya pasien aktif hari ini
+// (mis. perawat Layanan Sehat dan CKG langsung melihat antreannya), selain itu Poli Umum.
+func poliAwal(hariIni []loket.Baris, nakes string) string {
+	if nakes != "" {
+		for _, b := range hariIni {
+			if b.K.Nakes == nakes && b.K.Aktif() {
+				return b.K.PoliKode
+			}
+		}
+	}
+	return "UMUM"
 }
 
 func (h *Handler) antrean(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "Rawat Jalan")
 	polis := h.s.Lk.PoliUntuk(b.Unit)
-	poli := r.URL.Query().Get("poli")
-	if p, ok := loket.PoliByKode(poli); !ok || (p.HanyaRanap && !b.Unit.Ranap()) {
-		poli = "UMUM"
+	sah := func(kode string) bool {
+		p, ok := loket.PoliByKode(kode)
+		return ok && (!p.HanyaRanap || b.Unit.Ranap())
 	}
-	d := antreanPage{pageBase: b, Poli: poli, Polis: polis, Baris: h.s.Lk.HariIni(b.Unit, poli), Enc: map[string]bool{}}
+	poli := r.URL.Query().Get("poli")
+	switch {
+	case sah(poli):
+		http.SetCookie(w, &http.Cookie{Name: cookiePoli, Value: poli, Path: "/rme/poli", HttpOnly: true, SameSite: http.SameSiteStrictMode,
+			Secure: r.TLS != nil, MaxAge: 12 * 3600})
+	default:
+		poli = poliAwal(h.s.Lk.HariIni(b.Unit, ""), namaNakes(r))
+		if c, err := r.Cookie(cookiePoli); err == nil && sah(c.Value) {
+			poli = c.Value
+		}
+	}
+	d := antreanPage{pageBase: b, Poli: poli, Polis: polis, Baris: h.s.Lk.HariIni(b.Unit, poli), Enc: map[string]bool{},
+		Jumlah: h.s.Lk.Ringkas(b.Unit)}
 	for _, x := range d.Baris {
 		if len(h.s.Get(x.K.ID).Dx) > 0 {
 			d.Enc[x.K.ID] = true
