@@ -268,3 +268,12 @@ func TestHitungLPLPOPermintaanTidakNegatif(t *testing.T) {
 		t.Errorf("baris = %+v; want optimum 24 (20 + 4), permintaan 0 karena sisa 500", b[0])
 	}
 }
+
+func TestObatLuar(t *testing.T) {
+	for bentuk, want := range map[string]bool{"Krim": true, "Salep Mata": true, "Tetes Telinga": true, "Supositoria": true,
+		"Suspensi / Cairan Obat Luar": true, "Tablet": false, "Sirup": false, "Tetes Oral (Oral Drops)": false, "Kapsul": false} {
+		if got := apotek.ObatLuar(bentuk); got != want {
+			t.Errorf("ObatLuar(%q) = %v, want %v", bentuk, got, want)
+		}
+	}
+}

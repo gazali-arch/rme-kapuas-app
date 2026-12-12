@@ -704,3 +704,9 @@
     });
   }
 })();
+
+/* ---------- Tombol cetak (tiket antrean, kuitansi) ---------- */
+document.addEventListener('click', function (e) {
+  var t = e.target.closest ? e.target.closest('[data-print]') : null;
+  if (t) { e.preventDefault(); window.print(); }
+});
