@@ -1,0 +1,23 @@
+versi,pemeriksaan,umur_min,umur_max,jk,urut,hasil,min,max,abnormal,tindak_lanjut
+2025.1,td_sis,7,15,semua,1,Normal,0,1199,tidak,Edukasi gaya hidup sehat; lakukan pemeriksaan berkala 1x/tahun.
+2025.1,td_sis,7,15,semua,2,Prehipertensi,1200,1299,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,td_sis,7,15,semua,3,Hipertensi tingkat 1,1300,1399,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,td_sis,7,15,semua,4,Hipertensi tingkat 2,1400,9999,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,td_dia,7,15,semua,1,Normal,0,799,tidak,Edukasi gaya hidup sehat; lakukan pemeriksaan berkala 1x/tahun.
+2025.1,td_dia,7,15,semua,3,Hipertensi tingkat 1,800,899,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,td_dia,7,15,semua,4,Hipertensi tingkat 2,900,9999,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,td_sis,16,17,semua,1,Normal,0,1199,tidak,Edukasi gaya hidup sehat; lakukan pemeriksaan berkala 1x/tahun.
+2025.1,td_sis,16,17,semua,2,Prehipertensi,1200,1299,ya,Konseling dan edukasi gaya hidup sehat; datang ke Puskesmas 1x/bulan untuk pemantauan tekanan darah.
+2025.1,td_sis,16,17,semua,3,Hipertensi tingkat 1,1300,1399,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,td_sis,16,17,semua,4,Hipertensi tingkat 2,1400,9999,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,td_dia,16,17,semua,1,Normal,0,799,tidak,Edukasi gaya hidup sehat; lakukan pemeriksaan berkala 1x/tahun.
+2025.1,td_dia,16,17,semua,3,Hipertensi tingkat 1,800,899,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,td_dia,16,17,semua,4,Hipertensi tingkat 2,900,9999,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,gds,7,17,semua,1,Hipoglikemia,0,699,ya,Konsumsi makanan atau minuman manis seperti permen atau larutan air gula; segera konsultasi ke Rumah Sakit.
+2025.1,gds,7,17,semua,2,Normal,700,1399,tidak,Edukasi pola hidup sehat dan pencegahan diabetes; lakukan pemeriksaan berkala 1x/tahun.
+2025.1,gds,7,17,semua,3,Pre-Diabetes,1400,1999,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,gds,7,17,semua,4,Hiperglikemia,2000,99999,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,hb,7,17,semua,1,Anemia berat,0,79,ya,"Dirujuk ke Puskesmas/FKTL; periksa talasemia (Hb, MCV, MCH, jumlah eritrosit); bila klinis buruk dirujuk ke RS."
+2025.1,hb,7,17,semua,2,Anemia sedang,80,109,ya,"Diberikan TTD 2 tablet/hari selama 4 minggu dan konsumsi gizi seimbang; rujuk ke Puskesmas untuk pemeriksaan talasemia (Hb, MCV, MCH, jumlah eritrosit)."
+2025.1,hb,7,17,semua,3,Anemia ringan,110,119,ya,"Diberikan TTD 1 tablet/hari selama 4 minggu dan konsumsi gizi seimbang; rujuk ke Puskesmas untuk pemeriksaan talasemia (Hb, MCV, MCH, jumlah eritrosit)."
+2025.1,hb,7,17,semua,4,Tidak anemia,120,999,tidak,"Edukasi konsumsi TTD 1 tablet per minggu (remaja putri), terapkan perilaku hidup sehat, konsumsi gizi seimbang; periksa berkala 1x/tahun."

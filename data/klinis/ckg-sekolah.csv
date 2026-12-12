@@ -1,0 +1,57 @@
+versi,kode,pemeriksaan,umur_min,umur_max,umur_kecuali,jk,wajib,pilihan,abnormal,tindak_lanjut
+2025.1,imunisasi_sekolah,Riwayat imunisasi rutin (kelas 1),7,7,,semua,tidak,Lengkap,tidak,Beri edukasi terapkan pola hidup bersih dan sehat serta ikuti imunisasi saat Bulan Imunisasi Anak Sekolah (BIAS).
+2025.1,imunisasi_sekolah,Riwayat imunisasi rutin (kelas 1),7,7,,semua,tidak,Tidak lengkap,ya,Beri edukasi lengkapi imunisasi dengan imunisasi kejar di Puskesmas atau fasyankes lainnya.
+2025.1,imunisasi_hpv,Riwayat imunisasi HPV (kelas 9 putri),15,15,,P,tidak,Sudah imunisasi HPV,tidak,Beri edukasi terapkan pola hidup bersih dan sehat.
+2025.1,imunisasi_hpv,Riwayat imunisasi HPV (kelas 9 putri),15,15,,P,tidak,Belum imunisasi HPV,ya,Beri edukasi untuk mendapatkan imunisasi HPV saat kegiatan BIAS atau di Puskesmas/fasyankes lainnya.
+2025.1,merokok,Perilaku merokok,10,17,,semua,tidak,Tidak merokok,tidak,Edukasi gaya hidup sehat dan hindari paparan asap rokok; lakukan pemeriksaan berkala 1x/tahun.
+2025.1,merokok,Perilaku merokok,10,17,,semua,tidak,Tidak terpapar asap rokok orang lain,tidak,Edukasi gaya hidup sehat dan hindari paparan asap rokok; lakukan pemeriksaan berkala 1x/tahun.
+2025.1,merokok,Perilaku merokok,10,17,,semua,tidak,Terpapar asap rokok orang lain,ya,Edukasi gaya hidup sehat dan hindari paparan asap rokok; periksa lanjutan di Puskesmas jika terdapat keluhan.
+2025.1,merokok,Perilaku merokok,10,17,,semua,tidak,Merokok,ya,Berikan Nasihat Singkat (Brief Advice) berhenti merokok; lakukan konseling Upaya Berhenti Merokok di Puskesmas.
+2025.1,aktivitas_fisik,Kebugaran: tingkat aktivitas fisik,10,17,,semua,tidak,Aktivitas fisik cukup,tidak,Edukasi gaya hidup sehat untuk peningkatan aktivitas fisik.
+2025.1,aktivitas_fisik,Kebugaran: tingkat aktivitas fisik,10,17,,semua,tidak,Aktivitas fisik kurang,ya,Edukasi gaya hidup sehat; rujuk ke Puskesmas jika ada penyakit penyerta lainnya.
+2025.1,parq_child,Kebugaran: skrining PAR-Q Child,10,17,,semua,tidak,Memenuhi,tidak,Lanjutkan pemeriksaan kebugaran setelah pemanasan dengan single test (1000 m untuk usia 10–12 tahun atau 1600 m untuk usia 13–17 tahun) atau bleep test.
+2025.1,parq_child,Kebugaran: skrining PAR-Q Child,10,17,,semua,tidak,Tidak memenuhi,ya,Tunda skrining kebugaran; konsultasi dengan dokter dan dirujuk ke Puskesmas.
+2025.1,kebugaran_tes,Kebugaran: single test / bleep test,10,17,,semua,tidak,Baik sekali/Baik,tidak,Aktivitas fisik 60 menit setiap hari sesuai olahraga dan kegiatan yang disukai; ikuti klub olahraga.
+2025.1,kebugaran_tes,Kebugaran: single test / bleep test,10,17,,semua,tidak,Cukup,tidak,Motivasi aktivitas fisik 30–60 menit setiap hari secara bertahap; analisis kebiasaan aktivitas fisik dan latihan sesuai rekomendasi.
+2025.1,kebugaran_tes,Kebugaran: single test / bleep test,10,17,,semua,tidak,Kurang/Kurang sekali,ya,Dirujuk ke Puskesmas untuk cek masalah kesehatan; motivasi aktivitas fisik 30–60 menit setiap hari; evaluasi kebugaran 3–6 bulan berikutnya.
+2025.1,telinga_dengar,Telinga: tes tajam pendengaran (berbisik),7,17,,semua,ya,Dapat mengulang kata ≥80% (minimal 4 dari 5),tidak,Edukasi kesehatan telinga dan pendengaran (batasi penggunaan earphone/lingkungan bising volume besar dan durasi lama).
+2025.1,telinga_dengar,Telinga: tes tajam pendengaran (berbisik),7,17,,semua,ya,Tidak dapat mengulang kata ≥80% (kurang dari 4 dari 5),ya,Ditemukan gangguan pendengaran; dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,telinga_serumen,Telinga: serumen impaksi,7,17,,semua,ya,Tidak ada serumen impaksi,tidak,Edukasi menjaga kebersihan telinga dan tidak mengorek telinga menggunakan benda apapun.
+2025.1,telinga_serumen,Telinga: serumen impaksi,7,17,,semua,ya,Ada serumen impaksi,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,telinga_infeksi,Telinga: infeksi telinga,7,17,,semua,ya,Tidak ada infeksi telinga,tidak,Edukasi menjaga kebersihan telinga dan tidak mengorek telinga menggunakan benda apapun.
+2025.1,telinga_infeksi,Telinga: infeksi telinga,7,17,,semua,ya,Ada infeksi telinga,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,mata_luar,Mata: pemeriksaan mata luar,7,17,,semua,ya,Mata sehat,tidak,Edukasi pencegahan penularan penyakit mata dengan kebersihan diri; batasi aktivitas melihat dekat dan penggunaan gawai.
+2025.1,mata_luar,Mata: pemeriksaan mata luar,7,17,,semua,ya,Mata tidak sehat,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,mata_visus,Mata: tes tajam penglihatan (visus),7,17,,semua,ya,Normal (visus 6/6 - 6/9),tidak,Edukasi kesehatan mata; batasi aktivitas melihat dekat dan gawai; lakukan pemeriksaan berkala 1x/tahun.
+2025.1,mata_visus,Mata: tes tajam penglihatan (visus),7,17,,semua,ya,Ada indikasi gangguan penglihatan (visus < 6/9),ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya untuk pemeriksaan lanjutan trial lens.
+2025.1,gigi_karies,Gigi: pemeriksaan karies,7,17,,semua,ya,Tidak ada karies,tidak,Edukasi kesehatan gigi: gosok gigi 2 kali sehari (sesudah makan pagi dan sebelum tidur) dengan pasta berfluoride; kurangi makanan/minuman manis.
+2025.1,gigi_karies,Gigi: pemeriksaan karies,7,17,,semua,ya,Karies,ya,Dirujuk ke Puskesmas/fasilitas kesehatan lainnya (Poli Gigi).
+2025.1,jiwa,Kesehatan jiwa,7,17,,semua,tidak,Normal,tidak,Edukasi kesehatan jiwa oleh guru atau tenaga kesehatan.
+2025.1,jiwa,Kesehatan jiwa,7,17,,semua,tidak,Berisiko masalah kesehatan jiwa,ya,Dirujuk ke Puskesmas dan pemeriksaan kesehatan lanjutan oleh petugas kesehatan.
+2025.1,dm_gejala,"Gula darah: keluhan, tanda, dan gejala DM",7,15,13,semua,ya,Tidak ada,tidak,Edukasi pola hidup sehat dan pencegahan diabetes; lakukan pemeriksaan berkala 1x/tahun.
+2025.1,dm_gejala,"Gula darah: keluhan, tanda, dan gejala DM",7,15,13,semua,ya,Ada,ya,Lanjutkan dengan pemeriksaan gula darah sewaktu (GDS); rujuk ke Puskesmas/fasilitas kesehatan lainnya.
+2025.1,tb_skrining,Tuberkulosis: gejala dan kontak erat,7,17,,semua,ya,"Tidak terdapat tanda, gejala dan kontak erat TB",tidak,Edukasi pola hidup sehat dan pencegahan TB.
+2025.1,tb_skrining,Tuberkulosis: gejala dan kontak erat,7,17,,semua,ya,Terdapat tanda atau gejala (terduga),ya,Dirujuk ke Puskesmas untuk penegakan diagnosis dengan pemeriksaan sputum TCM atau sistem skoring; pemeriksaan dilanjutkan di ruang infeksius.
+2025.1,tb_skrining,Tuberkulosis: gejala dan kontak erat,7,17,,semua,ya,Terdapat kontak erat TB positif,ya,Dirujuk ke Puskesmas untuk pemeriksaan eligibilitas Terapi Pencegahan Tuberkulosis (TPT) dan investigasi kontak; pemeriksaan dilanjutkan di ruang infeksius.
+2025.1,hep_b_risiko,Hati: faktor risiko Hepatitis B,7,17,,semua,tidak,Tidak berisiko,tidak,Edukasi pencegahan dan penularan Hepatitis B.
+2025.1,hep_b_risiko,Hati: faktor risiko Hepatitis B,7,17,,semua,tidak,Berisiko,ya,Lanjutkan pemeriksaan RDT HBsAg di Puskesmas sesuai faktor risiko.
+2025.1,hep_b_rdt,Hati: pemeriksaan RDT HBsAg,7,17,,semua,tidak,HBsAg non reaktif,tidak,Edukasi pencegahan dan penularan; lakukan pemeriksaan berkala 1x/tahun.
+2025.1,hep_b_rdt,Hati: pemeriksaan RDT HBsAg,7,17,,semua,tidak,HBsAg reaktif,ya,"Jika lab Puskesmas memadai periksakan HBV DNA atau HBeAg, ALT/SGPT, SGOT, trombosit; dirujuk ke RS bila lab Puskesmas tidak memadai."
+2025.1,hep_c_risiko,Hati: faktor risiko Hepatitis C,13,17,,semua,tidak,Tidak berisiko,tidak,Edukasi pencegahan dan penularan Hepatitis C.
+2025.1,hep_c_risiko,Hati: faktor risiko Hepatitis C,13,17,,semua,tidak,Berisiko,ya,Lanjutkan pemeriksaan RDT anti-HCV di Puskesmas sesuai faktor risiko.
+2025.1,hep_c_rdt,Hati: pemeriksaan RDT anti-HCV,13,17,,semua,tidak,Anti HCV non reaktif,tidak,Edukasi pencegahan dan penularan; lakukan pemeriksaan berkala 1x/tahun.
+2025.1,hep_c_rdt,Hati: pemeriksaan RDT anti-HCV,13,17,,semua,tidak,Anti HCV reaktif,ya,Jika lab Puskesmas memadai periksakan HCV RNA; dirujuk ke RS bila lab Puskesmas tidak memadai.
+2025.1,kespro,Kesehatan reproduksi,10,17,,semua,tidak,Normal,tidak,Edukasi kesehatan reproduksi.
+2025.1,kespro,Kesehatan reproduksi,10,17,,semua,tidak,Berisiko,ya,Dirujuk untuk pemeriksaan lebih lanjut di Puskesmas.
+2025.1,talasemia_risiko,Talasemia: riwayat keluarga,13,17,,semua,tidak,Tidak ada,tidak,Edukasi pemahaman tentang talasemia.
+2025.1,talasemia_risiko,Talasemia: riwayat keluarga,13,17,,semua,tidak,Ada,ya,"Dirujuk ke Puskesmas untuk pemeriksaan talasemia (Hb, MCV, MCH, jumlah eritrosit)."
+2025.1,talasemia_dl,Talasemia: darah lengkap di Puskesmas,13,17,,semua,tidak,Indeks Mentzer >13 dan Shine and LAL >1530,tidak,Anemia defisiensi besi: lanjutkan konsumsi TTD sesuai anjuran; berikan kartu deteksi dini talasemia (sekali seumur hidup).
+2025.1,talasemia_dl,Talasemia: darah lengkap di Puskesmas,13,17,,semua,tidak,Indeks Mentzer <13 dan/atau Shine and LAL <1530,ya,Tersangka talasemia minor; dirujuk ke FKRTL.
+2025.1,kusta_sekolah,Kulit (endemis): kusta,7,17,,semua,tidak,Tidak ada bercak kulit,tidak,Tidak kusta; edukasi PHBS; bila kontak kusta siapkan kemoprofilaksis Rifampisin dosis tunggal.
+2025.1,kusta_sekolah,Kulit (endemis): kusta,7,17,,semua,tidak,Ada bercak kulit tidak mati rasa,ya,Bukan kusta; edukasi PHBS; tata laksana kelainan kulit; bila kontak kusta siapkan kemoprofilaksis Rifampisin dosis tunggal.
+2025.1,kusta_sekolah,Kulit (endemis): kusta,7,17,,semua,tidak,Ada bercak kulit mati rasa,ya,Rujuk ke Puskesmas untuk pemeriksaan tanda utama kusta dan BTA kusta bila positif.
+2025.1,skabies_sekolah,Kulit (endemis): skabies,7,17,,semua,tidak,Tidak ada koreng yang gatal,tidak,Tidak skabies; edukasi PHBS serta mengenal dan mencegah penyakit skabies.
+2025.1,skabies_sekolah,Kulit (endemis): skabies,7,17,,semua,tidak,Ada koreng kulit bergerombol gatal,ya,Rujuk ke Puskesmas untuk tata laksana lebih lanjut.
+2025.1,malaria_sekolah,Malaria (endemis): skrining dan RDT,7,17,,semua,tidak,Tidak berisiko / RDT non reaktif,tidak,Edukasi pencegahan dan penularan malaria.
+2025.1,malaria_sekolah,Malaria (endemis): skrining dan RDT,7,17,,semua,tidak,"Ada gejala, riwayat obat tidak habis, atau kontak sekitar",ya,Rujuk ke Puskesmas untuk pemeriksaan RDT/mikroskopis dan tata laksana malaria lebih lanjut.
+2025.1,malaria_sekolah,Malaria (endemis): skrining dan RDT,7,17,,semua,tidak,Rapid Test reaktif,ya,Rujuk ke Puskesmas untuk pemeriksaan dan tata laksana malaria lebih lanjut.
