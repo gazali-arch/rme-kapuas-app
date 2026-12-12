@@ -79,3 +79,51 @@ func TestPostgresPotongStokBersamaan(t *testing.T) {
 		t.Error("mutasi stok tidak boleh dihapus")
 	}
 }
+
+// TestPostgresTerimaDanKoreksi: penerimaan batch yang sama ditambahkan, ED berbeda ditolak, dan koreksi dengan
+// jumlah lama yang sudah berubah ditolak (penguncian optimis).
+func TestPostgresTerimaDanKoreksi(t *testing.T) {
+	url := os.Getenv("DATABASE_URL_UJI")
+	if url == "" {
+		t.Skip("DATABASE_URL_UJI kosong; uji PostgreSQL dilewati")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	pool, err := db.Buka(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	if err := db.Migrasi(ctx, pool, rmekapuas.Assets); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := db.MigrasiTurun(context.Background(), pool, rmekapuas.Assets); err != nil {
+			t.Errorf("migrasi turun: %v", err)
+		}
+	})
+	pg := &apotek.Postgres{Pool: pool}
+	ed := time.Now().AddDate(1, 0, 0)
+	b := apotek.Batch{Unit: "pkm-mantangai", KFA: "92001267", Nama: "Paracetamol", Batch: "T1", ED: ed, Jumlah: 50}
+	id, err := pg.Terima(ctx, b, "GFK Kabupaten", "Apt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if id2, err := pg.Terima(ctx, b, "GFK Kabupaten", "Apt"); err != nil || id2 != id {
+		t.Fatalf("terima batch sama = %d %v, want id %d", id2, err, id)
+	}
+	b.ED = ed.AddDate(0, 2, 0)
+	if _, err := pg.Terima(ctx, b, "GFK Kabupaten", "Apt"); !errors.Is(err, apotek.ErrEDBeda) {
+		t.Errorf("ED beda: %v", err)
+	}
+	if err := pg.Koreksi(ctx, "pkm-mantangai", id, 50, 40, apotek.JenisKoreksi, "opname", "Apt"); !errors.Is(err, apotek.ErrStokBerubah) {
+		t.Errorf("koreksi dengan jumlah lama basi harus ditolak: %v", err)
+	}
+	if err := pg.Koreksi(ctx, "pkm-mantangai", id, 100, 95, apotek.JenisKoreksi, "opname", "Apt"); err != nil {
+		t.Fatal(err)
+	}
+	m, err := pg.MutasiTerbaru(ctx, "pkm-mantangai", time.Now().Add(-time.Hour), 10)
+	if err != nil || len(m) != 3 || m[0].Jumlah != -5 || m[0].Keterangan != "opname" || m[2].Jenis != apotek.JenisMasuk {
+		t.Errorf("mutasi = %+v %v", m, err)
+	}
+}

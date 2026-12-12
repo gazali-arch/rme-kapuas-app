@@ -53,6 +53,9 @@ type Penyimpan interface {
 	MuatStok(ctx context.Context) ([]Batch, error)
 	MuatPenyerahan(ctx context.Context, sejak time.Time) ([]Penyerahan, error)
 	Serahkan(ctx context.Context, p Penyerahan, visitedAt time.Time) error
+	Terima(ctx context.Context, b Batch, keterangan, oleh string) (int64, error)
+	Koreksi(ctx context.Context, unit string, id int64, lama, baru int, jenis, alasan, oleh string) error
+	MutasiTerbaru(ctx context.Context, unit string, sejak time.Time, batas int) ([]Mutasi, error)
 }
 
 // Galat penyerahan yang boleh ditampilkan.
@@ -78,6 +81,7 @@ type Store struct {
 	rj     *rajal.Store
 	stok   map[string][]*Batch // per Puskesmas
 	serah  map[string]Penyerahan
+	mutasi []Mutasi // mode tanpa database
 	simpan Penyimpan
 	nextID int64
 	Now    func() time.Time
@@ -258,10 +262,10 @@ func (s *Store) Serahkan(ctx context.Context, q Permintaan, oleh audit.Pelaku) (
 	}
 	for _, b := range p.Baris {
 		for _, a := range b.Alokasi {
-			for _, x := range s.stok[q.Unit] {
-				if x.ID == a.BatchID {
-					x.Jumlah -= a.Jumlah
-				}
+			if x := s.batch(q.Unit, a.BatchID); x != nil {
+				x.Jumlah -= a.Jumlah
+				s.catatMutasi(Mutasi{Unit: q.Unit, Waktu: p.Waktu, KFA: x.KFA, Nama: x.Nama, Batch: x.Batch, Jumlah: -a.Jumlah,
+					Jenis: JenisKeluarResep, Oleh: q.Nama, VID: q.VID})
 			}
 		}
 	}

@@ -1,0 +1,34 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "apotek_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card" aria-labelledby="h-terima">
+  <h2 id="h-terima">Terima obat</h2>
+  <p class="muted small">Catat obat yang datang dari GFK atau sumber lain sesuai dokumen serah terima (SBBK). Batch yang sama ditambahkan ke stok yang ada.</p>
+  {{if .Obat}}
+  <p><strong>{{.Obat.Nama}}</strong> <span class="mono small muted">KFA {{.Obat.Kode}}</span> · <a href="/rme/apotek/terima">ganti obat</a></p>
+  <form method="post" action="/rme/apotek/terima" class="form-grid">
+    <input type="hidden" name="kfa" value="{{.Obat.Kode}}">
+    <div class="field"><label class="form-label" for="t-batch">Nomor batch</label>
+      <input class="form-input mono" id="t-batch" name="batch" value="{{index .F "batch"}}" required maxlength="30" autocomplete="off" style="text-transform:uppercase"></div>
+    <div class="field"><label class="form-label" for="t-ed">Tanggal kedaluwarsa</label>
+      <input class="form-input" id="t-ed" name="ed" type="date" min="{{.MinED}}" value="{{index .F "ed"}}" required></div>
+    <div class="field"><label class="form-label" for="t-jml">Jumlah ({{.Obat.Satuan}})</label>
+      <input class="form-input mono" id="t-jml" name="jumlah" inputmode="numeric" value="{{index .F "jumlah"}}" required></div>
+    <div class="field"><label class="form-label" for="t-sumber">Sumber</label>
+      <select class="form-select" id="t-sumber" name="sumber" required><option value="">Pilih</option>{{range .Sumber}}<option {{if eq . (index $.F "sumber")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    <div class="field wide"><label class="form-label" for="t-dok">Nomor dokumen (opsional)</label>
+      <input class="form-input" id="t-dok" name="dokumen" value="{{index .F "dokumen"}}" maxlength="40" placeholder="mis. nomor SBBK dari GFK"></div>
+    <div class="row-actions wide"><button class="btn btn-primary" type="submit">{{icon "truck"}} Simpan penerimaan</button><a class="btn btn-ghost" href="/rme/apotek/stok">Batal</a></div>
+  </form>
+  {{else}}
+  <form method="get" action="/rme/apotek/terima" class="inline-form">
+    <label class="form-label" for="t-q">Cari obat di katalog Fornas</label>
+    <input class="form-input" id="t-q" name="q" value="{{.Q}}" minlength="2" placeholder="mis. paracetamol 500" autocomplete="off" required>
+    <button class="btn btn-outline" type="submit">{{icon "search"}} Cari</button>
+  </form>
+  {{if .Hasil}}<ul class="plain terima-hasil">{{range .Hasil}}<li><a href="/rme/apotek/terima?kfa={{.Kode}}">{{.Nama}}</a> <span class="mono small muted">KFA {{.Kode}}</span></li>{{end}}</ul>
+  {{else if .Q}}<p class="muted small">Obat tidak ditemukan. Coba kata lain.</p>{{end}}
+  {{end}}
+</section>
+{{end}}
