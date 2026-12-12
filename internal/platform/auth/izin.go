@@ -12,6 +12,7 @@ const (
 	IzinPeriksa     Izin = "periksa"          // mengisi dan melihat isi pemeriksaan (SOAP, diagnosis, resep)
 	IzinAdmin       Izin = "admin.puskesmas"  // Administrasi Puskesmas
 	IzinPengaturan  Izin = "pengaturan"       // pengaturan pribadi
+	IzinApotek      Izin = "apotek"           // antrean resep, penyerahan obat, stok obat Puskesmas
 	IzinKelolaAkun  Izin = "akun.kelola"      // membuat akun dan menugaskan peran di Puskesmas sendiri (AGENTS 3.6 Lapis 2)
 )
 
@@ -25,7 +26,7 @@ var matriks = map[string][]Izin{
 	"bidan":               {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan},
 	"kapus":               {IzinAdmin, IzinIdentitas, IzinPengaturan},
 	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinPengaturan},
-	"apoteker_unit":       {IzinPengaturan},
+	"apoteker_unit":       {IzinApotek, IzinIdentitas, IzinPengaturan},
 	"lab_analyst":         {IzinPengaturan},
 	"pj_klaster":          {IzinPengaturan},
 	"koordinator_program": {IzinPengaturan},
@@ -46,6 +47,8 @@ func Landing(peran string) string {
 	switch {
 	case Boleh(peran, IzinLoket):
 		return "/rme/loket"
+	case Boleh(peran, IzinApotek):
+		return "/rme/apotek"
 	case Boleh(peran, IzinAntreanPoli):
 		return "/rme/poli"
 	case Boleh(peran, IzinAdmin):

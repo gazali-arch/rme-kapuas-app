@@ -1,0 +1,19 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "apotek_head" .}}
+<section class="card" aria-labelledby="h-stok">
+  <h2 id="h-stok">Stok obat {{.Unit.Nama}}</h2>
+  <p class="muted small">Per batch. Kuning: kedaluwarsa dalam 90 hari. Merah: sudah kedaluwarsa (tidak dipakai, perlu dikembalikan ke GFK).</p>
+  {{if .Stok}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>Obat</th><th>Batch</th><th>Kedaluwarsa</th><th class="r">Jumlah</th></tr></thead>
+    <tbody>{{range .Stok}}{{$h := .SisaHari $.Now}}<tr>
+      <td>{{.Nama}}<br><span class="mono small muted">KFA {{.KFA}}</span></td>
+      <td class="mono small">{{.Batch}}</td>
+      <td>{{iso .ED}} {{if lt $h 0}}<span class="chip st-no">Kedaluwarsa</span>{{else if le $h 90}}<span class="chip st-wait">{{$h}} hari lagi</span>{{end}}</td>
+      <td class="r num">{{.Jumlah}}</td>
+    </tr>{{end}}</tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "package"}}<p>Belum ada stok tercatat di Puskesmas ini.</p></div>{{end}}
+</section>
+{{end}}

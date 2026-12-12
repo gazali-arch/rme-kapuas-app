@@ -173,6 +173,8 @@ func BySlug(slug string) *Workspace {
 var layarPrototipe = []struct{ ws, modul, href string }{
 	{"rme", "antrean", "/rme/loket"},
 	{"rme", "kunjungan", "/rme/poli"},
+	{"rme", "farmasi", "/rme/apotek"},
+	{"rme", "pasien", "/rme/loket/pasien"},
 	{"rme", "admin", "/rme/admin/jadwal"},
 }
 

@@ -1,0 +1,156 @@
+package apotek_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync"
+	"testing"
+	"time"
+
+	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+)
+
+func tgl(s string) time.Time {
+	t, _ := time.Parse("2006-01-02", s)
+	return t
+}
+
+func TestFEFO(t *testing.T) {
+	now := time.Date(2026, 12, 12, 10, 0, 0, 0, loket.WIB)
+	stok := []apotek.Batch{
+		{ID: 1, KFA: "A", Batch: "JAUH", ED: tgl("2028-01-01"), Jumlah: 100},
+		{ID: 2, KFA: "A", Batch: "DEKAT", ED: tgl("2027-01-01"), Jumlah: 5},
+		{ID: 3, KFA: "A", Batch: "LEWAT", ED: tgl("2026-12-11"), Jumlah: 50},
+		{ID: 4, KFA: "A", Batch: "HARIINI", ED: tgl("2026-12-12"), Jumlah: 2},
+		{ID: 5, KFA: "B", Batch: "LAIN", ED: tgl("2026-12-20"), Jumlah: 9},
+	}
+	al, kurang := apotek.FEFO(stok, "A", 10, now)
+	if kurang != 0 || len(al) != 3 || al[0].Batch != "HARIINI" || al[1].Batch != "DEKAT" || al[2].Batch != "JAUH" || al[2].Jumlah != 3 {
+		t.Errorf("FEFO = %+v kurang %d; want HARIINI 2, DEKAT 5, JAUH 3 (LEWAT dilewati)", al, kurang)
+	}
+	if _, kurang := apotek.FEFO(stok, "B", 12, now); kurang != 3 {
+		t.Errorf("kekurangan = %d, want 3", kurang)
+	}
+	if al, kurang := apotek.FEFO(stok, "C", 4, now); len(al) != 0 || kurang != 4 {
+		t.Errorf("obat tanpa stok: %+v %d", al, kurang)
+	}
+}
+
+func store(t *testing.T) *apotek.Store {
+	t.Helper()
+	lk, err := loket.NewStore(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return apotek.NewStore(rajal.NewStore(lk, cat))
+}
+
+func lengkap(vid, kfa string, n int) apotek.Permintaan {
+	return apotek.Permintaan{Unit: "pkm-mantangai", VID: vid, Resep: []rajal.Resep{{Kfa: kfa, Nama: kfa, Jumlah: n}},
+		Telaah: []string{"administratif", "farmasetik", "klinis"}, Penerima: "Pasien sendiri", Nama: "Apt. Contoh J"}
+}
+
+func TestSerahkanValidasiDanStok(t *testing.T) {
+	s := store(t)
+	stok := s.Stok("pkm-mantangai")
+	if len(stok) == 0 {
+		t.Fatal("stok contoh kosong")
+	}
+	kfa := stok[0].KFA
+	total := func() int {
+		n := 0
+		for _, b := range s.Stok("pkm-mantangai") {
+			if b.KFA == kfa && !b.Kedaluwarsa(time.Now()) {
+				n += b.Jumlah
+			}
+		}
+		return n
+	}
+	awal := total()
+	oleh := audit.Sebagai("apoteker_unit")
+	q := lengkap("V-1", kfa, 25)
+	q.Telaah = q.Telaah[:2]
+	if _, err := s.Serahkan(context.Background(), q, oleh); !errors.Is(err, apotek.ErrTelaah) {
+		t.Errorf("telaah kurang: %v", err)
+	}
+	q = lengkap("V-1", kfa, 25)
+	q.Penerima = "  "
+	if _, err := s.Serahkan(context.Background(), q, oleh); !errors.Is(err, apotek.ErrPenerima) {
+		t.Errorf("tanpa penerima: %v", err)
+	}
+	p, err := s.Serahkan(context.Background(), lengkap("V-1", kfa, 25), oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Baris[0].Diberi != 25 || len(p.Baris[0].Alokasi) != 2 || p.Baris[0].Alokasi[0].Jumlah != 20 {
+		t.Errorf("FEFO 25 = %+v; want 20 dari batch ED dekat lalu 5 dari batch ED jauh", p.Baris[0])
+	}
+	if total() != awal-25 {
+		t.Errorf("stok = %d, want %d", total(), awal-25)
+	}
+	if _, err := s.Serahkan(context.Background(), lengkap("V-1", kfa, 1), oleh); !errors.Is(err, apotek.ErrSudahDiserahkan) {
+		t.Errorf("penyerahan ganda: %v", err)
+	}
+	// Dua baris resep obat yang sama tidak memakai stok yang sama dua kali.
+	r := s.Rencana("pkm-mantangai", []rajal.Resep{{Kfa: kfa, Jumlah: awal - 25}, {Kfa: kfa, Jumlah: 10}})
+	if r[0].Kurang() != 0 || r[1].Diberi != 0 || r[1].Kurang() != 10 {
+		t.Errorf("rencana dua baris = %+v", r)
+	}
+}
+
+// Penyerahan bersamaan tidak pernah memotong melebihi stok (AGENTS 7.5: konkurensi stok FEFO).
+func TestSerahkanBersamaanTidakMelebihiStok(t *testing.T) {
+	s := store(t)
+	kfa := s.Stok("pkm-mantangai")[0].KFA
+	tersedia := 0
+	for _, b := range s.Stok("pkm-mantangai") {
+		if b.KFA == kfa && !b.Kedaluwarsa(time.Now()) {
+			tersedia += b.Jumlah
+		}
+	}
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	diberi := 0
+	for i := range 40 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			p, err := s.Serahkan(context.Background(), lengkap(fmt.Sprintf("V-%d", i), kfa, 13), audit.Sebagai("apoteker_unit"))
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			mu.Lock()
+			diberi += p.Baris[0].Diberi
+			mu.Unlock()
+		}()
+	}
+	wg.Wait()
+	if diberi != tersedia {
+		t.Errorf("total diberi %d, want tepat stok tersedia %d (40 x 13 = 520 melebihi stok)", diberi, tersedia)
+	}
+	for _, b := range s.Stok("pkm-mantangai") {
+		if b.Jumlah < 0 {
+			t.Errorf("stok negatif: %+v", b)
+		}
+	}
+}
+
+// Obat tanpa jumlah dari penulis resep tidak mengambil stok dan ditandai untuk dikonfirmasi.
+func TestRencanaTanpaJumlah(t *testing.T) {
+	s := store(t)
+	kfa := s.Stok("pkm-mantangai")[0].KFA
+	r := s.Rencana("pkm-mantangai", []rajal.Resep{{Kfa: kfa, Jumlah: 0}})
+	if !r[0].TanpaJumlah() || len(r[0].Alokasi) != 0 || r[0].Diberi != 0 {
+		t.Errorf("rencana tanpa jumlah = %+v", r[0])
+	}
+}

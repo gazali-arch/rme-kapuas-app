@@ -1,0 +1,271 @@
+package apotek
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+)
+
+// BarisSerah adalah satu obat pada penyerahan: jumlah diminta resep, diberikan, dan batch yang dipakai.
+type BarisSerah struct {
+	KFA     string    `json:"kfa"`
+	Nama    string    `json:"nama"`
+	Dosis   string    `json:"dosis,omitempty"`
+	Aturan  string    `json:"aturan,omitempty"`
+	Diminta int       `json:"diminta"`
+	Diberi  int       `json:"diberi"`
+	Alokasi []Alokasi `json:"alokasi,omitempty"`
+}
+
+// Kurang menyatakan selisih yang belum dapat diberikan karena stok tidak cukup.
+func (b BarisSerah) Kurang() int { return b.Diminta - b.Diberi }
+
+// TanpaJumlah menyatakan jumlah obat belum diisi penulis resep; obat ini tidak diserahkan sebelum dikonfirmasi.
+func (b BarisSerah) TanpaJumlah() bool { return b.Diminta <= 0 }
+
+// Penyerahan adalah catatan obat yang diserahkan untuk satu kunjungan.
+type Penyerahan struct {
+	VID       string       `json:"vid"`
+	Unit      string       `json:"facility_id"`
+	Waktu     time.Time    `json:"waktu"`
+	OlehID    string       `json:"oleh_id"`
+	OlehNama  string       `json:"oleh_nama"`
+	OlehPeran string       `json:"oleh_peran"`
+	Penerima  string       `json:"penerima"`
+	Telaah    []string     `json:"telaah"`
+	Catatan   string       `json:"catatan,omitempty"`
+	Baris     []BarisSerah `json:"baris"`
+}
+
+// Penyimpan menulis stok dan penyerahan ke database. Serahkan wajib atomik: semua potongan stok, mutasi, dan catatan
+// penyerahan tersimpan bersama atau tidak sama sekali.
+type Penyimpan interface {
+	AdaStok(ctx context.Context) (bool, error)
+	TambahStok(ctx context.Context, b Batch) (int64, error)
+	MuatStok(ctx context.Context) ([]Batch, error)
+	MuatPenyerahan(ctx context.Context, sejak time.Time) ([]Penyerahan, error)
+	Serahkan(ctx context.Context, p Penyerahan, visitedAt time.Time) error
+}
+
+// Galat penyerahan yang boleh ditampilkan.
+var (
+	ErrSudahDiserahkan = errors.New("obat untuk kunjungan ini sudah diserahkan")
+	ErrBelumSelesai    = errors.New("resep belum dapat diproses: pemeriksaan belum diselesaikan dan ditandatangani")
+	ErrTanpaResep      = errors.New("kunjungan ini tidak memiliki resep")
+	ErrTelaah          = errors.New("lengkapi ketiga telaah resep (administratif, farmasetik, klinis) sebelum menyerahkan")
+	ErrPenerima        = errors.New("tulis nama penerima obat")
+	ErrStokBerubah     = errors.New("stok berubah saat diproses; muat ulang halaman lalu ulangi")
+)
+
+// TelaahResep adalah tiga aspek telaah resep (Permenkes 74/2016 tentang standar pelayanan kefarmasian di Puskesmas).
+var TelaahResep = []struct{ Kode, Nama, Ket string }{
+	{"administratif", "Administratif", "Identitas pasien, umur, berat badan, nama dokter, tanggal resep"},
+	{"farmasetik", "Farmasetik", "Bentuk dan kekuatan sediaan, dosis, jumlah, stabilitas"},
+	{"klinis", "Klinis", "Indikasi, alergi, duplikasi, interaksi, kontraindikasi"},
+}
+
+// Store menyimpan stok dan penyerahan di memori, ditulis lebih dulu ke Penyimpan bila dipasang.
+type Store struct {
+	mu     sync.Mutex
+	rj     *rajal.Store
+	stok   map[string][]*Batch // per Puskesmas
+	serah  map[string]Penyerahan
+	simpan Penyimpan
+	nextID int64
+	Now    func() time.Time
+}
+
+// NewStore membuat Store dengan stok contoh di setiap Puskesmas (prototipe).
+func NewStore(rj *rajal.Store) *Store {
+	s := &Store{rj: rj, stok: map[string][]*Batch{}, serah: map[string]Penyerahan{}, Now: rj.Lk.Now}
+	for _, b := range s.contoh() {
+		s.nextID++
+		b.ID = s.nextID
+		cp := b
+		s.stok[b.Unit] = append(s.stok[b.Unit], &cp)
+	}
+	return s
+}
+
+// contoh menyusun stok dummy: dua batch per obat paket resep contoh (ED dekat dan jauh), ditambah satu batch
+// kedaluwarsa pada obat pertama untuk menunjukkan bahwa batch kedaluwarsa tidak dipakai.
+func (s *Store) contoh() []Batch {
+	now := s.Now()
+	hari := func(n int) time.Time {
+		y, m, d := now.AddDate(0, 0, n).Date()
+		return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+	}
+	var out []Batch
+	for _, u := range s.rj.Lk.Units {
+		for i, kfa := range s.rj.Cat.KFAPaket() {
+			nama := kfa
+			if o, ok := s.rj.Cat.Obat(kfa); ok {
+				nama = o.Nama
+			}
+			kode := kfa[max(0, len(kfa)-4):]
+			out = append(out,
+				Batch{Unit: u.ID, KFA: kfa, Nama: nama, Batch: "DMY" + kode + "A", ED: hari(40), Jumlah: 20},
+				Batch{Unit: u.ID, KFA: kfa, Nama: nama, Batch: "DMY" + kode + "B", ED: hari(400), Jumlah: 300})
+			if i == 0 {
+				out = append(out, Batch{Unit: u.ID, KFA: kfa, Nama: nama, Batch: "DMY" + kode + "X", ED: hari(-10), Jumlah: 50})
+			}
+		}
+	}
+	return out
+}
+
+// PakaiPenyimpan menyambungkan Store ke database: stok contoh disalin bila tabel stok masih kosong (lingkungan uji),
+// lalu stok dan penyerahan 90 hari terakhir dimuat.
+func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool) error {
+	ada, err := p.AdaStok(ctx)
+	if err != nil {
+		return fmt.Errorf("periksa stok: %w", err)
+	}
+	if !ada && isiContoh {
+		for _, b := range s.contoh() {
+			if _, err := p.TambahStok(ctx, b); err != nil {
+				return fmt.Errorf("salin stok contoh: %w", err)
+			}
+		}
+	}
+	stok, err := p.MuatStok(ctx)
+	if err != nil {
+		return fmt.Errorf("muat stok: %w", err)
+	}
+	serah, err := p.MuatPenyerahan(ctx, s.Now().Add(-loket.JendelaMuat))
+	if err != nil {
+		return fmt.Errorf("muat penyerahan: %w", err)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stok, s.serah, s.simpan = map[string][]*Batch{}, map[string]Penyerahan{}, p
+	for i := range stok {
+		b := stok[i]
+		s.stok[b.Unit] = append(s.stok[b.Unit], &b)
+	}
+	for _, x := range serah {
+		s.serah[x.VID] = x
+	}
+	return nil
+}
+
+func (s *Store) salinStok(unit string) []Batch {
+	out := make([]Batch, 0, len(s.stok[unit]))
+	for _, b := range s.stok[unit] {
+		out = append(out, *b)
+	}
+	return out
+}
+
+// Stok mengembalikan stok Puskesmas, urut nama obat lalu ED.
+func (s *Store) Stok(unit string) []Batch {
+	s.mu.Lock()
+	out := s.salinStok(unit)
+	s.mu.Unlock()
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Nama != out[j].Nama {
+			return out[i].Nama < out[j].Nama
+		}
+		return out[i].ED.Before(out[j].ED)
+	})
+	return out
+}
+
+// Penyerahan mengembalikan catatan penyerahan kunjungan.
+func (s *Store) Penyerahan(vid string) (Penyerahan, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.serah[vid]
+	return p, ok
+}
+
+func rencana(stok []Batch, resep []rajal.Resep, now time.Time) []BarisSerah {
+	out := make([]BarisSerah, 0, len(resep))
+	sisa := append([]Batch(nil), stok...)
+	for _, r := range resep {
+		al, kurang := FEFO(sisa, r.Kfa, r.Jumlah, now)
+		for _, a := range al { // obat yang sama pada dua baris resep tidak memakai stok yang sama dua kali
+			for i := range sisa {
+				if sisa[i].ID == a.BatchID {
+					sisa[i].Jumlah -= a.Jumlah
+				}
+			}
+		}
+		out = append(out, BarisSerah{KFA: r.Kfa, Nama: r.Nama, Dosis: r.Dosis, Aturan: r.Aturan, Diminta: r.Jumlah,
+			Diberi: r.Jumlah - kurang, Alokasi: al})
+	}
+	return out
+}
+
+// Rencana menghitung pengambilan stok FEFO untuk resep tanpa mengubah stok.
+func (s *Store) Rencana(unit string, resep []rajal.Resep) []BarisSerah {
+	s.mu.Lock()
+	stok := s.salinStok(unit)
+	s.mu.Unlock()
+	return rencana(stok, resep, s.Now())
+}
+
+// Permintaan adalah isian layar penyerahan.
+type Permintaan struct {
+	Unit, VID           string
+	VisitedAt           time.Time
+	Resep               []rajal.Resep
+	Telaah              []string
+	Penerima, Catatan   string
+	OlehID, Nama, Peran string
+}
+
+// Serahkan memeriksa telaah dan penerima, menghitung FEFO dari stok terkini, menyimpan ke database (bila ada) dalam
+// satu transaksi, lalu memotong stok di memori. Kunci Store dipegang sepanjang proses sehingga dua penyerahan tidak
+// menghitung dari stok yang sama.
+func (s *Store) Serahkan(ctx context.Context, q Permintaan, oleh audit.Pelaku) (Penyerahan, error) {
+	if len(q.Resep) == 0 {
+		return Penyerahan{}, ErrTanpaResep
+	}
+	ada := map[string]bool{}
+	for _, t := range q.Telaah {
+		ada[t] = true
+	}
+	for _, t := range TelaahResep {
+		if !ada[t.Kode] {
+			return Penyerahan{}, ErrTelaah
+		}
+	}
+	q.Penerima = strings.Join(strings.Fields(q.Penerima), " ")
+	if q.Penerima == "" || len([]rune(q.Penerima)) > 80 {
+		return Penyerahan{}, ErrPenerima
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, sudah := s.serah[q.VID]; sudah {
+		return Penyerahan{}, ErrSudahDiserahkan
+	}
+	p := Penyerahan{VID: q.VID, Unit: q.Unit, Waktu: s.Now().Truncate(time.Microsecond), OlehID: q.OlehID, OlehNama: q.Nama,
+		OlehPeran: q.Peran, Penerima: q.Penerima, Catatan: strings.TrimSpace(q.Catatan), Telaah: q.Telaah,
+		Baris: rencana(s.salinStok(q.Unit), q.Resep, s.Now())}
+	if s.simpan != nil {
+		if err := s.simpan.Serahkan(ctx, p, q.VisitedAt); err != nil {
+			return Penyerahan{}, fmt.Errorf("simpan penyerahan: %w", err)
+		}
+	}
+	for _, b := range p.Baris {
+		for _, a := range b.Alokasi {
+			for _, x := range s.stok[q.Unit] {
+				if x.ID == a.BatchID {
+					x.Jumlah -= a.Jumlah
+				}
+			}
+		}
+	}
+	s.serah[q.VID] = p
+	s.rj.Lk.Catat(oleh, "DISPENSE obat", q.VID)
+	return p, nil
+}

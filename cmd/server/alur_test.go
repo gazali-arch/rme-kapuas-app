@@ -512,3 +512,60 @@ func TestRekamMedisPasien(t *testing.T) {
 		t.Errorf("loket membuka rekam medis = %d, want 403", code)
 	}
 }
+
+// TestApotekAlurResep: resep dari pemeriksaan bertanda tangan masuk antrean Apotek; penyerahan wajib telaah dan
+// penerima, memotong stok FEFO, dan tidak bisa diulang. Peran lain tidak membuka Apotek.
+func TestApotekAlurResep(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	dok := masuk(t, srv, "dokter1")
+	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/resep", url.Values{"kfa": {"92001267"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("tambah resep = %d", code)
+	}
+	ap := masuk(t, srv, "apoteker1")
+	if _, page, _ := ap.get(t, "/rme/apotek", nil); strings.Contains(page, "Paulus Dummy") {
+		t.Error("resep belum boleh masuk antrean sebelum pemeriksaan selesai")
+	}
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("selesai = %d", code)
+	}
+	_, page, _ := ap.get(t, "/rme/apotek", nil)
+	if !strings.Contains(page, "Paulus Dummy") || !strings.Contains(page, "Menunggu") {
+		t.Fatal("resep harus masuk antrean Apotek setelah selesai")
+	}
+	_, page, _ = ap.get(t, "/rme/apotek/resep/"+vid, nil)
+	for _, want := range []string{"Paracetamol", "FEFO", "Telaah resep", "dr. Contoh A"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("layar telaah tanpa %q", want)
+		}
+	}
+	if code, page := ap.post(t, "/rme/apotek/resep/"+vid+"/serahkan", url.Values{"telaah": {"administratif"}, "penerima": {"Pasien sendiri"}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "ketiga telaah") {
+		t.Errorf("telaah tidak lengkap = %d", code)
+	}
+	serah := url.Values{"telaah": {"administratif", "farmasetik", "klinis"}, "penerima": {"Pasien sendiri"}}
+	if code, _ := ap.post(t, "/rme/apotek/resep/"+vid+"/serahkan", serah, nil); code != http.StatusSeeOther {
+		t.Fatalf("serahkan = %d", code)
+	}
+	_, page, _ = ap.get(t, "/rme/apotek/resep/"+vid, nil)
+	if !strings.Contains(page, "Obat sudah diserahkan") || !strings.Contains(page, "Apt. Contoh J") {
+		t.Error("catatan penyerahan tidak tampil")
+	}
+	if code, page := ap.post(t, "/rme/apotek/resep/"+vid+"/serahkan", serah, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "sudah diserahkan") {
+		t.Errorf("penyerahan ulang = %d, want ditolak", code)
+	}
+	if _, page, _ := ap.get(t, "/rme/apotek/stok", nil); !strings.Contains(page, "Kedaluwarsa") {
+		t.Error("stok contoh harus menandai batch kedaluwarsa")
+	}
+	for _, user := range []string{"perawat1", "loket1"} {
+		if code, _, _ := masuk(t, srv, user).get(t, "/rme/apotek", nil); code != http.StatusForbidden {
+			t.Errorf("%s membuka Apotek = %d, want 403", user, code)
+		}
+	}
+}

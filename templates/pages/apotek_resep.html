@@ -1,0 +1,50 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "apotek_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card pasien-bar" aria-label="Pasien">
+  <div><strong>{{.B.P.Nama}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · <span class="mono">{{.B.P.NoRM}}</span></span></div>
+  <div class="small">{{.B.K.Nomor}} · {{.B.Poli.Nama}} · {{with .E.TTD}}resep oleh {{.Nama}}{{else}}{{.B.K.Nakes}}{{end}}</div>
+  <div>{{if .Alergi}}<span class="chip st-no" title="Alergi tercatat di pemeriksaan">{{icon "info"}} Alergi: {{.Alergi}}</span>{{else}}<span class="chip">Tidak ada alergi tercatat</span>{{end}}</div>
+</section>
+
+{{if .Serah}}
+<section class="card" aria-labelledby="h-serah">
+  <h2 id="h-serah">{{icon "badge-check"}} Obat sudah diserahkan</h2>
+  <p class="small">Diserahkan oleh <strong>{{.Serah.OlehNama}}</strong> ({{.Serah.OlehPeran}}) kepada <strong>{{.Serah.Penerima}}</strong> pada {{tgl .Serah.Waktu}} {{jam .Serah.Waktu}}.</p>
+  {{template "apotek_baris" .Serah.Baris}}
+  {{with .Serah.Catatan}}<p class="small">Catatan: {{.}}</p>{{end}}
+</section>
+{{else}}
+<section class="card" aria-labelledby="h-resep">
+  <h2 id="h-resep">Resep dan rencana pengambilan stok</h2>
+  <p class="muted small">Batch dipilih otomatis: kedaluwarsa terdekat keluar lebih dulu (FEFO). Batch yang sudah kedaluwarsa tidak dipakai.</p>
+  {{template "apotek_baris" .Rencana}}
+  {{if .Kurang}}<p class="form-note warn small" role="note">Sebagian obat stoknya kurang. Yang tersedia tetap diserahkan; kekurangan tercatat untuk tindak lanjut (obat kosong/tebus luar).</p>{{end}}
+  {{if .E.Selesai}}
+  <form method="post" action="/rme/apotek/resep/{{.B.K.ID}}/serahkan" class="form-stack">
+    <fieldset class="field"><legend class="form-label">Telaah resep</legend>
+      {{range .Telaah}}<label class="check"><input type="checkbox" name="telaah" value="{{.Kode}}" {{if index $.Dipilih .Kode}}checked{{end}}> <strong>{{.Nama}}</strong> <span class="muted small">{{.Ket}}</span></label>{{end}}
+    </fieldset>
+    <label class="form-label" for="penerima">Nama penerima obat</label>
+    <input class="form-input" id="penerima" name="penerima" value="{{.Penerima}}" maxlength="80" required placeholder="mis. pasien sendiri / Ibu ...">
+    <label class="form-label" for="catatan">Catatan (opsional)</label>
+    <input class="form-input" id="catatan" name="catatan" value="{{.Catatan}}" maxlength="200" placeholder="mis. konseling cara minum obat sudah diberikan">
+    <div class="row-actions"><button class="btn btn-primary" type="submit">{{icon "pill"}} Serahkan obat</button><a class="btn btn-ghost" href="/rme/apotek">Kembali</a></div>
+  </form>
+  {{end}}
+</section>
+{{end}}
+{{end}}
+{{define "apotek_baris"}}
+<table class="lk-tbl compact">
+  <thead><tr><th>Obat</th><th>Aturan pakai</th><th class="r">Diminta</th><th class="r">Diberi</th><th>Batch (ED)</th></tr></thead>
+  <tbody>{{range .}}<tr>
+    <td>{{.Nama}}<br><span class="mono small muted">KFA {{.KFA}}</span></td>
+    <td class="small">{{.Dosis}}{{with .Aturan}}<br>{{.}}{{end}}</td>
+    <td class="r num">{{.Diminta}}</td>
+    <td class="r num">{{.Diberi}}{{if gt .Kurang 0}}<br><span class="chip st-wait">kurang {{.Kurang}}</span>{{end}}</td>
+    <td class="small">{{if .TanpaJumlah}}<span class="chip st-wait">Jumlah belum diisi dokter</span><br><span class="muted">Konfirmasi ke penulis resep</span>{{else}}{{range .Alokasi}}<span class="mono">{{.Batch}}</span> · <span class="num">{{.Jumlah}}</span> · ED {{iso .ED}}<br>{{else}}<span class="chip st-no">Stok kosong</span>{{end}}{{end}}</td>
+  </tr>{{end}}</tbody>
+</table>
+{{end}}

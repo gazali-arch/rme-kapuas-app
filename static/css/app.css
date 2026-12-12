@@ -669,3 +669,6 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 .pin-input { width: 9rem; letter-spacing: 0.3em; }
 .ttd-info .mono, .ttd-rm .mono { background: none; padding: 0; }
 .rm-tahun { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.5rem; }
+/* Apotek: kelompok telaah resep */
+.form-stack fieldset.field { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.6rem 0.9rem 0.8rem; margin: 0.5rem 0; display: grid; gap: 0.45rem; }
+.form-stack fieldset.field legend { padding: 0 0.35rem; }

@@ -372,3 +372,16 @@ func (c *Catalog) JumlahICD() int { return len(c.icd) }
 
 // JumlahObat mengembalikan jumlah obat Fornas pada katalog.
 func (c *Catalog) JumlahObat() int { return len(c.obat) }
+
+// KFAPaket mengembalikan kode KFA obat pada paket resep contoh, tanpa duplikat (dipakai stok contoh Apotek).
+func (c *Catalog) KFAPaket() []string {
+	var out []string
+	ada := map[string]bool{}
+	for _, p := range c.paket {
+		if !ada[p.Kfa] {
+			ada[p.Kfa] = true
+			out = append(out, p.Kfa)
+		}
+	}
+	return out
+}
