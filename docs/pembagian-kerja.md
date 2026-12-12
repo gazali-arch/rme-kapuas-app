@@ -1,0 +1,21 @@
+# Pembagian kerja antar-agen AI
+
+Tiga agen bekerja paralel di repo ini. Semua wajib mematuhi `AGENTS.md`.
+
+| Agen | Tugas | Wilayah berkas (pemilik) |
+|---|---|---|
+| Kiro | Rekam Medis Pasien (riwayat per pasien, pita warna map) dan tanda tangan pemeriksa (PIN) | `internal/modules/rekammedis/`, `templates/pages/rm_*.html`, `internal/platform/auth/` |
+| Agy (Antigravity) | CKG Sekolah 7–17 tahun (KMK HK.01.07/MENKES/770/2025) | `internal/modules/rajal/ckg_sekolah*.go`, `data/klinis/*sekolah*`, bagian sekolah di `templates/pages/rajal_ckg.html` |
+| GitHub Copilot | Housekeeping worker: hapus sesi kedaluwarsa, partisi bulanan otomatis (AGENTS 6 dan 7.3) | `internal/platform/housekeeping/`, `db/queries/housekeeping.sql` |
+
+## Aturan bersama
+1. Satu tugas = satu branch = satu PR ke `main`. Nama branch: `feat/<tugas>` atau `fix/<tugas>`.
+2. Jangan mengubah berkas di wilayah agen lain. Bila terpaksa menyentuh berkas bersama (`cmd/server/main.go`,
+   `internal/modules/rajal/handlers.go`, `static/css/app.css`), ubah sesedikit mungkin dan tulis di deskripsi PR.
+3. Migrasi: ambil nomor berikutnya setelah yang ada di `main` saat membuat PR. Bila nomor bentrok dengan PR lain yang
+   sudah di-merge, ganti nomor sebelum merge.
+4. Semua SQL lewat `db/queries/*.sql`. Jangan menulis `internal/db/` dengan tangan: job CI `sqlc` membuatnya otomatis.
+5. Data dummy saja. Dilarang NIK, nama, atau foto pasien sungguhan, juga di tangkapan layar.
+6. PR baru boleh di-merge bila ketujuh pemeriksaan CI hijau: build, sqlc, migrasi, docker, rahasia, kerentanan, kode.
+7. Uji wajib untuk setiap aturan klinis atau keamanan: nilai di bawah, tepat di, dan di atas ambang.
+8. Rujukan regulasi dan juknis ada di repo `gazali-arch/rme-kapuas-referensi` (dibaca saja, tidak dibaca aplikasi saat berjalan).
