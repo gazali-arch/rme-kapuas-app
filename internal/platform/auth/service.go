@@ -31,13 +31,17 @@ type MemUsers struct {
 	m       map[string]User
 	totp    map[string][]byte   // ID akun -> rahasia terenkripsi
 	pemulih map[string][]string // ID akun -> hash kode pemulihan yang belum dipakai
+	pin     map[string]string   // ID akun -> hash PIN tanda tangan
 }
 
 // NewMemUsers membuat penyimpan akun.
 func NewMemUsers(users ...User) *MemUsers {
-	m := &MemUsers{m: map[string]User{}, totp: map[string][]byte{}, pemulih: map[string][]string{}}
+	m := &MemUsers{m: map[string]User{}, totp: map[string][]byte{}, pemulih: map[string][]string{}, pin: map[string]string{}}
 	for _, u := range users {
 		m.m[strings.ToLower(u.Username)] = u
+		if u.PINHash != "" {
+			m.pin[u.ID] = u.PINHash
+		}
 	}
 	return m
 }
@@ -76,6 +80,7 @@ type Service struct {
 	Sessions *Sessions
 	perUser  *Limiter // kunci: IP + nama pengguna
 	perIP    *Limiter // kunci: IP
+	perPIN   *Limiter // kunci: ID akun; salah PIN tanda tangan
 	dummy    string   // hash pembanding agar waktu proses akun tidak ada sama dengan akun ada
 	Captcha  *Captcha
 	// TOTP nil berarti TOTP tidak diwajibkan (lingkungan uji tanpa database).
@@ -90,7 +95,7 @@ func NewService(users UserStore, h Hasher, idle time.Duration) (*Service, error)
 	if err != nil {
 		return nil, fmt.Errorf("hash pembanding: %w", err)
 	}
-	return &Service{Users: users, Hasher: h, Sessions: NewSessions(idle), perUser: NewLimiter(5, 15*time.Minute), perIP: NewLimiter(30, 15*time.Minute), dummy: d, Captcha: NewCaptcha()}, nil
+	return &Service{Users: users, Hasher: h, Sessions: NewSessions(idle), perUser: NewLimiter(5, 15*time.Minute), perIP: NewLimiter(30, 15*time.Minute), perPIN: NewLimiter(5, 15*time.Minute), dummy: d, Captcha: NewCaptcha()}, nil
 }
 
 func (s *Service) audit(oleh audit.Pelaku, aksi, target string) {
@@ -265,14 +270,21 @@ func Hapus(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{Name: CookieSesi, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: Aman(r)}) // #nosec G124 -- Secure mengikuti HTTPS, lihat Aman
 }
 
+// DemoPIN adalah PIN tanda tangan akun contoh (hanya lingkungan uji, ditampilkan di layar masuk uji).
+const DemoPIN = "246810"
+
 // DemoUsers membuat akun contoh untuk prototipe dengan satu kata sandi bersama. Hanya untuk lingkungan uji.
 func DemoUsers(h Hasher, password string) (*MemUsers, error) {
 	hash, err := h.Hash(password)
 	if err != nil {
 		return nil, fmt.Errorf("hash kata sandi contoh: %w", err)
 	}
+	pinHash, err := h.Hash(DemoPIN)
+	if err != nil {
+		return nil, fmt.Errorf("hash PIN contoh: %w", err)
+	}
 	mk := func(username, nama string, peran ...string) User {
-		u := User{ID: "demo-" + username, Username: username, Nama: nama, PasswordHash: hash, Aktif: true}
+		u := User{ID: "demo-" + username, Username: username, Nama: nama, PasswordHash: hash, PINHash: pinHash, Aktif: true}
 		for _, p := range peran {
 			u.Penugasan = append(u.Penugasan, Penugasan{Peran: p})
 		}

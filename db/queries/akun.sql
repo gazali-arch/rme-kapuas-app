@@ -78,3 +78,10 @@ SELECT kode, nama FROM roles ORDER BY workspace, kode;
 
 -- name: HapusSesiPengguna :exec
 DELETE FROM sesi WHERE user_id = @user_id;
+
+-- name: HashPINTTD :one
+-- PIN tanda tangan elektronik pemeriksa (hash Argon2id, AGENTS 8B.E.1).
+SELECT pin_ttd_hash::text FROM users WHERE id = @id AND pin_ttd_hash IS NOT NULL;
+
+-- name: SetPINTTD :exec
+UPDATE users SET pin_ttd_hash = @pin_ttd_hash::text, updated_at = now() WHERE id = @id;

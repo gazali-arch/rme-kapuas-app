@@ -211,7 +211,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan Rawat Jalan ke database: %w", err)
 		}
 	}
-	rajal.New(cfg, rend, periksa).Routes(mux)
+	rj := rajal.New(cfg, rend, periksa)
+	rj.PIN = authSvc // pemeriksaan diselesaikan dengan PIN tanda tangan pemeriksa (AGENTS 8B.E.1)
+	rj.Routes(mux)
 	peng := pengaturan.New(cfg, rend, store, cat, wil)
 	peng.SetAuth(authSvc)
 	if pool != nil {

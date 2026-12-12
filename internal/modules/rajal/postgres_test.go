@@ -53,7 +53,8 @@ func TestPostgresPemeriksaan(t *testing.T) {
 	if err := lk.UbahStatus(vid, "DIPERIKSA", audit.Sebagai("dokter")); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Selesai(vid, []string{"akhir"}, audit.Sebagai("dokter")); err != nil {
+	ttd := &rajal.TandaTangan{UserID: "u-uji", Nama: "dr. Contoh A", Peran: "dokter", PasienID: "P-0001", Metode: "PIN"}
+	if err := s.SelesaiTTD(vid, []string{"akhir"}, audit.Sebagai("dokter"), ttd); err != nil {
 		t.Fatal(err)
 	}
 	var waktuSama bool
@@ -69,6 +70,9 @@ func TestPostgresPemeriksaan(t *testing.T) {
 	got := s2.Get(vid)
 	if !got.Selesai || got.Fields["f_dada"] != "Vesikuler" || len(got.Dx) != 1 || len(got.Diabaikan) != 1 || got.SelesaiAt.IsZero() {
 		t.Fatalf("termuat ulang = %+v", got)
+	}
+	if got.TTD == nil || got.TTD.Nama != "dr. Contoh A" || !rajal.TTDSah(got) {
+		t.Errorf("tanda tangan harus tetap sah setelah dimuat ulang dari database: %+v", got.TTD)
 	}
 	// Lapis kedua: walau aplikasi keliru, database tetap menolak perubahan pemeriksaan yang terkunci.
 	err = pg.SimpanPemeriksaan(ctx, rajal.Encounter{VID: vid, Fields: map[string]string{}}, time.Now())
