@@ -674,3 +674,16 @@ func TestAturPIN(t *testing.T) {
 		}
 	}
 }
+
+// Pita prototipe menampilkan peran aktif sesi, bukan peran contoh yang tetap.
+func TestPitaPeranAktif(t *testing.T) {
+	srv := testServer(t)
+	for user, want := range map[string]string{"perawat1": "perawat", "dokter1": "dokter"} {
+		if _, page, _ := masuk(t, srv, user).get(t, "/rme/poli", nil); !strings.Contains(page, "Peran aktif: <strong>"+want+"</strong>") {
+			t.Errorf("%s: pita tidak menampilkan peran %s", user, want)
+		}
+	}
+	if _, page, _ := masuk(t, srv, "loket1").get(t, "/rme/loket", nil); !strings.Contains(page, "Peran aktif: <strong>loket_kasir</strong>") {
+		t.Error("loket: pita peran salah")
+	}
+}
