@@ -73,8 +73,8 @@ func TestPostgresAlurMasuk(t *testing.T) {
 		(SELECT count(*) FROM user_roles r JOIN users u ON u.id = r.user_id WHERE u.username = 'kapus1' AND r.revoked_at IS NULL)`).Scan(&nAkun, &nPeranKapus); err != nil {
 		t.Fatal(err)
 	}
-	if nAkun != 6 || nPeranKapus != 2*26 {
-		t.Errorf("akun aktif %d (want 6), penugasan kapus1 %d (want 52)", nAkun, nPeranKapus)
+	if nAkun != 7 || nPeranKapus != 2*26 {
+		t.Errorf("akun aktif %d (want 7: termasuk apoteker1), penugasan kapus1 %d (want 52)", nAkun, nPeranKapus)
 	}
 
 	k := tamu(t, srv)

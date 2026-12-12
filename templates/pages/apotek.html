@@ -1,0 +1,23 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "apotek_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card" aria-labelledby="h-antre">
+  <h2 id="h-antre">Resep hari ini <span class="muted small">· menunggu <span class="num">{{.Menunggu}}</span> · diserahkan <span class="num">{{.Sudah}}</span></span></h2>
+  <p class="muted small">Resep masuk setelah pemeriksa menyelesaikan dan menandatangani pemeriksaan.</p>
+  {{if .Baris}}
+  <table class="lk-tbl">
+    <thead><tr><th>No.</th><th>Pasien</th><th>Poli · penulis resep</th><th>Obat</th><th>Status</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Baris}}
+    <tr>
+      <td class="mono">{{.B.K.Nomor}}</td>
+      <td><strong>{{.B.P.Nama}}</strong><br><span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur $.Now}} · <span class="mono">{{.B.P.NoRM}}</span></span></td>
+      <td class="small">{{.B.Poli.Nama}}<br>{{.Penulis}}</td>
+      <td class="num">{{.JumlahObat}}</td>
+      <td>{{if .Serah}}<span class="chip st-ok">Diserahkan {{jam .Serah.Waktu}}</span>{{else}}<span class="chip st-wait">Menunggu</span>{{end}}</td>
+      <td><a class="btn btn-sm {{if .Serah}}btn-ghost{{else}}btn-primary{{end}}" href="/rme/apotek/resep/{{.B.K.ID}}">{{if .Serah}}Lihat{{else}}Telaah dan serahkan{{end}}</a></td>
+    </tr>{{end}}</tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "pill"}}<p>Belum ada resep hari ini. Resep muncul setelah pemeriksaan selesai.</p><a class="btn btn-outline" href="/rme/apotek/stok">{{icon "package"}} Lihat stok obat</a></div>{{end}}
+</section>
+{{end}}
