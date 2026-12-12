@@ -1,0 +1,28 @@
+{{/* Template etiket obat baku versi 2026.1 (AGENTS 5). Ubah hanya lewat code review; berlaku untuk 26 Puskesmas. */}}
+{{define "layout"}}{{template "thermal_shell" .}}{{end}}
+{{define "content"}}
+<div class="cetak-bar">
+  <button type="button" data-print>Cetak {{len .Etiket}} etiket</button>
+  <a href="/rme/apotek/resep/{{.B.K.ID}}">Kembali</a>
+  <span>Rol 58 mm · putih = obat dalam, biru/berbingkai = obat luar</span>
+</div>
+<main class="cetak-daftar">
+{{range .Etiket}}
+<section class="etiket{{if .Luar}} luar{{end}}" aria-label="Etiket {{.Nama}}">
+  <h1>{{$.Unit.Nama}}</h1>
+  <p class="sub">Instalasi Farmasi · Kab. Kapuas</p>
+  <div class="baris"><span>No. {{$.B.K.Nomor}}</span><span>{{iso $.Tanggal}}</span></div>
+  <p class="pasien">{{$.B.P.Nama}} <span>({{$.B.P.Umur $.Now}})</span></p>
+  <p class="obat">{{.Nama}}</p>
+  <p class="aturan">{{if .Dosis}}{{.Dosis}}{{else}}Sesuai petunjuk{{end}}</p>
+  {{with .Aturan}}<p class="waktu">{{.}}</p>{{end}}
+  <div class="baris"><span>Jumlah: {{.Jumlah}} {{.Satuan}}</span>{{if .Batch}}<span>ED {{iso .ED}}</span>{{end}}</div>
+  {{if .Batch}}<div class="baris"><span>Batch {{.Batch}}</span></div>{{end}}
+  <p class="jenis">{{if .Luar}}OBAT LUAR · TIDAK DIMINUM{{else}}OBAT DALAM{{end}}</p>
+  <div class="kaki"><span>{{$.Apoteker}}</span><span>v{{$.Versi}}</span></div>
+</section>
+{{else}}
+<p>Tidak ada obat dengan jumlah yang dapat dicetak.</p>
+{{end}}
+</main>
+{{end}}

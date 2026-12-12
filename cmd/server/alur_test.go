@@ -565,6 +565,12 @@ func TestApotekAlurResep(t *testing.T) {
 	if !strings.Contains(page, "Obat sudah diserahkan") || !strings.Contains(page, "Apt. Contoh J") {
 		t.Error("catatan penyerahan tidak tampil")
 	}
+	code, et, _ := ap.get(t, "/rme/apotek/resep/"+vid+"/etiket", nil)
+	for _, want := range []string{"Paracetamol 500 mg Tablet", "3 x 1 tablet", "Bila demam", "OBAT DALAM", "Paulus Dummy", "Jumlah: 10 tablet", "ED ", "/static/css/thermal.css", "v2026.1"} {
+		if code != http.StatusOK || !strings.Contains(et, want) {
+			t.Errorf("etiket = %d tanpa %q", code, want)
+		}
+	}
 	if code, page := ap.post(t, "/rme/apotek/resep/"+vid+"/serahkan", serah, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "sudah diserahkan") {
 		t.Errorf("penyerahan ulang = %d, want ditolak", code)
 	}

@@ -12,6 +12,7 @@
 <section class="card" aria-labelledby="h-serah">
   <h2 id="h-serah">{{icon "badge-check"}} Obat sudah diserahkan</h2>
   <p class="small">Diserahkan oleh <strong>{{.Serah.OlehNama}}</strong> ({{.Serah.OlehPeran}}) kepada <strong>{{.Serah.Penerima}}</strong> pada {{tgl .Serah.Waktu}} {{jam .Serah.Waktu}}.</p>
+  <p><a class="btn btn-outline btn-sm" href="/rme/apotek/resep/{{.B.K.ID}}/etiket">{{icon "printer"}} Cetak etiket</a></p>
   {{template "apotek_baris" .Serah.Baris}}
   {{with .Serah.Catatan}}<p class="small">Catatan: {{.}}</p>{{end}}
 </section>
@@ -30,7 +31,7 @@
     <input class="form-input" id="penerima" name="penerima" value="{{.Penerima}}" maxlength="80" required placeholder="mis. pasien sendiri / Ibu ...">
     <label class="form-label" for="catatan">Catatan (opsional)</label>
     <input class="form-input" id="catatan" name="catatan" value="{{.Catatan}}" maxlength="200" placeholder="mis. konseling cara minum obat sudah diberikan">
-    <div class="row-actions"><button class="btn btn-primary" type="submit">{{icon "pill"}} Serahkan obat</button><a class="btn btn-ghost" href="/rme/apotek">Kembali</a></div>
+    <div class="row-actions"><button class="btn btn-primary" type="submit">{{icon "pill"}} Serahkan obat</button><a class="btn btn-outline" href="/rme/apotek/resep/{{.B.K.ID}}/etiket">{{icon "printer"}} Cetak etiket</a><a class="btn btn-ghost" href="/rme/apotek">Kembali</a></div>
   </form>
   {{end}}
 </section>

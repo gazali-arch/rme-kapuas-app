@@ -1,0 +1,14 @@
+{{define "thermal_shell"}}<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · SIKDA-RME Kab. Kapuas</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/css/thermal.css?v={{.Version}}">
+  <script src="/static/js/cetak.js?v={{.Version}}" defer></script>
+</head>
+<body class="thermal">
+{{template "content" .}}
+</body>
+</html>{{end}}

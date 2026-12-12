@@ -45,6 +45,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/apotek/lplpo.csv", h.lplpoCSV)
 	mux.HandleFunc("GET /rme/apotek/resep/{vid}", h.resep)
 	mux.HandleFunc("POST /rme/apotek/resep/{vid}/serahkan", h.serahkan)
+	mux.HandleFunc("GET /rme/apotek/resep/{vid}/etiket", h.etiket)
 }
 
 type pageBase struct {

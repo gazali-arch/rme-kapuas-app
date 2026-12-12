@@ -16,8 +16,8 @@ type Renderer struct {
 	pages map[string]*template.Template
 }
 
-// NewRenderer mem-parse setiap halaman bersama layout dan partial-nya.
-// Nama halaman adalah nama berkas tanpa ekstensi (mis. "home").
+// NewRenderer mem-parse setiap halaman (templates/pages dan templates/thermal) bersama layout dan partial-nya.
+// Nama halaman adalah nama berkas tanpa ekstensi (mis. "home"); nama di kedua folder tidak boleh sama.
 func NewRenderer(fsys fs.FS, funcs template.FuncMap) (*Renderer, error) {
 	partials, err := fs.Glob(fsys, "templates/partials/*.html")
 	if err != nil {
@@ -31,6 +31,12 @@ func NewRenderer(fsys fs.FS, funcs template.FuncMap) (*Renderer, error) {
 	if err != nil {
 		return nil, fmt.Errorf("cari halaman: %w", err)
 	}
+	// Template cetak thermal baku (AGENTS 5): satu jenis dokumen satu template, berversi, seragam 26 Puskesmas.
+	thermal, err := fs.Glob(fsys, "templates/thermal/*.html")
+	if err != nil {
+		return nil, fmt.Errorf("cari template thermal: %w", err)
+	}
+	pages = append(pages, thermal...)
 	r := &Renderer{pages: make(map[string]*template.Template, len(pages))}
 	for _, p := range pages {
 		files := append(append(append([]string{}, layouts...), partials...), p)
