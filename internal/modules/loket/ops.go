@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
@@ -372,6 +373,52 @@ func (s *Store) Bayar(u Unit, id, metode string, oleh audit.Pelaku) error {
 	}
 	*k = baru
 	s.catat(oleh, "UPDATE pembayaran", id+" "+k.Bayar.NoKuitansi)
+	return nil
+}
+
+// BatalkanKuitansi membatalkan kuitansi lunas pada hari pembayaran tanpa menghapus riwayatnya.
+func (s *Store) BatalkanKuitansi(u Unit, id, alasan string, oleh audit.Pelaku) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k, ok := s.kunjungan[id]
+	if !ok || s.unitOf[id] != u.ID {
+		return errors.New("kunjungan tidak ditemukan pada unit ini")
+	}
+	if k.Bayar.Status != "LUNAS" || k.Bayar.NoKuitansi == "" {
+		return errors.New("hanya kuitansi yang lunas yang dapat dibatalkan")
+	}
+	now := s.Now()
+	if k.Bayar.Dibayar.IsZero() || k.Bayar.Dibayar.In(WIB).Format("2006-01-02") != now.In(WIB).Format("2006-01-02") {
+		return errors.New("kuitansi hanya dapat dibatalkan pada hari pembayaran")
+	}
+	alasan = strings.TrimSpace(alasan)
+	jumlahKarakter := utf8.RuneCountInString(alasan)
+	if jumlahKarakter < 10 || jumlahKarakter > 200 {
+		return errors.New("alasan pembatalan harus 10–200 karakter")
+	}
+
+	baru := salin(k)
+	baru.Bayar.Batal = append(baru.Bayar.Batal, KuitansiBatal{
+		NoKuitansi: k.Bayar.NoKuitansi,
+		Total:      k.Bayar.Total,
+		Metode:     k.Bayar.Metode,
+		Dibayar:    k.Bayar.Dibayar,
+		Items:      append([]Item(nil), k.Bayar.Items...),
+		Alasan:     alasan,
+		OlehNama:   oleh.Username,
+		OlehPeran:  oleh.Peran,
+		Waktu:      now,
+	})
+	baru.Bayar.Status = "BELUM"
+	baru.Bayar.NoKuitansi = ""
+	baru.Bayar.Metode = ""
+	baru.Bayar.Dibayar = time.Time{}
+	if err := s.simpanKunjungan(baru); err != nil {
+		return err
+	}
+	*k = baru
+	batal := k.Bayar.Batal[len(k.Bayar.Batal)-1]
+	s.catat(oleh, "CANCEL kuitansi", id+" "+batal.NoKuitansi+" alasan: "+alasan)
 	return nil
 }
 

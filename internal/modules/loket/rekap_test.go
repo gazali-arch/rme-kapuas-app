@@ -17,8 +17,12 @@ func TestRekapMenghitungStatusDanPenerimaan(t *testing.T) {
 			Items: []Item{{Kode: "A.1", Qty: 1, Jumlah: 100}, {Kode: "A.2", Qty: 1, Jumlah: 50}},
 		}},
 		{ID: "V-2", Tanggal: "2026-12-12", Bayar: Pembayaran{
-			Status: "LUNAS", Total: 200, Metode: "QRIS (simulasi)", NoKuitansi: "KW-2", Dibayar: waktuBayar.Add(time.Minute),
+			Status: "LUNAS", Total: 200, Metode: "QRIS (simulasi)", NoKuitansi: "KW-2-BARU", Dibayar: waktuBayar.Add(2 * time.Minute),
 			Items: []Item{{Kode: "A.1", Qty: 2, Jumlah: 200}},
+			Batal: []KuitansiBatal{{
+				NoKuitansi: "KW-2", Total: 900, Metode: "Tunai", Dibayar: waktuBayar.Add(time.Minute),
+				Items: []Item{{Kode: "A.1", Qty: 9, Jumlah: 900}}, Alasan: "Salah rincian tarif", Waktu: waktuBayar.Add(90 * time.Second),
+			}},
 		}},
 		{ID: "V-3", Tanggal: "2026-12-12", Bayar: Pembayaran{Status: "DITANGGUNG_JKN"}},
 		{ID: "V-4", Tanggal: "2026-12-12", Bayar: Pembayaran{Status: "TANPA_RETRIBUSI"}},
@@ -68,12 +72,19 @@ func TestRekapMenghitungStatusDanPenerimaan(t *testing.T) {
 	if len(got.Kuitansi) != 2 {
 		t.Errorf("jumlah kuitansi = %d, want 2", len(got.Kuitansi))
 	}
+	if got.Kuitansi[1].Nomor != "KW-2-BARU" {
+		t.Errorf("kuitansi aktif = %+v, want hanya KW-2-BARU", got.Kuitansi)
+	}
+	if len(got.Batal) != 1 || got.Batal[0].Nomor != "KW-2" || got.Batal[0].Total != 900 || got.Batal[0].Alasan != "Salah rincian tarif" {
+		t.Errorf("kuitansi batal = %+v, want tercatat terpisah dari penerimaan", got.Batal)
+	}
 }
 
 func TestRekapXLSXFormulaSafeText(t *testing.T) {
 	data, err := buatRekapXLSX(RekapHarian{
 		Kelompok: []KelompokRekap{{Nama: "+Kelompok", Total: 5}},
 		Tarif:    []TarifRekap{{Kelompok: "+Kelompok", Kode: "A.1", Uraian: "=1+1", JumlahItem: 1, Total: 5}},
+		Batal:    []KuitansiBatalRekap{{Nomor: "KW-1", Jam: "10.30", Total: 5, Alasan: "=bukan formula"}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -89,5 +100,12 @@ func TestRekapXLSXFormulaSafeText(t *testing.T) {
 	}
 	if got != "'=1+1" {
 		t.Errorf("teks formula = %q, want %q", got, "'=1+1")
+	}
+	got, err = wb.GetCellValue("Batal", "D2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "'=bukan formula" {
+		t.Errorf("alasan formula = %q, want %q", got, "'=bukan formula")
 	}
 }

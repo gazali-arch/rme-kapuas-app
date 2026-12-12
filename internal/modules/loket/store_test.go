@@ -3,6 +3,7 @@ package loket_test
 import (
 	"errors"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -190,6 +191,99 @@ func TestKasir(t *testing.T) {
 	}
 	if kb.Bayar.Status != "DITANGGUNG_JKN" || kb.Bayar.Total != 0 {
 		t.Errorf("BPJS: %+v", kb.Bayar)
+	}
+}
+
+func TestBatalkanKuitansiMembukaKembaliRincianDanMelanjutkanNomor(t *testing.T) {
+	s := newStore(t)
+	now := hari(0, 10, 0)
+	s.Now = func() time.Time { return now }
+	u := s.UnitByID("pkm-mantangai")
+	oleh := audit.Pelaku{Username: "loket1", Peran: "loket_kasir"}
+	k, err := s.DaftarKunjungan(u, "P-0008", "UMUM", "dr. Contoh A", "UMUM", "Sakit", oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := append([]loket.Item(nil), k.Bayar.Items...)
+	if err := s.Bayar(u, k.ID, "Tunai", oleh); err != nil {
+		t.Fatal(err)
+	}
+	dibayar, _ := s.KunjunganByID(k.ID)
+	noLama := dibayar.K.Bayar.NoKuitansi
+	if noLama == "" {
+		t.Fatal("pembayaran awal tidak menghasilkan nomor kuitansi")
+	}
+	alasan := "Tarif tindakan yang dipilih keliru"
+	if err := s.BatalkanKuitansi(u, k.ID, "  "+alasan+"  ", oleh); err != nil {
+		t.Fatal(err)
+	}
+	terbuka, _ := s.KunjunganByID(k.ID)
+	bayar := terbuka.K.Bayar
+	if bayar.Status != "BELUM" || bayar.NoKuitansi != "" || bayar.Metode != "" || !bayar.Dibayar.IsZero() {
+		t.Fatalf("pembayaran setelah batal = %+v, want BELUM tanpa kuitansi aktif", bayar)
+	}
+	if !reflect.DeepEqual(bayar.Items, items) {
+		t.Errorf("rincian setelah batal = %+v, want %+v", bayar.Items, items)
+	}
+	if len(bayar.Batal) != 1 {
+		t.Fatalf("riwayat batal = %d, want 1", len(bayar.Batal))
+	}
+	batal := bayar.Batal[0]
+	if batal.NoKuitansi != noLama || batal.Total != dibayar.K.Bayar.Total || batal.Metode != "Tunai" ||
+		!batal.Dibayar.Equal(dibayar.K.Bayar.Dibayar) || batal.Alasan != alasan ||
+		batal.OlehNama != oleh.Username || batal.OlehPeran != oleh.Peran || !batal.Waktu.Equal(now) {
+		t.Errorf("snapshot kuitansi batal = %+v", batal)
+	}
+	if !reflect.DeepEqual(batal.Items, items) {
+		t.Errorf("rincian dalam riwayat batal = %+v, want %+v", batal.Items, items)
+	}
+	if err := s.Bayar(u, k.ID, "Tunai", oleh); err != nil {
+		t.Fatal(err)
+	}
+	lunas, _ := s.KunjunganByID(k.ID)
+	if lunas.K.Bayar.NoKuitansi == "" || lunas.K.Bayar.NoKuitansi == noLama {
+		t.Errorf("kuitansi baru = %q, kuitansi batal %q", lunas.K.Bayar.NoKuitansi, noLama)
+	}
+	if len(lunas.K.Bayar.Batal) != 1 {
+		t.Errorf("pembayaran ulang mengubah riwayat batal: %+v", lunas.K.Bayar.Batal)
+	}
+}
+
+func TestBatalkanKuitansiMenolakAlasanStatusTanggalDanUnit(t *testing.T) {
+	s := newStore(t)
+	now := hari(0, 10, 0)
+	s.Now = func() time.Time { return now }
+	u := s.UnitByID("pkm-mantangai")
+	oleh := audit.Sebagai("loket_kasir")
+	k, err := s.DaftarKunjungan(u, "P-0008", "UMUM", "dr. Contoh A", "UMUM", "Sakit", oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.BatalkanKuitansi(u, k.ID, "Alasan valid untuk batal", oleh); err == nil {
+		t.Fatal("status BELUM tidak boleh dibatalkan")
+	}
+	if err := s.Bayar(u, k.ID, "Tunai", oleh); err != nil {
+		t.Fatal(err)
+	}
+	for _, alasan := range []string{"pendek", strings.Repeat("x", 201)} {
+		if err := s.BatalkanKuitansi(u, k.ID, alasan, oleh); err == nil {
+			t.Errorf("alasan dengan %d karakter harus ditolak", len(alasan))
+		}
+	}
+	if err := s.BatalkanKuitansi(loket.Unit{ID: "pkm-unit-lain"}, k.ID, "Alasan valid untuk batal", oleh); err == nil {
+		t.Fatal("unit yang tidak memiliki kuitansi tidak boleh membatalkan")
+	}
+	now = now.AddDate(0, 0, 1)
+	if err := s.BatalkanKuitansi(u, k.ID, "Alasan valid untuk batal", oleh); err == nil {
+		t.Fatal("kuitansi hari sebelumnya tidak boleh dibatalkan")
+	}
+	now = now.AddDate(0, 0, -1)
+	kbpjs, err := s.DaftarKunjungan(u, "P-0001", "PTM", "dr. Contoh A", "BPJS", "Sakit", oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.BatalkanKuitansi(u, kbpjs.ID, "Alasan valid untuk batal", oleh); err == nil {
+		t.Fatal("status DITANGGUNG_JKN tidak boleh dibatalkan")
 	}
 }
 

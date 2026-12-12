@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+	"reflect"
 	"testing"
 	"time"
 
@@ -36,6 +37,10 @@ func (m *memPenyimpan) SimpanKunjungan(_ context.Context, k loket.Kunjungan, uni
 		return errUji
 	}
 	k.Bayar.Items = append([]loket.Item(nil), k.Bayar.Items...)
+	k.Bayar.Batal = append([]loket.KuitansiBatal(nil), k.Bayar.Batal...)
+	for i := range k.Bayar.Batal {
+		k.Bayar.Batal[i].Items = append([]loket.Item(nil), k.Bayar.Batal[i].Items...)
+	}
 	m.kunjungan[k.ID] = loket.KunjunganUnit{Kunjungan: k, UnitID: unit}
 	return nil
 }
@@ -79,6 +84,14 @@ func TestPenyimpanTulisDuluDanMuatUlang(t *testing.T) {
 
 	// Penyimpanan gagal: memori tidak berubah dan pengguna mendapat galat.
 	m.gagal = true
+	sebelumBatalGagal, _ := s.KunjunganByID(k.ID)
+	if err := s.BatalkanKuitansi(u, k.ID, "Salah rincian tarif", audit.Sebagai("loket_kasir")); err == nil {
+		t.Error("BatalkanKuitansi harus gagal bila penyimpanan gagal")
+	}
+	sesudahBatalGagal, _ := s.KunjunganByID(k.ID)
+	if !reflect.DeepEqual(sesudahBatalGagal.K.Bayar, sebelumBatalGagal.K.Bayar) {
+		t.Errorf("pembatalan gagal mengubah memori: sebelum %+v, sesudah %+v", sebelumBatalGagal.K.Bayar, sesudahBatalGagal.K.Bayar)
+	}
 	if _, err := s.TambahPasien(loket.Pasien{Nama: "Gagal Dummy", StatusBPJS: "-"}, audit.Sebagai("loket_kasir")); err == nil {
 		t.Error("TambahPasien harus gagal bila penyimpanan gagal")
 	}
@@ -125,5 +138,45 @@ func TestPenyimpanKosongTanpaContoh(t *testing.T) {
 	}
 	if got := s.HariIni(s.UnitByID("pkm-mantangai"), ""); len(got) != 0 {
 		t.Errorf("produksi tanpa data contoh: %d kunjungan, want 0", len(got))
+	}
+}
+
+func TestPenyimpanMempertahankanUrutanNomorKuitansiBatal(t *testing.T) {
+	s := newStore(t)
+	now := time.Date(2027, 1, 4, 10, 0, 0, 0, loket.WIB)
+	s.Now = func() time.Time { return now }
+	m := newMem()
+	if err := s.PakaiPenyimpan(context.Background(), m, true); err != nil {
+		t.Fatal(err)
+	}
+	u := s.UnitByID("pkm-mantangai")
+	oleh := audit.Sebagai("loket_kasir")
+	k, err := s.DaftarKunjungan(u, "P-0008", "UMUM", "dr. Contoh A", "UMUM", "Sakit", oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Bayar(u, k.ID, "Tunai", oleh); err != nil {
+		t.Fatal(err)
+	}
+	sebelumBatal, _ := s.KunjunganByID(k.ID)
+	noLama := sebelumBatal.K.Bayar.NoKuitansi
+	if err := s.BatalkanKuitansi(u, k.ID, "Salah rincian tarif", oleh); err != nil {
+		t.Fatal(err)
+	}
+
+	s2 := newStore(t)
+	s2.Now = func() time.Time { return now }
+	if err := s2.PakaiPenyimpan(context.Background(), m, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := s2.Bayar(u, k.ID, "Tunai", oleh); err != nil {
+		t.Fatal(err)
+	}
+	sesudahMuat, _ := s2.KunjunganByID(k.ID)
+	if sesudahMuat.K.Bayar.NoKuitansi == "" || sesudahMuat.K.Bayar.NoKuitansi == noLama {
+		t.Errorf("nomor setelah muat ulang = %q, kuitansi batal %q", sesudahMuat.K.Bayar.NoKuitansi, noLama)
+	}
+	if len(sesudahMuat.K.Bayar.Batal) != 1 || sesudahMuat.K.Bayar.Batal[0].NoKuitansi != noLama {
+		t.Errorf("riwayat batal setelah muat ulang = %+v", sesudahMuat.K.Bayar.Batal)
 	}
 }

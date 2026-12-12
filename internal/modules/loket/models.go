@@ -116,12 +116,26 @@ type Kunjungan struct {
 
 // Pembayaran memuat rincian retribusi dan statusnya.
 type Pembayaran struct {
-	Status     string    `json:"status"` // BELUM, LUNAS, DITANGGUNG_JKN, TANPA_RETRIBUSI
-	Items      []Item    `json:"items,omitempty"`
+	Status     string          `json:"status"` // BELUM, LUNAS, DITANGGUNG_JKN, TANPA_RETRIBUSI
+	Items      []Item          `json:"items,omitempty"`
+	Total      int             `json:"total"`
+	Metode     string          `json:"metode,omitempty"`
+	NoKuitansi string          `json:"no_kuitansi,omitempty"`
+	Dibayar    time.Time       `json:"dibayar,omitzero"`
+	Batal      []KuitansiBatal `json:"batal,omitempty"`
+}
+
+// KuitansiBatal menyimpan salinan kuitansi yang dibatalkan tanpa menghapus rincian atau jejaknya.
+type KuitansiBatal struct {
+	NoKuitansi string    `json:"no_kuitansi"`
 	Total      int       `json:"total"`
-	Metode     string    `json:"metode,omitempty"`
-	NoKuitansi string    `json:"no_kuitansi,omitempty"`
-	Dibayar    time.Time `json:"dibayar,omitzero"`
+	Metode     string    `json:"metode"`
+	Dibayar    time.Time `json:"dibayar"`
+	Items      []Item    `json:"items,omitempty"`
+	Alasan     string    `json:"alasan"`
+	OlehNama   string    `json:"oleh_nama,omitempty"`
+	OlehPeran  string    `json:"oleh_peran,omitempty"`
+	Waktu      time.Time `json:"waktu"`
 }
 
 // Item adalah satu baris tarif pada rincian.

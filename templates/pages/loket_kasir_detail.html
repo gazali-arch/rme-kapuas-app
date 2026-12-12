@@ -61,6 +61,27 @@
     <p><a class="btn btn-primary" href="/rme/loket/kuitansi/{{.B.K.ID}}">{{icon "printer"}} Kuitansi</a></p>
     {{end}}
   {{end}}
+  {{if .B.K.Bayar.Batal}}
+  <section class="usulan" aria-labelledby="h-kuitansi-batal">
+    <h3 id="h-kuitansi-batal">Riwayat kuitansi dibatalkan</h3>
+    <table class="lk-tbl compact">
+      <thead><tr><th>Nomor kuitansi</th><th>Dibayar</th><th>Dibatalkan</th><th class="r">Total</th><th>Alasan</th><th>Oleh</th></tr></thead>
+      <tbody>{{range .B.K.Bayar.Batal}}<tr><td class="mono">{{.NoKuitansi}}</td><td>{{tgl .Dibayar}} {{jam .Dibayar}}</td><td>{{tgl .Waktu}} {{jam .Waktu}}</td><td class="r mono">{{rupiah .Total}}</td><td>{{.Alasan}}</td><td>{{.OlehNama}} <span class="muted small">{{.OlehPeran}}</span></td></tr>{{end}}</tbody>
+    </table>
+  </section>
+  {{end}}
+  {{if .BisaBatal}}
+  <details class="sec usulan">
+    <summary class="btn btn-outline">Batalkan kuitansi</summary>
+    <p class="form-note warn">Kuitansi {{.B.K.Bayar.NoKuitansi}} akan berstatus BATAL, tersimpan dalam riwayat, dan tidak dapat dicetak sebagai bukti sah. Rincian pembayaran akan dibuka kembali agar dapat diperbaiki dan dibayar ulang.</p>
+    <form method="post" action="/rme/loket/kasir/{{.B.K.ID}}/batal">
+      <label class="form-label" for="alasan-batal">Alasan pembatalan (10–200 karakter)</label>
+      <textarea class="form-input" id="alasan-batal" name="alasan" minlength="10" maxlength="200" rows="3" required></textarea>
+      <label class="check"><input type="checkbox" name="konfirmasi" value="ya" required> Saya memahami kuitansi lama tidak lagi sah dan akan tersimpan sebagai BATAL.</label>
+      <button class="btn btn-outline" type="submit">Konfirmasi pembatalan kuitansi</button>
+    </form>
+  </details>
+  {{end}}
   <p><a class="btn btn-ghost" href="/rme/loket/kasir">Kembali ke daftar kasir</a></p>
 </section>
 {{end}}
