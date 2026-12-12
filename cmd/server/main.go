@@ -25,6 +25,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/housekeeping"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -76,6 +77,9 @@ func run() error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if pool != nil {
+		go housekeeping.New(pool).Run(ctx)
+	}
 	errc := make(chan error, 1)
 	go func() {
 		log.Printf("prototipe versi %s berjalan di http://%s (env=%s)", cfg.Version, cfg.Addr, cfg.Env)
