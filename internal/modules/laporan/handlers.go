@@ -429,10 +429,21 @@ func BuatXLSXSepuluh(unit, per string, berjalan bool, baris []BarisPeringkat, to
 // berkasus di bawahnya.
 func tanpaNol(baris []reporting.BarisLB1) []reporting.BarisLB1 {
 	var out []reporting.BarisLB1
+	induk, indukMasuk := -1, false
 	for i, x := range baris {
+		if x.Jenis != "sub" {
+			induk, indukMasuk = i, false
+		}
 		switch {
+		case x.Jenis == "sub" && x.Total > 0:
+			if induk >= 0 && !indukMasuk && baris[induk].Jenis == "penyakit" {
+				out = append(out, baris[induk]) // penyakit induk berkode (mis. Dermatofitosis) tampil sebagai konteks
+				indukMasuk = true
+			}
+			out = append(out, x)
 		case x.Berkode() && x.Total > 0:
 			out = append(out, x)
+			indukMasuk = true
 		case x.Jenis == "kelompok" || x.Jenis == "induk":
 			for _, y := range baris[i+1:] {
 				if y.Jenis == "kelompok" || (x.Jenis == "induk" && y.Jenis != "sub") {
