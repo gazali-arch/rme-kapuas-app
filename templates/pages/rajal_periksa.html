@@ -26,6 +26,14 @@
 
 {{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Pemeriksaan selesai {{jam .E.SelesaiAt}} dan terkunci. Perubahan hanya lewat addendum (belum tersedia di prototipe).</p>{{template "ttd_info" .E}}{{end}}
 
+{{if .Syarat}}
+<section class="card soft-warn" role="alert" aria-labelledby="h-syarat">
+  <h2 id="h-syarat">{{icon "info"}} Belum dapat diselesaikan</h2>
+  <p class="small">Resep wajib lengkap agar Apotek tidak menebak dosis atau jumlah obat.</p>
+  <ul>{{range .Syarat}}<li>{{.}} <a href="#resep">Lengkapi resep</a></li>{{end}}</ul>
+</section>
+{{end}}
+
 {{if .Warn}}
 <section class="card soft-warn" role="alert" aria-labelledby="h-warn">
   <h2 id="h-warn">{{icon "info"}} Beberapa data belum lengkap</h2>

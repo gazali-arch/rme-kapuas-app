@@ -136,6 +136,8 @@ func jalankanAlur(t *testing.T, srv *httptest.Server) (vid, noKw string) {
 		{"/rme/poli/" + vid + "/simpan/fisik", url.Values{"td_sis": {"120"}, "td_dia": {"80"}, "suhu": {"37.8"}, "nadi": {"88"}}, auto, http.StatusOK},
 		{"/rme/poli/" + vid + "/dx", url.Values{"kode": {"J06.9"}}, nil, http.StatusSeeOther},
 		{"/rme/poli/" + vid + "/resep", url.Values{"kfa": {"92001092"}}, nil, http.StatusSeeOther},
+		{"/rme/poli/" + vid + "/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil, http.StatusUnprocessableEntity}, // resep tanpa dosis/jumlah
+		{"/rme/poli/" + vid + "/resep/0/ubah", url.Values{"dosis": {"3 x 1 tablet"}, "aturan": {"Sesudah makan"}, "jumlah": {"10"}}, nil, http.StatusSeeOther},
 		{"/rme/poli/" + vid + "/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil, http.StatusSeeOther},
 	}
 	for _, l := range langkah {
@@ -528,6 +530,12 @@ func TestApotekAlurResep(t *testing.T) {
 	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
 	if code, _ := dok.post(t, "/rme/poli/"+vid+"/resep", url.Values{"kfa": {"92001267"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("tambah resep = %d", code)
+	}
+	if code, page := dok.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "dosis dan jumlah belum diisi") {
+		t.Errorf("selesai dengan resep tanpa dosis/jumlah = %d, want 422", code)
+	}
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/resep/0/ubah", url.Values{"dosis": {"3 x 1 tablet"}, "aturan": {"Bila demam"}, "jumlah": {"10"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("lengkapi resep = %d", code)
 	}
 	ap := masuk(t, srv, "apoteker1")
 	if _, page, _ := ap.get(t, "/rme/apotek", nil); strings.Contains(page, "Paulus Dummy") {

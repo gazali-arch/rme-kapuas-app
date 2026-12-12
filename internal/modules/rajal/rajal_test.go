@@ -183,8 +183,22 @@ func TestKesiapanLunak(t *testing.T) {
 	for _, p := range w {
 		kode[p.Kode] = true
 	}
-	if !kode["resep-92001240"] || !kode["por-92001240"] {
-		t.Errorf("peringatan dosis dan antibiotik ISPA harus muncul: %v", w)
+	if !kode["por-92001240"] {
+		t.Errorf("peringatan antibiotik ISPA harus muncul: %v", w)
+	}
+	if kode["resep-92001240"] {
+		t.Error("resep tanpa dosis bukan lagi peringatan lunak, melainkan syarat wajib (ResepBelumLengkap)")
+	}
+	if s := rajal.ResepBelumLengkap(e); len(s) != 1 || !strings.Contains(s[0], "dosis dan jumlah belum diisi") {
+		t.Errorf("ResepBelumLengkap = %v", s)
+	}
+	e.Resep[0].Dosis, e.Resep[0].Jumlah = "3 x 1 kapsul", 15
+	if s := rajal.ResepBelumLengkap(e); len(s) != 0 {
+		t.Errorf("resep lengkap masih dianggap kurang: %v", s)
+	}
+	e.Resep[0].Jumlah = 0
+	if s := rajal.ResepBelumLengkap(e); len(s) != 1 || !strings.Contains(s[0], "jumlah belum diisi") {
+		t.Errorf("resep tanpa jumlah = %v", s)
 	}
 	if kode["keluhan"] || kode["dx"] || kode["nik"] {
 		t.Errorf("peringatan yang sudah dipenuhi tidak boleh muncul: %v", w)

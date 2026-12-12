@@ -233,6 +233,7 @@ type periksaPage struct {
 	Lab       []Pilihan
 	Templates []Template
 	Warn      []Peringatan
+	Syarat    []string // syarat wajib yang belum dipenuhi (mis. resep tanpa dosis atau jumlah)
 	Kunci     bool
 	PORISPA   bool
 	Stat      map[string]Stat    // ringkasan status tiap bagian
@@ -594,6 +595,12 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID, http.StatusSeeOther)
+		return
+	}
+	if syarat := ResepBelumLengkap(e); len(syarat) > 0 {
+		d := h.halaman(r, row, b)
+		d.Syarat = syarat
+		h.render(w, http.StatusUnprocessableEntity, "rajal_periksa", "layout", d)
 		return
 	}
 	warn := Kesiapan(e, row.P, row.K.Penjamin)
