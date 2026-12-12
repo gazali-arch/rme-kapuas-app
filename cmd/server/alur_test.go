@@ -1,12 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +17,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
+	"github.com/xuri/excelize/v2"
 )
 
 // TestPostgresAlurLengkapSatuPuskesmas adalah Fase 0 langkah 9: satu pasien baru melewati Loket, Poli, dan Kasir di
@@ -618,13 +621,87 @@ func TestLPLPOLayarDanUnduh(t *testing.T) {
 	if code, page, _ := ap.get(t, "/rme/apotek/lplpo", nil); code != http.StatusOK || !strings.Contains(page, "Stok optimum") {
 		t.Fatalf("halaman LPLPO = %d", code)
 	}
+	if _, page, _ := ap.get(t, "/rme/apotek/lplpo", nil); !strings.Contains(page, "Unduh Excel (.xlsx)") {
+		t.Fatal("tautan Unduh Excel tidak tampil")
+	}
 	code, body, h := ap.get(t, "/rme/apotek/lplpo.csv?bulan="+time.Now().Format("2006-01"), nil)
 	if code != http.StatusOK || !strings.HasPrefix(body, "\ufeff") || !strings.Contains(body, "Kode KFA;Nama obat;Stok awal") ||
 		!strings.Contains(h.Get("Content-Disposition"), "lplpo-pkm-mantangai-") {
 		t.Errorf("unduh LPLPO = %d %q", code, h.Get("Content-Disposition"))
 	}
-	if code, _, _ := masuk(t, testServer(t), "perawat1").get(t, "/rme/apotek/lplpo.csv", nil); code != http.StatusForbidden {
-		t.Errorf("perawat mengunduh LPLPO = %d, want 403", code)
+	bulan := time.Now().Format("2006-01")
+	code, body, h = ap.get(t, "/rme/apotek/lplpo.xlsx?bulan="+bulan, nil)
+	if code != http.StatusOK || h.Get("Content-Type") != "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+		h.Get("Content-Disposition") != `attachment; filename="lplpo-pkm-mantangai-`+bulan+`.xlsx"` ||
+		h.Get("Cache-Control") != "no-store" {
+		t.Fatalf("unduh LPLPO XLSX = %d, header %v", code, h)
+	}
+	wb, err := excelize.OpenReader(bytes.NewReader([]byte(body)))
+	if err != nil {
+		t.Fatalf("buka workbook LPLPO: %v", err)
+	}
+	defer func() { _ = wb.Close() }()
+	sheet := wb.GetSheetName(0)
+	if sheet != "LPLPO" || len(wb.GetSheetList()) != 1 {
+		t.Fatalf("lembar workbook = %v, want [LPLPO]", wb.GetSheetList())
+	}
+	rows, err := wb.GetRows(sheet)
+	if err != nil {
+		t.Fatalf("baca workbook LPLPO: %v", err)
+	}
+	wantHeader := []string{"No", "Kode KFA", "Nama obat", "Stok awal", "Penerimaan", "Persediaan", "Pemakaian", "Rusak/kedaluwarsa", "Koreksi", "Sisa stok", "Stok optimum", "Permintaan"}
+	if len(rows) < 3 || strings.Join(rows[2], "\x00") != strings.Join(wantHeader, "\x00") {
+		t.Fatalf("header LPLPO = %v", rows)
+	}
+	if len(rows) < 4 {
+		t.Fatal("baris obat LPLPO tidak ada")
+	}
+	cellType, err := wb.GetCellType(sheet, "A4")
+	if err != nil {
+		t.Fatalf("baca tipe nomor baris: %v", err)
+	}
+	if cellType != excelize.CellTypeNumber && cellType != excelize.CellTypeUnset {
+		t.Errorf("nomor baris disimpan dengan tipe %v, want angka", cellType)
+	}
+	adaNol := false
+	for row := 4; row <= len(rows); row++ {
+		cell := "E" + strconv.Itoa(row)
+		value, err := wb.GetCellValue(sheet, cell)
+		if err != nil {
+			t.Fatalf("baca penerimaan baris %d: %v", row, err)
+		}
+		if value == "0" {
+			cellType, err := wb.GetCellType(sheet, cell)
+			if err != nil {
+				t.Fatalf("baca tipe penerimaan baris %d: %v", row, err)
+			}
+			if cellType != excelize.CellTypeNumber && cellType != excelize.CellTypeUnset {
+				t.Errorf("nilai nol disimpan dengan tipe %v, want angka", cellType)
+			}
+			adaNol = true
+			break
+		}
+	}
+	if !adaNol {
+		t.Fatal("nilai nol pada kolom Penerimaan tidak dipertahankan")
+	}
+	if formula, err := wb.GetCellFormula(sheet, "C4"); err != nil || formula != "" {
+		t.Errorf("nama obat pada workbook tidak boleh berupa formula: %q, err=%v", formula, err)
+	}
+	panes, err := wb.GetPanes(sheet)
+	if err != nil {
+		t.Fatalf("baca header beku: %v", err)
+	}
+	if !panes.Freeze || panes.YSplit != 3 {
+		t.Errorf("freeze panes = %+v, want header beku", panes)
+	}
+	for _, user := range []string{"perawat1", "loket1"} {
+		if code, _, _ := masuk(t, testServer(t), user).get(t, "/rme/apotek/lplpo.xlsx", nil); code != http.StatusForbidden {
+			t.Errorf("%s mengunduh LPLPO XLSX = %d, want 403", user, code)
+		}
+		if code, _, _ := masuk(t, testServer(t), user).get(t, "/rme/apotek/lplpo.csv", nil); code != http.StatusForbidden {
+			t.Errorf("%s mengunduh LPLPO CSV = %d, want 403", user, code)
+		}
 	}
 }
 
