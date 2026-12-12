@@ -44,8 +44,14 @@ func Boleh(peran string, izin Izin) bool {
 	return false
 }
 
+// landingPeran menimpa halaman awal untuk peran tertentu (Kepala Puskesmas langsung ke dasbor unit).
+var landingPeran = map[string]string{"kapus": "/rme/dasbor"}
+
 // Landing mengembalikan halaman awal setelah masuk atau berganti peran.
 func Landing(peran string) string {
+	if p, ok := landingPeran[peran]; ok {
+		return p
+	}
 	switch {
 	case Boleh(peran, IzinLoket):
 		return "/rme/loket"

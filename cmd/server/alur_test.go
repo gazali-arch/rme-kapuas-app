@@ -1128,3 +1128,35 @@ func TestLaporanLB1(t *testing.T) {
 		t.Errorf("admin1 membuka LB-1 = %d, want 200", code)
 	}
 }
+
+// TestDasborKapus: dasbor menghitung kunjungan hari ini per poli dan penjamin, penyakit teratas, retribusi, dan
+// peringatan stok, tanpa identitas pasien. Kapus diarahkan ke dasbor setelah masuk.
+func TestDasborKapus(t *testing.T) {
+	srv := testServer(t)
+	kp := masuk(t, srv, "kapus1")
+	_, sebelum, _ := kp.get(t, "/rme/dasbor", nil)
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	if !strings.HasPrefix(h.Get("Location"), "/rme/loket/tiket/") {
+		t.Fatalf("daftar gagal: %q", h.Get("Location"))
+	}
+	code, page, _ := kp.get(t, "/rme/dasbor", nil)
+	if code != http.StatusOK || page == sebelum {
+		t.Fatalf("dasbor = %d, harus berubah setelah ada kunjungan baru", code)
+	}
+	for _, want := range []string{"Kunjungan hari ini", "Poli Umum", "5 penyakit terbanyak", "Retribusi hari ini", "Peringatan stok obat", "Kedaluwarsa"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("dasbor tanpa %q", want)
+		}
+	}
+	for _, dilarang := range []string{"Paulus Dummy", "RM-100008", "Belum tersedia"} {
+		if strings.Contains(page, dilarang) {
+			t.Errorf("dasbor tidak boleh memuat %q", dilarang)
+		}
+	}
+	for _, user := range []string{"loket1", "dokter1", "apoteker1", "lab1"} {
+		if code, _, _ := masuk(t, srv, user).get(t, "/rme/dasbor", nil); code != http.StatusForbidden {
+			t.Errorf("%s membuka dasbor = %d, want 403", user, code)
+		}
+	}
+}

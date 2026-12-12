@@ -1,0 +1,42 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "laporan_head" .}}
+<section class="stats-grid" aria-label="Kunjungan hari ini">
+  <div class="stat-card"><div class="stat-label">Kunjungan hari ini</div><div class="stat-value num">{{.D.HariIni}}</div><div class="muted small">Umum <span class="num">{{.D.Umum}}</span> · BPJS <span class="num">{{.D.BPJS}}</span></div></div>
+  <div class="stat-card"><div class="stat-label">Menunggu / diperiksa</div><div class="stat-value num">{{.D.Menunggu}} / {{.D.Diperiksa}}</div><div class="muted small">Selesai <span class="num">{{.D.Selesai}}</span></div></div>
+  <div class="stat-card"><div class="stat-label">Kunjungan bulan ini</div><div class="stat-value num">{{.D.BulanIni}}</div><div class="muted small">Pemeriksaan selesai <span class="num">{{.D.BulanSelesai}}</span></div></div>
+  <div class="stat-card"><div class="stat-label">Retribusi hari ini</div>{{if .D.RetribusiAda}}<div class="stat-value num">{{rupiah .D.Retribusi}}</div><div class="muted small"><span class="num">{{.D.Kuitansi}}</span> kuitansi sah</div>{{else}}<div class="muted small">Belum tersedia</div>{{end}}</div>
+</section>
+<div class="info-grid">
+<section class="card" aria-labelledby="h-poli">
+  <h2 id="h-poli">Kunjungan hari ini per poli</h2>
+  <p class="muted small">Sakit <span class="num">{{.D.Sakit}}</span> · Sehat <span class="num">{{.D.Sehat}}</span> · CKG <span class="num">{{.D.CKG}}</span>{{if .D.Lainnya}} · lainnya <span class="num">{{.D.Lainnya}}</span>{{end}}</p>
+  {{if .D.Poli}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>Poli</th><th class="r">Total</th><th class="r">Menunggu</th><th class="r">Diperiksa</th><th class="r">Selesai</th></tr></thead>
+    <tbody>{{range .D.Poli}}<tr><td>{{.Nama}}</td><td class="r mono"><strong>{{.Total}}</strong></td><td class="r mono">{{.Menunggu}}</td><td class="r mono">{{.Diperiksa}}</td><td class="r mono">{{.Selesai}}</td></tr>{{end}}</tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "layout-dashboard"}}<p>Belum ada kunjungan hari ini.</p><a class="btn btn-outline" href="/rme/dasbor">Muat ulang</a></div>{{end}}
+</section>
+<section class="card" aria-labelledby="h-top">
+  <h2 id="h-top">5 penyakit terbanyak bulan ini</h2>
+  <p class="muted small">Dari LB-1 bulan berjalan (sementara), tanpa blok Z. Total kasus <span class="num">{{.D.TotalKasus}}</span>.</p>
+  {{if .D.Teratas}}
+  <table class="lk-tbl compact">
+    <thead><tr><th class="r">No</th><th>Kode</th><th>Penyakit</th><th class="r">Kasus</th><th class="r">%</th></tr></thead>
+    <tbody>{{range .D.Teratas}}<tr><td class="r mono">{{.Peringkat}}</td><td class="mono">{{.Kode}}</td><td>{{.Nama}}</td><td class="r mono"><strong>{{.Total}}</strong></td><td class="r mono">{{persen .Persen}}</td></tr>{{end}}</tbody>
+  </table>
+  <p><a class="btn btn-ghost btn-sm" href="/rme/laporan/sepuluh-besar">Lihat 10 penyakit terbanyak</a></p>
+  {{else}}<div class="empty">{{icon "chart-column"}}<p>Belum ada kasus penyakit bulan ini.</p><a class="btn btn-outline" href="/rme/laporan/lb1">Buka LB-1</a></div>{{end}}
+</section>
+</div>
+<section class="card" aria-labelledby="h-stok">
+  <h2 id="h-stok">Peringatan stok obat</h2>
+  {{if .D.StokAda}}
+  <p>{{if .D.StokKedaluwarsa}}<span class="chip st-no">Kedaluwarsa <span class="num">{{.D.StokKedaluwarsa}}</span> batch</span>{{else}}<span class="chip st-ok">Tidak ada batch kedaluwarsa</span>{{end}}
+    {{if .D.StokKritis}}<span class="chip st-no">ED ≤ 30 hari <span class="num">{{.D.StokKritis}}</span> batch</span>{{end}}
+    {{if .D.Menipis}}<span class="chip st-wait">Stok menipis <span class="num">{{.D.Menipis}}</span> obat</span>{{else}}<span class="chip st-ok">Stok cukup</span>{{end}}</p>
+  <p class="muted small">Rincian dan tindak lanjut ada di menu Apotek (peran apoteker).</p>
+  {{else}}<p class="muted small">Belum tersedia.</p>{{end}}
+</section>
+{{end}}
