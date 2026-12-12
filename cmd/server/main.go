@@ -31,6 +31,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/housekeeping"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
+	"github.com/gazali-arch/rme-kapuas-app/internal/reporting"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -255,6 +256,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	lh.PIN = authSvc // validasi hasil dengan PIN tanda tangan analis
 	lh.Routes(mux)
 	lap := laporan.New(cfg, rend, periksa)
+	if lap.F11, err = reporting.MuatFormulir11(rmekapuas.Assets); err != nil {
+		return nil, fmt.Errorf("daftar Formulir 11: %w", err)
+	}
 	lap.Stok = func(ctx context.Context, unit string) (int, int, int, error) {
 		p, err := farmasi.RingkasanPeringatan(ctx, unit, store.Now())
 		if err != nil {

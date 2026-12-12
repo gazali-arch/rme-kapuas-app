@@ -29,6 +29,8 @@ type Handler struct {
 	cfg config.Config
 	r   *web.Renderer
 	rj  *rajal.Store
+	// F11 adalah daftar baris Formulir 11 (Permenkes 31/2019) dari data/laporan/formulir-11.csv.
+	F11 []reporting.DefF11
 	// Stok dan Retribusi mengisi bagian dasbor dari modul Apotek dan Loket. nil: bagian itu "belum tersedia".
 	Stok      RingkasStok
 	Retribusi RingkasRetribusi
@@ -97,7 +99,7 @@ func (h *Handler) Hitung(u loket.Unit, awal time.Time) reporting.LB1 {
 			kasus = append(kasus, reporting.Kasus{Kode: d.Kode, Lahir: b.P.TglLahir, JK: b.P.JK, Kunjungan: b.K.Daftar.In(loket.WIB), Lama: d.Kasus == rajal.KasusLama})
 		}
 	}
-	return reporting.HitungLB1(kasus, h.rj.Cat.AcuanLB1(), h.rj.Cat.NamaKategori)
+	return reporting.HitungLB1(kasus, h.F11, h.rj.Cat.NamaKategori)
 }
 
 type lb1Page struct {
@@ -126,10 +128,10 @@ func (h *Handler) lb1(w http.ResponseWriter, r *http.Request) {
 		jb := x.JumlahBaru()
 		d.TotalBaru[0], d.TotalBaru[1] = d.TotalBaru[0]+jb[0], d.TotalBaru[1]+jb[1]
 		d.TotalLama[0], d.TotalLama[1] = d.TotalLama[0]+x.Lama[0], d.TotalLama[1]+x.Lama[1]
-		if d.Sembunyi && x.Total == 0 {
-			continue
-		}
-		d.Tampil = append(d.Tampil, x)
+	}
+	d.Tampil = d.L.Baris
+	if d.Sembunyi {
+		d.Tampil = tanpaNol(d.L.Baris)
 	}
 	if err := h.r.Render(w, http.StatusOK, "laporan_lb1", "layout", d); err != nil {
 		log.Printf("render laporan_lb1: %v", err)
@@ -186,11 +188,13 @@ func BuatXLSX(unit, per string, berjalan bool, l reporting.LB1) ([]byte, error) 
 	if err := f.SetCellStr(sheet, "A2", ket); err != nil {
 		return nil, fmt.Errorf("keterangan: %w", err)
 	}
-	header := []string{"No", "Kode ICD-10", "Jenis penyakit"}
+	// Kolom mengikuti Formulir 11 Permenkes 31/2019: kasus baru per 10 kelompok umur (L+P), jumlah kasus baru L, P,
+	// JML, lalu kasus lama L, P, JML.
+	header := []string{"No.", "Jenis penyakit", "ICD 10"}
 	for _, k := range reporting.KelompokUmur {
-		header = append(header, "Baru "+k+" L", "Baru "+k+" P")
+		header = append(header, "Baru "+k)
 	}
-	header = append(header, "Jumlah baru L", "Jumlah baru P", "Kasus lama L", "Kasus lama P", "Total")
+	header = append(header, "Baru L", "Baru P", "Baru JML", "Lama L", "Lama P", "Lama JML")
 	tulis := func(row, col int, v any) error {
 		cell, err := excelize.CoordinatesToCellName(col, row)
 		if err != nil {
@@ -223,21 +227,31 @@ func BuatXLSX(unit, per string, berjalan bool, l reporting.LB1) ([]byte, error) 
 	if err := f.SetCellStyle(sheet, "A3", akhir, gaya); err != nil {
 		return nil, fmt.Errorf("atur gaya header: %w", err)
 	}
-	if err := f.SetColWidth(sheet, "C", "C", 48); err != nil {
+	if err := f.SetColWidth(sheet, "B", "B", 48); err != nil {
 		return nil, fmt.Errorf("lebar kolom: %w", err)
 	}
 	if err := f.SetPanes(sheet, &excelize.Panes{Freeze: true, XSplit: 3, YSplit: 3, TopLeftCell: "D4", ActivePane: "bottomRight"}); err != nil {
 		return nil, fmt.Errorf("bekukan header: %w", err)
 	}
 	tot := make([]int, len(header)-3)
-	for i, x := range l.Baris {
-		row := i + 4
-		nilai := []any{i + 1, x.Kode, x.Nama}
-		for _, k := range x.Baru {
-			nilai = append(nilai, k[0], k[1])
+	row := 4
+	for _, x := range l.Baris {
+		no := x.No
+		if x.Jenis == "sub" {
+			no = ""
 		}
-		jb := x.JumlahBaru()
-		nilai = append(nilai, jb[0], jb[1], x.Lama[0], x.Lama[1], x.Total)
+		nama := x.Nama
+		if x.Jenis == "sub" {
+			nama = x.No + ". " + x.Nama
+		}
+		nilai := []any{no, nama, x.Kode}
+		if x.Berkode() {
+			for u := range reporting.KelompokUmur {
+				nilai = append(nilai, x.BaruUmur(u))
+			}
+			jb := x.JumlahBaru()
+			nilai = append(nilai, jb[0], jb[1], jb[0]+jb[1], x.Lama[0], x.Lama[1], x.Lama[0]+x.Lama[1])
+		}
 		for c, v := range nilai {
 			if err := tulis(row, c+1, v); err != nil {
 				return nil, err
@@ -246,9 +260,9 @@ func BuatXLSX(unit, per string, berjalan bool, l reporting.LB1) ([]byte, error) 
 				tot[c-3] += n
 			}
 		}
+		row++
 	}
-	row := len(l.Baris) + 4
-	if err := tulis(row, 3, "JUMLAH"); err != nil {
+	if err := tulis(row, 2, "JUMLAH"); err != nil {
 		return nil, err
 	}
 	for c, n := range tot {
@@ -409,4 +423,38 @@ func BuatXLSXSepuluh(unit, per string, berjalan bool, baris []BarisPeringkat, to
 		return nil, fmt.Errorf("tulis workbook: %w", err)
 	}
 	return buf.Bytes(), nil
+}
+
+// tanpaNol menyaring baris bernilai nol untuk tampilan layar. Judul kelompok dan induk tetap tampil bila ada baris
+// berkasus di bawahnya.
+func tanpaNol(baris []reporting.BarisLB1) []reporting.BarisLB1 {
+	var out []reporting.BarisLB1
+	induk, indukMasuk := -1, false
+	for i, x := range baris {
+		if x.Jenis != "sub" {
+			induk, indukMasuk = i, false
+		}
+		switch {
+		case x.Jenis == "sub" && x.Total > 0:
+			if induk >= 0 && !indukMasuk && baris[induk].Jenis == "penyakit" {
+				out = append(out, baris[induk]) // penyakit induk berkode (mis. Dermatofitosis) tampil sebagai konteks
+				indukMasuk = true
+			}
+			out = append(out, x)
+		case x.Berkode() && x.Total > 0:
+			out = append(out, x)
+			indukMasuk = true
+		case x.Jenis == "kelompok" || x.Jenis == "induk":
+			for _, y := range baris[i+1:] {
+				if y.Jenis == "kelompok" || (x.Jenis == "induk" && y.Jenis != "sub") {
+					break
+				}
+				if y.Berkode() && y.Total > 0 {
+					out = append(out, x)
+					break
+				}
+			}
+		}
+	}
+	return out
 }

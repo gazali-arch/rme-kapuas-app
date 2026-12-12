@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/reporting"
 )
 
@@ -49,51 +50,97 @@ func TestBlokZ(t *testing.T) {
 	}
 }
 
-func TestHitungLB1(t *testing.T) {
-	k := tgl(2026, 12, 15)
-	kasus := []reporting.Kasus{
-		{Kode: "J06.9", Lahir: tgl(2022, 1, 1), JK: "L", Kunjungan: k},
-		{Kode: "J06.0", Lahir: tgl(2022, 1, 1), JK: "P", Kunjungan: k},
-		{Kode: "I10", Lahir: tgl(1960, 1, 1), JK: "P", Kunjungan: k, Lama: true},
-		{Kode: "Z00.0", Lahir: tgl(1960, 1, 1), JK: "P", Kunjungan: k},
-		{Kode: "A09", Lahir: tgl(1990, 1, 1), JK: "", Kunjungan: k},
-		{Kode: "K29.7", Lahir: time.Time{}, JK: "L", Kunjungan: k},
+func formUji() []reporting.DefF11 {
+	return []reporting.DefF11{
+		{Jenis: "kelompok", No: "A", Nama: "UMUM"},
+		{Jenis: "penyakit", No: "1", Nama: "TB selain paru", Pola: []string{"A18"}},
+		{Jenis: "penyakit", No: "2", Nama: "Hipertensi", Pola: []string{"I10"}},
+		{Jenis: "penyakit", No: "3", Nama: "Diare", Pola: []string{"A09"}},
+		{Jenis: "penyakit", No: "4", Nama: "Dermatofitosis", Pola: []string{"B35"}},
+		{Jenis: "sub", No: "a", Nama: "Tinea capitis", Pola: []string{"B35.0"}},
+		{Jenis: "penyakit", No: "5", Nama: "HIV", Pola: []string{"Z21"}},
+		{Jenis: "penyakit", No: "6", Nama: "Anxietas", Pola: []string{"F40#"}},
+		{Jenis: "penyakit", No: "7", Nama: "Perkembangan anak", Pola: []string{"F80-90#"}},
+		{Jenis: "penyakit", No: "8", Nama: "Perdarahan GI", Pola: []string{"K92.2", "K62.5"}},
 	}
-	nama := func(k string) string { return "nama " + k }
-	l := reporting.HitungLB1(kasus, []string{"J06", "I10", "A09", "B35", "Z34"}, nama)
-	got := map[string]reporting.BarisLB1{}
-	for _, b := range l.Baris {
-		got[b.Kode] = b
-	}
-	if len(l.Baris) != 4 {
-		t.Errorf("baris = %d, want 4 (J06, I10, A09, B35 acuan; Z34 acuan diabaikan; K29 tanpa umur tidak menambah baris berisi)", len(l.Baris))
-	}
-	j := got["J06"]
-	if j.Baru[3] != [2]int{1, 1} || j.Total != 2 || j.Nama != "nama J06" {
-		t.Errorf("J06 = %+v, want 1–4 th L1 P1 total 2", j)
-	}
-	if i := got["I10"]; i.Lama != [2]int{0, 1} || i.Total != 1 || i.JumlahBaru() != [2]int{} {
-		t.Errorf("I10 = %+v, want kasus lama P1", i)
-	}
-	if b := got["B35"]; !b.Rujukan || b.Total != 0 {
-		t.Errorf("B35 acuan harus tetap ada dengan nol: %+v", b)
-	}
-	if l.BlokZ != 1 || l.TanpaJK != 1 || l.TanpaUmur != 1 {
-		t.Errorf("dilewati Z=%d JK=%d umur=%d, want 1/1/1", l.BlokZ, l.TanpaJK, l.TanpaUmur)
-	}
-	for i := 1; i < len(l.Baris); i++ {
-		if l.Baris[i-1].Kode > l.Baris[i].Kode {
-			t.Fatal("baris harus urut kode")
+}
+
+func TestCariBaris(t *testing.T) {
+	f := formUji()
+	for kode, want := range map[string]int{"A18": 1, "A18.4": 1, "A180": -1, "I10": 2, "A09.0": 3, "B35.0": 5, "B35.8": 4, "Z21": 6, "Z00.0": -1,
+		"F40.1": 7, "F41.0": -1, "F84.0": 8, "F90": 8, "F91.0": -1, "K62.5": 9, "J06.9": -1} {
+		if got := reporting.CariBaris(f, kode); got != want {
+			t.Errorf("CariBaris(%s) = %d, want %d", kode, got, want)
 		}
 	}
 }
 
-// TestPenyakitDiLuarAcuan: diagnosis di luar 144 diagnosis FKTP tetap masuk LB-1 sebagai baris tambahan.
-func TestPenyakitDiLuarAcuan(t *testing.T) {
+func TestFormulir11Resmi(t *testing.T) {
+	f, err := reporting.MuatFormulir11(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kelompok, berkode := 0, 0
+	for _, d := range f {
+		if d.Jenis == "kelompok" {
+			kelompok++
+		}
+		if len(d.Pola) > 0 {
+			berkode++
+		}
+	}
+	if kelompok != 15 || berkode < 230 {
+		t.Errorf("Formulir 11: %d kelompok (want 15, A–O), %d baris berkode (want ≥ 230)", kelompok, berkode)
+	}
+	nama := func(kode string) string { return f[reporting.CariBaris(f, kode)].Nama }
+	for kode, want := range map[string]string{"I10": "Hipertensi esensial", "B35.4": "Tinea corporis", "A18.4": "Skrofuloderma", "J18.9": "Pneumonia",
+		"Z21": "HIV/AIDS tanpa komplikasi", "F32.1": "", "E11.9": "Diabetes mellitus tipe 2", "O92.1": "Cracked nipple", "K35.9": "Apendisitis akut"} {
+		i := reporting.CariBaris(f, kode)
+		if want == "" {
+			if i >= 0 {
+				t.Errorf("%s tidak tercantum di Formulir 11, tetapi cocok dengan %q", kode, f[i].Nama)
+			}
+			continue
+		}
+		if i < 0 || nama(kode) != want {
+			t.Errorf("%s -> %d, want %q", kode, i, want)
+		}
+	}
+}
+
+func TestHitungLB1(t *testing.T) {
 	k := tgl(2026, 12, 15)
-	l := reporting.HitungLB1([]reporting.Kasus{{Kode: "C50.9", Lahir: tgl(1970, 1, 1), JK: "P", Kunjungan: k}}, []string{"J06"}, func(k string) string { return k })
-	if len(l.Baris) != 2 || l.Baris[0].Kode != "C50" || l.Baris[0].Rujukan || l.Baris[0].Total != 1 {
-		t.Errorf("baris = %+v; want C50 (di luar acuan) terisi 1 dan J06 acuan nol", l.Baris)
+	kasus := []reporting.Kasus{
+		{Kode: "A18.4", Lahir: tgl(2022, 1, 1), JK: "L", Kunjungan: k},
+		{Kode: "A18", Lahir: tgl(2022, 1, 1), JK: "P", Kunjungan: k},
+		{Kode: "I10", Lahir: tgl(1960, 1, 1), JK: "P", Kunjungan: k, Lama: true},
+		{Kode: "Z00.0", Lahir: tgl(1960, 1, 1), JK: "P", Kunjungan: k},
+		{Kode: "Z21", Lahir: tgl(1990, 1, 1), JK: "L", Kunjungan: k},
+		{Kode: "A09", Lahir: tgl(1990, 1, 1), JK: "", Kunjungan: k},
+		{Kode: "K29.7", Lahir: time.Time{}, JK: "L", Kunjungan: k},
+		{Kode: "C50.9", Lahir: tgl(1970, 1, 1), JK: "P", Kunjungan: k},
+	}
+	l := reporting.HitungLB1(kasus, formUji(), func(k string) string { return "nama " + k })
+	if len(l.Baris) != 12 {
+		t.Fatalf("baris = %d, want 10 baris formulir + kelompok LAINNYA + C50", len(l.Baris))
+	}
+	if tb := l.Baris[1]; tb.Baru[3] != [2]int{1, 1} || tb.Total != 2 || tb.BaruUmur(3) != 2 {
+		t.Errorf("TB = %+v, want 1–4 th L1 P1", tb)
+	}
+	if ht := l.Baris[2]; ht.Lama != [2]int{0, 1} || ht.JumlahBaru() != [2]int{} {
+		t.Errorf("hipertensi = %+v, want kasus lama P1", ht)
+	}
+	if hiv := l.Baris[6]; hiv.Total != 1 {
+		t.Errorf("Z21 tercantum di Formulir 11 harus dihitung: %+v", hiv)
+	}
+	if d := l.Baris[4]; d.Total != 0 || !d.Rujukan {
+		t.Errorf("baris nol tetap ada: %+v", d)
+	}
+	if g := l.Baris[10]; g.Jenis != "kelompok" || l.Baris[11].Kode != "C50" || l.Baris[11].Jenis != "lainnya" || l.Baris[11].Nama != "nama C50" {
+		t.Errorf("penyakit di luar daftar harus di kelompok LAINNYA: %+v %+v", g, l.Baris[11])
+	}
+	if l.BlokZ != 1 || l.TanpaJK != 1 || l.TanpaUmur != 1 {
+		t.Errorf("dilewati Z=%d JK=%d umur=%d, want 1/1/1", l.BlokZ, l.TanpaJK, l.TanpaUmur)
 	}
 }
 
@@ -105,25 +152,25 @@ func TestSepuluhBesar(t *testing.T) {
 			kasus = append(kasus, reporting.Kasus{Kode: kode, Lahir: tgl(1990, 1, 1), JK: "L", Kunjungan: k, Lama: lama})
 		}
 	}
-	tambah("J06.9", 5, false)
+	tambah("A09", 5, false)
 	tambah("I10", 3, true)
-	tambah("I10", 2, false) // I10 total 5, baru 2: di bawah J06 (baru 5)
-	tambah("K29.7", 4, false)
-	tambah("Z00.0", 9, false) // blok Z tidak ikut
-	for i, kode := range []string{"A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09"} {
+	tambah("I10", 2, false) // total 5, baru 2: di bawah A09 (baru 5)
+	tambah("K92.2", 4, false)
+	tambah("Z00.0", 9, false)
+	for i, kode := range []string{"C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C09"} {
 		tambah(kode, 1+i%2, false)
 	}
-	l := reporting.HitungLB1(kasus, []string{"B35"}, func(k string) string { return k })
+	l := reporting.HitungLB1(kasus, formUji(), func(k string) string { return k })
 	top := reporting.SepuluhBesar(l, 10)
-	if len(top) != 10 || top[0].Kode != "J06" || top[1].Kode != "I10" || top[2].Kode != "K29" {
-		t.Fatalf("urutan = %v; want J06, I10, K29 di atas", kodeDari(top))
+	if len(top) != 10 || top[0].Kode != "A09" || top[1].Kode != "I10" || top[2].Kode != "K92.2; K62.5" {
+		t.Fatalf("urutan = %v", kodeDari(top))
 	}
 	for _, b := range top {
-		if b.Kode == "Z00" || b.Kode == "B35" || b.Total == 0 {
-			t.Errorf("10 besar tidak boleh memuat %s (total %d)", b.Kode, b.Total)
+		if !b.Berkode() || b.Total == 0 {
+			t.Errorf("10 besar tidak boleh memuat %s (%s, total %d)", b.Kode, b.Jenis, b.Total)
 		}
 	}
-	if top[3].Kode != "A02" || top[9].Kode != "A05" {
+	if top[3].Kode != "C02" || top[9].Kode != "C05" {
 		t.Errorf("seri harus urut kode: %v", kodeDari(top))
 	}
 	if got := reporting.TotalKasus(l); got != 5+5+4+13 {

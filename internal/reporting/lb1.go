@@ -3,7 +3,11 @@
 package reporting
 
 import (
+	"encoding/csv"
+	"fmt"
+	"io/fs"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -59,14 +63,22 @@ type Kasus struct {
 	Lama      bool
 }
 
-// BarisLB1 adalah satu kategori ICD-10 (3 karakter) pada LB-1.
+// BarisLB1 adalah satu baris LB-1 (Formulir 11): kelompok, penyakit, subpenyakit, atau penyakit lain di luar daftar.
 type BarisLB1 struct {
-	Kode, Nama string
+	Jenis, No  string // Jenis: "kelompok", "induk" (judul tanpa kode), "penyakit", "sub", "lainnya"
+	Kode, Nama string // Kode: kode ICD-10 sebagaimana tercantum (dapat lebih dari satu, dipisah "; ")
+	Catatan    string
 	Baru       [10][2]int // [kelompok umur][0=L, 1=P]
 	Lama       [2]int
 	Total      int
-	Rujukan    bool // baris dari daftar acuan (tetap tercetak walau nol)
+	Rujukan    bool // baris dari daftar Formulir 11 (tetap tercetak walau nol)
 }
+
+// Berkode menyatakan apakah baris menghitung kasus (bukan judul kelompok atau induk tanpa kode).
+func (b BarisLB1) Berkode() bool { return b.Jenis != "kelompok" && b.Jenis != "induk" }
+
+// BaruUmur mengembalikan kasus baru semua jenis kelamin pada satu kelompok umur (kolom Formulir 11).
+func (b BarisLB1) BaruUmur(i int) int { return b.Baru[i][0] + b.Baru[i][1] }
 
 // JumlahBaru menjumlahkan kasus baru semua kelompok umur menurut jenis kelamin.
 func (b BarisLB1) JumlahBaru() [2]int {
@@ -84,6 +96,88 @@ type LB1 struct {
 	// Dilewati menghitung diagnosis yang tidak masuk: blok Z (kontak sehat/administratif), umur atau jenis kelamin
 	// tidak diketahui.
 	BlokZ, TanpaUmur, TanpaJK int
+}
+
+// DefF11 adalah satu baris daftar Formulir 11 dari data/laporan/formulir-11.csv.
+type DefF11 struct {
+	Versi, Jenis, No, Nama, Catatan string
+	Pola                            []string // pola ICD-10: "B37.9" (kode dan turunannya), "A18" (kategori), "F40#" (awalan), "F80-90#" (rentang kategori)
+}
+
+// MuatFormulir11 membaca daftar Formulir 11 berversi.
+func MuatFormulir11(fsys fs.FS) ([]DefF11, error) {
+	f, err := fsys.Open("data/laporan/formulir-11.csv")
+	if err != nil {
+		return nil, fmt.Errorf("buka formulir-11.csv: %w", err)
+	}
+	defer func() { _ = f.Close() }()
+	rows, err := csv.NewReader(f).ReadAll()
+	if err != nil {
+		return nil, fmt.Errorf("baca formulir-11.csv: %w", err)
+	}
+	if len(rows) < 2 {
+		return nil, fmt.Errorf("formulir-11.csv kosong")
+	}
+	var out []DefF11
+	for i, r := range rows[1:] {
+		if len(r) < 6 {
+			return nil, fmt.Errorf("formulir-11.csv baris %d: kolom kurang", i+2)
+		}
+		d := DefF11{Versi: r[0], Jenis: r[1], No: r[2], Nama: r[3], Catatan: r[5]}
+		for _, p := range strings.Split(r[4], ";") {
+			if p = strings.ToUpper(strings.TrimSpace(p)); p != "" {
+				d.Pola = append(d.Pola, p)
+			}
+		}
+		switch {
+		case d.Jenis == "kelompok" && len(d.Pola) == 0:
+		case d.Jenis == "penyakit" && len(d.Pola) == 0:
+			d.Jenis = "induk"
+		case (d.Jenis == "penyakit" || d.Jenis == "sub") && len(d.Pola) > 0:
+		default:
+			return nil, fmt.Errorf("formulir-11.csv baris %d tidak valid", i+2)
+		}
+		out = append(out, d)
+	}
+	return out, nil
+}
+
+// cocok mengembalikan panjang kecocokan pola dengan kode (0 bila tidak cocok); makin panjang makin spesifik.
+func cocok(pola, kode string) int {
+	if strings.HasSuffix(pola, "#") {
+		p := strings.TrimSuffix(pola, "#")
+		if a, b, ok := strings.Cut(p, "-"); ok && len(a) == 3 && len(b) == 2 {
+			kat := Kategori(kode)
+			akhir := a[:1] + b
+			if len(kat) == 3 && kat[0] == a[0] && kat >= a && kat <= akhir {
+				return 3
+			}
+			return 0
+		}
+		if strings.HasPrefix(kode, p) {
+			return len(p)
+		}
+		return 0
+	}
+	if kode == pola || strings.HasPrefix(kode, pola) && (len(pola) > 3 || len(kode) > 3 && kode[3] == '.') {
+		return len(pola)
+	}
+	return 0
+}
+
+// CariBaris mengembalikan indeks baris Formulir 11 yang paling spesifik untuk kode, atau -1. Bila dua baris sama
+// spesifiknya (kode ganda di lampiran), baris pertama yang dipakai.
+func CariBaris(form []DefF11, kode string) int {
+	kode = strings.ToUpper(strings.TrimSpace(kode))
+	best, panjang := -1, 0
+	for i, d := range form {
+		for _, p := range d.Pola {
+			if n := cocok(p, kode); n > panjang {
+				best, panjang = i, n
+			}
+		}
+	}
+	return best
 }
 
 // Kategori mengembalikan kategori 3 karakter ICD-10.
@@ -104,26 +198,18 @@ func BlokZ(kode string) bool {
 	return len(k) == 3 && k[0] == 'Z' && k[1] >= '0' && k[1] <= '9' && k[2] >= '0' && k[2] <= '9'
 }
 
-// HitungLB1 mengagregasi kasus. acuan adalah daftar kategori yang selalu tercetak walau nol (Zero Reporting);
-// nama memberi judul kategori. Kategori di luar acuan yang punya kasus ditambahkan. Urutan menurut kode.
-func HitungLB1(kasus []Kasus, acuan []string, nama func(kategori string) string) LB1 {
+// HitungLB1 mengagregasi kasus menurut daftar Formulir 11 (Permenkes 31/2019). Semua baris daftar tetap tercetak
+// walau nol (Zero Reporting). Diagnosis yang tidak tercantum masuk kelompok "LAINNYA" per kategori ICD-10 agar tidak
+// hilang. Blok Z dikecualikan (AGENTS 8B.C.1), kecuali kode blok Z yang tercantum sendiri di Formulir 11 (Z21).
+func HitungLB1(kasus []Kasus, form []DefF11, nama func(kategori string) string) LB1 {
 	var out LB1
-	baris := map[string]*BarisLB1{}
-	ambil := func(k string) *BarisLB1 {
-		if b, ok := baris[k]; ok {
-			return b
-		}
-		b := &BarisLB1{Kode: k, Nama: nama(k)}
-		baris[k] = b
-		return b
+	for _, d := range form {
+		out.Baris = append(out.Baris, BarisLB1{Jenis: d.Jenis, No: d.No, Nama: d.Nama, Kode: strings.Join(d.Pola, "; "), Catatan: d.Catatan, Rujukan: true})
 	}
-	for _, k := range acuan {
-		if !BlokZ(k) {
-			ambil(Kategori(k)).Rujukan = true
-		}
-	}
+	lain := map[string]*BarisLB1{}
 	for _, x := range kasus {
-		if BlokZ(x.Kode) {
+		i := CariBaris(form, x.Kode)
+		if i < 0 && BlokZ(x.Kode) {
 			out.BlokZ++
 			continue
 		}
@@ -138,25 +224,43 @@ func HitungLB1(kasus []Kasus, acuan []string, nama func(kategori string) string)
 			out.TanpaJK++
 			continue
 		}
+		u := -1
+		if !x.Lama {
+			if u = IndeksUmur(x.Lahir, x.Kunjungan); u < 0 {
+				out.TanpaUmur++
+				continue
+			}
+		}
+		var b *BarisLB1
+		if i >= 0 {
+			b = &out.Baris[i]
+		} else {
+			k := Kategori(x.Kode)
+			if b = lain[k]; b == nil {
+				b = &BarisLB1{Jenis: "lainnya", Kode: k, Nama: nama(k)}
+				lain[k] = b
+			}
+		}
 		if x.Lama {
-			b := ambil(Kategori(x.Kode))
 			b.Lama[jk]++
-			b.Total++
-			continue
+		} else {
+			b.Baru[u][jk]++
 		}
-		u := IndeksUmur(x.Lahir, x.Kunjungan)
-		if u < 0 {
-			out.TanpaUmur++
-			continue
-		}
-		b := ambil(Kategori(x.Kode))
-		b.Baru[u][jk]++
 		b.Total++
 	}
-	for _, b := range baris {
-		out.Baris = append(out.Baris, *b)
+	if len(lain) > 0 {
+		out.Baris = append(out.Baris, BarisLB1{Jenis: "kelompok", No: "P", Nama: "LAINNYA (tidak tercantum di Formulir 11)"})
+		var ks []string
+		for k := range lain {
+			ks = append(ks, k)
+		}
+		sort.Strings(ks)
+		for n, k := range ks {
+			b := *lain[k]
+			b.No = strconv.Itoa(n + 1)
+			out.Baris = append(out.Baris, b)
+		}
 	}
-	sort.Slice(out.Baris, func(i, j int) bool { return out.Baris[i].Kode < out.Baris[j].Kode })
 	return out
 }
 
@@ -166,7 +270,7 @@ func HitungLB1(kasus []Kasus, acuan []string, nama func(kategori string) string)
 func SepuluhBesar(l LB1, n int) []BarisLB1 {
 	var out []BarisLB1
 	for _, b := range l.Baris {
-		if b.Total > 0 {
+		if b.Berkode() && b.Total > 0 {
 			out = append(out, b)
 		}
 	}

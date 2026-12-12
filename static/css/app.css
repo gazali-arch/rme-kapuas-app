@@ -684,3 +684,5 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 .usulan form { margin: 0.5rem 0; }
 .tindakan-list { margin-top: 1rem; }
 .info-grid + .card { margin-top: 1.25rem; }
+.lb1-kelompok td { background: var(--sub-surface, #F1F5F9); }
+.lb1-sub { padding-left: 1.5rem !important; }
