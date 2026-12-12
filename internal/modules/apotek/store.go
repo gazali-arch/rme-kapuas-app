@@ -195,6 +195,21 @@ func (s *Store) Penyerahan(vid string) (Penyerahan, bool) {
 	return p, ok
 }
 
+// PenyerahanPeriode mengembalikan penyerahan pada unit dalam rentang waktu [sejak, sampai).
+// Pembaca ini hanya dipakai agregasi read-only e-Kinerja.
+func (s *Store) PenyerahanPeriode(unit string, sejak, sampai time.Time) []Penyerahan {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]Penyerahan, 0)
+	for _, p := range s.serah {
+		if p.Unit == unit && !p.Waktu.Before(sejak) && p.Waktu.Before(sampai) {
+			out = append(out, p)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Waktu.Before(out[j].Waktu) })
+	return out
+}
+
 func rencana(stok []Batch, resep []rajal.Resep, now time.Time) []BarisSerah {
 	out := make([]BarisSerah, 0, len(resep))
 	sisa := append([]Batch(nil), stok...)
