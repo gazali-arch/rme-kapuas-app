@@ -11,7 +11,7 @@ func TestPanicDoesNotStopFollowingTask(t *testing.T) {
 	worker := New(nil)
 	var followingTaskRan atomic.Bool
 
-	worker.runTasks(context.Background(),
+	_ = worker.runTasks(context.Background(),
 		scheduledTask{
 			name: taskExpiredSessions,
 			run: func(context.Context) (int64, error) {
@@ -46,7 +46,7 @@ func TestStatusConcurrentAccess(t *testing.T) {
 	go func() {
 		defer close(done)
 		for i := 0; i < 100; i++ {
-			worker.runTask(context.Background(), scheduledTask{
+			_ = worker.runTask(context.Background(), scheduledTask{
 				name: taskMonthlyPartitions,
 				run: func(context.Context) (int64, error) {
 					return 0, nil
@@ -62,7 +62,7 @@ func TestStatusConcurrentAccess(t *testing.T) {
 
 func TestStatusRetainsLastErrorAfterSuccessfulRun(t *testing.T) {
 	worker := New(nil)
-	worker.runTask(context.Background(), scheduledTask{
+	_ = worker.runTask(context.Background(), scheduledTask{
 		name: taskMonthlyPartitions,
 		run: func(context.Context) (int64, error) {
 			return 2, context.DeadlineExceeded
@@ -70,7 +70,7 @@ func TestStatusRetainsLastErrorAfterSuccessfulRun(t *testing.T) {
 	})
 	lastError := worker.Status().MonthlyPartitions.LastError
 
-	worker.runTask(context.Background(), scheduledTask{
+	_ = worker.runTask(context.Background(), scheduledTask{
 		name: taskMonthlyPartitions,
 		run: func(context.Context) (int64, error) {
 			return 0, nil

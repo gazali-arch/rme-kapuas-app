@@ -73,7 +73,8 @@ func (w *Worker) Run(ctx context.Context) {
 
 	sessionTask := w.expiredSessionsTask()
 	partitionTask := w.monthlyPartitionsTask()
-	w.runTasks(ctx, sessionTask, partitionTask)
+	// Galat tiap tugas sudah dicatat ke log dan Status(); worker tetap berjalan.
+	_ = w.runTasks(ctx, sessionTask, partitionTask)
 
 	sessionTicker := time.NewTicker(sessionCleanupInterval)
 	defer sessionTicker.Stop()
@@ -85,9 +86,9 @@ func (w *Worker) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-sessionTicker.C:
-			w.runTasks(ctx, sessionTask)
+			_ = w.runTasks(ctx, sessionTask)
 		case <-partitionTicker.C:
-			w.runTasks(ctx, partitionTask)
+			_ = w.runTasks(ctx, partitionTask)
 		}
 	}
 }
