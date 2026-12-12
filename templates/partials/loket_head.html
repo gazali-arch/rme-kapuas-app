@@ -15,6 +15,7 @@
 <p class="demo-banner" role="note">{{icon "info"}} Prototipe dengan data dummy. Peran contoh: <strong>loket_kasir</strong>. Loket tidak dapat melihat isi pemeriksaan (SOAP, diagnosis, lab).</p>
 <nav class="lk-tabs" aria-label="Bagian Loket">
   <a class="lk-tab" href="/rme/loket" {{if eq .Tab "daftar"}}aria-current="page"{{end}}>{{icon "user-plus"}} Pendaftaran</a>
+  <a class="lk-tab" href="/rme/loket/pasien" {{if eq .Tab "master"}}aria-current="page"{{end}}>{{icon "users"}} Master pasien</a>
   <a class="lk-tab" href="/rme/loket/antrean" {{if eq .Tab "antrean"}}aria-current="page"{{end}}>{{icon "list-ordered"}} Antrean</a>
   <a class="lk-tab" href="/rme/loket/kasir" {{if eq .Tab "kasir"}}aria-current="page"{{end}}>{{icon "receipt"}} Kasir</a>
 </nav>

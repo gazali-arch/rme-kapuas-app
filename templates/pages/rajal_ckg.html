@@ -24,7 +24,7 @@
 {{if .Balita}}
 <section class="card sec" id="ckg" aria-labelledby="h-ckg">
   <h2 id="h-ckg">Pemeriksaan CKG balita dan anak prasekolah</h2>
-  <p class="muted small">Umur {{if ge .Bulan 0}}<span class="mono">{{.Bulan}}</span> bulan{{else}}belum diketahui (tanggal lahir belum tercatat){{end}}. Status gizi dinilai otomatis terhadap Standar Antropometri Anak (Permenkes 2/2020). Kuesioner faktor risiko yang diisi orang tua di SATUSEHAT Mobile atau Chatbot WA tidak diulang di sini (KMK HK.01.07/MENKES/84/2026).</p>
+  <p class="muted small">Umur {{if ge .Bulan 0}}<span class="num">{{.Bulan}}</span> bulan{{else}}belum diketahui (tanggal lahir belum tercatat){{end}}. Status gizi dinilai otomatis terhadap Standar Antropometri Anak (Permenkes 2/2020). Kuesioner faktor risiko yang diisi orang tua di SATUSEHAT Mobile atau Chatbot WA tidak diulang di sini (KMK HK.01.07/MENKES/84/2026).</p>
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/ckg_balita" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
     <h3>Pertumbuhan {{template "ss"}}</h3>
     <div class="vital">
