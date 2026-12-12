@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
@@ -79,6 +80,18 @@ func (p Pasien) NamaSamar() string {
 		r := []rune(s)
 		if len(r) > 1 {
 			parts[i] = string(r[0]) + "***"
+		}
+	}
+	return strings.Join(parts, " ")
+}
+
+// SamarkanNama menampilkan inisial tiap kata tanpa membocorkan panjang nama.
+func SamarkanNama(nama string) string {
+	parts := strings.Fields(nama)
+	for i, kata := range parts {
+		r := []rune(kata)
+		if len(r) > 0 {
+			parts[i] = string(unicode.ToUpper(r[0])) + "*****"
 		}
 	}
 	return strings.Join(parts, " ")

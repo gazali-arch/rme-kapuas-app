@@ -46,6 +46,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/loket/daftar/{pid}", h.daftarSubmit)
 	mux.HandleFunc("GET /rme/loket/tiket/{vid}", h.tiket)
 	mux.HandleFunc("GET /rme/loket/antrean", h.antrean)
+	mux.HandleFunc("GET /rme/loket/tv", h.tv)
+	mux.HandleFunc("GET /rme/loket/tv/isi", h.tvIsi)
 	mux.HandleFunc("POST /rme/loket/antrean/{vid}/status", h.ubahStatus)
 	mux.HandleFunc("GET /rme/loket/kasir", h.kasir)
 	mux.HandleFunc("GET /rme/loket/kasir/rekap", h.rekap)
@@ -476,6 +478,76 @@ func (h *Handler) tiket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.render(w, http.StatusOK, "loket_tiket", barisPage{pageBase: b, B: row})
+}
+
+type tvAntrian struct {
+	Nomor string
+	Nama  string
+}
+
+type tvPoli struct {
+	Nama       string
+	Dipanggil  *tvAntrian
+	Berikutnya []tvAntrian
+}
+
+type tvPage struct {
+	web.Base
+	Unit  Unit
+	Polis []tvPoli
+}
+
+func (h *Handler) tvData(r *http.Request) tvPage {
+	unit := h.store.UnitByID(auth.UnitID(r))
+	page := tvPage{
+		Base: web.Base{Version: h.cfg.Version, Staging: h.cfg.Staging()},
+		Unit: unit,
+	}
+	for _, poli := range h.store.PoliUntuk(unit) {
+		if poli.HanyaRanap {
+			continue
+		}
+		var dipanggil, diperiksa *tvAntrian
+		var berikutnya []tvAntrian
+		for _, row := range h.store.HariIni(unit, poli.Kode) {
+			if row.K.Prioritas == "MERAH" {
+				continue
+			}
+			item := tvAntrian{Nomor: row.K.Nomor, Nama: SamarkanNama(row.P.Nama)}
+			switch row.K.Status {
+			case "DIPANGGIL":
+				if dipanggil == nil {
+					dipanggil = &item
+				}
+			case "DIPERIKSA":
+				diperiksa = &item
+			case "MENUNGGU":
+				if len(berikutnya) < 3 {
+					berikutnya = append(berikutnya, item)
+				}
+			}
+		}
+		if dipanggil == nil {
+			dipanggil = diperiksa
+		}
+		page.Polis = append(page.Polis, tvPoli{
+			Nama: poli.Nama, Dipanggil: dipanggil, Berikutnya: berikutnya,
+		})
+	}
+	return page
+}
+
+func (h *Handler) tv(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	h.render(w, http.StatusOK, "loket_tv", h.tvData(r))
+}
+
+func (h *Handler) tvIsi(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if err := h.r.Render(w, http.StatusOK, "loket_tv_isi", "isi", h.tvData(r)); err != nil {
+		log.Printf("render loket_tv_isi: %v", err)
+		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+	}
 }
 
 // ---------- Antrean ----------

@@ -152,6 +152,25 @@ func TestStatusAntrean(t *testing.T) {
 	}
 }
 
+func TestSamarkanNama(t *testing.T) {
+	tests := []struct {
+		nama, want string
+	}{
+		{"Paulus Dummy", "P***** D*****"},
+		{"Paulus", "P*****"},
+		{"", ""},
+		{"Paulus  Dummy", "P***** D*****"},
+		{"Élodie Ångström", "É***** Å*****"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.nama, func(t *testing.T) {
+			if got := loket.SamarkanNama(tc.nama); got != tc.want {
+				t.Errorf("SamarkanNama(%q) = %q, want %q", tc.nama, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestKasir(t *testing.T) {
 	s := newStore(t)
 	u := s.UnitByID("pkm-mantangai")

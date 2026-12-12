@@ -5,6 +5,7 @@
 <nav class="filter" aria-label="Filter poli">
   <a class="chip-link" href="/rme/loket/antrean" {{if eq .Poli ""}}aria-current="true"{{end}}>Semua</a>
   {{range .Ringk}}<a class="chip-link" href="/rme/loket/antrean?poli={{.Poli.Kode}}" {{if eq $.Poli .Poli.Kode}}aria-current="true"{{end}}>{{.Poli.Nama}} <span class="lk-num">{{.Aktif}}</span></a>{{end}}
+  <a class="btn btn-outline btn-sm" href="/rme/loket/tv" target="_blank" rel="noopener">Buka layar TV</a>
 </nav>
 <section class="card" aria-label="Daftar antrean hari ini">
   {{if .Baris}}
