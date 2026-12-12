@@ -122,6 +122,14 @@ func TestPostgresTerimaDanKoreksi(t *testing.T) {
 	if err := pg.Koreksi(ctx, "pkm-mantangai", id, 100, 95, apotek.JenisKoreksi, "opname", "Apt"); err != nil {
 		t.Fatal(err)
 	}
+	awal := apotek.AwalBulan(time.Now())
+	rk, err := pg.RekapMutasi(ctx, "pkm-mantangai", awal, awal.AddDate(0, 1, 0))
+	if err != nil || len(rk) != 1 || rk[0].Masuk != 100 || rk[0].Koreksi != -5 || rk[0].Sesudah != 0 {
+		t.Errorf("rekap bulan ini = %+v %v; want masuk 100, koreksi -5", rk, err)
+	}
+	if rk, err := pg.RekapMutasi(ctx, "pkm-mantangai", awal.AddDate(0, -1, 0), awal); err != nil || len(rk) != 1 || rk[0].Masuk != 0 || rk[0].Sesudah != 95 {
+		t.Errorf("rekap bulan lalu = %+v %v; want mutasi bulan ini terhitung sesudah (95)", rk, err)
+	}
 	m, err := pg.MutasiTerbaru(ctx, "pkm-mantangai", time.Now().Add(-time.Hour), 10)
 	if err != nil || len(m) != 3 || m[0].Jumlah != -5 || m[0].Keterangan != "opname" || m[2].Jenis != apotek.JenisMasuk {
 		t.Errorf("mutasi = %+v %v", m, err)

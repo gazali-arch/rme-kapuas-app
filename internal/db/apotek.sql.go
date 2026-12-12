@@ -181,6 +181,65 @@ func (q *Queries) PenyerahanObatSejak(ctx context.Context, sejak time.Time) ([]P
 	return items, nil
 }
 
+const rekapMutasiObat = `-- name: RekapMutasiObat :many
+SELECT s.kfa_kode, min(s.nama)::text AS nama,
+       coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < $1 AND m.jenis = 'MASUK'), 0)::bigint AS masuk,
+       coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < $1 AND m.jenis = 'KELUAR_RESEP'), 0)::bigint AS keluar_resep,
+       coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < $1 AND m.jenis = 'KELUAR_ED'), 0)::bigint AS keluar_ed,
+       coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < $1 AND m.jenis = 'KOREKSI'), 0)::bigint AS koreksi,
+       coalesce(sum(m.jumlah) FILTER (WHERE m.waktu >= $1), 0)::bigint AS sesudah
+  FROM mutasi_stok m JOIN stok_obat s ON s.id = m.stok_id
+ WHERE m.facility_id = $2 AND m.waktu >= $3
+ GROUP BY s.kfa_kode
+ ORDER BY s.kfa_kode
+`
+
+type RekapMutasiObatParams struct {
+	Akhir      time.Time
+	FacilityID string
+	Awal       time.Time
+}
+
+type RekapMutasiObatRow struct {
+	KfaKode     string
+	Nama        string
+	Masuk       int64
+	KeluarResep int64
+	KeluarEd    int64
+	Koreksi     int64
+	Sesudah     int64
+}
+
+// Rekap LPLPO: mutasi per obat di dalam bulan laporan, dan jumlah mutasi sesudah bulan itu (untuk menghitung mundur
+// sisa stok akhir bulan dari stok sekarang). Filter waktu wajib.
+func (q *Queries) RekapMutasiObat(ctx context.Context, arg RekapMutasiObatParams) ([]RekapMutasiObatRow, error) {
+	rows, err := q.db.Query(ctx, rekapMutasiObat, arg.Akhir, arg.FacilityID, arg.Awal)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RekapMutasiObatRow
+	for rows.Next() {
+		var i RekapMutasiObatRow
+		if err := rows.Scan(
+			&i.KfaKode,
+			&i.Nama,
+			&i.Masuk,
+			&i.KeluarResep,
+			&i.KeluarEd,
+			&i.Koreksi,
+			&i.Sesudah,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const semuaStokObat = `-- name: SemuaStokObat :many
 SELECT id, facility_id, kfa_kode, nama, batch, ed, jumlah FROM stok_obat ORDER BY facility_id, kfa_kode, ed, id
 `

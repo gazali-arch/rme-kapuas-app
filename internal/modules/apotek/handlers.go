@@ -1,6 +1,7 @@
 package apotek
 
 import (
+	"encoding/csv"
 	"errors"
 	"log"
 	"net/http"
@@ -40,6 +41,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/apotek/terima", h.terimaForm)
 	mux.HandleFunc("POST /rme/apotek/terima", h.terima)
 	mux.HandleFunc("POST /rme/apotek/stok/{id}/koreksi", h.koreksi)
+	mux.HandleFunc("GET /rme/apotek/lplpo", h.lplpo)
+	mux.HandleFunc("GET /rme/apotek/lplpo.csv", h.lplpoCSV)
 	mux.HandleFunc("GET /rme/apotek/resep/{vid}", h.resep)
 	mux.HandleFunc("POST /rme/apotek/resep/{vid}/serahkan", h.serahkan)
 }
@@ -332,4 +335,79 @@ func pesan(err error) string {
 	}
 	log.Printf("serahkan obat: %v", err)
 	return "Penyerahan belum tersimpan karena gangguan. Coba lagi."
+}
+
+type lplpoPage struct {
+	pageBase
+	L       LPLPO
+	Bulan   string
+	Pilihan []struct{ Nilai, Label string }
+}
+
+// bulanLaporan membaca ?bulan=YYYY-MM; bawaan bulan lalu (laporan bulan yang sudah selesai).
+func (h *Handler) bulanLaporan(r *http.Request, now time.Time) time.Time {
+	if t, err := time.ParseInLocation("2006-01", r.URL.Query().Get("bulan"), loket.WIB); err == nil && !t.After(now) && t.After(now.AddDate(-2, 0, 0)) {
+		return t
+	}
+	return AwalBulan(now).AddDate(0, -1, 0)
+}
+
+func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "LPLPO", "lplpo")
+	awal := h.bulanLaporan(r, b.Now)
+	d := lplpoPage{pageBase: b, Bulan: awal.Format("2006-01")}
+	for i := 0; i < 12; i++ {
+		t := AwalBulan(b.Now).AddDate(0, -i, 0)
+		d.Pilihan = append(d.Pilihan, struct{ Nilai, Label string }{t.Format("2006-01"), namaBulan[t.Month()] + " " + strconv.Itoa(t.Year())})
+	}
+	var err error
+	if d.L, err = h.s.LPLPO(r.Context(), b.Unit.ID, awal); err != nil {
+		log.Printf("LPLPO: %v", err)
+		d.Pesan = "LPLPO belum dapat disusun. Coba lagi."
+	}
+	h.render(w, http.StatusOK, "apotek_lplpo", d)
+}
+
+var namaBulan = [...]string{"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
+
+// lplpoCSV mengunduh LPLPO sebagai CSV (terbuka di Excel). Unduhan dicatat EXPORT_DATA.
+func (h *Handler) lplpoCSV(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "LPLPO", "lplpo")
+	awal := h.bulanLaporan(r, b.Now)
+	l, err := h.s.LPLPO(r.Context(), b.Unit.ID, awal)
+	if err != nil {
+		log.Printf("LPLPO CSV: %v", err)
+		http.Error(w, "LPLPO belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
+		return
+	}
+	h.s.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA LPLPO", b.Unit.ID+" "+awal.Format("2006-01"))
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="lplpo-`+b.Unit.ID+"-"+awal.Format("2006-01")+`.csv"`)
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write([]byte("\ufeff")) // BOM agar Excel membaca UTF-8
+	c := csv.NewWriter(w)
+	c.Comma = ';' // pemisah yang dikenali Excel berbahasa Indonesia
+	periode := namaBulan[awal.Month()] + " " + strconv.Itoa(awal.Year())
+	if l.Berjalan {
+		periode += " (sementara, bulan berjalan)"
+	}
+	_ = c.Write([]string{"LPLPO", b.Unit.Nama, periode})
+	_ = c.Write([]string{"Parameter", "versi " + l.Parameter.Versi, "waktu tunggu " + strconv.Itoa(l.Parameter.WaktuTunggu) + " bulan", "stok pengaman " + strconv.Itoa(l.Parameter.PengamanPersen) + "%"})
+	_ = c.Write([]string{"No", "Kode KFA", "Nama obat", "Stok awal", "Penerimaan", "Persediaan", "Pemakaian", "Rusak/kedaluwarsa", "Koreksi", "Sisa stok", "Stok optimum", "Permintaan"})
+	it := strconv.Itoa
+	for i, x := range l.Baris {
+		_ = c.Write([]string{it(i + 1), x.KFA, aman(x.Nama), it(x.Awal), it(x.Terima), it(x.Persediaan), it(x.Pakai), it(x.Rusak), it(x.Koreksi), it(x.Sisa), it(x.Optimum), it(x.Permintaan)})
+	}
+	c.Flush()
+	if err := c.Error(); err != nil {
+		log.Printf("tulis CSV LPLPO: %v", err)
+	}
+}
+
+// aman mencegah injeksi rumus spreadsheet (CSV injection): sel yang diawali = + - @ diberi tanda kutip tunggal.
+func aman(s string) string {
+	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+		return "'" + s
+	}
+	return s
 }

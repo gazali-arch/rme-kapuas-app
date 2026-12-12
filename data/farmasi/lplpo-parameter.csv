@@ -1,0 +1,2 @@
+versi,berlaku_sejak,waktu_tunggu_bulan,stok_pengaman_persen,sumber
+2026.1,2026-01-01,1,20,"Rumus umum LPLPO Puskesmas: stok optimum = pemakaian x (1 + waktu tunggu) + stok pengaman; permintaan = stok optimum - sisa stok. Angka contoh; ditetapkan Instalasi Farmasi Dinkes."

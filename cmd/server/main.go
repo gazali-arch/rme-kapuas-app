@@ -223,6 +223,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	}
 	rj.Routes(mux)
 	farmasi := apotek.NewStore(periksa)
+	if farmasi.Param, err = apotek.MuatParameterLPLPO(rmekapuas.Assets); err != nil {
+		return nil, fmt.Errorf("parameter LPLPO: %w", err)
+	}
 	if pool != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		err := farmasi.PakaiPenyimpan(ctx, &apotek.Postgres{Pool: pool}, cfg.Staging())

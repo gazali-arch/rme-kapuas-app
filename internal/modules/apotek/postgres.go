@@ -183,3 +183,17 @@ func (pg *Postgres) MutasiTerbaru(ctx context.Context, unit string, sejak time.T
 	}
 	return out, nil
 }
+
+// RekapMutasi menjumlahkan mutasi per obat di dalam [awal, akhir) dan sesudah akhir.
+func (pg *Postgres) RekapMutasi(ctx context.Context, unit string, awal, akhir time.Time) ([]RekapMutasi, error) {
+	rows, err := kueri.New(pg.Pool).RekapMutasiObat(ctx, kueri.RekapMutasiObatParams{Akhir: akhir, FacilityID: unit, Awal: awal})
+	if err != nil {
+		return nil, fmt.Errorf("rekap mutasi: %w", err)
+	}
+	out := make([]RekapMutasi, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, RekapMutasi{KFA: r.KfaKode, Nama: r.Nama, Masuk: int(r.Masuk), KeluarResep: int(r.KeluarResep),
+			KeluarED: int(r.KeluarEd), Koreksi: int(r.Koreksi), Sesudah: int(r.Sesudah)})
+	}
+	return out, nil
+}

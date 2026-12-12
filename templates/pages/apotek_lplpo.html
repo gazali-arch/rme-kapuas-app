@@ -1,0 +1,30 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "apotek_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card" aria-labelledby="h-lplpo">
+  <div class="row-actions between">
+    <h2 id="h-lplpo">LPLPO {{.Unit.Nama}}</h2>
+    <form method="get" action="/rme/apotek/lplpo" class="inline-form">
+      <label class="small muted" for="l-bulan">Bulan</label>
+      <select class="form-select form-select-sm" id="l-bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+      <button class="btn btn-ghost btn-sm" type="submit">Tampilkan</button>
+      <a class="btn btn-primary btn-sm" href="/rme/apotek/lplpo.csv?bulan={{.Bulan}}">{{icon "file-text"}} Unduh (Excel/CSV)</a>
+    </form>
+  </div>
+  <p class="muted small">Laporan Pemakaian dan Lembar Permintaan Obat, dihitung otomatis dari mutasi stok.
+    {{if .L.Berjalan}}<strong>Bulan berjalan: angka sementara.</strong>{{end}}
+    Stok optimum = pemakaian × (1 + waktu tunggu {{.L.Parameter.WaktuTunggu}} bulan) + stok pengaman {{.L.Parameter.PengamanPersen}}%; permintaan = stok optimum − sisa stok (parameter versi {{.L.Parameter.Versi}}).</p>
+  {{if .L.Baris}}
+  <table class="lk-tbl compact lplpo">
+    <thead><tr><th>Obat</th><th class="r">Stok awal</th><th class="r">Terima</th><th class="r">Persediaan</th><th class="r">Pakai</th><th class="r">Rusak/ED</th><th class="r">Koreksi</th><th class="r">Sisa</th><th class="r">Optimum</th><th class="r">Permintaan</th></tr></thead>
+    <tbody>{{range .L.Baris}}<tr>
+      <td>{{.Nama}}<br><span class="mono small muted">KFA {{.KFA}}</span></td>
+      <td class="r num">{{.Awal}}</td><td class="r num">{{.Terima}}</td><td class="r num">{{.Persediaan}}</td><td class="r num">{{.Pakai}}</td>
+      <td class="r num">{{.Rusak}}</td><td class="r num">{{.Koreksi}}</td><td class="r num">{{.Sisa}}</td><td class="r num">{{.Optimum}}</td>
+      <td class="r num"><strong>{{.Permintaan}}</strong></td>
+    </tr>{{end}}</tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "file-text"}}<p>Belum ada stok atau mutasi pada bulan ini.</p></div>{{end}}
+</section>
+{{end}}
