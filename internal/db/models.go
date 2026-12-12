@@ -103,6 +103,7 @@ type MutasiStok struct {
 	Jenis       string
 	Oleh        string
 	Waktu       time.Time
+	Keterangan  *string
 }
 
 type Patient struct {
