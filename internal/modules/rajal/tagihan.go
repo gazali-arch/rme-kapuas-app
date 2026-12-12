@@ -73,7 +73,8 @@ func (c *Catalog) PaketObat(resep []Resep) string {
 // MaksJenisPaket adalah batas jenis obat per paket menurut uraian tarif Perda (paket I dan II: maks. 4 jenis).
 const MaksJenisPaket = 4
 
-// UsulanTagihan memenuhi loket.SumberUsulan: order laboratorium (per kode tarif) dan satu paket obat bila ada resep.
+// UsulanTagihan memenuhi loket.SumberUsulan: order laboratorium (per kode tarif), tindakan (per kode tarif, jumlah
+// dijumlahkan), dan satu paket obat bila ada resep.
 // siap false selama pemeriksaan belum diselesaikan, karena order dan resep masih dapat berubah.
 func (s *Store) UsulanTagihan(vid string) (usulan []loket.Usulan, siap bool) {
 	e := s.Get(vid)
@@ -91,6 +92,19 @@ func (s *Store) UsulanTagihan(vid string) (usulan []loket.Usulan, siap bool) {
 		out = append(out, loket.Usulan{Kode: kode, Qty: n, Asal: "Laboratorium"})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Kode < out[j].Kode })
+	tindakan := map[string]int{}
+	var urut []string
+	for _, t := range e.Tindakan {
+		if d, ok := s.Cat.TindakanByKode(t.Kode); ok && d.Tarif != "" {
+			if _, ada := tindakan[d.Tarif]; !ada {
+				urut = append(urut, d.Tarif)
+			}
+			tindakan[d.Tarif] += t.Qty
+		}
+	}
+	for _, kode := range urut {
+		out = append(out, loket.Usulan{Kode: kode, Qty: tindakan[kode], Asal: "Tindakan"})
+	}
 	if p := s.Cat.PaketObat(e.Resep); p != "" {
 		u := loket.Usulan{Kode: p, Qty: 1, Asal: "Resep"}
 		if len(e.Resep) > MaksJenisPaket {

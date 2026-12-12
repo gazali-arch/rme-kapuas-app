@@ -217,10 +217,29 @@
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/tatalaksana" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
     <p class="form-label">Edukasi {{template "ss"}}</p>
     <div class="cek-grid">{{range .Edukasi}}<label class="check"><input type="checkbox" name="edukasi" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}</div>
-    <label class="form-label" for="tindakan">Tindakan atau prosedur {{template "ss"}}</label>
+    <label class="form-label" for="tindakan">Catatan tindakan (teks bebas, opsional)</label>
     <textarea class="form-input" id="tindakan" name="tindakan" rows="2">{{index .F "tindakan"}}</textarea>
     <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan tatalaksana</button></div>
   </fieldset></form>
+  <div class="tindakan-list" aria-labelledby="h-tindakan">
+    <p class="form-label" id="h-tindakan">Tindakan atau prosedur {{template "ss"}}</p>
+    {{if .E.Tindakan}}
+    <table class="lk-tbl compact">
+      <thead><tr><th>Tindakan</th><th>ICD-9-CM</th><th>KPTL</th><th class="r">Jml</th><th><span class="sr">Aksi</span></th></tr></thead>
+      <tbody>{{range $i, $t := .E.Tindakan}}<tr><td>{{$t.Nama}}</td><td class="mono small">{{with $t.ICD9}}{{.}}{{else}}<span class="chip st-wait">belum ada</span>{{end}}</td><td class="mono small">{{with $t.KPTL}}{{.}}{{else}}<span class="muted">-</span>{{end}}</td><td class="r mono">{{$t.Qty}}</td>
+        <td>{{if not $.Kunci}}<form method="post" action="/rme/poli/{{$.B.K.ID}}/tindakan/{{$i}}/hapus"><button class="btn btn-ghost btn-sm" type="submit">Hapus</button></form>{{end}}</td></tr>{{end}}</tbody>
+    </table>
+    {{else}}<p class="muted small">Belum ada tindakan tercatat.</p>{{end}}
+    {{if not .Kunci}}
+    <form method="post" action="/rme/poli/{{.B.K.ID}}/tindakan" class="inline-form">
+      <label class="small" for="tindakan-kode">Tambah tindakan</label>
+      <select class="form-select" id="tindakan-kode" name="kode">{{range .Tindakan}}<option value="{{.Kode}}">{{.Nama}}{{with .ICD9}} · ICD-9-CM {{.}}{{end}}</option>{{end}}</select>
+      <label class="small" for="tindakan-qty">Jumlah</label>
+      <input class="form-input narrow" id="tindakan-qty" name="qty" type="number" min="1" max="32" value="1" inputmode="numeric">
+      <button class="btn btn-outline" type="submit">Tambah</button>
+    </form>
+    {{end}}
+  </div>
   <p class="lanjut"><button type="button" class="btn btn-ghost btn-sm" data-lanjut="resep">Lanjut ke Resep ›</button></p>
   </div>
 </details>

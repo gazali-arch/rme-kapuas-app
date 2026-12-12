@@ -64,6 +64,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/poli/{vid}/resep", h.resepTambah)
 	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/ubah", h.resepUbah)
 	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/hapus", h.resepHapus)
+	mux.HandleFunc("POST /rme/poli/{vid}/tindakan", h.tindakanTambah)
+	mux.HandleFunc("POST /rme/poli/{vid}/tindakan/{idx}/hapus", h.tindakanHapus)
 	mux.HandleFunc("POST /rme/poli/{vid}/template", h.template)
 	mux.HandleFunc("POST /rme/poli/{vid}/selesai", h.selesai)
 	mux.HandleFunc("POST /rme/poli/{vid}/alihkan", h.alihkan)
@@ -224,6 +226,7 @@ type periksaPage struct {
 	IMT       string
 	Edukasi   []Pilihan
 	Lab       []Pilihan
+	Tindakan  []TindakanDef     // katalog tindakan untuk pilihan
 	LabHasil  []HasilLabRingkas // hasil laboratorium tervalidasi
 	LabOleh   string            // analis yang memvalidasi
 	LabTunggu bool              // ada order lab yang hasilnya belum divalidasi
@@ -258,6 +261,7 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 		d.Lab = append(d.Lab, Pilihan{Nilai: l.Kode, Label: l.Nama + " (LOINC " + l.LOINC + ")", On: contains(e.Multi["lab"], l.Kode)})
 	}
 	d.LabHasil, d.LabOleh, d.LabTunggu = h.hasilLab(row.K.ID, e)
+	d.Tindakan = h.s.Cat.Tindakan
 	d.PORISPA = ISPANonPneumonia(e.Dx)
 	d.Stat = statusBagian(e, d.Err, d.PORISPA)
 	if pen := d.Stat["penunjang"]; d.LabTunggu || d.LabHasil != nil {
@@ -514,6 +518,23 @@ func (h *Handler) resepHapus(w http.ResponseWriter, r *http.Request) {
 	h.ulang(w, r, h.s.HapusResep(r.PathValue("vid"), idx(r), h.oleh(r)), "resep")
 }
 
+func (h *Handler) tindakanTambah(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(r.PostFormValue("qty")))
+	if err != nil {
+		h.ulang(w, r, errors.New("jumlah tindakan harus berupa angka"), "tatalaksana")
+		return
+	}
+	h.ulang(w, r, h.s.TambahTindakan(r.PathValue("vid"), r.PostFormValue("kode"), n, h.oleh(r)), "tatalaksana")
+}
+
+func (h *Handler) tindakanHapus(w http.ResponseWriter, r *http.Request) {
+	h.ulang(w, r, h.s.HapusTindakan(r.PathValue("vid"), idx(r), h.oleh(r)), "tatalaksana")
+}
+
 func (h *Handler) template(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
@@ -679,9 +700,12 @@ func statusBagian(e Encounter, errs map[string]string, porISPA bool) map[string]
 	if f["soap_s"] != "" || f["soap_o"] != "" || f["soap_a"] != "" || f["soap_p"] != "" {
 		st["soap"] = Stat{Teks: "Terisi", Kelas: "ok"}
 	}
-	tl := Stat{Teks: "Opsional", Kelas: "netral", Catatan: "Tindakan teks bebas, ICD-9-CM menyusul"}
-	if len(e.Multi["edukasi"]) > 0 || f["tindakan"] != "" {
+	tl := Stat{Teks: "Opsional", Kelas: "netral"}
+	if len(e.Multi["edukasi"]) > 0 || f["tindakan"] != "" || len(e.Tindakan) > 0 {
 		tl.Teks, tl.Kelas = "Terisi", "ok"
+	}
+	if len(e.Tindakan) > 0 {
+		tl.Teks = strconv.Itoa(len(e.Tindakan)) + " tindakan"
 	}
 	st["tatalaksana"] = tl
 	rs := Stat{Teks: "Opsional", Kelas: "netral"}

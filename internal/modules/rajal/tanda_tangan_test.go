@@ -17,7 +17,7 @@ func TestSidikIsiTahanSimpanMuatDanDeteksiUbah(t *testing.T) {
 	if !TTDSah(e) {
 		t.Fatal("tanda tangan baru harus sah")
 	}
-	b, err := json.Marshal(isi{e.Fields, e.Multi, e.Dx, e.Resep, nil, nil, e.TTD})
+	b, err := json.Marshal(isi{e.Fields, e.Multi, e.Dx, e.Resep, nil, nil, e.TTD, e.Tindakan})
 	if err != nil {
 		t.Fatal(err)
 	}

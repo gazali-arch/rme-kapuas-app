@@ -788,6 +788,15 @@ func TestKasirUsulanDariLabDanResep(t *testing.T) {
 	dok.post(t, "/rme/poli/"+vid+"/simpan/penunjang", url.Values{"lab": {"GDS", "HB"}}, nil)
 	dok.post(t, "/rme/poli/"+vid+"/resep", url.Values{"kfa": {"92001267"}}, nil)
 	dok.post(t, "/rme/poli/"+vid+"/resep/0/ubah", url.Values{"dosis": {"3 x 1 tablet"}, "jumlah": {"10"}}, nil)
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/tindakan", url.Values{"kode": {"JAHIT"}, "qty": {"2"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("tambah tindakan = %d", code)
+	}
+	if _, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil); !strings.Contains(page, "Jahit luka simpel") || !strings.Contains(page, "86.59") {
+		t.Error("layar periksa harus menampilkan tindakan beserta ICD-9-CM")
+	}
+	if code, _ := lk.post(t, "/rme/poli/"+vid+"/tindakan", url.Values{"kode": {"JAHIT"}, "qty": {"1"}}, nil); code != http.StatusForbidden {
+		t.Errorf("loket menambah tindakan = %d, want 403", code)
+	}
 	if _, page, _ := lk.get(t, "/rme/loket/kasir/"+vid, nil); !strings.Contains(page, "Usulan muncul setelah pemeriksa menyelesaikan") {
 		t.Error("sebelum selesai, Kasir harus melihat pesan usulan belum tersedia")
 	}
@@ -798,7 +807,7 @@ func TestKasirUsulanDariLabDanResep(t *testing.T) {
 		t.Fatalf("selesai = %d", code)
 	}
 	_, page, _ := lk.get(t, "/rme/loket/kasir/"+vid, nil)
-	for _, want := range []string{"Usulan dari layanan", "Gula Darah", "Hemoglobin/Stick HB", "Obat Paket I", "Masukkan 3 usulan"} {
+	for _, want := range []string{"Usulan dari layanan", "Gula Darah", "Hemoglobin/Stick HB", "Obat Paket I", "Jahit Luka", "Masukkan 4 usulan"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("kasir tanpa %q", want)
 		}
@@ -814,8 +823,8 @@ func TestKasirUsulanDariLabDanResep(t *testing.T) {
 		}
 	}
 	_, page, _ = lk.get(t, "/rme/loket/kasir/"+vid, nil)
-	if !strings.Contains(page, "Terima Rp 60.000") || strings.Contains(page, "Masukkan") {
-		t.Errorf("total setelah usulan harus Rp60.000 (A.1 10.000 + Gula Darah 15.000 + Hb 20.000 + Paket I 15.000) tanpa ganda")
+	if !strings.Contains(page, "Terima Rp 100.000") || strings.Contains(page, "Masukkan") {
+		t.Errorf("total setelah usulan harus Rp100.000 (A.1 10.000 + Gula Darah 15.000 + Hb 20.000 + Jahit 2 x 20.000 + Paket I 15.000) tanpa ganda")
 	}
 	if code, _ := lk.post(t, "/rme/loket/kasir/"+vid+"/bayar", url.Values{"metode": {"Tunai"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("bayar = %d", code)

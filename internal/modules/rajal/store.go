@@ -38,6 +38,7 @@ type Encounter struct {
 	Multi     map[string][]string // isian pilihan ganda: lab, edukasi
 	Dx        []Dx
 	Resep     []Resep
+	Tindakan  []Tindakan // tindakan medis terstruktur (ICD-9-CM, KPTL)
 	Selesai   bool
 	SelesaiAt time.Time
 	Diabaikan []string     // peringatan kesiapan yang diabaikan dokter saat menyelesaikan
@@ -108,6 +109,7 @@ func salinEnc(e *Encounter) Encounter {
 	}
 	cp.Dx = append([]Dx(nil), e.Dx...)
 	cp.Resep = append([]Resep(nil), e.Resep...)
+	cp.Tindakan = append([]Tindakan(nil), e.Tindakan...)
 	cp.Diabaikan = append([]string(nil), e.Diabaikan...)
 	cp.Templates = append([]string(nil), e.Templates...)
 	if e.TTD != nil {
@@ -457,6 +459,9 @@ func Kesiapan(e Encounter, p loket.Pasien, penjamin string) []Peringatan {
 				add("por-"+r.Kfa, r.Nama+": antibiotik pada ISPA non-pneumonia perlu ditinjau (penggunaan obat rasional).", "resep")
 			}
 		}
+	}
+	for _, n := range TindakanTanpaKode(e) {
+		add("tdk-"+n, n+": belum punya kode ICD-9-CM, sehingga tindakan belum dapat dikirim ke SATUSEHAT.", "tatalaksana")
 	}
 	if f["prognosis"] == "" || f["cara_keluar"] == "" {
 		add("akhir", "Prognosis atau cara keluar belum dipilih.", "akhir")

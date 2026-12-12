@@ -55,13 +55,15 @@ func SidikIsi(e Encounter, pasienID string) string {
 	if len(e.Resep) == 0 {
 		e.Resep = nil
 	}
+	// Tindakan omitempty: sidik pemeriksaan lama (sebelum ada tindakan terstruktur) tidak berubah.
 	b, _ := json.Marshal(struct {
 		VID, Pasien, Selesai string
 		Fields               map[string]string
 		Multi                map[string][]string
 		Dx                   []Dx
 		Resep                []Resep
-	}{e.VID, pasienID, e.SelesaiAt.UTC().Format(time.RFC3339Nano), e.Fields, e.Multi, e.Dx, e.Resep})
+		Tindakan             []Tindakan `json:",omitempty"`
+	}{e.VID, pasienID, e.SelesaiAt.UTC().Format(time.RFC3339Nano), e.Fields, e.Multi, e.Dx, e.Resep, e.Tindakan})
 	h := sha256.Sum256(b)
 	return hex.EncodeToString(h[:])
 }

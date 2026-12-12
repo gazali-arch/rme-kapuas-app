@@ -1,0 +1,34 @@
+versi,kode,nama,icd9cm,kptl,tarif,keterangan
+2026.1,INSISI,Insisi drainase abses kulit,86.04,16518,B.1,
+2026.1,CA_MATA,Ekstraksi benda asing mata tanpa insisi,98.21,15699.MD038,B.2,
+2026.1,SPOOLING,Irigasi liang telinga (spooling),96.52,11905,B.3,
+2026.1,CA_TELINGA,Ekstraksi benda asing telinga tanpa insisi,98.11,15692.MD038,B.4,
+2026.1,CA_HIDUNG,Ekstraksi benda asing hidung tanpa insisi,98.12,11124.MD038,B.4,
+2026.1,TINDIK,Tindik daun telinga (per tindik),18.01,13452,B.5,
+2026.1,JAHIT,Jahit luka simpel (per 2 jahitan pertama),86.59,11924.x.KM007.x,B.6,Jahitan berikutnya Rp5.000 ditambahkan Kasir secara manual
+2026.1,SIRKUMSISI,Sirkumsisi,64.0,14328.OR017.PD002.KM009,B.7,
+2026.1,SPALK_PENDEK,Pasang spalk/bidai pendek (<15 cm),93.54,10591,B.9.a,
+2026.1,SPALK_SEDANG,Pasang spalk/bidai sedang (15–40 cm),93.54,10591,B.9.b,
+2026.1,SPALK_PANJANG,Pasang spalk/bidai panjang (>40 cm),93.54,10591,B.9.c,
+2026.1,RAWAT_LUKA_KECIL,Perawatan luka diameter <5 cm,93.57,13685.x.x,B.11.a,
+2026.1,RAWAT_LUKA_BESAR,Perawatan luka diameter >5 cm,93.57,13685.x.x,B.11.b,
+2026.1,INJEKSI_KB,Injeksi kontrasepsi,99.24,,B.12,KPTL belum ditetapkan: pemetaan resmi 99.24 menunjuk Injeksi Eritropoietin
+2026.1,PASANG_IUD,Pemasangan AKDR/IUD,69.7,12781.x,B.13,
+2026.1,CABUT_IUD,Pencabutan AKDR/IUD,97.71,,B.14,KPTL belum ditetapkan: pemetaan resmi 97.71 menunjuk Lepas implant
+2026.1,PASANG_IMPLAN,Pemasangan implan kontrasepsi,,,B.16,Kode ICD-9-CM dan KPTL belum ditetapkan
+2026.1,INFUS,Pemasangan infus,38.93,,B.27,KPTL belum ditetapkan: pemetaan resmi 38.93 menunjuk Pemasangan PICC
+2026.1,KATETER,Pemasangan kateter urin,57.94,12975,B.28,
+2026.1,NGT,Pemasangan NGT,96.07,12808.x.x.x.x,B.30,
+2026.1,DEBRIDEMEN,Debridemen non-eksisional,86.28,12566.x.x.x,B.35,
+2026.1,INJEKSI,Injeksi non infus (IV/IM/SC),99.29,16625,B.36,
+2026.1,EKG,EKG 12 lead dengan pembacaan,89.52,10925.x.EK001,B.38,
+2026.1,NEBULIZER,Nebulizer (terapi inhalasi),93.94,12870,B.40,
+2026.1,HORDEOLUM,Insisi hordeolum,08.09,15273,B.26,
+2026.1,BUTA_WARNA,Tes buta warna,95.06,16561,B.21,
+2026.1,REPOSISI,Reposisi dislokasi tertutup,79.70,13722.PD011.x,C.7,
+2026.1,SCALING,Pembersihan karang gigi (per kuadran),96.54,14232.x,D.1,
+2026.1,CABUT_SULUNG,Pencabutan gigi sulung (per gigi),23.01,13197.x.x.JG001,D.2,
+2026.1,CABUT_TETAP,Pencabutan gigi tetap (per gigi),23.09,13197.x.x.JG003,D.3,
+2026.1,PSA,Perawatan saluran akar (per gigi),23.70,13601.x.x.x.x.x.x,D.5,
+2026.1,ABSES_INTRAORAL,Insisi abses intra oral,24.0,15346.x.OR098,D.6,
+2026.1,TUMPATAN_ART,Tumpatan ART,23.2,15932.BP011,D.8,

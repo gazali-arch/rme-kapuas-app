@@ -61,27 +61,28 @@ func PitaKunjungan(poli string, umur int) Pita {
 
 // EntriRM adalah satu kunjungan pada rekam medis pasien.
 type EntriRM struct {
-	B        loket.Baris
-	UnitNama string
-	DiUnit   bool // kunjungan di Puskesmas aktif
-	Rinci    bool // rincian boleh ditampilkan
-	Pita     Pita
-	Jenis    string
-	Keluhan  string
-	TTV      string
-	Asesmen  string
-	Rencana  string
-	Tindakan string
-	Vaksin   string
-	Dx       []Dx
-	Resep    []Resep
-	Hasil    []HasilCKG
-	Lab      []HasilLabRingkas
-	LabOleh  string
-	Selesai  bool
-	Waktu    time.Time
-	TTD      *TandaTangan
-	TTDSah   bool
+	B                   loket.Baris
+	UnitNama            string
+	DiUnit              bool // kunjungan di Puskesmas aktif
+	Rinci               bool // rincian boleh ditampilkan
+	Pita                Pita
+	Jenis               string
+	Keluhan             string
+	TTV                 string
+	Asesmen             string
+	Rencana             string
+	Tindakan            string
+	Vaksin              string
+	Dx                  []Dx
+	Resep               []Resep
+	TindakanTerstruktur []Tindakan
+	Hasil               []HasilCKG
+	Lab                 []HasilLabRingkas
+	LabOleh             string
+	Selesai             bool
+	Waktu               time.Time
+	TTD                 *TandaTangan
+	TTDSah              bool
 }
 
 type rmPage struct {
@@ -258,6 +259,7 @@ func (h *Handler) isiEntri(e *EntriRM, x loket.Baris, enc Encounter) {
 	}
 	e.Dx, e.Resep, e.Selesai, e.TTD, e.TTDSah = enc.Dx, enc.Resep, enc.Selesai, enc.TTD, TTDSah(enc)
 	e.Lab, e.LabOleh, _ = h.hasilLab(x.K.ID, enc)
+	e.TindakanTerstruktur = enc.Tindakan
 	if enc.Selesai {
 		e.Waktu = enc.SelesaiAt
 	}
