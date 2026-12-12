@@ -225,7 +225,7 @@ func BuatXLSX(unit, per string, berjalan bool, l reporting.LB1) ([]byte, error) 
 	if err := f.SetPanes(sheet, &excelize.Panes{Freeze: true, XSplit: 3, YSplit: 3, TopLeftCell: "D4", ActivePane: "bottomRight"}); err != nil {
 		return nil, fmt.Errorf("bekukan header: %w", err)
 	}
-	var tot [25]int
+	tot := make([]int, len(header)-3)
 	for i, x := range l.Baris {
 		row := i + 4
 		nilai := []any{i + 1, x.Kode, x.Nama}
@@ -238,7 +238,7 @@ func BuatXLSX(unit, per string, berjalan bool, l reporting.LB1) ([]byte, error) 
 			if err := tulis(row, c+1, v); err != nil {
 				return nil, err
 			}
-			if n, ok := v.(int); ok && c >= 3 {
+			if n, ok := v.(int); ok && c >= 3 && c-3 < len(tot) {
 				tot[c-3] += n
 			}
 		}
@@ -247,8 +247,8 @@ func BuatXLSX(unit, per string, berjalan bool, l reporting.LB1) ([]byte, error) 
 	if err := tulis(row, 3, "JUMLAH"); err != nil {
 		return nil, err
 	}
-	for c := 0; c < len(header)-3; c++ {
-		if err := tulis(row, c+4, tot[c]); err != nil {
+	for c, n := range tot {
+		if err := tulis(row, c+4, n); err != nil {
 			return nil, err
 		}
 	}
