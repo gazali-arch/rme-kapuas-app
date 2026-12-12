@@ -5,6 +5,7 @@ package rajal
 import (
 	"encoding/csv"
 	"fmt"
+	"github.com/gazali-arch/rme-kapuas-app/internal/antropometri"
 	"github.com/gazali-arch/rme-kapuas-app/internal/lansia"
 	"io/fs"
 	"regexp"
@@ -64,11 +65,14 @@ type Catalog struct {
 	obatByKfa map[string]*Obat
 	Templates []Template
 	paket     []PaketItem
-	Frasa     map[string][]Frasa  // per isian
-	Normal    map[string]string   // teks "normal" per isian temuan fisik
-	Vaksin    []Vaksin            // vaksin program imunisasi (Kunjungan Sehat)
-	Ambang    map[string][]Ambang // ambang klasifikasi CKG berversi
-	Lansia    *lansia.Instrumen   // SKILAS dan AKS (CKG lansia)
+	Frasa     map[string][]Frasa        // per isian
+	Normal    map[string]string         // teks "normal" per isian temuan fisik
+	Vaksin    []Vaksin                  // vaksin program imunisasi (Kunjungan Sehat)
+	Ambang    map[string][]Ambang       // ambang klasifikasi CKG berversi
+	Lansia    *lansia.Instrumen         // SKILAS dan AKS (CKG lansia)
+	Antro     *antropometri.Standar     // Standar Antropometri Anak (CKG balita)
+	GiziAnak  map[string][]KategoriGizi // kategori status gizi anak per kelompok indeks
+	Balita    []ItemBalita              // pemeriksaan pilihan CKG balita
 }
 
 func readCSV(fsys fs.FS, name string) ([]map[string]string, error) {
@@ -138,6 +142,15 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 	}
 	if c.Lansia, err = lansia.Muat(fsys); err != nil {
 		return nil, fmt.Errorf("instrumen lansia: %w", err)
+	}
+	if c.Antro, err = antropometri.Muat(fsys); err != nil {
+		return nil, fmt.Errorf("standar antropometri: %w", err)
+	}
+	if c.GiziAnak, err = loadGiziAnak(fsys); err != nil {
+		return nil, err
+	}
+	if c.Balita, err = loadItemBalita(fsys); err != nil {
+		return nil, err
 	}
 	rows, err = readCSV(fsys, "data/klinis/template-soap-contoh.csv")
 	if err != nil {

@@ -320,6 +320,9 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 		}
 		if ModeCKG(row.K) {
 			errs = ValidasiCKG(e.Fields)
+			if ModeBalita(UmurTahun(row.P, b.Now)) {
+				errs = ValidasiBalita(e.Fields)
+			}
 		}
 		h.tulisJSON(w, http.StatusOK, autosaveResp{OK: true, Waktu: h.s.Lk.Now().Format("15.04"), Stat: statusBagian(e, errs, ISPANonPneumonia(e.Dx)), Err: errs})
 		return
@@ -473,8 +476,17 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if ModeCKG(row.K) {
-		syarat := SyaratSelesaiCKG(e.Fields)
-		if UmurTahun(row.P, b.Now) >= 60 {
+		umur := UmurTahun(row.P, b.Now)
+		var syarat []string
+		switch {
+		case ModeBalita(umur):
+			syarat = h.s.Cat.SyaratSelesaiBalita(e.Fields, UmurBulan(row.P, b.Now))
+		case umur >= 0 && umur < UsiaMinCKGDewasa:
+			syarat = []string{"Paket CKG untuk umur ini belum tersedia di RME."}
+		default:
+			syarat = SyaratSelesaiCKG(e.Fields)
+		}
+		if umur >= 60 {
 			g := h.s.Cat.Geriatri(e.Fields)
 			if !g.SKILASLengkap {
 				syarat = append(syarat, "Skrining geriatri SKILAS belum dijawab lengkap.")
@@ -608,8 +620,11 @@ type ckgPage struct {
 	Err         map[string]string
 	Kunci       bool
 	Umur        int
-	BukanPaket  bool // peserta di bawah 18 tahun
+	BukanPaket  bool // peserta bayi (<1 tahun) atau usia sekolah (7–17 tahun)
 	Lansia      bool
+	Balita      bool // paket balita dan anak prasekolah (1–6 tahun)
+	Bulan       int  // umur dalam bulan penuh; -1 bila tanggal lahir tidak diketahui
+	ItemBalita  []ItemBalita
 	Hasil       []HasilCKG
 	Abnormal    bool
 	PerluTD2    bool
@@ -626,14 +641,18 @@ func (h *Handler) halamanCKG(row loket.Baris, b pageBase) ckgPage {
 	d := ckgPage{pageBase: b, B: row, E: e, F: e.Fields, Err: ValidasiCKG(e.Fields), Kunci: e.Selesai, Fisik: pemeriksaanFisikCKG}
 	d.Tab = "periksa"
 	d.Umur = UmurTahun(row.P, b.Now)
-	d.BukanPaket = d.Umur >= 0 && d.Umur < UsiaMinCKGDewasa
+	d.Balita = ModeBalita(d.Umur)
+	d.BukanPaket = d.Umur >= 0 && d.Umur < UsiaMinCKGDewasa && !d.Balita
 	d.Lansia = d.Umur >= 60
-	d.Hasil = h.s.Cat.KlasifikasiCKG(e.Fields, row.P.JK)
-	d.Abnormal = AdaAbnormal(d.Hasil)
+	d.Hasil, d.Abnormal = h.hasilCKG(row, b.Now, e)
+	if d.Balita {
+		d.Bulan = UmurBulan(row.P, b.Now)
+		d.ItemBalita = h.s.Cat.ItemBalitaUmur(d.Umur)
+		d.Err = ValidasiBalita(e.Fields)
+	}
 	if d.Lansia {
 		d.Ins = h.s.Cat.Lansia
 		d.Geri = h.s.Cat.Geriatri(e.Fields)
-		d.Abnormal = d.Abnormal || d.Geri.Abnormal()
 	}
 	_, _, d.PerluTD2, _ = TDDipakai(e.Fields)
 	_, d.PerluGDS2, _ = GDSDipakai(e.Fields)
@@ -650,10 +669,7 @@ func (h *Handler) alihkan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	e := h.s.Get(row.K.ID)
-	abn := AdaAbnormal(h.s.Cat.KlasifikasiCKG(e.Fields, row.P.JK))
-	if UmurTahun(row.P, b.Now) >= 60 {
-		abn = abn || h.s.Cat.Geriatri(e.Fields).Abnormal()
-	}
+	_, abn := h.hasilCKG(row, b.Now, e)
 	if !ModeCKG(row.K) || !abn {
 		h.kosong(w, r, http.StatusUnprocessableEntity, "Pengalihan ke dokter hanya untuk hasil CKG yang tidak normal.")
 		return
@@ -674,4 +690,22 @@ func (h *Handler) alihkan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID, http.StatusSeeOther)
+}
+
+// hasilCKG mengklasifikasikan isian CKG sesuai paket umur peserta dan menyatakan apakah ada hasil tidak normal.
+func (h *Handler) hasilCKG(row loket.Baris, now time.Time, e Encounter) ([]HasilCKG, bool) {
+	umur := UmurTahun(row.P, now)
+	if ModeBalita(umur) {
+		hs := h.s.Cat.KlasifikasiBalita(e.Fields, row.P.JK, UmurBulan(row.P, now))
+		return hs, AdaAbnormal(hs)
+	}
+	if umur >= 0 && umur < UsiaMinCKGDewasa {
+		return nil, false
+	}
+	hs := h.s.Cat.KlasifikasiCKG(e.Fields, row.P.JK)
+	abn := AdaAbnormal(hs)
+	if umur >= 60 {
+		abn = abn || h.s.Cat.Geriatri(e.Fields).Abnormal()
+	}
+	return hs, abn
 }

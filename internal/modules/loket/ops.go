@@ -60,6 +60,8 @@ func (s *Store) seed() {
 		{NIK: "9999000000000008", Nama: "Paulus Dummy", JK: "L", TempatLahir: "Palangka Raya", TglLahir: tgl(1999, 4, 25), Alamat: "Jl. Contoh No. 8", Desa: pick(1), StatusBPJS: "-"},
 		{NIK: "9999000000000009", Nama: "Marlina Dummy", JK: "P", TempatLahir: "Mantangai", TglLahir: tgl(1970, 8, 8), Alamat: "Jl. Contoh No. 9", Desa: pick(2), NoBPJS: "0009990000009", StatusBPJS: "AKTIF"},
 		{NIK: "9999000000000010", Nama: "Hendra Dummy", JK: "L", TempatLahir: "Kuala Kapuas", TglLahir: tgl(1988, 2, 19), Alamat: "Jl. Contoh No. 10", Desa: pick(0), StatusBPJS: "-"},
+		// Balita contoh untuk paket CKG balita: umur tetap 30 bulan saat data contoh dibuat.
+		{NIK: "9999000000000011", Nama: "Aisyah Balita Dummy", JK: "P", TempatLahir: "Kuala Kapuas", TglLahir: lahirBulanLalu(s.Now(), 30), Alamat: "Jl. Contoh No. 11", Desa: pick(1), NoBPJS: "0009990000011", StatusBPJS: "AKTIF"},
 	}
 	ids := make([]string, 0, len(contoh))
 	for _, p := range contoh {
@@ -342,4 +344,9 @@ func (s *Store) Catat(oleh audit.Pelaku, aksi, target string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.catat(oleh, aksi, target)
+}
+
+// lahirBulanLalu mengembalikan tanggal 1 pada bulan yang berjarak n bulan sebelum now (umur tepat n bulan penuh).
+func lahirBulanLalu(now time.Time, n int) time.Time {
+	return time.Date(now.Year(), now.Month()-time.Month(n), 1, 0, 0, 0, 0, time.UTC)
 }

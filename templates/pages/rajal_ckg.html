@@ -7,12 +7,12 @@
 
 <section class="card pasien-bar sticky-bar" aria-label="Pasien">
   <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · {{.B.P.NoRM}}</span></div>
-  <div class="small">{{.B.K.Nomor}} · Cek Kesehatan Gratis{{if .Lansia}} (lansia){{else}} (dewasa){{end}} · {{.B.K.Nakes}}</div>
+  <div class="small">{{.B.K.Nomor}} · Cek Kesehatan Gratis{{if .Balita}} (balita dan anak prasekolah){{else if .Lansia}} (lansia){{else}} (dewasa){{end}} · {{.B.K.Nakes}}</div>
   <div>{{template "status_chip" .B.K.Status}} <span class="autosave small muted" id="autosave" role="status" aria-live="polite"></span></div>
 </section>
 
 {{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} CKG selesai {{jam .E.SelesaiAt}} dan terkunci.</p>{{end}}
-{{if .BukanPaket}}<p class="form-note warn" role="alert">Peserta berusia {{.Umur}} tahun. Paket CKG di RME baru untuk dewasa (18–59 tahun) dan lansia. Balita dan anak prasekolah memakai paket balita; anak usia sekolah mengikuti Juknis CKG Sekolah.</p>{{end}}
+{{if .BukanPaket}}<p class="form-note warn" role="alert">Peserta berusia {{.Umur}} tahun. Paket CKG di RME tersedia untuk balita dan anak prasekolah (1–6 tahun), dewasa, dan lansia. Bayi baru lahir dan anak usia sekolah (Juknis CKG Sekolah) belum tersedia.</p>{{end}}
 
 {{if .Syarat}}
 <section class="card soft-warn" role="alert" aria-labelledby="h-syarat">
@@ -21,6 +21,41 @@
 </section>
 {{end}}
 
+{{if .Balita}}
+<section class="card sec" id="ckg" aria-labelledby="h-ckg">
+  <h2 id="h-ckg">Pemeriksaan CKG balita dan anak prasekolah</h2>
+  <p class="muted small">Umur {{if ge .Bulan 0}}<span class="mono">{{.Bulan}}</span> bulan{{else}}belum diketahui (tanggal lahir belum tercatat){{end}}. Status gizi dinilai otomatis terhadap Standar Antropometri Anak (Permenkes 2/2020). Kuesioner faktor risiko yang diisi orang tua di SATUSEHAT Mobile atau Chatbot WA tidak diulang di sini (KMK HK.01.07/MENKES/84/2026).</p>
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/ckg_balita" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <h3>Pertumbuhan {{template "ss"}}</h3>
+    <div class="vital">
+      {{template "angka" (list2 . "bb" "Berat badan (kg)")}}
+      {{template "angka" (list2 . "tb" "Panjang/tinggi badan (cm)")}}
+      <div><label class="form-label" for="cara_ukur">Cara ukur</label>
+        <select class="form-select" id="cara_ukur" name="cara_ukur" {{if index .Err "cara_ukur"}}aria-invalid="true"{{end}}><option value="">Pilih</option>{{$v := index .F "cara_ukur"}}<option {{if eq $v "Telentang"}}selected{{end}}>Telentang</option><option {{if eq $v "Berdiri"}}selected{{end}}>Berdiri</option></select>{{with index .Err "cara_ukur"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      {{template "angka" (list2 . "lk" "Lingkar kepala (cm)")}}
+    </div>
+    <p class="muted small">Di bawah 24 bulan diukur telentang (panjang badan), mulai 24 bulan berdiri (tinggi badan). Bila cara ukur berbeda, hasil dikoreksi 0,7 cm otomatis.</p>
+    <h3>Perkembangan</h3>
+    <div class="vital">
+      <div><label class="form-label" for="kpsp_ya">KPSP sesuai umur: jumlah jawaban Ya (0–10)</label><input class="form-input mono" id="kpsp_ya" name="kpsp_ya" value="{{index .F "kpsp_ya"}}" inputmode="numeric" {{if index .Err "kpsp_ya"}}aria-invalid="true"{{end}}>{{with index .Err "kpsp_ya"}}<p class="field-err">{{.}}</p>{{end}}</div>
+    </div>
+    <p class="muted small">Pakai formulir KPSP Buku Bagan SDIDTK sesuai umur anak. Skrining autisme memakai formulir kertas; isi M-CHAT-R/F tidak dimuat di RME karena memerlukan lisensi pemegang hak cipta.</p>
+    <h3>Pemeriksaan darah (PoCT) {{template "ss"}}</h3>
+    <div class="vital">
+      {{template "angka" (list2 . "hb" "Hemoglobin (g/dL)")}}
+      {{template "angka" (list2 . "gds" "Gula darah sewaktu (mg/dL)")}}
+    </div>
+    <p class="muted small">{{if eq .Umur 2}}Usia 2 tahun: Hb dan GDS wajib diperiksa.{{else}}Hb dan GDS wajib pada usia 2 tahun. Usia 3–6 tahun: GDS bila berisiko menurut kuesioner orang tua.{{end}}</p>
+    <h3>Pemeriksaan lain</h3>
+    <div class="row2">
+      {{range .ItemBalita}}{{$v := index $.F .Kode}}<div><label class="form-label" for="{{.Kode}}">{{.Nama}}{{if not .Wajib}} <span class="muted small">(bila ada data)</span>{{end}}</label>
+        <select class="form-select" id="{{.Kode}}" name="{{.Kode}}"><option value="">Belum diperiksa</option>{{range .Opsi}}<option {{if eq $v .Pilihan}}selected{{end}}>{{.Pilihan}}</option>{{end}}</select></div>{{end}}
+    </div>
+    <div><label class="form-label" for="catatan_ckg">Catatan</label><textarea class="form-input" id="catatan_ckg" name="catatan_ckg" rows="2">{{index .F "catatan_ckg"}}</textarea></div>
+    <noscript><p><button class="btn btn-outline btn-sm" type="submit">Simpan</button></p></noscript>
+  </fieldset></form>
+</section>
+{{else}}
 <section class="card sec" id="ckg" aria-labelledby="h-ckg">
   <h2 id="h-ckg">Pemeriksaan CKG oleh tenaga kesehatan</h2>
   <p class="muted small">Kuesioner merokok, aktivitas fisik, kesehatan jiwa, TB, hepatitis, dan kanker usus diisi peserta sendiri di SATUSEHAT Mobile atau Chatbot WA Kemenkes, jadi tidak diulang di sini (KMK HK.01.07/MENKES/84/2026).</p>
@@ -59,6 +94,8 @@
   </fieldset></form>
 </section>
 
+{{end}}
+
 {{if .Lansia}}
 <section class="card sec" id="geriatri" aria-labelledby="h-geri">
   <h2 id="h-geri">Skrining geriatri</h2>
@@ -90,7 +127,7 @@
   {{if .Hasil}}
   <table class="lk-tbl compact"><thead><tr><th>Pemeriksaan</th><th>Nilai</th><th>Hasil</th><th>Tindak lanjut</th></tr></thead>
     <tbody>{{range .Hasil}}<tr><td>{{.Pemeriksaan}}</td><td class="mono small">{{.Nilai}}</td><td>{{if .Abnormal}}<span class="chip st-wait">{{.Hasil}}</span>{{else}}<span class="chip st-ok">{{.Hasil}}</span>{{end}}</td><td class="small">{{.TindakLanjut}}</td></tr>{{end}}</tbody></table>
-  <p class="muted small">Klasifikasi otomatis menurut KMK HK.01.07/MENKES/84/2026 (tabel ambang versi {{.VersiAmbang}}). Tindak lanjut adalah ringkasan; keputusan terapi tetap pada dokter.</p>
+  <p class="muted small">Klasifikasi otomatis menurut KMK HK.01.07/MENKES/84/2026{{if .Balita}} dan Permenkes 2/2020{{end}} (tabel ambang versi {{.VersiAmbang}}). Tindak lanjut adalah ringkasan; keputusan terapi tetap pada dokter.</p>
   {{else}}<div class="empty">{{icon "clipboard-list"}}<p>Hasil tampil setelah isian diisi.</p></div>{{end}}
 
   {{with index .F "dialihkan_ke"}}<p class="form-note ok" role="status">{{icon "stethoscope"}} Sudah dialihkan ke Poli Umum: {{.}}.</p>

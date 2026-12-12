@@ -1,0 +1,31 @@
+versi,kode,pemeriksaan,umur_min,umur_max,wajib,pilihan,abnormal,tindak_lanjut
+2026.1,lk_status,Lingkar kepala menurut umur (grafik Buku KIA),1,6,ya,Normal,tidak,Pujian; Posyandu setiap bulan untuk memantau pertumbuhan dan perkembangan.
+2026.1,lk_status,Lingkar kepala menurut umur (grafik Buku KIA),1,6,ya,Mikrosefali,ya,Rujuk ke FPKTL.
+2026.1,lk_status,Lingkar kepala menurut umur (grafik Buku KIA),1,6,ya,Makrosefali,ya,Rujuk ke FPKTL.
+2026.1,tdd,Tes daya dengar (TDD),1,6,ya,Sesuai umur,tidak,Pujian; stimulasi sesuai usia (Buku KIA); jadwalkan pemeriksaan berikutnya.
+2026.1,tdd,Tes daya dengar (TDD),1,6,ya,Kemungkinan penyimpangan,ya,Rujuk ke FPKTL untuk pemeriksaan lebih lanjut.
+2026.1,telinga_infeksi,Telinga luar: infeksi telinga,1,6,ya,Tidak ada,tidak,Edukasi kebersihan telinga; lanjutkan tes daya dengar.
+2026.1,telinga_infeksi,Telinga luar: infeksi telinga,1,6,ya,Ada,ya,Tata laksana sesuai standar; rujuk FPKTL bila ada penyulit atau OMSK.
+2026.1,telinga_serumen,Telinga luar: serumen impaksi,1,6,ya,Tidak ada,tidak,Edukasi kebersihan telinga; lanjutkan tes daya dengar.
+2026.1,telinga_serumen,Telinga luar: serumen impaksi,1,6,ya,Ada,ya,Tata laksana sesuai standar; rujuk FPKTL bila ada penyulit.
+2026.1,mata_pupil,Mata: pupil putih (refleks merah/Bruckner),1,2,ya,Normal,tidak,Pujian; stimulasi perkembangan sesuai usia (Buku KIA).
+2026.1,mata_pupil,Mata: pupil putih (refleks merah/Bruckner),1,2,ya,Curiga kelainan pupil putih,ya,Rujuk ke FPKTL untuk pemeriksaan lebih lanjut.
+2026.1,mata_e,Mata: tes E tumbling,3,6,ya,Daya lihat baik,tidak,Pujian; stimulasi perkembangan sesuai usia (Buku KIA).
+2026.1,mata_e,Mata: tes E tumbling,3,6,ya,Daya lihat kurang,ya,Evaluasi dan rujuk FPKTL untuk pemeriksaan lebih lanjut.
+2026.1,gigi_karies,Gigi: karies,1,6,ya,Tidak ada karies,tidak,Pujian; edukasi gosok gigi 2 kali sehari (sesudah sarapan dan sebelum tidur) dengan pasta berfluoride.
+2026.1,gigi_karies,Gigi: karies,1,6,ya,Ada karies,ya,Tata laksana karies; rujuk FPKTL bila perlu.
+2026.1,tb_risiko,Tuberkulosis: gejala dan faktor risiko,1,6,ya,Tidak ada gejala dan faktor risiko,tidak,Edukasi keluarga memantau berat badan dan status gizi; foto toraks bila tersedia; periksa ulang 1 tahun.
+2026.1,tb_risiko,Tuberkulosis: gejala dan faktor risiko,1,6,ya,Ada gejala dan/atau faktor risiko,ya,Foto toraks bila tersedia; upayakan spesimen untuk pemeriksaan bakteriologis; bila tidak ada spesimen tegakkan diagnosis dengan sistem skoring TB anak; nilai eligibilitas TPT bila negatif.
+2026.1,kusta,Kulit: kusta,1,6,ya,Tidak ada,tidak,Pujian; anjuran kebersihan dan PHBS.
+2026.1,kusta,Kulit: kusta,1,6,ya,Bercak kulit bukan mati rasa,ya,Edukasi pola hidup sehat; tata laksana sesuai kelainan kulit.
+2026.1,kusta,Kulit: kusta,1,6,ya,Bercak mati rasa (suspek kusta),ya,Tegakkan diagnosis dengan cardinal sign dan BTA (slit skin smear); tata laksana sesuai standar.
+2026.1,skabies,Kulit: skabies,1,6,ya,Tidak ada,tidak,Pujian; anjuran kebersihan dan PHBS.
+2026.1,skabies,Kulit: skabies,1,6,ya,Koreng tidak bergerombol dan tidak gatal malam,ya,Edukasi pola hidup sehat; tata laksana sesuai kelainan kulit.
+2026.1,skabies,Kulit: skabies,1,6,ya,Koreng bergerombol dan gatal malam (suspek skabies),ya,Tegakkan diagnosis dengan mencari terowongan pada kulit; tata laksana sesuai standar.
+2026.1,frambusia,Kulit: frambusia,1,6,ya,Tidak ada,tidak,Pujian; anjuran kebersihan dan PHBS.
+2026.1,frambusia,Kulit: frambusia,1,6,ya,Koreng tidak bernanah,ya,Edukasi pola hidup sehat; tata laksana sesuai kelainan kulit.
+2026.1,frambusia,Kulit: frambusia,1,6,ya,Koreng bernanah atau berkrusta (suspek frambusia),ya,Tegakkan diagnosis dengan RDT treponema (RPR bila meragukan); tata laksana sesuai standar.
+2026.1,imunisasi_status,Status imunisasi (Buku KIA),1,6,tidak,Imunisasi lengkap,tidak,Edukasi PHBS dan pentingnya melengkapi imunisasi rutin.
+2026.1,imunisasi_status,Status imunisasi (Buku KIA),1,6,tidak,Imunisasi tidak lengkap,ya,Beri imunisasi kejar sesuai ketentuan.
+2026.1,imunisasi_status,Status imunisasi (Buku KIA),1,6,tidak,Tidak imunisasi sama sekali,ya,Beri imunisasi kejar sesuai ketentuan.
+2026.1,imunisasi_status,Status imunisasi (Buku KIA),1,6,tidak,Tidak ingat riwayat imunisasi,ya,Periksa imunisasi yang belum lengkap di Buku KIA; beri imunisasi kejar di Posyandu/Puskesmas.

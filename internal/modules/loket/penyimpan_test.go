@@ -58,8 +58,8 @@ func TestPenyimpanTulisDuluDanMuatUlang(t *testing.T) {
 	if err := s.PakaiPenyimpan(context.Background(), m, true); err != nil {
 		t.Fatal(err)
 	}
-	if len(m.pasien) != 10 || len(m.kunjungan) != 4 {
-		t.Fatalf("data contoh tersalin: %d pasien, %d kunjungan; want 10 dan 4", len(m.pasien), len(m.kunjungan))
+	if len(m.pasien) != 11 || len(m.kunjungan) != 4 {
+		t.Fatalf("data contoh tersalin: %d pasien, %d kunjungan; want 11 dan 4", len(m.pasien), len(m.kunjungan))
 	}
 	u := s.UnitByID("pkm-mantangai")
 	p, err := s.TambahPasien(loket.Pasien{Nama: "Pasien Baru Dummy", JK: "L", StatusBPJS: "-"}, audit.Sebagai("loket_kasir"))
@@ -106,8 +106,8 @@ func TestPenyimpanTulisDuluDanMuatUlang(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p2.ID == p.ID || p2.ID != "P-0012" {
-		t.Errorf("ID pasien setelah mulai ulang = %s, want P-0012 (melanjutkan, tidak bertabrakan)", p2.ID)
+	if p2.ID == p.ID || p2.ID != "P-0013" {
+		t.Errorf("ID pasien setelah mulai ulang = %s, want P-0013 (melanjutkan, tidak bertabrakan)", p2.ID)
 	}
 	k4, err := s2.DaftarKunjungan(u, p2.ID, "UMUM", "dr. Contoh A", "UMUM", "Sakit", audit.Sebagai("loket_kasir"))
 	if err != nil {

@@ -27,3 +27,21 @@
   (`rme-kapuas-referensi/juknis/buku-pasien/`), dipakai pada CKG lansia (KMK 84/2026 Bab II.E.4). Kalimat pertanyaan
   SKILAS diringkas tanpa mengubah maksud; `positif_jika` adalah jawaban yang menandai penurunan kapasitas. Kategori AKS:
   20 mandiri, 12–19 ringan, 9–11 sedang, 5–8 berat, 0–4 total.
+
+- `antropometri-anak-2020.csv`: Standar Antropometri Anak, lampiran Permenkes 2/2020 (16 tabel, 1.190 baris; salinan
+  `rme-kapuas-referensi/master-data/antropometri/`, lihat README di sana untuk cara ekstraksi dan satu koreksi manual).
+  Dibaca paket `internal/antropometri`. Nilai dibandingkan dalam persepuluhan. Batas kategori mengikuti bunyi lampiran:
+  sisi bawah memakai "<" (mis. "-3 SD sd <-2 SD"), sisi atas memakai ">" (mis. "> +1 SD sd +2 SD"). Panjang/tinggi
+  untuk BB/PB dan BB/TB dibulatkan ke 0,5 cm terdekat. Umur 24 bulan memakai tabel 24–60 bulan. Koreksi cara ukur
+  0,7 cm: di bawah 24 bulan diukur berdiri ditambah, mulai 24 bulan diukur telentang dikurangi.
+- `status-gizi-anak.csv`: kategori status gizi per kelompok indeks (zona SD -3, -2, 0 = -2 s.d. +1 SD, 1, 2, 3) dan
+  ringkasan tindak lanjut KMK 84/2026 Tabel 5.2. Kelompok `imt_u_balita` (0–60 bulan) dan `imt_u_anak` (61 bulan ke atas).
+  Pada balita, IMT/U hanya dinilai bila BB/U atau BB/PB/BB/TB menunjukkan risiko berat badan lebih (sesuai Tabel 5.2).
+  Kategori "Tinggi" (> +3 SD PB/U atau TB/U) tidak ditandai abnormal; catatan lampiran menyarankan rujukan Sp.A bila
+  diduga gangguan endokrin.
+- `ckg-balita.csv`: pemeriksaan pilihan CKG balita dan anak prasekolah (lingkar kepala dengan grafik Buku KIA, TDD,
+  telinga, mata, gigi, TB, kusta, skabies, frambusia, status imunisasi) dengan rentang umur (tahun) dan tindak lanjut
+  dari Tabel 5.2. `wajib=tidak` untuk status imunisasi karena diisi orang tua di SATUSEHAT Mobile atau Chatbot WA.
+- `ambang-ckg.csv` baris `kpsp`, `hb_anak`, `gds_anak`: KPSP dalam persepuluhan jumlah jawaban Ya (9–10 sesuai umur,
+  7–8 meragukan, 6 atau kurang kemungkinan penyimpangan; Buku Bagan SDIDTK), Hb anak normal ≥11 g/dL, GDS anak
+  (Tabel 5.2). M-CHAT-R/F tidak dimuat karena memerlukan lisensi pemegang hak cipta (Robins, Fein, & Barton).
