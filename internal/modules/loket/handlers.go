@@ -48,6 +48,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/loket/antrean", h.antrean)
 	mux.HandleFunc("POST /rme/loket/antrean/{vid}/status", h.ubahStatus)
 	mux.HandleFunc("GET /rme/loket/kasir", h.kasir)
+	mux.HandleFunc("GET /rme/loket/kasir/rekap", h.rekap)
+	mux.HandleFunc("GET /rme/loket/kasir/rekap.xlsx", h.rekapXLSX)
 	mux.HandleFunc("GET /rme/loket/kasir/{vid}", h.kasirDetail)
 	mux.HandleFunc("POST /rme/loket/kasir/{vid}/item", h.itemTambah)
 	mux.HandleFunc("POST /rme/loket/kasir/{vid}/item/{idx}/hapus", h.itemHapus)
@@ -535,6 +537,51 @@ type kasirPage struct {
 func (h *Handler) kasir(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "Kasir", "kasir")
 	h.render(w, http.StatusOK, "loket_kasir", kasirPage{pageBase: b, Baris: h.store.HariIni(b.Unit, "")})
+}
+
+type rekapPage struct {
+	pageBase
+	Tanggal string
+	Rekap   RekapHarian
+}
+
+func (h *Handler) rekap(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Rekap harian", "kasir")
+	tanggal, pesan := rekapTanggal(r.URL.Query().Get("tanggal"), b.Now)
+	if pesan != "" {
+		b.Pesan = pesan
+		h.render(w, http.StatusBadRequest, "loket_rekap", rekapPage{pageBase: b, Tanggal: b.Now.In(WIB).Format("2006-01-02")})
+		return
+	}
+	rekap := h.store.Rekap(b.Unit, tanggal)
+	h.render(w, http.StatusOK, "loket_rekap", rekapPage{
+		pageBase: b,
+		Tanggal:  tanggal.Format("2006-01-02"),
+		Rekap:    rekap,
+	})
+}
+
+func (h *Handler) rekapXLSX(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Rekap harian", "kasir")
+	tanggal, pesan := rekapTanggal(r.URL.Query().Get("tanggal"), b.Now)
+	if pesan != "" {
+		http.Error(w, pesan, http.StatusBadRequest)
+		return
+	}
+	data, err := buatRekapXLSX(h.store.Rekap(b.Unit, tanggal))
+	if err != nil {
+		log.Printf("buat XLSX rekap retribusi: %v", err)
+		http.Error(w, "Rekap belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
+		return
+	}
+	tgl := tanggal.Format("2006-01-02")
+	h.store.Catat(h.oleh(r), "EXPORT_DATA rekap retribusi", b.Unit.ID+" "+tgl)
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", `attachment; filename="rekap-retribusi-`+b.Unit.ID+"-"+tgl+`.xlsx"`)
+	w.Header().Set("Cache-Control", "no-store")
+	if _, err := w.Write(data); err != nil { // #nosec G705 -- data is the fully-built XLSX archive, not HTML
+		log.Printf("tulis XLSX rekap retribusi: %v", err)
+	}
 }
 
 type tarifGrup struct {

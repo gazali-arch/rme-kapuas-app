@@ -1,0 +1,58 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "loket_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card" aria-labelledby="h-rekap">
+  <div class="page-head">
+    <div><h1 id="h-rekap">Rekap retribusi harian</h1><p class="muted">Ringkasan kunjungan dan penerimaan untuk setoran, tanpa identitas pasien.</p></div>
+  </div>
+  <form method="get" action="/rme/loket/kasir/rekap" class="inline-form">
+    <label class="small" for="tanggal-rekap">Tanggal</label>
+    <input class="form-input narrow" id="tanggal-rekap" name="tanggal" type="date" value="{{.Tanggal}}" required>
+    <button class="btn btn-outline" type="submit">Tampilkan</button>
+    <a class="btn btn-primary" href="/rme/loket/kasir/rekap.xlsx?tanggal={{.Tanggal}}">Unduh XLSX</a>
+  </form>
+</section>
+{{if not .Pesan}}
+<section class="card" aria-labelledby="h-status">
+  <h2 id="h-status">Kunjungan menurut status bayar</h2>
+  <p class="muted small">Status kunjungan mengikuti tanggal pendaftaran; penerimaan dan kuitansi mengikuti tanggal pembayaran.</p>
+  <table class="lk-tbl">
+    <thead><tr><th>Status bayar</th><th class="r">Jumlah kunjungan</th></tr></thead>
+    <tbody>{{range .Rekap.Kunjungan}}<tr><td class="mono">{{.Status}}</td><td class="r mono">{{.Jumlah}}</td></tr>{{end}}</tbody>
+  </table>
+  <p><strong>Total penerimaan LUNAS: <span class="mono">{{rupiah .Rekap.TotalLunas}}</span></strong></p>
+</section>
+<section class="card" aria-labelledby="h-metode">
+  <h2 id="h-metode">Total penerimaan per metode</h2>
+  <table class="lk-tbl">
+    <thead><tr><th>Metode</th><th class="r">Total rupiah</th></tr></thead>
+    <tbody>{{range .Rekap.Metode}}<tr><td>{{.Metode}}</td><td class="r mono">{{rupiah .Total}}</td></tr>{{end}}</tbody>
+  </table>
+</section>
+<section class="card" aria-labelledby="h-kelompok">
+  <h2 id="h-kelompok">Total per kelompok tarif</h2>
+  <table class="lk-tbl">
+    <thead><tr><th>Kelompok</th><th class="r">Total rupiah</th></tr></thead>
+    <tbody>{{range .Rekap.Kelompok}}<tr><td>{{.Nama}}</td><td class="r mono">{{rupiah .Total}}</td></tr>{{end}}</tbody>
+  </table>
+</section>
+<section class="card" aria-labelledby="h-tarif">
+  <h2 id="h-tarif">Total per kode tarif</h2>
+  <table class="lk-tbl">
+    <thead><tr><th>Kelompok</th><th>Kode</th><th>Uraian</th><th class="r">Jumlah item</th><th class="r">Total rupiah</th></tr></thead>
+    <tbody>{{range .Rekap.Tarif}}<tr><td>{{.Kelompok}}</td><td class="mono">{{.Kode}}</td><td>{{.Uraian}}</td><td class="r mono">{{.JumlahItem}}</td><td class="r mono">{{rupiah .Total}}</td></tr>{{end}}</tbody>
+  </table>
+</section>
+<section class="card" aria-labelledby="h-kuitansi">
+  <h2 id="h-kuitansi">Kuitansi</h2>
+  {{if .Rekap.Kuitansi}}
+  <table class="lk-tbl">
+    <thead><tr><th>Nomor kuitansi</th><th>Jam</th><th class="r">Total rupiah</th></tr></thead>
+    <tbody>{{range .Rekap.Kuitansi}}<tr><td class="mono">{{.Nomor}}</td><td class="mono">{{.Jam}} WIB</td><td class="r mono">{{rupiah .Total}}</td></tr>{{end}}</tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "receipt"}}<p>Belum ada kuitansi pada tanggal ini.</p></div>{{end}}
+</section>
+{{end}}
+<p><a class="btn btn-ghost" href="/rme/loket/kasir">Kembali ke kasir</a></p>
+{{end}}
