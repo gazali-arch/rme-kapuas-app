@@ -46,33 +46,6 @@ func (q *Queries) PemeriksaanSejak(ctx context.Context, sejak time.Time) ([]Peme
 	return items, nil
 }
 
-const simpanPemeriksaan = `-- name: SimpanPemeriksaan :exec
-INSERT INTO pemeriksaan (encounter_id, visited_at, isi, selesai, selesai_at)
-VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (encounter_id) DO UPDATE SET
-    isi = EXCLUDED.isi, selesai = EXCLUDED.selesai, selesai_at = EXCLUDED.selesai_at, updated_at = now()
-`
-
-type SimpanPemeriksaanParams struct {
-	EncounterID string
-	VisitedAt   time.Time
-	Isi         []byte
-	Selesai     bool
-	SelesaiAt   *time.Time
-}
-
-// Database menolak perubahan setelah selesai (trigger pemeriksaan_kunci).
-func (q *Queries) SimpanPemeriksaan(ctx context.Context, arg SimpanPemeriksaanParams) error {
-	_, err := q.db.Exec(ctx, simpanPemeriksaan,
-		arg.EncounterID,
-		arg.VisitedAt,
-		arg.Isi,
-		arg.Selesai,
-		arg.SelesaiAt,
-	)
-	return err
-}
-
 const riwayatKunjunganPasien = `-- name: RiwayatKunjunganPasien :many
 SELECT e.id, e.visited_at, e.facility_id, to_char(e.tanggal, 'YYYY-MM-DD')::text AS tanggal, e.poli_kode,
        coalesce(e.nakes, '')::text AS nakes, e.penjamin, e.jenis, e.nomor_antrean, e.status,
@@ -107,8 +80,15 @@ type RiwayatKunjunganPasienRow struct {
 	SelesaiAt    *time.Time
 }
 
+// Arsip rekam medis satu pasien (semua Puskesmas) dalam rentang tanggal; filter visited_at wajib agar partition
+// pruning bekerja (AGENTS 1). Kunjungan batal tidak disertakan.
 func (q *Queries) RiwayatKunjunganPasien(ctx context.Context, arg RiwayatKunjunganPasienParams) ([]RiwayatKunjunganPasienRow, error) {
-	rows, err := q.db.Query(ctx, riwayatKunjunganPasien, arg.PatientID, arg.Sejak, arg.Sampai, arg.Batas)
+	rows, err := q.db.Query(ctx, riwayatKunjunganPasien,
+		arg.PatientID,
+		arg.Sejak,
+		arg.Sampai,
+		arg.Batas,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -116,8 +96,21 @@ func (q *Queries) RiwayatKunjunganPasien(ctx context.Context, arg RiwayatKunjung
 	var items []RiwayatKunjunganPasienRow
 	for rows.Next() {
 		var i RiwayatKunjunganPasienRow
-		if err := rows.Scan(&i.ID, &i.VisitedAt, &i.FacilityID, &i.Tanggal, &i.PoliKode, &i.Nakes, &i.Penjamin, &i.Jenis,
-			&i.NomorAntrean, &i.Status, &i.Isi, &i.Selesai, &i.SelesaiAt); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.VisitedAt,
+			&i.FacilityID,
+			&i.Tanggal,
+			&i.PoliKode,
+			&i.Nakes,
+			&i.Penjamin,
+			&i.Jenis,
+			&i.NomorAntrean,
+			&i.Status,
+			&i.Isi,
+			&i.Selesai,
+			&i.SelesaiAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -126,4 +119,31 @@ func (q *Queries) RiwayatKunjunganPasien(ctx context.Context, arg RiwayatKunjung
 		return nil, err
 	}
 	return items, nil
+}
+
+const simpanPemeriksaan = `-- name: SimpanPemeriksaan :exec
+INSERT INTO pemeriksaan (encounter_id, visited_at, isi, selesai, selesai_at)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (encounter_id) DO UPDATE SET
+    isi = EXCLUDED.isi, selesai = EXCLUDED.selesai, selesai_at = EXCLUDED.selesai_at, updated_at = now()
+`
+
+type SimpanPemeriksaanParams struct {
+	EncounterID string
+	VisitedAt   time.Time
+	Isi         []byte
+	Selesai     bool
+	SelesaiAt   *time.Time
+}
+
+// Database menolak perubahan setelah selesai (trigger pemeriksaan_kunci).
+func (q *Queries) SimpanPemeriksaan(ctx context.Context, arg SimpanPemeriksaanParams) error {
+	_, err := q.db.Exec(ctx, simpanPemeriksaan,
+		arg.EncounterID,
+		arg.VisitedAt,
+		arg.Isi,
+		arg.Selesai,
+		arg.SelesaiAt,
+	)
+	return err
 }
