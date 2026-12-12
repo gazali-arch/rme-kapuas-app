@@ -56,6 +56,7 @@ type Penyimpan interface {
 	Terima(ctx context.Context, b Batch, keterangan, oleh string) (int64, error)
 	Koreksi(ctx context.Context, unit string, id int64, lama, baru int, jenis, alasan, oleh string) error
 	MutasiTerbaru(ctx context.Context, unit string, sejak time.Time, batas int) ([]Mutasi, error)
+	RekapMutasi(ctx context.Context, unit string, awal, akhir time.Time) ([]RekapMutasi, error)
 }
 
 // Galat penyerahan yang boleh ditampilkan.
@@ -85,6 +86,8 @@ type Store struct {
 	simpan Penyimpan
 	nextID int64
 	Now    func() time.Time
+	// Param adalah parameter LPLPO berversi (dimuat saat server mulai).
+	Param []ParameterLPLPO
 }
 
 // NewStore membuat Store dengan stok contoh di setiap Puskesmas (prototipe).

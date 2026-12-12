@@ -605,3 +605,19 @@ func TestApotekTerimaDanKoreksi(t *testing.T) {
 		t.Errorf("koreksi tanpa alasan = %d", code)
 	}
 }
+
+// TestLPLPOLayarDanUnduh: halaman LPLPO tampil dan unduhan CSV berisi kolom standar dengan BOM UTF-8.
+func TestLPLPOLayarDanUnduh(t *testing.T) {
+	ap := masuk(t, testServer(t), "apoteker1")
+	if code, page, _ := ap.get(t, "/rme/apotek/lplpo", nil); code != http.StatusOK || !strings.Contains(page, "Stok optimum") {
+		t.Fatalf("halaman LPLPO = %d", code)
+	}
+	code, body, h := ap.get(t, "/rme/apotek/lplpo.csv?bulan="+time.Now().Format("2006-01"), nil)
+	if code != http.StatusOK || !strings.HasPrefix(body, "\ufeff") || !strings.Contains(body, "Kode KFA;Nama obat;Stok awal") ||
+		!strings.Contains(h.Get("Content-Disposition"), "lplpo-pkm-mantangai-") {
+		t.Errorf("unduh LPLPO = %d %q", code, h.Get("Content-Disposition"))
+	}
+	if code, _, _ := masuk(t, testServer(t), "perawat1").get(t, "/rme/apotek/lplpo.csv", nil); code != http.StatusForbidden {
+		t.Errorf("perawat mengunduh LPLPO = %d, want 403", code)
+	}
+}

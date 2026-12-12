@@ -51,7 +51,11 @@ func store(t *testing.T) *apotek.Store {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return apotek.NewStore(rajal.NewStore(lk, cat))
+	s := apotek.NewStore(rajal.NewStore(lk, cat))
+	if s.Param, err = apotek.MuatParameterLPLPO(rmekapuas.Assets); err != nil {
+		t.Fatal(err)
+	}
+	return s
 }
 
 func lengkap(vid, kfa string, n int) apotek.Permintaan {
@@ -207,5 +211,60 @@ func TestTerimaDanKoreksi(t *testing.T) {
 	m, _ := s.Mutasi(ctx, "pkm-mantangai", 10)
 	if len(m) != 4 || m[0].Jenis != apotek.JenisKeluarED || m[0].Jumlah != -lewat.Jumlah || m[1].Jumlah != -10 || m[3].Jumlah != 100 {
 		t.Errorf("mutasi = %+v", m)
+	}
+}
+
+// LPLPO November dihitung mundur dari stok sekarang (Desember): mutasi Desember tidak mengubah angka November.
+func TestLPLPODuaBulan(t *testing.T) {
+	s := store(t)
+	ctx, oleh := context.Background(), audit.Sebagai("apoteker_unit")
+	jam := time.Date(2026, 11, 10, 9, 0, 0, 0, loket.WIB)
+	s.Now = func() time.Time { return jam }
+	const kfa = "92004603" // tidak ada di stok contoh
+	b, err := s.Terima(ctx, apotek.PenerimaanStok{Unit: "pkm-mantangai", KFA: kfa, Nama: "Obat Uji", Batch: "L1", ED: jam.AddDate(1, 0, 0), Jumlah: 100, Sumber: "GFK Kabupaten", OlehNama: "Apt"}, oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Serahkan(ctx, lengkap("V-N1", kfa, 30), oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Koreksi(ctx, "pkm-mantangai", b.ID, 65, apotek.JenisKoreksi, "stok opname November", "Apt", oleh); err != nil {
+		t.Fatal(err)
+	}
+	jam = time.Date(2026, 12, 5, 9, 0, 0, 0, loket.WIB)
+	if _, err := s.Serahkan(ctx, lengkap("V-D1", kfa, 10), oleh); err != nil {
+		t.Fatal(err)
+	}
+	cari := func(l apotek.LPLPO) apotek.BarisLPLPO {
+		for _, x := range l.Baris {
+			if x.KFA == kfa {
+				return x
+			}
+		}
+		t.Fatalf("obat %s tidak ada di LPLPO", kfa)
+		return apotek.BarisLPLPO{}
+	}
+	nov, err := s.LPLPO(ctx, "pkm-mantangai", time.Date(2026, 11, 1, 0, 0, 0, 0, loket.WIB))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := apotek.BarisLPLPO{KFA: kfa, Nama: "Obat Uji", Awal: 0, Terima: 100, Persediaan: 100, Pakai: 30, Koreksi: -5, Sisa: 65, Optimum: 72, Permintaan: 7}
+	if got := cari(nov); got != want || nov.Berjalan {
+		t.Errorf("LPLPO November = %+v (berjalan %v), want %+v", got, nov.Berjalan, want)
+	}
+	des, err := s.LPLPO(ctx, "pkm-mantangai", jam)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cari(des); got.Awal != 65 || got.Pakai != 10 || got.Sisa != 55 || !des.Berjalan {
+		t.Errorf("LPLPO Desember = %+v (berjalan %v)", got, des.Berjalan)
+	}
+}
+
+func TestHitungLPLPOPermintaanTidakNegatif(t *testing.T) {
+	p := apotek.ParameterLPLPO{WaktuTunggu: 1, PengamanPersen: 20}
+	b := apotek.HitungLPLPO(map[string]int{"A": 500}, map[string]string{"A": "A"}, []apotek.RekapMutasi{{KFA: "A", KeluarResep: -10}}, p)
+	if b[0].Optimum != 24 || b[0].Permintaan != 0 || b[0].Awal != 510 {
+		t.Errorf("baris = %+v; want optimum 24 (20 + 4), permintaan 0 karena sisa 500", b[0])
 	}
 }

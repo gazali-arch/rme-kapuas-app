@@ -47,3 +47,17 @@ SELECT m.id, s.kfa_kode, s.nama, s.batch, m.jumlah, m.jenis, m.oleh, coalesce(m.
  WHERE m.facility_id = @facility_id AND m.waktu >= @sejak
  ORDER BY m.waktu DESC, m.id DESC
  LIMIT @batas;
+
+-- name: RekapMutasiObat :many
+-- Rekap LPLPO: mutasi per obat di dalam bulan laporan, dan jumlah mutasi sesudah bulan itu (untuk menghitung mundur
+-- sisa stok akhir bulan dari stok sekarang). Filter waktu wajib.
+SELECT s.kfa_kode, min(s.nama)::text AS nama,
+       coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < @akhir AND m.jenis = 'MASUK'), 0)::bigint AS masuk,
+       coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < @akhir AND m.jenis = 'KELUAR_RESEP'), 0)::bigint AS keluar_resep,
+       coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < @akhir AND m.jenis = 'KELUAR_ED'), 0)::bigint AS keluar_ed,
+       coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < @akhir AND m.jenis = 'KOREKSI'), 0)::bigint AS koreksi,
+       coalesce(sum(m.jumlah) FILTER (WHERE m.waktu >= @akhir), 0)::bigint AS sesudah
+  FROM mutasi_stok m JOIN stok_obat s ON s.id = m.stok_id
+ WHERE m.facility_id = @facility_id AND m.waktu >= @awal
+ GROUP BY s.kfa_kode
+ ORDER BY s.kfa_kode;
