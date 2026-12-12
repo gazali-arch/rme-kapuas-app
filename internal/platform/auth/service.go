@@ -296,6 +296,7 @@ func DemoUsers(h Hasher, password string) (*MemUsers, error) {
 		mk("perawat1", "Ns. Contoh E", "perawat"),
 		mk("bidan1", "Bd. Contoh C", "bidan"),
 		mk("apoteker1", "Apt. Contoh J", "apoteker_unit"),
+		mk("lab1", "ATLM Contoh I", "lab_analyst"),
 		mk("kapus1", "dr. Kepala Contoh", "kapus", "dokter"),
 		mk("admin1", "Admin Puskesmas Contoh", "admin_puskesmas"),
 		User{ID: "demo-nonaktif1", Username: "nonaktif1", Nama: "Pegawai Mutasi Contoh", PasswordHash: hash, Aktif: false, Penugasan: []Penugasan{{Peran: "dokter"}}},

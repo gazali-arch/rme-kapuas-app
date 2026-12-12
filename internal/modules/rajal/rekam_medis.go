@@ -76,6 +76,8 @@ type EntriRM struct {
 	Dx       []Dx
 	Resep    []Resep
 	Hasil    []HasilCKG
+	Lab      []HasilLabRingkas
+	LabOleh  string
 	Selesai  bool
 	Waktu    time.Time
 	TTD      *TandaTangan
@@ -255,6 +257,7 @@ func (h *Handler) isiEntri(e *EntriRM, x loket.Baris, enc Encounter) {
 		}
 	}
 	e.Dx, e.Resep, e.Selesai, e.TTD, e.TTDSah = enc.Dx, enc.Resep, enc.Selesai, enc.TTD, TTDSah(enc)
+	e.Lab, e.LabOleh, _ = h.hasilLab(x.K.ID, enc)
 	if enc.Selesai {
 		e.Waktu = enc.SelesaiAt
 	}
