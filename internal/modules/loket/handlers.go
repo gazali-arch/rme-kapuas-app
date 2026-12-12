@@ -6,6 +6,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -37,6 +38,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/loket/pasien-baru", h.baruForm)
 	mux.HandleFunc("POST /rme/loket/pasien-baru", h.baruSubmit)
 	mux.HandleFunc("POST /rme/loket/darurat", h.darurat)
+	mux.HandleFunc("GET /rme/loket/pasien", h.master)
 	mux.HandleFunc("GET /rme/loket/pasien/{pid}", h.pasienDetail)
 	mux.HandleFunc("GET /rme/loket/daftar/{pid}", h.daftarForm)
 	mux.HandleFunc("POST /rme/loket/daftar/{pid}", h.daftarSubmit)
@@ -650,4 +652,73 @@ func (h *Handler) pasienDetail(w http.ResponseWriter, r *http.Request) {
 		log.Printf("render detail pasien: %v", err)
 		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
 	}
+}
+
+// ---------- Master pasien ----------
+
+type masterPage struct {
+	pageBase
+	F      FilterPasien
+	H      HasilMaster
+	Desa   []DesaOpsi // desa wilayah kerja untuk saringan
+	Hal    []halLink
+	Saring bool
+}
+
+type halLink struct {
+	No    int
+	URL   string
+	Aktif bool
+	Celah bool // penanda "…"
+}
+
+func (h *Handler) master(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Master pasien", "master")
+	q := r.URL.Query()
+	hal, _ := strconv.Atoi(q.Get("hal"))
+	f := FilterPasien{Nama: strings.TrimSpace(q.Get("nama")), Q: strings.TrimSpace(q.Get("q")), Desa: q.Get("desa"),
+		JK: q.Get("jk"), Status: q.Get("status"), Hal: hal}
+	if f.JK != "L" && f.JK != "P" {
+		f.JK = ""
+	}
+	switch f.Status {
+	case "", "tanpa_nik", "bpjs_aktif", "belum_verifikasi", "perlu_dilengkapi", "darurat":
+	default:
+		f.Status = ""
+	}
+	d := masterPage{pageBase: b, F: f, H: h.store.MasterPasien(b.Unit, f, h.oleh(r))}
+	d.Saring = f.Nama != "" || f.Q != "" || f.Desa != "" || f.JK != "" || f.Status != ""
+	d.Pesan = d.H.Pesan
+	for _, x := range h.store.Desa {
+		if x.Puskesmas == b.Unit.Nama {
+			d.Desa = append(d.Desa, x)
+		}
+	}
+	d.Hal = halaman(d.H.Hal, d.H.JumlahHal, func(n int) string {
+		v := url.Values{}
+		for k, x := range map[string]string{"nama": f.Nama, "q": f.Q, "desa": f.Desa, "jk": f.JK, "status": f.Status} {
+			if x != "" {
+				v.Set(k, x)
+			}
+		}
+		v.Set("hal", strconv.Itoa(n))
+		return "/rme/loket/pasien?" + v.Encode()
+	})
+	h.render(w, http.StatusOK, "loket_master", d)
+}
+
+// halaman menyusun tautan halaman: pertama, terakhir, dan dua halaman di sekitar halaman aktif.
+func halaman(aktif, jumlah int, link func(int) string) []halLink {
+	if jumlah <= 1 {
+		return nil
+	}
+	var out []halLink
+	for n := 1; n <= jumlah; n++ {
+		if n == 1 || n == jumlah || (n >= aktif-2 && n <= aktif+2) {
+			out = append(out, halLink{No: n, URL: link(n), Aktif: n == aktif})
+		} else if len(out) > 0 && !out[len(out)-1].Celah {
+			out = append(out, halLink{Celah: true})
+		}
+	}
+	return out
 }

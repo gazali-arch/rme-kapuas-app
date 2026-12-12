@@ -1,0 +1,62 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "loket_head" .}}
+
+<div class="stats-grid">
+  <a class="stat-card stat-link" href="/rme/loket/pasien"><div class="stat-label">Pasien wilayah kerja dan pernah berkunjung</div><div class="stat-value num">{{.H.Ringkas.Total}}</div></a>
+  <a class="stat-card stat-link" href="/rme/loket/pasien?status=tanpa_nik"><div class="stat-label">NIK lengkap (16 digit)</div><div class="stat-value num">{{.H.Ringkas.NIKLengkap}}</div><div class="muted small">Lihat yang belum ada NIK</div></a>
+  <a class="stat-card stat-link" href="/rme/loket/pasien?status=bpjs_aktif"><div class="stat-label">BPJS aktif</div><div class="stat-value num">{{.H.Ringkas.BPJSAktif}}</div></a>
+  <a class="stat-card stat-link" href="/rme/loket/pasien?status=perlu_dilengkapi"><div class="stat-label">Data perlu dilengkapi</div><div class="stat-value num">{{.H.Ringkas.PerluDilengkapi}}</div><div class="muted small">Tanpa NIK, tanggal lahir, jenis kelamin, atau desa</div></a>
+</div>
+
+<section class="card" aria-labelledby="h-master">
+  <div class="row-actions between">
+    <h2 id="h-master">{{icon "users"}} Master pasien</h2>
+    <a class="btn btn-primary" href="/rme/loket/pasien-baru">{{icon "user-plus"}} Pasien baru</a>
+  </div>
+  <p class="muted small">Berisi pasien yang tinggal di wilayah kerja {{.Unit.Nama}} atau pernah berkunjung ke sini. NIK disamarkan; setiap penelusuran tercatat di jejak aktivitas.</p>
+  <form method="get" action="/rme/loket/pasien" class="filter-row">
+    <div><label class="form-label" for="m-nama">Nama</label><input class="form-input" id="m-nama" name="nama" value="{{.F.Nama}}" placeholder="min. 3 huruf" autocomplete="off"></div>
+    <div><label class="form-label" for="m-q">NIK, No. RM, atau No. BPJS</label><input class="form-input mono" id="m-q" name="q" value="{{.F.Q}}" autocomplete="off" placeholder="cocok persis"></div>
+    <div><label class="form-label" for="m-desa">Desa</label>
+      <select class="form-select" id="m-desa" name="desa"><option value="">Semua desa</option>{{range .Desa}}<option {{if eq .Nama $.F.Desa}}selected{{end}}>{{.Nama}}</option>{{end}}</select></div>
+    <div><label class="form-label" for="m-jk">Jenis kelamin</label>
+      <select class="form-select" id="m-jk" name="jk"><option value="">Semua</option><option value="L" {{if eq .F.JK "L"}}selected{{end}}>Laki-laki</option><option value="P" {{if eq .F.JK "P"}}selected{{end}}>Perempuan</option></select></div>
+    <div><label class="form-label" for="m-status">Status data</label>
+      <select class="form-select" id="m-status" name="status">
+        <option value="">Semua</option>
+        <option value="perlu_dilengkapi" {{if eq .F.Status "perlu_dilengkapi"}}selected{{end}}>Perlu dilengkapi</option>
+        <option value="tanpa_nik" {{if eq .F.Status "tanpa_nik"}}selected{{end}}>Belum ada NIK</option>
+        <option value="bpjs_aktif" {{if eq .F.Status "bpjs_aktif"}}selected{{end}}>BPJS aktif</option>
+        <option value="belum_verifikasi" {{if eq .F.Status "belum_verifikasi"}}selected{{end}}>Belum diverifikasi Dukcapil/IHS</option>
+        <option value="darurat" {{if eq .F.Status "darurat"}}selected{{end}}>Pasien darurat (Mr. X)</option>
+      </select></div>
+    <div class="row-actions end"><button class="btn btn-primary" type="submit">{{icon "search"}} Cari</button>{{if .Saring}}<a class="btn btn-ghost" href="/rme/loket/pasien">Reset</a>{{end}}</div>
+  </form>
+  {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+
+  {{if .H.Baris}}
+  <p class="muted small" aria-live="polite">Menampilkan <span class="num">{{len .H.Baris}}</span> dari <span class="num">{{.H.Total}}</span> pasien{{if .Saring}} sesuai saringan{{end}}.</p>
+  <table class="lk-tbl">
+    <thead><tr><th>No. RM</th><th>Nama</th><th>NIK</th><th>Tgl. lahir</th><th>Desa</th><th>Penjamin</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>
+    {{range .H.Baris}}
+    <tr>
+      <td class="mono small">{{.NoRM}}</td>
+      <td><strong>{{template "nama_pasien" .}}</strong><br><span class="muted small">{{.JKLabel}} · {{.Umur $.Now}}</span></td>
+      <td class="mono small">{{.NIKMask}}</td>
+      <td class="mono small">{{if .TglLahir.IsZero}}—{{else}}{{iso .TglLahir}}{{end}}</td>
+      <td class="small">{{if .Desa}}{{.Desa}}{{else}}—{{end}}</td>
+      <td>{{if eq .StatusBPJS "AKTIF"}}<span class="chip st-ok">BPJS aktif</span>{{else if eq .StatusBPJS "NONAKTIF"}}<span class="chip st-wait">BPJS nonaktif</span>{{else}}<span class="chip">Umum</span>{{end}}</td>
+      <td><div class="aksi"><a class="btn btn-primary btn-sm" href="/rme/loket/daftar/{{.ID}}">Daftarkan</a> <a class="btn btn-outline btn-sm" href="/rme/loket/pasien/{{.ID}}" data-drawer aria-label="Lihat detail {{.Nama}}">{{icon "eye"}} Lihat</a></div></td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{if .Hal}}<nav class="pager" aria-label="Halaman">{{range .Hal}}{{if .Celah}}<span class="muted">…</span>{{else if .Aktif}}<span class="btn btn-sm btn-primary" aria-current="page">{{.No}}</span>{{else}}<a class="btn btn-sm btn-ghost" href="{{.URL}}">{{.No}}</a>{{end}}{{end}}</nav>{{end}}
+  {{else}}
+  <div class="empty">{{icon "user-search"}}<p>{{if .Saring}}Tidak ada pasien yang cocok dengan saringan ini.{{else}}Belum ada pasien di wilayah kerja ini.{{end}}</p>
+    <a class="btn btn-primary" href="/rme/loket/pasien-baru">{{icon "user-plus"}} Pasien baru</a></div>
+  {{end}}
+</section>
+{{end}}

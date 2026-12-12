@@ -359,3 +359,28 @@ func TestKunjunganCKGBalita(t *testing.T) {
 		t.Error("setelah selesai halaman terkunci dan hasil tetap tampil")
 	}
 }
+
+// TestMasterPasien: Loket menelusuri pasien wilayah kerja dengan sebagian nama; NIK tetap disamarkan; peran klinis
+// tidak membuka daftar ini.
+func TestMasterPasien(t *testing.T) {
+	srv := testServer(t)
+	loket := masuk(t, srv, "loket1")
+	code, page, _ := loket.get(t, "/rme/loket/pasien?nama=aisyah", nil)
+	if code != http.StatusOK {
+		t.Fatalf("master pasien = %d", code)
+	}
+	for _, want := range []string{"Master pasien", "Aisyah Balita Dummy", "999900********11", "Daftarkan"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("master pasien tanpa %q", want)
+		}
+	}
+	if strings.Contains(page, "9999000000000011") {
+		t.Error("NIK lengkap tidak boleh tampil di daftar")
+	}
+	if strings.Contains(page, "Siti Aminah Dummy") {
+		t.Error("saringan nama tidak diterapkan")
+	}
+	if code, _, _ := masuk(t, srv, "perawat1").get(t, "/rme/loket/pasien", nil); code != http.StatusForbidden {
+		t.Errorf("perawat membuka master pasien = %d, want 403", code)
+	}
+}
