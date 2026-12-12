@@ -40,6 +40,8 @@ func New(cfg config.Config, r *web.Renderer, rj *rajal.Store) *Handler {
 func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/laporan/lb1", h.lb1)
 	mux.HandleFunc("GET /rme/laporan/lb1.xlsx", h.lb1XLSX)
+	mux.HandleFunc("GET /rme/laporan/sepuluh-besar", h.sepuluhBesar)
+	mux.HandleFunc("GET /rme/laporan/sepuluh-besar.xlsx", h.sepuluhBesarXLSX)
 }
 
 type pageBase struct {
@@ -50,6 +52,7 @@ type pageBase struct {
 	Units []loket.Unit
 	Now   time.Time
 	Pesan string
+	Tab   string
 }
 
 func (h *Handler) base(r *http.Request, title string) pageBase {
@@ -109,14 +112,11 @@ type lb1Page struct {
 
 func (h *Handler) lb1(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "LB-1 Data Kesakitan")
+	b.Tab = "lb1"
 	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
 	d := lb1Page{pageBase: b, Kelompok: reporting.KelompokUmur, Bulan: awal.Format("2006-01"), Periode: periode(awal),
 		Berjalan: awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), Sembunyi: r.URL.Query().Get("sembunyi") == "1"}
-	awalIni := time.Date(b.Now.Year(), b.Now.Month(), 1, 0, 0, 0, 0, loket.WIB)
-	for i := 0; i < JendelaBulan; i++ {
-		t := awalIni.AddDate(0, -i, 0)
-		d.Pilihan = append(d.Pilihan, struct{ Nilai, Label string }{t.Format("2006-01"), periode(t)})
-	}
+	d.Pilihan = h.pilihanBulan(b.Now)
 	d.L = h.Hitung(b.Unit, awal)
 	for _, x := range d.L.Baris {
 		jb := x.JumlahBaru()
@@ -250,6 +250,154 @@ func BuatXLSX(unit, per string, berjalan bool, l reporting.LB1) ([]byte, error) 
 	for c, n := range tot {
 		if err := tulis(row, c+4, n); err != nil {
 			return nil, err
+		}
+	}
+	buf, err := f.WriteToBuffer()
+	if err != nil {
+		return nil, fmt.Errorf("tulis workbook: %w", err)
+	}
+	return buf.Bytes(), nil
+}
+
+// BarisPeringkat adalah satu baris Formulir 14.
+type BarisPeringkat struct {
+	reporting.BarisLB1
+	Peringkat int
+	Baru      int
+	Persen    int // persepuluhan persen dari seluruh kasus (blok Z tidak dihitung)
+}
+
+type sepuluhPage struct {
+	pageBase
+	Baris    []BarisPeringkat
+	Total    int
+	BlokZ    int
+	Bulan    string
+	Periode  string
+	Berjalan bool
+	Pilihan  []struct{ Nilai, Label string }
+}
+
+func (h *Handler) peringkat(u loket.Unit, awal time.Time) ([]BarisPeringkat, reporting.LB1) {
+	l := h.Hitung(u, awal)
+	total := reporting.TotalKasus(l)
+	var out []BarisPeringkat
+	for i, b := range reporting.SepuluhBesar(l, 10) {
+		jb := b.JumlahBaru()
+		out = append(out, BarisPeringkat{BarisLB1: b, Peringkat: i + 1, Baru: jb[0] + jb[1], Persen: reporting.Persepuluhan(b.Total, total)})
+	}
+	return out, l
+}
+
+func (h *Handler) pilihanBulan(now time.Time) []struct{ Nilai, Label string } {
+	awalIni := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loket.WIB)
+	var out []struct{ Nilai, Label string }
+	for i := 0; i < JendelaBulan; i++ {
+		t := awalIni.AddDate(0, -i, 0)
+		out = append(out, struct{ Nilai, Label string }{t.Format("2006-01"), periode(t)})
+	}
+	return out
+}
+
+// sepuluhBesar menampilkan Formulir 14 (10 penyakit terbanyak). Hanya peringkat kasus aktif (tanpa baris nol).
+func (h *Handler) sepuluhBesar(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "10 Penyakit Terbanyak")
+	b.Tab = "sepuluh"
+	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
+	d := sepuluhPage{pageBase: b, Bulan: awal.Format("2006-01"), Periode: periode(awal), Pilihan: h.pilihanBulan(b.Now),
+		Berjalan: awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year()}
+	var l reporting.LB1
+	d.Baris, l = h.peringkat(b.Unit, awal)
+	d.Total, d.BlokZ = reporting.TotalKasus(l), l.BlokZ
+	if err := h.r.Render(w, http.StatusOK, "laporan_sepuluh", "layout", d); err != nil {
+		log.Printf("render laporan_sepuluh: %v", err)
+		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+	}
+}
+
+func (h *Handler) sepuluhBesarXLSX(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "10 Penyakit Terbanyak")
+	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
+	baris, l := h.peringkat(b.Unit, awal)
+	data, err := BuatXLSXSepuluh(b.Unit.Nama, periode(awal), awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), baris, reporting.TotalKasus(l))
+	if err != nil {
+		log.Printf("10 besar xlsx: %v", err)
+		http.Error(w, "Laporan belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
+		return
+	}
+	h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA 10 besar penyakit", b.Unit.ID+" "+awal.Format("2006-01"))
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", `attachment; filename="sepuluh-besar-`+b.Unit.ID+"-"+awal.Format("2006-01")+`.xlsx"`)
+	w.Header().Set("Cache-Control", "no-store")
+	if _, err := w.Write(data); err != nil { // #nosec G705 -- arsip XLSX biner (Content-Type spreadsheetml, nosniff), bukan HTML
+		log.Printf("tulis 10 besar xlsx: %v", err)
+	}
+}
+
+// TeksPersen menulis persepuluhan persen dengan koma desimal (333 menjadi "33,3").
+func TeksPersen(p int) string { return strconv.Itoa(p/10) + "," + strconv.Itoa(p%10) }
+
+// BuatXLSXSepuluh menyusun workbook Formulir 14.
+func BuatXLSXSepuluh(unit, per string, berjalan bool, baris []BarisPeringkat, total int) ([]byte, error) {
+	f := excelize.NewFile()
+	defer func() { _ = f.Close() }()
+	const sheet = "10 Besar"
+	if err := f.SetSheetName("Sheet1", sheet); err != nil {
+		return nil, fmt.Errorf("nama lembar: %w", err)
+	}
+	judul := "Formulir 14 · 10 Penyakit Terbanyak · " + unit + " · " + per
+	if berjalan {
+		judul += " (sementara, bulan berjalan)"
+	}
+	tulis := func(cell string, v any) error {
+		var err error
+		switch x := v.(type) {
+		case int:
+			err = f.SetCellInt(sheet, cell, int64(x))
+		case string:
+			err = f.SetCellStr(sheet, cell, aman(x))
+		}
+		if err != nil {
+			return fmt.Errorf("tulis sel %s: %w", cell, err)
+		}
+		return nil
+	}
+	if err := tulis("A1", judul); err != nil {
+		return nil, err
+	}
+	if err := tulis("A2", "Blok Z00–Z99 tidak dihitung. Total kasus: "+strconv.Itoa(total)); err != nil {
+		return nil, err
+	}
+	header := []string{"Peringkat", "Kode ICD-10", "Jenis penyakit", "Kasus baru", "Kasus lama", "Total", "Persen (%)"}
+	for i, hd := range header {
+		cell, err := excelize.CoordinatesToCellName(i+1, 3)
+		if err != nil {
+			return nil, fmt.Errorf("alamat header: %w", err)
+		}
+		if err := tulis(cell, hd); err != nil {
+			return nil, err
+		}
+	}
+	gaya, err := f.NewStyle(&excelize.Style{Font: &excelize.Font{Bold: true}})
+	if err != nil {
+		return nil, fmt.Errorf("gaya header: %w", err)
+	}
+	if err := f.SetCellStyle(sheet, "A3", "G3", gaya); err != nil {
+		return nil, fmt.Errorf("atur gaya header: %w", err)
+	}
+	if err := f.SetColWidth(sheet, "C", "C", 48); err != nil {
+		return nil, fmt.Errorf("lebar kolom: %w", err)
+	}
+	for i, b := range baris {
+		row := strconv.Itoa(i + 4)
+		for col, v := range []any{b.Peringkat, b.Kode, b.Nama, b.Baru, b.Lama[0] + b.Lama[1], b.Total, TeksPersen(b.Persen)} {
+			cell, err := excelize.CoordinatesToCellName(col+1, i+4)
+			if err != nil {
+				return nil, fmt.Errorf("alamat sel baris %s: %w", row, err)
+			}
+			if err := tulis(cell, v); err != nil {
+				return nil, err
+			}
 		}
 	}
 	buf, err := f.WriteToBuffer()

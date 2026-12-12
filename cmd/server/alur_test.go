@@ -1100,7 +1100,26 @@ func TestLaporanLB1(t *testing.T) {
 	if !j06 || nol < 50 {
 		t.Errorf("xlsx: J06 terisi %v, baris nol %d (want ≥ 50 baris acuan bernilai nol)", j06, nol)
 	}
+	code, page, _ = kp.get(t, "/rme/laporan/sepuluh-besar?bulan="+bulan, nil)
+	if code != http.StatusOK || !strings.Contains(page, "J06") || strings.Contains(page, `<td class="mono">Z00</td>`) || strings.Contains(page, "Paulus") {
+		t.Errorf("10 besar = %d: harus memuat J06, tanpa Z00 dan tanpa nama pasien", code)
+	}
+	code, body, hx = kp.get(t, "/rme/laporan/sepuluh-besar.xlsx?bulan="+bulan, nil)
+	if code != http.StatusOK || !strings.Contains(hx.Get("Content-Type"), "spreadsheetml") {
+		t.Fatalf("unduh 10 besar = %d", code)
+	}
+	wb2, err := excelize.OpenReader(bytes.NewReader([]byte(body)))
+	if err != nil {
+		t.Fatalf("buka xlsx 10 besar: %v", err)
+	}
+	defer func() { _ = wb2.Close() }()
+	if v, _ := wb2.GetCellValue("10 Besar", "B4"); v == "" || v == "Z00" {
+		t.Errorf("peringkat 1 pada xlsx = %q", v)
+	}
 	for _, user := range []string{"loket1", "dokter1", "apoteker1", "lab1"} {
+		if code, _, _ := masuk(t, srv, user).get(t, "/rme/laporan/sepuluh-besar", nil); code != http.StatusForbidden {
+			t.Errorf("%s membuka 10 besar = %d, want 403", user, code)
+		}
 		if code, _, _ := masuk(t, srv, user).get(t, "/rme/laporan/lb1", nil); code != http.StatusForbidden {
 			t.Errorf("%s membuka LB-1 = %d, want 403", user, code)
 		}
