@@ -217,6 +217,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	}
 	rj := rajal.New(cfg, rend, periksa)
 	rj.PIN = authSvc // pemeriksaan diselesaikan dengan PIN tanda tangan pemeriksa (AGENTS 8B.E.1)
+	if pool != nil {
+		rj.Arsip = &rajal.Postgres{Pool: pool} // riwayat rekam medis lama (di luar jendela memori 90 hari)
+	}
 	rj.Routes(mux)
 	peng := pengaturan.New(cfg, rend, store, cat, wil)
 	peng.SetAuth(authSvc)

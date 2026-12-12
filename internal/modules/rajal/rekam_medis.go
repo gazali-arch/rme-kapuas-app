@@ -1,7 +1,12 @@
 package rajal
 
 import (
+	"context"
+	"log"
 	"net/http"
+	"net/url"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -79,17 +84,22 @@ type EntriRM struct {
 
 type rmPage struct {
 	pageBase
-	P        loket.Pasien
-	Umur     int
-	Pita     Pita
-	Entri    []EntriRM
-	Lain     int  // jumlah kunjungan di Puskesmas lain yang rinciannya belum dibuka
-	Lintas   bool // rincian lintas Puskesmas sedang dibuka
-	ErrAlas  string
-	Alasan   string
-	Jendela  int // hari riwayat yang termuat
-	Kembali  string
-	Terpilih string
+	P          loket.Pasien
+	Umur       int
+	Pita       Pita
+	Entri      []EntriRM
+	Lain       int  // jumlah kunjungan di Puskesmas lain yang rinciannya belum dibuka
+	Lintas     bool // rincian lintas Puskesmas sedang dibuka
+	ErrAlas    string
+	Alasan     string
+	Jendela    int  // hari riwayat yang termuat di memori
+	Arsip      bool // riwayat lama dibaca dari database
+	Tahun      int  // rentang riwayat arsip (tahun)
+	Tautan     []TautanTahun
+	AksiLintas string
+	Terpotong  bool // arsip mencapai batas BatasArsipRM
+	Kembali    string
+	Terpilih   string
 }
 
 // MinAlasanLintas adalah panjang minimal alasan membuka rekam medis Puskesmas lain.
@@ -128,6 +138,7 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 	d := rmPage{pageBase: b, P: p, Umur: UmurTahun(p, b.Now), Jendela: int(loket.JendelaMuat.Hours() / 24), Alasan: alasan,
 		Terpilih: r.URL.Query().Get("v")}
 	d.Pita = PitaPasien(d.Umur)
+	d.Tahun = tahunRM(r.URL.Query().Get("tahun"))
 	// Tombol kembali ke pemeriksaan asal (?v=V-0001): hanya ID kunjungan yang sah di Puskesmas ini.
 	if v := r.URL.Query().Get("v"); v != "" && h.s.Lk.UnitKunjungan(v) == b.Unit.ID {
 		d.Kembali = "/rme/poli/periksa/" + v
@@ -146,43 +157,108 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 	for _, u := range h.s.Lk.Units {
 		nama[u.ID] = u.Nama
 	}
-	for _, x := range h.s.Lk.RiwayatPasien(p.ID) {
+	tambah := func(x loket.BarisUnit, enc Encounter) {
 		e := EntriRM{B: x.Baris, UnitNama: nama[x.UnitID], DiUnit: x.UnitID == b.Unit.ID, Jenis: x.K.Jenis, Waktu: x.K.Daftar}
 		e.Rinci = e.DiUnit || lintas
 		e.Pita = PitaKunjungan(x.K.PoliKode, d.Umur)
 		if !e.Rinci {
 			d.Lain++
 			d.Entri = append(d.Entri, e)
-			continue
+			return
 		}
-		enc := h.s.Get(x.K.ID)
-		f := enc.Fields
-		e.Keluhan, e.Asesmen, e.Rencana, e.Tindakan = f["keluhan_utama"], f["soap_a"], f["soap_p"], f["tindakan"]
-		if f["td_sis"] != "" && f["td_dia"] != "" {
-			e.TTV = "TD " + f["td_sis"] + "/" + f["td_dia"] + " mmHg"
-		}
-		for _, k := range [][2]string{{"suhu", "Suhu %s °C"}, {"nadi", "Nadi %s x/menit"}, {"bb", "BB %s kg"}, {"tb", "TB %s cm"}} {
-			if v := f[k[0]]; v != "" {
-				if e.TTV != "" {
-					e.TTV += " · "
-				}
-				e.TTV += strings.Replace(k[1], "%s", v, 1)
-			}
-		}
-		if v, ok := h.s.Cat.VaksinByKode(f["imun_vaksin"]); ok {
-			e.Vaksin = v.Nama
-			if f["imun_batch"] != "" {
-				e.Vaksin += " (batch " + f["imun_batch"] + ")"
-			}
-		}
-		e.Dx, e.Resep, e.Selesai, e.TTD, e.TTDSah = enc.Dx, enc.Resep, enc.Selesai, enc.TTD, TTDSah(enc)
-		if enc.Selesai {
-			e.Waktu = enc.SelesaiAt
-		}
-		if ModeCKG(x.K) {
-			e.Hasil, _ = h.hasilCKG(x.Baris, x.K.Daftar, enc)
-		}
+		h.isiEntri(&e, x.Baris, enc)
 		d.Entri = append(d.Entri, e)
 	}
+	dimuat := map[string]bool{}
+	for _, x := range h.s.Lk.RiwayatPasien(p.ID) {
+		dimuat[x.K.ID] = true
+		tambah(x, h.s.Get(x.K.ID))
+	}
+	if h.Arsip != nil {
+		d.Arsip = true
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		lama, err := h.Arsip.RiwayatLama(ctx, p.ID, b.Now.AddDate(-d.Tahun, 0, 0), b.Now.Add(time.Minute), BatasArsipRM)
+		cancel()
+		if err != nil {
+			log.Printf("arsip rekam medis %s: %v", p.ID, err)
+			d.Pesan = "Riwayat lama belum dapat dibaca dari database. Kunjungan 90 hari terakhir tetap tampil."
+		}
+		d.Terpotong = len(lama) >= BatasArsipRM
+		for _, a := range lama {
+			if dimuat[a.K.ID] {
+				continue
+			}
+			poli, _ := loket.PoliByKode(a.K.PoliKode)
+			tambah(loket.BarisUnit{Baris: loket.Baris{K: a.K, P: p, Poli: poli}, UnitID: a.UnitID}, a.E)
+		}
+		sort.SliceStable(d.Entri, func(i, j int) bool { return d.Entri[i].B.K.Daftar.After(d.Entri[j].B.K.Daftar) })
+	}
+	tautan := func(tahun int) string {
+		v := url.Values{"tahun": {strconv.Itoa(tahun)}}
+		if d.Kembali != "" {
+			v.Set("v", d.Terpilih)
+		}
+		return v.Encode()
+	}
+	d.AksiLintas = "/rme/poli/rm-lintas?" + tautan(d.Tahun)
+	for _, t := range PilihanTahunRM {
+		d.Tautan = append(d.Tautan, TautanTahun{N: t, URL: "/rme/poli/rm/" + p.ID + "?" + tautan(t), Aktif: t == d.Tahun})
+	}
 	h.render(w, status, "rm_pasien", "layout", d)
+}
+
+// TautanTahun adalah satu pilihan rentang riwayat.
+type TautanTahun struct {
+	N     int
+	URL   string
+	Aktif bool
+}
+
+// BatasArsipRM adalah jumlah kunjungan arsip terbanyak yang dibaca sekali tampil.
+const BatasArsipRM = 200
+
+// PilihanTahunRM adalah rentang riwayat yang dapat dipilih; 25 tahun sesuai masa simpan rekam medis.
+var PilihanTahunRM = []int{1, 5, 10, 25}
+
+// tahunRM membaca pilihan rentang tahun; nilai di luar pilihan memakai 5 tahun.
+func tahunRM(v string) int {
+	n, err := strconv.Atoi(v)
+	if err == nil {
+		for _, t := range PilihanTahunRM {
+			if t == n {
+				return n
+			}
+		}
+	}
+	return 5
+}
+
+// isiEntri mengisi rincian klinis satu kunjungan dari isi pemeriksaannya.
+func (h *Handler) isiEntri(e *EntriRM, x loket.Baris, enc Encounter) {
+	f := enc.Fields
+	e.Keluhan, e.Asesmen, e.Rencana, e.Tindakan = f["keluhan_utama"], f["soap_a"], f["soap_p"], f["tindakan"]
+	if f["td_sis"] != "" && f["td_dia"] != "" {
+		e.TTV = "TD " + f["td_sis"] + "/" + f["td_dia"] + " mmHg"
+	}
+	for _, k := range [][2]string{{"suhu", "Suhu %s °C"}, {"nadi", "Nadi %s x/menit"}, {"bb", "BB %s kg"}, {"tb", "TB %s cm"}} {
+		if v := f[k[0]]; v != "" {
+			if e.TTV != "" {
+				e.TTV += " · "
+			}
+			e.TTV += strings.Replace(k[1], "%s", v, 1)
+		}
+	}
+	if v, ok := h.s.Cat.VaksinByKode(f["imun_vaksin"]); ok {
+		e.Vaksin = v.Nama
+		if f["imun_batch"] != "" {
+			e.Vaksin += " (batch " + f["imun_batch"] + ")"
+		}
+	}
+	e.Dx, e.Resep, e.Selesai, e.TTD, e.TTDSah = enc.Dx, enc.Resep, enc.Selesai, enc.TTD, TTDSah(enc)
+	if enc.Selesai {
+		e.Waktu = enc.SelesaiAt
+	}
+	if ModeCKG(x.K) {
+		e.Hasil, _ = h.hasilCKG(x, x.K.Daftar, enc)
+	}
 }

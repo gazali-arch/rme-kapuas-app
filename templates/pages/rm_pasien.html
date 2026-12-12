@@ -1,6 +1,7 @@
 {{define "layout"}}{{template "rme" .}}{{end}}
 {{define "pita"}}<span class="pita {{.Kelas}}">{{icon .Ikon}} {{.Label}}</span>{{end}}
 {{define "content"}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
 <section class="card rm-map {{.Pita.Kelas}}" aria-labelledby="h-rm">
   <div class="rm-map-head">
     <div>
@@ -10,14 +11,17 @@
     </div>
     <div class="rm-map-aksi">{{template "pita" .Pita}}{{if .Kembali}} <a class="btn btn-outline btn-sm" href="{{.Kembali}}">{{icon "arrow-left"}} Kembali ke pemeriksaan</a>{{end}}</div>
   </div>
-  <p class="muted small">Warna map mengikuti kelompok pasien; tiap kunjungan diberi warna poli. Riwayat yang tampil: kunjungan {{.Jendela}} hari terakhir. Riwayat lebih lama menyusul pada tahap berikutnya.</p>
+  <p class="muted small">Warna map mengikuti kelompok pasien; tiap kunjungan diberi warna poli.
+    {{if .Arsip}}Riwayat {{.Tahun}} tahun terakhir dari arsip database.{{else}}Riwayat {{.Jendela}} hari terakhir (mode coba tanpa database).{{end}}</p>
+  {{if .Arsip}}<nav class="rm-tahun" aria-label="Rentang riwayat">{{range .Tautan}}{{if .Aktif}}<span class="btn btn-sm btn-primary" aria-current="true">{{.N}} tahun</span>{{else}}<a class="btn btn-sm btn-ghost" href="{{.URL}}">{{.N}} tahun</a>{{end}}{{end}}</nav>{{end}}
+  {{if .Terpotong}}<p class="form-note warn small" role="note">Menampilkan 200 kunjungan terbaru. Perkecil rentang tahun untuk melihat rincian yang lebih tepat.</p>{{end}}
 </section>
 
 {{if .Lain}}
 <section class="card soft-warn" aria-labelledby="h-lintas">
   <h2 id="h-lintas">{{icon "lock"}} {{.Lain}} kunjungan di Puskesmas lain</h2>
   <p class="small">Rinciannya tertutup. Untuk membukanya, tulis alasan klinis. Pembukaan dicatat di jejak aktivitas atas nama Anda.</p>
-  <form method="post" action="/rme/poli/rm-lintas{{if .Terpilih}}?v={{.Terpilih}}{{end}}" class="form-stack">
+  <form method="post" action="{{.AksiLintas}}" class="form-stack">
     <input type="hidden" name="pid" value="{{.P.ID}}">
     <label class="form-label" for="alasan">Alasan membuka</label>
     <input class="form-input" id="alasan" name="alasan" value="{{.Alasan}}" maxlength="200" required minlength="10" placeholder="mis. pasien rujukan, perlu riwayat obat" {{if .ErrAlas}}aria-invalid="true"{{end}}>
