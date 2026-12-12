@@ -61,6 +61,7 @@ else
   BARU=0
 fi
 mkdir -p "$FOLDER/deploy/cadangan"
+chown 999:999 "$FOLDER/deploy/cadangan"
 
 echo "== 5/5 Membangun dan menjalankan (5-15 menit pada pemasangan pertama)"
 cd "$FOLDER/deploy"

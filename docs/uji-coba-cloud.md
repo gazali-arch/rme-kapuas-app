@@ -78,14 +78,18 @@ masuk ulang setelah pembaruan. Tetap lakukan di luar jam sibuk karena layanan be
 
 ## 5. Cadangan
 
-Layanan `cadangan` menyimpan salinan database harian di `deploy/cadangan/` selama 14 hari. Salin juga ke tempat lain
-(mis. unduh mingguan ke komputer Dinkes) karena cadangan di server yang sama hilang bila servernya hilang.
-
-Uji pemulihan (sebaiknya sebulan sekali, ke database terpisah):
+Layanan `cadangan` menyimpan salinan database harian di `deploy/cadangan/` selama 14 hari. Layanan `uji-pulih`
+otomatis berjalan pada awal bulan berikutnya, memulihkan cadangan terbaru ke database sementara pada PostgreSQL yang
+sama, memeriksa tabel inti dan jumlah barisnya, lalu menghapus database sementara. Proses ini tidak menyalin isi
+cadangan ke luar server atau menampilkannya ke log. Hanya status, nama berkas, dan jumlah baris disimpan di
+`deploy/cadangan/uji-pulih-terakhir.txt`.
 
 ```bash
-sudo docker compose exec -T db createdb -U rme rme_pulih
-sudo docker compose exec -T db pg_restore -U rme -d rme_pulih < cadangan/<berkas>.dump
+cd ~/rme-kapuas-app/deploy
+# Jalankan uji secara manual bila diperlukan
+sudo docker compose --env-file .env exec -T uji-pulih /usr/local/bin/uji-pulih.sh
+# Lihat ringkasan (metadata dan jumlah baris saja)
+cat cadangan/uji-pulih-terakhir.txt
 ```
 
 ## 6. Yang belum ada (perlu dilengkapi selama uji coba)

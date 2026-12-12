@@ -64,10 +64,12 @@ func TestPostgresHousekeeping(t *testing.T) {
 		t.Fatal(err)
 	}
 	status := worker.Status()
-	if status.ExpiredSessions.LastRun.IsZero() || status.ExpiredSessions.LastError != "" {
+	if status.ExpiredSessions.LastRun.IsZero() || status.ExpiredSessions.LastSuccess.IsZero() ||
+		status.ExpiredSessions.LastError != "" {
 		t.Errorf("status pembersihan sesi tidak tercatat dengan benar: %+v", status.ExpiredSessions)
 	}
-	if status.MonthlyPartitions.LastRun.IsZero() || status.MonthlyPartitions.LastError != "" {
+	if status.MonthlyPartitions.LastRun.IsZero() || status.MonthlyPartitions.LastSuccess.IsZero() ||
+		status.MonthlyPartitions.LastError != "" {
 		t.Errorf("status partisi tidak tercatat dengan benar: %+v", status.MonthlyPartitions)
 	}
 	if status.MonthlyPartitions.MissingNextMonthPartitions != 0 {
