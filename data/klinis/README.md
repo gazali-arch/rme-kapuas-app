@@ -55,4 +55,8 @@
   Agustus 2026; `rme-kapuas-referensi/master-data/terminologi/kptl/`), `tarif` menunjuk kode tarif Perda Kab. Kapuas
   No. 1/2024. Huruf `x` pada kode KPTL adalah posisi modifier yang tidak ditentukan, sesuai berkas resmi. Baris dengan
   `kptl` kosong belum punya padanan yang tepat di pemetaan resmi (alasannya di `keterangan`) dan perlu dikonfirmasi
-  ke tim terminologi SATUSEHAT. Daftar ini awal (33 tindakan umum Puskesmas) dan dapat ditambah lewat code review.
+  ke tim terminologi SATUSEHAT. Daftar ini awal (34 tindakan umum Puskesmas) dan dapat ditambah lewat code review.
+  Bila pemetaan resmi ICD-9-CM ke KPTL menunjuk tindakan lain (mis. 97.71 ke "Lepas implant intrauterin", 38.93 ke
+  PICC), kolom `kptl` diambil langsung dari daftar KPTL v2.0 untuk tindakan yang sama, dan sumbernya ditulis di
+  `keterangan`. Diagnosis KB memakai ICD-10 WHO kelompok Z30 (mis. Z30.1 pemasangan AKDR, Z30.4 pengawasan obat
+  kontrasepsi, Z30.5 pengawasan AKDR, Z30.8 manajemen kontrasepsi lain), bukan ICD-10-CM Amerika (Z30.013, Z30.42, dst.).
