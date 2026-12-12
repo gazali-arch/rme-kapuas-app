@@ -2,6 +2,7 @@ package apotek
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 	"time"
 
@@ -46,5 +47,47 @@ func TestBuatLPLPOXLSXMeloloskanNamaDariFormula(t *testing.T) {
 	}
 	if judul != "LPLPO - Puskesmas Uji - Desember 2026 (sementara, bulan berjalan)" {
 		t.Errorf("judul = %q", judul)
+	}
+}
+
+func TestBuatPeringatanXLSXMemakaiTeksAmanAngkaDanTigaSheet(t *testing.T) {
+	data, err := buatPeringatanXLSX(Peringatan{
+		Kedaluwarsa: []PeringatanED{{Batch: Batch{KFA: "=KFA", Nama: "+Nama", Batch: "@Batch", ED: time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC), Jumlah: 8}, SisaHari: -1, HariSejakED: 1, Kelompok: "Sudah kedaluwarsa"}},
+		Kritis:      []PeringatanED{{Batch: Batch{KFA: "KFA2", Nama: "Nama 2", Batch: "B2", ED: time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC), Jumlah: 3}, SisaHari: 0, Kelompok: "Kritis"}},
+		StokMenipis: []PeringatanStok{{KFA: "KFA3", Nama: "Nama 3", Stok: 1, Ambang: 2, RataRataBulanan: 5}},
+	})
+	if err != nil {
+		t.Fatalf("buat workbook: %v", err)
+	}
+	wb, err := excelize.OpenReader(bytes.NewReader(data))
+	if err != nil {
+		t.Fatalf("buka workbook: %v", err)
+	}
+	defer func() { _ = wb.Close() }()
+	wantSheets := []string{"Kedaluwarsa", "Mendekati ED", "Stok menipis"}
+	if got := wb.GetSheetList(); len(got) != len(wantSheets) || strings.Join(got, "\x00") != strings.Join(wantSheets, "\x00") {
+		t.Fatalf("lembar = %v, want %v", got, wantSheets)
+	}
+	for _, sheet := range wantSheets {
+		panes, err := wb.GetPanes(sheet)
+		if err != nil || !panes.Freeze || panes.YSplit != 1 {
+			t.Errorf("%s header tidak beku: %+v, %v", sheet, panes, err)
+		}
+	}
+	for cell, want := range map[string]string{"A2": "'=KFA", "B2": "'+Nama", "C2": "'@Batch"} {
+		got, err := wb.GetCellValue("Kedaluwarsa", cell)
+		if err != nil || got != want {
+			t.Errorf("%s = %q, err=%v, want %q", cell, got, err, want)
+		}
+		formula, err := wb.GetCellFormula("Kedaluwarsa", cell)
+		if err != nil || formula != "" {
+			t.Errorf("%s formula = %q, err=%v", cell, formula, err)
+		}
+	}
+	for sheet, cell := range map[string]string{"Kedaluwarsa": "E2", "Mendekati ED": "E2", "Stok menipis": "E2"} {
+		cellType, err := wb.GetCellType(sheet, cell)
+		if err != nil || (cellType != excelize.CellTypeNumber && cellType != excelize.CellTypeUnset) {
+			t.Errorf("%s!%s type = %v, err=%v, want number", sheet, cell, cellType, err)
+		}
 	}
 }

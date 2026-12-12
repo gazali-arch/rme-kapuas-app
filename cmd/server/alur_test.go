@@ -808,6 +808,45 @@ func TestLPLPOLayarDanUnduh(t *testing.T) {
 	}
 }
 
+func TestApotekPeringatanDanUnduhExcel(t *testing.T) {
+	ap := masuk(t, testServer(t), "apoteker1")
+	code, page, _ := ap.get(t, "/rme/apotek/peringatan", nil)
+	for _, want := range []string{"Peringatan stok obat", "DMY1267X", "Sudah kedaluwarsa", "DMY1267A", "Perhatian", "Keluarkan (KELUAR_ED)"} {
+		if code != http.StatusOK || !strings.Contains(page, want) {
+			t.Errorf("halaman peringatan = %d tanpa %q", code, want)
+		}
+	}
+	code, body, headers := ap.get(t, "/rme/apotek/peringatan.xlsx", nil)
+	if code != http.StatusOK ||
+		headers.Get("Content-Type") != "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+		headers.Get("Content-Disposition") != `attachment; filename="peringatan-stok-pkm-mantangai.xlsx"` ||
+		headers.Get("Cache-Control") != "no-store" {
+		t.Fatalf("unduh peringatan XLSX = %d, header %v", code, headers)
+	}
+	wb, err := excelize.OpenReader(bytes.NewReader([]byte(body)))
+	if err != nil {
+		t.Fatalf("buka workbook peringatan: %v", err)
+	}
+	defer func() { _ = wb.Close() }()
+	wantSheets := []string{"Kedaluwarsa", "Mendekati ED", "Stok menipis"}
+	if got := wb.GetSheetList(); len(got) != len(wantSheets) || strings.Join(got, "\x00") != strings.Join(wantSheets, "\x00") {
+		t.Fatalf("lembar peringatan = %v, want %v", got, wantSheets)
+	}
+	expired, err := wb.GetCellValue("Kedaluwarsa", "C2")
+	if err != nil || expired != "DMY1267X" {
+		t.Errorf("batch expired Excel = %q, err=%v", expired, err)
+	}
+	for _, user := range []string{"perawat1", "loket1"} {
+		client := masuk(t, testServer(t), user)
+		if code, _, _ := client.get(t, "/rme/apotek/peringatan", nil); code != http.StatusForbidden {
+			t.Errorf("%s membuka peringatan = %d, want 403", user, code)
+		}
+		if code, _, _ := client.get(t, "/rme/apotek/peringatan.xlsx", nil); code != http.StatusForbidden {
+			t.Errorf("%s mengunduh peringatan = %d, want 403", user, code)
+		}
+	}
+}
+
 // TestLaboratoriumAlurOrderHasil: dokter memesan lab, analis mengisi lalu memvalidasi dengan PIN, dan hasil tampil di
 // layar dokter serta rekam medis. Loket, Apotek, dan perawat tidak membuka Laboratorium.
 func TestLaboratoriumAlurOrderHasil(t *testing.T) {

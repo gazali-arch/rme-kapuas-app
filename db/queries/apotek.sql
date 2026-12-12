@@ -61,3 +61,11 @@ SELECT s.kfa_kode, min(s.nama)::text AS nama,
  WHERE m.facility_id = @facility_id AND m.waktu >= @awal
  GROUP BY s.kfa_kode
  ORDER BY s.kfa_kode;
+
+-- name: RekapPemakaianStok :many
+SELECT s.kfa_kode, min(s.nama)::text AS nama, coalesce(sum(-m.jumlah), 0)::bigint AS jumlah
+  FROM mutasi_stok m JOIN stok_obat s ON s.id = m.stok_id
+ WHERE m.facility_id = @facility_id AND m.waktu >= @sejak AND m.waktu <= @sampai
+   AND m.jenis = 'KELUAR_RESEP' AND m.jumlah < 0
+ GROUP BY s.kfa_kode
+ ORDER BY s.kfa_kode;

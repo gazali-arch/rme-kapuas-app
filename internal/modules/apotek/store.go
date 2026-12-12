@@ -57,6 +57,7 @@ type Penyimpan interface {
 	Koreksi(ctx context.Context, unit string, id int64, lama, baru int, jenis, alasan, oleh string) error
 	MutasiTerbaru(ctx context.Context, unit string, sejak time.Time, batas int) ([]Mutasi, error)
 	RekapMutasi(ctx context.Context, unit string, awal, akhir time.Time) ([]RekapMutasi, error)
+	RekapPemakaian(ctx context.Context, unit string, sejak, sampai time.Time) ([]PemakaianObat, error)
 }
 
 // Galat penyerahan yang boleh ditampilkan.
