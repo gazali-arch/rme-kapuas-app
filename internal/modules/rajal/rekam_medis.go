@@ -1,0 +1,186 @@
+package rajal
+
+import (
+	"net/http"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+)
+
+// Rekam Medis Pasien: riwayat kunjungan satu pasien seperti map rekam medis kertas. Rincian kunjungan di Puskesmas
+// aktif tampil langsung. Rincian kunjungan di Puskesmas lain hanya tampil setelah petugas menulis alasan, dan
+// pembukaan itu dicatat sebagai VIEW_CROSS_FACILITY_RECORD (AGENTS 3.5).
+
+// Pita adalah warna map rekam medis (AGENTS 4: selalu disertai ikon dan label agar ramah buta warna).
+type Pita struct{ Label, Kelas, Ikon string }
+
+var (
+	pitaDewasa = Pita{"Dewasa", "pita-dewasa", "user-round"}
+	pitaAnak   = Pita{"Anak", "pita-anak", "hand-heart"}
+	pitaLansia = Pita{"Lansia", "pita-lansia", "heart-pulse"}
+	pitaKIA    = Pita{"KIA dan KB", "pita-kia", "baby"}
+	pitaGigi   = Pita{"Gigi", "pita-gigi", "tooth"}
+	pitaIGD    = Pita{"IGD", "pita-igd", "ambulance"}
+	pitaP2M    = Pita{"P2M", "pita-p2m", "bug"}
+)
+
+// PitaPasien menentukan warna map menurut umur: anak (<18 tahun), lansia (≥60 tahun), selain itu dewasa.
+func PitaPasien(umur int) Pita {
+	switch {
+	case umur >= 0 && umur < 18:
+		return pitaAnak
+	case umur >= 60:
+		return pitaLansia
+	}
+	return pitaDewasa
+}
+
+// PitaKunjungan menentukan warna satu kunjungan menurut poli; poli umum mengikuti umur pasien.
+func PitaKunjungan(poli string, umur int) Pita {
+	switch poli {
+	case "KIA":
+		return pitaKIA
+	case "GIGI":
+		return pitaGigi
+	case "UGD":
+		return pitaIGD
+	case "TB":
+		return pitaP2M
+	case "ANAK":
+		return pitaAnak
+	}
+	return PitaPasien(umur)
+}
+
+// EntriRM adalah satu kunjungan pada rekam medis pasien.
+type EntriRM struct {
+	B        loket.Baris
+	UnitNama string
+	DiUnit   bool // kunjungan di Puskesmas aktif
+	Rinci    bool // rincian boleh ditampilkan
+	Pita     Pita
+	Jenis    string
+	Keluhan  string
+	TTV      string
+	Asesmen  string
+	Rencana  string
+	Tindakan string
+	Vaksin   string
+	Dx       []Dx
+	Resep    []Resep
+	Hasil    []HasilCKG
+	Selesai  bool
+	Waktu    time.Time
+}
+
+type rmPage struct {
+	pageBase
+	P        loket.Pasien
+	Umur     int
+	Pita     Pita
+	Entri    []EntriRM
+	Lain     int  // jumlah kunjungan di Puskesmas lain yang rinciannya belum dibuka
+	Lintas   bool // rincian lintas Puskesmas sedang dibuka
+	ErrAlas  string
+	Alasan   string
+	Jendela  int // hari riwayat yang termuat
+	Kembali  string
+	Terpilih string
+}
+
+// MinAlasanLintas adalah panjang minimal alasan membuka rekam medis Puskesmas lain.
+const MinAlasanLintas = 10
+
+func (h *Handler) rekamMedis(w http.ResponseWriter, r *http.Request) {
+	h.tampilRM(w, r, false, "")
+}
+
+// rekamMedisLintas membuka rincian kunjungan di Puskesmas lain setelah alasan ditulis.
+func (h *Handler) rekamMedisLintas(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := r.ParseForm(); err != nil {
+		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	alasan := strings.Join(strings.Fields(r.PostFormValue("alasan")), " ")
+	if utf8.RuneCountInString(alasan) > 200 {
+		alasan = string([]rune(alasan)[:200])
+	}
+	h.tampilRM(w, r, true, alasan)
+}
+
+func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, alasan string) {
+	b := h.base(r, "Rekam medis pasien")
+	b.Tab = "rm"
+	pid := r.PathValue("pid")
+	if lintas {
+		pid = r.PostFormValue("pid")
+	}
+	p, ok := h.s.Lk.PasienByID(pid)
+	if !ok {
+		h.kosong(w, r, http.StatusNotFound, "Pasien tidak ditemukan.")
+		return
+	}
+	d := rmPage{pageBase: b, P: p, Umur: UmurTahun(p, b.Now), Jendela: int(loket.JendelaMuat.Hours() / 24), Alasan: alasan,
+		Terpilih: r.URL.Query().Get("v")}
+	d.Pita = PitaPasien(d.Umur)
+	// Tombol kembali ke pemeriksaan asal (?v=V-0001): hanya ID kunjungan yang sah di Puskesmas ini.
+	if v := r.URL.Query().Get("v"); v != "" && h.s.Lk.UnitKunjungan(v) == b.Unit.ID {
+		d.Kembali = "/rme/poli/periksa/" + v
+	}
+	status := http.StatusOK
+	if lintas {
+		if utf8.RuneCountInString(alasan) < MinAlasanLintas {
+			d.ErrAlas = "Tulis alasan minimal 10 huruf, mis. \"pasien rujukan, perlu riwayat obat\"."
+			lintas, status = false, http.StatusUnprocessableEntity
+		} else {
+			h.s.Lk.Catat(h.oleh(r), "VIEW_CROSS_FACILITY_RECORD", "pasien="+p.ID+" alasan="+alasan)
+		}
+	}
+	d.Lintas = lintas
+	nama := map[string]string{}
+	for _, u := range h.s.Lk.Units {
+		nama[u.ID] = u.Nama
+	}
+	for _, x := range h.s.Lk.RiwayatPasien(p.ID) {
+		e := EntriRM{B: x.Baris, UnitNama: nama[x.UnitID], DiUnit: x.UnitID == b.Unit.ID, Jenis: x.K.Jenis, Waktu: x.K.Daftar}
+		e.Rinci = e.DiUnit || lintas
+		e.Pita = PitaKunjungan(x.K.PoliKode, d.Umur)
+		if !e.Rinci {
+			d.Lain++
+			d.Entri = append(d.Entri, e)
+			continue
+		}
+		enc := h.s.Get(x.K.ID)
+		f := enc.Fields
+		e.Keluhan, e.Asesmen, e.Rencana, e.Tindakan = f["keluhan_utama"], f["soap_a"], f["soap_p"], f["tindakan"]
+		if f["td_sis"] != "" && f["td_dia"] != "" {
+			e.TTV = "TD " + f["td_sis"] + "/" + f["td_dia"] + " mmHg"
+		}
+		for _, k := range [][2]string{{"suhu", "Suhu %s °C"}, {"nadi", "Nadi %s x/menit"}, {"bb", "BB %s kg"}, {"tb", "TB %s cm"}} {
+			if v := f[k[0]]; v != "" {
+				if e.TTV != "" {
+					e.TTV += " · "
+				}
+				e.TTV += strings.Replace(k[1], "%s", v, 1)
+			}
+		}
+		if v, ok := h.s.Cat.VaksinByKode(f["imun_vaksin"]); ok {
+			e.Vaksin = v.Nama
+			if f["imun_batch"] != "" {
+				e.Vaksin += " (batch " + f["imun_batch"] + ")"
+			}
+		}
+		e.Dx, e.Resep, e.Selesai = enc.Dx, enc.Resep, enc.Selesai
+		if enc.Selesai {
+			e.Waktu = enc.SelesaiAt
+		}
+		if ModeCKG(x.K) {
+			e.Hasil, _ = h.hasilCKG(x.Baris, x.K.Daftar, enc)
+		}
+		d.Entri = append(d.Entri, e)
+	}
+	h.render(w, status, "rm_pasien", "layout", d)
+}

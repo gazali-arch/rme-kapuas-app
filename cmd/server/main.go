@@ -237,6 +237,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/poli/saran", Izin: auth.IzinPeriksa},
 		{Awalan: "/rme/poli/periksa", Izin: auth.IzinPeriksa},
 		{Awalan: "/rme/poli/V-", Izin: auth.IzinPeriksa},
+		{Awalan: "/rme/poli/rm", Izin: auth.IzinPeriksa}, // rekam medis pasien (/rm/{pid} dan /rm-lintas): hanya tenaga kesehatan pemeriksa
 	})
 	if cfg.Staging() {
 		handler = web.SimulateLatency(handler)

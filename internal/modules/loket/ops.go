@@ -350,3 +350,29 @@ func (s *Store) Catat(oleh audit.Pelaku, aksi, target string) {
 func lahirBulanLalu(now time.Time, n int) time.Time {
 	return time.Date(now.Year(), now.Month()-time.Month(n), 1, 0, 0, 0, 0, time.UTC)
 }
+
+// BarisUnit adalah satu kunjungan beserta Puskesmas tempat kunjungan itu.
+type BarisUnit struct {
+	Baris
+	UnitID string
+}
+
+// RiwayatPasien mengembalikan seluruh kunjungan pasien yang termuat di memori (semua Puskesmas), terbaru lebih dulu.
+// Kunjungan batal tidak disertakan.
+func (s *Store) RiwayatPasien(pasienID string) []BarisUnit {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []BarisUnit
+	for i := len(s.urutan) - 1; i >= 0; i-- {
+		id := s.urutan[i]
+		k := s.kunjungan[id]
+		if k == nil || k.PasienID != pasienID || k.Status == "BATAL" {
+			continue
+		}
+		if b, ok := s.baris(id); ok {
+			out = append(out, BarisUnit{Baris: b, UnitID: s.unitOf[id]})
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].K.Daftar.After(out[j].K.Daftar) })
+	return out
+}
