@@ -1081,24 +1081,24 @@ func TestLaporanLB1(t *testing.T) {
 	}
 	nol, j06 := 0, false
 	for _, r := range rows[3:] {
-		if len(r) < 28 || r[1] == "" {
+		if len(r) < 19 || r[2] == "" {
 			continue
 		}
-		if r[27] == "0" {
+		if r[15] == "0" {
 			nol++
 		}
-		if r[1] == "J06" && r[27] != "0" {
+		if r[2] == "J06" && r[15] == "1" {
 			j06 = true
 		}
-		if r[1] == "Z00" {
+		if r[2] == "Z00" {
 			t.Error("blok Z tidak boleh menjadi baris LB-1")
 		}
 		if strings.Contains(strings.Join(r, " "), "Paulus") {
 			t.Error("xlsx LB-1 tidak boleh memuat nama pasien")
 		}
 	}
-	if !j06 || nol < 50 {
-		t.Errorf("xlsx: J06 terisi %v, baris nol %d (want ≥ 50 baris acuan bernilai nol)", j06, nol)
+	if !j06 || nol < 200 {
+		t.Errorf("xlsx: J06 (kelompok Lainnya) terisi %v, baris nol %d (want ≥ 200 baris Formulir 11 bernilai nol)", j06, nol)
 	}
 	code, page, _ = kp.get(t, "/rme/laporan/sepuluh-besar?bulan="+bulan, nil)
 	if code != http.StatusOK || !strings.Contains(page, "J06") || strings.Contains(page, `<td class="mono">Z00</td>`) || strings.Contains(page, "Paulus") {
