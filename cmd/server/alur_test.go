@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"net/http"
 	"net/http/httptest"
@@ -1172,16 +1173,13 @@ func TestLaporanLB1(t *testing.T) {
 			t.Fatalf("tambah dx %s = %d", kode, code)
 		}
 	}
-	if _, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil); !strings.Contains(page, "Kasus baru") {
-		t.Error("diagnosis harus menampilkan status kasus baru/lama")
-	}
 	bulan := time.Now().In(loket.WIB).Format("2006-01")
 	kp := masuk(t, srv, "kapus1")
-	_, sebelum, _ := kp.get(t, "/rme/laporan/lb1?bulan="+bulan+"&sembunyi=1", nil)
+	_, sebelum, _ := kp.get(t, "/rme/laporan/formulir-11?bulan="+bulan+"&sembunyi=1", nil)
 	if code, _ := dok.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("selesai = %d", code)
 	}
-	code, page, _ := kp.get(t, "/rme/laporan/lb1?bulan="+bulan+"&sembunyi=1", nil)
+	code, page, _ := kp.get(t, "/rme/laporan/formulir-11?bulan="+bulan+"&sembunyi=1", nil)
 	if code != http.StatusOK || !strings.Contains(page, "J06") || page == sebelum {
 		t.Fatalf("LB-1 = %d, harus memuat J06 setelah pemeriksaan selesai", code)
 	}
@@ -1190,7 +1188,7 @@ func TestLaporanLB1(t *testing.T) {
 			t.Errorf("LB-1 tidak boleh memuat %q", dilarang)
 		}
 	}
-	code, body, hx := kp.get(t, "/rme/laporan/lb1.xlsx?bulan="+bulan, nil)
+	code, body, hx := kp.get(t, "/rme/laporan/formulir-11.xlsx?bulan="+bulan, nil)
 	if code != http.StatusOK || !strings.Contains(hx.Get("Content-Type"), "spreadsheetml") {
 		t.Fatalf("unduh LB-1 = %d %s", code, hx.Get("Content-Type"))
 	}
@@ -1199,7 +1197,7 @@ func TestLaporanLB1(t *testing.T) {
 		t.Fatalf("buka xlsx: %v", err)
 	}
 	defer func() { _ = wb.Close() }()
-	rows, err := wb.GetRows("LB1")
+	rows, err := wb.GetRows("Formulir 11")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1224,11 +1222,11 @@ func TestLaporanLB1(t *testing.T) {
 	if !j06 || nol < 200 {
 		t.Errorf("xlsx: J06 (kelompok Lainnya) terisi %v, baris nol %d (want ≥ 200 baris Formulir 11 bernilai nol)", j06, nol)
 	}
-	code, page, _ = kp.get(t, "/rme/laporan/sepuluh-besar?bulan="+bulan, nil)
+	code, page, _ = kp.get(t, "/rme/laporan/formulir-14?bulan="+bulan, nil)
 	if code != http.StatusOK || !strings.Contains(page, "J06") || strings.Contains(page, `<td class="mono">Z00</td>`) || strings.Contains(page, "Paulus") {
 		t.Errorf("10 besar = %d: harus memuat J06, tanpa Z00 dan tanpa nama pasien", code)
 	}
-	code, body, hx = kp.get(t, "/rme/laporan/sepuluh-besar.xlsx?bulan="+bulan, nil)
+	code, body, hx = kp.get(t, "/rme/laporan/formulir-14.xlsx?bulan="+bulan, nil)
 	if code != http.StatusOK || !strings.Contains(hx.Get("Content-Type"), "spreadsheetml") {
 		t.Fatalf("unduh 10 besar = %d", code)
 	}
@@ -1237,18 +1235,18 @@ func TestLaporanLB1(t *testing.T) {
 		t.Fatalf("buka xlsx 10 besar: %v", err)
 	}
 	defer func() { _ = wb2.Close() }()
-	if v, _ := wb2.GetCellValue("10 Besar", "B4"); v == "" || v == "Z00" {
+	if v, _ := wb2.GetCellValue("Formulir 14", "B4"); v == "" || v == "Z00" {
 		t.Errorf("peringkat 1 pada xlsx = %q", v)
 	}
 	for _, user := range []string{"loket1", "dokter1", "apoteker1", "lab1"} {
-		if code, _, _ := masuk(t, srv, user).get(t, "/rme/laporan/sepuluh-besar", nil); code != http.StatusForbidden {
+		if code, _, _ := masuk(t, srv, user).get(t, "/rme/laporan/formulir-14", nil); code != http.StatusForbidden {
 			t.Errorf("%s membuka 10 besar = %d, want 403", user, code)
 		}
-		if code, _, _ := masuk(t, srv, user).get(t, "/rme/laporan/lb1", nil); code != http.StatusForbidden {
+		if code, _, _ := masuk(t, srv, user).get(t, "/rme/laporan/formulir-11", nil); code != http.StatusForbidden {
 			t.Errorf("%s membuka LB-1 = %d, want 403", user, code)
 		}
 	}
-	if code, _, _ := masuk(t, srv, "admin1").get(t, "/rme/laporan/lb1", nil); code != http.StatusOK {
+	if code, _, _ := masuk(t, srv, "admin1").get(t, "/rme/laporan/formulir-11", nil); code != http.StatusOK {
 		t.Errorf("admin1 membuka LB-1 = %d, want 200", code)
 	}
 }
@@ -1361,24 +1359,42 @@ func TestDasborKapus(t *testing.T) {
 	}
 }
 
-// TestKatalogLaporan: daftar laporan per tema; laporan yang tersedia dapat dibuka dari daftar.
+// TestKatalogLaporanHTTP: menu Laporan berisi Dasbor, Laporan PMK 31/2019 (Formulir 1–20), dan Laporan Klaster.
 func TestKatalogLaporanHTTP(t *testing.T) {
 	srv := testServer(t)
 	kp := masuk(t, srv, "kapus1")
-	code, page, _ := kp.get(t, "/rme/laporan", nil)
+	if code, _, h := kp.getTahan(t, "/rme/laporan"); code != http.StatusSeeOther || h.Get("Location") != "/rme/laporan/pmk" {
+		t.Errorf("/rme/laporan = %d %q, want ke /rme/laporan/pmk", code, h.Get("Location"))
+	}
+	code, page, _ := kp.get(t, "/rme/laporan/pmk", nil)
 	if code != http.StatusOK {
-		t.Fatalf("daftar laporan = %d", code)
+		t.Fatalf("laporan PMK = %d", code)
 	}
 	if !strings.Contains(page, "Panduan laporan") {
-		t.Error("daftar laporan tanpa panduan laporan")
+		t.Error("laporan PMK tanpa panduan laporan")
 	}
-	for _, want := range []string{"Sistem Informasi Puskesmas (Permenkes 31/2019)", "A. Data dasar", "B. Data program dan kegiatan", "PWS KIA",
-		"Laporan program Dinkes", `href="/rme/laporan/lb1"`, `href="/rme/laporan/sepuluh-besar"`, "Isian Puskesmas", "Direncanakan"} {
-		if !strings.Contains(page, want) {
-			t.Errorf("daftar laporan tanpa %q", want)
+	for n := 1; n <= 20; n++ {
+		if !strings.Contains(page, fmt.Sprintf("<strong>Formulir %d</strong>", n)) {
+			t.Errorf("laporan PMK tanpa Formulir %d", n)
 		}
 	}
-	if code, _, _ := masuk(t, srv, "loket1").get(t, "/rme/laporan", nil); code != http.StatusForbidden {
-		t.Errorf("loket1 membuka daftar laporan = %d, want 403", code)
+	for _, want := range []string{"Laporan Bulanan Kesakitan Umum", "Laporan Bulanan Pemakaian dan Lembar Permintaan Obat (LPLPO)", "Laporan KLB 24 Jam (W1)",
+		"Laporan Tahunan Program", "A. Data dasar", "B. Data program", `href="/rme/laporan/formulir-11"`, `href="/rme/laporan/formulir-14"`,
+		"Klaster 2 Ibu dan Anak", "Di menu Apotek", "Laporan Klaster", "Dasbor"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("laporan PMK tanpa %q", want)
+		}
+	}
+	code, page, _ = kp.get(t, "/rme/laporan/klaster", nil)
+	for _, want := range []string{"PWS KIA", "Keluarga Berencana", "Lansia", "SPM Usia Produktif", "Calon Pengantin"} {
+		if code != http.StatusOK || !strings.Contains(page, want) {
+			t.Errorf("laporan klaster = %d tanpa %q", code, want)
+		}
+	}
+	if strings.Contains(page, "<strong>Formulir 11</strong>") {
+		t.Error("formulir PMK tidak boleh tampil di Laporan Klaster")
+	}
+	if code, _, _ := masuk(t, srv, "loket1").get(t, "/rme/laporan/pmk", nil); code != http.StatusForbidden {
+		t.Errorf("loket1 membuka laporan = %d, want 403", code)
 	}
 }

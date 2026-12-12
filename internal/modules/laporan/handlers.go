@@ -46,11 +46,15 @@ func New(cfg config.Config, r *web.Renderer, rj *rajal.Store) *Handler {
 // Routes mendaftarkan rute laporan.
 func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/dasbor", h.dasbor)
-	mux.HandleFunc("GET /rme/laporan", h.katalog)
-	mux.HandleFunc("GET /rme/laporan/lb1", h.lb1)
-	mux.HandleFunc("GET /rme/laporan/lb1.xlsx", h.lb1XLSX)
-	mux.HandleFunc("GET /rme/laporan/sepuluh-besar", h.sepuluhBesar)
-	mux.HandleFunc("GET /rme/laporan/sepuluh-besar.xlsx", h.sepuluhBesarXLSX)
+	mux.HandleFunc("GET /rme/laporan", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/rme/laporan/pmk", http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /rme/laporan/pmk", h.daftar(BagianPMK, "Laporan PMK 31/2019"))
+	mux.HandleFunc("GET /rme/laporan/klaster", h.daftar(BagianKlaster, "Laporan Klaster"))
+	mux.HandleFunc("GET /rme/laporan/formulir-11", h.lb1)
+	mux.HandleFunc("GET /rme/laporan/formulir-11.xlsx", h.lb1XLSX)
+	mux.HandleFunc("GET /rme/laporan/formulir-14", h.sepuluhBesar)
+	mux.HandleFunc("GET /rme/laporan/formulir-14.xlsx", h.sepuluhBesarXLSX)
 }
 
 type pageBase struct {
@@ -99,9 +103,10 @@ func (h *Handler) Hitung(u loket.Unit, awal time.Time) reporting.LB1 {
 			continue
 		}
 		for _, d := range e.Dx {
-			kasus = append(kasus, reporting.Kasus{Kode: d.Kode, Lahir: b.P.TglLahir, JK: b.P.JK, Kunjungan: b.K.Daftar.In(loket.WIB), Lama: d.Kasus == rajal.KasusLama})
+			kasus = append(kasus, reporting.Kasus{Pasien: b.P.ID, Kode: d.Kode, Lahir: b.P.TglLahir, JK: b.P.JK, Kunjungan: b.K.Daftar.In(loket.WIB)})
 		}
 	}
+	reporting.TandaiKasusLama(kasus, h.F11)
 	return reporting.HitungLB1(kasus, h.F11, h.rj.Cat.NamaKategori)
 }
 
@@ -120,8 +125,8 @@ type lb1Page struct {
 }
 
 func (h *Handler) lb1(w http.ResponseWriter, r *http.Request) {
-	b := h.base(r, "LB-1 Data Kesakitan")
-	b.Tab = "lb1"
+	b := h.base(r, "Formulir 11 Laporan Bulanan Kesakitan Umum")
+	b.Tab = BagianPMK
 	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
 	d := lb1Page{pageBase: b, Kelompok: reporting.KelompokUmur, Bulan: awal.Format("2006-01"), Periode: periode(awal),
 		Berjalan: awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), Sembunyi: r.URL.Query().Get("sembunyi") == "1"}
@@ -154,17 +159,17 @@ func aman(s string) string {
 
 // lb1XLSX mengunduh LB-1 lengkap (semua baris acuan, termasuk nol). Unduhan dicatat EXPORT_DATA.
 func (h *Handler) lb1XLSX(w http.ResponseWriter, r *http.Request) {
-	b := h.base(r, "LB-1")
+	b := h.base(r, "Formulir 11")
 	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
 	data, err := BuatXLSX(b.Unit.Nama, periode(awal), awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), h.Hitung(b.Unit, awal))
 	if err != nil {
-		log.Printf("LB-1 xlsx: %v", err)
-		http.Error(w, "LB-1 belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
+		log.Printf("Formulir 11 xlsx: %v", err)
+		http.Error(w, "Formulir 11 belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
 		return
 	}
-	h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA LB1", b.Unit.ID+" "+awal.Format("2006-01"))
+	h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA Formulir 11", b.Unit.ID+" "+awal.Format("2006-01"))
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	w.Header().Set("Content-Disposition", `attachment; filename="lb1-`+b.Unit.ID+"-"+awal.Format("2006-01")+`.xlsx"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="formulir-11-`+b.Unit.ID+"-"+awal.Format("2006-01")+`.xlsx"`)
 	w.Header().Set("Cache-Control", "no-store")
 	if _, err := w.Write(data); err != nil {
 		log.Printf("tulis LB-1 xlsx: %v", err)
@@ -176,11 +181,11 @@ func (h *Handler) lb1XLSX(w http.ResponseWriter, r *http.Request) {
 func BuatXLSX(unit, per string, berjalan bool, l reporting.LB1) ([]byte, error) {
 	f := excelize.NewFile()
 	defer func() { _ = f.Close() }()
-	const sheet = "LB1"
+	const sheet = "Formulir 11"
 	if err := f.SetSheetName("Sheet1", sheet); err != nil {
 		return nil, fmt.Errorf("nama lembar: %w", err)
 	}
-	judul := "LB-1 Formulir 11 Data Kesakitan Umum · " + unit + " · " + per
+	judul := "Formulir 11 Laporan Bulanan Kesakitan Umum · " + unit + " · " + per
 	if berjalan {
 		judul += " (sementara, bulan berjalan)"
 	}
@@ -322,8 +327,8 @@ func (h *Handler) pilihanBulan(now time.Time) []struct{ Nilai, Label string } {
 
 // sepuluhBesar menampilkan Formulir 14 (10 penyakit terbanyak). Hanya peringkat kasus aktif (tanpa baris nol).
 func (h *Handler) sepuluhBesar(w http.ResponseWriter, r *http.Request) {
-	b := h.base(r, "10 Penyakit Terbanyak")
-	b.Tab = "sepuluh"
+	b := h.base(r, "Formulir 14 Laporan Bulanan Kesakitan Terbanyak")
+	b.Tab = BagianPMK
 	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
 	d := sepuluhPage{pageBase: b, Bulan: awal.Format("2006-01"), Periode: periode(awal), Pilihan: h.pilihanBulan(b.Now),
 		Berjalan: awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year()}
@@ -337,7 +342,7 @@ func (h *Handler) sepuluhBesar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) sepuluhBesarXLSX(w http.ResponseWriter, r *http.Request) {
-	b := h.base(r, "10 Penyakit Terbanyak")
+	b := h.base(r, "Formulir 14")
 	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
 	baris, l := h.peringkat(b.Unit, awal)
 	data, err := BuatXLSXSepuluh(b.Unit.Nama, periode(awal), awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), baris, reporting.TotalKasus(l))
@@ -346,9 +351,9 @@ func (h *Handler) sepuluhBesarXLSX(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Laporan belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
 		return
 	}
-	h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA 10 besar penyakit", b.Unit.ID+" "+awal.Format("2006-01"))
+	h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA Formulir 14", b.Unit.ID+" "+awal.Format("2006-01"))
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	w.Header().Set("Content-Disposition", `attachment; filename="sepuluh-besar-`+b.Unit.ID+"-"+awal.Format("2006-01")+`.xlsx"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="formulir-14-`+b.Unit.ID+"-"+awal.Format("2006-01")+`.xlsx"`)
 	w.Header().Set("Cache-Control", "no-store")
 	if _, err := w.Write(data); err != nil { // #nosec G705 -- arsip XLSX biner (Content-Type spreadsheetml, nosniff), bukan HTML
 		log.Printf("tulis 10 besar xlsx: %v", err)
@@ -362,11 +367,11 @@ func TeksPersen(p int) string { return strconv.Itoa(p/10) + "," + strconv.Itoa(p
 func BuatXLSXSepuluh(unit, per string, berjalan bool, baris []BarisPeringkat, total int) ([]byte, error) {
 	f := excelize.NewFile()
 	defer func() { _ = f.Close() }()
-	const sheet = "10 Besar"
+	const sheet = "Formulir 14"
 	if err := f.SetSheetName("Sheet1", sheet); err != nil {
 		return nil, fmt.Errorf("nama lembar: %w", err)
 	}
-	judul := "Formulir 14 · 10 Penyakit Terbanyak · " + unit + " · " + per
+	judul := "Formulir 14 Laporan Bulanan Kesakitan Terbanyak · " + unit + " · " + per
 	if berjalan {
 		judul += " (sementara, bulan berjalan)"
 	}

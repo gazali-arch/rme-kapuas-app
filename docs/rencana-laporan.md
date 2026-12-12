@@ -1,38 +1,49 @@
 # Rencana laporan Puskesmas
 
-Status per Desember 2026. Sumber format: Lampiran Permenkes 31/2019 (`rme-kapuas-referensi/regulasi/`) dan contoh
-laporan Dinkes Kapuas (`rme-kapuas-referensi/laporan/`).
+Menu Laporan berisi tiga bagian. Daftar laporan disimpan berversi di `data/laporan/katalog.csv`.
 
-## Laporan Permenkes 31/2019
+1. **Dasbor**: rekap angka penting dari Laporan PMK dan Laporan Klaster (Kepala Puskesmas langsung ke sini).
+2. **Laporan PMK 31/2019**: Formulir 1–20 sesuai Lampiran Permenkes 31/2019, nama sesuai lampiran.
+3. **Laporan Klaster**: laporan program mengikuti format Dinkes Kab. Kapuas yang sudah tersedia (PWS KIA, KB,
+   Catin, Lansia, SPM Usia Produktif). Format lain ditambahkan setelah tersedia.
 
-| Formulir | Laporan | Status |
+Setiap formulir diberi penanda klaster ILP (1 Manajemen, 2 Ibu dan Anak, 3 Usia Dewasa dan Lansia, 4 Penanggulangan
+Penyakit Menular, 5 Lintas Klaster) dan sumber data (otomatis dari RME, RME + isian Puskesmas/e-PKP, isian
+Puskesmas, dari e-PKP). Penanda klaster adalah usulan awal dan dapat dikoreksi Dinkes di katalog.
+
+## Formulir PMK 31/2019
+
+| No | Nama (sesuai lampiran) | Status |
 |---|---|---|
-| 1 | Laporan tahunan data dasar Puskesmas | Belum |
-| 5 | Laporan bulanan imunisasi (per desa) | Belum; data imunisasi sudah dicatat di Kunjungan Sehat |
-| 6 | Laporan bulanan pengendalian penyakit menular (per desa) | Belum |
-| 10 | Laporan bulanan pelayanan Puskesmas (kunjungan, rawat inap, laboratorium, farmasi) | Belum; sebagian angka sudah ada di dasbor |
-| 11 | Laporan bulanan kesakitan umum (LB-1) | **Ada**, mengikuti daftar dan kolom lampiran |
-| 12 | Laporan bulanan kesakitan berdasarkan gejala (kode unik) | Belum |
-| 13 | Laporan bulanan kesehatan gigi dan mulut | Belum |
-| 14 | Laporan bulanan kesakitan terbanyak | **Ada** (dari LB-1) |
-| lainnya | Promosi kesehatan, kesehatan lingkungan, PTM (IVA/SADANIS), keperawatan kesehatan masyarakat, kematian, register bayi baru lahir | Judul dan nomor formulir sedang dicocokkan dengan lampiran |
+| 1 | Laporan Tahunan Data Dasar Puskesmas | rencana |
+| 2 | Laporan Bulanan Promosi Kesehatan | rencana |
+| 3 | Laporan Bulanan Kesehatan Lingkungan | rencana |
+| 4 | Laporan Bulanan Gizi, Kesehatan Ibu dan Anak | rencana |
+| 5 | Laporan Bulanan Imunisasi | rencana |
+| 6 | Laporan Bulanan Pengendalian Penyakit Menular | rencana |
+| 7 | Laporan Bulanan Pengendalian Penyakit Tidak Menular | rencana |
+| 8 | Laporan Bulanan Keperawatan Kesehatan Masyarakat | rencana |
+| 9 | Laporan Bulanan Kesehatan Kerja dan Olah Raga | rencana |
+| 10 | Laporan Bulanan Pelayanan Puskesmas | rencana |
+| 11 | Laporan Bulanan Kesakitan Umum | **tersedia** |
+| 12 | Laporan Bulanan Kesakitan Berdasarkan Gejala, Penyebab Penyakit atau Kondisi Pasien | rencana |
+| 13 | Laporan Bulanan Kesakitan Gigi dan Mulut | rencana |
+| 14 | Laporan Bulanan Kesakitan Terbanyak | **tersedia** |
+| 15 | Laporan Bulanan Data Kematian di Puskesmas | rencana |
+| 16 | Laporan Bulanan Pemakaian dan Lembar Permintaan Obat (LPLPO) | **tersedia di menu Apotek** |
+| 17 | Laporan Data Mingguan Penyakit Menular Potensi KLB (W2) | rencana |
+| 18 | Laporan KLB 24 Jam (W1) | rencana |
+| 19 | Laporan Bulanan Data Kelahiran di Puskesmas | rencana |
+| 20 | Laporan Tahunan Program | rencana |
 
-## Laporan program Dinkes (contoh di repo referensi)
+## Kasus baru dan lama (Formulir 11, 13, 14)
 
-PWS KIA, KB, Lansia, SPM usia produktif, Catin: format mengikuti berkas Excel contoh, dikerjakan setelah Formulir 5,
-6, 10, dan 13.
+Dihitung per bulan laporan: kunjungan **pertama** pasien dengan suatu penyakit pada bulan itu adalah kasus baru;
+kunjungan **berikutnya** dengan penyakit yang sama pada bulan yang sama adalah kasus lama. Penyakit yang sama berarti
+baris Formulir 11 yang sama (atau kategori ICD-10 yang sama bila tidak tercantum). Dokter tidak perlu menandainya.
 
 ## Laporan berjenjang
 
-Satu mesin agregasi (`internal/reporting`) dengan lingkup:
-
-| Lingkup | Pengguna | Baris pertama tabel rekap |
-|---|---|---|
-| Desa / titik layanan | Pustu, Poskesdes, Polindes (UPKDK) | Desa/kelurahan binaan titik layanan |
-| Puskesmas | Kapus, admin, PJ klaster | Desa/kelurahan wilayah kerja, ditambah luar wilayah |
-| Kabupaten | Dinkes | Nama Puskesmas (26) |
-
-Desa dibaca dari alamat pasien dan pemetaan wilayah kerja berversi (`data/wilayah/`). Laporan tingkat atas adalah
-penjumlahan tingkat di bawahnya dari mesin yang sama, sehingga angka Dinkes selalu sama dengan jumlah laporan
-Puskesmas. Tutup buku: konfirmasi desa tanggal 1–3, pengesahan Kapus tanggal 1–5, kunci otomatis tanggal 5 pukul
-23.59 WIB (AGENTS Bagian 2).
+Satu mesin agregasi (`internal/reporting`): Pustu/UPKDK per desa binaan, Puskesmas per desa wilayah kerja, Dinkes
+per Puskesmas. Tutup buku: konfirmasi desa tanggal 1–3, pengesahan Kapus tanggal 1–5, kunci otomatis tanggal 5
+pukul 23.59 WIB (AGENTS Bagian 2).

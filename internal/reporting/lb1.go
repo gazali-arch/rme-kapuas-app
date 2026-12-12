@@ -56,6 +56,7 @@ func IndeksUmur(lahir, kunjungan time.Time) int {
 
 // Kasus adalah satu diagnosis pada kunjungan yang sudah selesai, tanpa identitas pasien.
 type Kasus struct {
+	Pasien    string // ID internal pasien; hanya dipakai menentukan kasus baru/lama, tidak ikut keluaran
 	Kode      string // ICD-10, mis. "J06.9"
 	Lahir     time.Time
 	JK        string // "L" atau "P"
@@ -196,6 +197,33 @@ func Kategori(kode string) string {
 func BlokZ(kode string) bool {
 	k := Kategori(kode)
 	return len(k) == 3 && k[0] == 'Z' && k[1] >= '0' && k[1] <= '9' && k[2] >= '0' && k[2] <= '9'
+}
+
+// TandaiKasusLama menentukan kasus baru dan lama dalam satu bulan laporan: kunjungan pertama pasien dengan suatu
+// penyakit pada bulan itu adalah kasus baru; kunjungan berikutnya dengan penyakit yang sama pada bulan yang sama
+// adalah kasus lama. "Penyakit yang sama" berarti baris Formulir 11 yang sama, atau kategori ICD-10 yang sama bila
+// tidak tercantum. Kasus tanpa ID pasien tetap dihitung baru. Urutan masukan tidak berpengaruh.
+func TandaiKasusLama(kasus []Kasus, form []DefF11) {
+	idx := make([]int, len(kasus))
+	for i := range idx {
+		idx[i] = i
+	}
+	sort.SliceStable(idx, func(a, b int) bool { return kasus[idx[a]].Kunjungan.Before(kasus[idx[b]].Kunjungan) })
+	sudah := map[string]bool{}
+	for _, i := range idx {
+		x := &kasus[i]
+		x.Lama = false
+		if x.Pasien == "" {
+			continue
+		}
+		p := "k:" + Kategori(x.Kode)
+		if r := CariBaris(form, x.Kode); r >= 0 {
+			p = "f:" + strconv.Itoa(r)
+		}
+		kunci := x.Pasien + "|" + x.Kunjungan.Format("2006-01") + "|" + p
+		x.Lama = sudah[kunci]
+		sudah[kunci] = true
+	}
 }
 
 // HitungLB1 mengagregasi kasus menurut daftar Formulir 11 (Permenkes 31/2019). Semua baris daftar tetap tercetak

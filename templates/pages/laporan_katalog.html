@@ -2,30 +2,30 @@
 {{define "content"}}
 {{template "laporan_head" .}}
 <section class="card" aria-labelledby="h-kat">
-  <h2 id="h-kat">Daftar laporan <span class="muted small">· <span class="num">{{.Tersedia}}</span> dari <span class="num">{{.Jumlah}}</span> laporan sudah tersedia di prototipe</span></h2>
+  <h2 id="h-kat">{{.Judul}} <span class="muted small">· <span class="num">{{.Tersedia}}</span> dari <span class="num">{{.Jumlah}}</span> laporan sudah dapat dibuka di prototipe</span></h2>
+  {{if eq .Tab "pmk"}}<p class="muted small">Formulir 1–20 sesuai Lampiran Permenkes 31/2019 tentang Sistem Informasi Puskesmas. Penanda klaster menunjukkan klaster ILP yang datanya masuk ke formulir.</p>
+  {{else}}<p class="muted small">Laporan program per klaster mengikuti format Dinkes Kab. Kapuas yang sudah tersedia. Format lain menyusul.</p>{{end}}
   <p class="muted small">Sumber data:
     <span class="chip st-ok">Otomatis dari RME</span> dihitung dari pelayanan yang tercatat;
-    <span class="chip st-do">RME + isian</span> sebagian dari RME, sisanya diisi Puskesmas atau diambil dari e-PKP;
-    <span class="chip st-wait">Isian Puskesmas</span> diisi petugas karena tidak tercatat di RME;
-    <span class="chip st-call">Dari e-PKP</span> diambil dari aplikasi e-PKP.
-    Laporan berjenjang: Pustu/UPKDK per desa binaan, Puskesmas per desa wilayah kerja, Dinkes per Puskesmas.</p>
+    <span class="chip st-do">RME + isian</span> sebagian dari RME, sisanya diisi Puskesmas atau dari e-PKP;
+    <span class="chip st-wait">Isian Puskesmas</span> diisi petugas;
+    <span class="chip st-call">Dari e-PKP</span> diambil dari aplikasi e-PKP.</p>
 </section>
-{{range .Tema}}
+{{range .Subtema}}
 <section class="card katalog-tema" aria-label="{{.Nama}}">
   <h2>{{.Nama}}</h2>
-  {{range .Subtema}}
-  <h3 class="form-label">{{.Nama}}</h3>
   <table class="lk-tbl compact katalog-tbl">
     <thead><tr><th>Kode</th><th>Laporan</th><th>Periode</th><th>Sumber data</th><th>Status</th></tr></thead>
     <tbody>{{range .Item}}<tr>
-      <td class="mono small">{{.Kode}}</td>
-      <td>{{if .Tersedia}}<a href="{{.Rute}}"><strong>{{.Judul}}</strong></a>{{else}}{{.Judul}}{{end}}{{with .Keterangan}}<br><span class="muted small">{{.}}</span>{{end}}</td>
+      <td class="small"><strong>{{.Kode}}</strong></td>
+      <td>{{if .Tersedia}}<a href="{{.Rute}}"><strong>{{.Judul}}</strong></a>{{else}}{{.Judul}}{{end}}
+        <br>{{range .LabelKlaster}}<span class="chip">{{.}}</span> {{end}}
+        {{with .Keterangan}}<br><span class="muted small">{{.}}</span>{{end}}</td>
       <td class="small">{{.Periode}}</td>
       <td>{{if eq .Sumber "otomatis"}}<span class="chip st-ok">Otomatis dari RME</span>{{else if eq .Sumber "campuran"}}<span class="chip st-do">RME + isian</span>{{else if eq .Sumber "manual"}}<span class="chip st-wait">Isian Puskesmas</span>{{else}}<span class="chip st-call">Dari e-PKP</span>{{end}}</td>
-      <td>{{if .Tersedia}}<a class="btn btn-primary btn-sm" href="{{.Rute}}">Buka</a>{{else}}<span class="chip">Direncanakan</span>{{end}}</td>
+      <td>{{if .Tersedia}}<a class="btn btn-primary btn-sm" href="{{.Rute}}">Buka</a>{{else if eq .Status "modul"}}<span class="chip st-ok">Di menu Apotek</span>{{else}}<span class="chip">Direncanakan</span>{{end}}</td>
     </tr>{{end}}</tbody>
   </table>
-  {{end}}
 </section>
 {{end}}
 {{end}}

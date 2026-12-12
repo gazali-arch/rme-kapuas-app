@@ -20,14 +20,14 @@
 </section>
 <section class="card" aria-labelledby="h-top">
   <h2 id="h-top">5 penyakit terbanyak bulan ini</h2>
-  <p class="muted small">Dari LB-1 bulan berjalan (sementara), tanpa blok Z. Total kasus <span class="num">{{.D.TotalKasus}}</span>.</p>
+  <p class="muted small">Dari Formulir 11 bulan berjalan (sementara), tanpa blok Z. Total kasus <span class="num">{{.D.TotalKasus}}</span>.</p>
   {{if .D.Teratas}}
   <table class="lk-tbl compact">
     <thead><tr><th class="r">No</th><th>Kode</th><th>Penyakit</th><th class="r">Kasus</th><th class="r">%</th></tr></thead>
     <tbody>{{range .D.Teratas}}<tr><td class="r mono">{{.Peringkat}}</td><td class="mono">{{.Kode}}</td><td>{{.Nama}}</td><td class="r mono"><strong>{{.Total}}</strong></td><td class="r mono">{{persen .Persen}}</td></tr>{{end}}</tbody>
   </table>
-  <p><a class="btn btn-ghost btn-sm" href="/rme/laporan/sepuluh-besar">Lihat 10 penyakit terbanyak</a></p>
-  {{else}}<div class="empty">{{icon "chart-column"}}<p>Belum ada kasus penyakit bulan ini.</p><a class="btn btn-outline" href="/rme/laporan/lb1">Buka LB-1</a></div>{{end}}
+  <p><a class="btn btn-ghost btn-sm" href="/rme/laporan/formulir-14">Buka Formulir 14 (Kesakitan Terbanyak)</a></p>
+  {{else}}<div class="empty">{{icon "chart-column"}}<p>Belum ada kasus penyakit bulan ini.</p><a class="btn btn-outline" href="/rme/laporan/formulir-11">Buka Formulir 11</a></div>{{end}}
 </section>
 </div>
 <section class="card" aria-labelledby="h-stok">

@@ -42,13 +42,18 @@ func TestKatalogLaporan(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tema := map[string]int{}
+	n := map[string]int{}
 	for _, x := range kat {
 		for _, s := range x.Subtema {
-			tema[x.Nama] += len(s.Item)
+			for _, it := range s.Item {
+				n[x.Nama]++
+				if len(it.LabelKlaster()) == 0 {
+					t.Errorf("%s tanpa penanda klaster", it.Kode)
+				}
+			}
 		}
 	}
-	if tema["Sistem Informasi Puskesmas (Permenkes 31/2019)"] < 8 || tema["PWS KIA"] < 5 || len(kat) < 4 {
-		t.Errorf("katalog = %v", tema)
+	if n[BagianPMK] != 20 || n[BagianKlaster] < 5 {
+		t.Errorf("katalog = %v, want 20 formulir PMK", n)
 	}
 }
