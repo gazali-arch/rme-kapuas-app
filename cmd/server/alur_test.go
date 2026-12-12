@@ -1370,6 +1370,9 @@ func TestKatalogLaporanHTTP(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("laporan PMK = %d", code)
 	}
+	if !strings.Contains(page, "Panduan laporan") {
+		t.Error("laporan PMK tanpa panduan laporan")
+	}
 	for n := 1; n <= 20; n++ {
 		if !strings.Contains(page, fmt.Sprintf("<strong>Formulir %d</strong>", n)) {
 			t.Errorf("laporan PMK tanpa Formulir %d", n)
