@@ -197,3 +197,30 @@ type cepat struct{}
 
 func (cepat) Hash(p string) (string, error)    { return "h:" + p, nil }
 func (cepat) Verify(p, e string) (bool, error) { return e == "h:"+p, nil }
+
+// Masuk dengan NIP atau email menunjuk akun yang sama; penghitung gagal masuk dihitung per akun, sehingga berganti
+// identitas tidak menambah jatah percobaan.
+func TestMasukDenganNIPAtauEmail(t *testing.T) {
+	users := NewMemUsers(User{ID: "u1", Username: "siti.uji", Nama: "Siti", NIP: "199001012020122001", Email: "siti@contoh.go.id",
+		PasswordHash: "h:sandi-siti-123", Aktif: true, Penugasan: []Penugasan{{Peran: "perawat"}}})
+	svc, err := NewService(users, cepat{}, 30*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"siti.uji", "199001012020122001", "SITI@contoh.go.id"} {
+		if s, err := svc.Masuk(Permintaan{Username: id, Password: "sandi-siti-123", IP: "9.9.9.9"}); err != nil || s.Username != "siti.uji" {
+			t.Errorf("masuk dengan %q: %+v %v", id, s, err)
+		}
+	}
+	if _, ok, _ := users.Cari("199001012020122002"); ok {
+		t.Error("NIP lain tidak boleh cocok")
+	}
+	for _, id := range []string{"siti.uji", "199001012020122001", "siti@contoh.go.id"} {
+		if _, err := svc.Masuk(Permintaan{Username: id, Password: "salah", IP: "8.8.8.8"}); err != ErrKredensial {
+			t.Fatalf("gagal masuk %s: %v", id, err)
+		}
+	}
+	if !svc.PerluCaptcha("8.8.8.8", "siti.uji") || !svc.PerluCaptcha("8.8.8.8", "199001012020122001") {
+		t.Error("tiga kali gagal lewat identitas berbeda harus memicu Captcha untuk akun yang sama")
+	}
+}

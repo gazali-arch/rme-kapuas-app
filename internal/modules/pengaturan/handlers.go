@@ -503,7 +503,15 @@ func (h *Handler) akunAksi(w http.ResponseWriter, r *http.Request) {
 	switch r.PathValue("aksi") {
 	case "buat":
 		d.SandiBaru, err = h.akun.Buat(ctx, oleh, unit, user, r.PostFormValue("nama"), peran)
+		if err == nil && (r.PostFormValue("nip") != "" || r.PostFormValue("email") != "") {
+			if e := h.akun.SetIdentitas(ctx, oleh, unit, user, r.PostFormValue("nip"), r.PostFormValue("email")); e != nil {
+				d.Pesan = "Akun dibuat, tetapi NIP/email belum tersimpan: " + pesanAkun(e)
+			}
+		}
 		d.Berhasil = "Akun dibuat."
+	case "identitas":
+		err = h.akun.SetIdentitas(ctx, oleh, unit, user, r.PostFormValue("nip"), r.PostFormValue("email"))
+		d.Berhasil = "NIP dan email disimpan."
 	case "tugaskan":
 		err = h.akun.TugaskanPeran(ctx, oleh, unit, user, peran)
 		d.Berhasil = "Peran ditambahkan."
@@ -533,7 +541,8 @@ func (h *Handler) akunAksi(w http.ResponseWriter, r *http.Request) {
 
 // pesanAkun meneruskan pesan validasi; gangguan teknis diganti pesan umum.
 func pesanAkun(err error) string {
-	for _, aman := range []error{auth.ErrPeranTidakBoleh, auth.ErrDiriSendiri, auth.ErrAkunLuar, auth.ErrAkunTidakAda} {
+	for _, aman := range []error{auth.ErrPeranTidakBoleh, auth.ErrDiriSendiri, auth.ErrAkunLuar, auth.ErrAkunTidakAda,
+		auth.ErrIdentitasDipakai, auth.ErrNIP, auth.ErrEmail} {
 		if errors.Is(err, aman) {
 			m := aman.Error()
 			return strings.ToUpper(m[:1]) + m[1:] + "."

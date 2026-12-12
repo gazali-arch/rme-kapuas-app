@@ -17,6 +17,7 @@ type Penugasan struct{ Peran, FacilityID string }
 // User adalah akun petugas.
 type User struct {
 	ID, Username, Nama, PasswordHash string
+	NIP, Email                       string // identitas masuk tambahan (opsional)
 	Aktif                            bool
 	WajibGantiSandi                  bool // kata sandi sementara; wajib diganti sebelum memakai aplikasi
 	PunyaTOTP                        bool // aplikasi autentikator sudah terpasang

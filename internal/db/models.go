@@ -169,6 +169,8 @@ type User struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	WajibGantiSandi bool
+	Nip             *string
+	Email           *string
 }
 
 type UserRecoveryCode struct {

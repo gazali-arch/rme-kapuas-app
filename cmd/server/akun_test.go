@@ -85,6 +85,26 @@ func TestPostgresKelolaAkunOlehAdmin(t *testing.T) {
 	if !strings.Contains(body, `"next":"/rme/sandi"`) {
 		t.Errorf("akun baru masuk: %s", body)
 	}
+	// NIP dan email sebagai identitas masuk tambahan.
+	if code, page := aksi("identitas", url.Values{"username": {"siti.mantangai"}, "nip": {"199001012020122001"}, "email": {"Siti@Contoh.go.id"}}); code != http.StatusOK {
+		t.Fatalf("simpan NIP/email = %d: %s", code, page)
+	}
+	for _, id := range []string{"199001012020122001", "siti@contoh.go.id", "SITI@CONTOH.GO.ID"} {
+		kp := tamu(t, srv)
+		_, body, _ := kp.do(t, kp.tahan, http.MethodPost, "/login/rme", url.Values{"username": {id}, "password": {sandi[1]}}, nil)
+		if !strings.Contains(body, `"ok":true`) {
+			t.Errorf("masuk dengan %s: %s", id, body)
+		}
+	}
+	for _, bad := range []url.Values{{"nip": {"12345"}}, {"email": {"bukan-email"}}} {
+		bad.Set("username", "siti.mantangai")
+		if code, _ := aksi("identitas", bad); code != http.StatusUnprocessableEntity {
+			t.Errorf("identitas tidak valid %v = %d, want 422", bad, code)
+		}
+	}
+	if code, page := aksi("buat", url.Values{"username": {"rina.mantangai"}, "nama": {"Rina"}, "peran": {"bidan"}, "nip": {"199001012020122001"}}); code != http.StatusOK || !strings.Contains(page, "sudah dipakai akun lain") {
+		t.Errorf("NIP ganda saat buat akun = %d, want akun dibuat dengan peringatan NIP", code)
+	}
 	// Akun Puskesmas lain tidak bisa disentuh Admin Mantangai.
 	if err := auth.BuatAkun(ctx, pool, hasherUji{}, "budi.palingkau", "Budi", "sandi-uji-panjang", "perawat", "pkm-palingkau"); err != nil {
 		t.Fatal(err)

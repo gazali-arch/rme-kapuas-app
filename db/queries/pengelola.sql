@@ -1,6 +1,8 @@
 -- name: DaftarAkunUnit :many
 -- Akun yang punya peran aktif di Puskesmas, beserta perannya di sini dan tanda bertugas di tempat lain.
 SELECT u.id, u.username, u.nama_lengkap,
+       coalesce(u.nip, '')::text                  AS nip,
+       coalesce(u.email, '')::text                AS email,
        (u.status = 'active')::bool                AS aktif,
        (u.totp_secret IS NOT NULL)::bool          AS punya_totp,
        u.wajib_ganti_sandi,
@@ -42,3 +44,11 @@ UPDATE users u SET status = 'inactive', updated_at = now() WHERE u.id = @user_id
 
 -- name: KatalogPeran :many
 SELECT kode, nama FROM roles;
+
+-- name: SetIdentitasMasuk :exec
+-- NIP dan email kosong disimpan sebagai NULL (tidak dipakai untuk masuk).
+UPDATE users SET nip = nullif(@nip::text, ''), email = nullif(lower(@email::text), ''), updated_at = now() WHERE id = @id;
+
+-- name: IdentitasDipakai :one
+-- NIP atau email yang sudah dipakai akun lain.
+SELECT EXISTS (SELECT 1 FROM users WHERE id <> @id AND ((@nip::text <> '' AND nip = @nip::text) OR (@email::text <> '' AND email = lower(@email::text))))::bool;

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 
 	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
@@ -39,6 +40,7 @@ var (
 // AkunUnit adalah satu akun dengan peran aktifnya di satu Puskesmas.
 type AkunUnit struct {
 	ID, Username, Nama string
+	NIP, Email         string
 	Aktif, PunyaTOTP   bool
 	WajibGantiSandi    bool
 	Peran              []string // peran aktif di Puskesmas ini
@@ -74,7 +76,7 @@ func (p *Pengelola) Daftar(ctx context.Context, facilityID string) ([]AkunUnit, 
 	}
 	out := make([]AkunUnit, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, AkunUnit{ID: r.ID, Username: r.Username, Nama: r.NamaLengkap, Aktif: r.Aktif, PunyaTOTP: r.PunyaTotp,
+		out = append(out, AkunUnit{ID: r.ID, Username: r.Username, Nama: r.NamaLengkap, NIP: r.Nip, Email: r.Email, Aktif: r.Aktif, PunyaTOTP: r.PunyaTotp,
 			WajibGantiSandi: r.WajibGantiSandi, Peran: r.Peran, TempatLain: r.TempatLain})
 	}
 	return out, nil
@@ -302,4 +304,51 @@ func NamaPeran(ctx context.Context, pool *pgxpool.Pool) (map[string]string, erro
 		out[r.Kode] = r.Nama
 	}
 	return out, nil
+}
+
+var (
+	reNIP   = regexp.MustCompile(`^[0-9]{18}$`)
+	reEmail = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
+	// ErrIdentitasDipakai: NIP atau email sudah menjadi identitas masuk akun lain.
+	ErrIdentitasDipakai = errors.New("NIP atau email sudah dipakai akun lain")
+	ErrNIP              = errors.New("NIP harus 18 digit angka")
+	ErrEmail            = errors.New("alamat email tidak valid")
+)
+
+// SetIdentitas mengatur NIP dan email sebagai identitas masuk tambahan. Nilai kosong menghapus identitas itu.
+// Hanya untuk akun yang semua perannya di Puskesmas ini, karena identitas berlaku di semua Puskesmas.
+func (p *Pengelola) SetIdentitas(ctx context.Context, oleh audit.Pelaku, facilityID, username, nip, email string) error {
+	nip, email = strings.TrimSpace(nip), strings.ToLower(strings.TrimSpace(email))
+	if nip != "" && !reNIP.MatchString(nip) {
+		return ErrNIP
+	}
+	if email != "" && (len(email) > 120 || !reEmail.MatchString(email)) {
+		return ErrEmail
+	}
+	err := p.tx(ctx, func(tx pgx.Tx) error {
+		id, diUnit, luar, err := akunDiUnit(ctx, tx, oleh, username, facilityID)
+		if err != nil {
+			return err
+		}
+		if !diUnit {
+			return ErrAkunTidakAda
+		}
+		if luar {
+			return ErrAkunLuar
+		}
+		q := kueri.New(tx)
+		dipakai, err := q.IdentitasDipakai(ctx, kueri.IdentitasDipakaiParams{ID: id, Nip: nip, Email: email})
+		if err != nil {
+			return fmt.Errorf("periksa identitas: %w", err)
+		}
+		if dipakai {
+			return ErrIdentitasDipakai
+		}
+		if err := q.SetIdentitasMasuk(ctx, kueri.SetIdentitasMasukParams{Nip: nip, Email: email, ID: id}); err != nil {
+			return fmt.Errorf("simpan identitas: %w", err)
+		}
+		p.catat(oleh, "UPDATE identitas masuk", username)
+		return nil
+	})
+	return err
 }

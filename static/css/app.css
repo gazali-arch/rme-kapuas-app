@@ -626,3 +626,8 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 @media (prefers-reduced-motion: reduce) { .stat-link, .stat-link:hover { transition: none; transform: none; } }
 .stat-value.num { font-variant-numeric: tabular-nums; }
 .num { font-variant-numeric: tabular-nums; }
+/* Layar masuk: tautan lupa kata sandi dan langkah pemulihan */
+.login-lupa { margin-top: 0.9rem; text-align: center; font-size: 0.88rem; }
+.login-lupa a { color: var(--teal); font-weight: 600; }
+.lupa-langkah { padding-left: 1.2rem; display: grid; gap: 0.55rem; margin: 0 0 1rem; font-size: 0.92rem; }
+.lupa-kembali { display: block; text-align: center; text-decoration: none; margin-top: 1rem; }
