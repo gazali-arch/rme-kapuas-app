@@ -54,6 +54,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/loket/kasir/{vid}/item", h.itemTambah)
 	mux.HandleFunc("POST /rme/loket/kasir/{vid}/item/{idx}/hapus", h.itemHapus)
 	mux.HandleFunc("POST /rme/loket/kasir/{vid}/bayar", h.bayar)
+	mux.HandleFunc("POST /rme/loket/kasir/{vid}/batal", h.batalKuitansi)
 	mux.HandleFunc("POST /rme/loket/kasir/{vid}/usulan", h.terapkanUsulan)
 	mux.HandleFunc("GET /rme/loket/kuitansi/{vid}", h.kuitansi)
 }
@@ -594,6 +595,7 @@ type kasirDetailPage struct {
 	B           Baris
 	Grup        []tarifGrup
 	Final       bool
+	BisaBatal   bool
 	Usulan      []BarisUsulan
 	UsulanSiap  bool // pemeriksaan sudah selesai sehingga usulan final
 	UsulanBaru  int  // jumlah usulan yang belum masuk rincian
@@ -626,7 +628,12 @@ func (h *Handler) detailPage(r *http.Request, vid string) (kasirDetailPage, bool
 	if !ok || h.store.UnitKunjungan(vid) != b.Unit.ID {
 		return kasirDetailPage{pageBase: b}, false
 	}
-	d := kasirDetailPage{pageBase: b, B: row, Grup: h.tarifGrup(), Final: row.K.Bayar.Status != "BELUM"}
+	now := b.Now.In(WIB)
+	d := kasirDetailPage{
+		pageBase: b, B: row, Grup: h.tarifGrup(), Final: row.K.Bayar.Status != "BELUM",
+		BisaBatal: row.K.Bayar.Status == "LUNAS" && !row.K.Bayar.Dibayar.IsZero() &&
+			row.K.Bayar.Dibayar.In(WIB).Format("2006-01-02") == now.Format("2006-01-02"),
+	}
 	if h.Usulan != nil && row.K.Bayar.Status == "BELUM" {
 		d.PakaiUsulan = true
 		us, siap := h.Usulan.UsulanTagihan(vid)
@@ -706,6 +713,15 @@ func (h *Handler) itemHapus(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) bayar(w http.ResponseWriter, r *http.Request) {
 	h.kasirAksi(w, r, func(vid string, d kasirDetailPage) error {
 		return h.store.Bayar(d.Unit, vid, r.PostFormValue("metode"), h.oleh(r))
+	})
+}
+
+func (h *Handler) batalKuitansi(w http.ResponseWriter, r *http.Request) {
+	h.kasirAksi(w, r, func(vid string, d kasirDetailPage) error {
+		if r.PostFormValue("konfirmasi") != "ya" {
+			return errors.New("konfirmasikan pembatalan kuitansi")
+		}
+		return h.store.BatalkanKuitansi(d.Unit, vid, r.PostFormValue("alasan"), h.oleh(r))
 	})
 }
 

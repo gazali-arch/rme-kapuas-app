@@ -53,6 +53,15 @@
   </table>
   {{else}}<div class="empty">{{icon "receipt"}}<p>Belum ada kuitansi pada tanggal ini.</p></div>{{end}}
 </section>
+<section class="card" aria-labelledby="h-kuitansi-batal">
+  <h2 id="h-kuitansi-batal">Kuitansi dibatalkan</h2>
+  {{if .Rekap.Batal}}
+  <table class="lk-tbl">
+    <thead><tr><th>Nomor kuitansi</th><th>Jam</th><th class="r">Total rupiah</th><th>Alasan</th></tr></thead>
+    <tbody>{{range .Rekap.Batal}}<tr><td class="mono">{{.Nomor}}</td><td class="mono">{{.Jam}} WIB</td><td class="r mono">{{rupiah .Total}}</td><td>{{.Alasan}}</td></tr>{{end}}</tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "receipt"}}<p>Tidak ada kuitansi yang dibatalkan pada tanggal ini.</p></div>{{end}}
+</section>
 {{end}}
 <p><a class="btn btn-ghost" href="/rme/loket/kasir">Kembali ke kasir</a></p>
 {{end}}

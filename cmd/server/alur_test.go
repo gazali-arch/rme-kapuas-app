@@ -73,7 +73,7 @@ func TestPostgresAlurLengkapSatuPuskesmas(t *testing.T) {
 	}
 	var tanpaPelaku int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM audit_logs
-		WHERE occurred_at >= now() - interval '1 day' AND action IN ('CREATE pasien', 'CREATE kunjungan', 'SIGN pemeriksaan', 'UPDATE pembayaran')
+		WHERE occurred_at >= now() - interval '1 day' AND action IN ('CREATE pasien', 'CREATE kunjungan', 'SIGN pemeriksaan', 'UPDATE pembayaran', 'CANCEL kuitansi')
 		  AND (user_id IS NULL OR facility_id IS DISTINCT FROM 'pkm-mantangai')`).Scan(&tanpaPelaku); err != nil {
 		t.Fatal(err)
 	}
@@ -158,9 +158,34 @@ func jalankanAlur(t *testing.T, srv *httptest.Server) (vid, noKw string) {
 		t.Fatalf("bayar = %d: %.300s", code, body)
 	}
 	_, kw, _ := loket.get(t, "/rme/loket/kuitansi/"+vid, nil)
-	noKw = regexp.MustCompile(`KW/MANTANGAI/\d{4}/\d{2}/\d{4}`).FindString(kw)
-	if noKw == "" {
+	noLama := regexp.MustCompile(`KW/MANTANGAI/\d{4}/\d{2}/\d{4}`).FindString(kw)
+	if noLama == "" {
 		t.Fatal("kuitansi tanpa nomor")
+	}
+	alasan := "Kasir salah memilih rincian tarif"
+	if code, body := dokter.post(t, "/rme/loket/kasir/"+vid+"/batal", url.Values{"alasan": {alasan}, "konfirmasi": {"ya"}}, nil); code != http.StatusForbidden {
+		t.Errorf("dokter membatalkan kuitansi = %d, want 403: %.300s", code, body)
+	}
+	if code, body := loket.post(t, "/rme/loket/kasir/"+vid+"/batal", url.Values{"alasan": {alasan}, "konfirmasi": {"ya"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("batalkan kuitansi = %d: %.300s", code, body)
+	}
+	if code, body, _ := loket.get(t, "/rme/loket/kuitansi/"+vid, nil); code != http.StatusNotFound {
+		t.Fatalf("kuitansi batal dapat dicetak = %d: %.300s", code, body)
+	}
+	_, detailBatal, _ := loket.get(t, "/rme/loket/kasir/"+vid, nil)
+	if !strings.Contains(detailBatal, noLama) || !strings.Contains(detailBatal, alasan) || !strings.Contains(detailBatal, "Riwayat kuitansi dibatalkan") {
+		t.Fatal("halaman kasir tidak menampilkan kuitansi batal beserta alasan")
+	}
+	if code, body := loket.post(t, "/rme/loket/kasir/"+vid+"/item/1/hapus", nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("perbaiki rincian batal = %d: %.300s", code, body)
+	}
+	if code, body := loket.post(t, "/rme/loket/kasir/"+vid+"/bayar", url.Values{"metode": {"Tunai"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("bayar ulang = %d: %.300s", code, body)
+	}
+	_, kw, _ = loket.get(t, "/rme/loket/kuitansi/"+vid, nil)
+	noKw = regexp.MustCompile(`KW/MANTANGAI/\d{4}/\d{2}/\d{4}`).FindString(kw)
+	if noKw == "" || noKw == noLama {
+		t.Fatalf("kuitansi setelah bayar ulang = %q, want nomor baru setelah %q", noKw, noLama)
 	}
 	// Loket tidak boleh membuka isi pemeriksaan (AGENTS 3.2).
 	if code, _, _ := loket.get(t, "/rme/poli/periksa/"+vid, nil); code != http.StatusForbidden {
@@ -204,6 +229,25 @@ func TestRekapHarianKasirXLSXPrivasiTanggalDanIzin(t *testing.T) {
 	if code, body := loket.post(t, "/rme/loket/kasir/"+match[1]+"/bayar", url.Values{"metode": {"Tunai"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("pembayaran Paulus Dummy = %d: %s", code, body)
 	}
+	_, kuitansiAwal, _ := loket.get(t, "/rme/loket/kuitansi/"+match[1], nil)
+	noLama := regexp.MustCompile(`KW/MANTANGAI/\d{4}/\d{2}/\d{4}`).FindString(kuitansiAwal)
+	alasanBatal := "Salah rincian saat menerima pembayaran"
+	if code, body := loket.post(t, "/rme/loket/kasir/"+match[1]+"/batal", url.Values{
+		"alasan": {alasanBatal}, "konfirmasi": {"ya"},
+	}, nil); code != http.StatusSeeOther {
+		t.Fatalf("pembatalan kuitansi rekap = %d: %s", code, body)
+	}
+	if code, _, _ := loket.get(t, "/rme/loket/kuitansi/"+match[1], nil); code != http.StatusNotFound {
+		t.Fatalf("kuitansi batal masih dapat dicetak = %d, want 404", code)
+	}
+	if code, body := loket.post(t, "/rme/loket/kasir/"+match[1]+"/bayar", url.Values{"metode": {"Tunai"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("pembayaran ulang rekap = %d: %s", code, body)
+	}
+	_, kuitansiBaru, _ := loket.get(t, "/rme/loket/kuitansi/"+match[1], nil)
+	noBaru := regexp.MustCompile(`KW/MANTANGAI/\d{4}/\d{2}/\d{4}`).FindString(kuitansiBaru)
+	if noLama == "" || noBaru == "" || noLama == noBaru {
+		t.Fatalf("nomor kuitansi lama/baru = %q/%q", noLama, noBaru)
+	}
 
 	wib := time.FixedZone("WIB", 7*60*60)
 	today := time.Now().In(wib).Format("2006-01-02")
@@ -211,7 +255,8 @@ func TestRekapHarianKasirXLSXPrivasiTanggalDanIzin(t *testing.T) {
 	if strings.Contains(page, "Paulus Dummy") || strings.Contains(page, noRM) {
 		t.Fatal("halaman rekap membocorkan nama atau No. RM pasien")
 	}
-	if !strings.Contains(page, "Rekap retribusi harian") || !strings.Contains(page, "Total penerimaan LUNAS") {
+	if !strings.Contains(page, "Rekap retribusi harian") || !strings.Contains(page, "Total penerimaan LUNAS") ||
+		!strings.Contains(page, "Kuitansi dibatalkan") || !strings.Contains(page, noLama) || !strings.Contains(page, alasanBatal) {
 		t.Fatal("halaman rekap tidak menampilkan ringkasan penerimaan")
 	}
 
@@ -229,7 +274,7 @@ func TestRekapHarianKasirXLSXPrivasiTanggalDanIzin(t *testing.T) {
 		t.Fatalf("excelize gagal membuka rekap: %v", err)
 	}
 	defer func() { _ = wb.Close() }()
-	wantSheets := []string{"Ringkasan", "Per tarif", "Kuitansi"}
+	wantSheets := []string{"Ringkasan", "Per tarif", "Kuitansi", "Batal"}
 	sheets := wb.GetSheetList()
 	if strings.Join(sheets, "|") != strings.Join(wantSheets, "|") {
 		t.Fatalf("sheet = %v, want %v", sheets, wantSheets)
@@ -247,9 +292,17 @@ func TestRekapHarianKasirXLSXPrivasiTanggalDanIzin(t *testing.T) {
 			}
 		}
 	}
+	batalRows, err := wb.GetRows("Batal")
+	if err != nil {
+		t.Fatalf("baca sheet Batal: %v", err)
+	}
+	if len(batalRows) < 2 || batalRows[1][0] != noLama || batalRows[1][3] != alasanBatal {
+		t.Fatalf("data sheet Batal = %v, want kuitansi %s dan alasan", batalRows, noLama)
+	}
 	_, auditPage, _ := masuk(t, srv, "admin1").get(t, "/rme/admin/jejak", nil)
-	if !strings.Contains(auditPage, "EXPORT_DATA rekap retribusi") || !strings.Contains(auditPage, "pkm-mantangai "+today) {
-		t.Error("audit unduhan rekap tidak mencatat aksi dan target unit/tanggal")
+	if !strings.Contains(auditPage, "EXPORT_DATA rekap retribusi") || !strings.Contains(auditPage, "pkm-mantangai "+today) ||
+		!strings.Contains(auditPage, "CANCEL kuitansi") || !strings.Contains(auditPage, noLama) {
+		t.Error("audit unduhan rekap atau pembatalan tidak mencatat aksi dan target")
 	}
 
 	for _, tc := range []struct {

@@ -22,6 +22,7 @@ type RekapHarian struct {
 	Kelompok   []KelompokRekap
 	Tarif      []TarifRekap
 	Kuitansi   []KuitansiRekap
+	Batal      []KuitansiBatalRekap
 }
 
 type StatusRekap struct {
@@ -52,6 +53,14 @@ type KuitansiRekap struct {
 	Jam   string
 	Waktu time.Time
 	Total int
+}
+
+type KuitansiBatalRekap struct {
+	Nomor  string
+	Jam    string
+	Waktu  time.Time
+	Total  int
+	Alasan string
 }
 
 // Rekap menghitung status kunjungan menurut tanggal daftar dan penerimaan menurut tanggal pembayaran.
@@ -101,6 +110,14 @@ func (s *Store) Rekap(u Unit, tanggal time.Time) RekapHarian {
 				r.Kunjungan[i].Jumlah++
 			}
 		}
+		for _, batal := range k.Bayar.Batal {
+			waktu := batal.Waktu.In(WIB)
+			if !batal.Waktu.IsZero() && waktu.Format("2006-01-02") == tgl {
+				r.Batal = append(r.Batal, KuitansiBatalRekap{
+					Nomor: batal.NoKuitansi, Jam: waktu.Format("15.04"), Waktu: waktu, Total: batal.Total, Alasan: batal.Alasan,
+				})
+			}
+		}
 		bayar := k.Bayar
 		if bayar.Status != "LUNAS" || bayar.Dibayar.IsZero() || bayar.Dibayar.In(WIB).Format("2006-01-02") != tgl {
 			continue
@@ -136,6 +153,12 @@ func (s *Store) Rekap(u Unit, tanggal time.Time) RekapHarian {
 		}
 		return r.Kuitansi[i].Waktu.Before(r.Kuitansi[j].Waktu)
 	})
+	sort.SliceStable(r.Batal, func(i, j int) bool {
+		if r.Batal[i].Waktu.Equal(r.Batal[j].Waktu) {
+			return r.Batal[i].Nomor < r.Batal[j].Nomor
+		}
+		return r.Batal[i].Waktu.Before(r.Batal[j].Waktu)
+	})
 	return r
 }
 
@@ -162,6 +185,7 @@ var rekapXLSXHeaders = map[string][]string{
 	"Ringkasan": {"Bagian", "Uraian", "Jumlah", "Total rupiah"},
 	"Per tarif": {"Jenis", "Kelompok", "Kode tarif", "Uraian", "Jumlah item", "Total rupiah"},
 	"Kuitansi":  {"Nomor kuitansi", "Jam WIB", "Total rupiah"},
+	"Batal":     {"Nomor kuitansi", "Jam WIB", "Total rupiah", "Alasan"},
 }
 
 // buatRekapXLSX menyusun seluruh workbook di memori dan hanya menulis data agregat.
@@ -169,7 +193,7 @@ func buatRekapXLSX(r RekapHarian) ([]byte, error) {
 	f := excelize.NewFile()
 	defer func() { _ = f.Close() }()
 
-	for _, sheet := range []string{"Ringkasan", "Per tarif", "Kuitansi"} {
+	for _, sheet := range []string{"Ringkasan", "Per tarif", "Kuitansi", "Batal"} {
 		if sheet == "Ringkasan" {
 			if err := f.SetSheetName("Sheet1", sheet); err != nil {
 				return nil, fmt.Errorf("ubah nama lembar ringkasan: %w", err)
@@ -234,6 +258,22 @@ func buatRekapXLSX(r RekapHarian) ([]byte, error) {
 		}
 		if err := f.SetCellInt("Kuitansi", "C"+strconv.Itoa(row), int64(kuitansi.Total)); err != nil {
 			return nil, fmt.Errorf("tulis total kuitansi: %w", err)
+		}
+	}
+
+	for i, kuitansi := range r.Batal {
+		row := i + 2
+		if err := setTeksAman(f, "Batal", "A"+strconv.Itoa(row), kuitansi.Nomor); err != nil {
+			return nil, err
+		}
+		if err := setTeksAman(f, "Batal", "B"+strconv.Itoa(row), kuitansi.Jam); err != nil {
+			return nil, err
+		}
+		if err := f.SetCellInt("Batal", "C"+strconv.Itoa(row), int64(kuitansi.Total)); err != nil {
+			return nil, fmt.Errorf("tulis total kuitansi batal: %w", err)
+		}
+		if err := setTeksAman(f, "Batal", "D"+strconv.Itoa(row), kuitansi.Alasan); err != nil {
+			return nil, err
 		}
 	}
 

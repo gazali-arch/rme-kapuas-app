@@ -63,6 +63,10 @@ func (s *Store) simpanKunjungan(k Kunjungan) error {
 func salin(k *Kunjungan) Kunjungan {
 	cp := *k
 	cp.Bayar.Items = append([]Item(nil), k.Bayar.Items...)
+	cp.Bayar.Batal = append([]KuitansiBatal(nil), k.Bayar.Batal...)
+	for i := range cp.Bayar.Batal {
+		cp.Bayar.Batal[i].Items = append([]Item(nil), k.Bayar.Batal[i].Items...)
+	}
 	return cp
 }
 
@@ -118,6 +122,13 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool)
 		if k.Bayar.NoKuitansi != "" {
 			kw := kun[i].UnitID + "|" + k.Bayar.Dibayar.In(WIB).Format("200601")
 			s.seqKw[kw] = max(s.seqKw[kw], angkaAkhir(k.Bayar.NoKuitansi))
+		}
+		for _, batal := range k.Bayar.Batal {
+			if batal.Dibayar.IsZero() || batal.NoKuitansi == "" {
+				continue
+			}
+			kw := kun[i].UnitID + "|" + batal.Dibayar.In(WIB).Format("200601")
+			s.seqKw[kw] = max(s.seqKw[kw], angkaAkhir(batal.NoKuitansi))
 		}
 	}
 	s.simpan = p
