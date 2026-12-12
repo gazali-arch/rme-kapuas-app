@@ -41,6 +41,47 @@ func TestFEFO(t *testing.T) {
 	}
 }
 
+func TestObatMendekatiEDBatasHari(t *testing.T) {
+	now := time.Date(2026, 12, 12, 10, 0, 0, 0, loket.WIB)
+	stok := []apotek.Batch{
+		{ID: 1, KFA: "A", Batch: "KEMARIN", ED: tgl("2026-12-11"), Jumlah: 1},
+		{ID: 2, KFA: "A", Batch: "HARIINI", ED: tgl("2026-12-12"), Jumlah: 1},
+		{ID: 3, KFA: "A", Batch: "HARI30", ED: tgl("2027-01-11"), Jumlah: 1},
+		{ID: 4, KFA: "A", Batch: "HARI31", ED: tgl("2027-01-12"), Jumlah: 1},
+		{ID: 5, KFA: "A", Batch: "HARI90", ED: tgl("2027-03-12"), Jumlah: 1},
+		{ID: 6, KFA: "A", Batch: "HARI91", ED: tgl("2027-03-13"), Jumlah: 1},
+		{ID: 7, KFA: "A", Batch: "KOSONG", ED: tgl("2026-12-12"), Jumlah: 0},
+	}
+	expired, critical, warning := apotek.ObatMendekatiED(stok, now, 30, 90)
+	if len(expired) != 1 || expired[0].Batch.Batch != "KEMARIN" || expired[0].Kelompok != "Sudah kedaluwarsa" || expired[0].HariSejakED != 1 {
+		t.Errorf("expired = %+v, want yesterday only", expired)
+	}
+	if len(critical) != 2 || critical[0].Batch.Batch != "HARIINI" || critical[1].Batch.Batch != "HARI30" {
+		t.Errorf("critical = %+v, want today and day 30", critical)
+	}
+	if len(warning) != 2 || warning[0].Batch.Batch != "HARI31" || warning[1].Batch.Batch != "HARI90" {
+		t.Errorf("warning = %+v, want day 31 and day 90", warning)
+	}
+}
+
+func TestObatStokMenipisBatasDanTanpaPemakaian(t *testing.T) {
+	now := time.Date(2026, 12, 12, 10, 0, 0, 0, loket.WIB)
+	pemakaian := []apotek.PemakaianObat{{KFA: "ADA", Nama: "Obat ada pemakaian", Jumlah: 15}, {KFA: "KOSONG", Nama: "Tanpa pemakaian", Jumlah: 0}}
+	batas := []apotek.Batch{
+		{KFA: "ADA", Nama: "Obat ada pemakaian", ED: tgl("2027-12-12"), Jumlah: 1},
+		{KFA: "KOSONG", Nama: "Tanpa pemakaian", ED: tgl("2027-12-12"), Jumlah: 0},
+	}
+	if got := apotek.ObatStokMenipis(batas, pemakaian, now, 20); len(got) != 0 {
+		t.Fatalf("stok tepat ambang: %+v, want tidak ada peringatan", got)
+	}
+	batas[0].Jumlah = 0
+	batas = append(batas, apotek.Batch{KFA: "ADA", Nama: "Obat ada pemakaian", ED: tgl("2026-12-11"), Jumlah: 100})
+	got := apotek.ObatStokMenipis(batas, pemakaian, now, 20)
+	if len(got) != 1 || got[0].KFA != "ADA" || got[0].Stok != 0 || got[0].Ambang != 1 || got[0].RataRataBulanan != 5 {
+		t.Errorf("stok satu di bawah ambang dan batch kedaluwarsa: %+v", got)
+	}
+}
+
 func store(t *testing.T) *apotek.Store {
 	t.Helper()
 	lk, err := loket.NewStore(rmekapuas.Assets)
@@ -54,6 +95,9 @@ func store(t *testing.T) *apotek.Store {
 	s := apotek.NewStore(rajal.NewStore(lk, cat))
 	if s.Param, err = apotek.MuatParameterLPLPO(rmekapuas.Assets); err != nil {
 		t.Fatal(err)
+	}
+	if got := s.Param[0]; got.AmbangEDHari != 90 || got.AmbangEDKritisHari != 30 {
+		t.Fatalf("parameter ED = %+v, want 90/30", got)
 	}
 	return s
 }
@@ -266,6 +310,29 @@ func TestHitungLPLPOPermintaanTidakNegatif(t *testing.T) {
 	b := apotek.HitungLPLPO(map[string]int{"A": 500}, map[string]string{"A": "A"}, []apotek.RekapMutasi{{KFA: "A", KeluarResep: -10}}, p)
 	if b[0].Optimum != 24 || b[0].Permintaan != 0 || b[0].Awal != 510 {
 		t.Errorf("baris = %+v; want optimum 24 (20 + 4), permintaan 0 karena sisa 500", b[0])
+	}
+}
+
+func TestRingkasanPeringatanMemuatBatchKedaluwarsaContoh(t *testing.T) {
+	s := store(t)
+	now := s.Now().In(loket.WIB)
+	s.Now = func() time.Time { return now }
+	got, err := s.RingkasanPeringatan(context.Background(), "pkm-mantangai", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Kedaluwarsa) == 0 || got.Kedaluwarsa[0].Batch.Batch != "DMY1267X" {
+		t.Fatalf("batch expired contoh = %+v, want DMY1267X", got.Kedaluwarsa)
+	}
+	near := false
+	for _, batch := range got.Perhatian {
+		near = near || batch.Batch.Batch == "DMY1267A"
+	}
+	if !near {
+		t.Fatalf("batch ED dekat contoh = %+v, want DMY1267A", got.Perhatian)
+	}
+	if got.JumlahBadge() != len(got.Kedaluwarsa)+len(got.Kritis) {
+		t.Errorf("badge = %d, want expired plus critical only", got.JumlahBadge())
 	}
 }
 

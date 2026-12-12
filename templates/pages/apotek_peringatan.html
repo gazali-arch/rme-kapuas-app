@@ -1,0 +1,51 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "apotek_head" .}}
+<section class="card" aria-labelledby="h-peringatan">
+  <div class="row-actions between">
+    <div><h2 id="h-peringatan">Peringatan stok obat</h2><p class="muted small">Ambang ED dan stok pengaman mengikuti parameter farmasi berversi.</p></div>
+    <a class="btn btn-outline btn-sm" href="/rme/apotek/peringatan.xlsx">{{icon "download"}} Unduh Excel</a>
+  </div>
+  {{if and (eq (len .Peringatan.Kedaluwarsa) 0) (eq (len .Peringatan.Kritis) 0) (eq (len .Peringatan.Perhatian) 0) (eq (len .Peringatan.StokMenipis) 0)}}
+  <div class="empty">{{icon "package"}}<p>Tidak ada batch kedaluwarsa, ED dekat, atau stok di bawah pengaman.</p><a class="btn btn-primary" href="/rme/apotek/terima">{{icon "truck"}} Terima obat</a></div>
+  {{else}}
+  <section class="form-section" aria-labelledby="h-kedaluwarsa">
+    <h3 id="h-kedaluwarsa">Sudah kedaluwarsa <span class="chip st-no">{{len .Peringatan.Kedaluwarsa}}</span></h3>
+    {{if .Peringatan.Kedaluwarsa}}
+    <table class="lk-tbl compact"><thead><tr><th>Kode KFA</th><th>Nama</th><th>Batch</th><th>ED</th><th class="r">Sisa</th><th>Hari sejak ED</th><th>Aksi</th></tr></thead>
+      <tbody>{{range .Peringatan.Kedaluwarsa}}
+        <tr><td class="mono small">{{.Batch.KFA}}</td><td>{{.Batch.Nama}}</td><td class="mono small">{{.Batch.Batch}}</td><td>{{iso .Batch.ED}} <span class="chip st-no">Sudah kedaluwarsa</span></td><td class="r num">{{.Batch.Jumlah}}</td><td class="num">{{.HariSejakED}}</td>
+          <td><details class="stok-aksi"><summary>Koreksi / keluarkan</summary><form method="post" action="/rme/apotek/stok/{{.Batch.ID}}/koreksi" class="form-stack">
+            <input type="hidden" name="jenis" value="KELUAR_ED"><input class="form-input" name="alasan" value="Kedaluwarsa, dikembalikan ke GFK" maxlength="200" aria-label="Alasan" required>
+            <button class="btn btn-outline btn-sm" type="submit">Keluarkan (KELUAR_ED)</button></form>
+            <form method="post" action="/rme/apotek/stok/{{.Batch.ID}}/koreksi" class="form-stack"><input type="hidden" name="jenis" value="KOREKSI">
+              <input class="form-input mono" name="fisik" inputmode="numeric" placeholder="jumlah fisik" aria-label="Jumlah fisik" required><input class="form-input" name="alasan" maxlength="200" placeholder="alasan koreksi" aria-label="Alasan" required><button class="btn btn-ghost btn-sm" type="submit">Simpan koreksi</button></form>
+          </details></td></tr>
+      {{end}}</tbody></table>
+    {{else}}<p class="muted small">Tidak ada batch kedaluwarsa.</p>{{end}}
+  </section>
+
+  <section class="form-section" aria-labelledby="h-ed-dekat">
+    <h3 id="h-ed-dekat">Mendekati ED <span class="chip st-no">{{len .Peringatan.Kritis}}</span> <span class="chip st-wait">{{len .Peringatan.Perhatian}}</span></h3>
+    {{if or .Peringatan.Kritis .Peringatan.Perhatian}}
+    <table class="lk-tbl compact"><thead><tr><th>Kode KFA</th><th>Nama</th><th>Batch</th><th>ED</th><th class="r">Sisa</th><th>Hari tersisa</th><th>Aksi</th></tr></thead><tbody>
+      {{range .Peringatan.Kritis}}{{template "apotek_peringatan_ed_row" .}}{{end}}
+      {{range .Peringatan.Perhatian}}{{template "apotek_peringatan_ed_row" .}}{{end}}
+    </tbody></table>
+    {{else}}<p class="muted small">Tidak ada batch dalam ambang ED.</p>{{end}}
+  </section>
+
+  <section class="form-section" aria-labelledby="h-stok-rendah">
+    <h3 id="h-stok-rendah">Stok di bawah pengaman <span class="chip st-wait">{{len .Peringatan.StokMenipis}}</span></h3>
+    {{if .Peringatan.StokMenipis}}
+    <table class="lk-tbl compact"><thead><tr><th>Kode KFA</th><th>Nama</th><th>Batch</th><th>ED</th><th class="r">Sisa</th><th>Rata-rata pemakaian/bulan</th><th>Aksi</th></tr></thead><tbody>
+      {{range .Peringatan.StokMenipis}}<tr><td class="mono small">{{.KFA}}</td><td>{{.Nama}}</td><td class="muted">Total stok belum ED</td><td>—</td><td class="r num">{{.Stok}}</td><td class="num">{{.RataRataBulanan}}</td><td><a class="btn btn-primary btn-sm" href="/rme/apotek/terima?kfa={{.KFA}}">{{icon "truck"}} Terima obat</a></td></tr>{{end}}
+    </tbody></table>
+    {{else}}<p class="muted small">Tidak ada obat di bawah stok pengaman.</p>{{end}}
+  </section>
+  {{end}}
+</section>
+{{end}}
+{{define "apotek_peringatan_ed_row"}}
+<tr><td class="mono small">{{.Batch.KFA}}</td><td>{{.Batch.Nama}}</td><td class="mono small">{{.Batch.Batch}}</td><td>{{iso .Batch.ED}} {{if eq .Kelompok "Kritis"}}<span class="chip st-no">Kritis</span>{{else}}<span class="chip st-wait">Perhatian</span>{{end}}</td><td class="r num">{{.Batch.Jumlah}}</td><td class="num">{{.SisaHari}}</td><td><details class="stok-aksi"><summary>Koreksi</summary><form method="post" action="/rme/apotek/stok/{{.Batch.ID}}/koreksi" class="form-stack"><input type="hidden" name="jenis" value="KOREKSI"><input class="form-input mono" name="fisik" inputmode="numeric" placeholder="jumlah fisik" aria-label="Jumlah fisik" required><input class="form-input" name="alasan" maxlength="200" placeholder="alasan koreksi" aria-label="Alasan" required><button class="btn btn-ghost btn-sm" type="submit">Simpan koreksi</button></form></details></td></tr>
+{{end}}

@@ -40,6 +40,8 @@ func New(cfg config.Config, r *web.Renderer, s *Store) *Handler {
 func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/apotek", h.antrean)
 	mux.HandleFunc("GET /rme/apotek/stok", h.stok)
+	mux.HandleFunc("GET /rme/apotek/peringatan", h.peringatan)
+	mux.HandleFunc("GET /rme/apotek/peringatan.xlsx", h.peringatanXLSX)
 	mux.HandleFunc("GET /rme/apotek/terima", h.terimaForm)
 	mux.HandleFunc("POST /rme/apotek/terima", h.terima)
 	mux.HandleFunc("POST /rme/apotek/stok/{id}/koreksi", h.koreksi)
@@ -53,13 +55,16 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 
 type pageBase struct {
 	web.Base
-	WS    *workspace.Workspace
-	All   []*workspace.Workspace
-	Unit  loket.Unit
-	Units []loket.Unit
-	Tab   string
-	Now   time.Time
-	Pesan string
+	WS              *workspace.Workspace
+	All             []*workspace.Workspace
+	Unit            loket.Unit
+	Units           []loket.Unit
+	Tab             string
+	Now             time.Time
+	Pesan           string
+	Peringatan      Peringatan
+	BadgePeringatan int
+	PeringatanGagal bool
 }
 
 func (h *Handler) base(r *http.Request, title, tab string) pageBase {
@@ -69,6 +74,14 @@ func (h *Handler) base(r *http.Request, title, tab string) pageBase {
 		WS:   workspace.BySlug("rme"), All: workspace.Catalog, Unit: lk.UnitByID(auth.UnitID(r)), Units: lk.Units, Tab: tab, Now: lk.Now(),
 	}
 	auth.IsiBase(r.Context(), &pb.Base)
+	p, err := h.s.RingkasanPeringatan(r.Context(), pb.Unit.ID, pb.Now)
+	if err != nil {
+		log.Printf("ringkasan peringatan stok: %v", err)
+		pb.PeringatanGagal = true
+	} else {
+		pb.Peringatan = p
+		pb.BadgePeringatan = p.JumlahBadge()
+	}
 	return pb
 }
 
@@ -146,6 +159,36 @@ func (h *Handler) stok(w http.ResponseWriter, r *http.Request) {
 		d.Berhasil = "Koreksi stok tersimpan."
 	}
 	h.stokHalaman(w, r, http.StatusOK, d)
+}
+
+func (h *Handler) peringatan(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Peringatan stok", "peringatan")
+	if b.PeringatanGagal {
+		http.Error(w, "Peringatan stok belum dapat dimuat. Coba lagi.", http.StatusInternalServerError)
+		return
+	}
+	h.render(w, http.StatusOK, "apotek_peringatan", b)
+}
+
+func (h *Handler) peringatanXLSX(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Peringatan stok", "peringatan")
+	if b.PeringatanGagal {
+		http.Error(w, "Peringatan stok belum dapat dimuat. Coba lagi.", http.StatusInternalServerError)
+		return
+	}
+	data, err := buatPeringatanXLSX(b.Peringatan)
+	if err != nil {
+		log.Printf("buat XLSX peringatan stok: %v", err)
+		http.Error(w, "Peringatan stok belum dapat diunduh. Coba lagi.", http.StatusInternalServerError)
+		return
+	}
+	h.s.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA peringatan stok", b.Unit.ID)
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", `attachment; filename="peringatan-stok-`+b.Unit.ID+`.xlsx"`)
+	w.Header().Set("Cache-Control", "no-store")
+	if _, err := w.Write(data); err != nil {
+		log.Printf("tulis XLSX peringatan stok: %v", err)
+	}
 }
 
 func (h *Handler) olehNama(r *http.Request) string {
@@ -535,4 +578,120 @@ func aman(s string) string {
 		return "'" + s
 	}
 	return s
+}
+
+func buatPeringatanXLSX(p Peringatan) ([]byte, error) {
+	f := excelize.NewFile()
+	defer func() { _ = f.Close() }()
+
+	type lembar struct {
+		nama   string
+		header []string
+		ed     []PeringatanED
+		stok   []PeringatanStok
+	}
+	lembaran := []lembar{
+		{nama: "Kedaluwarsa", header: []string{"Kode KFA", "Nama", "Batch", "ED", "Sisa", "Hari sejak ED"}, ed: p.Kedaluwarsa},
+		{nama: "Mendekati ED", header: []string{"Kode KFA", "Nama", "Batch", "ED", "Sisa", "Hari tersisa", "Kelompok"}, ed: append(append([]PeringatanED(nil), p.Kritis...), p.Perhatian...)},
+		{nama: "Stok menipis", header: []string{"Kode KFA", "Nama", "Batch", "ED", "Sisa", "Rata-rata pemakaian/bulan"}, stok: p.StokMenipis},
+	}
+	if err := f.SetSheetName("Sheet1", lembaran[0].nama); err != nil {
+		return nil, fmt.Errorf("ubah nama lembar: %w", err)
+	}
+	headerStyle, err := f.NewStyle(&excelize.Style{Font: &excelize.Font{Bold: true}})
+	if err != nil {
+		return nil, fmt.Errorf("buat gaya header: %w", err)
+	}
+	for i, sheet := range lembaran {
+		if i > 0 {
+			if _, err := f.NewSheet(sheet.nama); err != nil {
+				return nil, fmt.Errorf("buat lembar %s: %w", sheet.nama, err)
+			}
+		}
+		for col, header := range sheet.header {
+			cell, err := excelize.CoordinatesToCellName(col+1, 1)
+			if err != nil {
+				return nil, fmt.Errorf("alamat sel header: %w", err)
+			}
+			if err := f.SetCellStr(sheet.nama, cell, header); err != nil {
+				return nil, fmt.Errorf("tulis header: %w", err)
+			}
+		}
+		lastColumn, err := excelize.ColumnNumberToName(len(sheet.header))
+		if err != nil {
+			return nil, fmt.Errorf("nama kolom akhir: %w", err)
+		}
+		if err := f.SetCellStyle(sheet.nama, "A1", lastColumn+"1", headerStyle); err != nil {
+			return nil, fmt.Errorf("atur gaya header: %w", err)
+		}
+		if err := f.SetPanes(sheet.nama, &excelize.Panes{
+			Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft",
+			Selection: []excelize.Selection{{SQRef: "A2:" + lastColumn + "2", ActiveCell: "A2", Pane: "bottomLeft"}},
+		}); err != nil {
+			return nil, fmt.Errorf("bekukan header: %w", err)
+		}
+		for col := range sheet.header {
+			name, err := excelize.ColumnNumberToName(col + 1)
+			if err != nil {
+				return nil, fmt.Errorf("nama kolom: %w", err)
+			}
+			width := 18.0
+			if col == 1 {
+				width = 36
+			}
+			if err := f.SetColWidth(sheet.nama, name, name, width); err != nil {
+				return nil, fmt.Errorf("atur lebar kolom: %w", err)
+			}
+		}
+		for row, item := range sheet.ed {
+			values := []string{item.Batch.KFA, item.Batch.Nama, item.Batch.Batch, item.Batch.ED.Format("2006-01-02")}
+			for col, value := range values {
+				cell, err := excelize.CoordinatesToCellName(col+1, row+2)
+				if err != nil {
+					return nil, fmt.Errorf("alamat sel teks: %w", err)
+				}
+				if err := f.SetCellStr(sheet.nama, cell, aman(value)); err != nil {
+					return nil, fmt.Errorf("tulis sel teks: %w", err)
+				}
+			}
+			if err := f.SetCellInt(sheet.nama, "E"+strconv.Itoa(row+2), int64(item.Batch.Jumlah)); err != nil {
+				return nil, fmt.Errorf("tulis sisa batch: %w", err)
+			}
+			hariED := item.SisaHari
+			if sheet.nama == "Kedaluwarsa" {
+				hariED = item.HariSejakED
+			}
+			if err := f.SetCellInt(sheet.nama, "F"+strconv.Itoa(row+2), int64(hariED)); err != nil {
+				return nil, fmt.Errorf("tulis hari ED: %w", err)
+			}
+			if len(sheet.header) == 7 {
+				if err := f.SetCellStr(sheet.nama, "G"+strconv.Itoa(row+2), aman(item.Kelompok)); err != nil {
+					return nil, fmt.Errorf("tulis kelompok ED: %w", err)
+				}
+			}
+		}
+		for row, item := range sheet.stok {
+			values := []string{item.KFA, item.Nama, "Total stok belum ED", "-"}
+			for col, value := range values {
+				cell, err := excelize.CoordinatesToCellName(col+1, row+2)
+				if err != nil {
+					return nil, fmt.Errorf("alamat sel teks: %w", err)
+				}
+				if err := f.SetCellStr(sheet.nama, cell, aman(value)); err != nil {
+					return nil, fmt.Errorf("tulis sel teks: %w", err)
+				}
+			}
+			if err := f.SetCellInt(sheet.nama, "E"+strconv.Itoa(row+2), int64(item.Stok)); err != nil {
+				return nil, fmt.Errorf("tulis sisa stok: %w", err)
+			}
+			if err := f.SetCellInt(sheet.nama, "F"+strconv.Itoa(row+2), int64(item.RataRataBulanan)); err != nil {
+				return nil, fmt.Errorf("tulis rata-rata pemakaian: %w", err)
+			}
+		}
+	}
+	buf, err := f.WriteToBuffer()
+	if err != nil {
+		return nil, fmt.Errorf("simpan workbook: %w", err)
+	}
+	return buf.Bytes(), nil
 }

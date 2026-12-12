@@ -240,6 +240,47 @@ func (q *Queries) RekapMutasiObat(ctx context.Context, arg RekapMutasiObatParams
 	return items, nil
 }
 
+const rekapPemakaianStok = `-- name: RekapPemakaianStok :many
+SELECT s.kfa_kode, min(s.nama)::text AS nama, coalesce(sum(-m.jumlah), 0)::bigint AS jumlah
+  FROM mutasi_stok m JOIN stok_obat s ON s.id = m.stok_id
+ WHERE m.facility_id = $1 AND m.waktu >= $2 AND m.waktu <= $3
+   AND m.jenis = 'KELUAR_RESEP' AND m.jumlah < 0
+ GROUP BY s.kfa_kode
+ ORDER BY s.kfa_kode
+`
+
+type RekapPemakaianStokParams struct {
+	FacilityID string
+	Sejak      time.Time
+	Sampai     time.Time
+}
+
+type RekapPemakaianStokRow struct {
+	KfaKode string
+	Nama    string
+	Jumlah  int64
+}
+
+func (q *Queries) RekapPemakaianStok(ctx context.Context, arg RekapPemakaianStokParams) ([]RekapPemakaianStokRow, error) {
+	rows, err := q.db.Query(ctx, rekapPemakaianStok, arg.FacilityID, arg.Sejak, arg.Sampai)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RekapPemakaianStokRow
+	for rows.Next() {
+		var i RekapPemakaianStokRow
+		if err := rows.Scan(&i.KfaKode, &i.Nama, &i.Jumlah); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const semuaStokObat = `-- name: SemuaStokObat :many
 SELECT id, facility_id, kfa_kode, nama, batch, ed, jumlah FROM stok_obat ORDER BY facility_id, kfa_kode, ed, id
 `

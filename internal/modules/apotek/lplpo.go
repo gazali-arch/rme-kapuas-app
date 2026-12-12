@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
@@ -17,12 +18,14 @@ import (
 // Sisa stok akhir bulan dihitung mundur dari stok sekarang dikurangi mutasi sesudah bulan itu, sehingga laporan bulan
 // lalu tetap benar walau stok sudah bergerak. Semua angka bilangan bulat.
 
-// ParameterLPLPO adalah parameter rumus permintaan berversi (data/farmasi/lplpo-parameter.csv).
+// ParameterLPLPO adalah parameter LPLPO dan peringatan stok berversi (data/farmasi/lplpo-parameter.csv).
 type ParameterLPLPO struct {
-	Versi          string
-	BerlakuSejak   time.Time
-	WaktuTunggu    int // bulan
-	PengamanPersen int
+	Versi              string
+	BerlakuSejak       time.Time
+	WaktuTunggu        int // bulan
+	PengamanPersen     int
+	AmbangEDHari       int
+	AmbangEDKritisHari int
 }
 
 // MuatParameterLPLPO membaca parameter LPLPO berversi.
@@ -42,21 +45,33 @@ func MuatParameterLPLPO(fsys fs.FS) ([]ParameterLPLPO, error) {
 		if i == 0 {
 			continue
 		}
-		if len(r) < 4 {
+		if len(r) < 7 {
 			return nil, fmt.Errorf("%s baris %d: kolom kurang", nama, i+1)
 		}
-		t, e1 := time.Parse("2006-01-02", r[1])
+		t, e1 := time.ParseInLocation("2006-01-02", r[1], loket.WIB)
 		tunggu, e2 := strconv.Atoi(r[2])
 		aman, e3 := strconv.Atoi(r[3])
-		if e1 != nil || e2 != nil || e3 != nil || tunggu < 0 || tunggu > 12 || aman < 0 || aman > 200 {
+		ambangED, e4 := strconv.Atoi(r[5])
+		ambangEDKritis, e5 := strconv.Atoi(r[6])
+		if e1 != nil || e2 != nil || e3 != nil || e4 != nil || e5 != nil ||
+			strings.TrimSpace(r[0]) == "" || tunggu < 0 || tunggu > 12 || aman < 0 || aman > 200 ||
+			ambangEDKritis < 0 || ambangED < ambangEDKritis || ambangED > 3650 {
 			return nil, fmt.Errorf("%s baris %d tidak valid", nama, i+1)
 		}
-		out = append(out, ParameterLPLPO{Versi: r[0], BerlakuSejak: t, WaktuTunggu: tunggu, PengamanPersen: aman})
+		out = append(out, ParameterLPLPO{
+			Versi: strings.TrimSpace(r[0]), BerlakuSejak: t, WaktuTunggu: tunggu, PengamanPersen: aman,
+			AmbangEDHari: ambangED, AmbangEDKritisHari: ambangEDKritis,
+		})
 	}
 	if len(out) == 0 {
 		return nil, fmt.Errorf("%s kosong", nama)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].BerlakuSejak.Before(out[j].BerlakuSejak) })
+	for i := 1; i < len(out); i++ {
+		if !out[i].BerlakuSejak.After(out[i-1].BerlakuSejak) {
+			return nil, fmt.Errorf("%s baris %d: tanggal berlaku harus unik dan berurutan", nama, i+2)
+		}
+	}
 	return out, nil
 }
 
