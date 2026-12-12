@@ -36,7 +36,14 @@ type CatatMutasiStokParams struct {
 }
 
 func (q *Queries) CatatMutasiStok(ctx context.Context, arg CatatMutasiStokParams) error {
-	_, err := q.db.Exec(ctx, catatMutasiStok, arg.StokID, arg.FacilityID, arg.EncounterID, arg.Jumlah, arg.Jenis, arg.Oleh)
+	_, err := q.db.Exec(ctx, catatMutasiStok,
+		arg.StokID,
+		arg.FacilityID,
+		arg.EncounterID,
+		arg.Jumlah,
+		arg.Jenis,
+		arg.Oleh,
+	)
 	return err
 }
 
@@ -52,6 +59,7 @@ type KurangiStokObatParams struct {
 	FacilityID string
 }
 
+// Memotong stok satu batch bila cukup; baris terkunci sampai transaksi selesai.
 func (q *Queries) KurangiStokObat(ctx context.Context, arg KurangiStokObatParams) (int32, error) {
 	row := q.db.QueryRow(ctx, kurangiStokObat, arg.Jumlah, arg.ID, arg.FacilityID)
 	var jumlah int32
@@ -111,7 +119,15 @@ func (q *Queries) SemuaStokObat(ctx context.Context) ([]SemuaStokObatRow, error)
 	var items []SemuaStokObatRow
 	for rows.Next() {
 		var i SemuaStokObatRow
-		if err := rows.Scan(&i.ID, &i.FacilityID, &i.KfaKode, &i.Nama, &i.Batch, &i.Ed, &i.Jumlah); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.FacilityID,
+			&i.KfaKode,
+			&i.Nama,
+			&i.Batch,
+			&i.Ed,
+			&i.Jumlah,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -137,7 +153,14 @@ type SimpanPenyerahanObatParams struct {
 }
 
 func (q *Queries) SimpanPenyerahanObat(ctx context.Context, arg SimpanPenyerahanObatParams) error {
-	_, err := q.db.Exec(ctx, simpanPenyerahanObat, arg.EncounterID, arg.VisitedAt, arg.FacilityID, arg.Isi, arg.DiserahkanOleh, arg.DiserahkanAt)
+	_, err := q.db.Exec(ctx, simpanPenyerahanObat,
+		arg.EncounterID,
+		arg.VisitedAt,
+		arg.FacilityID,
+		arg.Isi,
+		arg.DiserahkanOleh,
+		arg.DiserahkanAt,
+	)
 	return err
 }
 
@@ -156,8 +179,16 @@ type TambahStokObatParams struct {
 	Jumlah     int32
 }
 
+// Penerimaan stok (dan data contoh). Mutasi MASUK dicatat terpisah.
 func (q *Queries) TambahStokObat(ctx context.Context, arg TambahStokObatParams) (int64, error) {
-	row := q.db.QueryRow(ctx, tambahStokObat, arg.FacilityID, arg.KfaKode, arg.Nama, arg.Batch, arg.Ed, arg.Jumlah)
+	row := q.db.QueryRow(ctx, tambahStokObat,
+		arg.FacilityID,
+		arg.KfaKode,
+		arg.Nama,
+		arg.Batch,
+		arg.Ed,
+		arg.Jumlah,
+	)
 	var id int64
 	err := row.Scan(&id)
 	return id, err

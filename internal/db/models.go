@@ -94,6 +94,17 @@ type Kecamatan struct {
 	Nama string
 }
 
+type MutasiStok struct {
+	ID          int64
+	StokID      int64
+	FacilityID  string
+	EncounterID *string
+	Jumlah      int32
+	Jenis       string
+	Oleh        string
+	Waktu       time.Time
+}
+
 type Patient struct {
 	ID            string
 	NoRm          string
@@ -132,6 +143,15 @@ type PendudukDesa struct {
 	Sumber    string
 }
 
+type PenyerahanObat struct {
+	EncounterID    string
+	VisitedAt      time.Time
+	FacilityID     string
+	Isi            []byte
+	DiserahkanOleh string
+	DiserahkanAt   time.Time
+}
+
 type Role struct {
 	Kode      string
 	Nama      string
@@ -145,6 +165,18 @@ type Sesi struct {
 	Data     []byte
 	Dibuat   time.Time
 	Terakhir time.Time
+}
+
+type StokObat struct {
+	ID         int64
+	FacilityID string
+	KfaKode    string
+	Nama       string
+	Batch      string
+	Ed         time.Time
+	Jumlah     int32
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }
 
 type TarifLayanan struct {
