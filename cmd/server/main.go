@@ -254,7 +254,19 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	lh := lab.New(cfg, rend, labor)
 	lh.PIN = authSvc // validasi hasil dengan PIN tanda tangan analis
 	lh.Routes(mux)
-	laporan.New(cfg, rend, periksa).Routes(mux)
+	lap := laporan.New(cfg, rend, periksa)
+	lap.Stok = func(ctx context.Context, unit string) (int, int, int, error) {
+		p, err := farmasi.RingkasanPeringatan(ctx, unit, store.Now())
+		if err != nil {
+			return 0, 0, 0, fmt.Errorf("ringkasan stok: %w", err)
+		}
+		return len(p.Kedaluwarsa), len(p.Kritis), len(p.StokMenipis), nil
+	}
+	lap.Retribusi = func(u loket.Unit, tanggal time.Time) (int, int) {
+		r := store.Rekap(u, tanggal)
+		return r.TotalLunas, len(r.Kuitansi)
+	}
+	lap.Routes(mux)
 	kinerja.New(cfg, rend, periksa, farmasi, labor).Routes(mux)
 	peng := pengaturan.New(cfg, rend, store, cat, wil)
 	peng.SetAuth(authSvc)
@@ -284,6 +296,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/apotek", Izin: auth.IzinApotek},
 		{Awalan: "/rme/lab", Izin: auth.IzinLab},
 		{Awalan: "/rme/laporan", Izin: auth.IzinLaporan},
+		{Awalan: "/rme/dasbor", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/kinerja", Izin: auth.IzinKinerja},
 		{Awalan: "/rme/poli/rm", Izin: auth.IzinPeriksa}, // rekam medis pasien (/rm/{pid} dan /rm-lintas): hanya tenaga kesehatan pemeriksa
 	})

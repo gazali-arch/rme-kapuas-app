@@ -298,7 +298,7 @@ func TestMasukKeluarDanPesanNetral(t *testing.T) {
 
 func TestMasukMengarahkanSesuaiPeranDanNext(t *testing.T) {
 	srv := testServer(t)
-	for user, want := range map[string]string{"loket1": "/rme/loket", "dokter1": "/rme/poli", "admin1": "/rme/admin/jadwal", "kapus1": "/rme/admin/jadwal"} {
+	for user, want := range map[string]string{"loket1": "/rme/loket", "dokter1": "/rme/poli", "admin1": "/rme/admin/jadwal", "kapus1": "/rme/dasbor"} {
 		_, j, _ := tamu(t, srv).masukCoba(t, user, "demo")
 		if j.Next != want {
 			t.Errorf("%s: next = %q, want %q", user, j.Next, want)

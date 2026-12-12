@@ -15,6 +15,7 @@
 </header>
 <p class="demo-banner" role="note">{{icon "info"}} Prototipe dengan data dummy. Angka agregat tanpa identitas pasien. Hanya kunjungan yang pemeriksaannya sudah selesai yang dihitung.</p>
 <nav class="lk-tabs" aria-label="Jenis laporan">
+  <a class="lk-tab" href="/rme/dasbor" {{if eq .Tab "dasbor"}}aria-current="page"{{end}}>{{icon "layout-dashboard"}} Dasbor</a>
   <a class="lk-tab" href="/rme/laporan/lb1" {{if eq .Tab "lb1"}}aria-current="page"{{end}}>{{icon "file-text"}} LB-1 Kesakitan</a>
   <a class="lk-tab" href="/rme/laporan/sepuluh-besar" {{if eq .Tab "sepuluh"}}aria-current="page"{{end}}>{{icon "list-ordered"}} 10 Penyakit Terbanyak</a>
 </nav>
