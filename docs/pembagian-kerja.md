@@ -7,6 +7,7 @@ Tiga agen bekerja paralel di repo ini. Semua wajib mematuhi `AGENTS.md`.
 | Kiro | Rekam Medis Pasien (riwayat per pasien, pita warna map) dan tanda tangan pemeriksa (PIN) | `internal/modules/rajal/rekam_medis*.go`, `templates/pages/rm_*.html`, `internal/platform/auth/` |
 | Agy (Antigravity) | CKG Sekolah 7–17 tahun (KMK HK.01.07/MENKES/770/2025) | `internal/modules/rajal/ckg_sekolah*.go`, `data/klinis/*sekolah*`, bagian sekolah di `templates/pages/rajal_ckg.html` |
 | GitHub Copilot | Housekeeping worker: hapus sesi kedaluwarsa, partisi bulanan otomatis (AGENTS 6 dan 7.3) | `internal/platform/housekeeping/`, `db/queries/housekeeping.sql` |
+| GitHub Copilot (Impor Excel) | Kerangka API impor Excel dengan validasi dan pratinjau dry-run | `internal/platform/impor/`, `go.mod`, `go.sum` |
 
 ## Aturan bersama
 1. Satu tugas = satu branch = satu PR ke `main`. Nama branch: `feat/<tugas>` atau `fix/<tugas>`.
