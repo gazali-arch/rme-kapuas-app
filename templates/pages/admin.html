@@ -69,7 +69,7 @@
     {{if .Akun}}
     <table class="lk-tbl compact"><thead><tr><th>Nama</th><th>Akun</th><th>Peran di Puskesmas ini</th><th>Status</th>{{if .BisaKelola}}<th><span class="sr">Aksi</span></th>{{end}}</tr></thead>
       <tbody>{{range $a := .Akun}}<tr>
-        <td>{{$a.Nama}}</td><td class="mono small">{{$a.Username}}</td>
+        <td>{{$a.Nama}}</td><td class="mono small">{{$a.Username}}{{if $a.NIP}}<br>NIP {{$a.NIP}}{{end}}{{if $a.Email}}<br>{{$a.Email}}{{end}}</td>
         <td class="small">{{range $i, $p := $a.Peran}}{{if $i}}<br>{{end}}{{with index $.NamaPeran $p}}{{.}}{{else}}{{$p}}{{end}}{{if $.BisaKelola}}
           <form method="post" action="/rme/admin/akun/cabut" class="inline-form"><input type="hidden" name="username" value="{{$a.Username}}"><input type="hidden" name="peran" value="{{$p}}"><button class="btn btn-ghost btn-xs" type="submit" title="Cabut peran {{$p}}">cabut</button></form>{{end}}{{end}}</td>
         <td class="small">{{if $a.Aktif}}<span class="chip st-ok">Aktif</span>{{else}}<span class="chip st-no">Nonaktif</span>{{end}}{{if $a.WajibGantiSandi}} <span class="chip fx" title="Belum mengganti kata sandi sementara">Sandi sementara</span>{{end}}{{if $a.PunyaTOTP}} <span class="chip fx" title="Verifikasi dua langkah terpasang">TOTP</span>{{end}}{{if $a.TempatLain}}<br><span class="muted">juga bertugas di tempat lain</span>{{end}}</td>
@@ -86,8 +86,19 @@
       <label class="small muted" for="ak-nama">Nama lengkap dan gelar</label>
       <input class="form-control" id="ak-nama" name="nama" required placeholder="mis. Siti Contoh, A.Md.Kep">
       <input class="form-control" name="username" required aria-label="Nama pengguna" placeholder="nama pengguna, mis. siti.mantangai" pattern="[a-z0-9][a-z0-9._\-]{2,39}">
+      <input class="form-control mono" name="nip" aria-label="NIP (opsional)" placeholder="NIP 18 digit (opsional)" inputmode="numeric" pattern="[0-9]{18}">
+      <input class="form-control" name="email" type="email" aria-label="Email dinas (opsional)" placeholder="email dinas (opsional)" maxlength="120">
       <select class="form-select form-select-sm" name="peran" aria-label="Peran" required>{{range .PeranOpsi}}<option value="{{.Kode}}">{{.Nama}}</option>{{end}}</select>
       <button class="btn btn-primary btn-sm" type="submit">{{icon "user-plus"}} Buat akun</button>
+    </form>
+    <p class="muted small">Petugas dapat masuk dengan nama pengguna, NIP, atau email. NIK tidak dipakai untuk masuk karena mudah diketahui orang lain.</p>
+    <h2>Ubah NIP dan email akun</h2>
+    <p class="muted small">Kosongkan isian untuk menghapus. Hanya untuk akun yang seluruh perannya di Puskesmas ini.</p>
+    <form method="post" action="/rme/admin/akun/identitas" class="cari-form">
+      <input class="form-control" name="username" required aria-label="Nama pengguna" placeholder="nama pengguna">
+      <input class="form-control mono" name="nip" aria-label="NIP" placeholder="NIP 18 digit" inputmode="numeric" pattern="[0-9]{18}">
+      <input class="form-control" name="email" type="email" aria-label="Email dinas" placeholder="email dinas" maxlength="120">
+      <button class="btn btn-outline btn-sm" type="submit">Simpan NIP dan email</button>
     </form>
     <h2>Tambah peran ke akun yang sudah ada</h2>
     <p class="muted small">Untuk petugas yang sudah punya akun (termasuk dari Puskesmas lain) dan juga bertugas di sini.</p>

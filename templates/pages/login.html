@@ -6,10 +6,10 @@
       <a class="btn-back" href="/">{{icon "arrow-left"}} Kembali ke Portal Publik</a>
       <p class="login-logos">
         <img src="/static/img/lambang-kabupaten-kapuas.png" width="70" height="80" alt="Lambang Kabupaten Kapuas">
-        {{if .Units}}<img src="/static/img/logo-puskesmas.svg" width="70" height="77" alt="Logo Puskesmas">{{end}}
+        {{if .Portal.PerluUnit}}<img src="/static/img/logo-puskesmas.svg" width="70" height="77" alt="Logo Puskesmas">{{end}}
       </p>
       <p><span class="portal-badge">{{.Portal.Nama}}</span></p>
-      <h1>Selamat Datang Kembali,<br><span id="welcome-unit">{{if .Units}}{{.Unit}}{{else}}{{.Portal.Nama}}{{end}}</span></h1>
+      <h1>Selamat Datang,<br><span id="welcome-unit">{{.Portal.Sapaan}}</span></h1>
       <p class="lead">Sistem Informasi Kesehatan dan RME Terpadu Kabupaten Kapuas.</p>
       <svg class="hero-art" viewBox="0 0 240 120" aria-hidden="true" fill="none" stroke="#ccfbf1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
         <path d="M20 70h50l12-30 22 56 18-42 14 16h84"/>
@@ -25,16 +25,9 @@
         {{if .Portal.Catatan}}<p class="muted small note">{{.Portal.Catatan}}</p>{{end}}
         <form id="login-form" action="/login/{{.Portal.Slug}}" method="post" novalidate>
           {{if .Next}}<input type="hidden" name="next" value="{{.Next}}">{{end}}
-          {{if .Units}}
+          {{if .UnitID}}<input type="hidden" name="unit" value="{{.UnitID}}">{{end}}
           <div class="form-group">
-            <label class="form-label" for="unit">Puskesmas / Unit Kerja</label>
-            <select id="unit" name="unit" class="form-select">
-              {{range .Units}}<option value="{{.}}"{{if eq . $.Unit}} selected{{end}}>{{.}}</option>{{end}}
-            </select>
-          </div>
-          {{end}}
-          <div class="form-group">
-            <label class="form-label" for="username">NIP / NIK / Username</label>
+            <label class="form-label" for="username">Nama pengguna, NIP, atau email</label>
             <input id="username" name="username" class="form-input" type="text" autocomplete="username" required>
           </div>
           <div class="form-group">
@@ -54,6 +47,7 @@
           <p id="login-msg" class="form-msg" role="alert" aria-live="assertive"></p>
           <button id="login-btn" type="submit" class="btn-submit"><span id="login-btn-text">Masuk ke Aplikasi</span></button>
         </form>
+        <p class="login-lupa"><a href="/login/{{.Portal.Slug}}/lupa-sandi">Lupa kata sandi?</a></p>
         {{if .AkunDemo}}<p class="muted small demo-hint">Lingkungan uji dengan akun contoh: {{range $i, $a := .AkunDemo}}{{if $i}}, {{end}}<code>{{$a}}</code>{{end}}. Kata sandi: <code>{{.SandiDemo}}</code>. <code>kapus1</code> punya dua peran (kapus dan dokter). Data seluruhnya dummy.</p>
         {{else if .Staging}}<p class="muted small demo-hint">Lingkungan uji tanpa akun contoh. Akun dibuat oleh Tim IT Dinkes.</p>{{end}}
       </div>

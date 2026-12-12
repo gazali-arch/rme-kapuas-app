@@ -596,10 +596,6 @@
       this.setAttribute('data-shown', show ? '1' : '0');
       this.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
     });
-    var unit = $('#unit');
-    if (unit) {
-      unit.addEventListener('change', function () { $('#welcome-unit').textContent = unit.value; });
-    }
     function reset() {
       frame.classList.remove('is-loading', 'is-success', 'is-error');
       btn.classList.remove('is-loading', 'is-success');

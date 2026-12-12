@@ -1,8 +1,11 @@
 -- name: CariAkun :one
+-- Masuk dengan nama pengguna, NIP, atau email. Nama pengguna yang cocok persis didahulukan.
 SELECT id, username, nama_lengkap, password_hash, status, wajib_ganti_sandi,
        (totp_secret IS NOT NULL)::bool AS punya_totp
   FROM users
- WHERE lower(username) = lower(@username);
+ WHERE lower(username) = lower(@username) OR nip = @username OR email = lower(@username)
+ ORDER BY (lower(username) = lower(@username)) DESC
+ LIMIT 1;
 
 -- name: PenugasanAktif :many
 SELECT role_kode, coalesce(facility_id, '')::text AS facility_id

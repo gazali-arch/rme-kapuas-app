@@ -40,7 +40,9 @@ const cariAkun = `-- name: CariAkun :one
 SELECT id, username, nama_lengkap, password_hash, status, wajib_ganti_sandi,
        (totp_secret IS NOT NULL)::bool AS punya_totp
   FROM users
- WHERE lower(username) = lower($1)
+ WHERE lower(username) = lower($1) OR nip = $1 OR email = lower($1)
+ ORDER BY (lower(username) = lower($1)) DESC
+ LIMIT 1
 `
 
 type CariAkunRow struct {

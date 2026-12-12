@@ -19,7 +19,7 @@ var (
 	ErrCaptcha = errors.New("kode pada gambar belum diisi atau tidak sesuai")
 )
 
-// UserStore mencari akun menurut nama pengguna. ok bernilai false bila akun tidak ada; err untuk gangguan
+// UserStore mencari akun menurut nama pengguna, NIP, atau email (nama pengguna didahulukan). ok bernilai false bila akun tidak ada; err untuk gangguan
 // penyimpanan (mis. database tidak terhubung), yang tidak boleh dianggap sebagai kata sandi salah.
 type UserStore interface {
 	Cari(username string) (u User, ok bool, err error)
@@ -42,12 +42,20 @@ func NewMemUsers(users ...User) *MemUsers {
 	return m
 }
 
-// Cari mengembalikan akun; nama pengguna tidak peka huruf besar.
+// Cari mengembalikan akun menurut nama pengguna, NIP, atau email; tidak peka huruf besar. Nama pengguna didahulukan.
 func (m *MemUsers) Cari(username string) (User, bool, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	u, ok := m.m[strings.ToLower(strings.TrimSpace(username))]
-	return u, ok, nil
+	k := strings.ToLower(strings.TrimSpace(username))
+	if u, ok := m.m[k]; ok {
+		return u, true, nil
+	}
+	for _, u := range m.m {
+		if k != "" && (u.NIP == k || strings.ToLower(u.Email) == k) {
+			return u, true, nil
+		}
+	}
+	return User{}, false, nil
 }
 
 // Semua mengembalikan seluruh akun (dipakai untuk menyalin akun contoh ke database).
@@ -105,14 +113,24 @@ func kunciMasuk(ip, username string) string {
 	return ip + "|" + strings.ToLower(strings.TrimSpace(username))
 }
 
+// kanonik mengembalikan nama pengguna akun yang ditunjuk identitas masuk (nama pengguna, NIP, atau email), atau
+// identitas itu sendiri bila akun tidak ada. Penghitung gagal masuk memakai nilai ini, sehingga berganti antara
+// nama pengguna, NIP, dan email tidak menambah jatah percobaan.
+func (s *Service) kanonik(id string) string {
+	if u, ok, err := s.Users.Cari(id); err == nil && ok {
+		return u.Username
+	}
+	return id
+}
+
 // PerluCaptcha menyatakan apakah percobaan berikutnya untuk pengguna ini dari alamat ini wajib memakai Captcha.
 func (s *Service) PerluCaptcha(ip, username string) bool {
-	return s.perUser.Jumlah(kunciMasuk(ip, username)) >= AmbangCaptcha
+	return s.perUser.Jumlah(kunciMasuk(ip, s.kanonik(username))) >= AmbangCaptcha
 }
 
 // Masuk memeriksa kredensial. Akun tidak ada, tidak aktif, dan kata sandi salah menghasilkan galat yang sama.
 func (s *Service) Masuk(p Permintaan) (Session, error) {
-	kunci := kunciMasuk(p.IP, p.Username)
+	kunci := kunciMasuk(p.IP, s.kanonik(p.Username))
 	gagalOleh := audit.Pelaku{Peran: "-", FacilityID: p.UnitID}
 	if s.perUser.Terblokir(kunci) || s.perIP.Terblokir(p.IP) {
 		s.audit(gagalOleh, "FAILED_LOGIN", "diblokir "+p.Username)

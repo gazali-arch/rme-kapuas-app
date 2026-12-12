@@ -618,3 +618,28 @@ func TestPetaWilayahKerjaDanHeaderKeamanan(t *testing.T) {
 		t.Errorf("robots.txt staging harus melarang: %q", robots)
 	}
 }
+
+// Layar masuk tanpa pilihan Puskesmas, dengan sapaan per aplikasi dan tautan lupa kata sandi.
+func TestLayarMasukTanpaPilihanPuskesmas(t *testing.T) {
+	srv := testServer(t)
+	k := tamu(t, srv)
+	for portal, sapaan := range map[string]string{"rme": "Puskesmas", "posyandu": "Kader Posyandu", "pustu": "Pustu dan Poskesdes",
+		"dinkes": "Dinas Kesehatan Kab. Kapuas", "labkesda": "Labkesda Kab. Kapuas", "gfk": "GFK Kapuas"} {
+		code, page, _ := k.get(t, "/login/"+portal, nil)
+		if code != http.StatusOK || !strings.Contains(page, `<span id="welcome-unit">`+sapaan+`</span>`) {
+			t.Errorf("/login/%s = %d tanpa sapaan %q", portal, code, sapaan)
+		}
+		if strings.Contains(page, `<select id="unit"`) {
+			t.Errorf("/login/%s masih memuat pilihan Puskesmas", portal)
+		}
+		if !strings.Contains(page, "/login/"+portal+"/lupa-sandi") {
+			t.Errorf("/login/%s tanpa tautan lupa kata sandi", portal)
+		}
+	}
+	if code, page, _ := k.get(t, "/login/rme/lupa-sandi", nil); code != http.StatusOK || !strings.Contains(page, "Reset sandi") {
+		t.Errorf("halaman lupa kata sandi = %d", code)
+	}
+	if _, page, _ := k.get(t, "/login/rme?unit=pkm-palingkau", nil); !strings.Contains(page, `name="unit" value="pkm-palingkau"`) {
+		t.Error("tautan dari profil Puskesmas harus membawa preferensi Puskesmas")
+	}
+}

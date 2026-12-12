@@ -28,8 +28,9 @@ type Portal struct {
 	Nama      string
 	Ikon      string
 	Ringkas   string
-	PerluUnit bool
+	PerluUnit bool // aplikasi tingkat Puskesmas (logo Puskesmas tampil; Puskesmas ditentukan dari penugasan akun)
 	Catatan   string
+	Sapaan    string // "Selamat Datang, ..." di layar masuk
 }
 
 // Ekosistem adalah satu aplikasi Dinkes yang berdiri sendiri (PRD 2: e-PKP, e-BLUD, SIMUTU, SatuData).
@@ -55,12 +56,12 @@ func aman(u string) string {
 }
 
 var portals = []Portal{
-	{"rme", "RME Puskesmas", "hospital", "Rekam medis 5 klaster", true, ""},
-	{"pustu", "Pustu / UPKDK", "house", "Jejaring desa, offline-first", true, ""},
-	{"posyandu", "e-Posyandu", "baby", "Kader balita, lansia, remaja", true, ""},
-	{"gfk", "GFK Kabupaten", "pill", "Gudang farmasi kabupaten", false, "Perlu TOTP."},
-	{"labkesda", "Labkesda", "microscope", "Laboratorium kesehatan daerah", false, ""},
-	{"dinkes", "A-Dinkes", "shield-check", "Admin dan pimpinan Dinas", false, "Hanya dari jaringan kantor/VPN dan wajib TOTP."},
+	{"rme", "RME Puskesmas", "hospital", "Rekam medis 5 klaster", true, "", "Puskesmas"},
+	{"pustu", "Pustu / UPKDK", "house", "Jejaring desa, offline-first", true, "", "Pustu dan Poskesdes"},
+	{"posyandu", "e-Posyandu", "baby", "Kader balita, lansia, remaja", true, "", "Kader Posyandu"},
+	{"gfk", "GFK Kabupaten", "pill", "Gudang farmasi kabupaten", false, "Perlu TOTP.", "GFK Kapuas"},
+	{"labkesda", "Labkesda", "microscope", "Laboratorium kesehatan daerah", false, "", "Labkesda Kab. Kapuas"},
+	{"dinkes", "A-Dinkes", "shield-check", "Admin dan pimpinan Dinas", false, "Hanya dari jaringan kantor/VPN dan wajib TOTP.", "Dinas Kesehatan Kab. Kapuas"},
 }
 
 func portalBySlug(slug string) (Portal, bool) {
@@ -101,6 +102,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /public/cek-qr", h.cekQR)
 	mux.HandleFunc("GET /public/peta/pulau", h.petaPulau)
 	mux.HandleFunc("GET /login/{portal}", h.loginPage)
+	mux.HandleFunc("GET /login/{portal}/lupa-sandi", h.lupaSandi)
 	mux.HandleFunc("POST /login/{portal}", h.loginSubmit)
 	mux.HandleFunc("GET /demo/{portal}", h.demoDashboard)
 	mux.HandleFunc("GET /rencana", h.rencanaIndex)
@@ -535,8 +537,7 @@ func (h *Handler) cekQR(w http.ResponseWriter, r *http.Request) {
 type loginData struct {
 	page
 	Portal    Portal
-	Units     []string
-	Unit      string
+	UnitID    string // Puskesmas dari tautan profil Puskesmas (?unit=); tidak ada pilihan di layar
 	Next      string
 	AkunDemo  []string
 	SandiDemo string
@@ -560,7 +561,7 @@ func (h *Handler) loginRME(w http.ResponseWriter, r *http.Request) {
 	}
 	unitID := ""
 	for _, x := range h.pkm {
-		if x.Nama == r.PostFormValue("unit") {
+		if v := r.PostFormValue("unit"); v != "" && (x.ID == v || x.Nama == v) {
 			unitID = x.ID
 		}
 	}
@@ -595,7 +596,8 @@ func (h *Handler) loginRME(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, loginResp{Msg: "Terjadi gangguan. Coba lagi."})
 		return
 	}
-	// Pilihan Puskesmas di layar masuk hanya preferensi. Bila akun tidak ditugaskan di sana, pilihan diabaikan dan
+	// Layar masuk tidak lagi memuat pilihan Puskesmas: Puskesmas ditentukan dari penugasan akun. Tautan "Masuk" dari
+	// profil Puskesmas membawa ?unit= sebagai preferensi. Bila akun tidak ditugaskan di sana, preferensi diabaikan dan
 	// akun bekerja di Puskesmas penugasannya. Sengaja tidak ada jawaban berbeda, karena jawaban "tidak ditugaskan"
 	// setelah kata sandi benar akan membocorkan bahwa kata sandinya benar kepada penebak kata sandi.
 	if unitID != "" && !sess.BolehUnit(unitID) {
@@ -629,18 +631,23 @@ func (h *Handler) loginPage(w http.ResponseWriter, r *http.Request) {
 	}
 	if p.PerluUnit {
 		for _, x := range h.pkm {
-			d.Units = append(d.Units, x.Nama)
-		}
-		d.Unit = d.Units[0]
-		if u := r.URL.Query().Get("unit"); u != "" {
-			for _, x := range h.pkm {
-				if x.ID == u {
-					d.Unit = x.Nama
-				}
+			if x.ID == r.URL.Query().Get("unit") {
+				d.UnitID = x.ID
 			}
 		}
 	}
 	h.render(w, http.StatusOK, "login", "layout", d)
+}
+
+// lupaSandi menjelaskan cara memulihkan akses. Reset dilakukan tatap muka oleh Admin Puskesmas atau Tim IT
+// (AGENTS 3.7), karena banyak Puskesmas tanpa sinyal dan email belum menjadi saluran resmi.
+func (h *Handler) lupaSandi(w http.ResponseWriter, r *http.Request) {
+	p, ok := portalBySlug(r.PathValue("portal"))
+	if !ok {
+		h.notFound(w)
+		return
+	}
+	h.render(w, http.StatusOK, "login_lupa", "layout", loginData{page: h.base("Lupa kata sandi"), Portal: p})
 }
 
 type loginResp struct {
