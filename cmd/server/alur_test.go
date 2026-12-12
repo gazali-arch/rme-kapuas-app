@@ -1360,3 +1360,22 @@ func TestDasborKapus(t *testing.T) {
 		}
 	}
 }
+
+// TestKatalogLaporan: daftar laporan per tema; laporan yang tersedia dapat dibuka dari daftar.
+func TestKatalogLaporanHTTP(t *testing.T) {
+	srv := testServer(t)
+	kp := masuk(t, srv, "kapus1")
+	code, page, _ := kp.get(t, "/rme/laporan", nil)
+	if code != http.StatusOK {
+		t.Fatalf("daftar laporan = %d", code)
+	}
+	for _, want := range []string{"Sistem Informasi Puskesmas (Permenkes 31/2019)", "A. Data dasar", "B. Data program dan kegiatan", "PWS KIA",
+		"Laporan program Dinkes", `href="/rme/laporan/lb1"`, `href="/rme/laporan/sepuluh-besar"`, "Isian Puskesmas", "Direncanakan"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("daftar laporan tanpa %q", want)
+		}
+	}
+	if code, _, _ := masuk(t, srv, "loket1").get(t, "/rme/laporan", nil); code != http.StatusForbidden {
+		t.Errorf("loket1 membuka daftar laporan = %d, want 403", code)
+	}
+}

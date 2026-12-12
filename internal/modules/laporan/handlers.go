@@ -31,6 +31,8 @@ type Handler struct {
 	rj  *rajal.Store
 	// F11 adalah daftar baris Formulir 11 (Permenkes 31/2019) dari data/laporan/formulir-11.csv.
 	F11 []reporting.DefF11
+	// Katalog adalah daftar laporan per tema dari data/laporan/katalog.csv.
+	Katalog []Tema
 	// Stok dan Retribusi mengisi bagian dasbor dari modul Apotek dan Loket. nil: bagian itu "belum tersedia".
 	Stok      RingkasStok
 	Retribusi RingkasRetribusi
@@ -44,6 +46,7 @@ func New(cfg config.Config, r *web.Renderer, rj *rajal.Store) *Handler {
 // Routes mendaftarkan rute laporan.
 func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/dasbor", h.dasbor)
+	mux.HandleFunc("GET /rme/laporan", h.katalog)
 	mux.HandleFunc("GET /rme/laporan/lb1", h.lb1)
 	mux.HandleFunc("GET /rme/laporan/lb1.xlsx", h.lb1XLSX)
 	mux.HandleFunc("GET /rme/laporan/sepuluh-besar", h.sepuluhBesar)
