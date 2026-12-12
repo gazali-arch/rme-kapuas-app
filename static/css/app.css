@@ -664,3 +664,7 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 @media (max-width: 640px) { .rm-isi { grid-template-columns: 1fr; } }
 @media print { .rm-entri, .rm-map { border-left-color: #000 !important; box-shadow: none !important; } .pita { background: #fff !important; color: #000 !important; border-color: #000 !important; } }
 .rm-isi .mono, .rm-map-head .mono { background: none; padding: 0; font-size: inherit; font-variant-numeric: tabular-nums; }
+/* Tanda tangan elektronik pemeriksa */
+.pin-ttd { display: inline-flex; flex-direction: column; gap: 0.2rem; }
+.pin-input { width: 9rem; letter-spacing: 0.3em; }
+.ttd-info .mono, .ttd-rm .mono { background: none; padding: 0; }

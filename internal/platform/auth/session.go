@@ -18,6 +18,7 @@ type Penugasan struct{ Peran, FacilityID string }
 type User struct {
 	ID, Username, Nama, PasswordHash string
 	NIP, Email                       string // identitas masuk tambahan (opsional)
+	PINHash                          string // hanya untuk akun contoh: PIN tanda tangan awal (DemoPIN)
 	Aktif                            bool
 	WajibGantiSandi                  bool // kata sandi sementara; wajib diganti sebelum memakai aplikasi
 	PunyaTOTP                        bool // aplikasi autentikator sudah terpasang

@@ -19,6 +19,3 @@ DELETE FROM sesi WHERE user_id = @user_id;
 
 -- name: HapusSesiNama :exec
 DELETE FROM sesi WHERE user_id = (SELECT id FROM users WHERE lower(username) = lower(@username));
-
--- name: HapusSesiKedaluwarsa :exec
-DELETE FROM sesi WHERE terakhir < @sebelum;

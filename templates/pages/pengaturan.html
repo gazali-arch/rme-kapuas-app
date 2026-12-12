@@ -37,6 +37,22 @@
       <button class="btn btn-outline" type="submit">Ganti</button>
     </form>
     <p class="muted small">Di sistem sebenarnya, Puskesmas ditentukan oleh akun, bukan oleh pilihan ini.</p>
+  {{else if eq .Sub "pin"}}
+    <h1 id="h-sub">PIN tanda tangan</h1>
+    <p class="muted small">PIN 6 digit dipakai setiap kali menyelesaikan pemeriksaan. Pemeriksaan yang diselesaikan dengan PIN tercatat atas nama Anda dan terkunci. PIN berbeda dari kata sandi masuk; jangan berikan kepada siapa pun.</p>
+    {{if .Berhasil}}<p class="demo-banner" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
+    {{if .Pesan}}<p class="field-err" role="alert">{{.Pesan}}</p>{{end}}
+    <p>{{if .PunyaPIN}}<span class="chip st-ok">PIN sudah diatur</span>{{else}}<span class="chip st-wait">PIN belum diatur</span>{{end}}</p>
+    <form method="post" action="/rme/pengaturan/pin" class="form-stack narrow-form" autocomplete="off">
+      <label class="form-label" for="pin-sandi">Kata sandi akun</label>
+      <input class="form-input" id="pin-sandi" name="sandi" type="password" autocomplete="current-password" required>
+      <label class="form-label" for="pin-baru">PIN baru (6 digit)</label>
+      <input class="form-input mono pin-input" id="pin-baru" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+      <label class="form-label" for="pin-ulangi">Ulangi PIN</label>
+      <input class="form-input mono pin-input" id="pin-ulangi" name="ulangi" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+      <p class="muted small">Hindari PIN berurutan atau berulang seperti 123456 atau 111111. Lupa PIN? Atur ulang di sini dengan kata sandi akun.</p>
+      <div class="row-actions"><button class="btn btn-primary" type="submit">{{icon "key-round"}} Simpan PIN</button></div>
+    </form>
   {{else}}
     <h1 id="h-sub">Panduan</h1>
     <h2>Pintasan papan ketik</h2>

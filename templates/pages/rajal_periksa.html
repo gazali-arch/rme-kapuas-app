@@ -24,7 +24,7 @@
   </nav>
 </section>
 
-{{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Pemeriksaan selesai {{jam .E.SelesaiAt}} dan terkunci. Perubahan hanya lewat addendum (belum tersedia di prototipe).</p>{{end}}
+{{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Pemeriksaan selesai {{jam .E.SelesaiAt}} dan terkunci. Perubahan hanya lewat addendum (belum tersedia di prototipe).</p>{{template "ttd_info" .E}}{{end}}
 
 {{if .Warn}}
 <section class="card soft-warn" role="alert" aria-labelledby="h-warn">
@@ -34,6 +34,7 @@
   <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="row-actions">
     <input type="hidden" name="tetap" value="1">
     <a class="btn btn-primary" href="#anamnesis">Lengkapi sekarang</a>
+    {{template "pin_ttd"}}
     <button class="btn btn-ghost" type="submit">Tetap selesaikan pemeriksaan</button>
   </form>
 </section>
@@ -260,6 +261,7 @@
   </fieldset></form>
   {{if not .Kunci}}
   <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="selesai-row">
+    {{template "pin_ttd"}}
     <button class="btn btn-primary" type="submit">Selesaikan pemeriksaan</button>
     <span class="muted small">Setelah diselesaikan, isian terkunci. Sistem memeriksa kelengkapan dan hanya memberi peringatan.</span>
   </form>

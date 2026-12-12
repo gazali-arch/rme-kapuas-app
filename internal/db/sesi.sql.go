@@ -28,15 +28,6 @@ func (q *Queries) HapusSesiAkun(ctx context.Context, userID string) error {
 	return err
 }
 
-const hapusSesiKedaluwarsa = `-- name: HapusSesiKedaluwarsa :exec
-DELETE FROM sesi WHERE terakhir < $1
-`
-
-func (q *Queries) HapusSesiKedaluwarsa(ctx context.Context, sebelum time.Time) error {
-	_, err := q.db.Exec(ctx, hapusSesiKedaluwarsa, sebelum)
-	return err
-}
-
 const hapusSesiNama = `-- name: HapusSesiNama :exec
 DELETE FROM sesi WHERE user_id = (SELECT id FROM users WHERE lower(username) = lower($1))
 `

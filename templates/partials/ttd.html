@@ -1,0 +1,6 @@
+{{define "pin_ttd"}}<label class="pin-ttd"><span class="small">PIN tanda tangan</span>
+  <input class="form-input mono pin-input" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required aria-describedby="pin-ttd-ket"></label>
+<span class="muted small" id="pin-ttd-ket">Menyelesaikan berarti menandatangani secara elektronik. Belum punya PIN? <a href="/rme/pengaturan/pin">Atur PIN</a>.</span>{{end}}
+{{define "ttd_info"}}{{with .TTD}}<p class="form-note {{if $.TandaTanganSah}}ok{{else}}warn{{end}} ttd-info" role="status">{{icon "badge-check"}}
+  {{if $.TandaTanganSah}}Ditandatangani secara elektronik{{else}}<strong>Tanda tangan tidak sah: isi berubah setelah ditandatangani.</strong> Ditandatangani{{end}}
+  oleh <strong>{{.Nama}}</strong> ({{.Peran}}) pada {{tgl .Waktu}} {{jam .Waktu}}. Sidik isi SHA-256 <span class="mono" title="{{.Sidik}}">{{.SidikPendek}}…</span></p>{{else}}{{if .Selesai}}<p class="muted small">Diselesaikan tanpa tanda tangan elektronik (data lama).</p>{{end}}{{end}}{{end}}

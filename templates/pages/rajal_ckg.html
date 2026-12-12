@@ -11,7 +11,7 @@
   <div>{{template "status_chip" .B.K.Status}} <span class="autosave small muted" id="autosave" role="status" aria-live="polite"></span></div>
 </section>
 
-{{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} CKG selesai {{jam .E.SelesaiAt}} dan terkunci.</p>{{end}}
+{{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} CKG selesai {{jam .E.SelesaiAt}} dan terkunci.</p>{{template "ttd_info" .E}}{{end}}
 {{if .BukanPaket}}<p class="form-note warn" role="alert">Peserta berusia {{.Umur}} tahun. Paket CKG di RME tersedia untuk balita dan anak prasekolah (1–6 tahun), usia sekolah dan remaja (7–17 tahun), dewasa, dan lansia. Bayi baru lahir belum tersedia.</p>{{end}}
 
 {{if .Syarat}}
@@ -170,6 +170,7 @@
 
   {{if and (not .Kunci) (not .BukanPaket)}}
   <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="selesai-row">
+    {{template "pin_ttd"}}
     <button class="btn btn-primary" type="submit">{{icon "badge-check"}} Selesaikan CKG</button>
   </form>
   {{end}}

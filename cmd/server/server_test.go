@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
 // hasherUji meniru Argon2id dengan cepat agar tes tidak lambat. Hasher asli diuji di paket auth.
@@ -571,8 +572,15 @@ func TestAlurPemeriksaanDanSimpanOtomatis(t *testing.T) {
 	if !strings.Contains(html, "Tetap selesaikan pemeriksaan") {
 		t.Error("peringatan kesiapan tidak tampil")
 	}
-	if code, _ := k.post(t, "/rme/poli/V-0004/selesai", url.Values{"tetap": {"1"}}, nil); code != http.StatusSeeOther {
+	// Menyelesaikan = menandatangani: PIN salah ditolak, PIN benar mengunci dengan tanda tangan pemeriksa.
+	if code, page := k.post(t, "/rme/poli/V-0004/selesai", url.Values{"tetap": {"1"}, "pin": {"000000"}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "PIN tanda tangan tidak sesuai") {
+		t.Errorf("PIN salah = %d, want 422", code)
+	}
+	if code, _ := k.post(t, "/rme/poli/V-0004/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
 		t.Errorf("tetap selesaikan = %d", code)
+	}
+	if _, page, _ := k.get(t, "/rme/poli/periksa/V-0004", nil); !strings.Contains(page, "Ditandatangani secara elektronik") || !strings.Contains(page, "dr. Contoh A") {
+		t.Error("pemeriksaan selesai harus menampilkan tanda tangan pemeriksa")
 	}
 	if code, _ := k.post(t, "/rme/poli/V-0004/simpan/anamnesis", url.Values{"keluhan_utama": {"x"}}, auto); code != http.StatusConflict {
 		t.Errorf("simpan setelah selesai = %d, want 409", code)
@@ -641,5 +649,28 @@ func TestLayarMasukTanpaPilihanPuskesmas(t *testing.T) {
 	}
 	if _, page, _ := k.get(t, "/login/rme?unit=pkm-palingkau", nil); !strings.Contains(page, `name="unit" value="pkm-palingkau"`) {
 		t.Error("tautan dari profil Puskesmas harus membawa preferensi Puskesmas")
+	}
+}
+
+// TestAturPIN: PIN tanda tangan diatur dengan kata sandi; PIN lemah ditolak.
+func TestAturPIN(t *testing.T) {
+	k := masuk(t, testServer(t), "perawat1")
+	if _, page, _ := k.get(t, "/rme/pengaturan/pin", nil); !strings.Contains(page, "PIN sudah diatur") {
+		t.Error("akun contoh punya PIN awal")
+	}
+	for _, c := range []struct {
+		sandi, pin, ulangi string
+		want               int
+	}{
+		{"salah", "482915", "482915", http.StatusUnprocessableEntity},
+		{"demo", "123456", "123456", http.StatusUnprocessableEntity},
+		{"demo", "111111", "111111", http.StatusUnprocessableEntity},
+		{"demo", "48291", "48291", http.StatusUnprocessableEntity},
+		{"demo", "482915", "482916", http.StatusUnprocessableEntity},
+		{"demo", "482915", "482915", http.StatusOK},
+	} {
+		if code, _ := k.post(t, "/rme/pengaturan/pin", url.Values{"sandi": {c.sandi}, "pin": {c.pin}, "ulangi": {c.ulangi}}, nil); code != c.want {
+			t.Errorf("atur PIN %+v = %d, want %d", c, code, c.want)
+		}
 	}
 }

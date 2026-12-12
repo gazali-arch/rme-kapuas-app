@@ -23,11 +23,12 @@ type isi struct {
 	Resep     []Resep             `json:"resep,omitempty"`
 	Diabaikan []string            `json:"peringatan_diabaikan,omitempty"`
 	Templates []string            `json:"template,omitempty"`
+	TTD       *TandaTangan        `json:"tanda_tangan,omitempty"`
 }
 
 // SimpanPemeriksaan menyisipkan atau memperbarui pemeriksaan. Database menolak perubahan bila sudah selesai.
 func (pg *Postgres) SimpanPemeriksaan(ctx context.Context, e Encounter, visitedAt time.Time) error {
-	b, err := json.Marshal(isi{e.Fields, e.Multi, e.Dx, e.Resep, e.Diabaikan, e.Templates})
+	b, err := json.Marshal(isi{e.Fields, e.Multi, e.Dx, e.Resep, e.Diabaikan, e.Templates, e.TTD})
 	if err != nil {
 		return fmt.Errorf("kodekan pemeriksaan %s: %w", e.VID, err)
 	}
@@ -58,7 +59,7 @@ func (pg *Postgres) MuatPemeriksaan(ctx context.Context, sejak time.Time) ([]Enc
 		if err := json.Unmarshal(r.Isi, &x); err != nil {
 			return nil, fmt.Errorf("baca isi pemeriksaan %s: %w", r.EncounterID, err)
 		}
-		e.Fields, e.Multi, e.Dx, e.Resep, e.Diabaikan, e.Templates = x.Fields, x.Multi, x.Dx, x.Resep, x.Diabaikan, x.Templates
+		e.Fields, e.Multi, e.Dx, e.Resep, e.Diabaikan, e.Templates, e.TTD = x.Fields, x.Multi, x.Dx, x.Resep, x.Diabaikan, x.Templates, x.TTD
 		if r.SelesaiAt != nil {
 			e.SelesaiAt = *r.SelesaiAt
 		}

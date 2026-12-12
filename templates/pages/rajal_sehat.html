@@ -10,7 +10,7 @@
   <div>{{template "status_chip" .B.K.Status}} <span class="autosave small muted" id="autosave" role="status" aria-live="polite"></span></div>
 </section>
 
-{{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Kunjungan sehat selesai {{jam .E.SelesaiAt}} dan terkunci.</p>{{end}}
+{{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Kunjungan sehat selesai {{jam .E.SelesaiAt}} dan terkunci.</p>{{template "ttd_info" .E}}{{end}}
 
 {{if .Syarat}}
 <section class="card soft-warn" role="alert" aria-labelledby="h-syarat">
@@ -70,6 +70,7 @@
 
   {{if not .Kunci}}
   <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="selesai-row">
+    {{template "pin_ttd"}}
     <button class="btn btn-primary" type="submit">{{icon "badge-check"}} Selesaikan kunjungan sehat</button>
     <span class="muted small">Imunisasi wajib vaksin, nomor batch, dan tanggal kedaluwarsa yang masih berlaku.</span>
   </form>

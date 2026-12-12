@@ -171,6 +171,7 @@ type User struct {
 	WajibGantiSandi bool
 	Nip             *string
 	Email           *string
+	PinTtdHash      *string
 }
 
 type UserRecoveryCode struct {

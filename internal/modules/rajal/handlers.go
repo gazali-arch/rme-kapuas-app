@@ -28,6 +28,8 @@ type Handler struct {
 	cfg config.Config
 	r   *web.Renderer
 	s   *Store
+	// PIN memeriksa PIN tanda tangan saat pemeriksaan diselesaikan. nil: tanpa tanda tangan (uji unit).
+	PIN PemeriksaPIN
 }
 
 // oleh mengembalikan pelaku aksi untuk jejak aktivitas: akun, peran aktif, dan Puskesmas.
@@ -557,7 +559,14 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 			h.render(w, http.StatusUnprocessableEntity, "rajal_ckg", "layout", d)
 			return
 		}
-		if err := h.s.Selesai(row.K.ID, nil, h.oleh(r)); err != nil {
+		ttd, err := h.tandaTangan(r, b.Unit.ID, row.P.ID)
+		if err != nil {
+			d := h.halamanCKG(row, b)
+			d.Pesan = pesanTTD(err)
+			h.render(w, http.StatusUnprocessableEntity, "rajal_ckg", "layout", d)
+			return
+		}
+		if err := h.s.SelesaiTTD(row.K.ID, nil, h.oleh(r), ttd); err != nil {
 			h.ulang(w, r, err, "")
 			return
 		}
@@ -571,7 +580,14 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 			h.render(w, http.StatusUnprocessableEntity, "rajal_sehat", "layout", d)
 			return
 		}
-		if err := h.s.Selesai(row.K.ID, nil, h.oleh(r)); err != nil {
+		ttd, err := h.tandaTangan(r, b.Unit.ID, row.P.ID)
+		if err != nil {
+			d := h.halamanSehat(row, b)
+			d.Pesan = pesanTTD(err)
+			h.render(w, http.StatusUnprocessableEntity, "rajal_sehat", "layout", d)
+			return
+		}
+		if err := h.s.SelesaiTTD(row.K.ID, nil, h.oleh(r), ttd); err != nil {
 			h.ulang(w, r, err, "")
 			return
 		}
@@ -589,7 +605,15 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	for _, p := range warn {
 		abai = append(abai, p.Kode)
 	}
-	if err := h.s.Selesai(row.K.ID, abai, h.oleh(r)); err != nil {
+	ttd, err := h.tandaTangan(r, b.Unit.ID, row.P.ID)
+	if err != nil {
+		d := h.halaman(r, row, b)
+		d.Warn = warn
+		d.Pesan = pesanTTD(err)
+		h.render(w, http.StatusUnprocessableEntity, "rajal_periksa", "layout", d)
+		return
+	}
+	if err := h.s.SelesaiTTD(row.K.ID, abai, h.oleh(r), ttd); err != nil {
 		h.ulang(w, r, err, "")
 		return
 	}
