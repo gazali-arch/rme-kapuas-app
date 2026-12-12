@@ -12,5 +12,5 @@
     <button class="btn btn-ghost btn-sm" type="submit">Ganti</button>
   </form>
 </header>
-<p class="demo-banner" role="note">{{icon "info"}} Prototipe dengan data dummy. Peran contoh: <strong>dokter</strong>. Template SOAP dan paket resep adalah <strong>CONTOH</strong>, belum ditinjau dokter, bukan pedoman klinis.</p>
+<p class="demo-banner" role="note">{{icon "info"}} Prototipe dengan data dummy. Peran aktif: <strong>{{with .PeranAktif}}{{.}}{{else}}dokter{{end}}</strong>. Template SOAP dan paket resep adalah <strong>CONTOH</strong>, belum ditinjau dokter, bukan pedoman klinis.</p>
 {{end}}
