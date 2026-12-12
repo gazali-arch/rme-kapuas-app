@@ -394,7 +394,7 @@ func (h *Handler) totpHalaman(w http.ResponseWriter, r *http.Request, sess auth.
 		}
 		d.Rahasia = rahasia
 		if strings.HasPrefix(qr, "data:image/png;base64,") {
-			d.QR = template.URL(qr) //nolint:gosec // #nosec G203 -- data URI PNG dibuat server dari pustaka TOTP, bukan masukan pengguna
+			d.QR = template.URL(qr) // #nosec G203 -- data URI PNG dibuat server dari pustaka TOTP, bukan masukan pengguna
 		}
 	}
 	h.render(w, status, "totp", d)
