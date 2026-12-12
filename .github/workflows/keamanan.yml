@@ -47,5 +47,7 @@ jobs:
           go-version-file: go.mod
       - name: Pasang gosec
         run: go install github.com/securego/gosec/v2/cmd/gosec@latest
+      # cmd/geoprep adalah alat olah peta sekali jalan di komputer pengembang, tidak ikut ke server.
+      # Pengecualian per baris memakai komentar "#nosec Gxxx -- alasan" dan wajib ditinjau saat review.
       - name: gosec
-        run: gosec -quiet -exclude-generated -exclude-dir=internal/db ./...
+        run: gosec -quiet -exclude-generated -exclude-dir=internal/db -exclude-dir=cmd/geoprep ./...

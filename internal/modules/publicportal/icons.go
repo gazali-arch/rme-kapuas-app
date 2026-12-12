@@ -24,7 +24,7 @@ func Funcs(fsys fs.FS) template.FuncMap {
 		}
 		name := strings.TrimSuffix(e[strings.LastIndex(e, "/")+1:], ".svg")
 		// Isi berasal dari berkas yang disematkan di biner (tepercaya), bukan masukan pengguna.
-		cache[name] = template.HTML(`<svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` + strings.TrimSpace(string(m[1])) + `</svg>`) //nolint:gosec
+		cache[name] = template.HTML(`<svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` + strings.TrimSpace(string(m[1])) + `</svg>`) //nolint:gosec // #nosec G203 -- SVG dari berkas tersemat di biner, bukan masukan pengguna
 	}
 	return template.FuncMap{
 		"add": func(a, b int) int { return a + b },

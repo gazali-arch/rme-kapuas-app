@@ -141,8 +141,8 @@ func (h *Handler) antrean(w http.ResponseWriter, r *http.Request) {
 	poli := r.URL.Query().Get("poli")
 	switch {
 	case sah(poli):
-		http.SetCookie(w, &http.Cookie{Name: cookiePoli, Value: poli, Path: "/rme/poli", HttpOnly: true, SameSite: http.SameSiteStrictMode,
-			Secure: r.TLS != nil, MaxAge: 12 * 3600})
+		http.SetCookie(w, &http.Cookie{Name: cookiePoli, Value: poli, Path: "/rme/poli", HttpOnly: true, SameSite: http.SameSiteStrictMode, // #nosec G124 -- Secure mengikuti HTTPS, lihat auth.Aman
+			Secure: auth.Aman(r), MaxAge: 12 * 3600})
 	default:
 		poli = poliAwal(h.s.Lk.HariIni(b.Unit, ""), namaNakes(r))
 		if c, err := r.Cookie(cookiePoli); err == nil && sah(c.Value) {
@@ -393,7 +393,17 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 		h.render(w, status, "rajal_periksa", "layout", d)
 		return
 	}
-	http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID+"#"+anchor, http.StatusSeeOther)
+	http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID+"#"+jangkar(anchor), http.StatusSeeOther) // #nosec G710 -- jalur lokal; ID dari data, jangkar disaring
+}
+
+// jangkar menyaring nama bagian untuk fragmen URL: hanya huruf kecil, angka, dan garis bawah.
+func jangkar(s string) string {
+	for _, c := range s {
+		if (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '_' {
+			return ""
+		}
+	}
+	return s
 }
 
 func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {

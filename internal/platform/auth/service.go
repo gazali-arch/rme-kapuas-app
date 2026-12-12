@@ -230,18 +230,21 @@ func (s *Service) Keluar(id string) {
 // CookieSesi adalah nama cookie sesi.
 const CookieSesi = "rme-sesi"
 
-func aman(r *http.Request) bool {
+// Aman menyatakan apakah permintaan datang lewat HTTPS, langsung atau melalui proxy (Caddy) yang memasang
+// X-Forwarded-Proto. Dipakai untuk atribut Secure pada cookie: wajib di produksi (HTTPS), tetapi tidak dapat dipasang
+// pada uji lokal lewat http://127.0.0.1 karena peramban dan klien uji tidak akan mengirim cookie Secure lewat HTTP.
+func Aman(r *http.Request) bool {
 	return r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
 }
 
 // Pasang menulis cookie sesi: HttpOnly dan SameSite=Strict (AGENTS 3.7); Secure bila lewat HTTPS.
 func Pasang(w http.ResponseWriter, r *http.Request, sess Session) {
-	http.SetCookie(w, &http.Cookie{Name: CookieSesi, Value: sess.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: aman(r)})
+	http.SetCookie(w, &http.Cookie{Name: CookieSesi, Value: sess.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: Aman(r)}) // #nosec G124 -- Secure mengikuti HTTPS, lihat Aman
 }
 
 // Hapus menghapus cookie sesi di peramban.
 func Hapus(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, &http.Cookie{Name: CookieSesi, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: aman(r)})
+	http.SetCookie(w, &http.Cookie{Name: CookieSesi, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: Aman(r)}) // #nosec G124 -- Secure mengikuti HTTPS, lihat Aman
 }
 
 // DemoUsers membuat akun contoh untuk prototipe dengan satu kata sandi bersama. Hanya untuk lingkungan uji.

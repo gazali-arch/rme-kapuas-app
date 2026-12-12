@@ -115,7 +115,7 @@ func (h *Handler) notFound(w http.ResponseWriter, r *http.Request, apa string) {
 }
 
 func (h *Handler) redirect(w http.ResponseWriter, r *http.Request, to string) {
-	http.Redirect(w, r, to, http.StatusSeeOther)
+	http.Redirect(w, r, to, http.StatusSeeOther) // #nosec G710 -- tujuan dari kode atau auth.TujuanAman (hanya jalur lokal)
 }
 
 func (h *Handler) gantiUnit(w http.ResponseWriter, r *http.Request) {
@@ -124,7 +124,7 @@ func (h *Handler) gantiUnit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Akun ini tidak ditugaskan di "+u.Nama+".", http.StatusForbidden)
 		return
 	}
-	http.SetCookie(w, &http.Cookie{Name: auth.CookieUnit, Value: u.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: 86400 * 30})
+	http.SetCookie(w, &http.Cookie{Name: auth.CookieUnit, Value: u.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: auth.Aman(r), MaxAge: 86400 * 30}) // #nosec G124 -- Secure mengikuti HTTPS, lihat auth.Aman
 	h.redirect(w, r, auth.TujuanAman(r.URL.Query().Get("ke"), "/rme/loket"))
 }
 

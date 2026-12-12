@@ -1,0 +1,5 @@
+# Temuan gitleaks yang sudah diperiksa dan bukan rahasia. Format: sidik jari (fingerprint) dari keluaran gitleaks.
+# totp_test.go: kata sandi akun uji di dalam tes unit (bukan akun sungguhan, tidak dipakai di server mana pun).
+bb015a45233abd01c89b091cd230bfe56c7fbf0b:internal/platform/auth/totp_test.go:generic-api-key:56
+bb015a45233abd01c89b091cd230bfe56c7fbf0b:internal/platform/auth/totp_test.go:generic-api-key:80
+bb015a45233abd01c89b091cd230bfe56c7fbf0b:internal/platform/auth/totp_test.go:generic-api-key:90
