@@ -1,0 +1,18 @@
+# Akhir baris LF untuk kode, agar checkout di Windows (core.autocrlf=true) tidak membuat gofmt dan skrip shell gagal.
+# Berkas data CSV/SVG/TXT tidak diatur di sini karena sebagian tersimpan CRLF dan dibaca apa adanya.
+*.go     text eol=lf
+go.mod   text eol=lf
+go.sum   text eol=lf
+*.sql    text eol=lf
+*.sh     text eol=lf
+*.html   text eol=lf
+*.css    text eol=lf
+*.js     text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+*.toml   text eol=lf
+*.md     text eol=lf
+*.ps1    text eol=crlf
+*.png    binary
+*.ttf    binary
+*.woff2  binary
