@@ -169,7 +169,9 @@
     {{range $i, $d := .E.Dx}}
     <li><span class="mono">{{$d.Kode}}</span> <span>{{if $d.Alias}}<strong>{{$d.Alias}}</strong> · {{end}}{{$d.Display}}</span>
       {{if eq $i 0}}<span class="chip">Utama</span>{{end}}
+      {{if eq $d.Kasus "L"}}<span class="chip" title="Kasus lama untuk LB-1">Kasus lama</span>{{else}}<span class="chip" title="Kasus baru untuk LB-1">Kasus baru</span>{{end}}
       {{if not $.Kunci}}<span class="dx-aksi">
+        <form method="post" action="/rme/poli/{{$.B.K.ID}}/dx/{{$i}}/kasus"><input type="hidden" name="kasus" value="{{if eq $d.Kasus "L"}}B{{else}}L{{end}}"><button class="btn btn-ghost btn-sm" type="submit">Ubah ke kasus {{if eq $d.Kasus "L"}}baru{{else}}lama{{end}}</button></form>
         {{if ne $i 0}}<form method="post" action="/rme/poli/{{$.B.K.ID}}/dx/{{$i}}/utama"><button class="btn btn-ghost btn-sm" type="submit">Jadikan utama</button></form>{{end}}
         <form method="post" action="/rme/poli/{{$.B.K.ID}}/dx/{{$i}}/hapus"><button class="btn btn-ghost btn-sm" type="submit">Hapus</button></form></span>{{end}}</li>
     {{end}}

@@ -61,6 +61,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/poli/{vid}/dx", h.dxTambah)
 	mux.HandleFunc("POST /rme/poli/{vid}/dx/{idx}/hapus", h.dxHapus)
 	mux.HandleFunc("POST /rme/poli/{vid}/dx/{idx}/utama", h.dxUtama)
+	mux.HandleFunc("POST /rme/poli/{vid}/dx/{idx}/kasus", h.dxKasus)
 	mux.HandleFunc("POST /rme/poli/{vid}/resep", h.resepTambah)
 	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/ubah", h.resepUbah)
 	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/hapus", h.resepHapus)
@@ -516,6 +517,14 @@ func (h *Handler) resepUbah(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) resepHapus(w http.ResponseWriter, r *http.Request) {
 	h.ulang(w, r, h.s.HapusResep(r.PathValue("vid"), idx(r), h.oleh(r)), "resep")
+}
+
+func (h *Handler) dxKasus(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	h.ulang(w, r, h.s.UbahKasusDx(r.PathValue("vid"), idx(r), r.PostFormValue("kasus"), h.oleh(r)), "diagnosis")
 }
 
 func (h *Handler) tindakanTambah(w http.ResponseWriter, r *http.Request) {

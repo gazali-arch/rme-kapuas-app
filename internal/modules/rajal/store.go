@@ -17,6 +17,46 @@ type Dx struct {
 	Kode    string `json:"kode"`
 	Display string `json:"display"`
 	Alias   string `json:"alias,omitempty"`
+	// Kasus "B" (baru) atau "L" (lama) untuk LB-1 (Formulir 11). Kosong pada data lama: dihitung sebagai baru.
+	Kasus string `json:"kasus,omitempty"`
+}
+
+// Kasus diagnosis.
+const (
+	KasusBaru = "B"
+	KasusLama = "L"
+)
+
+// JendelaKasusLama: diagnosis dengan kategori ICD-10 (3 karakter) yang sama pada kunjungan pasien dalam 90 hari
+// terakhir diusulkan sebagai kasus lama. Pemeriksa tetap dapat mengubahnya.
+const JendelaKasusLama = 90 * 24 * time.Hour
+
+// KategoriICD mengembalikan 3 karakter pertama kode ICD-10 (mis. "J06.9" menjadi "J06").
+func KategoriICD(kode string) string {
+	if i := strings.IndexByte(kode, '.'); i >= 0 {
+		return kode[:i]
+	}
+	return kode
+}
+
+// kasusBawaan mengusulkan kasus baru/lama dari riwayat kunjungan pasien yang termuat.
+func (s *Store) kasusBawaan(vid, kode string) string {
+	b, ok := s.Lk.KunjunganByID(vid)
+	if !ok {
+		return KasusBaru
+	}
+	kat := KategoriICD(kode)
+	for _, r := range s.Lk.RiwayatPasien(b.P.ID) {
+		if r.K.ID == vid || !r.K.Daftar.Before(b.K.Daftar) || b.K.Daftar.Sub(r.K.Daftar) > JendelaKasusLama {
+			continue
+		}
+		for _, d := range s.Get(r.K.ID).Dx {
+			if KategoriICD(d.Kode) == kat {
+				return KasusLama
+			}
+		}
+	}
+	return KasusBaru
 }
 
 // Resep adalah satu baris obat.
@@ -174,13 +214,14 @@ func (s *Store) TambahDx(vid, kode, alias string, oleh audit.Pelaku) error {
 	if !ok {
 		return errors.New("kode ICD-10 tidak dikenal")
 	}
+	kasus := s.kasusBawaan(vid, i.Kode)
 	return s.edit(vid, oleh, "CREATE diagnosis "+kode, func(e *Encounter) error {
 		for _, d := range e.Dx {
 			if d.Kode == kode {
 				return errors.New("diagnosis sudah ada")
 			}
 		}
-		e.Dx = append(e.Dx, Dx{Kode: i.Kode, Display: i.Display, Alias: alias})
+		e.Dx = append(e.Dx, Dx{Kode: i.Kode, Display: i.Display, Alias: alias, Kasus: kasus})
 		return nil
 	})
 }
@@ -204,6 +245,20 @@ func (s *Store) UtamakanDx(vid string, idx int, oleh audit.Pelaku) error {
 		}
 		d := e.Dx[idx]
 		e.Dx = append(append([]Dx{d}, e.Dx[:idx]...), e.Dx[idx+1:]...)
+		return nil
+	})
+}
+
+// UbahKasusDx mengubah status kasus baru/lama satu diagnosis.
+func (s *Store) UbahKasusDx(vid string, idx int, kasus string, oleh audit.Pelaku) error {
+	if kasus != KasusBaru && kasus != KasusLama {
+		return errors.New("status kasus harus baru atau lama")
+	}
+	return s.edit(vid, oleh, "UPDATE diagnosis kasus", func(e *Encounter) error {
+		if idx < 0 || idx >= len(e.Dx) {
+			return errors.New("diagnosis tidak ditemukan")
+		}
+		e.Dx[idx].Kasus = kasus
 		return nil
 	})
 }

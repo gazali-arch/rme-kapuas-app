@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -973,5 +974,85 @@ func TestKasirUsulanDariLabDanResep(t *testing.T) {
 	}
 	if code, _ := dok.post(t, "/rme/loket/kasir/"+vid+"/usulan", nil, nil); code != http.StatusForbidden {
 		t.Errorf("dokter menerapkan usulan kasir = %d, want 403", code)
+	}
+}
+
+// TestLaporanLB1: diagnosis kunjungan yang sudah selesai masuk LB-1 bulan berjalan menurut umur dan jenis kelamin;
+// blok Z tidak dihitung; unduhan memuat baris acuan bernilai nol; tanpa identitas pasien; hanya Kapus/Admin/PJ.
+func TestLaporanLB1(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	dok := masuk(t, srv, "dokter1")
+	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	for _, kode := range []string{"J06.9", "Z00.0"} {
+		if code, _ := dok.post(t, "/rme/poli/"+vid+"/dx", url.Values{"kode": {kode}}, nil); code != http.StatusSeeOther {
+			t.Fatalf("tambah dx %s = %d", kode, code)
+		}
+	}
+	if _, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil); !strings.Contains(page, "Kasus baru") {
+		t.Error("diagnosis harus menampilkan status kasus baru/lama")
+	}
+	bulan := time.Now().In(loket.WIB).Format("2006-01")
+	kp := masuk(t, srv, "kapus1")
+	_, sebelum, _ := kp.get(t, "/rme/laporan/lb1?bulan="+bulan+"&sembunyi=1", nil)
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("selesai = %d", code)
+	}
+	code, page, _ := kp.get(t, "/rme/laporan/lb1?bulan="+bulan+"&sembunyi=1", nil)
+	if code != http.StatusOK || !strings.Contains(page, "J06") || page == sebelum {
+		t.Fatalf("LB-1 = %d, harus memuat J06 setelah pemeriksaan selesai", code)
+	}
+	for _, dilarang := range []string{"Paulus Dummy", "RM-100008", `<td class="mono">Z00</td>`} {
+		if strings.Contains(page, dilarang) {
+			t.Errorf("LB-1 tidak boleh memuat %q", dilarang)
+		}
+	}
+	code, body, hx := kp.get(t, "/rme/laporan/lb1.xlsx?bulan="+bulan, nil)
+	if code != http.StatusOK || !strings.Contains(hx.Get("Content-Type"), "spreadsheetml") {
+		t.Fatalf("unduh LB-1 = %d %s", code, hx.Get("Content-Type"))
+	}
+	wb, err := excelize.OpenReader(bytes.NewReader([]byte(body)))
+	if err != nil {
+		t.Fatalf("buka xlsx: %v", err)
+	}
+	defer func() { _ = wb.Close() }()
+	rows, err := wb.GetRows("LB1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	nol, j06 := 0, false
+	for _, r := range rows[3:] {
+		if len(r) < 28 || r[1] == "" {
+			continue
+		}
+		if r[27] == "0" {
+			nol++
+		}
+		if r[1] == "J06" && r[27] != "0" {
+			j06 = true
+		}
+		if r[1] == "Z00" {
+			t.Error("blok Z tidak boleh menjadi baris LB-1")
+		}
+		if strings.Contains(strings.Join(r, " "), "Paulus") {
+			t.Error("xlsx LB-1 tidak boleh memuat nama pasien")
+		}
+	}
+	if !j06 || nol < 50 {
+		t.Errorf("xlsx: J06 terisi %v, baris nol %d (want ≥ 50 baris acuan bernilai nol)", j06, nol)
+	}
+	for _, user := range []string{"loket1", "dokter1", "apoteker1", "lab1"} {
+		if code, _, _ := masuk(t, srv, user).get(t, "/rme/laporan/lb1", nil); code != http.StatusForbidden {
+			t.Errorf("%s membuka LB-1 = %d, want 403", user, code)
+		}
+	}
+	if code, _, _ := masuk(t, srv, "admin1").get(t, "/rme/laporan/lb1", nil); code != http.StatusOK {
+		t.Errorf("admin1 membuka LB-1 = %d, want 200", code)
 	}
 }
