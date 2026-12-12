@@ -1,0 +1,26 @@
+{{define "tv_isi"}}
+  {{range .Polis}}
+  <section class="tv-poli" aria-label="{{.Nama}}">
+    <h2>{{.Nama}}</h2>
+    <div class="tv-current">
+      <h3>Sedang dipanggil</h3>
+      {{if .Dipanggil}}
+      <p class="tv-number">{{.Dipanggil.Nomor}}</p>
+      <p class="tv-name">{{.Dipanggil.Nama}}</p>
+      {{else}}
+      <p class="tv-empty">Belum ada panggilan</p>
+      {{end}}
+    </div>
+    <div class="tv-next">
+      <h3>Berikutnya</h3>
+      {{if .Berikutnya}}
+      <ol>
+        {{range .Berikutnya}}<li><span class="tv-next-number">{{.Nomor}}</span><span class="tv-next-name">{{.Nama}}</span></li>{{end}}
+      </ol>
+      {{else}}
+      <p class="tv-empty">Tidak ada antrean berikutnya</p>
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+{{end}}

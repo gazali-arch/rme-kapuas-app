@@ -1,0 +1,6 @@
+{{define "layout"}}{{template "tv" .}}{{end}}
+{{define "content"}}
+<div id="tv-content" class="tv-board" hx-get="/rme/loket/tv/isi" hx-trigger="every 10s" hx-swap="innerHTML" hx-request='{"timeout":8000}'>
+  {{template "tv_isi" .}}
+</div>
+{{end}}

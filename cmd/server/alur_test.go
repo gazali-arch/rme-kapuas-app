@@ -628,6 +628,130 @@ func TestMasterPasien(t *testing.T) {
 	}
 }
 
+func TestLayarTVAntreanPrivasiDanIzin(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{
+		"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"},
+	}, nil)
+	match := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if match == nil {
+		t.Fatalf("pendaftaran Paulus gagal: %q", h.Get("Location"))
+	}
+	vid := match[1]
+
+	_, _, h = lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0009", url.Values{
+		"poli": {"UMUM|dr. Contoh B"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"},
+	}, nil)
+	extraMatch := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if extraMatch == nil {
+		t.Fatalf("pendaftaran antrean tambahan gagal: %q", h.Get("Location"))
+	}
+	_, extraTicket, _ := lk.get(t, "/rme/loket/tiket/"+extraMatch[1], nil)
+	extraNumber := regexp.MustCompile(`U-\d+`).FindString(extraTicket)
+	if extraNumber == "" {
+		t.Fatal("nomor antrean tambahan tidak ditemukan")
+	}
+
+	assertPrivasiTV := func(body string) {
+		t.Helper()
+		for _, forbidden := range []string{
+			"Paulus Dummy", "Marlina Dummy", "Siti Aminah Dummy", "Budi Santoso Dummy", "Ahmad Fauzi Dummy",
+			"Dewi Lestari Dummy", "Yohanes Dummy", "Norhayati Dummy", "Hendra Dummy", "Aisyah Balita Dummy",
+			"9999", "RM-", "J06.9", "dr. Contoh A", "dr. Contoh B", "Ns. Contoh E", "dr. Jaga Contoh",
+		} {
+			if strings.Contains(body, forbidden) {
+				t.Errorf("layar TV membocorkan %q", forbidden)
+			}
+		}
+	}
+	pageStatus, page, _ := lk.get(t, "/rme/loket/tv", nil)
+	if pageStatus != http.StatusOK {
+		t.Fatalf("GET layar TV = %d: %.300s", pageStatus, page)
+	}
+	fragmentStatus, fragment, _ := lk.get(t, "/rme/loket/tv/isi", nil)
+	if fragmentStatus != http.StatusOK {
+		t.Fatalf("GET isi layar TV = %d: %.300s", fragmentStatus, fragment)
+	}
+	queryStatus, queryPage, _ := lk.get(t, "/rme/loket/tv?u=pkm-palingkau", nil)
+	if queryStatus != http.StatusOK || !strings.Contains(queryPage, "Puskesmas Mantangai") || strings.Contains(queryPage, "Puskesmas Palingkau") {
+		t.Error("unit layar TV harus mengikuti sesi, bukan parameter URL")
+	}
+	for _, body := range []string{page, fragment} {
+		assertPrivasiTV(body)
+		for _, want := range []string{"Poli Umum", "Berikutnya", "P***** D*****"} {
+			if !strings.Contains(body, want) {
+				t.Errorf("layar TV tidak memuat %q", want)
+			}
+		}
+	}
+	umumSection := regexp.MustCompile(`(?s)<section class="tv-poli" aria-label="Poli Umum">(.*?)</section>`).FindStringSubmatch(fragment)
+	if umumSection == nil {
+		tags := regexp.MustCompile(`<section[^>]*>`).FindAllString(fragment, -1)
+		t.Fatalf("bagian Poli Umum tidak ditemukan di layar TV; bagian: %q", tags)
+	}
+	paulusMatch := regexp.MustCompile(`<span class="tv-next-number">(U-\d+)</span><span class="tv-next-name">P\*{5} D\*{5}</span>`).FindStringSubmatch(umumSection[1])
+	if paulusMatch == nil {
+		t.Fatal("antrean Paulus tidak tampil sebagai nama tersamar di bagian Berikutnya")
+	}
+	paulusNumber := paulusMatch[1]
+	nextCount := strings.Count(umumSection[1], `class="tv-next-number"`)
+	if nextCount != 3 || strings.Contains(umumSection[1], extraNumber) {
+		t.Errorf("daftar berikutnya Poli Umum = %d item, nomor tambahan tampil=%v; want 3 item berurutan: %s", nextCount, strings.Contains(umumSection[1], extraNumber), umumSection[1])
+	}
+	for _, want := range []string{`hx-get="/rme/loket/tv/isi"`, `hx-trigger="every 10s"`, `hx-swap="innerHTML"`, `<meta http-equiv="refresh" content="60">`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("halaman TV tanpa %q", want)
+		}
+	}
+
+	ugd := masuk(t, srv, "loket1")
+	_, _, h = ugd.do(t, ugd.tahan, http.MethodPost, "/rme/loket/daftar/P-0005", url.Values{
+		"poli": {"UGD|dr. Jaga Contoh"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"},
+	}, nil)
+	ugdMatch := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if ugdMatch == nil {
+		t.Fatalf("pendaftaran UGD gagal: %q", h.Get("Location"))
+	}
+	_, ugdTicket, _ := ugd.get(t, "/rme/loket/tiket/"+ugdMatch[1], nil)
+	ugdNumber := regexp.MustCompile(`D-\d+`).FindString(ugdTicket)
+	if ugdNumber == "" {
+		t.Fatal("nomor antrean UGD tidak ditemukan")
+	}
+	_, fragment, _ = lk.get(t, "/rme/loket/tv/isi", nil)
+	assertPrivasiTV(fragment)
+	if strings.Contains(fragment, "UGD") || strings.Contains(fragment, ugdNumber) {
+		t.Error("antrean UGD tampil pada layar TV")
+	}
+
+	dok := masuk(t, srv, "dokter1")
+	if code, body := dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("dokter memulai pemeriksaan = %d: %.300s", code, body)
+	}
+	fragmentStatus, fragment, _ = lk.get(t, "/rme/loket/tv/isi", nil)
+	if fragmentStatus != http.StatusOK {
+		t.Fatalf("isi TV setelah mulai periksa = %d", fragmentStatus)
+	}
+	assertPrivasiTV(fragment)
+	if !strings.Contains(fragment, `<h3>Sedang dipanggil</h3>`) || !strings.Contains(fragment, `<p class="tv-number">`+paulusNumber+`</p>`) {
+		t.Error("nomor pasien yang mulai diperiksa tidak tampil di bagian Sedang dipanggil")
+	}
+
+	for _, user := range []string{"dokter1", "apoteker1"} {
+		client := masuk(t, srv, user)
+		for _, path := range []string{"/rme/loket/tv", "/rme/loket/tv/isi"} {
+			if code, _, _ := client.get(t, path, nil); code != http.StatusForbidden {
+				t.Errorf("%s GET %s = %d, want 403", user, path, code)
+			}
+		}
+	}
+
+	if _, queuePage, _ := lk.get(t, "/rme/loket/antrean", nil); !strings.Contains(queuePage, `target="_blank" rel="noopener">Buka layar TV</a>`) {
+		t.Error("halaman antrean tidak memiliki tautan Buka layar TV")
+	}
+}
+
 // TestRekamMedisPasien: riwayat kunjungan satu pasien dengan pita warna; kunjungan Puskesmas lain tertutup sampai
 // alasan ditulis, dan pembukaannya tercatat; Loket tidak dapat membuka rekam medis.
 func TestRekamMedisPasien(t *testing.T) {

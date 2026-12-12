@@ -1,0 +1,181 @@
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/static/fonts/PlusJakartaSans-Variable.ttf") format("truetype");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Roboto";
+  src: url("/static/fonts/Roboto-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Roboto Mono";
+  src: url("/static/fonts/RobotoMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  font-family: "Roboto", sans-serif;
+  background: #0B1120;
+  color: #F8FAFC;
+}
+
+* { box-sizing: border-box; }
+
+html, body { min-height: 100%; }
+
+body {
+  margin: 0;
+  background: #0B1120;
+  color: #F8FAFC;
+}
+
+.tv-screen { min-height: 100vh; }
+
+.tv-staging {
+  padding: 0.75rem 1rem;
+  background: #78350F;
+  color: #FEF3C7;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.08em;
+}
+
+.tv-header {
+  min-height: 6rem;
+  padding: 1rem clamp(1.5rem, 4vw, 4rem);
+  border-bottom: 1px solid #334155;
+}
+
+.tv-header h1 {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  letter-spacing: -0.02em;
+}
+
+.tv-main { padding: clamp(0.75rem, 1.5vw, 1.5rem); }
+
+.tv-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: stretch;
+  gap: 1.25rem;
+}
+
+.tv-poli {
+  display: grid;
+  grid-template-rows: auto minmax(12rem, 1fr) minmax(8rem, auto);
+  min-width: 0;
+  min-height: 28rem;
+  padding: clamp(1rem, 2vw, 1.75rem);
+  border: 1px solid #334155;
+  border-radius: 0.75rem;
+  background: #111827;
+}
+
+.tv-poli h2 {
+  margin: 0 0 1rem;
+  color: #99F6E4;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(1.5rem, 2.3vw, 2.5rem);
+  letter-spacing: -0.02em;
+}
+
+.tv-current, .tv-next { min-width: 0; }
+.tv-current { min-height: 12rem; }
+.tv-next { border-top: 1px solid #334155; padding-top: 1rem; }
+
+.tv-current h3, .tv-next h3 {
+  margin: 0 0 0.5rem;
+  color: #CBD5E1;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.tv-number {
+  margin: 0;
+  color: #F8FAFC;
+  font-family: "Roboto Mono", monospace;
+  font-size: clamp(6rem, 8vw, 8rem);
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+.tv-name {
+  margin: 0.75rem 0 1rem;
+  color: #5EEAD4;
+  font-size: clamp(1.5rem, 2.5vw, 2.5rem);
+  font-weight: 700;
+}
+
+.tv-empty {
+  min-height: 2rem;
+  margin: 1rem 0;
+  color: #CBD5E1;
+  font-size: 1.2rem;
+}
+
+.tv-next ol {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tv-next li {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: baseline;
+  gap: 0.8rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid #1E293B;
+}
+
+.tv-next-number {
+  color: #F8FAFC;
+  font-family: "Roboto Mono", monospace;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.tv-next-name { color: #CBD5E1; font-size: 1.2rem; }
+
+.tv-connection {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #F59E0B;
+  border-radius: 0.5rem;
+  background: #111827;
+  color: #FEF3C7;
+  font-size: 0.95rem;
+}
+
+.tv-connection[hidden] { display: none; }
+
+@media (max-width: 700px) {
+  .tv-header { min-height: 5rem; }
+  .tv-poli { min-height: 25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

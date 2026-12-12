@@ -1,0 +1,21 @@
+{{define "tv"}}<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="60">
+  <title>{{.Unit.Nama}} · Antrean</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/css/tv.css">
+</head>
+<body class="tv-screen">
+  {{if .Staging}}<div class="tv-staging" role="status">LINGKUNGAN UJI COBA — DATA DUMMY</div>{{end}}
+  <header class="tv-header"><h1>{{.Unit.Nama}}</h1></header>
+  <main class="tv-main">
+    {{template "content" .}}
+    <p id="tv-connection" class="tv-connection" role="status" hidden>Koneksi terputus, mencoba lagi</p>
+  </main>
+  <script src="/static/js/htmx.min.js"></script>
+  <script src="/static/js/tv.js"></script>
+</body>
+</html>{{end}}
