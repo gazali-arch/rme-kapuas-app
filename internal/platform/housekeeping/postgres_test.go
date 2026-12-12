@@ -59,8 +59,19 @@ func TestPostgresHousekeeping(t *testing.T) {
 		}
 	}
 
-	if err := New(pool).runOnce(ctx); err != nil {
+	worker := New(pool)
+	if err := worker.runOnce(ctx); err != nil {
 		t.Fatal(err)
+	}
+	status := worker.Status()
+	if status.ExpiredSessions.LastRun.IsZero() || status.ExpiredSessions.LastError != "" {
+		t.Errorf("status pembersihan sesi tidak tercatat dengan benar: %+v", status.ExpiredSessions)
+	}
+	if status.MonthlyPartitions.LastRun.IsZero() || status.MonthlyPartitions.LastError != "" {
+		t.Errorf("status partisi tidak tercatat dengan benar: %+v", status.MonthlyPartitions)
+	}
+	if status.MonthlyPartitions.MissingNextMonthPartitions != 0 {
+		t.Errorf("partisi bulan depan yang belum tersedia: %d", status.MonthlyPartitions.MissingNextMonthPartitions)
 	}
 
 	var expiredExists, activeExists bool
@@ -77,11 +88,13 @@ func TestPostgresHousekeeping(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM generate_series(0, 3) AS offsets(month_offset)
 		WHERE to_regclass('encounters_' || to_char(
 			(date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') + make_interval(months => month_offset))::date,
+			'YYYY_MM')) IS NULL OR to_regclass('audit_logs_' || to_char(
+			(date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') + make_interval(months => month_offset))::date,
 			'YYYY_MM')) IS NULL`).Scan(&missingPartitions); err != nil {
 		t.Fatal(err)
 	}
 	if missingPartitions != 0 {
-		t.Errorf("partisi encounters yang belum tersedia dalam horizon 3 bulan: %d", missingPartitions)
+		t.Errorf("partisi encounters/audit_logs yang belum tersedia dalam horizon 3 bulan: %d", missingPartitions)
 	}
 
 	cancelled, stop := context.WithCancel(context.Background())
