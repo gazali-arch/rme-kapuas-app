@@ -55,6 +55,7 @@ type CariAkunRow struct {
 	PunyaTotp       bool
 }
 
+// Masuk dengan nama pengguna, NIP, atau email. Nama pengguna yang cocok persis didahulukan.
 func (q *Queries) CariAkun(ctx context.Context, username string) (CariAkunRow, error) {
 	row := q.db.QueryRow(ctx, cariAkun, username)
 	var i CariAkunRow

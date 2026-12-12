@@ -130,6 +130,24 @@ func (q *Queries) DaftarAkunUnit(ctx context.Context, facilityID string) ([]Daft
 	return items, nil
 }
 
+const identitasDipakai = `-- name: IdentitasDipakai :one
+SELECT EXISTS (SELECT 1 FROM users WHERE id <> $1 AND (($2::text <> '' AND nip = $2::text) OR ($3::text <> '' AND email = lower($3::text))))::bool
+`
+
+type IdentitasDipakaiParams struct {
+	ID    string
+	Nip   string
+	Email string
+}
+
+// NIP atau email yang sudah dipakai akun lain.
+func (q *Queries) IdentitasDipakai(ctx context.Context, arg IdentitasDipakaiParams) (bool, error) {
+	row := q.db.QueryRow(ctx, identitasDipakai, arg.ID, arg.Nip, arg.Email)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const katalogPeran = `-- name: KatalogPeran :many
 SELECT kode, nama FROM roles
 `
@@ -198,38 +216,6 @@ func (q *Queries) PeranSudahAda(ctx context.Context, arg PeranSudahAdaParams) (b
 	return column_1, err
 }
 
-const setSandiSementara = `-- name: SetSandiSementara :exec
-UPDATE users SET password_hash = $1, wajib_ganti_sandi = true, updated_at = now() WHERE id = $2
-`
-
-type SetSandiSementaraParams struct {
-	PasswordHash string
-	ID           string
-}
-
-func (q *Queries) SetSandiSementara(ctx context.Context, arg SetSandiSementaraParams) error {
-	_, err := q.db.Exec(ctx, setSandiSementara, arg.PasswordHash, arg.ID)
-	return err
-}
-
-const identitasDipakai = `-- name: IdentitasDipakai :one
-SELECT EXISTS (SELECT 1 FROM users WHERE id <> $1 AND (($2::text <> '' AND nip = $2::text) OR ($3::text <> '' AND email = lower($3::text))))::bool
-`
-
-type IdentitasDipakaiParams struct {
-	ID    string
-	Nip   string
-	Email string
-}
-
-// NIP atau email yang sudah dipakai akun lain.
-func (q *Queries) IdentitasDipakai(ctx context.Context, arg IdentitasDipakaiParams) (bool, error) {
-	row := q.db.QueryRow(ctx, identitasDipakai, arg.ID, arg.Nip, arg.Email)
-	var column_1 bool
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const setIdentitasMasuk = `-- name: SetIdentitasMasuk :exec
 UPDATE users SET nip = nullif($1::text, ''), email = nullif(lower($2::text), ''), updated_at = now() WHERE id = $3
 `
@@ -243,5 +229,19 @@ type SetIdentitasMasukParams struct {
 // NIP dan email kosong disimpan sebagai NULL (tidak dipakai untuk masuk).
 func (q *Queries) SetIdentitasMasuk(ctx context.Context, arg SetIdentitasMasukParams) error {
 	_, err := q.db.Exec(ctx, setIdentitasMasuk, arg.Nip, arg.Email, arg.ID)
+	return err
+}
+
+const setSandiSementara = `-- name: SetSandiSementara :exec
+UPDATE users SET password_hash = $1, wajib_ganti_sandi = true, updated_at = now() WHERE id = $2
+`
+
+type SetSandiSementaraParams struct {
+	PasswordHash string
+	ID           string
+}
+
+func (q *Queries) SetSandiSementara(ctx context.Context, arg SetSandiSementaraParams) error {
+	_, err := q.db.Exec(ctx, setSandiSementara, arg.PasswordHash, arg.ID)
 	return err
 }
