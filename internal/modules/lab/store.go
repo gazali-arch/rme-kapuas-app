@@ -27,15 +27,16 @@ type Item struct {
 
 // Hasil adalah hasil laboratorium satu kunjungan.
 type Hasil struct {
-	VID       string    `json:"vid"`
-	Unit      string    `json:"facility_id"`
-	Item      []Item    `json:"item"`
-	Catatan   string    `json:"catatan,omitempty"`
-	DiisiOleh string    `json:"diisi_oleh"`
-	DiisiAt   time.Time `json:"diisi_at"`
-	Valid     bool      `json:"valid"`
-	ValidOleh string    `json:"valid_oleh,omitempty"`
-	ValidAt   time.Time `json:"valid_at,omitempty"`
+	VID         string    `json:"vid"`
+	Unit        string    `json:"facility_id"`
+	Item        []Item    `json:"item"`
+	Catatan     string    `json:"catatan,omitempty"`
+	DiisiOleh   string    `json:"diisi_oleh"`
+	DiisiAt     time.Time `json:"diisi_at"`
+	Valid       bool      `json:"valid"`
+	ValidOleh   string    `json:"valid_oleh,omitempty"`
+	ValidOlehID string    `json:"valid_oleh_id,omitempty"`
+	ValidAt     time.Time `json:"valid_at,omitempty"`
 }
 
 // Nilai mengembalikan hasil satu kode pemeriksaan.
@@ -100,6 +101,28 @@ func (s *Store) Hasil(vid string) (Hasil, bool) {
 	defer s.mu.Unlock()
 	h, ok := s.hasil[vid]
 	return h, ok
+}
+
+// HasilPeriode mengembalikan hasil tervalidasi pada unit dalam rentang kunjungan [sejak, sampai).
+// Pembaca ini hanya dipakai agregasi read-only e-Kinerja.
+func (s *Store) HasilPeriode(unit string, sejak, sampai time.Time) []Hasil {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]Hasil, 0)
+	for vid, h := range s.hasil {
+		if h.Unit != unit || !h.Valid {
+			continue
+		}
+		if b, ok := s.rj.Lk.KunjunganByID(vid); ok {
+			if b.K.Daftar.Before(sejak) || !b.K.Daftar.Before(sampai) {
+				continue
+			}
+		} else {
+			continue
+		}
+		out = append(out, h)
+	}
+	return out
 }
 
 // Order mengembalikan pemeriksaan yang diminta pada kunjungan, sesuai katalog.
@@ -174,7 +197,7 @@ func (s *Store) Validasi(ctx context.Context, b loket.Baris, olehNama string, ol
 	if len(order) == 0 {
 		return Hasil{}, ErrTanpaOrder
 	}
-	h.Valid, h.ValidOleh, h.ValidAt = true, olehNama, s.rj.Lk.Now().Truncate(time.Microsecond)
+	h.Valid, h.ValidOleh, h.ValidOlehID, h.ValidAt = true, olehNama, oleh.UserID, s.rj.Lk.Now().Truncate(time.Microsecond)
 	if err := s.tulis(ctx, h, b.K.Daftar); err != nil {
 		return Hasil{}, err
 	}
