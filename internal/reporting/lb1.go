@@ -159,3 +159,47 @@ func HitungLB1(kasus []Kasus, acuan []string, nama func(kategori string) string)
 	sort.Slice(out.Baris, func(i, j int) bool { return out.Baris[i].Kode < out.Baris[j].Kode })
 	return out
 }
+
+// SepuluhBesar mengembalikan n kategori dengan kasus terbanyak (kasus baru + lama) untuk Formulir 14. Hanya kategori
+// yang punya kasus (pengecualian Zero Reporting, AGENTS Bagian 2); blok Z sudah dikecualikan oleh HitungLB1. Seri
+// diurutkan menurut kasus baru terbanyak, lalu kode.
+func SepuluhBesar(l LB1, n int) []BarisLB1 {
+	var out []BarisLB1
+	for _, b := range l.Baris {
+		if b.Total > 0 {
+			out = append(out, b)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Total != out[j].Total {
+			return out[i].Total > out[j].Total
+		}
+		bi, bj := out[i].JumlahBaru(), out[j].JumlahBaru()
+		if bi[0]+bi[1] != bj[0]+bj[1] {
+			return bi[0]+bi[1] > bj[0]+bj[1]
+		}
+		return out[i].Kode < out[j].Kode
+	})
+	if len(out) > n {
+		out = out[:n]
+	}
+	return out
+}
+
+// TotalKasus menjumlahkan seluruh kasus (baru + lama) pada LB-1.
+func TotalKasus(l LB1) int {
+	t := 0
+	for _, b := range l.Baris {
+		t += b.Total
+	}
+	return t
+}
+
+// Persepuluhan menghitung persen dengan satu desimal sebagai bilangan bulat persepuluhan, dibulatkan ke terdekat
+// (mis. 1 dari 3 = 333 berarti 33,3%). 0 bila penyebut 0.
+func Persepuluhan(bagian, total int) int {
+	if total <= 0 {
+		return 0
+	}
+	return (bagian*1000 + total/2) / total
+}
