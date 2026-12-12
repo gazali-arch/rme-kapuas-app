@@ -73,7 +73,7 @@ func TestSuccessfulRunClearsErrorAndSetsLastSuccess(t *testing.T) {
 		t.Fatal("LastSuccess tidak dicatat setelah tugas berhasil")
 	}
 
-	worker.runTask(context.Background(), scheduledTask{
+	_ = worker.runTask(context.Background(), scheduledTask{
 		name: taskMonthlyPartitions,
 		run: func(context.Context) (int64, error) {
 			return 2, context.DeadlineExceeded

@@ -50,6 +50,7 @@ services:
       - app
 
   # Cadangan harian format custom pg_dump, disimpan 14 hari di folder deploy/cadangan.
+  # Salin juga ke tempat lain (aturan 3-2-1); cadangan di server yang sama tidak menolong bila server hilang.
   cadangan:
     image: postgres:16
     restart: unless-stopped
