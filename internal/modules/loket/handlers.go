@@ -24,6 +24,8 @@ type Handler struct {
 	cfg   config.Config
 	r     *web.Renderer
 	store *Store
+	// Usulan menyediakan usulan tagihan dari layanan klinis. nil: tanpa usulan (uji unit).
+	Usulan SumberUsulan
 }
 
 // New membuat Handler.
@@ -50,6 +52,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/loket/kasir/{vid}/item", h.itemTambah)
 	mux.HandleFunc("POST /rme/loket/kasir/{vid}/item/{idx}/hapus", h.itemHapus)
 	mux.HandleFunc("POST /rme/loket/kasir/{vid}/bayar", h.bayar)
+	mux.HandleFunc("POST /rme/loket/kasir/{vid}/usulan", h.terapkanUsulan)
 	mux.HandleFunc("GET /rme/loket/kuitansi/{vid}", h.kuitansi)
 }
 
@@ -541,9 +544,22 @@ type tarifGrup struct {
 
 type kasirDetailPage struct {
 	pageBase
-	B     Baris
-	Grup  []tarifGrup
-	Final bool
+	B           Baris
+	Grup        []tarifGrup
+	Final       bool
+	Usulan      []BarisUsulan
+	UsulanSiap  bool // pemeriksaan sudah selesai sehingga usulan final
+	UsulanBaru  int  // jumlah usulan yang belum masuk rincian
+	PakaiUsulan bool // sumber usulan terpasang
+	Berhasil    string
+}
+
+// BarisUsulan adalah satu usulan beserta status di rincian.
+type BarisUsulan struct {
+	Usulan
+	Uraian string
+	Tarif  int
+	Masuk  bool // sudah ada di rincian dengan jumlah sekurangnya sama
 }
 
 func (h *Handler) tarifGrup() []tarifGrup {
@@ -563,7 +579,29 @@ func (h *Handler) detailPage(r *http.Request, vid string) (kasirDetailPage, bool
 	if !ok || h.store.UnitKunjungan(vid) != b.Unit.ID {
 		return kasirDetailPage{pageBase: b}, false
 	}
-	return kasirDetailPage{pageBase: b, B: row, Grup: h.tarifGrup(), Final: row.K.Bayar.Status != "BELUM"}, true
+	d := kasirDetailPage{pageBase: b, B: row, Grup: h.tarifGrup(), Final: row.K.Bayar.Status != "BELUM"}
+	if h.Usulan != nil && row.K.Bayar.Status == "BELUM" {
+		d.PakaiUsulan = true
+		us, siap := h.Usulan.UsulanTagihan(vid)
+		d.UsulanSiap = siap
+		for _, u := range us {
+			t, ok := h.store.tarif(u.Kode)
+			if !ok {
+				continue
+			}
+			bu := BarisUsulan{Usulan: u, Uraian: t.Uraian, Tarif: t.Tarif}
+			for _, it := range row.K.Bayar.Items {
+				if it.Kode == u.Kode && it.Qty >= u.Qty {
+					bu.Masuk = true
+				}
+			}
+			if !bu.Masuk {
+				d.UsulanBaru++
+			}
+			d.Usulan = append(d.Usulan, bu)
+		}
+	}
+	return d, true
 }
 
 func (h *Handler) kasirDetail(w http.ResponseWriter, r *http.Request) {
@@ -571,6 +609,9 @@ func (h *Handler) kasirDetail(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		h.notFound(w, r, "Kunjungan tidak ditemukan pada unit ini.")
 		return
+	}
+	if r.URL.Query().Get("ok") == "usulan" {
+		d.Berhasil = "Usulan dimasukkan ke rincian. Periksa kembali sebelum menerima pembayaran."
 	}
 	h.render(w, http.StatusOK, "loket_kasir_detail", d)
 }
@@ -619,6 +660,30 @@ func (h *Handler) bayar(w http.ResponseWriter, r *http.Request) {
 	h.kasirAksi(w, r, func(vid string, d kasirDetailPage) error {
 		return h.store.Bayar(d.Unit, vid, r.PostFormValue("metode"), h.oleh(r))
 	})
+}
+
+func (h *Handler) terapkanUsulan(w http.ResponseWriter, r *http.Request) {
+	vid := r.PathValue("vid")
+	d, ok := h.detailPage(r, vid)
+	if !ok {
+		h.notFound(w, r, "Kunjungan tidak ditemukan pada unit ini.")
+		return
+	}
+	if !d.UsulanSiap {
+		d.Pesan = "Usulan baru tersedia setelah pemeriksaan selesai."
+		h.render(w, http.StatusUnprocessableEntity, "loket_kasir_detail", d)
+		return
+	}
+	us := make([]Usulan, 0, len(d.Usulan))
+	for _, u := range d.Usulan {
+		us = append(us, u.Usulan)
+	}
+	if _, err := h.store.TerapkanUsulan(vid, us, h.oleh(r)); err != nil {
+		d.Pesan = capital(err.Error()) + "."
+		h.render(w, http.StatusUnprocessableEntity, "loket_kasir_detail", d)
+		return
+	}
+	h.redirect(w, r, "/rme/loket/kasir/"+vid+"?ok=usulan")
 }
 
 func (h *Handler) kuitansi(w http.ResponseWriter, r *http.Request) {

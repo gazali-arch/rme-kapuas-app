@@ -1,8 +1,8 @@
-versi,kode,nama,loinc,satuan,tipe,pilihan,rujukan_min_l,rujukan_max_l,rujukan_min_p,rujukan_max_p,kritis_min,kritis_max
-2026.1,GDS,Glukosa sewaktu,2345-7,mg/dL,angka,,70,139,70,139,50,400
-2026.1,GDP,Glukosa puasa,1558-6,mg/dL,angka,,70,99,70,99,50,400
-2026.1,HB,Hemoglobin,718-7,g/dL,angka,,13,17,12,15,7,20
-2026.1,KOL,Kolesterol total,2093-3,mg/dL,angka,,0,199,0,199,,
-2026.1,TG,Trigliserida,2571-8,mg/dL,angka,,0,149,0,149,,1000
-2026.1,URAT,Asam urat,3084-1,mg/dL,angka,,3.4,7,2.4,5.7,,
-2026.1,ABO,Golongan darah ABO,883-9,,pilihan,A;B;AB;O,,,,,,
+versi,kode,nama,loinc,satuan,tipe,pilihan,rujukan_min_l,rujukan_max_l,rujukan_min_p,rujukan_max_p,kritis_min,kritis_max,tarif
+2026.1,GDS,Glukosa sewaktu,2345-7,mg/dL,angka,,70,139,70,139,50,400,I.4.a
+2026.1,GDP,Glukosa puasa,1558-6,mg/dL,angka,,70,99,70,99,50,400,I.4.a
+2026.1,HB,Hemoglobin,718-7,g/dL,angka,,13,17,12,15,7,20,I.1.a
+2026.1,KOL,Kolesterol total,2093-3,mg/dL,angka,,0,199,0,199,,,I.4.j
+2026.1,TG,Trigliserida,2571-8,mg/dL,angka,,0,149,0,149,,1000,I.4.i
+2026.1,URAT,Asam urat,3084-1,mg/dL,angka,,3.4,7,2.4,5.7,,,I.4.b
+2026.1,ABO,Golongan darah ABO,883-9,,pilihan,A;B;AB;O,,,,,,,I.3.a

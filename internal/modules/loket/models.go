@@ -134,6 +134,21 @@ type Item struct {
 	Jumlah int    `json:"jumlah"`
 }
 
+// Usulan adalah satu baris tarif yang diusulkan dari layanan yang tercatat (order laboratorium, resep). Kasir yang
+// memutuskan memasukkannya ke rincian. Usulan tidak memuat data klinis.
+type Usulan struct {
+	Kode    string // kode tarif
+	Qty     int
+	Asal    string // "Laboratorium" atau "Resep"
+	Catatan string // peringatan untuk Kasir, mis. jumlah jenis obat melebihi paket
+}
+
+// SumberUsulan menyediakan usulan tagihan satu kunjungan (dipenuhi modul Rawat Jalan). siap false bila pemeriksaan
+// belum selesai.
+type SumberUsulan interface {
+	UsulanTagihan(vid string) (usulan []Usulan, siap bool)
+}
+
 // Tarif adalah satu baris master tarif retribusi.
 type Tarif struct {
 	Kode, Kelompok, Uraian, Satuan, Catatan, BerlakuSejak string

@@ -2,6 +2,7 @@
 {{define "content"}}
 {{template "loket_head" .}}
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
 <section class="card pasien-bar" aria-label="Kunjungan">
   <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.NoRM}}</span></div>
   <div class="small">{{.B.K.Nomor}} · {{.B.Poli.Nama}} · {{.B.K.Jenis}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
@@ -25,6 +26,21 @@
     </table>
     {{else}}<div class="empty">{{icon "receipt"}}<p>Belum ada item tarif pada kunjungan ini.</p></div>{{end}}
 
+    {{if .PakaiUsulan}}
+    <div class="usulan" aria-labelledby="h-usulan">
+      <h3 id="h-usulan" class="form-label">{{icon "clipboard-list"}} Usulan dari layanan</h3>
+      {{if not .UsulanSiap}}<p class="muted small">Usulan muncul setelah pemeriksa menyelesaikan pemeriksaan (order laboratorium dan resep sudah final).</p>
+      {{else if .Usulan}}
+      <table class="lk-tbl compact">
+        <thead><tr><th>Asal</th><th>Kode</th><th>Uraian</th><th class="r">Tarif</th><th class="r">Jml</th><th>Status</th></tr></thead>
+        <tbody>{{range .Usulan}}<tr><td class="small">{{.Asal}}</td><td class="mono">{{.Kode}}</td><td>{{.Uraian}}{{with .Catatan}}<br><span class="chip st-wait small">{{.}}</span>{{end}}</td><td class="r mono">{{rupiah .Tarif}}</td><td class="r mono">{{.Qty}}</td>
+          <td>{{if .Masuk}}<span class="chip st-ok">Sudah di rincian</span>{{else}}<span class="chip st-wait">Belum</span>{{end}}</td></tr>{{end}}</tbody>
+      </table>
+      {{if .UsulanBaru}}<form method="post" action="/rme/loket/kasir/{{.B.K.ID}}/usulan"><button class="btn btn-outline" type="submit">{{icon "plus"}} Masukkan {{.UsulanBaru}} usulan ke rincian</button></form>{{end}}
+      <p class="muted small">Paket obat diusulkan menurut aturan berversi (antibiotik/antifungi/antiviral atau sediaan tetes/salep/bedak: Paket II; selain itu Paket I). Untuk puyer, ganti manual ke Paket III.</p>
+      {{else}}<p class="muted small">Tidak ada order laboratorium atau resep yang ditarik retribusi.</p>{{end}}
+    </div>
+    {{end}}
     {{if not .Final}}
     <form method="post" action="/rme/loket/kasir/{{.B.K.ID}}/item" class="inline-form">
       <label class="small" for="kode">Tambah tarif</label>

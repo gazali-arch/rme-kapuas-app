@@ -1,0 +1,34 @@
+versi,paket,dasar,kata,keterangan
+2026.1,P.1,bawaan,,resep tanpa antibiotik/antifungi/antiviral dan tanpa sediaan tetes/salep/bedak
+2026.1,P.2,nama,amoxicillin,antibiotik
+2026.1,P.2,nama,ampicillin,antibiotik
+2026.1,P.2,nama,azithromycin,antibiotik
+2026.1,P.2,nama,cefadroxil,antibiotik
+2026.1,P.2,nama,cefixime,antibiotik
+2026.1,P.2,nama,cefotaxime,antibiotik
+2026.1,P.2,nama,ceftriaxone,antibiotik
+2026.1,P.2,nama,ciprofloxacin,antibiotik
+2026.1,P.2,nama,clindamycin,antibiotik
+2026.1,P.2,nama,cotrimoxazole,antibiotik
+2026.1,P.2,nama,doxycycline,antibiotik
+2026.1,P.2,nama,erythromycin,antibiotik
+2026.1,P.2,nama,gentamicin,antibiotik
+2026.1,P.2,nama,levofloxacin,antibiotik
+2026.1,P.2,nama,metronidazole,antibiotik
+2026.1,P.2,nama,penicillin,antibiotik
+2026.1,P.2,nama,tetracycline,antibiotik
+2026.1,P.2,nama,cefuroxime,antibiotik
+2026.1,P.2,nama,chloramphenicol,antibiotik
+2026.1,P.2,nama,griseofulvin,antifungi
+2026.1,P.2,nama,ketoconazole,antifungi
+2026.1,P.2,nama,miconazole,antifungi
+2026.1,P.2,nama,nystatin,antifungi
+2026.1,P.2,nama,fluconazole,antifungi
+2026.1,P.2,nama,clotrimazole,antifungi
+2026.1,P.2,nama,acyclovir,antiviral
+2026.1,P.2,nama,valacyclovir,antiviral
+2026.1,P.2,nama,oseltamivir,antiviral
+2026.1,P.2,bentuk,tetes,sediaan tetes/salep/bedak
+2026.1,P.2,bentuk,salep,sediaan tetes/salep/bedak
+2026.1,P.2,bentuk,serbuk tabur,sediaan tetes/salep/bedak
+2026.1,P.2,bentuk,bedak,sediaan tetes/salep/bedak

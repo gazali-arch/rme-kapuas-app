@@ -203,12 +203,14 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	pub.SetAuth(authSvc, sandi)
 	pub.Routes(mux)
 	authSvc.Routes(mux)
-	loket.New(cfg, rend, store).Routes(mux)
+	lkh := loket.New(cfg, rend, store)
+	lkh.Routes(mux)
 	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
 	if err != nil {
 		return nil, fmt.Errorf("siapkan katalog klinis: %w", err)
 	}
 	periksa := rajal.NewStore(store, cat)
+	lkh.Usulan = periksa // Kasir menerima usulan tagihan dari order lab dan resep (tanpa data klinis)
 	if pool != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		err := periksa.PakaiPenyimpan(ctx, &rajal.Postgres{Pool: pool})
