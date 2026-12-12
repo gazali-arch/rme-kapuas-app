@@ -7,3 +7,15 @@ ON CONFLICT (encounter_id) DO UPDATE SET
 
 -- name: PemeriksaanSejak :many
 SELECT encounter_id, isi, selesai, selesai_at FROM pemeriksaan WHERE visited_at >= @sejak ORDER BY visited_at;
+
+-- name: RiwayatKunjunganPasien :many
+-- Arsip rekam medis satu pasien (semua Puskesmas) dalam rentang tanggal; filter visited_at wajib agar partition
+-- pruning bekerja (AGENTS 1). Kunjungan batal tidak disertakan.
+SELECT e.id, e.visited_at, e.facility_id, to_char(e.tanggal, 'YYYY-MM-DD')::text AS tanggal, e.poli_kode,
+       coalesce(e.nakes, '')::text AS nakes, e.penjamin, e.jenis, e.nomor_antrean, e.status,
+       coalesce(p.isi, '{}'::jsonb)::jsonb AS isi, coalesce(p.selesai, false)::bool AS selesai, p.selesai_at
+  FROM encounters e
+  LEFT JOIN pemeriksaan p ON p.encounter_id = e.id
+ WHERE e.patient_id = @patient_id AND e.visited_at >= @sejak AND e.visited_at < @sampai AND e.status <> 'BATAL'
+ ORDER BY e.visited_at DESC
+ LIMIT @batas;

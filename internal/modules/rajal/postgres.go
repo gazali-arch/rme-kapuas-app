@@ -7,6 +7,7 @@ import (
 	"time"
 
 	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -64,6 +65,47 @@ func (pg *Postgres) MuatPemeriksaan(ctx context.Context, sejak time.Time) ([]Enc
 			e.SelesaiAt = *r.SelesaiAt
 		}
 		out = append(out, e)
+	}
+	return out, nil
+}
+
+// ArsipKunjungan adalah satu kunjungan arsip beserta isi pemeriksaannya.
+type ArsipKunjungan struct {
+	K      loket.Kunjungan
+	UnitID string
+	E      Encounter
+}
+
+// ArsipRM membaca riwayat kunjungan pasien dari database (di luar jendela memori).
+type ArsipRM interface {
+	RiwayatLama(ctx context.Context, pasienID string, sejak, sampai time.Time, batas int) ([]ArsipKunjungan, error)
+}
+
+// RiwayatLama membaca kunjungan pasien di semua Puskesmas dalam rentang [sejak, sampai), terbaru lebih dulu.
+func (pg *Postgres) RiwayatLama(ctx context.Context, pasienID string, sejak, sampai time.Time, batas int) ([]ArsipKunjungan, error) {
+	rows, err := kueri.New(pg.Pool).RiwayatKunjunganPasien(ctx, kueri.RiwayatKunjunganPasienParams{
+		PatientID: pasienID, Sejak: sejak, Sampai: sampai, Batas: int32(min(max(batas, 1), 1000)), // #nosec G115 -- dibatasi 1..1000
+	})
+	if err != nil {
+		return nil, fmt.Errorf("baca arsip rekam medis: %w", err)
+	}
+	out := make([]ArsipKunjungan, 0, len(rows))
+	for _, r := range rows {
+		a := ArsipKunjungan{UnitID: r.FacilityID, K: loket.Kunjungan{ID: r.ID, PasienID: pasienID, PoliKode: r.PoliKode, Nakes: r.Nakes,
+			Penjamin: r.Penjamin, Jenis: r.Jenis, Nomor: r.NomorAntrean, Tanggal: r.Tanggal, Daftar: r.VisitedAt.In(loket.WIB), Status: r.Status}}
+		var x isi
+		if err := json.Unmarshal(r.Isi, &x); err != nil {
+			return nil, fmt.Errorf("baca isi pemeriksaan %s: %w", r.ID, err)
+		}
+		a.E = Encounter{VID: r.ID, Fields: x.Fields, Multi: x.Multi, Dx: x.Dx, Resep: x.Resep, Diabaikan: x.Diabaikan,
+			Templates: x.Templates, TTD: x.TTD, Selesai: r.Selesai}
+		if a.E.Fields == nil {
+			a.E.Fields = map[string]string{}
+		}
+		if r.SelesaiAt != nil {
+			a.E.SelesaiAt = *r.SelesaiAt
+		}
+		out = append(out, a)
 	}
 	return out, nil
 }

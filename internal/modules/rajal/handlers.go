@@ -30,6 +30,8 @@ type Handler struct {
 	s   *Store
 	// PIN memeriksa PIN tanda tangan saat pemeriksaan diselesaikan. nil: tanpa tanda tangan (uji unit).
 	PIN PemeriksaPIN
+	// Arsip membaca riwayat rekam medis lama dari database. nil: hanya kunjungan yang termuat di memori.
+	Arsip ArsipRM
 }
 
 // oleh mengembalikan pelaku aksi untuk jejak aktivitas: akun, peran aktif, dan Puskesmas.

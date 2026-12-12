@@ -46,6 +46,81 @@ func (q *Queries) PemeriksaanSejak(ctx context.Context, sejak time.Time) ([]Peme
 	return items, nil
 }
 
+const riwayatKunjunganPasien = `-- name: RiwayatKunjunganPasien :many
+SELECT e.id, e.visited_at, e.facility_id, to_char(e.tanggal, 'YYYY-MM-DD')::text AS tanggal, e.poli_kode,
+       coalesce(e.nakes, '')::text AS nakes, e.penjamin, e.jenis, e.nomor_antrean, e.status,
+       coalesce(p.isi, '{}'::jsonb)::jsonb AS isi, coalesce(p.selesai, false)::bool AS selesai, p.selesai_at
+  FROM encounters e
+  LEFT JOIN pemeriksaan p ON p.encounter_id = e.id
+ WHERE e.patient_id = $1 AND e.visited_at >= $2 AND e.visited_at < $3 AND e.status <> 'BATAL'
+ ORDER BY e.visited_at DESC
+ LIMIT $4
+`
+
+type RiwayatKunjunganPasienParams struct {
+	PatientID string
+	Sejak     time.Time
+	Sampai    time.Time
+	Batas     int32
+}
+
+type RiwayatKunjunganPasienRow struct {
+	ID           string
+	VisitedAt    time.Time
+	FacilityID   string
+	Tanggal      string
+	PoliKode     string
+	Nakes        string
+	Penjamin     string
+	Jenis        string
+	NomorAntrean string
+	Status       string
+	Isi          []byte
+	Selesai      bool
+	SelesaiAt    *time.Time
+}
+
+// Arsip rekam medis satu pasien (semua Puskesmas) dalam rentang tanggal; filter visited_at wajib agar partition
+// pruning bekerja (AGENTS 1). Kunjungan batal tidak disertakan.
+func (q *Queries) RiwayatKunjunganPasien(ctx context.Context, arg RiwayatKunjunganPasienParams) ([]RiwayatKunjunganPasienRow, error) {
+	rows, err := q.db.Query(ctx, riwayatKunjunganPasien,
+		arg.PatientID,
+		arg.Sejak,
+		arg.Sampai,
+		arg.Batas,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RiwayatKunjunganPasienRow
+	for rows.Next() {
+		var i RiwayatKunjunganPasienRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.VisitedAt,
+			&i.FacilityID,
+			&i.Tanggal,
+			&i.PoliKode,
+			&i.Nakes,
+			&i.Penjamin,
+			&i.Jenis,
+			&i.NomorAntrean,
+			&i.Status,
+			&i.Isi,
+			&i.Selesai,
+			&i.SelesaiAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const simpanPemeriksaan = `-- name: SimpanPemeriksaan :exec
 INSERT INTO pemeriksaan (encounter_id, visited_at, isi, selesai, selesai_at)
 VALUES ($1, $2, $3, $4, $5)
