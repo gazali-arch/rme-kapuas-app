@@ -77,6 +77,7 @@ type Catalog struct {
 	Sekolah       []ItemSekolah              // pemeriksaan pilihan CKG Sekolah
 	Lab           []LabDef                   // pemeriksaan laboratorium yang dapat dipesan
 	AturanPaket   []AturanPaketObat          // aturan usulan paket obat retribusi
+	Tindakan      []TindakanDef              // tindakan medis terstruktur
 }
 
 func readCSV(fsys fs.FS, name string) ([]map[string]string, error) {
@@ -166,6 +167,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if c.AturanPaket, err = loadPaketObat(fsys); err != nil {
+		return nil, err
+	}
+	if c.Tindakan, err = loadTindakan(fsys); err != nil {
 		return nil, err
 	}
 	rows, err = readCSV(fsys, "data/klinis/template-soap-contoh.csv")

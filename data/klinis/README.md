@@ -45,3 +45,14 @@
 - `ambang-ckg.csv` baris `kpsp`, `hb_anak`, `gds_anak`: KPSP dalam persepuluhan jumlah jawaban Ya (9–10 sesuai umur,
   7–8 meragukan, 6 atau kurang kemungkinan penyimpangan; Buku Bagan SDIDTK), Hb anak normal ≥11 g/dL, GDS anak
   (Tabel 5.2). M-CHAT-R/F tidak dimuat karena memerlukan lisensi pemegang hak cipta (Robins, Fein, & Barton).
+
+- `lab-pemeriksaan.csv`: pemeriksaan laboratorium yang dapat dipesan. Nilai rujukan dan batas kritis dalam
+  persepuluhan satuan, masih **CONTOH** yang perlu ditetapkan laboratorium sesuai alat dan reagen. Kolom `tarif`
+  menunjuk kode di `data/tarif/tarif-puskesmas.csv` untuk usulan Kasir.
+
+- `tindakan.csv`: tindakan medis yang dapat dicatat terstruktur di layar pemeriksaan. Kolom `icd9cm` untuk
+  `Procedure.code` SATUSEHAT, `kptl` diambil dari pemetaan resmi *Mapping kode ICD 9 CM - KPTL v3.0* (Kemenkes,
+  Agustus 2026; `rme-kapuas-referensi/master-data/terminologi/kptl/`), `tarif` menunjuk kode tarif Perda Kab. Kapuas
+  No. 1/2024. Huruf `x` pada kode KPTL adalah posisi modifier yang tidak ditentukan, sesuai berkas resmi. Baris dengan
+  `kptl` kosong belum punya padanan yang tepat di pemetaan resmi (alasannya di `keterangan`) dan perlu dikonfirmasi
+  ke tim terminologi SATUSEHAT. Daftar ini awal (33 tindakan umum Puskesmas) dan dapat ditambah lewat code review.

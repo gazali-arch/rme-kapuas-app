@@ -52,6 +52,11 @@ func TestTarifLabDanPaketAdaDiMaster(t *testing.T) {
 			t.Errorf("lab %s: kode tarif %q tidak ada di master tarif", d.Kode, d.Tarif)
 		}
 	}
+	for _, d := range cat.Tindakan {
+		if d.Tarif == "" || !ada[d.Tarif] {
+			t.Errorf("tindakan %s: kode tarif %q tidak ada di master tarif", d.Kode, d.Tarif)
+		}
+	}
 	for _, a := range cat.AturanPaket {
 		if !ada[a.Paket] {
 			t.Errorf("aturan paket %q tidak ada di master tarif", a.Paket)
@@ -89,5 +94,83 @@ func TestUsulanTagihanSetelahSelesai(t *testing.T) {
 	us, siap := s.UsulanTagihan(k.ID)
 	if !siap || len(us) != 2 || us[0].Kode != "I.1.a" || us[1].Kode != "I.4.a" || us[1].Qty != 2 {
 		t.Errorf("usulan = %+v siap %v; want I.1.a x1 dan I.4.a x2 (GDS+GDP)", us, siap)
+	}
+}
+
+func TestTindakanTerstruktur(t *testing.T) {
+	lk, err := loket.NewStore(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := rajal.NewStore(lk, cat)
+	k, err := lk.DaftarKunjungan(lk.UnitByID("pkm-mantangai"), "P-0008", "UMUM", "dr. Contoh A", "UMUM", "Sakit", audit.Sebagai("loket_kasir"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dok := audit.Sebagai("dokter")
+	if err := s.TambahTindakan(k.ID, "TIDAK_ADA", 1, dok); err == nil {
+		t.Error("tindakan tidak dikenal harus ditolak")
+	}
+	if err := s.TambahTindakan(k.ID, "JAHIT", 0, dok); err == nil {
+		t.Error("jumlah 0 harus ditolak")
+	}
+	for _, kode := range []string{"JAHIT", "JAHIT", "PASANG_IMPLAN", "RAWAT_LUKA_KECIL"} {
+		if err := s.TambahTindakan(k.ID, kode, 1, dok); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e := s.Get(k.ID)
+	if len(e.Tindakan) != 3 || e.Tindakan[0].Qty != 2 || e.Tindakan[0].ICD9 != "86.59" || e.Tindakan[0].KPTL == "" || e.Tindakan[0].Versi == "" {
+		t.Fatalf("tindakan = %+v; want jahit x2 dengan ICD-9-CM, KPTL, dan versi tersalin", e.Tindakan)
+	}
+	if got := rajal.TindakanTanpaKode(e); len(got) != 1 {
+		t.Errorf("tindakan tanpa kode = %v, want implan saja", got)
+	}
+	w := rajal.Kesiapan(e, loket.Pasien{NIK: "9999000000000008"}, "UMUM")
+	ada := false
+	for _, x := range w {
+		ada = ada || x.Bagian == "tatalaksana"
+	}
+	if !ada {
+		t.Error("tindakan tanpa ICD-9-CM harus memberi peringatan lunak di Tatalaksana")
+	}
+	if err := s.HapusTindakan(k.ID, 2, dok); err != nil {
+		t.Fatal(err)
+	}
+	if err := lk.UbahStatus(k.ID, "DIPERIKSA", dok); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SelesaiTTD(k.ID, nil, dok, nil); err != nil {
+		t.Fatal(err)
+	}
+	us, _ := s.UsulanTagihan(k.ID)
+	got := map[string]int{}
+	for _, u := range us {
+		got[u.Kode] = u.Qty
+	}
+	if got["B.6"] != 2 || got["B.16"] != 1 || got["B.11.a"] != 0 {
+		t.Errorf("usulan tindakan = %v; want B.6 x2, B.16 x1, tanpa B.11.a yang dihapus", got)
+	}
+	if err := s.TambahTindakan(k.ID, "JAHIT", 1, dok); err == nil {
+		t.Error("tindakan setelah selesai harus ditolak (terkunci)")
+	}
+}
+
+// TestSidikTanpaTindakanTetap: pemeriksaan tanpa tindakan terstruktur menghasilkan sidik yang sama seperti sebelum
+// kolom tindakan ada, sehingga tanda tangan lama tetap sah.
+func TestSidikTanpaTindakanTetap(t *testing.T) {
+	e := rajal.Encounter{VID: "V-1", Fields: map[string]string{"a": "b"}}
+	a := rajal.SidikIsi(e, "P-1")
+	e.Tindakan = []rajal.Tindakan{}
+	if b := rajal.SidikIsi(e, "P-1"); a != b {
+		t.Error("slice tindakan kosong mengubah sidik")
+	}
+	e.Tindakan = []rajal.Tindakan{{Kode: "JAHIT", Qty: 1}}
+	if c := rajal.SidikIsi(e, "P-1"); c == a {
+		t.Error("tindakan harus ikut dalam sidik isi")
 	}
 }
