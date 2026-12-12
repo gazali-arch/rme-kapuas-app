@@ -7,12 +7,12 @@
 
 <section class="card pasien-bar sticky-bar" aria-label="Pasien">
   <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · {{.B.P.NoRM}}</span> <a class="btn btn-ghost btn-xs" href="/rme/poli/rm/{{.B.P.ID}}?v={{.B.K.ID}}">{{icon "history"}} Rekam medis</a></div>
-  <div class="small">{{.B.K.Nomor}} · Cek Kesehatan Gratis{{if .Balita}} (balita dan anak prasekolah){{else if .Lansia}} (lansia){{else}} (dewasa){{end}} · {{.B.K.Nakes}}</div>
+  <div class="small">{{.B.K.Nomor}} · Cek Kesehatan Gratis{{if .Balita}} (balita dan anak prasekolah){{else if .Sekolah}} (anak sekolah · {{.JenjangSekolah}}){{else if .Lansia}} (lansia){{else}} (dewasa){{end}} · {{.B.K.Nakes}}</div>
   <div>{{template "status_chip" .B.K.Status}} <span class="autosave small muted" id="autosave" role="status" aria-live="polite"></span></div>
 </section>
 
 {{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} CKG selesai {{jam .E.SelesaiAt}} dan terkunci.</p>{{template "ttd_info" .E}}{{end}}
-{{if .BukanPaket}}<p class="form-note warn" role="alert">Peserta berusia {{.Umur}} tahun. Paket CKG di RME tersedia untuk balita dan anak prasekolah (1–6 tahun), dewasa, dan lansia. Bayi baru lahir dan anak usia sekolah (Juknis CKG Sekolah) belum tersedia.</p>{{end}}
+{{if .BukanPaket}}<p class="form-note warn" role="alert">Peserta berusia {{.Umur}} tahun. Paket CKG di RME tersedia untuk balita dan anak prasekolah (1–6 tahun), usia sekolah dan remaja (7–17 tahun), dewasa, dan lansia. Bayi baru lahir belum tersedia.</p>{{end}}
 
 {{if .Syarat}}
 <section class="card soft-warn" role="alert" aria-labelledby="h-syarat">
@@ -49,6 +49,37 @@
     <h3>Pemeriksaan lain</h3>
     <div class="row2">
       {{range .ItemBalita}}{{$v := index $.F .Kode}}<div><label class="form-label" for="{{.Kode}}">{{.Nama}}{{if not .Wajib}} <span class="muted small">(bila ada data)</span>{{end}}</label>
+        <select class="form-select" id="{{.Kode}}" name="{{.Kode}}"><option value="">Belum diperiksa</option>{{range .Opsi}}<option {{if eq $v .Pilihan}}selected{{end}}>{{.Pilihan}}</option>{{end}}</select></div>{{end}}
+    </div>
+    <div><label class="form-label" for="catatan_ckg">Catatan</label><textarea class="form-input" id="catatan_ckg" name="catatan_ckg" rows="2">{{index .F "catatan_ckg"}}</textarea></div>
+    <noscript><p><button class="btn btn-outline btn-sm" type="submit">Simpan</button></p></noscript>
+  </fieldset></form>
+</section>
+{{else if .Sekolah}}
+<section class="card sec" id="ckg" aria-labelledby="h-ckg">
+  <h2 id="h-ckg">Pemeriksaan CKG anak usia sekolah dan remaja</h2>
+  <p class="muted small">Jenjang {{.JenjangSekolah}}, umur {{if ge .Bulan 0}}<span class="num">{{.Bulan}}</span> bulan{{else}}belum diketahui (tanggal lahir belum tercatat){{end}}. Status gizi dinilai otomatis terhadap Standar Antropometri Anak IMT/U 5–18 tahun (Permenkes 2/2020), klasifikasi dan tindak lanjut menurut KMK HK.01.07/MENKES/770/2025.</p>
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/ckg_sekolah" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <h3>Status gizi (IMT/U) {{template "ss"}}</h3>
+    <div class="vital">
+      {{template "angka" (list2 . "bb" "Berat badan (kg)")}}
+      {{template "angka" (list2 . "tb" "Tinggi badan (cm)")}}
+    </div>
+    <h3>Tekanan darah {{template "ss"}}</h3>
+    <div class="vital">
+      {{template "angka" (list2 . "td_sis" "Sistolik (mmHg)")}}
+      {{template "angka" (list2 . "td_dia" "Diastolik (mmHg)")}}
+    </div>
+    <p class="muted small">{{if lt .Umur 13}}Usia 7–12 tahun: normal &lt;120/80 mmHg (&lt;persentil 90); bila mendekati batas persentil 90/95 menurut umur dan tinggi badan, rujuk evaluasi dokter.{{else}}Usia 13–17 tahun: normal &lt;120/80 mmHg, prehipertensi 120–129/&lt;80 mmHg, hipertensi tingkat 1 130–139/80–89 mmHg, tingkat 2 ≥140/90 mmHg.{{end}}</p>
+    <h3>Pemeriksaan darah (PoCT) {{template "ss"}}</h3>
+    <div class="vital">
+      {{template "angka" (list2 . "hb" "Hemoglobin (g/dL)")}}
+      {{template "angka" (list2 . "gds" "Gula darah sewaktu (mg/dL)")}}
+    </div>
+    <p class="muted small">{{if .WajibHb}}Hb wajib diperiksa (kelas 7 usia 13 tahun putra/putri atau kelas 10 usia 16 tahun putri). {{else}}Hb diperiksa wajib pada kelas 7 (13 tahun) dan siswi kelas 10 (16 tahun). {{end}}{{if .WajibGDS}}GDS wajib diperiksa pada kunjungan ini.{{else}}GDS diperiksa wajib pada usia 13 dan 16–17 tahun, atau bila ada keluhan/gejala DM maupun obesitas.{{end}}</p>
+    <h3>Pemeriksaan dan skrining sekolah</h3>
+    <div class="row2">
+      {{range .ItemSekolah}}{{$v := index $.F .Kode}}<div><label class="form-label" for="{{.Kode}}">{{.Nama}}{{if not .Wajib}} <span class="muted small">(bila ada data)</span>{{end}}</label>
         <select class="form-select" id="{{.Kode}}" name="{{.Kode}}"><option value="">Belum diperiksa</option>{{range .Opsi}}<option {{if eq $v .Pilihan}}selected{{end}}>{{.Pilihan}}</option>{{end}}</select></div>{{end}}
     </div>
     <div><label class="form-label" for="catatan_ckg">Catatan</label><textarea class="form-input" id="catatan_ckg" name="catatan_ckg" rows="2">{{index .F "catatan_ckg"}}</textarea></div>
@@ -127,7 +158,7 @@
   {{if .Hasil}}
   <table class="lk-tbl compact"><thead><tr><th>Pemeriksaan</th><th>Nilai</th><th>Hasil</th><th>Tindak lanjut</th></tr></thead>
     <tbody>{{range .Hasil}}<tr><td>{{.Pemeriksaan}}</td><td class="mono small">{{.Nilai}}</td><td>{{if .Abnormal}}<span class="chip st-wait">{{.Hasil}}</span>{{else}}<span class="chip st-ok">{{.Hasil}}</span>{{end}}</td><td class="small">{{.TindakLanjut}}</td></tr>{{end}}</tbody></table>
-  <p class="muted small">Klasifikasi otomatis menurut KMK HK.01.07/MENKES/84/2026{{if .Balita}} dan Permenkes 2/2020{{end}} (tabel ambang versi {{.VersiAmbang}}). Tindak lanjut adalah ringkasan; keputusan terapi tetap pada dokter.</p>
+  <p class="muted small">Klasifikasi otomatis menurut {{if .Sekolah}}KMK HK.01.07/MENKES/770/2025 dan Permenkes 2/2020{{else}}KMK HK.01.07/MENKES/84/2026{{if .Balita}} dan Permenkes 2/2020{{end}}{{end}} (tabel ambang versi {{.VersiAmbang}}). Tindak lanjut adalah ringkasan; keputusan terapi tetap pada dokter.</p>
   {{else}}<div class="empty">{{icon "clipboard-list"}}<p>Hasil tampil setelah isian diisi.</p></div>{{end}}
 
   {{with index .F "dialihkan_ke"}}<p class="form-note ok" role="status">{{icon "stethoscope"}} Sudah dialihkan ke Poli Umum: {{.}}.</p>

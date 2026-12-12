@@ -360,9 +360,14 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 			errs = h.s.Cat.ValidasiSehat(e.Fields, e.Multi["layanan"], b.Now)
 		}
 		if ModeCKG(row.K) {
-			errs = ValidasiCKG(e.Fields)
-			if ModeBalita(UmurTahun(row.P, b.Now)) {
+			umur := UmurTahun(row.P, b.Now)
+			switch {
+			case ModeBalita(umur):
 				errs = ValidasiBalita(e.Fields)
+			case ModeSekolah(umur):
+				errs = ValidasiSekolah(e.Fields)
+			default:
+				errs = ValidasiCKG(e.Fields)
 			}
 		}
 		h.tulisJSON(w, http.StatusOK, autosaveResp{OK: true, Waktu: h.s.Lk.Now().Format("15.04"), Stat: statusBagian(e, errs, ISPANonPneumonia(e.Dx)), Err: errs})
@@ -532,6 +537,8 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case ModeBalita(umur):
 			syarat = h.s.Cat.SyaratSelesaiBalita(e.Fields, UmurBulan(row.P, b.Now))
+		case ModeSekolah(umur):
+			syarat = h.s.Cat.SyaratSelesaiSekolah(e.Fields, row.P.JK, UmurBulan(row.P, b.Now))
 		case umur >= 0 && umur < UsiaMinCKGDewasa:
 			syarat = []string{"Paket CKG untuk umur ini belum tersedia di RME."}
 		default:
@@ -687,26 +694,31 @@ func statusBagian(e Encounter, errs map[string]string, porISPA bool) map[string]
 // ckgPage adalah data layar Kunjungan CKG.
 type ckgPage struct {
 	pageBase
-	B           loket.Baris
-	E           Encounter
-	F           map[string]string
-	Err         map[string]string
-	Kunci       bool
-	Umur        int
-	BukanPaket  bool // peserta bayi (<1 tahun) atau usia sekolah (7–17 tahun)
-	Lansia      bool
-	Balita      bool // paket balita dan anak prasekolah (1–6 tahun)
-	Bulan       int  // umur dalam bulan penuh; -1 bila tanggal lahir tidak diketahui
-	ItemBalita  []ItemBalita
-	Hasil       []HasilCKG
-	Abnormal    bool
-	PerluTD2    bool
-	PerluGDS2   bool
-	Fisik       []struct{ Kode, Nama, TindakLanjut string }
-	Syarat      []string
-	VersiAmbang string
-	Ins         *lansia.Instrumen
-	Geri        GeriatriCKG
+	B              loket.Baris
+	E              Encounter
+	F              map[string]string
+	Err            map[string]string
+	Kunci          bool
+	Umur           int
+	BukanPaket     bool // peserta bayi (<1 tahun)
+	Lansia         bool
+	Balita         bool // paket balita dan anak prasekolah (1–6 tahun)
+	Sekolah        bool // paket anak usia sekolah dan remaja (7–17 tahun)
+	JenjangSekolah string
+	WajibHb        bool
+	WajibGDS       bool
+	Bulan          int // umur dalam bulan penuh; -1 bila tanggal lahir tidak diketahui
+	ItemBalita     []ItemBalita
+	ItemSekolah    []ItemSekolah
+	Hasil          []HasilCKG
+	Abnormal       bool
+	PerluTD2       bool
+	PerluGDS2      bool
+	Fisik          []struct{ Kode, Nama, TindakLanjut string }
+	Syarat         []string
+	VersiAmbang    string
+	Ins            *lansia.Instrumen
+	Geri           GeriatriCKG
 }
 
 func (h *Handler) halamanCKG(row loket.Baris, b pageBase) ckgPage {
@@ -715,7 +727,8 @@ func (h *Handler) halamanCKG(row loket.Baris, b pageBase) ckgPage {
 	d.Tab = "periksa"
 	d.Umur = UmurTahun(row.P, b.Now)
 	d.Balita = ModeBalita(d.Umur)
-	d.BukanPaket = d.Umur >= 0 && d.Umur < UsiaMinCKGDewasa && !d.Balita
+	d.Sekolah = ModeSekolah(d.Umur)
+	d.BukanPaket = d.Umur >= 0 && d.Umur < UsiaMinCKGDewasa && !d.Balita && !d.Sekolah
 	d.Lansia = d.Umur >= 60
 	d.Hasil, d.Abnormal = h.hasilCKG(row, b.Now, e)
 	if d.Balita {
@@ -723,13 +736,23 @@ func (h *Handler) halamanCKG(row loket.Baris, b pageBase) ckgPage {
 		d.ItemBalita = h.s.Cat.ItemBalitaUmur(d.Umur)
 		d.Err = ValidasiBalita(e.Fields)
 	}
+	if d.Sekolah {
+		d.Bulan = UmurBulan(row.P, b.Now)
+		d.JenjangSekolah = JenjangSekolah(d.Umur)
+		d.ItemSekolah = h.s.Cat.ItemSekolahUntuk(d.Umur, row.P.JK)
+		d.WajibHb = WajibHbSekolah(d.Umur, row.P.JK)
+		d.WajibGDS = WajibGDSSekolah(d.Umur, e.Fields)
+		d.Err = ValidasiSekolah(e.Fields)
+	}
 	if d.Lansia {
 		d.Ins = h.s.Cat.Lansia
 		d.Geri = h.s.Cat.Geriatri(e.Fields)
 	}
 	_, _, d.PerluTD2, _ = TDDipakai(e.Fields)
 	_, d.PerluGDS2, _ = GDSDipakai(e.Fields)
-	if a := h.s.Cat.Ambang["imt"]; len(a) > 0 {
+	if d.Sekolah {
+		d.VersiAmbang = h.s.Cat.VersiAmbangSekolah()
+	} else if a := h.s.Cat.Ambang["imt"]; len(a) > 0 {
 		d.VersiAmbang = a[0].Versi
 	}
 	return d
@@ -770,6 +793,10 @@ func (h *Handler) hasilCKG(row loket.Baris, now time.Time, e Encounter) ([]Hasil
 	umur := UmurTahun(row.P, now)
 	if ModeBalita(umur) {
 		hs := h.s.Cat.KlasifikasiBalita(e.Fields, row.P.JK, UmurBulan(row.P, now))
+		return hs, AdaAbnormal(hs)
+	}
+	if ModeSekolah(umur) {
+		hs := h.s.Cat.KlasifikasiSekolah(e.Fields, row.P.JK, UmurBulan(row.P, now))
 		return hs, AdaAbnormal(hs)
 	}
 	if umur >= 0 && umur < UsiaMinCKGDewasa {

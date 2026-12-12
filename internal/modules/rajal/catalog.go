@@ -57,22 +57,24 @@ type alias struct{ nama, kode string }
 
 // Catalog menyimpan data rujukan klinis yang dimuat satu kali saat server mulai.
 type Catalog struct {
-	icd       []ICD
-	icdByCode map[string]*ICD
-	tuntas    map[string]bool // kode 3 karakter
-	aliases   []alias
-	obat      []Obat
-	obatByKfa map[string]*Obat
-	Templates []Template
-	paket     []PaketItem
-	Frasa     map[string][]Frasa        // per isian
-	Normal    map[string]string         // teks "normal" per isian temuan fisik
-	Vaksin    []Vaksin                  // vaksin program imunisasi (Kunjungan Sehat)
-	Ambang    map[string][]Ambang       // ambang klasifikasi CKG berversi
-	Lansia    *lansia.Instrumen         // SKILAS dan AKS (CKG lansia)
-	Antro     *antropometri.Standar     // Standar Antropometri Anak (CKG balita)
-	GiziAnak  map[string][]KategoriGizi // kategori status gizi anak per kelompok indeks
-	Balita    []ItemBalita              // pemeriksaan pilihan CKG balita
+	icd           []ICD
+	icdByCode     map[string]*ICD
+	tuntas        map[string]bool // kode 3 karakter
+	aliases       []alias
+	obat          []Obat
+	obatByKfa     map[string]*Obat
+	Templates     []Template
+	paket         []PaketItem
+	Frasa         map[string][]Frasa         // per isian
+	Normal        map[string]string          // teks "normal" per isian temuan fisik
+	Vaksin        []Vaksin                   // vaksin program imunisasi (Kunjungan Sehat)
+	Ambang        map[string][]Ambang        // ambang klasifikasi CKG berversi
+	Lansia        *lansia.Instrumen          // SKILAS dan AKS (CKG lansia)
+	Antro         *antropometri.Standar      // Standar Antropometri Anak (CKG balita dan sekolah)
+	GiziAnak      map[string][]KategoriGizi  // kategori status gizi anak per kelompok indeks
+	Balita        []ItemBalita               // pemeriksaan pilihan CKG balita
+	AmbangSekolah map[string][]AmbangSekolah // ambang klasifikasi CKG Sekolah berversi
+	Sekolah       []ItemSekolah              // pemeriksaan pilihan CKG Sekolah
 }
 
 func readCSV(fsys fs.FS, name string) ([]map[string]string, error) {
@@ -150,6 +152,12 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if c.Balita, err = loadItemBalita(fsys); err != nil {
+		return nil, err
+	}
+	if c.AmbangSekolah, err = loadAmbangSekolah(fsys); err != nil {
+		return nil, err
+	}
+	if c.Sekolah, err = loadItemSekolah(fsys); err != nil {
 		return nil, err
 	}
 	rows, err = readCSV(fsys, "data/klinis/template-soap-contoh.csv")
