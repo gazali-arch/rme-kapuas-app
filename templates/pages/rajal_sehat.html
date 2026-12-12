@@ -5,7 +5,7 @@
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
 
 <section class="card pasien-bar sticky-bar" aria-label="Pasien">
-  <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · {{.B.P.NoRM}}</span></div>
+  <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · {{.B.P.NoRM}}</span> <a class="btn btn-ghost btn-xs" href="/rme/poli/rm/{{.B.P.ID}}?v={{.B.K.ID}}">{{icon "history"}} Rekam medis</a></div>
   <div class="small">{{.B.K.Nomor}} · Kunjungan Sehat · {{.B.K.Nakes}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
   <div>{{template "status_chip" .B.K.Status}} <span class="autosave small muted" id="autosave" role="status" aria-live="polite"></span></div>
 </section>

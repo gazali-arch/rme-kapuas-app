@@ -150,3 +150,16 @@ func TestUmurBulanDanKoreksiPanjang(t *testing.T) {
 		}
 	}
 }
+
+func TestPitaRekamMedis(t *testing.T) {
+	for _, c := range []struct {
+		poli string
+		umur int
+		want string
+	}{{"UMUM", 30, "Dewasa"}, {"UMUM", 17, "Anak"}, {"UMUM", 60, "Lansia"}, {"PTM", 59, "Dewasa"}, {"KIA", 25, "KIA dan KB"},
+		{"GIGI", 70, "Gigi"}, {"UGD", 5, "IGD"}, {"TB", 40, "P2M"}, {"ANAK", 3, "Anak"}, {"SEHAT", 65, "Lansia"}} {
+		if got := rajal.PitaKunjungan(c.poli, c.umur).Label; got != c.want {
+			t.Errorf("PitaKunjungan(%s, %d) = %s, want %s", c.poli, c.umur, got, c.want)
+		}
+	}
+}

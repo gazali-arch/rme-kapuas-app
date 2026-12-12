@@ -1,0 +1,66 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "pita"}}<span class="pita {{.Kelas}}">{{icon .Ikon}} {{.Label}}</span>{{end}}
+{{define "content"}}
+<section class="card rm-map {{.Pita.Kelas}}" aria-labelledby="h-rm">
+  <div class="rm-map-head">
+    <div>
+      <p class="muted small">Rekam medis pasien · {{.Unit.Nama}}</p>
+      <h1 id="h-rm">{{.P.Nama}}</h1>
+      <p class="small"><span class="mono">{{.P.NoRM}}</span> · {{.P.JKLabel}} · {{.P.Umur .Now}}{{if not .P.TglLahir.IsZero}} ({{iso .P.TglLahir}}){{end}}{{if .P.Desa}} · {{.P.Desa}}{{end}} · NIK <span class="mono">{{.P.NIKMask}}</span></p>
+    </div>
+    <div class="rm-map-aksi">{{template "pita" .Pita}}{{if .Kembali}} <a class="btn btn-outline btn-sm" href="{{.Kembali}}">{{icon "arrow-left"}} Kembali ke pemeriksaan</a>{{end}}</div>
+  </div>
+  <p class="muted small">Warna map mengikuti kelompok pasien; tiap kunjungan diberi warna poli. Riwayat yang tampil: kunjungan {{.Jendela}} hari terakhir. Riwayat lebih lama menyusul pada tahap berikutnya.</p>
+</section>
+
+{{if .Lain}}
+<section class="card soft-warn" aria-labelledby="h-lintas">
+  <h2 id="h-lintas">{{icon "lock"}} {{.Lain}} kunjungan di Puskesmas lain</h2>
+  <p class="small">Rinciannya tertutup. Untuk membukanya, tulis alasan klinis. Pembukaan dicatat di jejak aktivitas atas nama Anda.</p>
+  <form method="post" action="/rme/poli/rm-lintas{{if .Terpilih}}?v={{.Terpilih}}{{end}}" class="form-stack">
+    <input type="hidden" name="pid" value="{{.P.ID}}">
+    <label class="form-label" for="alasan">Alasan membuka</label>
+    <input class="form-input" id="alasan" name="alasan" value="{{.Alasan}}" maxlength="200" required minlength="10" placeholder="mis. pasien rujukan, perlu riwayat obat" {{if .ErrAlas}}aria-invalid="true"{{end}}>
+    {{with .ErrAlas}}<p class="field-err">{{.}}</p>{{end}}
+    <div class="row-actions"><button class="btn btn-outline btn-sm" type="submit">{{icon "eye"}} Buka rincian</button></div>
+  </form>
+</section>
+{{end}}
+{{if .Lintas}}<p class="form-note ok" role="status">{{icon "info"}} Rincian kunjungan Puskesmas lain dibuka dengan alasan: "{{.Alasan}}". Tercatat di jejak aktivitas.</p>{{end}}
+
+<section aria-label="Riwayat kunjungan">
+  {{if .Entri}}
+  <ol class="rm-garis">
+    {{range .Entri}}
+    <li class="card rm-entri {{.Pita.Kelas}}{{if eq .B.K.ID $.Terpilih}} rm-kini{{end}}">
+      <div class="rm-entri-head">
+        <div><strong>{{tgl .B.K.Daftar}}</strong> <span class="muted small">{{jam .B.K.Daftar}}</span><br>
+          <span class="small">{{.B.Poli.Nama}} · {{.Jenis}} · {{.B.K.Nakes}}{{if not .DiUnit}} · <strong>{{.UnitNama}}</strong>{{end}}</span></div>
+        <div class="rm-entri-tanda">{{template "pita" .Pita}}
+          {{if .Rinci}}{{if .Selesai}}<span class="chip st-ok" title="Selesai dan terkunci">{{icon "lock"}} Selesai {{jam .Waktu}}</span>{{else}}{{template "status_chip" .B.K.Status}}{{end}}{{end}}</div>
+      </div>
+      {{if .Rinci}}
+      <dl class="rm-isi">
+        {{with .Keluhan}}<dt>Keluhan</dt><dd>{{.}}</dd>{{end}}
+        {{with .TTV}}<dt>Tanda vital</dt><dd class="mono small">{{.}}</dd>{{end}}
+        {{if .Dx}}<dt>Diagnosis</dt><dd>{{range $i, $d := .Dx}}{{if $i}}; {{end}}<span class="mono">{{$d.Kode}}</span> {{$d.Display}}{{end}}</dd>{{end}}
+        {{with .Asesmen}}<dt>Asesmen</dt><dd>{{.}}</dd>{{end}}
+        {{with .Tindakan}}<dt>Tindakan</dt><dd>{{.}}</dd>{{end}}
+        {{with .Vaksin}}<dt>Imunisasi</dt><dd>{{.}}</dd>{{end}}
+        {{if .Resep}}<dt>Obat</dt><dd><ul class="plain">{{range .Resep}}<li>{{.Nama}}{{with .Dosis}} · {{.}}{{end}}{{with .Aturan}} · {{.}}{{end}} · <span class="mono">{{.Jumlah}}</span></li>{{end}}</ul></dd>{{end}}
+        {{with .Rencana}}<dt>Rencana</dt><dd>{{.}}</dd>{{end}}
+        {{if .Hasil}}<dt>Hasil CKG</dt><dd><ul class="plain">{{range .Hasil}}<li>{{.Pemeriksaan}}{{with .Nilai}} <span class="mono small">{{.}}</span>{{end}}: {{if .Abnormal}}<span class="chip st-wait">{{.Hasil}}</span>{{else}}<span class="chip st-ok">{{.Hasil}}</span>{{end}}</li>{{end}}</ul></dd>{{end}}
+      </dl>
+      {{if and (not .Keluhan) (not .Dx) (not .Resep) (not .Hasil) (not .TTV) (not .Vaksin)}}<p class="muted small">Belum ada isian pemeriksaan.</p>{{end}}
+      {{if .DiUnit}}<p class="small"><a href="/rme/poli/periksa/{{.B.K.ID}}">Buka kunjungan</a></p>{{end}}
+      {{else}}
+      <p class="muted small">{{icon "lock"}} Rincian tertutup (kunjungan di Puskesmas lain).</p>
+      {{end}}
+    </li>
+    {{end}}
+  </ol>
+  {{else}}
+  <div class="card empty">{{icon "history"}}<p>Belum ada kunjungan tercatat untuk pasien ini.</p></div>
+  {{end}}
+</section>
+{{end}}

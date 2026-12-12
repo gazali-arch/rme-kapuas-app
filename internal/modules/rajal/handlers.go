@@ -61,6 +61,9 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/poli/{vid}/template", h.template)
 	mux.HandleFunc("POST /rme/poli/{vid}/selesai", h.selesai)
 	mux.HandleFunc("POST /rme/poli/{vid}/alihkan", h.alihkan)
+	mux.HandleFunc("GET /rme/poli/rm/{pid}", h.rekamMedis)
+	// POST tiga segmen agar tidak bertabrakan dengan pola POST /rme/poli/{vid}/... (ID pasien di formulir).
+	mux.HandleFunc("POST /rme/poli/rm-lintas", h.rekamMedisLintas)
 }
 
 type pageBase struct {
