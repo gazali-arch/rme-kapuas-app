@@ -9,7 +9,8 @@
       <label class="small muted" for="l-bulan">Bulan</label>
       <select class="form-select form-select-sm" id="l-bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
       <button class="btn btn-ghost btn-sm" type="submit">Tampilkan</button>
-      <a class="btn btn-primary btn-sm" href="/rme/apotek/lplpo.csv?bulan={{.Bulan}}">{{icon "file-text"}} Unduh (Excel/CSV)</a>
+      <a class="btn btn-primary btn-sm" href="/rme/apotek/lplpo.xlsx?bulan={{.Bulan}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+      <a class="btn btn-ghost btn-sm" href="/rme/apotek/lplpo.csv?bulan={{.Bulan}}">Unduh CSV</a>
     </form>
   </div>
   <p class="muted small">Laporan Pemakaian dan Lembar Permintaan Obat, dihitung otomatis dari mutasi stok.

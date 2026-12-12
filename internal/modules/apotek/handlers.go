@@ -3,6 +3,7 @@ package apotek
 import (
 	"encoding/csv"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"sort"
@@ -17,6 +18,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
+	"github.com/xuri/excelize/v2"
 )
 
 // PeranApotek adalah peran cadangan untuk jejak bila tidak ada sesi (uji unit).
@@ -43,6 +45,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/apotek/stok/{id}/koreksi", h.koreksi)
 	mux.HandleFunc("GET /rme/apotek/lplpo", h.lplpo)
 	mux.HandleFunc("GET /rme/apotek/lplpo.csv", h.lplpoCSV)
+	mux.HandleFunc("GET /rme/apotek/lplpo.xlsx", h.lplpoXLSX)
 	mux.HandleFunc("GET /rme/apotek/resep/{vid}", h.resep)
 	mux.HandleFunc("POST /rme/apotek/resep/{vid}/serahkan", h.serahkan)
 	mux.HandleFunc("GET /rme/apotek/resep/{vid}/etiket", h.etiket)
@@ -371,6 +374,8 @@ func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
 
 var namaBulan = [...]string{"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
 
+var lplpoHeader = []string{"No", "Kode KFA", "Nama obat", "Stok awal", "Penerimaan", "Persediaan", "Pemakaian", "Rusak/kedaluwarsa", "Koreksi", "Sisa stok", "Stok optimum", "Permintaan"}
+
 // lplpoCSV mengunduh LPLPO sebagai CSV (terbuka di Excel). Unduhan dicatat EXPORT_DATA.
 func (h *Handler) lplpoCSV(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "LPLPO", "lplpo")
@@ -394,7 +399,7 @@ func (h *Handler) lplpoCSV(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = c.Write([]string{"LPLPO", b.Unit.Nama, periode})
 	_ = c.Write([]string{"Parameter", "versi " + l.Parameter.Versi, "waktu tunggu " + strconv.Itoa(l.Parameter.WaktuTunggu) + " bulan", "stok pengaman " + strconv.Itoa(l.Parameter.PengamanPersen) + "%"})
-	_ = c.Write([]string{"No", "Kode KFA", "Nama obat", "Stok awal", "Penerimaan", "Persediaan", "Pemakaian", "Rusak/kedaluwarsa", "Koreksi", "Sisa stok", "Stok optimum", "Permintaan"})
+	_ = c.Write(lplpoHeader)
 	it := strconv.Itoa
 	for i, x := range l.Baris {
 		_ = c.Write([]string{it(i + 1), x.KFA, aman(x.Nama), it(x.Awal), it(x.Terima), it(x.Persediaan), it(x.Pakai), it(x.Rusak), it(x.Koreksi), it(x.Sisa), it(x.Optimum), it(x.Permintaan)})
@@ -403,6 +408,125 @@ func (h *Handler) lplpoCSV(w http.ResponseWriter, r *http.Request) {
 	if err := c.Error(); err != nil {
 		log.Printf("tulis CSV LPLPO: %v", err)
 	}
+}
+
+// lplpoXLSX mengunduh LPLPO sebagai workbook Excel. Unduhan dicatat EXPORT_DATA.
+func (h *Handler) lplpoXLSX(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "LPLPO", "lplpo")
+	awal := h.bulanLaporan(r, b.Now)
+	l, err := h.s.LPLPO(r.Context(), b.Unit.ID, awal)
+	if err != nil {
+		log.Printf("LPLPO XLSX: %v", err)
+		http.Error(w, "LPLPO belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
+		return
+	}
+	data, err := buatLPLPOXLSX(l, b.Unit.Nama)
+	if err != nil {
+		log.Printf("buat XLSX LPLPO: %v", err)
+		http.Error(w, "LPLPO belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
+		return
+	}
+	h.s.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA LPLPO", b.Unit.ID+" "+awal.Format("2006-01"))
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", `attachment; filename="lplpo-`+b.Unit.ID+"-"+awal.Format("2006-01")+`.xlsx"`)
+	w.Header().Set("Cache-Control", "no-store")
+	if _, err := w.Write(data); err != nil {
+		log.Printf("tulis XLSX LPLPO: %v", err)
+	}
+}
+
+func buatLPLPOXLSX(l LPLPO, namaUnit string) ([]byte, error) {
+	f := excelize.NewFile()
+	defer func() { _ = f.Close() }()
+	const sheet = "LPLPO"
+	if err := f.SetSheetName("Sheet1", sheet); err != nil {
+		return nil, fmt.Errorf("ubah nama lembar: %w", err)
+	}
+	periode := namaBulan[l.Bulan.Month()] + " " + strconv.Itoa(l.Bulan.Year())
+	if l.Berjalan {
+		periode += " (sementara, bulan berjalan)"
+	}
+	judul := "LPLPO - " + namaUnit + " - " + periode
+	if err := f.SetCellStr(sheet, "A1", aman(judul)); err != nil {
+		return nil, fmt.Errorf("tulis judul: %w", err)
+	}
+	parameter := []string{
+		"Parameter",
+		"versi " + l.Parameter.Versi,
+		"waktu tunggu " + strconv.Itoa(l.Parameter.WaktuTunggu) + " bulan",
+		"stok pengaman " + strconv.Itoa(l.Parameter.PengamanPersen) + "%",
+	}
+	for i, v := range parameter {
+		cell, err := excelize.CoordinatesToCellName(i+1, 2)
+		if err != nil {
+			return nil, fmt.Errorf("alamat sel parameter: %w", err)
+		}
+		if err := f.SetCellStr(sheet, cell, aman(v)); err != nil {
+			return nil, fmt.Errorf("tulis parameter: %w", err)
+		}
+	}
+	for i, header := range lplpoHeader {
+		cell, err := excelize.CoordinatesToCellName(i+1, 3)
+		if err != nil {
+			return nil, fmt.Errorf("alamat sel header: %w", err)
+		}
+		if err := f.SetCellStr(sheet, cell, header); err != nil {
+			return nil, fmt.Errorf("tulis header: %w", err)
+		}
+	}
+	headerStyle, err := f.NewStyle(&excelize.Style{Font: &excelize.Font{Bold: true}})
+	if err != nil {
+		return nil, fmt.Errorf("buat gaya header: %w", err)
+	}
+	if err := f.SetCellStyle(sheet, "A3", "L3", headerStyle); err != nil {
+		return nil, fmt.Errorf("atur gaya header: %w", err)
+	}
+	widths := []float64{8, 18, 40, 14, 14, 14, 14, 20, 14, 14, 16, 14}
+	for i, width := range widths {
+		col, err := excelize.ColumnNumberToName(i + 1)
+		if err != nil {
+			return nil, fmt.Errorf("nama kolom: %w", err)
+		}
+		if err := f.SetColWidth(sheet, col, col, width); err != nil {
+			return nil, fmt.Errorf("atur lebar kolom: %w", err)
+		}
+	}
+	if err := f.SetPanes(sheet, &excelize.Panes{
+		Freeze: true, YSplit: 3, TopLeftCell: "A4", ActivePane: "bottomLeft",
+		Selection: []excelize.Selection{{SQRef: "A4:L4", ActiveCell: "A4", Pane: "bottomLeft"}},
+	}); err != nil {
+		return nil, fmt.Errorf("bekukan header: %w", err)
+	}
+	for i, baris := range l.Baris {
+		row := i + 4
+		if err := f.SetCellInt(sheet, "A"+strconv.Itoa(row), int64(i+1)); err != nil {
+			return nil, fmt.Errorf("tulis nomor baris: %w", err)
+		}
+		for col, value := range []string{aman(baris.KFA), aman(baris.Nama)} {
+			cell, err := excelize.CoordinatesToCellName(col+2, row)
+			if err != nil {
+				return nil, fmt.Errorf("alamat sel teks: %w", err)
+			}
+			if err := f.SetCellStr(sheet, cell, value); err != nil {
+				return nil, fmt.Errorf("tulis sel teks: %w", err)
+			}
+		}
+		angka := []int{baris.Awal, baris.Terima, baris.Persediaan, baris.Pakai, baris.Rusak, baris.Koreksi, baris.Sisa, baris.Optimum, baris.Permintaan}
+		for col, value := range angka {
+			cell, err := excelize.CoordinatesToCellName(col+4, row)
+			if err != nil {
+				return nil, fmt.Errorf("alamat sel angka: %w", err)
+			}
+			if err := f.SetCellInt(sheet, cell, int64(value)); err != nil {
+				return nil, fmt.Errorf("tulis sel angka: %w", err)
+			}
+		}
+	}
+	buf, err := f.WriteToBuffer()
+	if err != nil {
+		return nil, fmt.Errorf("simpan workbook: %w", err)
+	}
+	return buf.Bytes(), nil
 }
 
 // aman mencegah injeksi rumus spreadsheet (CSV injection): sel yang diawali = + - @ diberi tanda kutip tunggal.
