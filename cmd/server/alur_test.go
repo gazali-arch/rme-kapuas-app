@@ -627,3 +627,70 @@ func TestLPLPOLayarDanUnduh(t *testing.T) {
 		t.Errorf("perawat mengunduh LPLPO = %d, want 403", code)
 	}
 }
+
+// TestLaboratoriumAlurOrderHasil: dokter memesan lab, analis mengisi lalu memvalidasi dengan PIN, dan hasil tampil di
+// layar dokter serta rekam medis. Loket, Apotek, dan perawat tidak membuka Laboratorium.
+func TestLaboratoriumAlurOrderHasil(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	dok := masuk(t, srv, "dokter1")
+	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/penunjang", url.Values{"lab": {"GDS", "HB"}}, nil); code != http.StatusSeeOther && code != http.StatusOK {
+		t.Fatalf("simpan order lab = %d", code)
+	}
+	if _, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil); !strings.Contains(page, "Menunggu hasil laboratorium") {
+		t.Error("layar dokter harus menandai hasil lab yang ditunggu")
+	}
+	l := masuk(t, srv, "lab1")
+	_, page, hd := l.getTahan(t, "/rme/lab")
+	if !strings.Contains(page, "Paulus Dummy") || !strings.Contains(page, "Belum diisi") {
+		t.Fatalf("worklist lab tanpa permintaan baru (Location %q)", hd.Get("Location"))
+	}
+	if code, page := l.post(t, "/rme/lab/"+vid+"/simpan", url.Values{"aksi": {"simpan"}, "n_GDS": {"45"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan sementara = %d %s", code, page)
+	}
+	if _, page, _ := l.get(t, "/rme/lab/"+vid, nil); !strings.Contains(page, "Kritis rendah") {
+		t.Error("GDS 45 harus bertanda kritis rendah")
+	}
+	if code, page := l.post(t, "/rme/lab/"+vid+"/simpan", url.Values{"aksi": {"validasi"}, "n_GDS": {"45"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "semua hasil pemeriksaan") {
+		t.Errorf("validasi belum lengkap = %d", code)
+	}
+	if code, page := l.post(t, "/rme/lab/"+vid+"/simpan", url.Values{"aksi": {"validasi"}, "n_GDS": {"45"}, "n_HB": {"14"}, "pin": {"000000"}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(strings.ToLower(page), "pin") {
+		t.Errorf("validasi PIN salah = %d", code)
+	}
+	if _, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil); strings.Contains(page, "divalidasi ATLM") {
+		t.Error("hasil belum tervalidasi tidak boleh tampil di layar dokter")
+	}
+	if code, _ := l.post(t, "/rme/lab/"+vid+"/simpan", url.Values{"aksi": {"validasi"}, "n_GDS": {"45"}, "n_HB": {"14"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("validasi = %d", code)
+	}
+	if _, page, _ := l.get(t, "/rme/lab/"+vid, nil); !strings.Contains(page, "Divalidasi oleh") || !strings.Contains(page, "ATLM Contoh I") {
+		t.Error("layar hasil harus menampilkan status tervalidasi")
+	}
+	if code, _ := l.post(t, "/rme/lab/"+vid+"/simpan", url.Values{"aksi": {"simpan"}, "n_GDS": {"100"}, "n_HB": {"14"}}, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("ubah setelah validasi = %d, want 422", code)
+	}
+	_, page, _ = dok.get(t, "/rme/poli/periksa/"+vid, nil)
+	for _, want := range []string{"Hasil laboratorium", "divalidasi ATLM Contoh I", "Glukosa sewaktu", "Kritis rendah", "13–17"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("layar dokter tanpa %q", want)
+		}
+	}
+	if _, page, _ := dok.get(t, "/rme/poli/rm/P-0008", nil); !strings.Contains(page, "Hasil lab") || !strings.Contains(page, "Glukosa sewaktu") {
+		t.Error("rekam medis pasien harus memuat hasil lab tervalidasi")
+	}
+	for _, user := range []string{"loket1", "apoteker1", "perawat1"} {
+		if code, _, _ := masuk(t, srv, user).get(t, "/rme/lab", nil); code != http.StatusForbidden {
+			t.Errorf("%s membuka Laboratorium = %d, want 403", user, code)
+		}
+	}
+	if code, _, _ := l.get(t, "/rme/poli/periksa/"+vid, nil); code != http.StatusForbidden {
+		t.Errorf("lab1 membuka isi pemeriksaan = %d, want 403", code)
+	}
+}

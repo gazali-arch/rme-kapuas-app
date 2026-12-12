@@ -144,9 +144,18 @@
     <div class="cek-grid">{{range .Lab}}<label class="check"><input type="checkbox" name="lab" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}</div>
     <label class="form-label" for="penunjang_ket">Catatan penunjang lain (radiologi, EKG)</label>
     <textarea class="form-input" id="penunjang_ket" name="penunjang_ket" rows="2">{{index .F "penunjang_ket"}}</textarea>
-    <p class="muted small">Kode LOINC diambil dari terminologi laboratorium v1.1. Hasil laboratorium belum ada di prototipe.</p>
+    <p class="muted small">Order tersimpan langsung masuk ke daftar permintaan Laboratorium. Kode LOINC dari katalog pemeriksaan berversi.</p>
     <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan penunjang</button></div>
   </fieldset></form>
+  {{if .LabHasil}}
+  <div class="lab-hasil" aria-labelledby="h-labhasil">
+    <h3 id="h-labhasil" class="form-label">{{icon "flask-conical"}} Hasil laboratorium <span class="muted small">· divalidasi {{.LabOleh}}</span></h3>
+    <table class="lk-tbl compact lab-tbl">
+      <thead><tr><th>Pemeriksaan</th><th class="r">Hasil</th><th>Satuan</th><th>Rujukan</th><th>Tanda</th></tr></thead>
+      <tbody>{{range .LabHasil}}<tr{{if .Kritis}} class="prio"{{end}}><td>{{.Nama}}</td><td class="r mono"><strong>{{.Nilai}}</strong></td><td class="small">{{.Satuan}}</td><td class="small mono">{{.Rujukan}}</td><td>{{template "lab_tanda" .Tanda}}</td></tr>{{end}}</tbody>
+    </table>
+  </div>
+  {{else if .LabTunggu}}<p class="form-note small" role="status">{{icon "clock"}} Menunggu hasil laboratorium. Hasil tampil di sini setelah divalidasi analis.</p>{{end}}
   <p class="lanjut"><button type="button" class="btn btn-ghost btn-sm" data-lanjut="diagnosis">Lanjut ke Diagnosis ›</button></p>
   </div>
 </details>

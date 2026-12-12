@@ -19,6 +19,7 @@ import (
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pengaturan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
@@ -235,6 +236,19 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		}
 	}
 	apotek.New(cfg, rend, farmasi).Routes(mux)
+	labor := lab.NewStore(periksa)
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := labor.PakaiPenyimpan(ctx, &lab.Postgres{Pool: pool})
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan Laboratorium ke database: %w", err)
+		}
+	}
+	rj.Lab = labor // hasil tervalidasi tampil di layar pemeriksaan dan rekam medis
+	lh := lab.New(cfg, rend, labor)
+	lh.PIN = authSvc // validasi hasil dengan PIN tanda tangan analis
+	lh.Routes(mux)
 	peng := pengaturan.New(cfg, rend, store, cat, wil)
 	peng.SetAuth(authSvc)
 	if pool != nil {
@@ -261,6 +275,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/poli/periksa", Izin: auth.IzinPeriksa},
 		{Awalan: "/rme/poli/V-", Izin: auth.IzinPeriksa},
 		{Awalan: "/rme/apotek", Izin: auth.IzinApotek},
+		{Awalan: "/rme/lab", Izin: auth.IzinLab},
 		{Awalan: "/rme/poli/rm", Izin: auth.IzinPeriksa}, // rekam medis pasien (/rm/{pid} dan /rm-lintas): hanya tenaga kesehatan pemeriksa
 	})
 	if cfg.Staging() {

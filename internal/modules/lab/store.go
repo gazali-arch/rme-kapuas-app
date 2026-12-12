@@ -1,0 +1,240 @@
+// Package lab adalah Laboratorium Puskesmas tahap 1: worklist permintaan dari Poli, pengisian hasil dengan tanda
+// normal/rendah/tinggi/kritis menurut rujukan berversi, dan validasi analis yang mengunci hasil.
+package lab
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"time"
+
+	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// Item adalah hasil satu pemeriksaan.
+type Item struct {
+	Kode  string `json:"kode"`
+	Nilai string `json:"nilai"`
+	Tanda string `json:"tanda"`
+}
+
+// Hasil adalah hasil laboratorium satu kunjungan.
+type Hasil struct {
+	VID       string    `json:"vid"`
+	Unit      string    `json:"facility_id"`
+	Item      []Item    `json:"item"`
+	Catatan   string    `json:"catatan,omitempty"`
+	DiisiOleh string    `json:"diisi_oleh"`
+	DiisiAt   time.Time `json:"diisi_at"`
+	Valid     bool      `json:"valid"`
+	ValidOleh string    `json:"valid_oleh,omitempty"`
+	ValidAt   time.Time `json:"valid_at,omitempty"`
+}
+
+// Nilai mengembalikan hasil satu kode pemeriksaan.
+func (h Hasil) Nilai(kode string) (Item, bool) {
+	for _, x := range h.Item {
+		if x.Kode == kode {
+			return x, true
+		}
+	}
+	return Item{}, false
+}
+
+// Galat yang boleh ditampilkan.
+var (
+	ErrTervalidasi  = errors.New("hasil sudah divalidasi dan terkunci")
+	ErrTanpaOrder   = errors.New("kunjungan ini tidak memiliki permintaan laboratorium")
+	ErrBelumLengkap = errors.New("isi semua hasil pemeriksaan yang diminta sebelum validasi")
+)
+
+// ErrNilai menandai nilai yang tidak sah untuk satu pemeriksaan.
+type ErrNilai struct{ Nama string }
+
+func (e ErrNilai) Error() string {
+	return "nilai " + e.Nama + " tidak sah (angka dengan paling banyak satu desimal, atau salah satu pilihan)"
+}
+
+// Penyimpan menulis hasil ke database.
+type Penyimpan interface {
+	Simpan(ctx context.Context, h Hasil, visitedAt time.Time) error
+	Muat(ctx context.Context, sejak time.Time) ([]Hasil, error)
+}
+
+// Store menyimpan hasil di memori, ditulis lebih dulu ke Penyimpan bila dipasang.
+type Store struct {
+	mu     sync.Mutex
+	rj     *rajal.Store
+	hasil  map[string]Hasil
+	simpan Penyimpan
+}
+
+// NewStore membuat Store.
+func NewStore(rj *rajal.Store) *Store { return &Store{rj: rj, hasil: map[string]Hasil{}} }
+
+// PakaiPenyimpan memuat hasil 90 hari terakhir dan menulis ke database berikutnya.
+func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
+	h, err := p.Muat(ctx, s.rj.Lk.Now().Add(-loket.JendelaMuat))
+	if err != nil {
+		return fmt.Errorf("muat hasil lab: %w", err)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.simpan = p
+	for _, x := range h {
+		s.hasil[x.VID] = x
+	}
+	return nil
+}
+
+// Hasil mengembalikan hasil kunjungan.
+func (s *Store) Hasil(vid string) (Hasil, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	h, ok := s.hasil[vid]
+	return h, ok
+}
+
+// Order mengembalikan pemeriksaan yang diminta pada kunjungan, sesuai katalog.
+func (s *Store) Order(vid string) []rajal.LabDef {
+	var out []rajal.LabDef
+	for _, k := range s.rj.Get(vid).Multi["lab"] {
+		if d, ok := s.rj.Cat.LabByKode(k); ok {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+func (s *Store) tulis(ctx context.Context, h Hasil, visitedAt time.Time) error {
+	if s.simpan == nil {
+		return nil
+	}
+	if err := s.simpan.Simpan(ctx, h, visitedAt); err != nil {
+		return fmt.Errorf("simpan hasil lab: %w", err)
+	}
+	return nil
+}
+
+// Isi menyimpan nilai hasil (kosong boleh, untuk diisi bertahap). Tanda dihitung dari rujukan dan batas kritis.
+func (s *Store) Isi(ctx context.Context, b loket.Baris, unit string, nilai map[string]string, catatan, olehNama string, oleh audit.Pelaku) (Hasil, error) {
+	order := s.Order(b.K.ID)
+	if len(order) == 0 {
+		return Hasil{}, ErrTanpaOrder
+	}
+	h := Hasil{VID: b.K.ID, Unit: unit, Catatan: strings.TrimSpace(catatan), DiisiOleh: olehNama, DiisiAt: s.rj.Lk.Now().Truncate(time.Microsecond)}
+	if len([]rune(h.Catatan)) > 500 {
+		h.Catatan = string([]rune(h.Catatan)[:500])
+	}
+	for _, d := range order {
+		v := strings.TrimSpace(nilai[d.Kode])
+		if v == "" {
+			continue
+		}
+		t, ok := d.TandaiHasil(v, b.P.JK)
+		if !ok {
+			return Hasil{}, ErrNilai{d.Nama}
+		}
+		h.Item = append(h.Item, Item{Kode: d.Kode, Nilai: d.NilaiBaku(v), Tanda: t})
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if lama, ok := s.hasil[b.K.ID]; ok && lama.Valid {
+		return Hasil{}, ErrTervalidasi
+	}
+	if err := s.tulis(ctx, h, b.K.Daftar); err != nil {
+		return Hasil{}, err
+	}
+	s.hasil[b.K.ID] = h
+	s.rj.Lk.Catat(oleh, "UPDATE hasil lab", b.K.ID)
+	return h, nil
+}
+
+// Validasi mengunci hasil setelah semua pemeriksaan yang diminta terisi.
+func (s *Store) Validasi(ctx context.Context, b loket.Baris, olehNama string, oleh audit.Pelaku) (Hasil, error) {
+	order := s.Order(b.K.ID)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	h, ok := s.hasil[b.K.ID]
+	if ok && h.Valid {
+		return Hasil{}, ErrTervalidasi
+	}
+	for _, d := range order {
+		if _, ada := h.Nilai(d.Kode); !ada {
+			return Hasil{}, ErrBelumLengkap
+		}
+	}
+	if len(order) == 0 {
+		return Hasil{}, ErrTanpaOrder
+	}
+	h.Valid, h.ValidOleh, h.ValidAt = true, olehNama, s.rj.Lk.Now().Truncate(time.Microsecond)
+	if err := s.tulis(ctx, h, b.K.Daftar); err != nil {
+		return Hasil{}, err
+	}
+	s.hasil[b.K.ID] = h
+	s.rj.Lk.Catat(oleh, "SIGN hasil lab", b.K.ID)
+	return h, nil
+}
+
+// HasilTervalidasi memenuhi rajal.PembacaLab: ringkasan hasil yang sudah divalidasi untuk layar dokter dan rekam medis.
+func (s *Store) HasilTervalidasi(vid string) ([]rajal.HasilLabRingkas, string, bool) {
+	h, ok := s.Hasil(vid)
+	if !ok || !h.Valid {
+		return nil, "", false
+	}
+	jk := ""
+	if b, ok := s.rj.Lk.KunjunganByID(vid); ok {
+		jk = b.P.JK
+	}
+	var out []rajal.HasilLabRingkas
+	for _, x := range h.Item {
+		d, _ := s.rj.Cat.LabByKode(x.Kode)
+		out = append(out, rajal.HasilLabRingkas{Nama: d.Nama, Nilai: x.Nilai, Satuan: d.Satuan, Rujukan: d.TeksRujukan(jk), Tanda: x.Tanda, Kritis: rajal.Kritis(x.Tanda)})
+	}
+	return out, h.ValidOleh, true
+}
+
+// Postgres menyimpan hasil lab di PostgreSQL.
+type Postgres struct{ Pool *pgxpool.Pool }
+
+// Simpan menyisipkan atau memperbarui hasil; database menolak perubahan hasil yang sudah divalidasi.
+func (pg *Postgres) Simpan(ctx context.Context, h Hasil, visitedAt time.Time) error {
+	b, err := json.Marshal(h)
+	if err != nil {
+		return fmt.Errorf("kodekan hasil lab: %w", err)
+	}
+	var at *time.Time
+	if h.Valid {
+		t := h.ValidAt
+		at = &t
+	}
+	if err := kueri.New(pg.Pool).SimpanHasilLab(ctx, kueri.SimpanHasilLabParams{EncounterID: h.VID, VisitedAt: visitedAt, FacilityID: h.Unit,
+		Isi: b, Divalidasi: h.Valid, DivalidasiAt: at}); err != nil {
+		return fmt.Errorf("simpan hasil lab %s: %w", h.VID, err)
+	}
+	return nil
+}
+
+// Muat membaca hasil sejak waktu tertentu.
+func (pg *Postgres) Muat(ctx context.Context, sejak time.Time) ([]Hasil, error) {
+	rows, err := kueri.New(pg.Pool).HasilLabSejak(ctx, sejak)
+	if err != nil {
+		return nil, fmt.Errorf("baca hasil lab: %w", err)
+	}
+	out := make([]Hasil, 0, len(rows))
+	for _, r := range rows {
+		var h Hasil
+		if err := json.Unmarshal(r.Isi, &h); err != nil {
+			return nil, fmt.Errorf("baca hasil lab %s: %w", r.EncounterID, err)
+		}
+		out = append(out, h)
+	}
+	return out, nil
+}

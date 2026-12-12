@@ -89,6 +89,16 @@ type Facility struct {
 	KodeLama      *string
 }
 
+type HasilLab struct {
+	EncounterID  string
+	VisitedAt    time.Time
+	FacilityID   string
+	Isi          []byte
+	Divalidasi   bool
+	DivalidasiAt *time.Time
+	UpdatedAt    time.Time
+}
+
 type Kecamatan struct {
 	Kode string
 	Nama string

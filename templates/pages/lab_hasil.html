@@ -1,0 +1,50 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "lab_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{with .Sukses}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
+<section class="card pasien-bar" aria-label="Pasien">
+  <div><strong>{{.B.P.Nama}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · <span class="mono">{{.B.P.NoRM}}</span></span></div>
+  <div class="small">{{.B.K.Nomor}} · {{.B.Poli.Nama}} · peminta {{.B.K.Nakes}}</div>
+  {{if .Kritis}}<div><span class="chip st-no">{{icon "info"}} Ada nilai kritis: laporkan segera ke dokter peminta</span></div>{{end}}
+</section>
+
+<section class="card" aria-labelledby="h-hasil">
+  <h2 id="h-hasil">Hasil pemeriksaan</h2>
+  {{if .H.Valid}}
+  <p class="form-note ok small" role="status">{{icon "lock"}} Divalidasi oleh <strong>{{.H.ValidOleh}}</strong> pada {{tgl .H.ValidAt}} {{jam .H.ValidAt}}. Hasil terkunci dan sudah tampil di layar pemeriksa. Koreksi hanya lewat addendum.</p>
+  <table class="lk-tbl lab-tbl">
+    <thead><tr><th>Pemeriksaan</th><th class="r">Hasil</th><th>Satuan</th><th>Rujukan</th><th>Tanda</th></tr></thead>
+    <tbody>{{range .Isian}}<tr><td>{{.D.Nama}}</td><td class="r mono"><strong>{{.Nilai}}</strong></td><td class="small">{{.D.Satuan}}</td><td class="small mono">{{.Rujukan}}</td><td>{{template "lab_tanda" .Tanda}}</td></tr>{{end}}</tbody>
+  </table>
+  {{with .H.Catatan}}<p class="small">Catatan: {{.}}</p>{{end}}
+  <p class="small muted">Diisi oleh {{.H.DiisiOleh}} pada {{tgl .H.DiisiAt}} {{jam .H.DiisiAt}}.</p>
+  <p><a class="btn btn-ghost" href="/rme/lab">Kembali ke daftar</a></p>
+  {{else}}
+  <p class="muted small">Isi angka dengan titik atau koma untuk desimal (paling banyak satu angka di belakang koma). Tanda normal, rendah, tinggi, atau kritis dihitung otomatis menurut jenis kelamin pasien setelah disimpan.</p>
+  <form method="post" action="/rme/lab/{{.B.K.ID}}/simpan" class="form-stack">
+    <table class="lk-tbl lab-tbl">
+      <thead><tr><th>Pemeriksaan</th><th>Hasil</th><th>Satuan</th><th>Rujukan</th><th>Tanda</th></tr></thead>
+      <tbody>{{range .Isian}}<tr{{if .Kritis}} class="prio"{{end}}>
+        <td><label for="n_{{.D.Kode}}">{{.D.Nama}}</label></td>
+        <td>{{if .D.Angka}}<input class="form-input mono input-angka" id="n_{{.D.Kode}}" name="n_{{.D.Kode}}" value="{{.Nilai}}" inputmode="decimal" maxlength="8" autocomplete="off">
+          {{else}}<select class="form-select" id="n_{{.D.Kode}}" name="n_{{.D.Kode}}"><option value="">Pilih</option>{{$v := .Nilai}}{{range .D.Pilihan}}<option {{if eq . $v}}selected{{end}}>{{.}}</option>{{end}}</select>{{end}}</td>
+        <td class="small">{{.D.Satuan}}</td>
+        <td class="small mono">{{.Rujukan}}</td>
+        <td>{{template "lab_tanda" .Tanda}}</td>
+      </tr>{{end}}</tbody>
+    </table>
+    <label class="form-label" for="catatan">Catatan (opsional)</label>
+    <input class="form-input" id="catatan" name="catatan" value="{{.Catatan}}" maxlength="500" placeholder="mis. sampel lipemik, pemeriksaan diulang">
+    <div class="row-actions"><button class="btn btn-outline" type="submit" name="aksi" value="simpan" formnovalidate>Simpan sementara</button></div>
+    <fieldset class="field"><legend class="form-label">Validasi dan kunci hasil</legend>
+      <p class="muted small">Validasi setelah semua hasil terisi dan diperiksa ulang. Setelah divalidasi, hasil terkunci dan tampil di layar dokter.</p>
+      <label class="pin-ttd"><span class="small">PIN tanda tangan</span>
+        <input class="form-input mono pin-input" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" aria-describedby="pin-lab-ket"></label>
+      <span class="muted small" id="pin-lab-ket">Belum punya PIN? <a href="/rme/pengaturan/pin">Atur PIN</a>.</span>
+      <div class="row-actions"><button class="btn btn-primary" type="submit" name="aksi" value="validasi">{{icon "badge-check"}} Simpan dan validasi</button><a class="btn btn-ghost" href="/rme/lab">Kembali</a></div>
+    </fieldset>
+  </form>
+  {{end}}
+</section>
+{{end}}

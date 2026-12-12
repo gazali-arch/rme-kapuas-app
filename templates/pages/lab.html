@@ -1,0 +1,24 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "lab_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card" aria-labelledby="h-wl">
+  <h2 id="h-wl">Permintaan hari ini <span class="muted small">· menunggu <span class="num">{{.Menunggu}}</span> · tervalidasi <span class="num">{{.Tervalidasi}}</span></span></h2>
+  <p class="muted small">Permintaan muncul begitu pemeriksa mencentang order laboratorium di layar Poli.</p>
+  {{if .Baris}}
+  <table class="lk-tbl">
+    <thead><tr><th>No.</th><th>Pasien</th><th>Poli · peminta</th><th>Pemeriksaan</th><th>Status</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Baris}}
+    <tr{{if .Kritis}} class="prio"{{end}}>
+      <td class="mono">{{.B.K.Nomor}}</td>
+      <td><strong>{{.B.P.Nama}}</strong><br><span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur $.Now}} · <span class="mono">{{.B.P.NoRM}}</span></span></td>
+      <td class="small">{{.B.Poli.Nama}}<br>{{.Peminta}}</td>
+      <td class="small">{{range $i, $o := .Order}}{{if $i}}, {{end}}{{$o.Nama}}{{end}}</td>
+      <td>{{if eq .Status "tervalidasi"}}<span class="chip st-ok">{{icon "lock"}} Tervalidasi</span>{{else if eq .Status "lengkap"}}<span class="chip st-do">Siap validasi</span>{{else if eq .Status "sebagian"}}<span class="chip st-wait">Terisi <span class="num">{{.Terisi}}/{{len .Order}}</span></span>{{else}}<span class="chip st-wait">Belum diisi</span>{{end}}
+        {{if .Kritis}}<br><span class="chip st-no">{{icon "info"}} Nilai kritis</span>{{end}}</td>
+      <td><a class="btn btn-sm {{if eq .Status "tervalidasi"}}btn-ghost{{else}}btn-primary{{end}}" href="/rme/lab/{{.B.K.ID}}">{{if eq .Status "tervalidasi"}}Lihat{{else}}Isi hasil{{end}}</a></td>
+    </tr>{{end}}</tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "flask-conical"}}<p>Belum ada permintaan laboratorium hari ini.</p><a class="btn btn-outline" href="/rme/lab">Muat ulang</a></div>{{end}}
+</section>
+{{end}}

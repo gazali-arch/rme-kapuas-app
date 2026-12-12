@@ -1,0 +1,18 @@
+{{define "lab_head"}}
+<header class="ws-head loket-head">
+  <div class="loket-title">
+    <h1>{{icon "flask-conical"}} Laboratorium</h1>
+    <p class="muted small">{{.Unit.Nama}} · {{tgl .Now}} · {{jam .Now}}</p>
+  </div>
+  <form class="unit-form" method="get" action="/rme/unit">
+    <input type="hidden" name="ke" value="/rme/lab">
+    <label class="small muted" for="unit-pilih">Puskesmas (contoh)</label>
+    <select class="form-select form-select-sm" id="unit-pilih" name="u">
+      {{range .Units}}<option value="{{.ID}}" {{if eq .ID $.Unit.ID}}selected{{end}}>{{.Nama}}</option>{{end}}
+    </select>
+    <button class="btn btn-ghost btn-sm" type="submit">Ganti</button>
+  </form>
+</header>
+<p class="demo-banner" role="note">{{icon "info"}} Prototipe dengan data dummy. Peran aktif: <strong>{{with .PeranAktif}}{{.}}{{else}}lab_analyst{{end}}</strong>. Nilai rujukan dan batas kritis adalah contoh; tetapkan sesuai alat dan reagen Puskesmas.</p>
+{{end}}
+{{define "lab_tanda"}}{{if eq . "LL"}}<span class="chip st-no" title="Kritis rendah: segera laporkan ke dokter">{{icon "info"}} Kritis rendah</span>{{else if eq . "HH"}}<span class="chip st-no" title="Kritis tinggi: segera laporkan ke dokter">{{icon "info"}} Kritis tinggi</span>{{else if eq . "L"}}<span class="chip st-wait">Rendah</span>{{else if eq . "H"}}<span class="chip st-wait">Tinggi</span>{{else if eq . "N"}}<span class="chip st-ok">Normal</span>{{end}}{{end}}

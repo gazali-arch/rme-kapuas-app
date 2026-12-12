@@ -32,6 +32,8 @@ type Handler struct {
 	PIN PemeriksaPIN
 	// Arsip membaca riwayat rekam medis lama dari database. nil: hanya kunjungan yang termuat di memori.
 	Arsip ArsipRM
+	// Lab membaca hasil laboratorium tervalidasi. nil: hasil lab tidak ditampilkan (uji unit).
+	Lab PembacaLab
 }
 
 // oleh mengembalikan pelaku aksi untuk jejak aktivitas: akun, peran aktif, dan Puskesmas.
@@ -207,15 +209,6 @@ var (
 		"Istirahat cukup", "Cuci tangan dan etika batuk", "Tanda bahaya dan kapan kembali", "Kontrol rutin"}
 )
 
-// LabOpsi adalah pemeriksaan laboratorium yang dapat dipesan (kode LOINC dari terminologi laboratorium v1.1).
-type LabOpsi struct{ Kode, Nama, LOINC string }
-
-// DaftarLab adalah subset kecil untuk prototipe.
-var DaftarLab = []LabOpsi{
-	{"GDS", "Glukosa sewaktu", "2345-7"}, {"GDP", "Glukosa puasa", "1558-6"}, {"HB", "Hemoglobin", "718-7"},
-	{"KOL", "Kolesterol total", "2093-3"}, {"TG", "Trigliserida", "2571-8"}, {"URAT", "Asam urat", "3084-1"}, {"ABO", "Golongan darah ABO", "883-9"},
-}
-
 // Pilihan adalah satu pilihan kotak centang dengan status terpilih.
 type Pilihan struct {
 	Nilai, Label string
@@ -231,6 +224,9 @@ type periksaPage struct {
 	IMT       string
 	Edukasi   []Pilihan
 	Lab       []Pilihan
+	LabHasil  []HasilLabRingkas // hasil laboratorium tervalidasi
+	LabOleh   string            // analis yang memvalidasi
+	LabTunggu bool              // ada order lab yang hasilnya belum divalidasi
 	Templates []Template
 	Warn      []Peringatan
 	Syarat    []string // syarat wajib yang belum dipenuhi (mis. resep tanpa dosis atau jumlah)
@@ -258,11 +254,19 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	d := periksaPage{pageBase: b, B: row, E: e, F: e.Fields, Err: Validasi(e.Fields), IMT: IMT(e.Fields), Templates: h.s.Cat.Templates, Kunci: e.Selesai}
 	d.Tab = "periksa"
 	d.Edukasi = pilihan(OpsiEdukasi, e.Multi["edukasi"])
-	for _, l := range DaftarLab {
+	for _, l := range h.s.Cat.Lab {
 		d.Lab = append(d.Lab, Pilihan{Nilai: l.Kode, Label: l.Nama + " (LOINC " + l.LOINC + ")", On: contains(e.Multi["lab"], l.Kode)})
 	}
+	d.LabHasil, d.LabOleh, d.LabTunggu = h.hasilLab(row.K.ID, e)
 	d.PORISPA = ISPANonPneumonia(e.Dx)
 	d.Stat = statusBagian(e, d.Err, d.PORISPA)
+	if pen := d.Stat["penunjang"]; d.LabTunggu || d.LabHasil != nil {
+		pen.Catatan = "Menunggu hasil lab"
+		if d.LabHasil != nil {
+			pen.Catatan = "Hasil lab tervalidasi"
+		}
+		d.Stat["penunjang"] = pen
+	}
 	for _, k := range urutanBagian {
 		d.Jump = append(d.Jump, JumpItem{ID: k.id, Nama: k.nama, Kelas: d.Stat[k.id].Kelas, Teks: d.Stat[k.id].Teks})
 	}
@@ -604,6 +608,9 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	warn := Kesiapan(e, row.P, row.K.Penjamin)
+	if _, _, tunggu := h.hasilLab(row.K.ID, e); tunggu {
+		warn = append(warn, Peringatan{"lab", "Order laboratorium belum ada hasil tervalidasi. Selesaikan sekarang bila hasil akan dibaca pada kunjungan kontrol.", "penunjang"})
+	}
 	if len(warn) > 0 && r.PostFormValue("tetap") != "1" {
 		d := h.halaman(r, row, b)
 		d.Warn = warn
@@ -658,7 +665,7 @@ func statusBagian(e Encounter, errs map[string]string, porISPA bool) map[string]
 		fisik.Teks, fisik.Kelas = "Terisi", "ok"
 	}
 	st["fisik"] = fisik
-	pen := Stat{Teks: "Opsional", Kelas: "netral", Catatan: "Hasil lab belum ada di prototipe"}
+	pen := Stat{Teks: "Opsional", Kelas: "netral"}
 	if len(e.Multi["lab"]) > 0 || f["penunjang_ket"] != "" {
 		pen.Teks, pen.Kelas = "Ada order", "ok"
 	}
@@ -817,4 +824,13 @@ func (h *Handler) hasilCKG(row loket.Baris, now time.Time, e Encounter) ([]Hasil
 		abn = abn || h.s.Cat.Geriatri(e.Fields).Abnormal()
 	}
 	return hs, abn
+}
+
+// hasilLab mengembalikan hasil laboratorium tervalidasi, nama analis, dan apakah ada order yang belum divalidasi.
+func (h *Handler) hasilLab(vid string, e Encounter) ([]HasilLabRingkas, string, bool) {
+	if h.Lab == nil || len(e.Multi["lab"]) == 0 {
+		return nil, "", false
+	}
+	hasil, oleh, ok := h.Lab.HasilTervalidasi(vid)
+	return hasil, oleh, !ok
 }
