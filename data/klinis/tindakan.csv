@@ -12,11 +12,12 @@ versi,kode,nama,icd9cm,kptl,tarif,keterangan
 2026.1,SPALK_PANJANG,Pasang spalk/bidai panjang (>40 cm),93.54,10591,B.9.c,
 2026.1,RAWAT_LUKA_KECIL,Perawatan luka diameter <5 cm,93.57,13685.x.x,B.11.a,
 2026.1,RAWAT_LUKA_BESAR,Perawatan luka diameter >5 cm,93.57,13685.x.x,B.11.b,
-2026.1,INJEKSI_KB,Injeksi kontrasepsi,99.24,,B.12,KPTL belum ditetapkan: pemetaan resmi 99.24 menunjuk Injeksi Eritropoietin
+2026.2,INJEKSI_KB,Injeksi kontrasepsi,99.24,,B.12,KPTL belum ditetapkan: daftar KPTL v2.0 tidak memuat suntik KB; pemetaan resmi 99.24 menunjuk Injeksi Eritropoietin
 2026.1,PASANG_IUD,Pemasangan AKDR/IUD,69.7,12781.x,B.13,
-2026.1,CABUT_IUD,Pencabutan AKDR/IUD,97.71,,B.14,KPTL belum ditetapkan: pemetaan resmi 97.71 menunjuk Lepas implant
-2026.1,PASANG_IMPLAN,Pemasangan implan kontrasepsi,,,B.16,Kode ICD-9-CM dan KPTL belum ditetapkan
-2026.1,INFUS,Pemasangan infus,38.93,,B.27,KPTL belum ditetapkan: pemetaan resmi 38.93 menunjuk Pemasangan PICC
+2026.2,CABUT_IUD,Pencabutan AKDR/IUD,97.71,12258.x,B.14,KPTL dari daftar KPTL v2.0 (Lepas AKDR/IUD); pemetaan resmi 97.71 menunjuk 12262.x.OR094 (Lepas implant intrauterin)
+2026.2,PASANG_IMPLAN,Pemasangan implan kontrasepsi,,12800,B.16,ICD-9-CM vol. 3 tidak punya kode khusus insersi implan KB; KPTL dari daftar KPTL v2.0
+2026.2,CABUT_IMPLAN,Pencabutan implan kontrasepsi,86.05,12786,B.17,KPTL dari daftar KPTL v2.0 (Pasang atau lepas implant); pemetaan resmi 86.05 menunjuk Insisi dan removal benda asing kulit
+2026.2,INFUS,Pemasangan infus perifer,38.93,12802.x.x,B.27,KPTL dari daftar KPTL v2.0 (Pasang Infus); pemetaan resmi 38.93 menunjuk Pemasangan PICC
 2026.1,KATETER,Pemasangan kateter urin,57.94,12975,B.28,
 2026.1,NGT,Pemasangan NGT,96.07,12808.x.x.x.x,B.30,
 2026.1,DEBRIDEMEN,Debridemen non-eksisional,86.28,12566.x.x.x,B.35,
