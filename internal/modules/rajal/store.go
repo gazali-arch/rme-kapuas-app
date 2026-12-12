@@ -451,11 +451,6 @@ func Kesiapan(e Encounter, p loket.Pasien, penjamin string) []Peringatan {
 	if p.NIK == "" {
 		add("nik", "Pasien belum punya NIK, sehingga belum bisa dipetakan ke ID SATUSEHAT (SS).", "")
 	}
-	for _, r := range e.Resep {
-		if r.Dosis == "" || r.Jumlah == 0 {
-			add("resep-"+r.Kfa, r.Nama+": dosis atau jumlah belum diisi.", "resep")
-		}
-	}
 	if ISPANonPneumonia(e.Dx) {
 		for _, r := range e.Resep {
 			if Antibiotik(r.Nama) {
@@ -467,4 +462,21 @@ func Kesiapan(e Encounter, p loket.Pasien, penjamin string) []Peringatan {
 		add("akhir", "Prognosis atau cara keluar belum dipilih.", "akhir")
 	}
 	return w
+}
+
+// ResepBelumLengkap mengembalikan obat yang belum berdosis atau berjumlah. Ini syarat wajib menyelesaikan pemeriksaan
+// (bukan peringatan lunak): Apotek tidak boleh menebak dosis atau jumlah obat, demi keselamatan pasien.
+func ResepBelumLengkap(e Encounter) []string {
+	var out []string
+	for _, r := range e.Resep {
+		switch {
+		case strings.TrimSpace(r.Dosis) == "" && r.Jumlah <= 0:
+			out = append(out, r.Nama+": dosis dan jumlah belum diisi.")
+		case strings.TrimSpace(r.Dosis) == "":
+			out = append(out, r.Nama+": dosis belum diisi.")
+		case r.Jumlah <= 0:
+			out = append(out, r.Nama+": jumlah belum diisi.")
+		}
+	}
+	return out
 }
