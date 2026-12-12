@@ -40,8 +40,9 @@ type Encounter struct {
 	Resep     []Resep
 	Selesai   bool
 	SelesaiAt time.Time
-	Diabaikan []string // peringatan kesiapan yang diabaikan dokter saat menyelesaikan
-	Templates []string // kode template contoh yang diterapkan
+	Diabaikan []string     // peringatan kesiapan yang diabaikan dokter saat menyelesaikan
+	Templates []string     // kode template contoh yang diterapkan
+	TTD       *TandaTangan // tanda tangan elektronik pemeriksa saat diselesaikan
 }
 
 // ErrTerkunci dikembalikan bila pemeriksaan sudah selesai (terkunci).
@@ -109,6 +110,10 @@ func salinEnc(e *Encounter) Encounter {
 	cp.Resep = append([]Resep(nil), e.Resep...)
 	cp.Diabaikan = append([]string(nil), e.Diabaikan...)
 	cp.Templates = append([]string(nil), e.Templates...)
+	if e.TTD != nil {
+		t := *e.TTD
+		cp.TTD = &t
+	}
 	return cp
 }
 
@@ -301,8 +306,14 @@ func contains(l []string, v string) bool {
 	return false
 }
 
-// Selesai mengunci pemeriksaan dan menandai kunjungan SELESAI. Peringatan yang diabaikan dicatat.
+// Selesai mengunci pemeriksaan tanpa tanda tangan (dipakai uji unit). Lihat SelesaiTTD.
 func (s *Store) Selesai(vid string, abaikan []string, oleh audit.Pelaku) error {
+	return s.SelesaiTTD(vid, abaikan, oleh, nil)
+}
+
+// SelesaiTTD mengunci pemeriksaan dan menandai kunjungan SELESAI. Peringatan yang diabaikan dicatat. Bila ttd tidak
+// nil, waktu dan sidik isi diisi pada saat penguncian sehingga tanda tangan mengikat isi yang terkunci.
+func (s *Store) SelesaiTTD(vid string, abaikan []string, oleh audit.Pelaku, ttd *TandaTangan) error {
 	// Periksa status kunjungan lebih dulu agar pemeriksaan tidak terkunci sementara status kunjungan gagal diubah.
 	if s.Get(vid).Selesai {
 		return ErrTerkunci
@@ -314,6 +325,12 @@ func (s *Store) Selesai(vid string, abaikan []string, oleh audit.Pelaku) error {
 		e.Selesai = true
 		e.SelesaiAt = s.Nowf().Truncate(time.Microsecond)
 		e.Diabaikan = abaikan
+		if ttd != nil {
+			t := *ttd
+			t.Waktu = e.SelesaiAt
+			t.Sidik = SidikIsi(*e, t.PasienID)
+			e.TTD = &t
+		}
 		return nil
 	})
 	if err != nil {

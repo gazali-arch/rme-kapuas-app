@@ -73,6 +73,8 @@ type EntriRM struct {
 	Hasil    []HasilCKG
 	Selesai  bool
 	Waktu    time.Time
+	TTD      *TandaTangan
+	TTDSah   bool
 }
 
 type rmPage struct {
@@ -173,7 +175,7 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 				e.Vaksin += " (batch " + f["imun_batch"] + ")"
 			}
 		}
-		e.Dx, e.Resep, e.Selesai = enc.Dx, enc.Resep, enc.Selesai
+		e.Dx, e.Resep, e.Selesai, e.TTD, e.TTDSah = enc.Dx, enc.Resep, enc.Selesai, enc.TTD, TTDSah(enc)
 		if enc.Selesai {
 			e.Waktu = enc.SelesaiAt
 		}

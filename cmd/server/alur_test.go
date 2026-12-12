@@ -13,6 +13,7 @@ import (
 
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
 )
 
@@ -135,7 +136,7 @@ func jalankanAlur(t *testing.T, srv *httptest.Server) (vid, noKw string) {
 		{"/rme/poli/" + vid + "/simpan/fisik", url.Values{"td_sis": {"120"}, "td_dia": {"80"}, "suhu": {"37.8"}, "nadi": {"88"}}, auto, http.StatusOK},
 		{"/rme/poli/" + vid + "/dx", url.Values{"kode": {"J06.9"}}, nil, http.StatusSeeOther},
 		{"/rme/poli/" + vid + "/resep", url.Values{"kfa": {"92001092"}}, nil, http.StatusSeeOther},
-		{"/rme/poli/" + vid + "/selesai", url.Values{"tetap": {"1"}}, nil, http.StatusSeeOther},
+		{"/rme/poli/" + vid + "/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil, http.StatusSeeOther},
 	}
 	for _, l := range langkah {
 		if code, body := dokter.post(t, l.path, l.form, l.hdr); code != l.want {
@@ -209,7 +210,7 @@ func TestKunjunganSehatImunisasi(t *testing.T) {
 	if code, _ := p.post(t, "/rme/poli/"+vid+"/simpan/sehat", isian, auto); code != http.StatusOK {
 		t.Fatalf("simpan = %d", code)
 	}
-	if code, _ := p.post(t, "/rme/poli/"+vid+"/selesai", nil, nil); code != http.StatusSeeOther {
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("selesai kunjungan sehat = %d", code)
 	}
 	_, page, _ = p.get(t, "/rme/poli/periksa/"+vid, nil)
@@ -296,7 +297,7 @@ func TestKunjunganCKGDewasa(t *testing.T) {
 	if !strings.Contains(page, "Hipertensi derajat 1") {
 		t.Error("menyimpan geriatri tidak boleh menghapus isian CKG lain")
 	}
-	if code, _ := p.post(t, "/rme/poli/"+vid+"/selesai", nil, nil); code != http.StatusSeeOther {
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
 		t.Errorf("selesai CKG = %d", code)
 	}
 }
@@ -359,7 +360,7 @@ func TestKunjunganCKGBalita(t *testing.T) {
 	if code, _ := p.post(t, "/rme/poli/"+vid+"/simpan/ckg_balita", isian, auto); code != http.StatusOK {
 		t.Fatal("simpan ulang gagal")
 	}
-	if code, page := p.post(t, "/rme/poli/"+vid+"/selesai", nil, nil); code != http.StatusSeeOther {
+	if code, page := p.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
 		t.Errorf("selesai CKG balita = %d: %s", code, page)
 	}
 	_, page, _ = p.get(t, "/rme/poli/periksa/"+vid, nil)

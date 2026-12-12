@@ -49,6 +49,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 		http.Redirect(w, r, "/rme/pengaturan/preferensi", http.StatusSeeOther)
 	})
 	mux.HandleFunc("GET /rme/pengaturan/{sub}", h.pengaturan)
+	mux.HandleFunc("POST /rme/pengaturan/pin", h.pinSimpan)
 	mux.HandleFunc("GET /rme/admin", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/rme/admin/jadwal", http.StatusSeeOther)
 	})
@@ -67,6 +68,7 @@ type Sub struct{ Slug, Nama, Ikon, Ringkas, Grup string }
 
 var subPengaturan = []Sub{
 	{"preferensi", "Preferensi", "sliders-horizontal", "Tema, kepadatan, dan tampilan pemeriksaan", ""},
+	{"pin", "PIN tanda tangan", "key-round", "PIN 6 digit untuk menandatangani pemeriksaan", ""},
 	{"panduan", "Panduan", "book-open", "Pintasan papan ketik dan alur kerja", ""},
 }
 
@@ -133,6 +135,7 @@ type page struct {
 	NamaPeran  map[string]string
 	BisaKelola bool
 	AdaDB      bool
+	PunyaPIN   bool   // PIN tanda tangan sudah diatur
 	Berhasil   string // pesan berhasil
 	SandiBaru  string // kata sandi sementara, tampil sekali
 	UntukAkun  string
@@ -214,7 +217,40 @@ func (h *Handler) pengaturan(w http.ResponseWriter, r *http.Request) {
 	}
 	d := h.base(r, "Pengaturan")
 	d.Judul, d.Sub, d.Menu, d.Dasar = "Pengaturan", s.Slug, subPengaturan, "/rme/pengaturan/"
+	if sess, ok := auth.FromContext(r.Context()); ok && h.auth != nil {
+		d.PunyaPIN = h.auth.PunyaPIN(sess)
+	}
 	h.render(w, http.StatusOK, "pengaturan", d)
+}
+
+// pinSimpan mengatur PIN tanda tangan elektronik pemilik sesi (perlu kata sandi akun).
+func (h *Handler) pinSimpan(w http.ResponseWriter, r *http.Request) {
+	sess, ok := auth.FromContext(r.Context())
+	if !ok || h.auth == nil {
+		http.Error(w, "Sesi tidak ditemukan", http.StatusUnauthorized)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca", http.StatusBadRequest)
+		return
+	}
+	d := h.base(r, "Pengaturan")
+	d.Judul, d.Sub, d.Menu, d.Dasar = "Pengaturan", "pin", subPengaturan, "/rme/pengaturan/"
+	status := http.StatusOK
+	err := h.auth.AturPIN(sess, auth.PelakuDari(r, ""), r.PostFormValue("sandi"), r.PostFormValue("pin"), r.PostFormValue("ulangi"))
+	switch {
+	case err == nil:
+		d.Berhasil = "PIN tanda tangan tersimpan."
+	case errors.Is(err, auth.ErrPINFormat) || strings.HasPrefix(err.Error(), "kata sandi") || strings.HasPrefix(err.Error(), "ulangi"):
+		d.Pesan, status = strings.ToUpper(err.Error()[:1])+err.Error()[1:]+".", http.StatusUnprocessableEntity
+	default:
+		log.Printf("atur PIN: %v", err)
+		d.Pesan, status = "PIN belum tersimpan karena gangguan. Coba lagi.", http.StatusInternalServerError
+	}
+	d.PunyaPIN = h.auth.PunyaPIN(sess)
+	w.Header().Set("Cache-Control", "no-store")
+	h.render(w, status, "pengaturan", d)
 }
 
 func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {

@@ -383,3 +383,29 @@ func (q *Queries) UpsertAkunSistem(ctx context.Context, arg UpsertAkunSistemPara
 	err := row.Scan(&id)
 	return id, err
 }
+
+const hashPINTTD = `-- name: HashPINTTD :one
+SELECT pin_ttd_hash::text FROM users WHERE id = $1 AND pin_ttd_hash IS NOT NULL
+`
+
+// PIN tanda tangan elektronik pemeriksa (hash Argon2id, AGENTS 8B.E.1).
+func (q *Queries) HashPINTTD(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRow(ctx, hashPINTTD, id)
+	var pin_ttd_hash string
+	err := row.Scan(&pin_ttd_hash)
+	return pin_ttd_hash, err
+}
+
+const setPINTTD = `-- name: SetPINTTD :exec
+UPDATE users SET pin_ttd_hash = $1::text, updated_at = now() WHERE id = $2
+`
+
+type SetPINTTDParams struct {
+	PinTtdHash string
+	ID         string
+}
+
+func (q *Queries) SetPINTTD(ctx context.Context, arg SetPINTTDParams) error {
+	_, err := q.db.Exec(ctx, setPINTTD, arg.PinTtdHash, arg.ID)
+	return err
+}

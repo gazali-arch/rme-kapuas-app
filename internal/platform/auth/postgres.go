@@ -71,6 +71,11 @@ func SalinAkunContoh(ctx context.Context, pool *pgxpool.Pool, users []User) erro
 		if err != nil {
 			return fmt.Errorf("akun %s: %w", u.Username, err)
 		}
+		if u.PINHash != "" {
+			if err := q.SetPINTTD(ctx, kueri.SetPINTTDParams{PinTtdHash: u.PINHash, ID: id}); err != nil {
+				return fmt.Errorf("PIN %s: %w", u.Username, err)
+			}
+		}
 		for _, pg := range u.Penugasan {
 			if err := q.TugaskanDiSemuaPuskesmas(ctx, kueri.TugaskanDiSemuaPuskesmasParams{UserID: id, RoleKode: pg.Peran, AssignedBy: sistem}); err != nil {
 				return fmt.Errorf("peran %s untuk %s: %w", pg.Peran, u.Username, err)
@@ -154,4 +159,28 @@ func (p *PgUsers) PakaiKodePemulihan(userID string, cocok func(hash string) bool
 		}
 	}
 	return false, nil
+}
+
+// HashPIN membaca hash PIN tanda tangan akun.
+func (p *PgUsers) HashPIN(userID string) (string, bool, error) {
+	ctx, cancel := ctxAkun()
+	defer cancel()
+	h, err := kueri.New(p.Pool).HashPINTTD(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("baca PIN: %w", err)
+	}
+	return h, true, nil
+}
+
+// SimpanPIN menyimpan hash PIN tanda tangan akun.
+func (p *PgUsers) SimpanPIN(userID, hash string) error {
+	ctx, cancel := ctxAkun()
+	defer cancel()
+	if err := kueri.New(p.Pool).SetPINTTD(ctx, kueri.SetPINTTDParams{PinTtdHash: hash, ID: userID}); err != nil {
+		return fmt.Errorf("simpan PIN: %w", err)
+	}
+	return nil
 }
