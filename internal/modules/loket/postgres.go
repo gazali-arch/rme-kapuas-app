@@ -26,7 +26,7 @@ func nolNil(n int) *int32 {
 	if n <= 0 {
 		return nil
 	}
-	v := int32(n) //nolint:gosec // umur perkiraan 0..130 (dijaga CHECK database)
+	v := int32(n) // #nosec G115 -- umur perkiraan 0..130 (dijaga CHECK database)
 	return &v
 }
 

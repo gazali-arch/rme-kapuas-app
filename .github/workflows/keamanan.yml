@@ -1,0 +1,53 @@
+# Pemindaian keamanan (AGENTS 6: govulncheck mingguan). Berjalan pada setiap PR, setiap push ke main, setiap Senin
+# 08.00 WIB, dan dapat dijalankan manual dari tab Actions.
+#   - rahasia     : gitleaks, mencari kata sandi, token, dan kunci yang bocor di seluruh riwayat git
+#   - kerentanan  : govulncheck, mencari celah keamanan yang diketahui pada pustaka Go dan Go itu sendiri
+#   - kode        : gosec, mencari pola kode berbahaya (SQL dirangkai, berkas tanpa batas, kripto lemah, dll.)
+name: keamanan
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 1 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rahasia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Pasang gitleaks
+        run: go install github.com/zricethezav/gitleaks/v8@v8.28.0
+      - name: gitleaks (seluruh riwayat git)
+        run: gitleaks git --redact --verbose --config .gitleaks.toml .
+  kerentanan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Pasang govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      - name: govulncheck
+        run: govulncheck ./...
+  kode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Pasang gosec
+        run: go install github.com/securego/gosec/v2/cmd/gosec@latest
+      # cmd/geoprep adalah alat olah peta sekali jalan di komputer pengembang, tidak ikut ke server.
+      # Pengecualian per baris memakai komentar "#nosec Gxxx -- alasan" dan wajib ditinjau saat review.
+      - name: gosec
+        run: gosec -quiet -exclude-generated -exclude-dir=internal/db -exclude-dir=cmd/geoprep ./...

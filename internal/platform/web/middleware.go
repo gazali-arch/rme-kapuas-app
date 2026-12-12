@@ -17,7 +17,7 @@ func Recover(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if rec := recover(); rec != nil {
-				log.Printf("panic pada %s %s: %v\n%s", r.Method, r.URL.Path, rec, debug.Stack())
+				log.Printf("panic pada %s %q: %v\n%s", r.Method, r.URL.Path, rec, debug.Stack()) // #nosec G706 -- jalur dikutip (%q) sehingga baris baru tidak dapat disisipkan
 				http.Error(w, "Terjadi gangguan pada server. Silakan coba lagi.", http.StatusInternalServerError)
 			}
 		}()

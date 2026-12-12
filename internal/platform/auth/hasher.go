@@ -70,9 +70,9 @@ func (Argon2id) Verify(password, encoded string) (bool, error) {
 		return false, ErrFormatHash
 	}
 	want, err := b64.DecodeString(parts[5])
-	if err != nil || len(want) < 16 {
+	if err != nil || len(want) < 16 || len(want) > 1024 {
 		return false, ErrFormatHash
 	}
-	got := argon2.IDKey([]byte(password), salt, iter, mem, thr, uint32(len(want)))
+	got := argon2.IDKey([]byte(password), salt, iter, mem, thr, uint32(len(want))) // #nosec G115 -- panjang dibatasi 16..1024 di atas
 	return subtle.ConstantTimeCompare(got, want) == 1, nil
 }

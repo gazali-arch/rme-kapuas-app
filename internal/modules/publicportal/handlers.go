@@ -604,7 +604,7 @@ func (h *Handler) loginRME(w http.ResponseWriter, r *http.Request) {
 	auth.Pasang(w, r, sess)
 	for _, x := range h.pkm {
 		if unitID != "" && x.ID == unitID {
-			http.SetCookie(w, &http.Cookie{Name: auth.CookieUnit, Value: x.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: 86400 * 30})
+			http.SetCookie(w, &http.Cookie{Name: auth.CookieUnit, Value: x.ID, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: auth.Aman(r), MaxAge: 86400 * 30}) // #nosec G124 -- Secure mengikuti HTTPS, lihat auth.Aman
 		}
 	}
 	next := auth.TujuanAman(r.PostFormValue("next"), auth.Landing(sess.Aktif.Peran))

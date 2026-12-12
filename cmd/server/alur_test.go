@@ -315,6 +315,14 @@ func TestKunjunganCKGBalita(t *testing.T) {
 	}
 	vid := m[1]
 	p := masuk(t, srv, "perawat1")
+	// Pilihan poli menampilkan jumlah pasien aktif; poli yang dipilih diingat saat antrean dibuka lagi.
+	if _, antre, _ := p.get(t, "/rme/poli?poli=SEHAT", nil); !strings.Contains(antre, "Aisyah Balita Dummy") ||
+		!strings.Contains(antre, `Layanan Sehat dan CKG <span class="lk-num"`) {
+		t.Error("antrean Layanan Sehat dan CKG harus menampilkan pasien dan jumlahnya")
+	}
+	if _, antre, _ := p.get(t, "/rme/poli", nil); !strings.Contains(antre, "Aisyah Balita Dummy") {
+		t.Error("antrean tanpa pilihan harus membuka poli terakhir yang dipilih")
+	}
 	if code, _ := p.post(t, "/rme/poli/"+vid+"/mulai", nil, nil); code != http.StatusSeeOther {
 		t.Fatalf("mulai = %d", code)
 	}

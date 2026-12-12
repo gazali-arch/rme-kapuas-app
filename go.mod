@@ -2,6 +2,9 @@ module github.com/gazali-arch/rme-kapuas-app
 
 go 1.26.0
 
+// Toolchain terbaru dengan perbaikan keamanan pustaka standar (govulncheck). Go mengunduhnya otomatis bila perlu.
+toolchain go1.26.12
+
 require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/pressly/goose/v3 v3.30.2

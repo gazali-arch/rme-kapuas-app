@@ -79,12 +79,12 @@ func gambarSVG(teks string) string {
 	b.WriteString(`<rect width="180" height="56" rx="8" fill="#F1F5F9"/>`)
 	for i := 0; i < 6; i++ {
 		fmt.Fprintf(&b, `<path d="M%d %d Q%d %d %d %d" stroke="#94A3B8" stroke-width="1.4" fill="none"/>`,
-			mrand.IntN(40), mrand.IntN(56), 60+mrand.IntN(60), mrand.IntN(56), 140+mrand.IntN(40), mrand.IntN(56))
+			mrand.IntN(40), mrand.IntN(56), 60+mrand.IntN(60), mrand.IntN(56), 140+mrand.IntN(40), mrand.IntN(56)) // #nosec G404 -- hanya posisi garis hias; jawaban captcha memakai crypto/rand
 	}
 	for i, r := range teks {
-		x, y := 20+i*30+mrand.IntN(6), 38+mrand.IntN(8)
+		x, y := 20+i*30+mrand.IntN(6), 38+mrand.IntN(8) // #nosec G404 -- hanya posisi huruf; jawaban captcha memakai crypto/rand
 		fmt.Fprintf(&b, `<text x="%d" y="%d" transform="rotate(%d %d %d)" font-family="monospace" font-size="30" font-weight="700" fill="#0F766E">%c</text>`,
-			x, y, mrand.IntN(40)-20, x, y, r)
+			x, y, mrand.IntN(40)-20, x, y, r) // #nosec G404 -- hanya sudut huruf; jawaban captcha memakai crypto/rand
 	}
 	b.WriteString(`</svg>`)
 	return b.String()
