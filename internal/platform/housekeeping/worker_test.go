@@ -60,15 +60,32 @@ func TestStatusConcurrentAccess(t *testing.T) {
 	<-done
 }
 
-func TestStatusRetainsLastErrorAfterSuccessfulRun(t *testing.T) {
+func TestSuccessfulRunClearsErrorAndSetsLastSuccess(t *testing.T) {
 	worker := New(nil)
+	worker.runTask(context.Background(), scheduledTask{
+		name: taskMonthlyPartitions,
+		run: func(context.Context) (int64, error) {
+			return 0, nil
+		},
+	})
+	firstSuccess := worker.Status().MonthlyPartitions.LastSuccess
+	if firstSuccess.IsZero() {
+		t.Fatal("LastSuccess tidak dicatat setelah tugas berhasil")
+	}
+
 	worker.runTask(context.Background(), scheduledTask{
 		name: taskMonthlyPartitions,
 		run: func(context.Context) (int64, error) {
 			return 2, context.DeadlineExceeded
 		},
 	})
-	lastError := worker.Status().MonthlyPartitions.LastError
+	failedStatus := worker.Status().MonthlyPartitions
+	if failedStatus.LastError == "" {
+		t.Fatal("galat tugas tidak dicatat")
+	}
+	if !failedStatus.LastSuccess.Equal(firstSuccess) {
+		t.Fatalf("LastSuccess berubah setelah tugas gagal: got %v, want %v", failedStatus.LastSuccess, firstSuccess)
+	}
 
 	worker.runTask(context.Background(), scheduledTask{
 		name: taskMonthlyPartitions,
@@ -78,8 +95,11 @@ func TestStatusRetainsLastErrorAfterSuccessfulRun(t *testing.T) {
 	})
 
 	status := worker.Status().MonthlyPartitions
-	if status.LastError != lastError {
-		t.Errorf("galat terakhir berubah setelah sukses: got %q, want %q", status.LastError, lastError)
+	if status.LastError != "" {
+		t.Errorf("galat tidak dikosongkan setelah sukses: %q", status.LastError)
+	}
+	if status.LastSuccess.IsZero() || status.LastSuccess.Before(failedStatus.LastRun) {
+		t.Errorf("waktu sukses terakhir tidak tercatat: %v", status.LastSuccess)
 	}
 	if status.MissingNextMonthPartitions != 0 {
 		t.Errorf("jumlah partisi yang belum tersedia tidak diperbarui: got %d, want 0", status.MissingNextMonthPartitions)

@@ -29,6 +29,7 @@ const (
 // TaskStatus reports the latest run of a housekeeping task.
 type TaskStatus struct {
 	LastRun                    time.Time
+	LastSuccess                time.Time
 	LastError                  string
 	MissingNextMonthPartitions int64
 }
@@ -125,8 +126,12 @@ func (w *Worker) runTask(ctx context.Context, task scheduledTask) error {
 	status.LastRun = started
 	if runErr != nil {
 		status.LastError = runErr.Error()
-	} else if task.name == taskMonthlyPartitions {
-		status.MissingNextMonthPartitions = missing
+	} else {
+		status.LastError = ""
+		status.LastSuccess = started
+		if task.name == taskMonthlyPartitions {
+			status.MissingNextMonthPartitions = missing
+		}
 	}
 	switch task.name {
 	case taskExpiredSessions:
