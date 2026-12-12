@@ -1,6 +1,7 @@
 package laporan
 
 import (
+	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"testing"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/reporting"
@@ -34,4 +35,20 @@ func join(s []string) string {
 		out += x
 	}
 	return out
+}
+
+func TestKatalogLaporan(t *testing.T) {
+	kat, err := MuatKatalog(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tema := map[string]int{}
+	for _, x := range kat {
+		for _, s := range x.Subtema {
+			tema[x.Nama] += len(s.Item)
+		}
+	}
+	if tema["Sistem Informasi Puskesmas (Permenkes 31/2019)"] < 8 || tema["PWS KIA"] < 5 || len(kat) < 4 {
+		t.Errorf("katalog = %v", tema)
+	}
 }

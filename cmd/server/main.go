@@ -259,6 +259,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	if lap.F11, err = reporting.MuatFormulir11(rmekapuas.Assets); err != nil {
 		return nil, fmt.Errorf("daftar Formulir 11: %w", err)
 	}
+	if lap.Katalog, err = laporan.MuatKatalog(rmekapuas.Assets); err != nil {
+		return nil, fmt.Errorf("katalog laporan: %w", err)
+	}
 	lap.Stok = func(ctx context.Context, unit string) (int, int, int, error) {
 		p, err := farmasi.RingkasanPeringatan(ctx, unit, store.Now())
 		if err != nil {
