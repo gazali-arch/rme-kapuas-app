@@ -178,6 +178,109 @@ func TestAlurLengkapSatuPuskesmas(t *testing.T) {
 	}
 }
 
+func TestRekapHarianKasirXLSXPrivasiTanggalDanIzin(t *testing.T) {
+	srv := testServer(t)
+	loket := masuk(t, srv, "loket1")
+	_, kasirPage, _ := loket.get(t, "/rme/loket/kasir", nil)
+	if !strings.Contains(kasirPage, `href="/rme/loket/kasir/rekap"`) || !strings.Contains(kasirPage, "Rekap harian") {
+		t.Fatal("tautan rekap harian tidak tampil pada halaman kasir")
+	}
+	_, pasien, _ := loket.get(t, "/rme/loket/pasien/P-0008", nil)
+	if !strings.Contains(pasien, "Paulus Dummy") {
+		t.Fatal("data demo untuk uji privasi tidak ditemukan")
+	}
+	noRM := regexp.MustCompile(`RM-\d{6}`).FindString(pasien)
+	if noRM == "" {
+		t.Fatal("No. RM pasien demo tidak ditemukan untuk pemeriksaan privasi")
+	}
+	code, _, h := loket.do(t, loket.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{
+		"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"},
+	}, nil)
+	match := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if code != http.StatusSeeOther || match == nil {
+		t.Fatalf("kunjungan Paulus Dummy = %d ke %q", code, h.Get("Location"))
+	}
+	if code, body := loket.post(t, "/rme/loket/kasir/"+match[1]+"/bayar", url.Values{"metode": {"Tunai"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("pembayaran Paulus Dummy = %d: %s", code, body)
+	}
+
+	wib := time.FixedZone("WIB", 7*60*60)
+	today := time.Now().In(wib).Format("2006-01-02")
+	_, page, _ := loket.get(t, "/rme/loket/kasir/rekap?tanggal="+today, nil)
+	if strings.Contains(page, "Paulus Dummy") || strings.Contains(page, noRM) {
+		t.Fatal("halaman rekap membocorkan nama atau No. RM pasien")
+	}
+	if !strings.Contains(page, "Rekap retribusi harian") || !strings.Contains(page, "Total penerimaan LUNAS") {
+		t.Fatal("halaman rekap tidak menampilkan ringkasan penerimaan")
+	}
+
+	code, body, headers := loket.get(t, "/rme/loket/kasir/rekap.xlsx?tanggal="+today, nil)
+	if code != http.StatusOK {
+		t.Fatalf("unduh rekap XLSX = %d: %.300s", code, body)
+	}
+	if !strings.Contains(headers.Get("Content-Type"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") ||
+		headers.Get("Cache-Control") != "no-store" ||
+		headers.Get("Content-Disposition") != `attachment; filename="rekap-retribusi-pkm-mantangai-`+today+`.xlsx"` {
+		t.Errorf("header XLSX tidak sesuai: %v", headers)
+	}
+	wb, err := excelize.OpenReader(bytes.NewReader([]byte(body)))
+	if err != nil {
+		t.Fatalf("excelize gagal membuka rekap: %v", err)
+	}
+	defer func() { _ = wb.Close() }()
+	wantSheets := []string{"Ringkasan", "Per tarif", "Kuitansi"}
+	sheets := wb.GetSheetList()
+	if strings.Join(sheets, "|") != strings.Join(wantSheets, "|") {
+		t.Fatalf("sheet = %v, want %v", sheets, wantSheets)
+	}
+	for _, sheet := range sheets {
+		rows, err := wb.GetRows(sheet)
+		if err != nil {
+			t.Fatalf("baca sheet %s: %v", sheet, err)
+		}
+		for _, row := range rows {
+			for _, cell := range row {
+				if strings.Contains(cell, "Paulus Dummy") || strings.Contains(cell, noRM) {
+					t.Fatalf("sheet %s membocorkan identitas pasien", sheet)
+				}
+			}
+		}
+	}
+	_, auditPage, _ := masuk(t, srv, "admin1").get(t, "/rme/admin/jejak", nil)
+	if !strings.Contains(auditPage, "EXPORT_DATA rekap retribusi") || !strings.Contains(auditPage, "pkm-mantangai "+today) {
+		t.Error("audit unduhan rekap tidak mencatat aksi dan target unit/tanggal")
+	}
+
+	for _, tc := range []struct {
+		tanggal string
+		pesan   string
+	}{
+		{time.Now().In(wib).AddDate(0, 0, 1).Format("2006-01-02"), "Tanggal masa depan"},
+		{time.Now().In(wib).AddDate(0, 0, -32).Format("2006-01-02"), "31 hari terakhir"},
+	} {
+		code, body, _ := loket.get(t, "/rme/loket/kasir/rekap?tanggal="+tc.tanggal, nil)
+		if code != http.StatusBadRequest || !strings.Contains(body, tc.pesan) {
+			t.Errorf("tanggal %s = %d, want 400 dan pesan %q", tc.tanggal, code, tc.pesan)
+		}
+		code, body, _ = loket.get(t, "/rme/loket/kasir/rekap.xlsx?tanggal="+tc.tanggal, nil)
+		if code != http.StatusBadRequest || !strings.Contains(body, tc.pesan) {
+			t.Errorf("XLSX tanggal %s = %d, want 400 dan pesan %q", tc.tanggal, code, tc.pesan)
+		}
+	}
+
+	for _, user := range []string{"dokter1", "apoteker1"} {
+		klien := masuk(t, srv, user)
+		for _, path := range []string{
+			"/rme/loket/kasir/rekap?tanggal=" + today,
+			"/rme/loket/kasir/rekap.xlsx?tanggal=" + today,
+		} {
+			if code, _, _ := klien.get(t, path, nil); code != http.StatusForbidden {
+				t.Errorf("%s membuka %s = %d, want 403", user, path, code)
+			}
+		}
+	}
+}
+
 // TestKunjunganSehatImunisasi: pasien didaftarkan ke Layanan Sehat; perawat memakai layar ringkas tanpa diagnosis,
 // dan imunisasi tidak dapat diselesaikan tanpa batch dan tanggal kedaluwarsa yang masih berlaku.
 func TestKunjunganSehatImunisasi(t *testing.T) {

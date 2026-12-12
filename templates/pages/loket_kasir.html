@@ -1,6 +1,7 @@
 {{define "layout"}}{{template "rme" .}}{{end}}
 {{define "content"}}
 {{template "loket_head" .}}
+<p><a class="btn btn-outline btn-sm" href="/rme/loket/kasir/rekap">Rekap harian</a></p>
 <section class="card" aria-label="Kasir hari ini">
   {{if .Baris}}
   <table class="lk-tbl">
