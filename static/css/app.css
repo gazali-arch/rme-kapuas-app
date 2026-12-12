@@ -680,3 +680,5 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 .input-angka { max-width: 8rem; }
 .lab-tbl td { vertical-align: middle; }
 .lab-hasil { margin-top: 1rem; }
+.usulan { margin: 1rem 0; }
+.usulan form { margin: 0.5rem 0; }

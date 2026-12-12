@@ -771,3 +771,56 @@ func TestLaboratoriumAlurOrderHasil(t *testing.T) {
 		t.Errorf("lab1 membuka isi pemeriksaan = %d, want 403", code)
 	}
 }
+
+// TestKasirUsulanDariLabDanResep: pasien umum dengan order lab dan resep; setelah pemeriksaan selesai Kasir melihat
+// usulan (tanpa hasil lab atau diagnosis), memasukkannya sekali, lalu menerima pembayaran.
+func TestKasirUsulanDariLabDanResep(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	dok := masuk(t, srv, "dokter1")
+	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	dok.post(t, "/rme/poli/"+vid+"/simpan/penunjang", url.Values{"lab": {"GDS", "HB"}}, nil)
+	dok.post(t, "/rme/poli/"+vid+"/resep", url.Values{"kfa": {"92001267"}}, nil)
+	dok.post(t, "/rme/poli/"+vid+"/resep/0/ubah", url.Values{"dosis": {"3 x 1 tablet"}, "jumlah": {"10"}}, nil)
+	if _, page, _ := lk.get(t, "/rme/loket/kasir/"+vid, nil); !strings.Contains(page, "Usulan muncul setelah pemeriksa menyelesaikan") {
+		t.Error("sebelum selesai, Kasir harus melihat pesan usulan belum tersedia")
+	}
+	if code, _ := lk.post(t, "/rme/loket/kasir/"+vid+"/usulan", nil, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("terapkan usulan sebelum selesai = %d, want 422", code)
+	}
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("selesai = %d", code)
+	}
+	_, page, _ := lk.get(t, "/rme/loket/kasir/"+vid, nil)
+	for _, want := range []string{"Usulan dari layanan", "Gula Darah", "Hemoglobin/Stick HB", "Obat Paket I", "Masukkan 3 usulan"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("kasir tanpa %q", want)
+		}
+	}
+	for _, dilarang := range []string{"Glukosa sewaktu", "Paracetamol", "Kritis"} {
+		if strings.Contains(page, dilarang) {
+			t.Errorf("kasir tidak boleh melihat data klinis %q", dilarang)
+		}
+	}
+	for range 2 {
+		if code, _ := lk.post(t, "/rme/loket/kasir/"+vid+"/usulan", nil, nil); code != http.StatusSeeOther {
+			t.Fatalf("terapkan usulan = %d", code)
+		}
+	}
+	_, page, _ = lk.get(t, "/rme/loket/kasir/"+vid, nil)
+	if !strings.Contains(page, "Terima Rp 60.000") || strings.Contains(page, "Masukkan") {
+		t.Errorf("total setelah usulan harus Rp60.000 (A.1 10.000 + Gula Darah 15.000 + Hb 20.000 + Paket I 15.000) tanpa ganda")
+	}
+	if code, _ := lk.post(t, "/rme/loket/kasir/"+vid+"/bayar", url.Values{"metode": {"Tunai"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("bayar = %d", code)
+	}
+	if code, _ := dok.post(t, "/rme/loket/kasir/"+vid+"/usulan", nil, nil); code != http.StatusForbidden {
+		t.Errorf("dokter menerapkan usulan kasir = %d, want 403", code)
+	}
+}

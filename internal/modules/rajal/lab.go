@@ -19,6 +19,7 @@ type Rentang struct {
 // LabDef adalah satu pemeriksaan laboratorium yang dapat dipesan.
 type LabDef struct {
 	Versi, Kode, Nama, LOINC, Satuan string
+	Tarif                            string   // kode tarif retribusi (data/tarif/tarif-puskesmas.csv); kosong bila tidak ditarik
 	Pilihan                          []string // tipe pilihan; kosong untuk tipe angka
 	RujukanL, RujukanP, Kritis       Rentang
 }
@@ -136,7 +137,7 @@ func loadLab(fsys fs.FS) ([]LabDef, error) {
 	var out []LabDef
 	ada := map[string]bool{}
 	for i, r := range rows {
-		d := LabDef{Versi: r["versi"], Kode: r["kode"], Nama: r["nama"], LOINC: r["loinc"], Satuan: r["satuan"]}
+		d := LabDef{Versi: r["versi"], Kode: r["kode"], Nama: r["nama"], LOINC: r["loinc"], Satuan: r["satuan"], Tarif: r["tarif"]}
 		if d.Kode == "" || d.Nama == "" || ada[d.Kode] || (r["tipe"] != "angka" && r["tipe"] != "pilihan") {
 			return nil, fmt.Errorf("lab-pemeriksaan.csv baris %d tidak valid", i+2)
 		}

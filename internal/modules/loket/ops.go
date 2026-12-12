@@ -252,6 +252,53 @@ func (s *Store) TambahItem(id, kode string, qty int, oleh audit.Pelaku) error {
 	return nil
 }
 
+// TerapkanUsulan memasukkan usulan ke rincian yang belum dibayar. Idempoten: baris yang sudah ada dinaikkan jumlahnya
+// hanya sampai jumlah usulan, tidak pernah dikurangi atau digandakan.
+func (s *Store) TerapkanUsulan(id string, usulan []Usulan, oleh audit.Pelaku) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k, ok := s.kunjungan[id]
+	if !ok {
+		return 0, errors.New("kunjungan tidak ditemukan")
+	}
+	if k.Bayar.Status != "BELUM" {
+		return 0, errors.New("rincian sudah ditutup dan tidak dapat diubah")
+	}
+	baru := salin(k)
+	var kode []string
+	for _, u := range usulan {
+		t, ok := s.tarif(u.Kode)
+		if !ok || u.Qty < 1 || u.Qty > 99 {
+			continue
+		}
+		ada := false
+		for i := range baru.Bayar.Items {
+			if it := &baru.Bayar.Items[i]; it.Kode == u.Kode {
+				ada = true
+				if it.Qty < u.Qty {
+					it.Qty, it.Jumlah = u.Qty, u.Qty*it.Tarif
+					kode = append(kode, u.Kode)
+				}
+				break
+			}
+		}
+		if !ada {
+			baru.Bayar.Items = append(baru.Bayar.Items, Item{Kode: t.Kode, Uraian: t.Uraian, Satuan: t.Satuan, Tarif: t.Tarif, Qty: u.Qty, Jumlah: u.Qty * t.Tarif})
+			kode = append(kode, u.Kode)
+		}
+	}
+	if len(kode) == 0 {
+		return 0, nil
+	}
+	s.hitung(&baru)
+	if err := s.simpanKunjungan(baru); err != nil {
+		return 0, err
+	}
+	*k = baru
+	s.catat(oleh, "UPDATE rincian usulan", id+" +"+strings.Join(kode, ",+"))
+	return len(kode), nil
+}
+
 // HapusItem membuang satu baris dari rincian yang belum dibayar (draf, bukan rekam medis).
 func (s *Store) HapusItem(id string, idx int, oleh audit.Pelaku) error {
 	s.mu.Lock()
