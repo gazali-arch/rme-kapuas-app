@@ -329,7 +329,7 @@ func (h *Handler) sepuluhBesarXLSX(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	w.Header().Set("Content-Disposition", `attachment; filename="sepuluh-besar-`+b.Unit.ID+"-"+awal.Format("2006-01")+`.xlsx"`)
 	w.Header().Set("Cache-Control", "no-store")
-	if _, err := w.Write(data); err != nil {
+	if _, err := w.Write(data); err != nil { // #nosec G705 -- arsip XLSX biner (Content-Type spreadsheetml, nosniff), bukan HTML
 		log.Printf("tulis 10 besar xlsx: %v", err)
 	}
 }
