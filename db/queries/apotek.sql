@@ -17,8 +17,8 @@ UPDATE stok_obat SET jumlah = jumlah - @jumlah, updated_at = now()
 RETURNING jumlah;
 
 -- name: CatatMutasiStok :exec
-INSERT INTO mutasi_stok (stok_id, facility_id, encounter_id, jumlah, jenis, oleh)
-VALUES (@stok_id, @facility_id, @encounter_id, @jumlah, @jenis, @oleh);
+INSERT INTO mutasi_stok (stok_id, facility_id, encounter_id, jumlah, jenis, oleh, keterangan)
+VALUES (@stok_id, @facility_id, @encounter_id, @jumlah, @jenis, @oleh, @keterangan);
 
 -- name: SimpanPenyerahanObat :exec
 INSERT INTO penyerahan_obat (encounter_id, visited_at, facility_id, isi, diserahkan_oleh, diserahkan_at)
@@ -26,3 +26,24 @@ VALUES (@encounter_id, @visited_at, @facility_id, @isi, @diserahkan_oleh, @diser
 
 -- name: PenyerahanObatSejak :many
 SELECT encounter_id, isi FROM penyerahan_obat WHERE visited_at >= @sejak;
+
+-- name: CariBatchObat :one
+-- Mengunci batch yang sama (Puskesmas, obat, nomor batch) selama transaksi penerimaan.
+SELECT id, ed, jumlah FROM stok_obat WHERE facility_id = @facility_id AND kfa_kode = @kfa_kode AND batch = @batch FOR UPDATE;
+
+-- name: TambahJumlahStok :one
+UPDATE stok_obat SET jumlah = jumlah + @tambah, updated_at = now() WHERE id = @id AND facility_id = @facility_id
+RETURNING jumlah;
+
+-- name: SetJumlahStok :one
+-- Koreksi stok opname dengan penguncian optimis: hanya berhasil bila jumlah di database masih sama dengan yang dilihat.
+UPDATE stok_obat SET jumlah = @baru, updated_at = now() WHERE id = @id AND facility_id = @facility_id AND jumlah = @lama
+RETURNING id;
+
+-- name: MutasiStokTerbaru :many
+SELECT m.id, s.kfa_kode, s.nama, s.batch, m.jumlah, m.jenis, m.oleh, coalesce(m.keterangan, '')::text AS keterangan,
+       coalesce(m.encounter_id, '')::text AS encounter_id, m.waktu
+  FROM mutasi_stok m JOIN stok_obat s ON s.id = m.stok_id
+ WHERE m.facility_id = @facility_id AND m.waktu >= @sejak
+ ORDER BY m.waktu DESC, m.id DESC
+ LIMIT @batas;

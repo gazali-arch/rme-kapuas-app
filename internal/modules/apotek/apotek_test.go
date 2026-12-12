@@ -154,3 +154,58 @@ func TestRencanaTanpaJumlah(t *testing.T) {
 		t.Errorf("rencana tanpa jumlah = %+v", r[0])
 	}
 }
+
+func TestTerimaDanKoreksi(t *testing.T) {
+	s := store(t)
+	ctx, oleh := context.Background(), audit.Sebagai("apoteker_unit")
+	ed := time.Now().AddDate(1, 0, 0)
+	q := apotek.PenerimaanStok{Unit: "pkm-mantangai", KFA: "92001267", Nama: "Paracetamol", Batch: "  ab-123 ", ED: ed, Jumlah: 100, Sumber: "GFK Kabupaten", OlehNama: "Apt"}
+	b, err := s.Terima(ctx, q, oleh)
+	if err != nil || b.Batch != "AB-123" || b.Jumlah != 100 {
+		t.Fatalf("terima = %+v %v", b, err)
+	}
+	if b2, err := s.Terima(ctx, q, oleh); err != nil || b2.ID != b.ID || b2.Jumlah != 200 {
+		t.Errorf("batch sama harus ditambahkan: %+v %v", b2, err)
+	}
+	for nama, ubah := range map[string]func(*apotek.PenerimaanStok){
+		"ED lewat":   func(p *apotek.PenerimaanStok) { p.ED = time.Now().AddDate(0, 0, -1) },
+		"ED beda":    func(p *apotek.PenerimaanStok) { p.ED = ed.AddDate(0, 1, 0) },
+		"jumlah 0":   func(p *apotek.PenerimaanStok) { p.Jumlah = 0 },
+		"batch aneh": func(p *apotek.PenerimaanStok) { p.Batch = "A B<script>" },
+		"sumber":     func(p *apotek.PenerimaanStok) { p.Sumber = "Toko" },
+	} {
+		x := q
+		ubah(&x)
+		if _, err := s.Terima(ctx, x, oleh); err == nil {
+			t.Errorf("%s harus ditolak", nama)
+		}
+	}
+	if err := s.Koreksi(ctx, "pkm-mantangai", b.ID, 190, apotek.JenisKoreksi, "ok", "Apt", oleh); !errors.Is(err, apotek.ErrAlasan) {
+		t.Errorf("alasan pendek: %v", err)
+	}
+	if err := s.Koreksi(ctx, "pkm-mantangai", b.ID, 200, apotek.JenisKoreksi, "stok opname", "Apt", oleh); !errors.Is(err, apotek.ErrTanpaUbah) {
+		t.Errorf("tanpa perubahan: %v", err)
+	}
+	if err := s.Koreksi(ctx, "pkm-mantangai", b.ID, 190, apotek.JenisKoreksi, "stok opname Desember", "Apt", oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Koreksi(ctx, "pkm-mantangai", b.ID, 0, apotek.JenisKeluarED, "kedaluwarsa", "Apt", oleh); !errors.Is(err, apotek.ErrBelumED) {
+		t.Errorf("keluarkan batch belum kedaluwarsa: %v", err)
+	}
+	if err := s.Koreksi(ctx, "pkm-lain", b.ID, 5, apotek.JenisKoreksi, "stok opname", "Apt", oleh); !errors.Is(err, apotek.ErrBatchTidak) {
+		t.Errorf("batch Puskesmas lain: %v", err)
+	}
+	var lewat apotek.Batch
+	for _, x := range s.Stok("pkm-mantangai") {
+		if x.Kedaluwarsa(time.Now()) {
+			lewat = x
+		}
+	}
+	if err := s.Koreksi(ctx, "pkm-mantangai", lewat.ID, 99, apotek.JenisKeluarED, "kedaluwarsa, kembali ke GFK", "Apt", oleh); err != nil {
+		t.Fatal(err)
+	}
+	m, _ := s.Mutasi(ctx, "pkm-mantangai", 10)
+	if len(m) != 4 || m[0].Jenis != apotek.JenisKeluarED || m[0].Jumlah != -lewat.Jumlah || m[1].Jumlah != -10 || m[3].Jumlah != 100 {
+		t.Errorf("mutasi = %+v", m)
+	}
+}

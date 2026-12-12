@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -36,6 +37,9 @@ func New(cfg config.Config, r *web.Renderer, s *Store) *Handler {
 func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/apotek", h.antrean)
 	mux.HandleFunc("GET /rme/apotek/stok", h.stok)
+	mux.HandleFunc("GET /rme/apotek/terima", h.terimaForm)
+	mux.HandleFunc("POST /rme/apotek/terima", h.terima)
+	mux.HandleFunc("POST /rme/apotek/stok/{id}/koreksi", h.koreksi)
 	mux.HandleFunc("GET /rme/apotek/resep/{vid}", h.resep)
 	mux.HandleFunc("POST /rme/apotek/resep/{vid}/serahkan", h.serahkan)
 }
@@ -110,12 +114,132 @@ func (h *Handler) antrean(w http.ResponseWriter, r *http.Request) {
 
 type stokPage struct {
 	pageBase
-	Stok []Batch
+	Stok     []Batch
+	Mutasi   []Mutasi
+	Berhasil string
+	ErrID    int64 // batch yang koreksinya gagal (formulirnya dibuka)
+}
+
+func (h *Handler) stokHalaman(w http.ResponseWriter, r *http.Request, status int, d stokPage) {
+	d.Stok = h.s.Stok(d.Unit.ID)
+	m, err := h.s.Mutasi(r.Context(), d.Unit.ID, 30)
+	if err != nil {
+		log.Printf("mutasi stok: %v", err)
+	}
+	d.Mutasi = m
+	h.render(w, status, "apotek_stok", d)
 }
 
 func (h *Handler) stok(w http.ResponseWriter, r *http.Request) {
-	b := h.base(r, "Stok obat", "stok")
-	h.render(w, http.StatusOK, "apotek_stok", stokPage{pageBase: b, Stok: h.s.Stok(b.Unit.ID)})
+	d := stokPage{pageBase: h.base(r, "Stok obat", "stok")}
+	switch r.URL.Query().Get("ok") {
+	case "terima":
+		d.Berhasil = "Penerimaan obat tersimpan."
+	case "koreksi":
+		d.Berhasil = "Koreksi stok tersimpan."
+	}
+	h.stokHalaman(w, r, http.StatusOK, d)
+}
+
+func (h *Handler) olehNama(r *http.Request) string {
+	if sess, ok := auth.FromContext(r.Context()); ok {
+		return sess.Nama
+	}
+	return PeranApotek
+}
+
+func (h *Handler) koreksi(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca.", http.StatusBadRequest)
+		return
+	}
+	d := stokPage{pageBase: h.base(r, "Stok obat", "stok")}
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	fisik, err := strconv.Atoi(strings.TrimSpace(r.PostFormValue("fisik")))
+	jenis := r.PostFormValue("jenis")
+	if jenis == JenisKeluarED {
+		fisik, err = 0, nil
+	}
+	if err != nil {
+		err = ErrJumlahFisik
+	} else {
+		err = h.s.Koreksi(r.Context(), d.Unit.ID, id, fisik, jenis, r.PostFormValue("alasan"), h.olehNama(r), h.oleh(r))
+	}
+	if err != nil {
+		d.Pesan, d.ErrID = pesanStok(err), id
+		h.stokHalaman(w, r, http.StatusUnprocessableEntity, d)
+		return
+	}
+	http.Redirect(w, r, "/rme/apotek/stok?ok=koreksi", http.StatusSeeOther)
+}
+
+type terimaPage struct {
+	pageBase
+	Q      string
+	Hasil  []rajal.Obat
+	Obat   *rajal.Obat
+	Sumber []string
+	F      map[string]string
+	MinED  string
+}
+
+func (h *Handler) terimaForm(w http.ResponseWriter, r *http.Request) {
+	h.terimaHalaman(w, r, http.StatusOK, map[string]string{"kfa": r.URL.Query().Get("kfa")}, "")
+}
+
+func (h *Handler) terimaHalaman(w http.ResponseWriter, r *http.Request, status int, f map[string]string, pesan string) {
+	d := terimaPage{pageBase: h.base(r, "Terima obat", "terima"), Q: strings.TrimSpace(r.URL.Query().Get("q")), Sumber: SumberPenerimaan, F: f}
+	d.Pesan = pesan
+	d.MinED = d.Now.Format("2006-01-02")
+	if o, ok := h.s.rj.Cat.Obat(f["kfa"]); ok {
+		d.Obat = &o
+	} else if d.Q != "" {
+		d.Hasil = h.s.rj.Cat.CariObat(d.Q, 15)
+	}
+	h.render(w, status, "apotek_terima", d)
+}
+
+func (h *Handler) terima(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca.", http.StatusBadRequest)
+		return
+	}
+	f := map[string]string{}
+	for _, k := range []string{"kfa", "batch", "ed", "jumlah", "sumber", "dokumen"} {
+		f[k] = strings.TrimSpace(r.PostFormValue(k))
+	}
+	b := h.base(r, "Terima obat", "terima")
+	q := PenerimaanStok{Unit: b.Unit.ID, KFA: f["kfa"], Batch: f["batch"], Sumber: f["sumber"], Dokumen: f["dokumen"], OlehNama: h.olehNama(r)}
+	if o, ok := h.s.rj.Cat.Obat(f["kfa"]); ok {
+		q.Nama = o.Nama
+	}
+	var err error
+	if q.ED, err = time.Parse("2006-01-02", f["ed"]); err != nil {
+		err = ErrEDLewat
+	} else if q.Jumlah, err = strconv.Atoi(f["jumlah"]); err != nil {
+		err = ErrJumlahTerima
+	} else {
+		_, err = h.s.Terima(r.Context(), q, h.oleh(r))
+	}
+	if err != nil {
+		h.terimaHalaman(w, r, http.StatusUnprocessableEntity, f, pesanStok(err))
+		return
+	}
+	http.Redirect(w, r, "/rme/apotek/stok?ok=terima", http.StatusSeeOther)
+}
+
+func pesanStok(err error) string {
+	for _, aman := range []error{ErrBatchFormat, ErrEDLewat, ErrEDBeda, ErrJumlahTerima, ErrSumber, ErrObat, ErrAlasan, ErrJumlahFisik,
+		ErrTanpaUbah, ErrBatchTidak, ErrBelumED, ErrStokBerubah} {
+		if errors.Is(err, aman) {
+			m := aman.Error()
+			return strings.ToUpper(m[:1]) + m[1:] + "."
+		}
+	}
+	log.Printf("stok obat: %v", err)
+	return "Perubahan stok belum tersimpan karena gangguan. Coba lagi."
 }
 
 type resepPage struct {

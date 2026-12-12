@@ -569,3 +569,31 @@ func TestApotekAlurResep(t *testing.T) {
 		}
 	}
 }
+
+// TestApotekTerimaDanKoreksi: apoteker mencari obat, menerima batch, lalu mengoreksi stok dengan alasan.
+func TestApotekTerimaDanKoreksi(t *testing.T) {
+	ap := masuk(t, testServer(t), "apoteker1")
+	if _, page, _ := ap.get(t, "/rme/apotek/terima?q=paracetamol+500", nil); !strings.Contains(page, "/rme/apotek/terima?kfa=92001267") {
+		t.Fatal("pencarian obat tidak menampilkan Paracetamol 500 mg")
+	}
+	ed := time.Now().AddDate(1, 0, 0).Format("2006-01-02")
+	f := url.Values{"kfa": {"92001267"}, "batch": {"sbbk-77"}, "ed": {ed}, "jumlah": {"500"}, "sumber": {"GFK Kabupaten"}, "dokumen": {"SBBK/12/2026"}}
+	if code, _ := ap.post(t, "/rme/apotek/terima", f, nil); code != http.StatusSeeOther {
+		t.Fatalf("terima = %d", code)
+	}
+	_, page, _ := ap.get(t, "/rme/apotek/stok?ok=terima", nil)
+	if !strings.Contains(page, "SBBK-77") || !strings.Contains(page, "SBBK/12/2026") || !strings.Contains(page, "Penerimaan obat tersimpan") {
+		t.Fatal("batch baru dan mutasi masuk harus tampil")
+	}
+	f.Set("jumlah", "0")
+	if code, _ := ap.post(t, "/rme/apotek/terima", f, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("jumlah 0 = %d, want 422", code)
+	}
+	id := regexp.MustCompile(`/rme/apotek/stok/(\d+)/koreksi`).FindStringSubmatch(page)
+	if id == nil {
+		t.Fatal("formulir koreksi tidak ada")
+	}
+	if code, page := ap.post(t, "/rme/apotek/stok/"+id[1]+"/koreksi", url.Values{"jenis": {"KOREKSI"}, "fisik": {"1"}, "alasan": {"x"}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "alasan minimal") {
+		t.Errorf("koreksi tanpa alasan = %d", code)
+	}
+}
