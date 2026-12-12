@@ -1,0 +1,155 @@
+package kinerja
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
+)
+
+type pageBase struct {
+	web.Base
+	WS    *workspace.Workspace
+	All   []*workspace.Workspace
+	Unit  loket.Unit
+	Units []loket.Unit
+	Tab   string
+	Now   time.Time
+	Pesan string
+}
+
+type page struct {
+	pageBase
+	Bulan   string
+	Pilihan []PilihanBulan
+	Periode string
+	Rekap   Rekap
+}
+
+type PilihanBulan struct {
+	Nilai string
+	Label string
+}
+
+// Handler melayani halaman dan workbook e-Kinerja mandiri.
+type Handler struct {
+	cfg     config.Config
+	r       *web.Renderer
+	rj      *rajal.Store
+	farmasi *apotek.Store
+	labor   *lab.Store
+}
+
+// New membuat handler e-Kinerja.
+func New(cfg config.Config, r *web.Renderer, rj *rajal.Store, farmasi *apotek.Store, labor *lab.Store) *Handler {
+	return &Handler{cfg: cfg, r: r, rj: rj, farmasi: farmasi, labor: labor}
+}
+
+// Routes mendaftarkan halaman dan unduhan Excel.
+func (h *Handler) Routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /rme/kinerja", h.halaman)
+	mux.HandleFunc("GET /rme/kinerja.xlsx", h.xlsx)
+}
+
+func (h *Handler) base(r *http.Request) pageBase {
+	unit := h.rj.Lk.UnitByID(auth.UnitID(r))
+	pb := pageBase{
+		Base: web.Base{Version: h.cfg.Version, Title: "e-Kinerja Mandiri", Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS, Fokus: true},
+		WS:   workspace.BySlug("rme"), All: workspace.Catalog, Unit: unit, Units: h.rj.Lk.Units,
+		Tab: "kinerja", Now: h.rj.Lk.Now(),
+	}
+	auth.IsiBase(r.Context(), &pb.Base)
+	return pb
+}
+
+func pilihan(now time.Time) []PilihanBulan {
+	now = now.In(loket.WIB)
+	awal := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loket.WIB)
+	out := make([]PilihanBulan, 0, 3)
+	for i := 0; i < 3; i++ {
+		t := awal.AddDate(0, -i, 0)
+		out = append(out, PilihanBulan{Nilai: t.Format("2006-01"), Label: BulanLabel(t)})
+	}
+	return out
+}
+
+func (h *Handler) session(r *http.Request) (auth.Session, loket.Unit, bool) {
+	sess, ok := auth.FromContext(r.Context())
+	if !ok {
+		return auth.Session{}, loket.Unit{}, false
+	}
+	unit := h.rj.Lk.UnitByID(auth.UnitID(r))
+	return sess, unit, true
+}
+
+func (h *Handler) ambilBulan(r *http.Request) (time.Time, bool) {
+	now := h.rj.Lk.Now()
+	awal, ok := ValidAwalBulan(now, r.URL.Query().Get("bulan"))
+	return awal, ok
+}
+
+func (h *Handler) halaman(w http.ResponseWriter, r *http.Request) {
+	awal, ok := h.ambilBulan(r)
+	if !ok {
+		http.Error(w, "Bulan harus satu dari dua bulan sebelumnya atau bulan berjalan.", http.StatusBadRequest)
+		return
+	}
+	sess, unit, ada := h.session(r)
+	if !ada {
+		http.Error(w, "Sesi tidak ditemukan", http.StatusUnauthorized)
+		return
+	}
+	akhir := awal.AddDate(0, 1, 0)
+	d := page{pageBase: h.base(r), Bulan: awal.Format("2006-01"), Pilihan: pilihan(h.rj.Lk.Now()), Periode: BulanLabel(awal),
+		Rekap: Agregasi(h.rj, h.farmasi, h.labor, unit, sess.UserID, awal, akhir)}
+	w.Header().Set("Cache-Control", "no-store")
+	if err := h.r.Render(w, http.StatusOK, "kinerja", "layout", d); err != nil {
+		log.Printf("render e-Kinerja: %v", err)
+		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+	}
+}
+
+func (h *Handler) xlsx(w http.ResponseWriter, r *http.Request) {
+	awal, ok := h.ambilBulan(r)
+	if !ok {
+		http.Error(w, "Bulan harus satu dari dua bulan sebelumnya atau bulan berjalan.", http.StatusBadRequest)
+		return
+	}
+	sess, unit, ada := h.session(r)
+	if !ada {
+		http.Error(w, "Sesi tidak ditemukan", http.StatusUnauthorized)
+		return
+	}
+	akhir := awal.AddDate(0, 1, 0)
+	rekap := Agregasi(h.rj, h.farmasi, h.labor, unit, sess.UserID, awal, akhir)
+	data, err := BuatXLSX(unit.Nama, sess.Nama, sess.Aktif.Peran, awal, rekap)
+	if err != nil {
+		log.Printf("buat XLSX e-Kinerja: %v", err)
+		http.Error(w, "Rekap e-Kinerja belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
+		return
+	}
+	h.rj.Lk.Catat(sess.Pelaku(unit.ID), "EXPORT_DATA e-Kinerja", fmt.Sprintf("%s %s", sess.UserID, awal.Format("2006-01")))
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", `attachment; filename="ekinerja-`+awal.Format("2006-01")+`.xlsx"`)
+	w.Header().Set("Cache-Control", "no-store")
+	if _, err := w.Write(data); err != nil { // #nosec G705 -- arsip XLSX biner, bukan HTML
+		log.Printf("tulis XLSX e-Kinerja: %v", err)
+	}
+}
+
+func aman(s string) string {
+	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+		return "'" + s
+	}
+	return s
+}

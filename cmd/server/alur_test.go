@@ -1128,3 +1128,79 @@ func TestLaporanLB1(t *testing.T) {
 		t.Errorf("admin1 membuka LB-1 = %d, want 200", code)
 	}
 }
+
+func TestEKinerjaMandiriPrivasiIdentitasDanIzin(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{
+		"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"},
+	}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar kunjungan gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	dok := masuk(t, srv, "dokter1")
+	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	dok.post(t, "/rme/poli/"+vid+"/dx", url.Values{"kode": {"J06.9"}}, nil)
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("dokter menyelesaikan pemeriksaan = %d", code)
+	}
+
+	bulan := time.Now().In(loket.WIB).Format("2006-01")
+	code, page, _ := dok.get(t, "/rme/kinerja?bulan="+bulan+"&user=demo-dokter1", nil)
+	if code != http.StatusOK {
+		t.Fatalf("e-Kinerja dokter = %d", code)
+	}
+	if !strings.Contains(page, "Kunjungan Sakit") || !strings.Contains(page, "Rekap per hari") {
+		t.Fatal("halaman e-Kinerja tidak menampilkan ringkasan layanan")
+	}
+	for _, dilarang := range []string{"Paulus Dummy", "RM-", "J06.9", "620301"} {
+		if strings.Contains(page, dilarang) {
+			t.Errorf("halaman e-Kinerja membocorkan %q", dilarang)
+		}
+	}
+
+	perawat := masuk(t, srv, "perawat1")
+	if code, page, _ := perawat.get(t, "/rme/kinerja?bulan="+bulan, nil); code != http.StatusOK {
+		t.Fatalf("e-Kinerja perawat = %d", code)
+	} else if strings.Contains(page, "Paulus Dummy") {
+		t.Error("e-Kinerja perawat membocorkan nama pasien")
+	}
+
+	for _, user := range []string{"loket1", "kapus1", "admin1"} {
+		if code, _, _ := masuk(t, srv, user).get(t, "/rme/kinerja", nil); code != http.StatusForbidden {
+			t.Errorf("%s membuka e-Kinerja = %d, want 403", user, code)
+		}
+	}
+
+	code, body, hx := dok.get(t, "/rme/kinerja.xlsx?bulan="+bulan, nil)
+	if code != http.StatusOK || hx.Get("Cache-Control") != "no-store" {
+		t.Fatalf("unduh e-Kinerja = %d cache=%q", code, hx.Get("Cache-Control"))
+	}
+	wb, err := excelize.OpenReader(bytes.NewReader([]byte(body)))
+	if err != nil {
+		t.Fatalf("buka xlsx e-Kinerja: %v", err)
+	}
+	defer func() { _ = wb.Close() }()
+	for _, sheet := range []string{"Ringkasan", "Per hari"} {
+		if _, err := wb.GetRows(sheet); err != nil {
+			t.Errorf("lembar %s: %v", sheet, err)
+		}
+	}
+	for _, sheet := range wb.GetSheetList() {
+		rows, err := wb.GetRows(sheet)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var isi string
+		for _, row := range rows {
+			isi += strings.Join(row, "\n") + "\n"
+		}
+		for _, dilarang := range []string{"Paulus Dummy", "RM-", "J06.9", "620301"} {
+			if strings.Contains(isi, dilarang) {
+				t.Errorf("xlsx e-Kinerja membocorkan %q", dilarang)
+			}
+		}
+	}
+}

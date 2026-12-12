@@ -148,6 +148,22 @@ func TestIsiValidasiDanKunci(t *testing.T) {
 	}
 }
 
+func TestValidasiMenyimpanUserIDValidasi(t *testing.T) {
+	s, b, _ := siapkan(t, "GDS")
+	ctx := context.Background()
+	oleh := audit.Pelaku{UserID: "lab-user-1", Username: "lab1", Peran: "lab_analyst", FacilityID: "pkm-mantangai"}
+	if _, err := s.Isi(ctx, b, "pkm-mantangai", map[string]string{"GDS": "95"}, "", "ATLM", oleh); err != nil {
+		t.Fatal(err)
+	}
+	h, err := s.Validasi(ctx, b, "ATLM", oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h.ValidOlehID != "lab-user-1" {
+		t.Errorf("ValidOlehID = %q, want lab-user-1", h.ValidOlehID)
+	}
+}
+
 func TestTanpaOrderDitolak(t *testing.T) {
 	s, b, _ := siapkan(t)
 	if _, err := s.Isi(context.Background(), b, "pkm-mantangai", map[string]string{"GDS": "100"}, "", "ATLM", audit.Sebagai(lab.PeranLab)); !errors.Is(err, lab.ErrTanpaOrder) {

@@ -16,20 +16,21 @@ const (
 	IzinLab         Izin = "lab"              // worklist, pengisian, dan validasi hasil laboratorium Puskesmas
 	IzinLaporan     Izin = "laporan"          // laporan agregat Puskesmas (LB-1), tanpa identitas pasien
 	IzinKelolaAkun  Izin = "akun.kelola"      // membuat akun dan menugaskan peran di Puskesmas sendiri (AGENTS 3.6 Lapis 2)
+	IzinKinerja     Izin = "kinerja.mandiri"  // melihat dan mengunduh rekap kinerja milik akun sendiri
 )
 
 // matriks memetakan kode peran (katalog AGENTS 3.6) ke izin. Loket dan Kasir sengaja tidak memegang IzinPeriksa:
 // peran itu dilarang melihat SOAP, diagnosis, atau hasil lab (AGENTS Bagian 3 nomor 2).
 var matriks = map[string][]Izin{
 	"loket_kasir":         {IzinLoket, IzinKasir, IzinIdentitas, IzinPengaturan},
-	"dokter":              {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan},
-	"dokter_gigi":         {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan},
-	"perawat":             {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan},
-	"bidan":               {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan},
+	"dokter":              {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
+	"dokter_gigi":         {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
+	"perawat":             {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
+	"bidan":               {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"kapus":               {IzinAdmin, IzinLaporan, IzinIdentitas, IzinPengaturan},
 	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinLaporan, IzinPengaturan},
-	"apoteker_unit":       {IzinApotek, IzinIdentitas, IzinPengaturan},
-	"lab_analyst":         {IzinLab, IzinIdentitas, IzinPengaturan},
+	"apoteker_unit":       {IzinApotek, IzinIdentitas, IzinPengaturan, IzinKinerja},
+	"lab_analyst":         {IzinLab, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"pj_klaster":          {IzinLaporan, IzinPengaturan},
 	"koordinator_program": {IzinPengaturan},
 }

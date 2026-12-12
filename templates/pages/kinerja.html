@@ -1,0 +1,31 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<section class="card" aria-labelledby="h-kinerja">
+  <h2 id="h-kinerja">e-Kinerja Mandiri</h2>
+  <form class="inline-form" method="get" action="/rme/kinerja">
+    <label class="small" for="bulan">Bulan</label>
+    <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    <button class="btn btn-outline" type="submit">Tampilkan</button>
+    <a class="btn btn-primary" href="/rme/kinerja.xlsx?bulan={{.Bulan}}">Unduh Excel (.xlsx)</a>
+  </form>
+  <p class="muted small">{{.Periode}} · {{.Unit.Nama}} · Rekap milik akun aktif</p>
+</section>
+<section class="card" aria-labelledby="h-ringkas">
+  <h2 id="h-ringkas">Ringkasan layanan</h2>
+  {{if .Rekap.Ringkas}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>Jenis layanan</th><th class="r">Jumlah</th></tr></thead>
+    <tbody>{{range .Rekap.Ringkas}}<tr><td>{{.Jenis}}</td><td class="r mono"><strong>{{.Jumlah}}</strong></td></tr>{{end}}</tbody>
+  </table>
+  {{else}}<div class="empty"><p>Belum ada layanan yang tercatat pada periode ini.</p></div>{{end}}
+</section>
+<section class="card" aria-labelledby="h-harian">
+  <h2 id="h-harian">Rekap per hari</h2>
+  {{if .Rekap.Harian}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>Tanggal</th><th class="r">Sakit</th><th class="r">Sehat</th><th class="r">CKG</th><th class="r">Tindakan</th><th class="r">Penyerahan</th><th class="r">Lab</th></tr></thead>
+    <tbody>{{range .Rekap.Harian}}<tr><td class="mono">{{.Tanggal.Format "2006-01-02"}}</td><td class="r mono">{{.Sakit}}</td><td class="r mono">{{.Sehat}}</td><td class="r mono">{{.CKG}}</td><td class="r mono">{{.Tindakan}}</td><td class="r mono">{{.Penyerahan}}</td><td class="r mono">{{.LabValidasi}}</td></tr>{{end}}</tbody>
+  </table>
+  {{else}}<div class="empty"><p>Belum ada aktivitas pada bulan ini.</p></div>{{end}}
+</section>
+{{end}}
