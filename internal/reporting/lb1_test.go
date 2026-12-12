@@ -190,3 +190,27 @@ func kodeDari(b []reporting.BarisLB1) []string {
 	}
 	return out
 }
+
+// TestTandaiKasusLama: kunjungan pertama dengan penyakit pada bulan itu baru; berikutnya pada bulan yang sama lama;
+// bulan berikutnya baru lagi; penyakit lain baru; dua kode di baris Formulir 11 yang sama dianggap penyakit sama.
+func TestTandaiKasusLama(t *testing.T) {
+	k := []reporting.Kasus{
+		{Pasien: "A", Kode: "I10", Kunjungan: tgl(2026, 12, 20)},
+		{Pasien: "A", Kode: "I10", Kunjungan: tgl(2026, 12, 3)},
+		{Pasien: "A", Kode: "I10", Kunjungan: tgl(2027, 1, 2)},
+		{Pasien: "A", Kode: "A09", Kunjungan: tgl(2026, 12, 20)},
+		{Pasien: "B", Kode: "I10", Kunjungan: tgl(2026, 12, 21)},
+		{Pasien: "C", Kode: "K92.2", Kunjungan: tgl(2026, 12, 1)},
+		{Pasien: "C", Kode: "K62.5", Kunjungan: tgl(2026, 12, 9)},
+		{Pasien: "D", Kode: "J06.9", Kunjungan: tgl(2026, 12, 1)},
+		{Pasien: "D", Kode: "J06.0", Kunjungan: tgl(2026, 12, 2)},
+		{Pasien: "", Kode: "I10", Kunjungan: tgl(2026, 12, 22)},
+	}
+	reporting.TandaiKasusLama(k, formUji())
+	want := []bool{true, false, false, false, false, false, true, false, true, false}
+	for i, x := range k {
+		if x.Lama != want[i] {
+			t.Errorf("kasus %d (%s %s %s) lama=%v, want %v", i, x.Pasien, x.Kode, x.Kunjungan.Format("01-02"), x.Lama, want[i])
+		}
+	}
+}

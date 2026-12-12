@@ -689,7 +689,7 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 .katalog-tema { margin-top: 1.25rem; }
 .katalog-tema h3 { margin-top: 1rem; }
 .katalog-tbl { table-layout: fixed; width: 100%; }
-.katalog-tbl th:nth-child(1) { width: 10rem; }
+.katalog-tbl th:nth-child(1) { width: 8.5rem; }
 .katalog-tbl th:nth-child(3) { width: 6rem; }
 .katalog-tbl th:nth-child(4) { width: 10rem; }
 .katalog-tbl th:nth-child(5) { width: 8rem; }

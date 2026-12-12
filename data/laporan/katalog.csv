@@ -1,19 +1,30 @@
-versi,tema,subtema,kode,judul,periode,sumber,status,rute,keterangan
-2026.1,Sistem Informasi Puskesmas (Permenkes 31/2019),A. Data dasar,F1,Laporan tahunan data dasar Puskesmas,tahunan,campuran,rencana,,Identitas dari master Puskesmas; akreditasi dan prasarana diisi Puskesmas; hasil penilaian kinerja dari e-PKP
-2026.1,Sistem Informasi Puskesmas (Permenkes 31/2019),B. Data program dan kegiatan,F5,Laporan bulanan imunisasi,bulanan,otomatis,rencana,,Dari kunjungan sehat (imunisasi) per desa
-2026.1,Sistem Informasi Puskesmas (Permenkes 31/2019),B. Data program dan kegiatan,F6,Laporan bulanan pengendalian penyakit menular,bulanan,campuran,rencana,,Kasus dari diagnosis RME; kegiatan lapangan diisi Puskesmas
-2026.1,Sistem Informasi Puskesmas (Permenkes 31/2019),B. Data program dan kegiatan,F10,Laporan bulanan pelayanan Puskesmas,bulanan,otomatis,rencana,,Kunjungan; rawat inap; laboratorium; farmasi
-2026.1,Sistem Informasi Puskesmas (Permenkes 31/2019),B. Data program dan kegiatan,F11,Laporan bulanan kesakitan umum (LB-1),bulanan,otomatis,tersedia,/rme/laporan/lb1,Daftar penyakit dan kolom sesuai lampiran
-2026.1,Sistem Informasi Puskesmas (Permenkes 31/2019),B. Data program dan kegiatan,F12,Laporan bulanan kesakitan berdasarkan gejala,bulanan,otomatis,rencana,,Memerlukan pemetaan kode unik gejala
-2026.1,Sistem Informasi Puskesmas (Permenkes 31/2019),B. Data program dan kegiatan,F13,Laporan bulanan kesehatan gigi dan mulut,bulanan,otomatis,rencana,,Dari diagnosis dan tindakan Poli Gigi
-2026.1,Sistem Informasi Puskesmas (Permenkes 31/2019),B. Data program dan kegiatan,F14,Laporan bulanan kesakitan terbanyak,bulanan,otomatis,tersedia,/rme/laporan/sepuluh-besar,Dari LB-1
-2026.1,PWS KIA,Ibu hamil dan bersalin,PWS-ANC,Pelayanan antenatal (K1–K6),bulanan,otomatis,rencana,,Format lembar ANC pada contoh LAPORAN PWS KIA 2026
-2026.1,PWS KIA,Ibu hamil dan bersalin,PWS-BERSALIN,Persalinan dan nifas,bulanan,otomatis,rencana,,Format lembar BERSALIN
-2026.1,PWS KIA,Ibu hamil dan bersalin,PWS-ANC-TERPADU,ANC terpadu,bulanan,otomatis,rencana,,Format lembar ANC TERPADU
-2026.1,PWS KIA,Ibu hamil dan bersalin,PWS-KOMPLIKASI,Data ibu hamil komplikasi,bulanan,otomatis,rencana,,Format lembar DATA BUMIL KOMPLIKASI
-2026.1,PWS KIA,Sumber daya,PWS-PELATIHAN,Pelatihan tenaga KIA,bulanan,manual,rencana,,Diisi Puskesmas
-2026.1,Laporan program Dinkes,Klaster 2,KB,Laporan KB bulanan,bulanan,otomatis,rencana,,Format LAPORAN KB TAHUN 2026
-2026.1,Laporan program Dinkes,Klaster 2,CATIN,Laporan calon pengantin,bulanan,campuran,rencana,,Format Form Lap. Catin 2026
-2026.1,Laporan program Dinkes,Klaster 3,LANSIA,Laporan lansia (capaian dan morbiditas),bulanan,otomatis,rencana,,Format LAPORAN LANSIA per bulan
-2026.1,Laporan program Dinkes,Klaster 3,SPM-UP,SPM usia produktif,bulanan,otomatis,rencana,,Format Laporan SPM Usia Produktif
-2026.1,Ringkasan unit,Kepala Puskesmas,DASBOR,Dasbor Kepala Puskesmas,harian,otomatis,tersedia,/rme/dasbor,Angka agregat hari ini dan bulan berjalan
+versi,bagian,subtema,kode,judul,periode,klaster,sumber,status,rute,keterangan
+2026.2,pmk,A. Data dasar,Formulir 1,Laporan Tahunan Data Dasar Puskesmas,tahunan,1,campuran,rencana,,Identitas dari master Puskesmas; akreditasi dan prasarana diisi Puskesmas; hasil penilaian kinerja dari e-PKP
+2026.2,pmk,B. Data program,Formulir 2,Laporan Bulanan Promosi Kesehatan,bulanan,1;5,campuran,rencana,,Kegiatan per desa/kelurahan diisi Puskesmas; penyuluhan dari RME
+2026.2,pmk,B. Data program,Formulir 3,Laporan Bulanan Kesehatan Lingkungan,bulanan,4,campuran,rencana,,Inspeksi dan konseling kesehatan lingkungan per desa
+2026.2,pmk,B. Data program,Formulir 4,"Laporan Bulanan Gizi, Kesehatan Ibu dan Anak",bulanan,2,campuran,rencana,,ANC; persalinan; nifas; bayi dan balita; gizi
+2026.2,pmk,B. Data program,Formulir 5,Laporan Bulanan Imunisasi,bulanan,2,otomatis,rencana,,Dari kunjungan sehat (imunisasi) per desa
+2026.2,pmk,B. Data program,Formulir 6,Laporan Bulanan Pengendalian Penyakit Menular,bulanan,4,campuran,rencana,,Kasus dari diagnosis RME; kegiatan lapangan diisi Puskesmas
+2026.2,pmk,B. Data program,Formulir 7,Laporan Bulanan Pengendalian Penyakit Tidak Menular,bulanan,3,otomatis,rencana,,Skrining PTM dan CKG; IVA dan SADANIS
+2026.2,pmk,B. Data program,Formulir 8,Laporan Bulanan Keperawatan Kesehatan Masyarakat,bulanan,5,campuran,rencana,,Asuhan keperawatan individu; keluarga; kelompok
+2026.2,pmk,B. Data program,Formulir 9,Laporan Bulanan Kesehatan Kerja dan Olah Raga,bulanan,3,campuran,rencana,,Pos UKK dan kebugaran
+2026.2,pmk,B. Data program,Formulir 10,Laporan Bulanan Pelayanan Puskesmas,bulanan,5,otomatis,rencana,,Kunjungan; rawat inap; laboratorium; farmasi
+2026.2,pmk,B. Data program,Formulir 11,Laporan Bulanan Kesakitan Umum,bulanan,2;3;4;5,otomatis,tersedia,/rme/laporan/formulir-11,Daftar penyakit dan kolom sesuai lampiran; kasus baru dan lama per bulan
+2026.2,pmk,B. Data program,Formulir 12,"Laporan Bulanan Kesakitan Berdasarkan Gejala, Penyebab Penyakit atau Kondisi Pasien",bulanan,5,otomatis,rencana,,Memerlukan pemetaan kode unik gejala
+2026.2,pmk,B. Data program,Formulir 13,Laporan Bulanan Kesakitan Gigi dan Mulut,bulanan,5,otomatis,rencana,,Dari diagnosis Poli Gigi
+2026.2,pmk,B. Data program,Formulir 14,Laporan Bulanan Kesakitan Terbanyak,bulanan,2;3;4;5,otomatis,tersedia,/rme/laporan/formulir-14,Sepuluh penyakit terbanyak dari Formulir 11
+2026.2,pmk,B. Data program,Formulir 15,Laporan Bulanan Data Kematian di Puskesmas,bulanan,5,otomatis,rencana,,Dari cara keluar meninggal
+2026.2,pmk,B. Data program,Formulir 16,Laporan Bulanan Pemakaian dan Lembar Permintaan Obat (LPLPO),bulanan,5,otomatis,modul,/rme/apotek/lplpo,Dibuka apoteker di menu Apotek
+2026.2,pmk,B. Data program,Formulir 17,Laporan Data Mingguan Penyakit Menular Potensi KLB (W2),mingguan,4,otomatis,rencana,,Dari diagnosis penyakit potensi KLB per minggu
+2026.2,pmk,B. Data program,Formulir 18,Laporan KLB 24 Jam (W1),insidental,4,campuran,rencana,,Dikirim dalam 24 jam saat dugaan KLB
+2026.2,pmk,B. Data program,Formulir 19,Laporan Bulanan Data Kelahiran di Puskesmas,bulanan,2,otomatis,rencana,,Dari pertolongan persalinan
+2026.2,pmk,B. Data program,Formulir 20,Laporan Tahunan Program,tahunan,1,campuran,rencana,,Antara lain desa yang memanfaatkan dana desa untuk UKBM; diisi Puskesmas
+2026.2,klaster,PWS KIA,PWS-ANC,PWS KIA Pelayanan Antenatal,bulanan,2,otomatis,rencana,,Lembar ANC pada format LAPORAN PWS KIA 2026
+2026.2,klaster,PWS KIA,PWS-BERSALIN,PWS KIA Persalinan,bulanan,2,otomatis,rencana,,Lembar BERSALIN
+2026.2,klaster,PWS KIA,PWS-ANC-TERPADU,PWS KIA ANC Terpadu,bulanan,2,otomatis,rencana,,Lembar ANC TERPADU
+2026.2,klaster,PWS KIA,PWS-KOMPLIKASI,PWS KIA Data Ibu Hamil Komplikasi,bulanan,2,otomatis,rencana,,Lembar DATA BUMIL KOMPLIKASI
+2026.2,klaster,PWS KIA,PWS-PELATIHAN,PWS KIA Pelatihan,bulanan,2,manual,rencana,,Lembar PELATIHAN; diisi Puskesmas
+2026.2,klaster,Keluarga Berencana,KB,Laporan KB Bulanan,bulanan,2,otomatis,rencana,,Format LAPORAN KB TAHUN 2026
+2026.2,klaster,Calon Pengantin,CATIN,Laporan Calon Pengantin,bulanan,2,campuran,rencana,,Format Form Lap. Catin 2026
+2026.2,klaster,Lansia,LANSIA,Laporan Lansia (Capaian dan Morbiditas),bulanan,3,otomatis,rencana,,Format LAPORAN LANSIA per bulan
+2026.2,klaster,SPM Usia Produktif,SPM-UP,Laporan SPM Usia Produktif,bulanan,3,otomatis,rencana,,Format Laporan SPM Usia Produktif

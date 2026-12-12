@@ -2,19 +2,19 @@
 {{define "content"}}
 {{template "laporan_head" .}}
 <section class="card" aria-labelledby="h-10">
-  <h2 id="h-10">Formulir 14 · 10 Penyakit Terbanyak <span class="muted small">· {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
-  <form class="inline-form" method="get" action="/rme/laporan/sepuluh-besar">
+  <h2 id="h-10">Formulir 14 · Laporan Bulanan Kesakitan Terbanyak <span class="muted small">· {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
+  <form class="inline-form" method="get" action="/rme/laporan/formulir-14">
     <label class="small" for="bulan">Bulan</label>
     <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
     <button class="btn btn-outline" type="submit">Tampilkan</button>
-    <a class="btn btn-primary" href="/rme/laporan/sepuluh-besar.xlsx?bulan={{.Bulan}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+    <a class="btn btn-primary" href="/rme/laporan/formulir-14.xlsx?bulan={{.Bulan}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
   </form>
-  <p class="muted small">Peringkat menurut jumlah kasus (baru + lama) dari LB-1 bulan yang sama. Total kasus <span class="num">{{.Total}}</span>. Diagnosis blok Z00–Z99 tidak dihitung (<span class="num">{{.BlokZ}}</span>), agar kunjungan sehat tidak menggeser peringkat penyakit.</p>
+  <p class="muted small">Peringkat menurut jumlah kasus (baru + lama) dari Formulir 11 bulan yang sama. Total kasus <span class="num">{{.Total}}</span>. Diagnosis blok Z00–Z99 tidak dihitung (<span class="num">{{.BlokZ}}</span>), agar kunjungan sehat tidak menggeser peringkat penyakit.</p>
   {{if .Baris}}
   <table class="lk-tbl compact">
     <thead><tr><th class="r">No</th><th>Kode</th><th>Jenis penyakit</th><th class="r">Baru</th><th class="r">Lama</th><th class="r">Total</th><th class="r">%</th></tr></thead>
     <tbody>{{range .Baris}}<tr><td class="r mono">{{.Peringkat}}</td><td class="mono">{{.Kode}}</td><td>{{.Nama}}</td><td class="r mono">{{.Baru}}</td><td class="r mono">{{add (index .Lama 0) (index .Lama 1)}}</td><td class="r mono"><strong>{{.Total}}</strong></td><td class="r mono">{{persen .Persen}}</td></tr>{{end}}</tbody>
   </table>
-  {{else}}<div class="empty">{{icon "chart-column"}}<p>Belum ada kasus penyakit pada bulan ini.</p><a class="btn btn-outline" href="/rme/laporan/lb1?bulan={{.Bulan}}">Buka LB-1</a></div>{{end}}
+  {{else}}<div class="empty">{{icon "chart-column"}}<p>Belum ada kasus penyakit pada bulan ini.</p><a class="btn btn-outline" href="/rme/laporan/formulir-11?bulan={{.Bulan}}">Buka Formulir 11</a></div>{{end}}
 </section>
 {{end}}

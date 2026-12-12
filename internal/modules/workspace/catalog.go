@@ -175,7 +175,7 @@ var layarPrototipe = []struct{ ws, modul, href string }{
 	{"rme", "kunjungan", "/rme/poli"},
 	{"rme", "farmasi", "/rme/apotek"},
 	{"rme", "lab", "/rme/lab"},
-	{"rme", "laporan", "/rme/laporan"},
+	{"rme", "laporan", "/rme/laporan/pmk"},
 	{"rme", "dasbor", "/rme/dasbor"},
 	{"rme", "pasien", "/rme/loket/pasien"},
 	{"rme", "admin", "/rme/admin/jadwal"},
