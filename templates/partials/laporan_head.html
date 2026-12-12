@@ -13,6 +13,18 @@
     <button class="btn btn-ghost btn-sm" type="submit">Ganti</button>
   </form>
 </header>
+<details class="card">
+  <summary>? Panduan laporan</summary>
+  <ul>
+    <li>Hanya kunjungan dengan pemeriksaan selesai (ditandatangani) yang dihitung.</li>
+    <li>Angka bulan berjalan masih sementara. Laporan resmi tersedia setelah bulan selesai.</li>
+    <li>LB-1 mengikuti daftar Formulir 11 Permenkes 31/2019. Diagnosis di luar daftar masuk kelompok P. Lainnya.</li>
+    <li>Blok Z00–Z99 (kunjungan sehat) tidak dihitung, kecuali Z21.</li>
+    <li>Kasus lama berarti diagnosis kelompok ICD-10 yang sama dalam 90 hari terakhir. Dokter dapat mengubahnya.</li>
+    <li>Arti tanda sumber data: Otomatis dari RME, RME + isian, Isian Puskesmas, Dari e-PKP.</li>
+    <li>Laporan tidak memuat nama atau identitas pasien.</li>
+  </ul>
+</details>
 <p class="demo-banner" role="note">{{icon "info"}} Prototipe dengan data dummy. Angka agregat tanpa identitas pasien. Hanya kunjungan yang pemeriksaannya sudah selesai yang dihitung.</p>
 <nav class="lk-tabs" aria-label="Jenis laporan">
   <a class="lk-tab" href="/rme/laporan" {{if eq .Tab "katalog"}}aria-current="page"{{end}}>{{icon "list-ordered"}} Semua laporan</a>

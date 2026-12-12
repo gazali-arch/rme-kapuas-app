@@ -1369,6 +1369,9 @@ func TestKatalogLaporanHTTP(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("daftar laporan = %d", code)
 	}
+	if !strings.Contains(page, "Panduan laporan") {
+		t.Error("daftar laporan tanpa panduan laporan")
+	}
 	for _, want := range []string{"Sistem Informasi Puskesmas (Permenkes 31/2019)", "A. Data dasar", "B. Data program dan kegiatan", "PWS KIA",
 		"Laporan program Dinkes", `href="/rme/laporan/lb1"`, `href="/rme/laporan/sepuluh-besar"`, "Isian Puskesmas", "Direncanakan"} {
 		if !strings.Contains(page, want) {
