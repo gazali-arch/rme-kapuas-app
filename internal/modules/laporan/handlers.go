@@ -130,7 +130,7 @@ type FormKesakitan struct {
 	Daftar                    []reporting.DefF11
 	Kelompok                  []string
 	Opsi                      reporting.Opsi
-	Gigi                      bool // hanya diagnosis Poli Gigi atau kategori K00–K14
+	Gigi                      bool // hanya kunjungan Poli Gigi dengan diagnosis daftar Formulir 13 atau kategori K00–K14
 }
 
 // FormulirKesakitan mengembalikan definisi Formulir 11 dan 13 dari daftar berversi.
@@ -152,10 +152,14 @@ func (h *Handler) f13() FormKesakitan { _, f := FormulirKesakitan(h.F11, h.F13);
 
 // HitungForm menyusun formulir kesakitan unit untuk satu bulan dari kunjungan yang pemeriksaannya sudah selesai.
 // Kasus baru/lama mengikuti status yang dicatat pemeriksa pada diagnosis (Tabel 14 Lampiran Permenkes 31/2019).
-// Formulir 13 hanya memuat diagnosis gigi dan mulut (daftar Formulir 13 atau kategori K00–K14).
+// Formulir 13 hanya memuat kunjungan Poli Gigi (sumber data Tabel 13: Register Rawat Jalan Gigi dan Mulut) dengan
+// diagnosis gigi dan mulut (daftar Formulir 13 atau kategori K00–K14).
 func (h *Handler) HitungForm(f FormKesakitan, l Lingkup, awal time.Time) reporting.LB1 {
 	var kasus []reporting.Kasus
 	for _, b := range h.kunjungan(l, awal, awal.AddDate(0, 1, 0)) {
+		if f.Gigi && b.K.PoliKode != "GIGI" {
+			continue
+		}
 		e := h.rj.Get(b.K.ID)
 		if !e.Selesai {
 			continue

@@ -27,7 +27,7 @@ berisi `isian`, salah satu kunci di bawah, atau berawalan `lab:`/`tindakan:`. Ku
 | `rujuk_ranap` | rencana tindak lanjut "Rujuk ke rawat inap" |
 | `rujuk_fkrtl` | rencana tindak lanjut "Rujuk ke FKRTL" |
 | `rujuk_ptm` | rujuk FKRTL dengan diagnosis kategori PTM (I10–I15, E10–E14, I20–I25, I60–I69, J44, J45, C00–C97) |
-| `rujuk_gigi` | rujuk FKRTL dari poli Gigi |
+| `rujuk_gigi` | rujuk FKRTL dari poli Gigi; rujukan pertama pasien pada bulan = Baru, berikutnya = Lama (aturan sama dengan `tindakan:<kode>`; Tabel 10 tidak mendefinisikan Baru/Lama bagian III, lihat `docs/catatan-selisih-pmk31.md`) |
 | `resep_rajal` | kunjungan selesai yang memiliki resep |
 | `kasus_ispa` | kasus ISPA non-pneumonia: kategori J00, J01, J04, J05, J06, J10, J11 tanpa pneumonia J12–J18 (Tabel 10 butir V.5) |
 | `ab_ispa` | kasus ISPA non-pneumonia yang resepnya memuat antibiotik |
@@ -44,6 +44,27 @@ baris isian dibiarkan kosong untuk diisi Puskesmas, sedangkan baris otomatis ber
 Reporting). Nomor 5, 6, 7 pada bagian V masing-masing dipakai dua baris di lampiran (penggunaan antibiotik dan
 jumlah kasusnya); CSV mempertahankan nomor lampiran.
 
+## `formulir-05.csv`: kolom Formulir 5 (Laporan Bulanan Imunisasi)
+
+Urutan kolom mengikuti instrumen Formulir 5 Lampiran Permenkes 31/2019 (kolom 3–62) dan definisi Tabel 5. Kolom:
+
+| Kolom | Isi |
+|---|---|
+| `versi` | `PMK31-2019` |
+| `kolom` | kode kolom (unik) |
+| `judul` | judul kolom |
+| `jenis` | `sasaran` (dari tabel sasaran Dinkes, belum ada: dibiarkan kosong di Excel dan tidak tampil di layar) atau `antigen` (dihitung dari Kunjungan Sehat yang selesai) |
+| `vaksin`, `dosis` | kode vaksin di `data/klinis/vaksin-program.csv` dan dosis ke-n (kosong = dosis berapa pun) |
+| `umur_min`, `umur_max` | batas umur saat imunisasi, termasuk kedua batas, dalam `umur_satuan` |
+| `umur_satuan` | `hari`, `bulan` (bulan penuh), atau `tahun` (tahun penuh) |
+| `jk` | `P` bila hanya perempuan (WUS); kosong bila laki-laki dan perempuan |
+| `tampil` | `lpj` (L, P, Jml) atau `jml` (satu kolom, seperti Td pada WUS) |
+
+Bayi 0–11 bulan memakai umur dalam hari. IPV dihitung mulai umur 120 hari (4 bulan, Tabel 5 butir 14). Baduta (DPT-HB-Hib 4 dan
+Campak/MR 2) memakai 18–24 bulan penuh; WUS (Td1–Td5) memakai perempuan 15–39 tahun penuh. Imunisasi Dasar Lengkap
+(`IDL`) dihitung saat bayi mendapat Campak/MR dan riwayatnya sudah memuat HB0, BCG, Polio 1–4, dan DPT-HB-Hib 1–3 (IPV
+bukan syarat).
+
 ## `formulir-11.csv`: daftar penyakit LB-1 (Formulir 11, Laporan Bulanan Kesakitan Umum)
 
 Ditranskripsi dari Lampiran Permenkes 31/2019 tentang Sistem Informasi Puskesmas (halaman gambar Formulir 11,
@@ -57,6 +78,7 @@ Ditranskripsi dari Lampiran Permenkes 31/2019 tentang Sistem Informasi Puskesmas
 | `nama` | jenis penyakit sesuai lampiran |
 | `icd10` | kode sesuai lampiran, dipisah `;` bila lebih dari satu |
 | `catatan` | perbaikan penulisan atau keanehan kode yang perlu diketahui |
+| `definisi` | definisi operasional dari Tabel 11 Tata Cara Pengisian, disalin apa adanya; ditampilkan sebagai tombol "?". Lampiran menulis definisi baku ("Diagnosis ditetapkan sesuai Panduan Praktik Klinis ...") pada sel yang menyatu per kelompok, jadi definisi itu dipasang pada baris kelompok; baris yang punya definisi tambahan sendiri (mis. TB ekstra paru, Hepatitis C, gangguan psikiatri, diabetes melitus) membawa definisinya sendiri |
 
 Aturan pencocokan diagnosis ke baris (`internal/reporting`):
 - Kode lampiran berlaku untuk kode itu dan turunannya: `B37.9` mencakup `B37.9`; `A18` mencakup `A18` dan `A18.x`.
@@ -87,8 +109,10 @@ Ditranskripsi dari Lampiran Permenkes 31/2019 tentang Sistem Informasi Puskesmas
 Aturan pencocokan mengikuti Formulir 11 (`internal/reporting`), dengan dua pembeda:
 - Kelompok umur memakai 10 interval tahun Formulir 13 (`reporting.KelompokUmurGigi`): 0–4, 5–6, 7–11, 12, 13–14,
   15–18, 19–34, 35–44, 45–64, >64 th (bukan 10 kelompok umur LB-1).
-- Hanya diagnosis gigi dan mulut yang dihitung: kode pada daftar di atas, atau kategori ICD-10 K00–K14 lainnya
-  (masuk **LAINNYA** per kategori 3 karakter).
+- Hanya kunjungan Poli Gigi yang dihitung (sumber data Tabel 13: Register Rawat Jalan Gigi dan Mulut), dan hanya diagnosis
+  gigi dan mulut: kode pada daftar di atas, atau kategori ICD-10 K00–K14 lainnya (masuk **LAINNYA** per kategori 3
+  karakter). Diagnosis yang sama dari poli lain tidak masuk Formulir 13.
+- Kolom `definisi` berisi definisi operasional Tabel 13 (tombol "?").
 
 Perbaikan penulisan dari lampiran: `R.51` → `R51` (Nyeri orofasial). Blok Z00–Z99 juga dikecualikan seperti pada
 Formulir 11. Kolom laporan sama dengan Formulir 11 (kasus baru per 10 kelompok umur, jumlah kasus baru L, P, JML,

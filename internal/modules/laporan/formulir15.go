@@ -39,6 +39,15 @@ func (h *Handler) kecamatan(desa string) string {
 	return ""
 }
 
+// umurTahunF15 menulis umur menurut ulang tahun terakhir (Tabel 15 butir 1), jadi bayi di bawah 1 tahun tertulis
+// "0 th". Pasien tanpa tanggal lahir memakai umur perkiraan.
+func umurTahunF15(p loket.Pasien, tgl time.Time) string {
+	if p.TglLahir.IsZero() {
+		return p.Umur(tgl)
+	}
+	return strconv.Itoa(umurPenuh(p.TglLahir, tgl.In(loket.WIB), "tahun")) + " th"
+}
+
 // HitungF15 menyusun daftar kematian lingkup pada bulan: pemeriksaan selesai dengan cara keluar "Meninggal".
 func (h *Handler) HitungF15(l Lingkup, awal time.Time, penuh bool) []BarisF15 {
 	var out []BarisF15
@@ -47,7 +56,7 @@ func (h *Handler) HitungF15(l Lingkup, awal time.Time, penuh bool) []BarisF15 {
 		if !e.Selesai || e.Fields["cara_keluar"] != "Meninggal" {
 			continue
 		}
-		x := BarisF15{Umur: b.P.Umur(b.K.Daftar), JK: b.P.JK, Tanggal: e.SelesaiAt.In(loket.WIB),
+		x := BarisF15{Umur: umurTahunF15(b.P, b.K.Daftar), JK: b.P.JK, Tanggal: e.SelesaiAt.In(loket.WIB),
 			Tempat: h.rj.Lk.UnitByID(h.rj.Lk.UnitKunjungan(b.K.ID)).Nama + " (" + b.Poli.Nama + ")"}
 		desa := "Desa " + b.P.Desa + ", Kec. " + h.kecamatan(b.P.Desa) + ", Kab. Kapuas, Kalimantan Tengah"
 		if penuh {

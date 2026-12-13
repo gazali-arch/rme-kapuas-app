@@ -10,13 +10,13 @@
     <button class="btn btn-outline" type="submit">Tampilkan</button>
     <a class="btn btn-primary" href="/rme/laporan/formulir-5.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
   </form>
-  <p class="muted small">Hasil imunisasi bayi 0–11 bulan dari Kunjungan Sehat yang sudah selesai, per {{if .Kab}}Puskesmas{{else}}desa wilayah kerja{{end}} (L+P; Excel memuat L, P, dan Jml).
-    Imunisasi Dasar Lengkap dihitung saat bayi mendapat Campak/MR dan riwayatnya sudah lengkap. Kolom sasaran bayi dan surviving infant menunggu tabel sasaran Dinkes.</p>
+  <p class="muted small">Hasil imunisasi dari Kunjungan Sehat yang sudah selesai, per {{if .Kab}}Puskesmas{{else}}desa wilayah kerja{{end}} (L+P; Excel memuat L, P, dan Jml): bayi 0–11 bulan, lanjutan Baduta 18–24 bulan, dan Td pada WUS (perempuan 15–39 tahun).
+    Imunisasi Dasar Lengkap dihitung saat bayi mendapat Campak/MR dan riwayatnya sudah lengkap. Kolom sasaran (bayi, surviving infant, Baduta, WUS) menunggu tabel sasaran Dinkes dan hanya ada di Excel.</p>
   <div class="tabel-geser">
   <table class="lk-tbl compact">
-    <thead><tr><th>No</th><th>{{if .Kab}}Puskesmas{{else}}Desa{{end}}</th>{{range .Kolom}}<th class="r">{{.Judul}}</th>{{end}}</tr></thead>
-    <tbody>{{range $i, $b := .Baris}}<tr><td class="mono">{{add $i 1}}</td><td>{{$b.Desa}}</td>{{range $j, $k := $.Kolom}}<td class="r mono">{{$b.Jml $j}}</td>{{end}}</tr>{{end}}</tbody>
-    <tfoot><tr><th></th><th>JUMLAH</th>{{range $j, $k := .Kolom}}<th class="r mono">{{$.Total.Jml $j}}</th>{{end}}</tr></tfoot>
+    <thead><tr><th>No</th><th>{{if .Kab}}Puskesmas{{else}}Desa{{end}}</th>{{range .Kolom}}{{if not .Sasaran}}<th class="r">{{.Judul}}</th>{{end}}{{end}}</tr></thead>
+    <tbody>{{range $i, $b := .Baris}}<tr><td class="mono">{{add $i 1}}</td><td>{{$b.Desa}}</td>{{range $j, $k := $.Kolom}}{{if not $k.Sasaran}}<td class="r mono">{{$b.Jml $j}}</td>{{end}}{{end}}</tr>{{end}}</tbody>
+    <tfoot><tr><th></th><th>JUMLAH</th>{{range $j, $k := .Kolom}}{{if not $k.Sasaran}}<th class="r mono">{{$.Total.Jml $j}}</th>{{end}}{{end}}</tr></tfoot>
   </table>
   </div>
 </section>

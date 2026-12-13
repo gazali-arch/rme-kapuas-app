@@ -103,6 +103,7 @@ type BarisLB1 struct {
 	Jenis, No  string // Jenis: "kelompok", "induk" (judul tanpa kode), "penyakit", "sub", "lainnya"
 	Kode, Nama string // Kode: kode ICD-10 sebagaimana tercantum (dapat lebih dari satu, dipisah "; ")
 	Catatan    string
+	Definisi   string     // definisi operasional dari Lampiran Permenkes 31/2019 (Tata Cara Pengisian); kosong bila tidak ada
 	Baru       [10][2]int // [kelompok umur][0=L, 1=P]
 	Lama       [2]int
 	Total      int
@@ -136,6 +137,7 @@ type LB1 struct {
 // DefF11 adalah satu baris daftar Formulir 11 dari data/laporan/formulir-11.csv.
 type DefF11 struct {
 	Versi, Jenis, No, Nama, Catatan string
+	Definisi                        string   // definisi operasional Tabel 11/13 PMK 31/2019; pada baris kelompok berlaku untuk kelompok itu
 	Pola                            []string // pola ICD-10: "B37.9" (kode dan turunannya), "A18" (kategori), "F40#" (awalan), "F80-90#" (rentang kategori)
 }
 
@@ -164,6 +166,9 @@ func MuatDaftar(fsys fs.FS, nama string) ([]DefF11, error) {
 			return nil, fmt.Errorf("%s baris %d: kolom kurang", nama, i+2)
 		}
 		d := DefF11{Versi: r[0], Jenis: r[1], No: r[2], Nama: r[3], Catatan: r[5]}
+		if len(r) > 6 {
+			d.Definisi = r[6]
+		}
 		for _, p := range strings.Split(r[4], ";") {
 			if p = strings.ToUpper(strings.TrimSpace(p)); p != "" {
 				d.Pola = append(d.Pola, p)
@@ -254,7 +259,7 @@ func HitungLB1(kasus []Kasus, form []DefF11, nama func(kategori string) string) 
 func HitungFormulir(kasus []Kasus, form []DefF11, nama func(kategori string) string, o Opsi) LB1 {
 	var out LB1
 	for _, d := range form {
-		out.Baris = append(out.Baris, BarisLB1{Jenis: d.Jenis, No: d.No, Nama: d.Nama, Kode: strings.Join(d.Pola, "; "), Catatan: d.Catatan, Rujukan: true})
+		out.Baris = append(out.Baris, BarisLB1{Jenis: d.Jenis, No: d.No, Nama: d.Nama, Kode: strings.Join(d.Pola, "; "), Catatan: d.Catatan, Definisi: d.Definisi, Rujukan: true})
 	}
 	lain := map[string]*BarisLB1{}
 	for _, x := range kasus {
