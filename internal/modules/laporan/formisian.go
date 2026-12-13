@@ -50,7 +50,7 @@ var sumberOtomatis = map[string]bool{"puskesmas_nama": true, "puskesmas_kode": t
 
 // FormIsian adalah satu formulir isian.
 type FormIsian struct {
-	Kode, No, Judul, Rute, Periode string // Kode "F2"; Periode "bulanan" atau "tahunan"
+	Kode, No, Judul, Rute, Periode string // Kode "F2"; Periode "bulanan", "tahunan", atau "mingguan"
 	Baris                          []BarisIsian
 }
 
@@ -140,7 +140,7 @@ func MuatFormIsian(fsys fs.FS, f FormIsian, berkas string) (FormIsian, error) {
 	return f, nil
 }
 
-// FormIsianBaku mengembalikan definisi formulir isian (Formulir 1, 2, 3, 4, 6, 7, 8, 9, dan 20) dari data berversi.
+// FormIsianBaku mengembalikan definisi formulir isian (Formulir 1, 2, 3, 4, 6, 7, 8, 9, 17, dan 20) dari data berversi.
 func FormIsianBaku(fsys fs.FS) ([]FormIsian, error) {
 	defs := []struct {
 		f      FormIsian
@@ -154,6 +154,7 @@ func FormIsianBaku(fsys fs.FS) ([]FormIsian, error) {
 		{FormIsian{Kode: "F7", No: "Formulir 7", Judul: "Laporan Bulanan Pengendalian Penyakit Tidak Menular", Rute: "/rme/laporan/formulir-7", Periode: "bulanan"}, "data/laporan/formulir-07.csv"},
 		{FormIsian{Kode: "F8", No: "Formulir 8", Judul: "Laporan Bulanan Keperawatan Kesehatan Masyarakat", Rute: "/rme/laporan/formulir-8", Periode: "bulanan"}, "data/laporan/formulir-08.csv"},
 		{FormIsian{Kode: "F9", No: "Formulir 9", Judul: "Laporan Bulanan Kesehatan Kerja dan Olah Raga", Rute: "/rme/laporan/formulir-9", Periode: "bulanan"}, "data/laporan/formulir-09.csv"},
+		{FormIsian{Kode: "F17", No: "Formulir 17", Judul: "Laporan Data Mingguan Penyakit Menular Potensi KLB (W2)", Rute: "/rme/laporan/formulir-17", Periode: "mingguan"}, "data/laporan/formulir-17.csv"},
 		{FormIsian{Kode: "F20", No: "Formulir 20", Judul: "Laporan Tahunan Program", Rute: "/rme/laporan/formulir-20", Periode: "tahunan"}, "data/laporan/formulir-20.csv"},
 	}
 	var out []FormIsian
@@ -361,6 +362,10 @@ func (h *Handler) nilaiOtomatis(l Lingkup, per, sumber string) string {
 }
 
 func (f FormIsian) periodeDari(r *http.Request, q string, now time.Time) (per, label string, awal time.Time) {
+	if f.Periode == "mingguan" {
+		awal = MingguLaporan(q, now)
+		return KunciMinggu(awal), LabelMinggu(awal), awal
+	}
 	if f.Periode == "tahunan" {
 		th := now.Year()
 		if n, err := strconv.Atoi(q); err == nil && n >= now.Year()-2 && n <= now.Year() {
@@ -385,6 +390,8 @@ type formIsianPage struct {
 	Kueri           string
 	BolehIsi, Kunci bool
 	Berhasil        string
+	// BukaPer adalah periode yang masih dapat diisi (bulan berjalan) bila periode terpilih sudah dikunci.
+	BukaPer, BukaLabel string
 }
 
 // hapusNama membuat tampilan hanya-baca: sel tanpa nama input ditampilkan sebagai angka.
@@ -444,14 +451,28 @@ func (h *Handler) renderFormIsian(w http.ResponseWriter, r *http.Request, b page
 	d := formIsianPage{pageBase: b, F: f}
 	var awal time.Time
 	d.Per, d.PerLabel, awal = f.periodeDari(r, q, b.Now)
-	if f.Periode == "tahunan" {
+	switch f.Periode {
+	case "tahunan":
 		for i := 0; i < 3; i++ {
 			th := strconv.Itoa(b.Now.Year() - i)
 			d.Pilihan = append(d.Pilihan, struct{ Nilai, Label string }{th, "Tahun " + th})
 		}
-	} else {
+	case "mingguan":
+		d.Pilihan = PilihanMinggu(b.Now)
+	default:
 		d.Pilihan = h.pilihanBulan(b.Now)
 		d.Kunci = h.Terkunci(r.Context(), b.Unit, awal)
+		if d.Kunci && q == "" { // bulan lalu sudah tutup buku: buka bulan berjalan agar dapat diisi
+			ini := time.Date(b.Now.Year(), b.Now.Month(), 1, 0, 0, 0, 0, loket.WIB)
+			d.Per, d.PerLabel, awal = ini.Format("2006-01"), periode(ini), ini
+			d.Kunci = h.Terkunci(r.Context(), b.Unit, awal)
+		}
+		if d.Kunci {
+			ini := time.Date(b.Now.Year(), b.Now.Month(), 1, 0, 0, 0, 0, loket.WIB)
+			if !ini.Equal(awal) {
+				d.BukaPer, d.BukaLabel = ini.Format("2006-01"), periode(ini)
+			}
+		}
 	}
 	d.Lingkup, d.Lingkups = h.lingkupIsian(r, b.Unit)
 	d.Kueri = "periode=" + d.Per
@@ -464,6 +485,9 @@ func (h *Handler) renderFormIsian(w http.ResponseWriter, r *http.Request, b page
 		hapusNama(d.Baris)
 	}
 	d.Bagian, d.Ringkas = SusunBagian(d.Baris)
+	if !d.BolehIsi && d.Ringkas.Kelas == "merah" {
+		d.Ringkas.Pesan = "Belum ada isian pada periode ini."
+	}
 	if pesan == "ok" {
 		d.Berhasil = "Isian Puskesmas tersimpan."
 	} else {
@@ -492,7 +516,7 @@ func (h *Handler) simpanFormIsian(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	per, _, awal := f.periodeDari(r, r.PostFormValue("periode"), b.Now)
-	if f.Periode != "tahunan" && h.Terkunci(r.Context(), b.Unit, awal) {
+	if f.Periode == "bulanan" && h.Terkunci(r.Context(), b.Unit, awal) {
 		h.renderFormIsian(w, r, b, f, per, http.StatusConflict, "Laporan bulan ini sudah dikunci (tutup buku); isian tidak dapat diubah.")
 		return
 	}
@@ -684,6 +708,7 @@ type BagianIsian struct {
 	ID            string
 	Judul         TampilIsian
 	AdaJudul      bool
+	Induk         bool // judul induk tanpa isi (anak-anaknya menjadi bagian sendiri)
 	Baris         []TampilIsian
 	Total, Terisi int // sel isian (bukan rumus) dan yang sudah terisi
 }
@@ -753,10 +778,21 @@ func hitungSel(t TampilIsian) (total, terisi int) {
 }
 
 // SusunBagian membagi baris formulir menjadi bagian lipat dan menghitung kelengkapan tiap bagian dan keseluruhan.
+// Judul berkunci sampai dua tingkat membuka bagian baru, kecuali judul itu anak dari bagian yang sedang terbuka (mis.
+// "A.3" di bawah "A"): judul anak tetap di dalam bagian induknya. Bila judul induk langsung diikuti judul anak tanpa
+// baris isian (mis. "III" lalu "III.A"), induk menjadi judul biasa dan setiap anak menjadi bagian sendiri.
 func SusunBagian(baris []TampilIsian) ([]BagianIsian, RingkasIsian) {
 	var out []BagianIsian
 	for _, t := range baris {
 		if t.Jenis == "judul" && kedalamanKunci(t.Kunci) <= 2 {
+			if n := len(out); n > 0 && out[n-1].AdaJudul && strings.HasPrefix(t.Kunci, out[n-1].Judul.Kunci+".") {
+				if len(out[n-1].Baris) > 0 {
+					b := &out[n-1]
+					b.Baris = append(b.Baris, t)
+					continue
+				}
+				out[n-1].Induk = true // induk tanpa isi: tampil sebagai judul biasa
+			}
 			out = append(out, BagianIsian{ID: "bag-" + strconv.Itoa(len(out)+1), Judul: t, AdaJudul: true})
 			continue
 		}

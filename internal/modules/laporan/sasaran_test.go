@@ -2,6 +2,7 @@ package laporan
 
 import (
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -149,5 +150,61 @@ func TestSusunBagian(t *testing.T) {
 	}
 	if r.Total != 4 || r.Terisi != 2 || r.Persen != 50 || r.Kelas != "kuning" || len(r.Belum) != 2 {
 		t.Errorf("ringkas = %+v", r)
+	}
+}
+
+// TestMingguEpid: minggu dimulai hari Minggu; minggu ke-1 memuat 4 Januari; pergantian tahun.
+func TestMingguEpid(t *testing.T) {
+	cek := func(y, m, d, wantTh, wantMg int, wantAwal string) {
+		t.Helper()
+		th, mg, a := MingguEpid(time.Date(y, time.Month(m), d, 10, 0, 0, 0, loket.WIB))
+		if th != wantTh || mg != wantMg || a.Format("2006-01-02") != wantAwal {
+			t.Errorf("%d-%02d-%02d = %d minggu %d awal %s, want %d minggu %d awal %s", y, m, d, th, mg, a.Format("2006-01-02"), wantTh, wantMg, wantAwal)
+		}
+	}
+	cek(2026, 1, 4, 2026, 1, "2026-01-04")    // 4 Januari 2026 hari Minggu
+	cek(2026, 1, 3, 2025, 53, "2025-12-28")   // Sabtu sebelum minggu ke-1 2026
+	cek(2026, 12, 13, 2026, 50, "2026-12-13") // Minggu
+	cek(2026, 12, 12, 2026, 49, "2026-12-06") // Sabtu
+	cek(2027, 1, 1, 2026, 52, "2026-12-27")   // 4 Januari 2027 hari Senin: minggu ke-1 2027 mulai 3 Januari
+	if n := JumlahMinggu(2025); n != 53 {
+		t.Errorf("JumlahMinggu(2025) = %d, want 53", n)
+	}
+	now := time.Date(2026, 12, 15, 9, 0, 0, 0, loket.WIB)
+	if a := MingguLaporan("", now); KunciMinggu(a) != "2026-49" {
+		t.Errorf("bawaan = %s, want minggu lalu 2026-49", KunciMinggu(a))
+	}
+	if a := MingguLaporan("2026-50", now); KunciMinggu(a) != "2026-50" {
+		t.Errorf("pilih minggu berjalan = %s", KunciMinggu(a))
+	}
+	if a := MingguLaporan("2026-51", now); KunciMinggu(a) != "2026-49" {
+		t.Error("minggu depan tidak boleh dipilih")
+	}
+}
+
+// TestSusunBagianAnak: judul anak (mis. "A.3") tetap di bagian induknya; judul induk tanpa isi (mis. "III" lalu
+// "III.A") menjadi judul biasa dan anak-anaknya menjadi bagian sendiri.
+func TestSusunBagianAnak(t *testing.T) {
+	j := func(k string) TampilIsian {
+		return TampilIsian{BarisIsian: BarisIsian{Kunci: k, Jenis: "judul", Label: k}}
+	}
+	a := func(k string) TampilIsian {
+		return TampilIsian{BarisIsian: BarisIsian{Kunci: k, Jenis: "angka"}, Sel: []Sel{{}}}
+	}
+	bag, _ := SusunBagian([]TampilIsian{j("A"), a("A.1"), j("A.3"), a("A.3.a"), j("B"), a("B.1"),
+		j("III"), j("III.A"), a("III.A.1"), j("III.B"), a("III.B.1")})
+	var got []string
+	for _, b := range bag {
+		k := b.Judul.Kunci
+		if b.Induk {
+			k += "(judul)"
+		}
+		got = append(got, k)
+	}
+	if want := "A B III(judul) III.A III.B"; strings.Join(got, " ") != want {
+		t.Errorf("bagian = %q, want %q", strings.Join(got, " "), want)
+	}
+	if len(bag[0].Baris) != 3 || bag[0].Total != 2 {
+		t.Errorf("bagian A = %d baris, %d sel; want 3 baris (A.1, A.3, A.3.a), 2 sel", len(bag[0].Baris), bag[0].Total)
 	}
 }

@@ -116,7 +116,34 @@ baris mengikuti halaman instrumen lampiran; definisi "?" dari Tabel 4, 6, 7, 8, 
 - **Formulir 12 (kesakitan menurut gejala, penyebab, atau kondisi):** baris seperti "diare dengan dehidrasi ringan-sedang" dan
   "pneumonia berat" ditetapkan dari tanda klinis (dehidrasi, tarikan dinding dada), bukan dari kode ICD-10 saja, dan kolom "Kode
   unik" di lampiran tidak dijelaskan di Tabel 12. Perlu pemetaan kode unik dari Dinkes dan isian tanda klinis di ruang periksa.
-- **Formulir 17 (W2 mingguan):** periode mingguan belum didukung mesin isian (bulanan dan tahunan); jenis penyakit yang
-  dilaporkan ditetapkan Kepala Dinas dan dapat berubah (Tabel 17).
 - **Formulir 18 (W1, KLB 24 jam):** laporan insidental berisi uraian penyelidikan; belum ada rancangan isian.
 - **Formulir 19 (kelahiran):** menunggu modul persalinan.
+
+## Formulir 17 (W2) dan Buku Pedoman SKDR
+
+Formulir 17 memakai mesin formulir isian dengan periode mingguan (`data/laporan/formulir-17.csv`). Jenis penyakit mengikuti
+Daftar Prioritas Penyakit Potensial KLB (Lampiran 1 Buku Pedoman SKDR, `rme-kapuas-referensi/Buku Pedoman SKDR Penyakit
+Potensial KLB atau Wabah.pdf`): 24 penyakit dengan kode SMS A sampai AC (tanpa I, O, dan X), ditambah X jumlah total kunjungan.
+Tiap penyakit berisi tabel per desa dengan kolom Kasus (K) dan Meninggal (M) sesuai instrumen PMK, lalu jumlah total kunjungan
+dan jumlah total meninggal per desa.
+
+- **Minggu epidemiologi** dimulai hari Minggu dan berakhir Sabtu (Buku Pedoman SKDR). Nomor minggu memakai aturan minggu ke-1 =
+  minggu yang memuat 4 Januari (aturan MMWR). Aturan nomor minggu tidak tertulis di bagian buku yang terbaca; perlu dicocokkan
+  dengan aplikasi SKDR nasional. Pilihan bawaan adalah minggu lalu karena laporan dikirim awal minggu berikutnya.
+- **Definisi kasus, masa inkubasi, kriteria KLB, dan nilai ambang batas** (Lampiran 2) belum ditranskripsi: teks PDF tersusun
+  dua kolom sehingga ekstraksi otomatis tercampur. Tombol "?" tiap penyakit merujuk Lampiran 2. Transkripsi menyusul (sebaiknya
+  di repo referensi, seperti Tata Cara Pengisian PMK 31/2019).
+- **Kolom "Diperiksa laboratorium"** pada format W2 SKDR tidak ada di instrumen PMK; belum dimuat.
+- **Baris "Minggu sebelumnya"** pada instrumen PMK belum dimuat (dapat dihitung dari isian minggu sebelumnya).
+- **Menyusul:** pengambilan kasus otomatis dari diagnosis RME (perlu pemetaan penyakit SKDR ke diagnosis yang ditetapkan Dinkes,
+  karena SKDR memakai definisi kasus sindromik, bukan kode ICD-10 saja), jumlah total kunjungan dari RME, peringatan (alert)
+  menurut nilai ambang batas, dan format pesan SMS (mis. `#2#A10,B15,X110`).
+
+## Tampilan formulir isian
+
+- Judul anak (mis. "3. Jumlah perempuan usia 30–50 tahun dengan:" di bawah "A.") tetap di dalam bagian induknya. Judul induk
+  tanpa isi (mis. "III. SUMBER DAYA PUSKESMAS") tampil sebagai judul biasa, dan anak-anaknya menjadi bagian lipat.
+- Formulir bulanan yang bulan lalunya sudah ditutup buku langsung membuka bulan berjalan; bila bulan yang dipilih terkunci, ada
+  tautan ke bulan berjalan. Isian yang sudah disimpan dapat diubah selama laporan belum ditutup buku.
+- Tabel lebar (Formulir 5 dan tabel per desa) digeser di dalam kotaknya sendiri; Formulir 5 menahan baris judul dan kolom
+  No/Desa saat digeser.

@@ -18,6 +18,7 @@ import (
 
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
 	"github.com/xuri/excelize/v2"
@@ -1705,5 +1706,29 @@ func TestFormulirIsian(t *testing.T) {
 	}
 	if code, _ := dk.post(t, "/rme/laporan/formulir-3", url.Values{"periode": {bulan}, "v_1.a#1": {"1"}}, nil); code != http.StatusForbidden {
 		t.Errorf("dinkes1 mengisi = %d, want 403", code)
+	}
+}
+
+// TestFormulir17Mingguan: Formulir 17 memakai periode minggu epidemiologi; isian minggu berjalan tersimpan dan tampil
+// kembali per desa.
+func TestFormulir17Mingguan(t *testing.T) {
+	srv := testServer(t)
+	kp := masuk(t, srv, "kapus1")
+	minggu := laporan.KunciMinggu(time.Now().In(loket.WIB))
+	code, page, _ := kp.get(t, "/rme/laporan/formulir-17?periode="+minggu, nil)
+	if code != http.StatusOK || !strings.Contains(page, "Minggu ke-") || !strings.Contains(page, "Diare Akut") {
+		t.Fatalf("Formulir 17 = %d, harus memuat pilihan minggu dan daftar penyakit SKDR", code)
+	}
+	m := regexp.MustCompile(`name="(v_A\.1#1@[^"]+)"`).FindStringSubmatch(page)
+	if m == nil {
+		t.Fatal("Formulir 17 harus memuat tabel kasus diare akut per desa")
+	}
+	nama := html.UnescapeString(m[1])
+	if code, _ := kp.post(t, "/rme/laporan/formulir-17", url.Values{"periode": {minggu}, nama: {"3"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan Formulir 17 = %d", code)
+	}
+	_, page, _ = kp.get(t, "/rme/laporan/formulir-17?periode="+minggu, nil)
+	if !regexp.MustCompile(regexp.QuoteMeta(m[1]) + `"[^>]*value="3"`).MatchString(page) {
+		t.Error("isian kasus diare akut minggu ini harus tampil kembali")
 	}
 }

@@ -4,15 +4,15 @@
 {{template "laporan_head" .}}
 <section class="card" aria-labelledby="h-isian">
   <h2 id="h-isian">{{.F.No}} · {{.F.Judul}} <span class="muted small">· {{.Lingkup.Label}} · {{.PerLabel}}</span></h2>
-  {{if .Kunci}}<p class="small"><span class="chip st-wait">Terkunci</span> <span class="muted">Laporan bulan ini sudah ditutup buku; isian tidak dapat diubah.</span></p>{{end}}
+  {{if .Kunci}}<p class="form-note warn small"><span class="chip st-wait">Terkunci</span> Laporan {{.PerLabel}} sudah ditutup buku, jadi isiannya hanya dapat dilihat.{{with .BukaPer}} Untuk mengisi, buka <a href="{{$.F.Rute}}?periode={{.}}">{{$.BukaLabel}}</a> (bulan berjalan).{{end}}</p>{{end}}
   <form class="inline-form" method="get" action="{{.F.Rute}}">
-    <label class="small" for="periode">{{if eq .F.Periode "tahunan"}}Tahun{{else}}Bulan{{end}}</label>
+    <label class="small" for="periode">{{if eq .F.Periode "tahunan"}}Tahun{{else if eq .F.Periode "mingguan"}}Minggu{{else}}Bulan{{end}}</label>
     <select class="form-select" id="periode" name="periode">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Per}}selected{{end}}>{{.Label}}</option>{{end}}</select>
     {{if gt (len .Lingkups) 1}}{{template "lingkup_pilih" .}}{{end}}
     <button class="btn btn-outline" type="submit">Tampilkan</button>
     <a class="btn btn-primary" href="{{.F.Rute}}.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
   </form>
-  <p class="muted small">Data formulir ini belum tercatat di RME, sehingga diisi Puskesmas (baris bertanda Otomatis dibaca dari data berversi). Pengisian mengikuti definisi operasional pada Tata Cara Pengisian Lampiran Permenkes 31/2019 (klik tanda <span class="isian-tanya">?</span> di samping baris). Kolom bertanda abu-abu dihitung otomatis. Kosongkan kolom bila datanya belum ada; angka nol tulis 0.</p>
+  <p class="muted small">Data formulir ini belum tercatat di RME, sehingga diisi Puskesmas (baris bertanda Otomatis dibaca dari data berversi). Pengisian mengikuti definisi operasional pada Tata Cara Pengisian Lampiran Permenkes 31/2019 (klik tanda <span class="isian-tanya">?</span> di samping baris). Kolom bertanda abu-abu dihitung otomatis. Kosongkan kolom bila datanya belum ada; angka nol tulis 0.{{if .BolehIsi}} <strong>Cara mengisi:</strong> klik judul bagian untuk membukanya, ketik angka atau pilih jawaban, lalu tekan <em>Simpan isian Puskesmas</em> di bawah. Isian yang sudah disimpan dapat diubah kapan saja selama laporan belum ditutup buku.{{end}}</p>
   {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
   {{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
   {{if not .BolehIsi}}<p class="muted small">{{if eq .Lingkup.Kode "kab"}}Lingkup kabupaten menjumlahkan isian semua Puskesmas.{{else if not .Kunci}}Isian hanya dapat diisi Kapus, Admin Puskesmas, atau PJ Klaster.{{end}}</p>{{end}}
@@ -20,7 +20,8 @@
   {{with .Ringkas}}{{if .Total}}<div class="isian-ringkas {{.Kelas}}" role="status"><strong>Kelengkapan: {{.Terisi}} dari {{.Total}} isian ({{.Persen}}%).</strong> {{.Pesan}}{{if .Belum}}
     <ul class="isian-belum">{{range .Belum}}<li><a href="#{{.ID}}">{{.Judul}}</a> <span class="isian-status {{.Kelas}}">{{.Pesan}}</span></li>{{end}}</ul>{{end}}</div>{{end}}{{end}}
   {{range .Bagian}}
-  {{if .AdaJudul}}{{if .Baris}}<details class="isian-bagian {{.Kelas}}" id="{{.ID}}"><summary><span class="isian-bagian-judul">{{.Judul.Label}}</span>{{template "isian_def" .Judul}}{{if .Total}} <span class="isian-status {{.Kelas}}">{{.Pesan}}</span>{{end}}</summary>
+  {{if .Induk}}<h3 class="isian-judul isian-induk" id="{{.ID}}">{{.Judul.Label}}{{template "isian_def" .Judul}}</h3>
+  {{else if .AdaJudul}}{{if .Baris}}<details class="isian-bagian {{.Kelas}}" id="{{.ID}}"><summary><span class="isian-bagian-judul">{{.Judul.Label}}</span>{{template "isian_def" .Judul}}{{if .Total}} <span class="isian-status {{.Kelas}}">{{.Pesan}}</span>{{end}}</summary>
   {{else}}<h3 class="isian-judul" id="{{.ID}}">{{.Judul.Label}}{{template "isian_def" .Judul}}</h3>{{end}}{{end}}
   {{range .Baris}}
     {{if eq .Jenis "judul"}}<h3 class="isian-judul">{{.Label}}{{template "isian_def" .}}</h3>
@@ -43,7 +44,7 @@
       </table></div>{{else}}<p class="muted small">Daftar desa wilayah kerja Puskesmas ini belum tersedia di data wilayah, sehingga tabel per desa belum dapat diisi.</p>{{end}}</div>
     {{end}}
     {{end}}
-  {{if and .AdaJudul .Baris}}</details>{{end}}
+  {{if and .AdaJudul .Baris (not .Induk)}}</details>{{end}}
   {{end}}
   {{if .BolehIsi}}<div class="row-actions"><button class="btn btn-primary" type="submit">Simpan isian Puskesmas</button></div></form>{{end}}
 </section>
