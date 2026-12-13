@@ -138,7 +138,7 @@ func (h *Handler) StatusPeriode(ctx context.Context, u loket.Unit, awal, now tim
 	if now.After(BatasSahkan(awal)) {
 		k, err := h.Tutup.kunci(ctx, u.ID, per, Kunci{Status: StatusOtomatis, Oleh: "Sistem", Waktu: BatasSahkan(awal).UTC(), Isi: h.snapshot(u, awal)}, audit.Sebagai("sistem"))
 		if err != nil && !errors.Is(err, ErrSudahKunci) {
-			log.Printf("kunci otomatis %s %s: %v", u.ID, per, err)
+			log.Printf("kunci otomatis %q %q: %v", u.ID, per, err) // #nosec G706 -- nilai dikutip (%q) sehingga baris baru tidak dapat disisipkan
 			return Kunci{Status: StatusDraft}
 		}
 		return k
