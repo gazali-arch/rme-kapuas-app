@@ -22,8 +22,9 @@ type Opsi struct{ Kode, Label, Keterangan, SATUSEHAT string }
 // Frasa adalah satu isian cepat (data/igd/frasa.csv, CONTOH).
 type Frasa struct{ Label, Teks string }
 
-// FieldAsesmen adalah satu isian asesmen awal.
-type FieldAsesmen struct{ Kode, Label, Jenis string }
+// FieldAsesmen adalah satu isian asesmen awal. Sumber menunjuk data yang sudah ada untuk isian awal otomatis
+// ("rj:<kolom pemeriksaan>", "triase:<kolom>", "dx:masuk"; beberapa sumber dipisah "|", yang pertama terisi dipakai).
+type FieldAsesmen struct{ Kode, Label, Jenis, Sumber string }
 
 // BagianAsesmen mengelompokkan isian asesmen.
 type BagianAsesmen struct {
@@ -81,7 +82,7 @@ func MuatMaster(fsys fs.FS) (*Master, error) {
 			return nil, fmt.Errorf("pilihan.csv: kelompok %s tidak ada", k)
 		}
 	}
-	rows, err = bacaCSV(fsys, "data/ranap/asesmen.csv", 6)
+	rows, err = bacaCSV(fsys, "data/ranap/asesmen.csv", 7)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +94,7 @@ func MuatMaster(fsys fs.FS) (*Master, error) {
 			m.Asesmen = append(m.Asesmen, BagianAsesmen{Kode: r[1], Label: r[2]})
 		}
 		b := &m.Asesmen[len(m.Asesmen)-1]
-		b.Field = append(b.Field, FieldAsesmen{Kode: r[3], Label: r[4], Jenis: r[5]})
+		b.Field = append(b.Field, FieldAsesmen{Kode: r[3], Label: r[4], Jenis: r[5], Sumber: r[6]})
 	}
 	rows, err = bacaCSV(fsys, "data/igd/triase.csv", 6)
 	if err != nil {
@@ -110,15 +111,17 @@ func MuatMaster(fsys fs.FS) (*Master, error) {
 			return nil, fmt.Errorf("triase.csv: kelompok %s tidak ada", k)
 		}
 	}
-	rows, err = bacaCSV(fsys, "data/igd/frasa.csv", 4)
-	if err != nil {
-		return nil, err
-	}
-	for i, r := range rows {
-		if r[1] == "" || r[3] == "" {
-			return nil, fmt.Errorf("frasa.csv baris %d tidak valid", i+2)
+	for _, nama := range []string{"data/igd/frasa.csv", "data/ranap/frasa.csv"} {
+		rows, err = bacaCSV(fsys, nama, 4)
+		if err != nil {
+			return nil, err
 		}
-		m.Frasa[r[1]] = append(m.Frasa[r[1]], Frasa{Label: r[2], Teks: r[3]})
+		for i, r := range rows {
+			if r[1] == "" || r[3] == "" {
+				return nil, fmt.Errorf("%s baris %d tidak valid", nama, i+2)
+			}
+			m.Frasa[r[1]] = append(m.Frasa[r[1]], Frasa{Label: r[2], Teks: r[3]})
+		}
 	}
 	return m, nil
 }

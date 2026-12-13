@@ -774,3 +774,5 @@ a.tab { text-decoration: none; display: inline-flex; align-items: center; gap: 0
 .ringkas-24 .kotak strong { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
 .pilih-triase { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .pilih-triase label { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px; }
+/* Isian dari catatan pasien (rawat inap): dibedakan dari frasa contoh. */
+.frasa.auto { border-style: dashed; display: inline-flex; align-items: center; gap: 0.25rem; }

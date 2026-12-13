@@ -55,3 +55,10 @@ versi,instrumen,butir,butir_label,urut,pilihan,skor
 2026.1,ews_kesadaran,kesadaran,Tingkat kesadaran,3,Gelisah,2
 2026.1,ews_kesadaran,kesadaran,Tingkat kesadaran,4,Respon terhadap nyeri,3
 2026.1,ews_kesadaran,kesadaran,Tingkat kesadaran,5,Tidak berespons (lembar RM 8: Tidak nyeri),4
+2026.1,katz,grade,Indeks Katz (makan; kontinen BAB/BAK; berpakaian; ke toilet; berpindah; mandi),1,"A Mandiri dalam makan, kontinen, berpakaian, ke toilet, berpindah, dan mandi",0
+2026.1,katz,grade,Indeks Katz (makan; kontinen BAB/BAK; berpakaian; ke toilet; berpindah; mandi),2,B Mandiri semuanya kecuali salah satu fungsi,1
+2026.1,katz,grade,Indeks Katz (makan; kontinen BAB/BAK; berpakaian; ke toilet; berpindah; mandi),3,C Mandiri kecuali mandi dan satu fungsi lain,2
+2026.1,katz,grade,Indeks Katz (makan; kontinen BAB/BAK; berpakaian; ke toilet; berpindah; mandi),4,"D Mandiri kecuali mandi, berpakaian, dan satu fungsi lain",3
+2026.1,katz,grade,Indeks Katz (makan; kontinen BAB/BAK; berpakaian; ke toilet; berpindah; mandi),5,"E Mandiri kecuali mandi, berpakaian, ke toilet, dan satu fungsi lain",4
+2026.1,katz,grade,Indeks Katz (makan; kontinen BAB/BAK; berpakaian; ke toilet; berpindah; mandi),6,"F Mandiri kecuali mandi, berpakaian, ke toilet, berpindah, dan satu fungsi lain",5
+2026.1,katz,grade,Indeks Katz (makan; kontinen BAB/BAK; berpakaian; ke toilet; berpindah; mandi),7,G Ketergantungan untuk semua fungsi,6

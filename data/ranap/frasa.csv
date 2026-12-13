@@ -1,0 +1,44 @@
+versi,kolom,label,teks
+CONTOH,riwayat_dahulu,Tidak ada,Tidak ada riwayat penyakit kronik; belum pernah dirawat
+CONTOH,riwayat_dahulu,Hipertensi,Riwayat hipertensi
+CONTOH,riwayat_dahulu,DM,Riwayat diabetes melitus
+CONTOH,riwayat_keluarga,Tidak ada,Tidak ada riwayat penyakit serupa dalam keluarga
+CONTOH,alergi,Tidak ada,Tidak ada riwayat alergi
+CONTOH,pemeriksaan_fisik,Normal,"Keadaan umum baik, kompos mentis; kepala, leher, dada, perut, ekstremitas dalam batas normal"
+CONTOH,pemeriksaan_fisik,Dehidrasi,"Mata cekung, turgor kulit menurun, mukosa bibir kering"
+CONTOH,b1,Normal,"Napas spontan, tidak sesak, suara napas vesikuler"
+CONTOH,b2,Normal,"Akral hangat, CRT < 2 detik, nadi kuat teratur"
+CONTOH,b3,Normal,"Kompos mentis, orientasi baik"
+CONTOH,b4,Normal,"BAK spontan, tidak ada keluhan"
+CONTOH,b5,Normal,"Bising usus normal, BAB tidak ada keluhan"
+CONTOH,b6,Normal,"Pergerakan bebas, kulit utuh"
+CONTOH,status_psikologis,Tenang,Tenang
+CONTOH,status_psikologis,Cemas,Cemas
+CONTOH,diagnosa_keperawatan,Hipovolemia,Hipovolemia (SDKI D.0023)
+CONTOH,diagnosa_keperawatan,Hipertermia,Hipertermia (SDKI D.0130)
+CONTOH,diagnosa_keperawatan,Nyeri akut,Nyeri akut (SDKI D.0077)
+CONTOH,penurunan_bb,Tidak,Tidak
+CONTOH,asupan,Tidak,Tidak
+CONTOH,diet,Biasa,Diet biasa
+CONTOH,diet,Lunak,Diet lunak
+CONTOH,tujuan_perawatan,Keadaan umum membaik,Keadaan umum membaik dan tanda vital stabil dalam 2–3 hari
+CONTOH,rencana_rawat,Observasi,"Observasi TTV tiap shift, cek laboratorium ulang, evaluasi respons terapi"
+CONTOH,instruksi_keperawatan,Observasi TTV,Observasi TTV tiap 4 jam dan catat intake/output
+CONTOH,edukasi,Tanda bahaya,Edukasi tanda bahaya dan kapan memanggil perawat
+CONTOH,edukasi,Cuci tangan,Edukasi cuci tangan dan etika batuk
+CONTOH,kriteria_pemulangan,Stabil,"TTV stabil 24 jam, dapat makan dan minum, keluarga siap merawat di rumah"
+CONTOH,rencana_pulang,Kontrol,"Edukasi minum obat teratur, kontrol ke Puskesmas 3 hari lagi"
+CONTOH,cppt_s,Membaik,Pasien mengatakan keluhan berkurang
+CONTOH,cppt_s,Tetap,Pasien mengatakan keluhan masih sama
+CONTOH,cppt_a,Masalah teratasi sebagian,Masalah teratasi sebagian
+CONTOH,cppt_p,Lanjutkan,Lanjutkan intervensi
+CONTOH,cppt_p,Observasi,Observasi TTV dan keadaan umum
+CONTOH,serah_r,Observasi,Lanjutkan observasi TTV dan pantau EWS
+CONTOH,pernyataan_isi,Pulang paksa,"Keluarga meminta pasien pulang; risiko perburukan sudah dijelaskan dan dipahami"
+CONTOH,pernyataan_isi,Menolak tindakan,"Menolak tindakan yang dianjurkan; risiko sudah dijelaskan dan dipahami"
+CONTOH,pulang_kondisi,Baik,"Keadaan umum baik, kompos mentis, TTV stabil"
+CONTOH,pulang_kontrol,3 hari,Kontrol ke Puskesmas 3 hari lagi atau bila ada keluhan
+CONTOH,obat_rute,Oral,oral
+CONTOH,obat_rute,IV,intravena
+CONTOH,obat_frekuensi,3x sehari,3 kali sehari
+CONTOH,obat_frekuensi,2x sehari,2 kali sehari

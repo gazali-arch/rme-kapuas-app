@@ -225,6 +225,11 @@ type rawatPage struct {
 	DxPulang   string
 	BolehVerif bool
 	SidikSah   bool
+	Bagian     []BagianLayar
+	Stat       map[string]Stat
+	Lanjut     map[string]BagianLayar
+	Saran      map[string]string  // isian awal asesmen dari UGD/Poli, triase, dan diagnosis masuk
+	Otomatis   map[string][]Frasa // isian dari catatan pasien per kolom
 }
 
 func (h *Handler) muat(w http.ResponseWriter, r *http.Request, tab string) (rawatPage, bool) {
@@ -251,6 +256,11 @@ func (h *Handler) muat(w http.ResponseWriter, r *http.Request, tab string) (rawa
 		dx = append(dx, v.Kode)
 	}
 	d.DxPulang = strings.Join(dx, ", ")
+	d.Bagian = h.s.BagianTab(x, d.Aktif)
+	d.Stat = StatBagian(d.Bagian)
+	d.Lanjut = LanjutBagian(d.Bagian)
+	d.Saran = h.s.saranAsesmen(x)
+	d.Otomatis = h.s.otomatis(x, x.HariRawat(b.Now))
 	if sess, ok := auth.FromContext(r.Context()); ok {
 		d.Profesi = strings.ToUpper(sess.Aktif.Peran)
 		d.BolehVerif = sess.Aktif.Peran == "dokter"
@@ -276,7 +286,7 @@ func (h *Handler) rawat(w http.ResponseWriter, r *http.Request) {
 
 // tabAksi memetakan aksi POST ke tab tujuan.
 var tabAksi = map[string]string{
-	"persetujuan": "masuk", "pernyataan": "masuk", "serah": "masuk", "pindah": "masuk", "dpjp": "masuk",
+	"persetujuan": "masuk", "pernyataan": "masuk", "serah": "masuk", "pindah": "masuk", "dpjp": "masuk", "dpjp_tambah": "masuk",
 	"asesmen": "asesmen", "penilaian": "asesmen", "observasi": "observasi",
 	"cppt": "cppt", "verifikasi": "cppt", "obat": "cppt", "mar": "cppt", "henti": "cppt", "pulang": "pulang",
 }
@@ -333,6 +343,8 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request) {
 		err = h.s.PindahBed(ctx, id, unit, f("bed"), nama, oleh)
 	case "dpjp":
 		err = h.s.GantiDPJP(ctx, id, unit, f("dpjp"), nama, oleh)
+	case "dpjp_tambah":
+		err = h.s.TambahDPJP(ctx, id, unit, f("dpjp"), nama, oleh)
 	case "asesmen":
 		isi := map[string]string{}
 		for k, v := range r.PostForm {

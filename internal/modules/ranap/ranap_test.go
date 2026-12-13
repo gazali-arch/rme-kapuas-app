@@ -49,6 +49,8 @@ func TestSkorPenilaian(t *testing.T) {
 		{"norton 15", "norton", map[string]int{"kondisi_fisik": 2, "kesadaran": 2, "aktivitas": 2, "mobilitas": 2, "inkontinensia": 2}, 15, "Tidak berisiko", false},
 		{"norton 14", "norton", map[string]int{"kondisi_fisik": 3, "kesadaran": 2, "aktivitas": 2, "mobilitas": 2, "inkontinensia": 2}, 14, "Berisiko dekubitus", true},
 		{"nyeri 7", "nyeri", map[string]int{"skala": 8}, 7, "Nyeri berat", true},
+		{"katz A", "katz", map[string]int{"grade": 1}, 0, "Mandiri (A)", false},
+		{"katz G", "katz", map[string]int{"grade": 7}, 6, "Ketergantungan total (G)", true},
 	} {
 		p, err := sk.Nilai(c.instr, c.jawab)
 		if err != nil {
