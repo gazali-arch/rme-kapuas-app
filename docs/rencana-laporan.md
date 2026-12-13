@@ -42,6 +42,16 @@ Dihitung per bulan laporan: kunjungan **pertama** pasien dengan suatu penyakit p
 kunjungan **berikutnya** dengan penyakit yang sama pada bulan yang sama adalah kasus lama. Penyakit yang sama berarti
 baris Formulir 11 yang sama (atau kategori ICD-10 yang sama bila tidak tercantum). Dokter tidak perlu menandainya.
 
+## Tutup buku
+
+Data laporan berjalan sebagai draf (LIVE_DRAFT). Tanggal 1–5 bulan berikutnya Kapus mengesahkan laporan di halaman
+Laporan PMK (VERIFIED_ON_TIME). Bila sampai tanggal 5 pukul 23.59 WIB belum disahkan, sistem mengunci otomatis
+(AUTO_LOCKED_SYSTEM). Saat dikunci, ringkasan angka (kunjungan, kasus baru/lama, total per baris Formulir 11)
+disimpan sebagai snapshot resmi di tabel `tutup_buku` yang tidak dapat diubah atau dihapus. Isian Puskesmas bulan
+itu ikut terkunci. Data klinis yang tercatat setelahnya tetap masuk RME dan tampil sebagai addendum di Formulir 11.
+Dinkes melihat status tutup buku per Puskesmas di Rekap wilayah. Pengecekan kunci otomatis dijalankan saat halaman
+laporan dibuka; pekerja terjadwal menyusul bersama server produksi.
+
 ## Laporan berjenjang
 
 Satu mesin agregasi (`internal/reporting`): Pustu/UPKDK per desa binaan, Puskesmas per desa wilayah kerja, Dinkes

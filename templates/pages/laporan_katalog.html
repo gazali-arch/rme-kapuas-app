@@ -3,7 +3,18 @@
 {{template "laporan_head" .}}
 <section class="card" aria-labelledby="h-kat">
   <h2 id="h-kat">{{.Judul}} <span class="muted small">· <span class="num">{{.Tersedia}}</span> dari <span class="num">{{.Jumlah}}</span> laporan sudah dapat dibuka di prototipe</span></h2>
-  {{if eq .Tab "pmk"}}<p><a class="btn btn-outline btn-sm" href="/rme/laporan/wilayah">{{icon "list-ordered"}} Rekap wilayah (per desa / per Puskesmas)</a></p>
+  {{if eq .Tab "pmk"}}
+  {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+  {{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
+  <div class="tutup-buku" aria-label="Tutup buku">
+    <p><strong>Tutup buku {{.PeriodeLalu}}</strong> {{template "status_tutup" .TutupLalu}}
+    {{if ne .TutupLalu.Status "LIVE_DRAFT"}}<span class="muted small">oleh {{.TutupLalu.Oleh}} · {{tgl .TutupLalu.Waktu}} {{jam .TutupLalu.Waktu}} · snapshot: <span class="num">{{.TutupLalu.Isi.Kunjungan}}</span> kunjungan, <span class="num">{{add .TutupLalu.Isi.KasusBaru .TutupLalu.Isi.KasusLama}}</span> kasus</span>
+    {{else}}<span class="muted small">Disahkan Kapus paling lambat {{tgl .Batas}} pukul 23.59 WIB; lewat dari itu laporan dikunci otomatis oleh sistem.</span>{{end}}</p>
+    {{if .BolehSahkan}}<form method="post" action="/rme/laporan/sahkan" class="inline-form"><input type="hidden" name="bulan" value="{{.BulanLalu}}">
+      <span class="small">Periksa Formulir 10, 11, 13, 14 dan isian Puskesmas bulan {{.PeriodeLalu}} sebelum mengesahkan. Setelah disahkan, isian tidak dapat diubah.</span>
+      <button class="btn btn-primary btn-sm" type="submit">{{icon "badge-check"}} Sahkan laporan {{.PeriodeLalu}}</button></form>{{end}}
+  </div>
+  <p><a class="btn btn-outline btn-sm" href="/rme/laporan/wilayah">{{icon "list-ordered"}} Rekap wilayah (per desa / per Puskesmas)</a></p>
   <p class="muted small">Formulir 1–20 sesuai Lampiran Permenkes 31/2019 tentang Sistem Informasi Puskesmas. Penanda klaster menunjukkan klaster ILP yang datanya masuk ke formulir.</p>
   {{else}}<p class="muted small">Laporan program per klaster mengikuti format Dinkes Kab. Kapuas yang sudah tersedia. Format lain menyusul.</p>{{end}}
   <p class="muted small">Sumber data:

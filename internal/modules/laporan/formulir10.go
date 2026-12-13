@@ -229,6 +229,7 @@ type f10Page struct {
 	Pilihan         []struct{ Nilai, Label string }
 	Otomatis, Isian int
 	BolehIsi        bool
+	Kunci           Kunci
 	Terisi          int
 	Berhasil        string
 }
@@ -256,7 +257,10 @@ func (h *Handler) renderF10(w http.ResponseWriter, r *http.Request, b pageBase, 
 	d.Lingkup, d.Lingkups = h.lingkup(r, b.Unit)
 	d.Kueri = kueri(d.Bulan, d.Lingkup)
 	d.Baris = h.HitungF10(d.Lingkup, awal)
-	d.BolehIsi = BolehIsi(r) && h.Isian != nil && d.Lingkup.Kode == ""
+	if d.Lingkup.Kode == "" {
+		d.Kunci = h.StatusPeriode(r.Context(), b.Unit, awal, b.Now)
+	}
+	d.BolehIsi = BolehIsi(r) && h.Isian != nil && d.Lingkup.Kode == "" && d.Kunci.Status == StatusDraft
 	for _, x := range d.Baris {
 		switch {
 		case x.Judul():

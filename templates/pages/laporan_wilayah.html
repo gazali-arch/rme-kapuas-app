@@ -12,10 +12,10 @@
   <p class="muted small">Laporan berjenjang: Pustu/UPKDK melihat desa binaannya, Puskesmas melihat desa wilayah kerja, Dinkes melihat semua Puskesmas.
     Baris JUMLAH dihitung dengan mesin yang sama untuk lingkup di atasnya. Klik nama untuk membuka Formulir 11 lingkup itu. Desa diambil dari alamat pasien.</p>
   <table class="lk-tbl compact">
-    <thead><tr><th>{{if .Kab}}Nama Puskesmas{{else}}Desa/kelurahan{{end}}</th><th class="r">Kunjungan</th><th class="r">Pemeriksaan selesai</th><th class="r">Kasus baru</th><th class="r">Kasus lama</th><th class="r">Dirujuk</th></tr></thead>
+    <thead><tr><th>{{if .Kab}}Nama Puskesmas{{else}}Desa/kelurahan{{end}}</th><th class="r">Kunjungan</th><th class="r">Pemeriksaan selesai</th><th class="r">Kasus baru</th><th class="r">Kasus lama</th><th class="r">Dirujuk</th>{{if .Kab}}<th>Tutup buku</th>{{end}}</tr></thead>
     <tbody>{{range .Baris}}<tr><td>{{if $.Kab}}{{.Nama}}{{else}}<a href="/rme/laporan/formulir-11?bulan={{$.Bulan}}&amp;lingkup={{.Lingkup}}">{{.Nama}}</a>{{end}}</td>
-      <td class="r mono">{{.Kunjungan}}</td><td class="r mono">{{.Selesai}}</td><td class="r mono">{{.KasusBaru}}</td><td class="r mono">{{.KasusLama}}</td><td class="r mono">{{.Rujuk}}</td></tr>{{end}}</tbody>
-    <tfoot><tr><th>JUMLAH · {{.Jumlah.Nama}}</th><th class="r mono">{{.Jumlah.Kunjungan}}</th><th class="r mono">{{.Jumlah.Selesai}}</th><th class="r mono">{{.Jumlah.KasusBaru}}</th><th class="r mono">{{.Jumlah.KasusLama}}</th><th class="r mono">{{.Jumlah.Rujuk}}</th></tr></tfoot>
+      <td class="r mono">{{.Kunjungan}}</td><td class="r mono">{{.Selesai}}</td><td class="r mono">{{.KasusBaru}}</td><td class="r mono">{{.KasusLama}}</td><td class="r mono">{{.Rujuk}}</td>{{if $.Kab}}<td>{{template "status_tutup" .Tutup}}</td>{{end}}</tr>{{end}}</tbody>
+    <tfoot><tr><th>JUMLAH · {{.Jumlah.Nama}}</th><th class="r mono">{{.Jumlah.Kunjungan}}</th><th class="r mono">{{.Jumlah.Selesai}}</th><th class="r mono">{{.Jumlah.KasusBaru}}</th><th class="r mono">{{.Jumlah.KasusLama}}</th><th class="r mono">{{.Jumlah.Rujuk}}</th>{{if .Kab}}<th></th>{{end}}</tr></tfoot>
   </table>
 </section>
 {{end}}

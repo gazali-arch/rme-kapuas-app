@@ -293,6 +293,16 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan isian laporan ke database: %w", err)
 		}
 	}
+	lap.Tutup = laporan.NewStoreTutup()
+	lap.Tutup.Catat = store.Catat
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := lap.Tutup.PakaiPenyimpan(ctx, &laporan.PostgresTutup{Pool: pool}, store.Now())
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan tutup buku ke database: %w", err)
+		}
+	}
 	if lap.Katalog, err = laporan.MuatKatalog(rmekapuas.Assets); err != nil {
 		return nil, fmt.Errorf("katalog laporan: %w", err)
 	}
