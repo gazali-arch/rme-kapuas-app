@@ -1,7 +1,4 @@
-{{define "layout"}}{{template "rme" .}}{{end}}
-{{define "content"}}
-{{template "ranap_head" .}}
-{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{define "ranap_papan"}}
 {{if not .BolehUnit}}
 <section class="card"><div class="empty">{{icon "hospital"}}<p>{{.Unit.Nama}} berstatus {{.Unit.Kemampuan}}. Layar rawat inap hanya untuk Puskesmas Rawat Inap. Pilih Puskesmas lain di atas.</p></div></section>
 {{else}}

@@ -39,7 +39,12 @@ func New(cfg config.Config, r *web.Renderer, s *Store) *Handler {
 
 // Routes mendaftarkan rute Rawat Inap.
 func (h *Handler) Routes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /rme/ranap", h.daftar)
+	mux.HandleFunc("GET /rme/igd", h.hub)
+	mux.HandleFunc("GET /rme/igd/ugd/{vid}", h.triase)
+	mux.HandleFunc("POST /rme/igd/ugd/{vid}/triase", h.simpanTriase)
+	mux.HandleFunc("GET /rme/ranap", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/rme/igd?tab=ranap", http.StatusSeeOther)
+	})
 	mux.HandleFunc("POST /rme/ranap/masuk", h.masuk)
 	mux.HandleFunc("GET /rme/ranap/{rid}", h.rawat)
 	mux.HandleFunc("POST /rme/ranap/{rid}/{aksi}", h.aksi)
@@ -165,10 +170,6 @@ func (h *Handler) daftarData(r *http.Request) daftarPage {
 	return d
 }
 
-func (h *Handler) daftar(w http.ResponseWriter, r *http.Request) {
-	h.render(w, http.StatusOK, "ranap_daftar", h.daftarData(r))
-}
-
 func (h *Handler) masuk(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maksFormulir)
 	if err := r.ParseForm(); err != nil {
@@ -179,9 +180,9 @@ func (h *Handler) masuk(w http.ResponseWriter, r *http.Request) {
 	x, err := h.s.Masuk(r.Context(), u, r.PostFormValue("vid"), r.PostFormValue("bed"), r.PostFormValue("dpjp"), r.PostFormValue("indikasi"),
 		r.PostFormValue("kebidanan") == "1", h.nama(r), h.oleh(r))
 	if err != nil {
-		d := h.daftarData(r)
+		d := h.hubData(r, "ranap")
 		d.Pesan = pesan(err)
-		h.render(w, http.StatusUnprocessableEntity, "ranap_daftar", d)
+		h.render(w, http.StatusUnprocessableEntity, "igd", d)
 		return
 	}
 	http.Redirect(w, r, "/rme/ranap/"+x.ID+"?tab=masuk&ok=masuk", http.StatusSeeOther) // #nosec G710 -- ID dibuat server
@@ -230,9 +231,9 @@ func (h *Handler) muat(w http.ResponseWriter, r *http.Request, tab string) (rawa
 	b := h.base(r, "Rawat inap")
 	x, ok := h.s.Get(r.PathValue("rid"))
 	if !ok || x.Unit != b.Unit.ID {
-		d := h.daftarData(r)
+		d := h.hubData(r, "ranap")
 		d.Pesan = pesan(ErrTidakAda)
-		h.render(w, http.StatusNotFound, "ranap_daftar", d)
+		h.render(w, http.StatusNotFound, "igd", d)
 		return rawatPage{}, false
 	}
 	d := rawatPage{pageBase: b, R: x, P: h.pasien(x.PasienID), Tabs: tabs, Aktif: tabSah(tab), Instrumen: UrutInstrumen, SidikSah: x.SidikSah()}
@@ -394,7 +395,7 @@ var errBukanDokter = errors.New("verifikasi instruksi lisan hanya oleh dokter (D
 func pesan(err error) string {
 	aman := []error{ErrTidakAda, ErrTerkunci, ErrBukanSPR, ErrSudahMasuk, ErrBedTerpakai, ErrBedTidakAda, ErrWajib, ErrPilihan, ErrTTV,
 		ErrIndeks, ErrSudahVerif, ErrBukanLisan, ErrObatHenti, ErrPerluAPS, ErrDxPulang, ErrBukanRanap, ErrPasienTakAda, ErrBukanUnitAsal,
-		ErrJawaban, errBukanDokter, auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi}
+		ErrJawaban, errBukanDokter, ErrBukanUGD, ErrUGDSelesai, ErrKategoriTriase, ErrKeluhan, auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi}
 	for _, a := range aman {
 		if errors.Is(err, a) {
 			m := a.Error()

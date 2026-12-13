@@ -1,0 +1,64 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "ranap_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{if not .BolehUnit}}
+<section class="card"><div class="empty">{{icon "ambulance"}}<p>{{.Unit.Nama}} berstatus {{.Unit.Kemampuan}}. UGD, Rawat Inap, dan PONED hanya ada di Puskesmas Rawat Inap. Pilih Puskesmas lain di atas.</p></div></section>
+{{else}}
+<section class="card" aria-label="Ringkasan layanan 24 jam">
+  <div class="ringkas-24">
+    <div class="kotak"><span class="muted small">Pasien UGD aktif</span><strong>{{.AktifUGD}}</strong></div>
+    {{range index .M.Triase "kategori"}}<div class="kotak"><span class="chip {{.KelasTriase}}">{{.Label}}</span><strong>{{index $.PerKategori .Kode}}</strong></div>{{end}}
+    <div class="kotak"><span class="muted small">Belum ditriase</span><strong>{{.BelumTriase}}</strong></div>
+    <div class="kotak"><span class="muted small">Tempat tidur terisi</span><strong>{{.Terisi}}/{{len .Bed}}</strong></div>
+    <div class="kotak"><span class="muted small">EWS perlu tindakan</span><strong>{{.Merah}}</strong></div>
+    <div class="kotak"><span class="muted small">Instruksi lisan belum diverifikasi</span><strong>{{.Tertunda}}</strong></div>
+  </div>
+  <nav class="tabs" aria-label="Layanan 24 jam">
+    {{range .TabL}}<a class="tab" href="/rme/igd?tab={{.Kode}}" {{if eq .Kode $.Aktif}}aria-current="page"{{end}}>{{icon .Ikon}} {{.Nama}}</a>{{end}}
+  </nav>
+</section>
+
+{{if eq .Aktif "ugd"}}
+<section class="card" aria-labelledby="h-ugd">
+  <h2 id="h-ugd">Antrean UGD <span class="muted small">· 24 jam terakhir · merah di atas, lalu yang belum ditriase</span></h2>
+  <p class="muted small">Pasien muncul setelah didaftarkan Loket ke <strong>UGD dan PONED</strong>. Triase dulu, lalu mulai pemeriksaan. Bila perlu dirawat, pilih rencana tindak lanjut <strong>Rujuk ke rawat inap</strong>; pasien akan menunggu di tab Rawat Inap.</p>
+  {{if .UGD}}
+  <div class="tabel-geser">
+  <table class="lk-tbl">
+    <thead><tr><th>No. · datang</th><th>Pasien</th><th>Triase</th><th>Status</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .UGD}}
+    <tr{{if and .Aktif .T}}{{if eq .T.Kategori "MERAH"}} class="prio"{{end}}{{end}}>
+      <td class="mono"><strong>{{.B.K.Nomor}}</strong><br><span class="muted small">{{jam .B.K.Daftar}}</span></td>
+      <td><strong>{{.B.P.Nama}}</strong><br><span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur $.Now}} · <span class="mono">{{.B.P.NoRM}}</span>{{with .T}}{{with .Keluhan}} · {{.}}{{end}}{{end}}</span></td>
+      <td>{{with .T}}<span class="chip {{.Kelas}}">{{$.M.LabelTriase "kategori" .Kategori}}</span><br><span class="muted small">{{jam .Waktu}} · {{.Oleh}}</span>{{else}}<span class="chip st-wait">Belum ditriase · <span class="num">{{.Tunggu}}</span> menit</span>{{end}}</td>
+      <td>{{template "status_chip" .B.K.Status}}{{if .RawatID}} <a class="chip st-do" href="/rme/ranap/{{.RawatID}}">Dirawat inap</a>{{end}}</td>
+      <td class="aksi">
+        <a class="btn btn-sm {{if .T}}btn-ghost{{else}}btn-primary{{end}}" href="/rme/igd/ugd/{{.B.K.ID}}">{{if .T}}Triase ulang{{else}}Triase{{end}}</a>
+        {{if eq .B.K.Status "BATAL"}}{{else if or (eq .B.K.Status "MENUNGGU") (eq .B.K.Status "DIPANGGIL")}}<form method="post" action="/rme/poli/{{.B.K.ID}}/mulai"><button class="btn btn-sm {{if .T}}btn-primary{{else}}btn-ghost{{end}}" type="submit">Periksa</button></form>
+        {{else if eq .B.K.Status "DIPERIKSA"}}<a class="btn btn-primary btn-sm" href="/rme/poli/periksa/{{.B.K.ID}}">Lanjutkan</a>
+        {{else}}<a class="btn btn-ghost btn-sm" href="/rme/poli/periksa/{{.B.K.ID}}">Lihat</a>{{end}}
+      </td>
+    </tr>{{end}}</tbody>
+  </table>
+  </div>
+  {{else}}<div class="empty">{{icon "ambulance"}}<p>Belum ada pasien UGD dalam 24 jam terakhir.</p><a class="btn btn-outline" href="/rme/igd">Muat ulang</a></div>{{end}}
+</section>
+{{end}}
+
+{{if eq .Aktif "ranap"}}{{template "ranap_papan" .}}{{end}}
+
+{{if eq .Aktif "poned"}}
+<section class="card" aria-labelledby="h-poned">
+  <h2 id="h-poned">PONED</h2>
+  {{if .Kebidanan}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>Pasien kebidanan dirawat</th><th>Tempat tidur</th><th>Masuk</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Kebidanan}}<tr><td>{{.P.Nama}} <span class="muted small mono">{{.P.NoRM}}</span></td><td class="mono">{{.R.Bed}}</td><td class="small">{{tgl .R.Masuk}} {{jam .R.Masuk}}</td><td><a class="btn btn-sm btn-ghost" href="/rme/ranap/{{.R.ID}}?tab=persalinan">Buka</a></td></tr>{{end}}</tbody>
+  </table>
+  {{else}}<p class="muted small">Belum ada pasien kebidanan yang dirawat.</p>{{end}}
+  <div class="empty">{{icon "baby"}}<p>Partograf WHO, bayi baru lahir, bukti sampel SHK, dan Surat Keterangan Lahir menyusul pada tahap berikutnya (PR C).</p></div>
+</section>
+{{end}}
+{{end}}
+{{end}}

@@ -1,0 +1,72 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "ranap_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{if .Sukses}}<p class="form-note ok" role="status">{{.Sukses}}</p>{{end}}
+<section class="card pasien-bar" aria-label="Pasien">
+  <div><strong>{{.B.P.Nama}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · <span class="mono">{{.B.P.NoRM}}</span></span> <a class="btn btn-ghost btn-xs" href="/rme/poli/rm/{{.B.P.ID}}">{{icon "history"}} Rekam medis</a></div>
+  <div class="small">{{.B.K.Nomor}} · datang {{jam .B.K.Daftar}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}} · {{template "status_chip" .B.K.Status}}{{with .C.Terakhir}} <span class="chip {{.Kelas}}">Triase {{$.M.LabelTriase "kategori" .Kategori}}</span>{{end}}</div>
+  <div class="row-actions">
+    <a class="btn btn-ghost btn-sm" href="/rme/igd?tab=ugd">{{icon "arrow-left"}} Antrean UGD</a>
+    {{if eq .B.K.Status "BATAL"}}{{else if or (eq .B.K.Status "MENUNGGU") (eq .B.K.Status "DIPANGGIL")}}<form method="post" action="/rme/poli/{{.B.K.ID}}/mulai"><button class="btn btn-primary btn-sm" type="submit" {{if not .C.Terakhir}}title="Sebaiknya triase lebih dulu"{{end}}>{{icon "stethoscope"}} Mulai pemeriksaan</button></form>
+    {{else}}<a class="btn btn-primary btn-sm" href="/rme/poli/periksa/{{.B.K.ID}}">{{icon "stethoscope"}} {{if .Selesai}}Lihat pemeriksaan{{else}}Lanjutkan pemeriksaan{{end}}</a>{{end}}
+    {{if .RawatID}}<a class="btn btn-outline btn-sm" href="/rme/ranap/{{.RawatID}}">{{icon "hospital"}} Rawat inap</a>{{end}}
+  </div>
+</section>
+
+{{if .Selesai}}<p class="form-note ok" role="status">{{icon "lock"}} Pemeriksaan UGD sudah selesai; triase terkunci.</p>{{end}}
+
+<section class="card" aria-labelledby="h-triase">
+  <h2 id="h-triase">Triase {{if .C.Riwayat}}ulang{{end}}</h2>
+  <form method="post" action="/rme/igd/ugd/{{.B.K.ID}}/triase" class="form-grid"><fieldset class="wide fs" {{if .Selesai}}disabled{{end}}>
+    <h3 class="wide">Kedatangan</h3>
+    <label class="form-label" for="t-trans">Sarana transportasi</label>
+    <select class="form-select" id="t-trans" name="transportasi"><option value="">Pilih</option>{{range index .M.Triase "transportasi"}}<option value="{{.Kode}}" {{if eq .Kode $.T.Transportasi}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    <label class="form-label" for="t-ruj">Surat pengantar rujukan</label>
+    <select class="form-select" id="t-ruj" name="rujukan"><option value="">Pilih</option>{{range index .M.Triase "rujukan"}}<option value="{{.Kode}}" {{if eq .Kode $.T.Rujukan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    <label class="form-label" for="t-asal">Asal rujukan (bila ada)</label>
+    <input class="form-input" id="t-asal" name="asal_rujukan" maxlength="200" value="{{.T.AsalRujukan}}" placeholder="Pustu, Poskesdes, bidan desa, ...">
+    <label class="form-label" for="t-tiba">Kondisi saat tiba</label>
+    <select class="form-select" id="t-tiba" name="kondisi_tiba"><option value="">Pilih</option>{{range index .M.Triase "kondisi_tiba"}}<option value="{{.Kode}}" {{if eq .Kode $.T.KondisiTiba}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+
+    <h3 class="wide">Keluhan utama</h3>
+    <label class="form-label" for="t-keluhan">Keluhan utama</label>
+    <div class="fw">
+      <textarea class="form-input" id="t-keluhan" name="keluhan" rows="2" maxlength="2000">{{.T.Keluhan}}</textarea>
+      {{if not .Selesai}}<div class="frasa-row" role="group" aria-label="Isian cepat keluhan">{{range index .M.Frasa "keluhan"}}<button type="button" class="frasa" data-isi-ke="t-keluhan" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
+    </div>
+
+    <h3 class="wide">Penilaian ABCDE {{if not .Selesai}}<button type="button" class="btn btn-ghost btn-xs" data-isi-normal>Isi yang kosong dengan temuan normal</button>{{end}}</h3>
+    {{range list "a|A · Airway (jalan napas)|airway" "b|B · Breathing (pernapasan)|breathing" "c|C · Circulation (sirkulasi)|circulation" "d|D · Disability (kesadaran)|disability" "e|E · Exposure (temuan lain)|exposure"}}{{$p := split . "|"}}{{$k := index $p 0}}
+    <label class="form-label" for="t-{{$k}}">{{index $p 1}}</label>
+    <div class="fw">
+      <input class="form-input" id="t-{{$k}}" name="{{$k}}" maxlength="2000" value="{{$.T.ABCDE $k}}" {{with index $.M.Frasa $k}}data-normal="{{(index . 0).Teks}}"{{end}}>
+      {{if not $.Selesai}}<div class="frasa-row" role="group" aria-label="Isian cepat {{index $p 1}}">{{range index $.M.Frasa $k}}<button type="button" class="frasa" data-isi-ke="t-{{$k}}" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}
+    </div>
+    {{end}}
+
+    <h3 class="wide">Kategori triase</h3>
+    <fieldset class="wide fs"><legend class="sr">Kategori triase</legend>
+      <div class="pilih-triase">{{range index .M.Triase "kategori"}}<label><input type="radio" name="kategori" value="{{.Kode}}" required {{if eq .Kode $.T.Kategori}}checked{{end}}> <span class="chip {{.KelasTriase}}">{{.Label}}</span> <span class="muted small">{{.Keterangan}}</span></label>{{end}}</div>
+    </fieldset>
+    <label class="form-label" for="t-cat">Catatan</label>
+    <textarea class="form-input" id="t-cat" name="catatan" rows="2" maxlength="2000"></textarea>
+    {{if not .Selesai}}<div class="wide"><button class="btn btn-primary" type="submit">Simpan triase</button> <span class="muted small">Isian cepat adalah CONTOH; sesuaikan dengan kondisi pasien.</span></div>{{end}}
+  </fieldset></form>
+</section>
+
+{{if .C.Riwayat}}
+<section class="card" aria-labelledby="h-riw">
+  <h2 id="h-riw">Riwayat triase</h2>
+  <table class="lk-tbl compact">
+    <thead><tr><th>Waktu</th><th>Kategori</th><th>Keluhan</th><th>ABCDE</th><th>Petugas</th></tr></thead>
+    <tbody>{{range .C.Riwayat}}<tr>
+      <td class="small">{{jam .Waktu}}</td><td><span class="chip {{.Kelas}}">{{$.M.LabelTriase "kategori" .Kategori}}</span></td>
+      <td class="small">{{.Keluhan}}</td>
+      <td class="small">{{with .A}}A: {{.}}<br>{{end}}{{with .B}}B: {{.}}<br>{{end}}{{with .C}}C: {{.}}<br>{{end}}{{with .D}}D: {{.}}<br>{{end}}{{with .E}}E: {{.}}{{end}}</td>
+      <td class="small">{{.Oleh}}</td>
+    </tr>{{end}}</tbody>
+  </table>
+</section>
+{{end}}
+{{end}}

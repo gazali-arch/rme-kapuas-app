@@ -390,6 +390,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/apotek", Izin: auth.IzinApotek},
 		{Awalan: "/rme/lab", Izin: auth.IzinLab},
 		{Awalan: "/rme/ranap", Izin: auth.IzinPeriksa}, // rawat inap: dokter, perawat, bidan
+		{Awalan: "/rme/igd", Izin: auth.IzinPeriksa},   // UGD, Rawat Inap, dan PONED
 		{Awalan: "/rme/laporan", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/dasbor", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/kinerja", Izin: auth.IzinKinerja},

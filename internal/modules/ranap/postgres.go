@@ -57,3 +57,32 @@ func (pg *Postgres) NomorTerakhir(ctx context.Context) (int, error) {
 	}
 	return int(n), nil
 }
+
+// SimpanTriase menyisipkan atau memperbarui triase satu kunjungan UGD.
+func (pg *Postgres) SimpanTriase(ctx context.Context, c CatatTriase, visitedAt time.Time) error {
+	b, err := json.Marshal(c)
+	if err != nil {
+		return fmt.Errorf("kodekan triase %s: %w", c.VID, err)
+	}
+	if err := kueri.New(pg.Pool).SimpanTriaseIGD(ctx, kueri.SimpanTriaseIGDParams{EncounterID: c.VID, VisitedAt: visitedAt, FacilityID: c.Unit, Isi: b}); err != nil {
+		return fmt.Errorf("simpan triase %s: %w", c.VID, err)
+	}
+	return nil
+}
+
+// MuatTriase membaca triase kunjungan sejak waktu tertentu.
+func (pg *Postgres) MuatTriase(ctx context.Context, sejak time.Time) ([]CatatTriase, error) {
+	rows, err := kueri.New(pg.Pool).TriaseIGDSejak(ctx, sejak)
+	if err != nil {
+		return nil, fmt.Errorf("baca triase: %w", err)
+	}
+	out := make([]CatatTriase, 0, len(rows))
+	for _, x := range rows {
+		var c CatatTriase
+		if err := json.Unmarshal(x.Isi, &c); err != nil {
+			return nil, fmt.Errorf("baca triase %s: %w", x.EncounterID, err)
+		}
+		out = append(out, c)
+	}
+	return out, nil
+}

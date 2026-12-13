@@ -32,7 +32,7 @@ func TestRawatInapHTTP(t *testing.T) {
 	if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/akhir", url.Values{"rtl": {"Rujuk ke rawat inap"}, "prognosis": {"Baik"}}, nil); code >= 400 {
 		t.Fatalf("simpan rtl = %d", code)
 	}
-	if _, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil); !strings.Contains(page, "Buka Rawat Inap untuk menerima pasien") || !strings.Contains(page, `href="/rme/ranap"`) {
+	if _, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil); !strings.Contains(page, "Buka Rawat Inap untuk menerima pasien") || !strings.Contains(page, `href="/rme/igd?tab=ranap"`) {
 		t.Error("layar pemeriksaan harus menautkan ke Rawat Inap setelah rujuk ke rawat inap dipilih")
 	}
 
@@ -119,5 +119,59 @@ func TestRawatInapHTTP(t *testing.T) {
 		if nilai[keg] != want {
 			t.Errorf("Formulir 10 %q = %q, want %s", keg, nilai[keg], want)
 		}
+	}
+}
+
+// TestUGDHTTP: halaman UGD, Rawat Inap, dan PONED menampilkan pasien UGD yang belum ditriase; triase merah tersimpan
+// dan tampil di antrean; kategori wajib; tab Rawat Inap dan PONED tampil; Rawat Jalan menautkan pasien UGD ke halaman
+// ini; Loket tidak dapat membukanya.
+func TestUGDHTTP(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0006", url.Values{"poli": {"UGD|dr. Jaga Contoh"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar UGD gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	if code, _, _ := lk.get(t, "/rme/igd", nil); code != http.StatusForbidden {
+		t.Errorf("loket1 membuka UGD = %d, want 403", code)
+	}
+	pr := masuk(t, srv, "perawat1")
+	code, page, _ := pr.get(t, "/rme/igd", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Antrean UGD") || !strings.Contains(page, "Belum ditriase") || !strings.Contains(page, `href="/rme/igd/ugd/`+vid+`"`) {
+		t.Fatalf("halaman UGD = %d, harus memuat pasien %s belum ditriase", code, vid)
+	}
+	if code, page, _ := pr.get(t, "/rme/igd/ugd/"+vid, nil); code != http.StatusOK || !strings.Contains(page, "Penilaian ABCDE") || !strings.Contains(page, "data-isi-normal") {
+		t.Fatalf("formulir triase = %d", code)
+	}
+	if code, _ := pr.post(t, "/rme/igd/ugd/"+vid+"/triase", url.Values{"keluhan": {"Sesak"}}, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("triase tanpa kategori = %d, want 422", code)
+	}
+	if code, body := pr.post(t, "/rme/igd/ugd/"+vid+"/triase", url.Values{"kategori": {"MERAH"}, "keluhan": {"Sesak napas sejak pagi"}, "transportasi": {"KLOTOK"},
+		"rujukan": {"YA"}, "asal_rujukan": {"Pustu Contoh"}, "b": {"RR > 32 x/menit, wheezing"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan triase = %d: %.300s", code, body)
+	}
+	_, page, _ = pr.get(t, "/rme/igd?tab=ugd", nil)
+	if !strings.Contains(page, "triase-merah") || !strings.Contains(page, "Triase ulang") || !strings.Contains(page, "Sesak napas sejak pagi") {
+		t.Error("antrean UGD harus menampilkan triase merah")
+	}
+	if _, page, _ := pr.get(t, "/rme/igd/ugd/"+vid, nil); !strings.Contains(page, "Riwayat triase") || !strings.Contains(page, "Pustu Contoh") {
+		t.Error("riwayat triase harus tampil")
+	}
+	for tab, want := range map[string]string{"ranap": "Papan tempat tidur", "poned": "PONED"} {
+		if code, page, _ := pr.get(t, "/rme/igd?tab="+tab, nil); code != http.StatusOK || !strings.Contains(page, want) {
+			t.Errorf("tab %s = %d", tab, code)
+		}
+	}
+	dok := masuk(t, srv, "dokter1")
+	if _, page, _ := dok.get(t, "/rme/poli?poli=UGD", nil); !strings.Contains(page, `href="/rme/igd?tab=ugd"`) {
+		t.Error("antrean Rawat Jalan poli UGD harus menautkan ke halaman UGD")
+	}
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("mulai periksa UGD = %d", code)
+	}
+	if _, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil); !strings.Contains(page, `href="/rme/igd/ugd/`+vid+`"`) {
+		t.Error("layar pemeriksaan UGD harus menautkan ke triase")
 	}
 }

@@ -4,6 +4,7 @@
 <nav class="filter" aria-label="Pilih poli">
   {{range .Polis}}<a class="chip-link" href="/rme/poli?poli={{.Kode}}" {{if eq $.Poli .Kode}}aria-current="true"{{end}}>{{icon .Ikon}} {{.Nama}}{{with index $.Jumlah .Kode}} <span class="lk-num" title="Pasien aktif hari ini">{{.}}</span>{{end}}</a>{{end}}
 </nav>
+{{range .Polis}}{{if and (eq .Kode $.Poli) .HanyaRanap}}<p class="form-note ok" role="status">{{icon "ambulance"}} Pasien UGD dilayani di halaman <a class="btn btn-primary btn-sm" href="/rme/igd?tab=ugd">UGD, Rawat Inap, dan PONED</a>: urut menurut warna triase.</p>{{end}}{{end}}
 <section class="card" aria-label="Antrean poli hari ini">
   {{if .Baris}}
   <table class="lk-tbl">
