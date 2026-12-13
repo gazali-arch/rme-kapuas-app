@@ -117,3 +117,40 @@ Aturan pencocokan mengikuti Formulir 11 (`internal/reporting`), dengan dua pembe
 Perbaikan penulisan dari lampiran: `R.51` → `R51` (Nyeri orofasial). Blok Z00–Z99 juga dikecualikan seperti pada
 Formulir 11. Kolom laporan sama dengan Formulir 11 (kasus baru per 10 kelompok umur, jumlah kasus baru L, P, JML,
 kasus lama L, P, JML) dengan kelompok umur di atas.
+
+## `formulir-02.csv`, `formulir-03.csv`, `formulir-20.csv`: formulir isian Puskesmas (Formulir 2, 3, 20)
+
+Ditranskripsi dari Lampiran Permenkes 31/2019 (Formulir 2 Promosi Kesehatan bulanan, Formulir 3 Kesehatan Lingkungan
+bulanan, Formulir 20 Laporan Tahunan Program). Datanya belum tercatat di RME, sehingga seluruhnya diisi Puskesmas
+(Kapus, Admin Puskesmas, PJ Klaster). Pemuat: `internal/modules/laporan/formisian.go` (fungsi `MuatFormIsian`). Kolom:
+
+| Kolom | Isi |
+|---|---|
+| `versi` | `PMK31-2019` |
+| `kunci` | penanda baris unik dalam satu berkas (mis. `1.a`, `A.1.8`); dipakai sebagai kunci simpan isian, JANGAN diubah setelah dipakai |
+| `jenis` | `judul`, `angka`, `pilihan`, `desa`, atau `catatan` |
+| `label` | teks baris sesuai lampiran (wajib terisi) |
+| `satuan` | satuan dari lampiran (mis. `buah`, `orang`); boleh kosong |
+| `kolom` | untuk `angka` dan `desa`: judul kolom dipisah titik koma; kosong berarti satu kolom `Jumlah` |
+| `pilihan` | untuk `pilihan`: opsi dipisah titik koma, minimal dua (mis. `Ya;Tidak`) |
+
+Jenis baris:
+
+| Jenis | Isi |
+|---|---|
+| `judul` | judul bagian, tanpa isian |
+| `angka` | satu baris angka, satu atau beberapa kolom |
+| `pilihan` | satu pilihan dari daftar opsi |
+| `desa` | tabel dengan baris per desa wilayah kerja (dari `data/wilayah/wilayah-kerja.csv`) dan baris JUMLAH |
+| `catatan` | bagian lampiran yang belum dapat diisi di aplikasi (tampil dengan tanda `Menyusul`) |
+
+Judul kolom boleh diberi rumus setelah tanda sama dengan, dengan nomor kolom (mulai 1) dalam baris yang sama:
+
+- `Total=1+2+3`: jumlah kolom 1, 2, 3.
+- `Cakupan (%)=2/1`: kolom 2 dibagi kolom 1 dikali 100, satu desimal; kosong bila penyebut 0 atau belum diisi.
+
+Kolom rumus dihitung aplikasi dan tidak diisi pengguna. Rumus yang merujuk nomor kolom di luar baris ditolak saat
+server mulai.
+
+Bagian yang masih `catatan` (daftar UKBM, daftar mitra kemitraan, imunisasi anak sekolah per sekolah) menunggu master
+UKBM/Posyandu dan master sekolah.
