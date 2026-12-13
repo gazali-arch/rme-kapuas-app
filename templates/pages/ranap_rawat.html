@@ -296,6 +296,7 @@
     <dt>Resume</dt><dd>{{.Resume}}</dd>
     <dt>Kontrol</dt><dd>{{with .Kontrol}}{{.}}{{else}}—{{end}}</dd>
   </dl>
+  <p class="row-actions"><a class="btn btn-outline btn-sm" href="/rme/ranap/{{$.R.ID}}/klaim">{{icon "file-text"}} Susun paket klaim JKN</a></p>
   {{with .TTD}}<p class="form-note {{if $.SidikSah}}ok{{else}}warn{{end}}" role="status">{{icon "badge-check"}} {{if $.SidikSah}}Ditandatangani secara elektronik{{else}}<strong>Tanda tangan tidak sah: isi berubah setelah ditandatangani.</strong> Ditandatangani{{end}} oleh <strong>{{.Nama}}</strong> ({{.Peran}}) {{tgl .Waktu}} {{jam .Waktu}}. Sidik SHA-256 <span class="mono">{{printf "%.12s" .Sidik}}…</span></p>{{end}}
   {{else}}
   {{if .R.InstruksiTertunda}}<p class="form-note warn" role="alert">Masih ada <span class="num">{{.R.InstruksiTertunda}}</span> instruksi lisan yang belum diverifikasi DPJP.</p>{{end}}

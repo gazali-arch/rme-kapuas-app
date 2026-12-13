@@ -166,6 +166,25 @@ Lahir, riwayat proses melahirkan, ringkasan pelayanan nifas, pencatatan pelayana
   EpisodeOfCare), partograf cetak PDF, Z-score, pemantauan nifas di rumah oleh ibu, kematian maternal/perinatal, dan
   pencatatan ambulans selain pilihan transportasi rujukan.
 
+## Paket klaim non-kapitasi JKN
+
+Halaman `/rme/ranap/{id}/klaim` (dari resume pulang) untuk rawat inap (RITP) dan persalinan. Aplikasi menghitung daftar
+periksa berkas dari data tercatat: Surat Perintah Rawat dan pemeriksaan asal, persetujuan, asesmen, observasi, CPPT,
+instruksi lisan terverifikasi, MAR, resume bertanda tangan, penjamin BPJS pada kunjungan asal, dan kepesertaan JKN aktif;
+untuk persalinan juga partograf, catatan persalinan, kala IV, bayi, bukti SHK, Keterangan Lahir, dan KF1. Berkas di luar
+aplikasi (salinan SEP, kartu peserta, hasil penunjang, kuitansi kolektif, SPTJM) ditandai petugas.
+
+- **Nilai klaim diisi petugas.** Tarif klaim JKN menurut PMK 3/2023 tidak ada di data aplikasi dan tidak ditebak.
+- Rincian pembanding memakai tarif retribusi Perda Kab. Kapuas No. 1/2024 kelompok E (usulan: administrasi, kamar, gizi
+  per hari, dan kamar bersalin per hari untuk kasus kebidanan). Nilai klaim di atas Rp5.000.000 diberi penanda kuitansi
+  bermeterai (PRD 8B butir C).
+- Setelah semua butir lengkap dan PIN benar, berkas ditandai siap dan terkunci (tabel `klaim_ranap`; trigger menolak ubah
+  dan hapus). Lembar ringkasan dan SPTJM dicetak dari HTML.
+- **Belum dibuat:** PDF ber-QR (Typst), pengiriman ke P-Care atau aplikasi klaim, dan pemetaan Postman "26 Klaim BPJS-K"
+  (Coverage, Account, ChargeItem, Invoice). Daftar periksa bukan penentu kelayakan klaim.
+- **Perlu konfirmasi:** peran yang menyusun klaim (sekarang peran berizin periksa: dokter, perawat, bidan), butir berkas
+  wajib per jenis klaim, dan tarif klaim yang dipakai.
+
 ## Menyusul
 
 Tab 5 PONED/persalinan (INC/PNC, neonatus, SHK, Data Kelahiran SATUSEHAT, Formulir 19), surat keterangan dan resume dalam

@@ -138,6 +138,24 @@ func TestRawatInapHTTP(t *testing.T) {
 	if code, _ := pr.post(t, "/rme/ranap/"+rid+"/observasi", url.Values{"rr": {"16"}}, nil); code != http.StatusUnprocessableEntity {
 		t.Errorf("observasi setelah pulang = %d, want 422", code)
 	}
+	if code, page, _ := pr.get(t, "/rme/ranap/"+rid+"/klaim", nil); code != http.StatusOK || !strings.Contains(page, "Lembar Ringkasan Klaim") || !strings.Contains(page, "Belum lengkap") || !strings.Contains(page, "Penjamin kunjungan asal adalah BPJS/JKN") {
+		t.Errorf("halaman klaim = %d", code)
+	}
+	if code, body := pr.post(t, "/rme/ranap/"+rid+"/klaim", url.Values{"no_sep": {"0123R0010126V000009"}, "nilai": {"x"}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(body, "bilangan bulat rupiah") {
+		t.Errorf("nilai klaim tidak sah = %d", code)
+	}
+	if code, body := pr.post(t, "/rme/ranap/"+rid+"/klaim", url.Values{"no_sep": {"0123R0010126V000009"}, "nilai": {"900000"}, "berkas": {"sep", "kartu"}, "kode": {"E.1", "E.2"}, "qty": {"1", "1"}}, nil); code != http.StatusSeeOther {
+		t.Errorf("simpan klaim = %d: %.200s", code, body)
+	}
+	if _, page, _ := pr.get(t, "/rme/ranap/"+rid+"/klaim?ok=1", nil); !strings.Contains(page, "0123R0010126V000009") || !strings.Contains(page, "Berkas klaim tersimpan") {
+		t.Error("klaim tersimpan harus tampil kembali")
+	}
+	if code, body := pr.post(t, "/rme/ranap/"+rid+"/klaim/siap", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(body, "Lengkapi") {
+		t.Errorf("tandai siap tidak lengkap = %d", code)
+	}
+	if code, _, _ := lk.get(t, "/rme/ranap/"+rid+"/klaim", nil); code != http.StatusForbidden {
+		t.Errorf("loket1 membuka klaim = %d, want 403", code)
+	}
 
 	bulan := time.Now().In(loket.WIB).Format("2006-01")
 	kp := masuk(t, srv, "kapus1")

@@ -48,6 +48,9 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/ranap/masuk", h.masuk)
 	mux.HandleFunc("GET /rme/ranap/{rid}", h.rawat)
 	mux.HandleFunc("GET /rme/ranap/{rid}/skl/{idx}", h.skl)
+	mux.HandleFunc("GET /rme/ranap/{rid}/klaim", h.klaim)
+	mux.HandleFunc("POST /rme/ranap/{rid}/klaim", h.klaimSimpan)
+	mux.HandleFunc("POST /rme/ranap/{rid}/klaim/siap", h.klaimSiap)
 	mux.HandleFunc("POST /rme/ranap/{rid}/{aksi}", h.aksi)
 }
 
@@ -481,7 +484,7 @@ var errBukanDokter = errors.New("verifikasi instruksi lisan hanya oleh dokter (D
 func pesan(err error) string {
 	aman := []error{ErrTidakAda, ErrTerkunci, ErrBukanSPR, ErrSudahMasuk, ErrBedTerpakai, ErrBedTidakAda, ErrWajib, ErrPilihan, ErrTTV,
 		ErrIndeks, ErrSudahVerif, ErrBukanLisan, ErrObatHenti, ErrPerluAPS, ErrDxPulang, ErrBukanRanap, ErrPasienTakAda, ErrBukanUnitAsal,
-		ErrJawaban, errBukanDokter, ErrAngka, ErrWaktu, ErrBukanKebidanan, ErrBayi, ErrSKLTerbit, ErrSKLData, ErrBayiMati, ErrSHKWaktu, ErrKosong, ErrBukanUGD, ErrUGDSelesai, ErrKategoriTriase, ErrKeluhan, auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi}
+		ErrJawaban, errBukanDokter, ErrAngka, ErrWaktu, ErrBukanKebidanan, ErrKlaimSiap, ErrKlaimBelumPulang, ErrKlaimTarif, ErrKlaimBelumLengkap, ErrKlaimNilai, ErrBayi, ErrSKLTerbit, ErrSKLData, ErrBayiMati, ErrSHKWaktu, ErrKosong, ErrBukanUGD, ErrUGDSelesai, ErrKategoriTriase, ErrKeluhan, auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi}
 	for _, a := range aman {
 		if errors.Is(err, a) {
 			m := a.Error()
