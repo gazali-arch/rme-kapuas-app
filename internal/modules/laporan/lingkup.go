@@ -107,3 +107,5 @@ func kueri(bulan string, l Lingkup) string {
 	}
 	return v.Encode()
 }
+
+func urlEscape(s string) string { return url.QueryEscape(s) }

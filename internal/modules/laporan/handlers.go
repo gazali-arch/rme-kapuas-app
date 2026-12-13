@@ -41,6 +41,8 @@ type Handler struct {
 	HitungLab func(vids []string) map[string]int
 	// Isian menyimpan isian manual Puskesmas. nil: tanpa isian (baris isian kosong).
 	Isian *StoreIsian
+	// Tutup menyimpan tutup buku bulanan. nil: tanpa tutup buku (semua LIVE_DRAFT).
+	Tutup *StoreTutup
 	// Katalog adalah daftar laporan per tema dari data/laporan/katalog.csv.
 	Katalog []Tema
 	// Stok dan Retribusi mengisi bagian dasbor dari modul Apotek dan Loket. nil: bagian itu "belum tersedia".
@@ -70,6 +72,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/laporan/formulir-5.xlsx", h.formulir5XLSX)
 	mux.HandleFunc("GET /rme/laporan/formulir-15", h.formulir15)
 	mux.HandleFunc("GET /rme/laporan/formulir-15.xlsx", h.formulir15XLSX)
+	mux.HandleFunc("POST /rme/laporan/sahkan", h.sahkan)
 	mux.HandleFunc("GET /rme/laporan/formulir-10", h.formulir10)
 	mux.HandleFunc("POST /rme/laporan/formulir-10/isian", h.isiF10)
 	mux.HandleFunc("GET /rme/laporan/formulir-10.xlsx", h.formulir10XLSX)
@@ -162,6 +165,8 @@ func (h *Handler) HitungForm(f FormKesakitan, l Lingkup, awal time.Time) reporti
 
 type lb1Page struct {
 	pageBase
+	Kunci     Kunci
+	Addendum  int // selisih total kasus saat ini dengan snapshot resmi (Formulir 11)
 	Lingkup   Lingkup
 	Lingkups  []PilihanLingkup
 	Kueri     string
@@ -191,6 +196,12 @@ func (h *Handler) kesakitan(pilih func() FormKesakitan) http.HandlerFunc {
 		d.Lingkup, d.Lingkups = h.lingkup(r, b.Unit)
 		d.Kueri = kueri(d.Bulan, d.Lingkup)
 		d.L = h.HitungForm(f, d.Lingkup, awal)
+		if d.Lingkup.Kode == "" {
+			d.Kunci = h.StatusPeriode(r.Context(), b.Unit, awal, b.Now)
+			if d.Kunci.Status != StatusDraft && f.Kode == "Formulir 11" {
+				d.Addendum = reporting.TotalKasus(d.L) - d.Kunci.Isi.KasusBaru - d.Kunci.Isi.KasusLama
+			}
+		}
 		for _, x := range d.L.Baris {
 			jb := x.JumlahBaru()
 			d.TotalBaru[0], d.TotalBaru[1] = d.TotalBaru[0]+jb[0], d.TotalBaru[1]+jb[1]

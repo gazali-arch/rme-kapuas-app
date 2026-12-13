@@ -3,6 +3,7 @@
 {{template "laporan_head" .}}
 <section class="card" aria-labelledby="h-f10">
   <h2 id="h-f10">Formulir 10 · Laporan Bulanan Pelayanan Puskesmas <span class="muted small">· {{.Lingkup.Label}} · {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
+  {{if .Kunci.Status}}<p class="small">{{template "status_tutup" .Kunci}}{{if ne .Kunci.Status "LIVE_DRAFT"}} <span class="muted">Laporan sudah dikunci; isian Puskesmas tidak dapat diubah.</span>{{end}}</p>{{end}}
   <form class="inline-form" method="get" action="/rme/laporan/formulir-10">
     <label class="small" for="bulan">Bulan</label>
     <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>

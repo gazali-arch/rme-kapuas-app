@@ -1613,3 +1613,31 @@ func TestFormulir15Kematian(t *testing.T) {
 		t.Errorf("loket membuka Formulir 15 = %d, want 403", code)
 	}
 }
+
+// TestTutupBukuHTTP: bulan lalu yang lewat batas tanggal 5 tampil "Dikunci sistem"; pengesahan terlambat ditolak
+// dengan pesan; isian Formulir 10 bulan itu terkunci; hanya Kapus yang boleh mengesahkan.
+func TestTutupBukuHTTP(t *testing.T) {
+	srv := testServer(t)
+	now := time.Now().In(loket.WIB)
+	if now.Day() <= 5 {
+		t.Skip("uji ini memakai tanggal setelah batas pengesahan")
+	}
+	lalu := time.Date(now.Year(), now.Month()-1, 1, 0, 0, 0, 0, loket.WIB).Format("2006-01")
+	kp := masuk(t, srv, "kapus1")
+	if _, page, _ := kp.get(t, "/rme/laporan/pmk", nil); !strings.Contains(page, "Dikunci sistem") || strings.Contains(page, "Sahkan laporan") {
+		t.Error("bulan lalu setelah tanggal 5 harus dikunci sistem tanpa tombol sahkan")
+	}
+	_, _, h := kp.do(t, kp.tahan, http.MethodPost, "/rme/laporan/sahkan", url.Values{"bulan": {lalu}}, nil)
+	if !strings.Contains(h.Get("Location"), "galat=") {
+		t.Errorf("sahkan terlambat harus ditolak, Location %q", h.Get("Location"))
+	}
+	if code, _ := kp.post(t, "/rme/laporan/formulir-10/isian", url.Values{"bulan": {lalu}, "b_II.1": {"3"}}, nil); code != http.StatusConflict {
+		t.Errorf("isian bulan terkunci = %d, want 409", code)
+	}
+	if code, _ := masuk(t, srv, "admin1").post(t, "/rme/laporan/sahkan", url.Values{"bulan": {lalu}}, nil); code != http.StatusForbidden {
+		t.Errorf("admin1 mengesahkan = %d, want 403", code)
+	}
+	if _, page, _ := masuk(t, srv, "dinkes1").get(t, "/rme/laporan/wilayah?lingkup=kab&bulan="+lalu, nil); !strings.Contains(page, "Tutup buku") || !strings.Contains(page, "Dikunci sistem") {
+		t.Error("Dinkes harus melihat status tutup buku per Puskesmas")
+	}
+}

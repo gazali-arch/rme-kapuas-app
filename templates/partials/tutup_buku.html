@@ -1,0 +1,1 @@
+{{define "status_tutup"}}{{if eq .Status "VERIFIED_ON_TIME"}}<span class="chip st-ok">{{icon "lock"}} Disahkan</span>{{else if eq .Status "AUTO_LOCKED_SYSTEM"}}<span class="chip st-wait">{{icon "lock"}} Dikunci sistem</span>{{else}}<span class="chip">Draf berjalan</span>{{end}}{{end}}

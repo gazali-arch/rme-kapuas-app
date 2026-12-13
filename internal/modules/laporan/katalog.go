@@ -7,6 +7,10 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
 // Katalog laporan berversi (data/laporan/katalog.csv): laporan dikelompokkan per tema dan subtema, masing-masing
@@ -114,6 +118,12 @@ func MuatKatalog(fsys fs.FS) ([]Tema, error) {
 
 type katalogPage struct {
 	pageBase
+	TutupLalu        Kunci
+	PeriodeLalu      string
+	BulanLalu        string
+	Batas            time.Time
+	BolehSahkan      bool
+	Berhasil         string
 	Judul            string
 	Subtema          []Subtema
 	Tersedia, Jumlah int
@@ -125,6 +135,19 @@ func (h *Handler) daftar(bagian, judul string) http.HandlerFunc {
 		b := h.base(r, judul)
 		b.Tab = bagian
 		d := katalogPage{pageBase: b, Judul: judul}
+		if bagian == BagianPMK {
+			lalu := time.Date(b.Now.Year(), b.Now.Month()-1, 1, 0, 0, 0, 0, loket.WIB)
+			h.KunciOtomatis(r.Context(), b.Now)
+			d.TutupLalu, d.PeriodeLalu, d.BulanLalu, d.Batas = h.StatusPeriode(r.Context(), b.Unit, lalu, b.Now), periode(lalu), lalu.Format("2006-01"), BatasSahkan(lalu)
+			sess, ok := auth.FromContext(r.Context())
+			d.BolehSahkan = ok && auth.Boleh(sess.Aktif.Peran, auth.IzinSahkanLaporan) && d.TutupLalu.Status == StatusDraft
+			if r.URL.Query().Get("ok") == "sahkan" {
+				d.Berhasil = "Laporan " + d.PeriodeLalu + " disahkan. Angka resmi tersimpan sebagai snapshot."
+			}
+			if g := r.URL.Query().Get("galat"); g != "" && len(g) < 200 {
+				d.Pesan = g
+			}
+		}
 		for _, t := range h.Katalog {
 			if t.Nama != bagian {
 				continue

@@ -137,6 +137,10 @@ func (h *Handler) isiF10(w http.ResponseWriter, r *http.Request) {
 	}
 	awal := bulanLaporan(r.PostFormValue("bulan"), b.Now)
 	per := awal.Format("2006-01")
+	if h.Terkunci(r.Context(), b.Unit, awal) {
+		h.renderF10(w, r, b, awal, http.StatusConflict, "Laporan bulan ini sudah dikunci (tutup buku); isian tidak dapat diubah. Data baru menjadi addendum.")
+		return
+	}
 	oleh := auth.PelakuDari(r, PeranLaporan)
 	nama := PeranLaporan
 	if sess, ok := auth.FromContext(r.Context()); ok {

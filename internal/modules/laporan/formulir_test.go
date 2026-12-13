@@ -1,6 +1,8 @@
 package laporan
 
 import (
+	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -89,5 +91,44 @@ func TestLengkapDasar(t *testing.T) {
 	}
 	if lengkapDasar(append(riw[1:], imunisasi{"MR", 1})) {
 		t.Error("tanpa HB0 belum lengkap")
+	}
+}
+
+// TestTutupBuku: pengesahan hanya tanggal 1–5 bulan berikutnya; lewat batas dikunci otomatis dengan snapshot;
+// pengesahan kedua ditolak; isian ikut terkunci.
+func TestTutupBuku(t *testing.T) {
+	h, lk, _ := siapkanHandler(t)
+	h.Tutup = NewStoreTutup()
+	jejak := 0
+	h.Tutup.Catat = func(audit.Pelaku, string, string) { jejak++ }
+	u := lk.UnitByID("pkm-mantangai")
+	nov := time.Date(2026, 11, 1, 0, 0, 0, 0, loket.WIB)
+	ctx := context.Background()
+	oleh := audit.Sebagai("kapus")
+	if _, err := h.Sahkan(ctx, u, nov, time.Date(2026, 11, 30, 10, 0, 0, 0, loket.WIB), "Kapus", oleh); !errors.Is(err, ErrBelumWaktu) {
+		t.Errorf("sahkan November pada 30 Nov = %v, want ErrBelumWaktu", err)
+	}
+	if k := h.StatusPeriode(ctx, u, nov, time.Date(2026, 12, 5, 23, 59, 0, 0, loket.WIB)); k.Status != StatusDraft {
+		t.Errorf("5 Des 23.59 = %s, want draf", k.Status)
+	}
+	k, err := h.Sahkan(ctx, u, nov, time.Date(2026, 12, 3, 9, 0, 0, 0, loket.WIB), "dr. Kepala", oleh)
+	if err != nil || k.Status != StatusDisahkan || k.Oleh != "dr. Kepala" {
+		t.Fatalf("sahkan 3 Des = %+v %v", k, err)
+	}
+	if _, err := h.Sahkan(ctx, u, nov, time.Date(2026, 12, 4, 9, 0, 0, 0, loket.WIB), "x", oleh); !errors.Is(err, ErrSudahKunci) {
+		t.Errorf("sahkan kedua = %v, want ErrSudahKunci", err)
+	}
+	okt := time.Date(2026, 10, 1, 0, 0, 0, 0, loket.WIB)
+	if k := h.StatusPeriode(ctx, u, okt, time.Date(2026, 11, 6, 0, 0, 1, 0, loket.WIB)); k.Status != StatusOtomatis || k.Oleh != "Sistem" {
+		t.Errorf("Oktober setelah 5 Nov = %+v, want AUTO_LOCKED_SYSTEM", k)
+	}
+	if _, err := h.Sahkan(ctx, u, okt, time.Date(2026, 11, 7, 9, 0, 0, 0, loket.WIB), "x", oleh); !errors.Is(err, ErrSudahKunci) && !errors.Is(err, ErrLewatBatas) {
+		t.Errorf("sahkan setelah kunci otomatis = %v", err)
+	}
+	if jejak != 2 {
+		t.Errorf("jejak tutup buku = %d, want 2", jejak)
+	}
+	if lain := lk.UnitByID("pkm-palingkau"); h.StatusPeriode(ctx, lain, nov, time.Date(2026, 12, 3, 9, 0, 0, 0, loket.WIB)).Status != StatusDraft {
+		t.Error("Puskesmas lain tidak ikut disahkan")
 	}
 }

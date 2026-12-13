@@ -14,6 +14,7 @@ type BarisWilayah struct {
 	Nama, Lingkup                            string
 	Kunjungan, Selesai, KasusBaru, KasusLama int
 	Rujuk                                    int
+	Tutup                                    Kunci // status tutup buku (lingkup kabupaten)
 }
 
 func (h *Handler) rekapBaris(nama string, l Lingkup, bulan string) BarisWilayah {
@@ -58,7 +59,9 @@ func (h *Handler) wilayah(w http.ResponseWriter, r *http.Request) {
 	if d.Lingkup.Kode == "kab" {
 		d.Kab = true
 		for _, u := range h.rj.Lk.Units {
-			d.Baris = append(d.Baris, h.rekapBaris(u.Nama, SatuUnit(u), d.Bulan))
+			x := h.rekapBaris(u.Nama, SatuUnit(u), d.Bulan)
+			x.Tutup = h.StatusPeriode(r.Context(), u, awal, b.Now)
+			d.Baris = append(d.Baris, x)
 		}
 		d.Jumlah = h.rekapBaris("Kabupaten Kapuas", d.Lingkup, d.Bulan)
 	} else {

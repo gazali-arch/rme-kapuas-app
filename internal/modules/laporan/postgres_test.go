@@ -59,3 +59,49 @@ func TestPostgresIsianLaporan(t *testing.T) {
 		t.Error("database harus menolak penghapusan isian")
 	}
 }
+
+// TestPostgresTutupBuku: tutup buku tersimpan sekali; percobaan kedua tidak mengubah; UPDATE dan DELETE ditolak.
+func TestPostgresTutupBuku(t *testing.T) {
+	url := os.Getenv("DATABASE_URL_UJI")
+	if url == "" {
+		t.Skip("DATABASE_URL_UJI kosong; uji PostgreSQL dilewati")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	pool, err := db.Buka(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	if err := db.Migrasi(ctx, pool, rmekapuas.Assets); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := db.MigrasiTurun(context.Background(), pool, rmekapuas.Assets); err != nil {
+			t.Errorf("migrasi turun: %v", err)
+		}
+	})
+	pg := &PostgresTutup{Pool: pool}
+	k := Kunci{Status: StatusDisahkan, Oleh: "Kapus", Waktu: time.Now().UTC().Truncate(time.Microsecond), Isi: Snapshot{Kunjungan: 3, KasusBaru: 2, Formulir11: map[string]int{"I10": 2}}}
+	if baru, err := pg.SimpanTutup(ctx, "pkm-uji", "2026-11", k); err != nil || !baru {
+		t.Fatalf("simpan = %v %v", baru, err)
+	}
+	k2 := k
+	k2.Status = StatusOtomatis
+	if baru, err := pg.SimpanTutup(ctx, "pkm-uji", "2026-11", k2); err != nil || baru {
+		t.Errorf("simpan kedua = %v %v, want tidak berubah", baru, err)
+	}
+	m, err := pg.MuatTutup(ctx, "2026-01")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := m["pkm-uji|2026-11"]; got.Status != StatusDisahkan || got.Isi.Formulir11["I10"] != 2 {
+		t.Errorf("muat = %+v", got)
+	}
+	if _, err := pool.Exec(ctx, "UPDATE tutup_buku SET status = 'AUTO_LOCKED_SYSTEM'"); err == nil {
+		t.Error("database harus menolak UPDATE tutup buku")
+	}
+	if _, err := pool.Exec(ctx, "DELETE FROM tutup_buku"); err == nil {
+		t.Error("database harus menolak DELETE tutup buku")
+	}
+}
