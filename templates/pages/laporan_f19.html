@@ -1,0 +1,22 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "laporan_head" .}}
+<section class="card" aria-labelledby="h-f19">
+  <h2 id="h-f19">Formulir 19 · Laporan Bulanan Data Kelahiran di Puskesmas <span class="muted small">· {{.Lingkup.Label}} · {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
+  <form class="inline-form" method="get" action="/rme/laporan/formulir-19">
+    <label class="small" for="bulan">Bulan</label>
+    <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    {{template "lingkup_pilih" .}}
+    <button class="btn btn-outline" type="submit">Tampilkan</button>
+    <a class="btn btn-primary" href="/rme/laporan/formulir-19.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+  </form>
+  <p class="form-note small" role="note">{{icon "info"}} Formulir ini memuat data per orang sesuai lampiran Permenkes 31/2019. {{if .Penuh}}Identitas ditampilkan lengkap untuk peran Anda; jangan dibagikan di luar keperluan pelaporan.{{else}}Nama bayi, nama orang tua, dan alamat disamarkan untuk peran atau lingkup ini.{{end}} Setiap tampilan dan unduhan tercatat di jejak aktivitas.</p>
+  <p class="muted small">Sumber: bayi lahir hidup yang dicatat di tab Persalinan rawat inap. NKK belum dicatat di aplikasi dan tampil "–". Kolom Normal/dirujuk: "Dirujuk" bila catatan persalinan ibu bertanda rujuk (kala I sampai IV), selain itu "Normal".</p>
+  {{if .Baris}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>No.</th><th>Nama bayi</th><th>L/P</th><th>Nama orangtua</th><th>NKK</th><th>Alamat lengkap</th><th>Tgl dan jam lahir</th><th>Umur kehamilan saat lahir</th><th>BB/TB</th><th>Normal/dirujuk</th></tr></thead>
+    <tbody>{{range $i, $x := .Baris}}<tr><td class="mono">{{add $i 1}}</td><td>{{.Nama}}</td><td>{{.JK}}</td><td class="small">{{.Orangtua}}</td><td class="mono small">{{.NKK}}</td><td class="small">{{.Alamat}}</td><td class="small">{{tgl .Lahir}} {{jam .Lahir}}</td><td class="small">{{.Gestasi}}</td><td class="small">{{.BBTB}}</td><td class="small">{{.Hasil}}</td></tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<div class="empty">{{icon "baby"}}<p>Tidak ada kelahiran yang tercatat pada bulan ini.</p><a class="btn btn-outline" href="/rme/laporan/pmk">Kembali ke daftar laporan</a></div>{{end}}
+</section>
+{{end}}
