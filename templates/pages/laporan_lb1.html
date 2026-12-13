@@ -3,13 +3,14 @@
 {{template "laporan_head" .}}
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
 <section class="card" aria-labelledby="h-lb1">
-  <h2 id="h-lb1">{{.F.Kode}} · {{.F.Judul}} <span class="muted small">· {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
+  <h2 id="h-lb1">{{.F.Kode}} · {{.F.Judul}} <span class="muted small">· {{.Lingkup.Label}} · {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
   <form class="inline-form" method="get" action="{{.F.Rute}}">
     <label class="small" for="bulan">Bulan</label>
     <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
     <label class="check"><input type="checkbox" name="sembunyi" value="1" {{if .Sembunyi}}checked{{end}}> Sembunyikan baris nol (hanya di layar)</label>
+    {{template "lingkup_pilih" .}}
     <button class="btn btn-outline" type="submit">Tampilkan</button>
-    <a class="btn btn-primary" href="{{.F.Rute}}.xlsx?bulan={{.Bulan}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+    <a class="btn btn-primary" href="{{.F.Rute}}.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
   </form>
   <p class="muted small">Kasus baru (kunjungan pertama pasien dengan penyakit itu pada bulan ini) <span class="num">{{index .TotalBaru 0}}</span> L / <span class="num">{{index .TotalBaru 1}}</span> P · kasus lama (kunjungan berikutnya dengan penyakit yang sama pada bulan ini) <span class="num">{{index .TotalLama 0}}</span> L / <span class="num">{{index .TotalLama 1}}</span> P.
     Diagnosis blok Z00–Z99 (kontak sehat: CKG, ANC normal, imunisasi, KB) tidak dihitung: <span class="num">{{.L.BlokZ}}</span>.

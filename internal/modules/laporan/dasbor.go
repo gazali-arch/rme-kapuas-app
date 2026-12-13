@@ -95,7 +95,7 @@ func (h *Handler) HitungDasbor(ctx context.Context, u loket.Unit, now time.Time)
 			d.BulanSelesai++
 		}
 	}
-	baris, l := h.peringkat(u, awal)
+	baris, l := h.peringkat(SatuUnit(u), awal)
 	if len(baris) > 5 {
 		baris = baris[:5]
 	}

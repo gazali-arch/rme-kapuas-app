@@ -2,12 +2,13 @@
 {{define "content"}}
 {{template "laporan_head" .}}
 <section class="card" aria-labelledby="h-f10">
-  <h2 id="h-f10">Formulir 10 · Laporan Bulanan Pelayanan Puskesmas <span class="muted small">· {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
+  <h2 id="h-f10">Formulir 10 · Laporan Bulanan Pelayanan Puskesmas <span class="muted small">· {{.Lingkup.Label}} · {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
   <form class="inline-form" method="get" action="/rme/laporan/formulir-10">
     <label class="small" for="bulan">Bulan</label>
     <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    {{template "lingkup_pilih" .}}
     <button class="btn btn-outline" type="submit">Tampilkan</button>
-    <a class="btn btn-primary" href="/rme/laporan/formulir-10.xlsx?bulan={{.Bulan}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+    <a class="btn btn-primary" href="/rme/laporan/formulir-10.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
   </form>
   <p class="muted small"><span class="num">{{.Otomatis}}</span> baris dihitung otomatis dari RME; <span class="num">{{.Isian}}</span> baris belum tercatat di RME dan diisi Puskesmas (kosong di Excel).
     Kunjungan baru: kunjungan pertama pasien di Puskesmas ini pada tahun berjalan. Data klinis (rujukan, resep, laboratorium, tindakan) hanya dari pemeriksaan yang sudah selesai.</p>

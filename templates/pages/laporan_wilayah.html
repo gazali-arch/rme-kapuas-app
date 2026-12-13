@@ -1,0 +1,21 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "laporan_head" .}}
+<section class="card" aria-labelledby="h-wil">
+  <h2 id="h-wil">Rekap wilayah · {{if .Kab}}per Puskesmas{{else}}per desa wilayah kerja{{end}} <span class="muted small">· {{.Periode}}</span></h2>
+  <form class="inline-form" method="get" action="/rme/laporan/wilayah">
+    <label class="small" for="bulan">Bulan</label>
+    <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    {{if .Kab}}<input type="hidden" name="lingkup" value="kab">{{end}}
+    <button class="btn btn-outline" type="submit">Tampilkan</button>
+  </form>
+  <p class="muted small">Laporan berjenjang: Pustu/UPKDK melihat desa binaannya, Puskesmas melihat desa wilayah kerja, Dinkes melihat semua Puskesmas.
+    Baris JUMLAH dihitung dengan mesin yang sama untuk lingkup di atasnya. Klik nama untuk membuka Formulir 11 lingkup itu. Desa diambil dari alamat pasien.</p>
+  <table class="lk-tbl compact">
+    <thead><tr><th>{{if .Kab}}Nama Puskesmas{{else}}Desa/kelurahan{{end}}</th><th class="r">Kunjungan</th><th class="r">Pemeriksaan selesai</th><th class="r">Kasus baru</th><th class="r">Kasus lama</th><th class="r">Dirujuk</th></tr></thead>
+    <tbody>{{range .Baris}}<tr><td>{{if $.Kab}}{{.Nama}}{{else}}<a href="/rme/laporan/formulir-11?bulan={{$.Bulan}}&amp;lingkup={{.Lingkup}}">{{.Nama}}</a>{{end}}</td>
+      <td class="r mono">{{.Kunjungan}}</td><td class="r mono">{{.Selesai}}</td><td class="r mono">{{.KasusBaru}}</td><td class="r mono">{{.KasusLama}}</td><td class="r mono">{{.Rujuk}}</td></tr>{{end}}</tbody>
+    <tfoot><tr><th>JUMLAH · {{.Jumlah.Nama}}</th><th class="r mono">{{.Jumlah.Kunjungan}}</th><th class="r mono">{{.Jumlah.Selesai}}</th><th class="r mono">{{.Jumlah.KasusBaru}}</th><th class="r mono">{{.Jumlah.KasusLama}}</th><th class="r mono">{{.Jumlah.Rujuk}}</th></tr></tfoot>
+  </table>
+</section>
+{{end}}
