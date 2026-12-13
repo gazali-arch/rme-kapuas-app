@@ -371,6 +371,8 @@ type formIsianPage struct {
 	pageBase
 	F               FormIsian
 	Baris           []TampilIsian
+	Bagian          []BagianIsian
+	Ringkas         RingkasIsian
 	Per, PerLabel   string
 	Pilihan         []struct{ Nilai, Label string }
 	Lingkup         Lingkup
@@ -456,6 +458,7 @@ func (h *Handler) renderFormIsian(w http.ResponseWriter, r *http.Request, b page
 	if !d.BolehIsi {
 		hapusNama(d.Baris)
 	}
+	d.Bagian, d.Ringkas = SusunBagian(d.Baris)
 	if pesan == "ok" {
 		d.Berhasil = "Isian Puskesmas tersimpan."
 	} else {
@@ -667,4 +670,117 @@ func BuatXLSXIsian(f FormIsian, unit, per string, baris []TampilIsian) ([]byte, 
 		return nil, fmt.Errorf("tulis workbook: %w", err)
 	}
 	return buf.Bytes(), nil
+}
+
+// BagianIsian adalah satu bagian formulir isian yang dapat dilipat: dimulai dari baris judul berkunci sampai dua
+// tingkat (mis. "A", "III.B"), lalu semua baris sampai judul bagian berikutnya. Baris sebelum judul pertama membentuk
+// bagian tanpa judul.
+type BagianIsian struct {
+	ID            string
+	Judul         TampilIsian
+	AdaJudul      bool
+	Baris         []TampilIsian
+	Total, Terisi int // sel isian (bukan rumus) dan yang sudah terisi
+}
+
+// Kelas menyatakan status kelengkapan: "merah" (belum ada yang diisi), "kuning" (sebagian), "hijau" (lengkap);
+// kosong bila bagian tidak punya sel isian.
+func (b BagianIsian) Kelas() string { return kelasLengkap(b.Terisi, b.Total) }
+
+// Pesan adalah keterangan status dalam kata (warna bukan satu-satunya penanda).
+func (b BagianIsian) Pesan() string {
+	switch b.Kelas() {
+	case "merah":
+		return fmt.Sprintf("Belum diisi (0 dari %d)", b.Total)
+	case "kuning":
+		return fmt.Sprintf("Sebagian (%d dari %d)", b.Terisi, b.Total)
+	case "hijau":
+		return fmt.Sprintf("Lengkap (%d dari %d)", b.Terisi, b.Total)
+	}
+	return ""
+}
+
+func kelasLengkap(terisi, total int) string {
+	switch {
+	case total == 0:
+		return ""
+	case terisi == 0:
+		return "merah"
+	case terisi < total:
+		return "kuning"
+	}
+	return "hijau"
+}
+
+// BelumLengkap adalah bagian yang masih merah atau kuning, untuk ringkasan di atas formulir.
+type BelumLengkap struct{ ID, Judul, Kelas, Pesan string }
+
+// RingkasIsian adalah kelengkapan seluruh formulir.
+type RingkasIsian struct {
+	Total, Terisi, Persen int
+	Kelas, Pesan          string
+	Belum                 []BelumLengkap
+}
+
+func kedalamanKunci(kunci string) int { return strings.Count(kunci, ".") + 1 }
+
+func hitungSel(t TampilIsian) (total, terisi int) {
+	hitung := func(sel []Sel) {
+		for _, s := range sel {
+			if s.Rumus {
+				continue
+			}
+			total++
+			if s.Ada {
+				terisi++
+			}
+		}
+	}
+	switch t.Jenis {
+	case "angka", "pilihan":
+		hitung(t.Sel)
+	case "desa":
+		for _, d := range t.Desa {
+			hitung(d.Sel)
+		}
+	}
+	return total, terisi
+}
+
+// SusunBagian membagi baris formulir menjadi bagian lipat dan menghitung kelengkapan tiap bagian dan keseluruhan.
+func SusunBagian(baris []TampilIsian) ([]BagianIsian, RingkasIsian) {
+	var out []BagianIsian
+	for _, t := range baris {
+		if t.Jenis == "judul" && kedalamanKunci(t.Kunci) <= 2 {
+			out = append(out, BagianIsian{ID: "bag-" + strconv.Itoa(len(out)+1), Judul: t, AdaJudul: true})
+			continue
+		}
+		if len(out) == 0 {
+			out = append(out, BagianIsian{ID: "bag-1"})
+		}
+		b := &out[len(out)-1]
+		b.Baris = append(b.Baris, t)
+		n, e := hitungSel(t)
+		b.Total, b.Terisi = b.Total+n, b.Terisi+e
+	}
+	var r RingkasIsian
+	for _, b := range out {
+		r.Total, r.Terisi = r.Total+b.Total, r.Terisi+b.Terisi
+		if k := b.Kelas(); k == "merah" || k == "kuning" {
+			r.Belum = append(r.Belum, BelumLengkap{ID: b.ID, Judul: b.Judul.Label, Kelas: k, Pesan: b.Pesan()})
+		}
+	}
+	if r.Total > 0 {
+		r.Persen = r.Terisi * 100 / r.Total
+	}
+	r.Kelas = kelasLengkap(r.Terisi, r.Total)
+	switch r.Kelas {
+	case "merah":
+		r.Pesan = "Belum ada isian. Buka tiap bagian di bawah untuk mengisi."
+	case "kuning":
+		r.Pesan = fmt.Sprintf("%d isian belum diisi di %d bagian.", r.Total-r.Terisi, len(r.Belum))
+	case "hijau":
+		r.Pesan = "Semua isian sudah lengkap."
+	}
+	return out, r
 }
