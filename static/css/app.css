@@ -693,3 +693,4 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 .katalog-tbl th:nth-child(3) { width: 6rem; }
 .katalog-tbl th:nth-child(4) { width: 10rem; }
 .katalog-tbl th:nth-child(5) { width: 8rem; }
+.tabel-geser { overflow-x: auto; }

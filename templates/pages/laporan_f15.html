@@ -1,0 +1,22 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "laporan_head" .}}
+<section class="card" aria-labelledby="h-f15">
+  <h2 id="h-f15">Formulir 15 · Laporan Bulanan Data Kematian di Puskesmas <span class="muted small">· {{.Lingkup.Label}} · {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
+  <form class="inline-form" method="get" action="/rme/laporan/formulir-15">
+    <label class="small" for="bulan">Bulan</label>
+    <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    {{template "lingkup_pilih" .}}
+    <button class="btn btn-outline" type="submit">Tampilkan</button>
+    <a class="btn btn-primary" href="/rme/laporan/formulir-15.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+  </form>
+  <p class="form-note small" role="note">{{icon "info"}} Formulir ini memuat data per orang sesuai lampiran Permenkes 31/2019. {{if .Penuh}}Identitas ditampilkan lengkap untuk peran Anda; jangan dibagikan di luar keperluan pelaporan.{{else}}Nama, NIK, dan alamat disamarkan untuk peran atau lingkup ini.{{end}} Setiap tampilan dan unduhan tercatat di jejak aktivitas.</p>
+  <p class="muted small">Sumber: pemeriksaan selesai dengan cara keluar "Meninggal". Sebab dasar kematian diambil dari diagnosis utama.</p>
+  {{if .Baris}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>No.</th><th>NIK</th><th>Nama</th><th>Alamat lengkap</th><th>Umur</th><th>L/P</th><th>Tanggal meninggal</th><th>Tempat meninggal</th><th>Diagnosa</th><th>ICD 10</th></tr></thead>
+    <tbody>{{range $i, $x := .Baris}}<tr><td class="mono">{{add $i 1}}</td><td class="mono small">{{.NIK}}</td><td>{{.Nama}}</td><td class="small">{{.Alamat}}</td><td class="small">{{.Umur}}</td><td>{{.JK}}</td><td class="small">{{tgl .Tanggal}}</td><td class="small">{{.Tempat}}</td><td class="small">{{.Diagnosa}}</td><td class="mono small">{{.ICD}}</td></tr>{{end}}</tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "file-text"}}<p>Tidak ada data kematian pada bulan ini.</p><a class="btn btn-outline" href="/rme/laporan/pmk">Kembali ke daftar laporan</a></div>{{end}}
+</section>
+{{end}}

@@ -35,6 +35,8 @@ type Handler struct {
 	F13 []reporting.DefF11
 	// F10 adalah baris Formulir 10 (pelayanan Puskesmas) dari data/laporan/formulir-10.csv.
 	F10 []BarisF10Def
+	// F5 adalah kolom antigen Formulir 5 dari data/laporan/formulir-05.csv.
+	F5 []KolomF5
 	// HitungLab menghitung pemeriksaan laboratorium tervalidasi per kelompok Formulir 10 (dipasok modul Lab).
 	HitungLab func(vids []string) map[string]int
 	// Isian menyimpan isian manual Puskesmas. nil: tanpa isian (baris isian kosong).
@@ -64,6 +66,10 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/laporan/formulir-13", h.kesakitan(h.f13))
 	mux.HandleFunc("GET /rme/laporan/formulir-13.xlsx", h.kesakitanXLSX(h.f13))
 	mux.HandleFunc("GET /rme/laporan/wilayah", h.wilayah)
+	mux.HandleFunc("GET /rme/laporan/formulir-5", h.formulir5)
+	mux.HandleFunc("GET /rme/laporan/formulir-5.xlsx", h.formulir5XLSX)
+	mux.HandleFunc("GET /rme/laporan/formulir-15", h.formulir15)
+	mux.HandleFunc("GET /rme/laporan/formulir-15.xlsx", h.formulir15XLSX)
 	mux.HandleFunc("GET /rme/laporan/formulir-10", h.formulir10)
 	mux.HandleFunc("POST /rme/laporan/formulir-10/isian", h.isiF10)
 	mux.HandleFunc("GET /rme/laporan/formulir-10.xlsx", h.formulir10XLSX)

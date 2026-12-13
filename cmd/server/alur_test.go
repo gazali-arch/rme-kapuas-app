@@ -1569,3 +1569,47 @@ func TestIsianFormulir10(t *testing.T) {
 		t.Errorf("dinkes1 mengisi = %d, want 403", code)
 	}
 }
+
+// TestFormulir15Kematian: kematian dari cara keluar "Meninggal"; kapus melihat identitas lengkap, admin1 dan Dinkes
+// (lingkup kabupaten) melihat identitas tersamar; Formulir 5 dapat dibuka.
+func TestFormulir15Kematian(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	dok := masuk(t, srv, "dokter1")
+	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	dok.post(t, "/rme/poli/"+vid+"/dx", url.Values{"kode": {"I21.9"}}, nil)
+	dok.post(t, "/rme/poli/"+vid+"/simpan/akhir", url.Values{"prognosis": {"Buruk"}, "cara_keluar": {"Meninggal"}}, nil)
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("selesai = %d", code)
+	}
+	bulan := time.Now().In(loket.WIB).Format("2006-01")
+	kp := masuk(t, srv, "kapus1")
+	code, page, _ := kp.get(t, "/rme/laporan/formulir-15?bulan="+bulan, nil)
+	if code != http.StatusOK || !strings.Contains(page, "Paulus Dummy") || !strings.Contains(page, "9999000000000008") || !strings.Contains(page, "I21.9") {
+		t.Fatalf("Formulir 15 kapus = %d, harus memuat identitas lengkap dan diagnosa", code)
+	}
+	for user, kueri := range map[string]string{"admin1": "", "dinkes1": "&lingkup=kab"} {
+		_, page, _ := masuk(t, srv, user).get(t, "/rme/laporan/formulir-15?bulan="+bulan+kueri, nil)
+		if strings.Contains(page, "Paulus Dummy") || strings.Contains(page, "9999000000000008") || !strings.Contains(page, "P*** D***") {
+			t.Errorf("%s harus melihat identitas tersamar", user)
+		}
+	}
+	if code, _, _ := kp.get(t, "/rme/laporan/formulir-15.xlsx?bulan="+bulan, nil); code != http.StatusOK {
+		t.Errorf("xlsx Formulir 15 = %d", code)
+	}
+	if code, page, _ := kp.get(t, "/rme/laporan/formulir-5?bulan="+bulan, nil); code != http.StatusOK || !strings.Contains(page, "Laporan Bulanan Imunisasi") || !strings.Contains(page, "Polio 1") {
+		t.Errorf("Formulir 5 = %d", code)
+	}
+	if code, _, _ := kp.get(t, "/rme/laporan/formulir-5.xlsx?bulan="+bulan, nil); code != http.StatusOK {
+		t.Errorf("xlsx Formulir 5 = %d", code)
+	}
+	if code, _, _ := lk.get(t, "/rme/laporan/formulir-15", nil); code != http.StatusForbidden {
+		t.Errorf("loket membuka Formulir 15 = %d, want 403", code)
+	}
+}
