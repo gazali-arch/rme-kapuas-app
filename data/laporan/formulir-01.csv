@@ -283,7 +283,7 @@ PMK31-2019,III.D.2.j,pilihan,j. Sistem proteksi petir,,,Ada;Tidak ada,Pilih sala
 PMK31-2019,III.D.2.k,angka,k. Jumlah AC,buah,Berfungsi;Tidak berfungsi,,Di isi dengan jumlah AC sesuai dengan kondisi masing masing AC. Berfungsi diartikan dapat menurunkan suhu ruangan sampai suhu yang diharapkan sesuai dengan standar alatnya.
 PMK31-2019,III.E,judul,"E. Jaringan Puskesmas, Jejaring Puskesmas, Lintas Sektor dan Potensi Sumber Daya Puskesmas",,,,
 PMK31-2019,III.E.1,judul,1. Jaringan Puskesmas,,,,sesuai dengan daftar fasilitas kesehatan di dinas kesehatan setempat
-PMK31-2019,III.E.1.a,angka,a. Jumlah Puskesmas Pembantu,buah,,,
+PMK31-2019,III.E.1.a,otomatis,a. Jumlah Puskesmas Pembantu,,,jumlah_pustu,Dibaca dari master UPKDK (Keputusan Bupati Kapuas 22/DINKES/000/XII.2026).
 PMK31-2019,III.E.1.b,angka,b. Jumlah Praktik Bidan Desa,buah,,,
 PMK31-2019,III.E.1.c,angka,c. Puskesmas Keliling,buah,,,
 PMK31-2019,III.E.2,judul,2. Jejaring Puskesmas di wilayah kerjanya (daftar nama dan alamat jejaring dibuat untuk setiap jenis jejaring),,,,sesuai dengan daftar fasilitas kesehatan yang ditetapkan oleh dinas kesehatan setempat
@@ -313,7 +313,7 @@ PMK31-2019,III.E.4.a.2.b,angka,b) Posyandu Remaja Madya,buah,,,"Kegiatan posyand
 PMK31-2019,III.E.4.a.2.c,angka,c) Posyandu Remaja Purnama,buah,,,"Kegiatan posyandu remaja dilaksanakan 10-11 per tahun, jumlah kader sebanyak 5 orang atau lebih, cakupan 8 kegiatan utamanya > 50% dan mampu menyelenggarakan program tambahan, tidak ada sumber dana swadaya"
 PMK31-2019,III.E.4.a.2.d,angka,d) Posyandu Remaja Mandiri,buah,,,"Kegiatan posyandu remaja dilaksanakan 12 per tahun, jumlah kader sebanyak 5 orang atau lebih, cakupan 8 kegiatan utamanya > 50%, mampu menyelenggarakan program tambahan, tetapi memiliki sumber dana swadaya"
 PMK31-2019,III.E.4.a.3,angka,3) Posyandu Lansia,buah,,,"Suatu wadah pelayanan kepada lansia di masyarakat dimana proses pembentukan dan pelaksanaannya dilakukan oleh masyarakat bersama Lembaga Swadaya Masyarakat (LSM), lintas sektor pemerintah dan non pemerintah, swasta, organisasi sosial dan lain-lain, dengan menitikberatkan pelayanan pada upaya promotif dan preventif"
-PMK31-2019,III.E.4.b,angka,b. Jumlah Pos Kesehatan Desa (Poskesdes),buah,,,Poskesdes adalah Upaya Kesehatan Bersumberdaya Masyarakat (UKBM) yang dibentuk di desa dalam rangka mendekatkan/menyediakan pelayanan kesehatan dasar bagi masyarakat desa
+PMK31-2019,III.E.4.b,otomatis,b. Jumlah Pos Kesehatan Desa (Poskesdes),,,jumlah_poskesdes,Poskesdes adalah Upaya Kesehatan Bersumberdaya Masyarakat (UKBM) yang dibentuk di desa dalam rangka mendekatkan/menyediakan pelayanan kesehatan dasar bagi masyarakat desa. Dibaca dari master UPKDK (Keputusan Bupati Kapuas 22/DINKES/000/XII.2026).
 PMK31-2019,III.E.4.c,angka,c. Jumlah Pos Kesehatan Pesantren (Poskestren),buah,,,"Pos Kesehatan Pesantren (POSKESTREN) merupakan salah satu bentuk program pemberdayaan masyarakat bidang kesehatan dan merupakan wujud Upaya Kesehatan Berbasis Masyarakat (UKBM) di lingkungan Pondok Pesantren, dengan prinsip dari, oleh, dan untuk warga pondok pesantren yang mengutamakan pelayanan promotif dan preventif tanpa mengabaikan aspek kuratif dan rehabilitatif dengan binaan Puskesmas setempat"
 PMK31-2019,III.E.4.d,angka,d. Jumlah Posbindu PTM aktif,buah,,,"Jumlah Posbindu PTM aktif yang menyelenggarakan kegiatan deteksi dini, pemantauan dan tindak lanjut dini faktor risiko PTM secara mandiri dan berkesinambungan."
 PMK31-2019,III.E.4.e,angka,e. Jumlah desa dengan Posbindu PTM aktif,buah,,,
@@ -325,7 +325,7 @@ PMK31-2019,III.E.4.h.2,angka,2) Pos UKK Madya,buah,,,
 PMK31-2019,III.E.4.h.3,angka,3) Pos UKK Purnama,buah,,,
 PMK31-2019,III.E.4.h.4,angka,4) Pos UKK Mandiri,buah,,,
 PMK31-2019,III.E.4.i,angka,i. Jumlah Pos Obat Desa (POD),buah,,,Sesuai dengan kriteria pada pedoman program terkait
-PMK31-2019,III.E.4.j,angka,j. Jumlah POLINDES (Pondok Bersalin Desa),buah,,,Sesuai dengan kriteria pada pedoman program terkait
+PMK31-2019,III.E.4.j,otomatis,j. Jumlah POLINDES (Pondok Bersalin Desa),,,jumlah_polindes,Sesuai dengan kriteria pada pedoman program terkait. Dibaca dari master UPKDK (Keputusan Bupati Kapuas 22/DINKES/000/XII.2026).
 PMK31-2019,III.E.4.k,angka,k. Jumlah desa dengan kegiatan dana sehat,buah,,,Sesuai dengan kriteria pada pedoman program terkait
 PMK31-2019,III.E.4.l,angka,l. Jumlah peserta dana sehat,buah,,,Sesuai dengan kriteria pada pedoman program terkait
 PMK31-2019,III.E.4.m,angka,m. Jumlah UKBM lainnya,buah,,,Sesuai dengan kriteria pada pedoman program terkait
@@ -351,9 +351,9 @@ PMK31-2019,III.E.4.t,angka,t. Jumlah kebijakan publik berwawasan kesehatan,buah,
 PMK31-2019,III.E.5,pilihan,5. Puskesmas dimanfaatkan sebagai wahana pendidikan tenaga kesehatan,,,Ya;Tidak,Puskesmas yang digunakan oleh institusi pendidikan untuk program pendidikan (lahan praktik) calon tenaga kesehatan di Puskesmas
 PMK31-2019,III.E.6,pilihan,6. Pelayanan kesehatan bergerak,,,Ya;Tidak,Pelayanan Kesehatan Bergerak dilakukan di wilayah kerja Puskesmas oleh Tim Pelayanan Kesehatan Bergerak bersama Puskesmas
 PMK31-2019,III.E.7,judul,"7. Pendidikan Dasar (dibuat daftar sekolah: nama sekolah, jumlah kelas, jumlah murid menurut jenis kelamin, jumlah guru, data kegiatan dan data sarana penunjang kesehatan (UKS, poliklinik) serta data lainnya)",,,,
-PMK31-2019,III.E.7.a,angka,a. Jumlah SD/sederajat,buah,,,Sekolah dasar dan madrasah ibtidaiyah
-PMK31-2019,III.E.7.b,angka,b. Jumlah SLTP/sederajat,buah,,,"Sekolah lanjutan tingkat pertama, madrasah tsanawiyah"
-PMK31-2019,III.E.7.c,angka,c. Jumlah SLTA/sederajat,buah,,,"Sekolah lanjutan tingkat atas, madrasah aliyah, sekolah kejuruan"
+PMK31-2019,III.E.7.a,otomatis,a. Jumlah SD/sederajat,,,jumlah_sd,"Sekolah dasar dan madrasah ibtidaiyah. Dibaca dari master sekolah (daftar sekolah Dinkes 2026-11): SD/MI, SMP/MTs, atau SMA/MA/SMK."
+PMK31-2019,III.E.7.b,otomatis,b. Jumlah SLTP/sederajat,,,jumlah_sltp,"Sekolah lanjutan tingkat pertama, madrasah tsanawiyah. Dibaca dari master sekolah (daftar sekolah Dinkes 2026-11): SD/MI, SMP/MTs, atau SMA/MA/SMK."
+PMK31-2019,III.E.7.c,otomatis,c. Jumlah SLTA/sederajat,,,jumlah_slta,"Sekolah lanjutan tingkat atas, madrasah aliyah, sekolah kejuruan. Dibaca dari master sekolah (daftar sekolah Dinkes 2026-11): SD/MI, SMP/MTs, atau SMA/MA/SMK."
 PMK31-2019,III.F,catatan,"F. Sumber Daya Manusia Kesehatan (Formulir Data Kepegawaian): data per pegawai (identitas pribadi, riwayat kepegawaian, kepangkatan, pendidikan, jabatan, pelatihan, registrasi, perizinan, penghargaan, keluarga) yang belum dapat diisi di aplikasi ini",,,,
 PMK31-2019,III.G,catatan,"G. Daftar ketersediaan dan kondisi peralatan Puskesmas (per alat: ruangan, nama alat, nomor seri, merk, type, tahun, kondisi, kalibrasi, distributor, harga, sumber dana, negara pembuat), Puskesmas dan jaringannya memakai format pencatatan yang sama",,,,
 PMK31-2019,IV,judul,IV. SASARAN PROGRAM,,,,

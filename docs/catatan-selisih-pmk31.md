@@ -179,3 +179,26 @@ dan lingkup kabupaten menampilkan satu baris per Puskesmas (jumlah desanya), seh
   form cepat) dan data per orang; perlu pembahasan bentuk laporannya.
 - **Pengambilan otomatis dari RME menyusul** (mis. K1, K4, persalinan, KF dari modul KIA dan persalinan; KB dari kunjungan KB;
   lansia dari modul lansia).
+
+## Master sarana (Langkah 6)
+
+Master sarana wilayah kerja dimuat dari data berversi `data/wilayah/` (sumber `rme-kapuas-referensi/master-data/sarana/`):
+`upkdk.csv` (295 Pustu, Poskesdes, Polindes; Keputusan Bupati Kapuas 22/DINKES/000/XII.2026), `posyandu.csv` (398 Posyandu
+dari data Posyandu Dinkes 2026, dicocokkan ke kode desa menurut kecamatan dan nama desa; sama dengan hitungan referensi), dan
+`sekolah.csv` (1.350 satuan pendidikan dengan kode desa). Kelompok jenjang SD/sederajat, SLTP/sederajat, dan SLTA/sederajat ada
+di `jenjang-sekolah.csv` (SD/MI; SMP/MTs; SMA/MA/SMK). Halaman **Laporan > Data sarana** menampilkan rekap per desa atau per
+Puskesmas.
+
+- **Dipakai otomatis:** Formulir 1 III.E.1.a (Pustu), III.E.4.b (Poskesdes), III.E.4.j (Polindes), III.E.7.a–c (sekolah);
+  Formulir 4 H.1 kolom Jumlah Pustu; Formulir 2 A.2 daftar UKBM (Posyandu, Poskesdes, Polindes) dengan isian jumlah kader dan
+  kader terlatih; Formulir 20 3.a BIAS DT dan Campak/MR serta 3.b Td kelas 2 dan 5 per sekolah SD/MI, dengan persen cakupan L, P,
+  dan T (T = hasil L+P dibagi sasaran L+P).
+- **Lingkup desa binaan:** pilihan lingkup desa menampilkan Pustu/Poskesdes/Polindes yang berada di desa itu. Desa binaan
+  dianggap desa tempat unit berada, karena master belum memuat cakupan desa binaan per unit (satu Pustu bisa membina lebih dari
+  satu desa). Perlu data desa binaan dari Dinkes.
+- **Belum termuat (catatan referensi):** 5 sekolah tanpa desa, 4 Posyandu di desa di luar daftar wilayah kerja (Sri Mulya, Sumber
+  Makmur, Handel Patung, Tumbang Onah), 12 desa tanpa data Posyandu, dan satu UPKDK berkategori "perlu konfirmasi".
+- **Belum ada di master:** strata Posyandu (Pratama sampai Mandiri), Posyandu remaja dan lansia, Posbindu PTM, Pos UKK,
+  Poskestren, Posmaldes, mitra kemitraan, serta isian teks UKBM (alamat, sumber pembiayaan, kegiatan). Baris itu tetap diisi
+  Puskesmas atau bertanda Menyusul.
+- **Belum dimuat ke database** (menyusul bersama server); perubahan master melalui Dinkes (AGENTS Bagian 12).

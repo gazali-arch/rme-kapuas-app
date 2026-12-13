@@ -1,0 +1,17 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "laporan_head" .}}
+<section class="card" aria-labelledby="h-sarana">
+  <h2 id="h-sarana">Data sarana wilayah kerja <span class="muted small">· {{.Lingkup.Label}}</span></h2>
+  {{if gt (len .Lingkups) 1}}<form class="inline-form" method="get" action="/rme/laporan/sarana">{{template "lingkup_pilih" .}}<button class="btn btn-outline" type="submit">Tampilkan</button></form>{{end}}
+  <p class="muted small">Master sarana dari data berversi: Pustu, Poskesdes, dan Polindes (UPKDK, Keputusan Bupati Kapuas 22/DINKES/000/XII.2026), Posyandu (data Posyandu Dinkes 2026), dan sekolah (daftar sekolah Dinkes 2026-11; SD/MI, SMP/MTs, SMA/MA/SMK). Angka ini dipakai otomatis di Formulir 1 dan 4, daftar UKBM Formulir 2, dan imunisasi per sekolah Formulir 20. Perubahan data melalui Dinkes.</p>
+  <div class="tabel-geser tabel-beku">
+  <table class="lk-tbl compact">
+    <thead><tr><th>No</th><th>{{if .Kab}}Puskesmas{{else}}Desa/kelurahan{{end}}</th><th class="r">Pustu</th><th class="r">Poskesdes</th><th class="r">Polindes</th><th class="r">Posyandu</th><th class="r">SD/MI</th><th class="r">SMP/MTs</th><th class="r">SMA/MA/SMK</th></tr></thead>
+    <tbody>{{range $i, $b := .Baris}}<tr><td class="mono">{{add $i 1}}</td><td>{{if .Item}}<details><summary>{{.Nama}}</summary><ul class="small">{{range .Item}}<li>{{.Kategori}}: {{.Nama}}</li>{{end}}</ul></details>{{else}}{{.Nama}}{{end}}</td>
+      <td class="r mono">{{.Pustu}}</td><td class="r mono">{{.Poskesdes}}</td><td class="r mono">{{.Polindes}}</td><td class="r mono">{{.Posyandu}}</td><td class="r mono">{{.SD}}</td><td class="r mono">{{.SLTP}}</td><td class="r mono">{{.SLTA}}</td></tr>{{end}}</tbody>
+    <tfoot><tr><th></th><th>JUMLAH</th><th class="r mono">{{.Jumlah.Pustu}}</th><th class="r mono">{{.Jumlah.Poskesdes}}</th><th class="r mono">{{.Jumlah.Polindes}}</th><th class="r mono">{{.Jumlah.Posyandu}}</th><th class="r mono">{{.Jumlah.SD}}</th><th class="r mono">{{.Jumlah.SLTP}}</th><th class="r mono">{{.Jumlah.SLTA}}</th></tr></tfoot>
+  </table>
+  </div>
+</section>
+{{end}}

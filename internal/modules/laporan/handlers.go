@@ -39,6 +39,8 @@ type Handler struct {
 	F5 []KolomF5
 	// Sasaran adalah tabel sasaran program per desa dan tahun (KMK 920/2025). nil: kolom sasaran kosong.
 	Sasaran *Sasaran
+	// Sarana adalah master UPKDK, Posyandu, dan sekolah per desa. nil: kolom dan baris dari master kosong.
+	Sarana *Sarana
 	// HitungLab menghitung pemeriksaan laboratorium tervalidasi per kelompok Formulir 10 (dipasok modul Lab).
 	HitungLab func(vids []string) map[string]int
 	// Isian menyimpan isian manual Puskesmas. nil: tanpa isian (baris isian kosong).
@@ -72,6 +74,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/laporan/formulir-13", h.kesakitan(h.f13))
 	mux.HandleFunc("GET /rme/laporan/formulir-13.xlsx", h.kesakitanXLSX(h.f13))
 	mux.HandleFunc("GET /rme/laporan/wilayah", h.wilayah)
+	mux.HandleFunc("GET /rme/laporan/sarana", h.sarana)
 	for _, fi := range h.FormIsian { // rute formulir isian (PMK dan Laporan Klaster) dari daftar berversi
 		f := strings.TrimPrefix(fi.Rute, "/rme/laporan/")
 		mux.HandleFunc("GET /rme/laporan/"+f, func(w http.ResponseWriter, r *http.Request) { r.SetPathValue("form", f); h.formIsian(w, r) })

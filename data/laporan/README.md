@@ -155,3 +155,14 @@ server mulai.
 
 Bagian yang masih `catatan` (daftar UKBM, daftar mitra kemitraan, imunisasi anak sekolah per sekolah) menunggu master
 UKBM/Posyandu dan master sekolah.
+
+## Sumber otomatis tambahan pada formulir isian
+
+- Kolom `Judul=sasaran:<kelompok>[:L|:P]`: dibaca dari `data/wilayah/sasaran-desa.csv` per desa dan tahun laporan.
+- Kolom `Judul=master:<sumber>`: jumlah sarana di desa itu dari master sarana (`upkdk:Pustu`, `upkdk:Poskesdes,Polindes`,
+  `posyandu`, `sekolah:sd`, `sekolah:sltp`, `sekolah:slta`).
+- Rumus persen dapat menjumlah lebih dulu: `% T=3+4/1+2` berarti (kolom 3 + kolom 4) dibagi (kolom 1 + kolom 2).
+- Jenis baris `daftar`: tabel satu baris per sarana dari master (sumber ditulis di kolom `pilihan`, mis. `sekolah:sd`,
+  `posyandu`); lingkup kabupaten menampilkan satu baris per Puskesmas.
+- Kunci otomatis `jumlah_pustu`, `jumlah_poskesdes`, `jumlah_polindes`, `jumlah_posyandu`, `jumlah_sd`, `jumlah_sltp`,
+  `jumlah_slta` membaca jumlah sarana wilayah kerja Puskesmas.
