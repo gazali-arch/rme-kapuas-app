@@ -119,3 +119,35 @@ func TestFormulir1(t *testing.T) {
 		t.Errorf("judul bagian III.B = %d, want 7", klaster)
 	}
 }
+
+// TestSusunBagian: bagian lipat dimulai dari judul sampai dua tingkat; status merah, kuning, hijau menurut sel isian
+// (sel rumus tidak dihitung).
+func TestSusunBagian(t *testing.T) {
+	isi := func(ada ...bool) []Sel {
+		var s []Sel
+		for _, a := range ada {
+			s = append(s, Sel{Ada: a})
+		}
+		return s
+	}
+	baris := []TampilIsian{
+		{BarisIsian: BarisIsian{Kunci: "A", Jenis: "judul", Label: "A. Satu"}},
+		{BarisIsian: BarisIsian{Kunci: "A.1", Jenis: "angka"}, Sel: isi(true, true)},
+		{BarisIsian: BarisIsian{Kunci: "A.2", Jenis: "angka"}, Sel: []Sel{{Ada: false}, {Rumus: true}}},
+		{BarisIsian: BarisIsian{Kunci: "B", Jenis: "judul", Label: "B. Dua"}},
+		{BarisIsian: BarisIsian{Kunci: "B.1.a", Jenis: "judul", Label: "anak judul"}},
+		{BarisIsian: BarisIsian{Kunci: "B.1", Jenis: "pilihan"}, Sel: isi(false)},
+		{BarisIsian: BarisIsian{Kunci: "C", Jenis: "judul", Label: "C. Tiga"}},
+		{BarisIsian: BarisIsian{Kunci: "C.1", Jenis: "catatan"}},
+	}
+	bag, r := SusunBagian(baris)
+	if len(bag) != 3 || bag[0].Kelas() != "kuning" || bag[1].Kelas() != "merah" || bag[2].Kelas() != "" {
+		t.Fatalf("kelas = %q %q %q (%d bagian)", bag[0].Kelas(), bag[1].Kelas(), bag[2].Kelas(), len(bag))
+	}
+	if len(bag[1].Baris) != 2 || bag[1].Judul.Label != "B. Dua" {
+		t.Errorf("bagian B = %+v", bag[1])
+	}
+	if r.Total != 4 || r.Terisi != 2 || r.Persen != 50 || r.Kelas != "kuning" || len(r.Belum) != 2 {
+		t.Errorf("ringkas = %+v", r)
+	}
+}

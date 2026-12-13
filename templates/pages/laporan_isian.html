@@ -17,6 +17,11 @@
   {{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
   {{if not .BolehIsi}}<p class="muted small">{{if eq .Lingkup.Kode "kab"}}Lingkup kabupaten menjumlahkan isian semua Puskesmas.{{else if not .Kunci}}Isian hanya dapat diisi Kapus, Admin Puskesmas, atau PJ Klaster.{{end}}</p>{{end}}
   {{if .BolehIsi}}<form method="post" action="{{.F.Rute}}"><input type="hidden" name="periode" value="{{.Per}}">{{end}}
+  {{with .Ringkas}}{{if .Total}}<div class="isian-ringkas {{.Kelas}}" role="status"><strong>Kelengkapan: {{.Terisi}} dari {{.Total}} isian ({{.Persen}}%).</strong> {{.Pesan}}{{if .Belum}}
+    <ul class="isian-belum">{{range .Belum}}<li><a href="#{{.ID}}">{{.Judul}}</a> <span class="isian-status {{.Kelas}}">{{.Pesan}}</span></li>{{end}}</ul>{{end}}</div>{{end}}{{end}}
+  {{range .Bagian}}
+  {{if .AdaJudul}}{{if .Baris}}<details class="isian-bagian {{.Kelas}}" id="{{.ID}}"><summary><span class="isian-bagian-judul">{{.Judul.Label}}</span>{{template "isian_def" .Judul}}{{if .Total}} <span class="isian-status {{.Kelas}}">{{.Pesan}}</span>{{end}}</summary>
+  {{else}}<h3 class="isian-judul" id="{{.ID}}">{{.Judul.Label}}{{template "isian_def" .Judul}}</h3>{{end}}{{end}}
   {{range .Baris}}
     {{if eq .Jenis "judul"}}<h3 class="isian-judul">{{.Label}}{{template "isian_def" .}}</h3>
     {{else if eq .Jenis "otomatis"}}<div class="isian-baris"><span class="small">{{.Label}}{{template "isian_def" .}}</span> <strong>{{if .Teks}}{{.Teks}}{{else}}<span class="muted">–</span>{{end}}</strong> <span class="chip">Otomatis</span></div>
@@ -37,6 +42,8 @@
         <tfoot><tr><th>JUMLAH</th>{{range .Total}}<th class="r mono">{{if .Ada}}{{.Teks}}{{else}}–{{end}}</th>{{end}}</tr></tfoot>
       </table>{{else}}<p class="muted small">Daftar desa wilayah kerja Puskesmas ini belum tersedia di data wilayah, sehingga tabel per desa belum dapat diisi.</p>{{end}}</div>
     {{end}}
+    {{end}}
+  {{if and .AdaJudul .Baris}}</details>{{end}}
   {{end}}
   {{if .BolehIsi}}<div class="row-actions"><button class="btn btn-primary" type="submit">Simpan isian Puskesmas</button></div></form>{{end}}
 </section>

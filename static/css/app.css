@@ -712,3 +712,25 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 .isian-def summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .isian-def[open] summary { background: var(--teal); color: #fff; border-color: var(--teal); }
 .isian-def p { display: block; margin: 0.35rem 0 0.4rem; padding: 0.5rem 0.65rem; max-width: 60rem; line-height: 1.45; background: var(--sub-surface, #F1F5F9); border-radius: 8px; }
+
+/* Formulir isian: bagian lipat dan penanda kelengkapan (warna lembut; keterangan selalu ditulis dalam kata) */
+.isian-bagian { border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 8px; margin: 0.6rem 0; }
+.isian-bagian > summary { cursor: pointer; padding: 0.6rem 0.8rem; display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; font-weight: 600; list-style: none; }
+.isian-bagian > summary::-webkit-details-marker { display: none; }
+.isian-bagian > summary::before { content: "▸"; color: var(--text-muted); }
+.isian-bagian[open] > summary::before { content: "▾"; }
+.isian-bagian[open] > summary { border-bottom: 1px solid var(--border); margin-bottom: 0.4rem; }
+.isian-bagian > summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.isian-bagian > :not(summary) { margin-left: 0.8rem; margin-right: 0.8rem; }
+.isian-bagian.merah { border-left-color: #e0a3a3; }
+.isian-bagian.kuning { border-left-color: #e3cb74; }
+.isian-bagian.hijau { border-left-color: #8fcf9f; }
+.isian-status { font-size: 0.78rem; font-weight: 500; padding: 0.1rem 0.55rem; border-radius: 9999px; }
+.isian-status.merah { background: #fdecec; color: #8f2a2a; }
+.isian-status.kuning { background: #fdf6d8; color: #6f5200; }
+.isian-status.hijau { background: #e6f6ea; color: #1a6232; }
+.isian-ringkas { padding: 0.6rem 0.8rem; border-radius: 8px; margin: 0.6rem 0; border: 1px solid var(--border); }
+.isian-ringkas.merah { background: #fdf3f3; border-color: #e8bcbc; }
+.isian-ringkas.kuning { background: #fffbea; border-color: #ecdca0; }
+.isian-ringkas.hijau { background: #f1faf3; border-color: #b4dcbf; }
+.isian-belum { margin: 0.4rem 0 0; padding-left: 1.2rem; font-size: 0.9rem; }

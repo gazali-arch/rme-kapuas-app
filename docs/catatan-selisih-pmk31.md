@@ -76,3 +76,19 @@ nomor mengikuti halaman instrumen; definisi "?" dari Tabel 1.
 - **Pilihan jawaban ganda** ("bisa lebih dari satu"): setiap pilihan menjadi satu baris Ya/Tidak.
 - **Ruangan (III.D.1.v):** kolom ketersediaan, tahun pendirian, tahun renovasi, dan kondisi diisi sebagai angka sesuai kode
   lampiran (1 ada, 2 tidak ada; kondisi 1 sampai 4).
+
+## Bagian lipat dan penanda kelengkapan (formulir isian)
+
+Formulir isian (Formulir 1, 2, 3, 20 dan formulir isian berikutnya) menampilkan bagian yang dapat dilipat. Satu bagian
+dimulai dari baris judul berkunci sampai dua tingkat (mis. `A`, `III.B`) dan isinya muncul setelah judul diklik. Tiap bagian
+diberi penanda lembut dan keterangan kata: merah (belum ada yang diisi), kuning (sebagian), hijau (lengkap); sel rumus tidak
+dihitung, bagian tanpa sel isian tidak diberi penanda. Di atas formulir ada ringkasan kelengkapan dan daftar bagian yang
+belum lengkap. Isian tetap disimpan semua sekaligus walaupun bagiannya sedang tertutup.
+
+## Rencana: menghubungkan isian tahunan ke e-PKP (belum dikerjakan)
+
+Sebagian isian Formulir 1 sudah dikelola di e-PKP sehingga Puskesmas tidak perlu mengisi dua kali. Kandidat (perlu dicocokkan
+dengan data e-PKP sebelum dipetakan): dokumen perencanaan dan penggerakan (III.A.1, III.A.2), hasil penilaian kinerja
+(III.A.3 dan III.A.5), dan akreditasi (I.3). Cara yang sesuai AGENTS Bagian 12 butir 2: pertukaran agregat non-identitas lewat
+Internal API dengan kode indikator e-PKP, bukan salinan data. Hal yang perlu diputuskan: (1) isian mana saja yang sumber
+resminya e-PKP; (2) arah pertukaran (e-PKP ke RME saja, atau dua arah); (3) tempat e-PKP berjalan setelah server RME ada.
