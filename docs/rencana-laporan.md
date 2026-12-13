@@ -31,7 +31,7 @@ Puskesmas, dari e-PKP). Penanda klaster adalah usulan awal dan dapat dikoreksi D
 | 14 | Laporan Bulanan Kesakitan Terbanyak | **tersedia** |
 | 15 | Laporan Bulanan Data Kematian di Puskesmas | **tersedia** |
 | 16 | Laporan Bulanan Pemakaian dan Lembar Permintaan Obat (LPLPO) | **tersedia di menu Apotek** |
-| 17 | Laporan Data Mingguan Penyakit Menular Potensi KLB (W2) | rencana |
+| 17 | Laporan Data Mingguan Penyakit Menular Potensi KLB (W2) | **tersedia** (isian mingguan) |
 | 18 | Laporan KLB 24 Jam (W1) | rencana |
 | 19 | Laporan Bulanan Data Kelahiran di Puskesmas | rencana |
 | 20 | Laporan Tahunan Program | **tersedia** |

@@ -15,7 +15,7 @@ versi,bagian,subtema,kode,judul,periode,klaster,sumber,status,rute,keterangan
 2026.2,pmk,B. Data program,Formulir 14,Laporan Bulanan Kesakitan Terbanyak,bulanan,2;3;4;5,otomatis,tersedia,/rme/laporan/formulir-14,Sepuluh penyakit terbanyak dari Formulir 11
 2026.2,pmk,B. Data program,Formulir 15,Laporan Bulanan Data Kematian di Puskesmas,bulanan,5,otomatis,tersedia,/rme/laporan/formulir-15,Data per orang dari cara keluar Meninggal; identitas disamarkan untuk peran tanpa izin identitas
 2026.2,pmk,B. Data program,Formulir 16,Laporan Bulanan Pemakaian dan Lembar Permintaan Obat (LPLPO),bulanan,5,otomatis,modul,/rme/apotek/lplpo,Dibuka apoteker di menu Apotek
-2026.2,pmk,B. Data program,Formulir 17,Laporan Data Mingguan Penyakit Menular Potensi KLB (W2),mingguan,4,otomatis,rencana,,Dari diagnosis penyakit potensi KLB per minggu
+2026.2,pmk,B. Data program,Formulir 17,Laporan Data Mingguan Penyakit Menular Potensi KLB (W2),mingguan,4,otomatis,tersedia,/rme/laporan/formulir-17,24 penyakit SKDR per desa per minggu epidemiologi (diisi Puskesmas); pengambilan otomatis dari diagnosis dan alert menyusul
 2026.2,pmk,B. Data program,Formulir 18,Laporan KLB 24 Jam (W1),insidental,4,campuran,rencana,,Dikirim dalam 24 jam saat dugaan KLB
 2026.2,pmk,B. Data program,Formulir 19,Laporan Bulanan Data Kelahiran di Puskesmas,bulanan,2,otomatis,rencana,,Menunggu modul persalinan (data persalinan belum dicatat di RME)
 2026.2,pmk,B. Data program,Formulir 20,Laporan Tahunan Program,tahunan,1,manual,tersedia,/rme/laporan/formulir-20,Dana desa dan UKBM per desa; filariasis; UCI; kesehatan anak; kesling; yankestrad diisi Puskesmas; tabel per sekolah menyusul

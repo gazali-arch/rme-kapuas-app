@@ -684,7 +684,7 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 .usulan form { margin: 0.5rem 0; }
 .tindakan-list { margin-top: 1rem; }
 .info-grid + .card { margin-top: 1.25rem; }
-.lb1-kelompok td { background: var(--sub-surface, #F1F5F9); }
+.lb1-kelompok td { background: var(--card-inner); }
 .lb1-sub { padding-left: 1.5rem !important; }
 .katalog-tema { margin-top: 1.25rem; }
 .katalog-tema h3 { margin-top: 1rem; }
@@ -711,7 +711,7 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 .isian-def summary::-webkit-details-marker { display: none; }
 .isian-def summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .isian-def[open] summary { background: var(--teal); color: #fff; border-color: var(--teal); }
-.isian-def p { display: block; margin: 0.35rem 0 0.4rem; padding: 0.5rem 0.65rem; max-width: 60rem; line-height: 1.45; background: var(--sub-surface, #F1F5F9); border-radius: 8px; }
+.isian-def p { display: block; margin: 0.35rem 0 0.4rem; padding: 0.5rem 0.65rem; max-width: 60rem; line-height: 1.45; background: var(--card-inner); border-radius: 8px; }
 
 /* Formulir isian: bagian lipat dan penanda kelengkapan (warna lembut; keterangan selalu ditulis dalam kata) */
 .isian-bagian { border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 8px; margin: 0.6rem 0; }
@@ -734,3 +734,17 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 .isian-ringkas.kuning { background: #fffbea; border-color: #ecdca0; }
 .isian-ringkas.hijau { background: #f1faf3; border-color: #b4dcbf; }
 .isian-belum { margin: 0.4rem 0 0; padding-left: 1.2rem; font-size: 0.9rem; }
+
+/* Tabel lebar: digeser di dalam kotaknya sendiri, bukan seluruh halaman. .tabel-beku menahan baris judul dan dua kolom
+   pertama (No, Desa) agar tetap terlihat saat digeser. */
+.tabel-geser { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 8px; }
+.tabel-geser > .lk-tbl { width: max-content; min-width: 100%; }
+.tabel-beku { max-height: 70vh; overflow-y: auto; }
+.tabel-beku thead th { position: sticky; top: 0; z-index: 2; background: var(--card-bg); vertical-align: bottom; white-space: normal; min-width: 4.2rem; max-width: 7rem; line-height: 1.2; }
+.tabel-beku tfoot th { position: sticky; bottom: 0; z-index: 2; background: var(--card-inner); }
+.tabel-beku th:nth-child(1), .tabel-beku td:nth-child(1) { position: sticky; left: 0; z-index: 1; background: var(--card-bg); min-width: 2.5rem; }
+.tabel-beku th:nth-child(2), .tabel-beku td:nth-child(2) { position: sticky; left: 2.5rem; z-index: 1; background: var(--card-bg); min-width: 9rem; max-width: 12rem; box-shadow: 1px 0 0 var(--border); }
+.tabel-beku thead th:nth-child(1), .tabel-beku thead th:nth-child(2) { z-index: 3; }
+.tabel-beku tfoot th:nth-child(1), .tabel-beku tfoot th:nth-child(2) { z-index: 3; background: var(--card-inner); }
+.isian-tbl th { white-space: normal; min-width: 5rem; max-width: 9rem; line-height: 1.2; vertical-align: bottom; }
+.isian-induk { margin-top: 1rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--border); }
