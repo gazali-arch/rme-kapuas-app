@@ -19,12 +19,13 @@ versi,bagian,subtema,kode,judul,periode,klaster,sumber,status,rute,keterangan
 2026.2,pmk,B. Data program,Formulir 18,Laporan KLB 24 Jam (W1),insidental,4,campuran,rencana,,Dikirim dalam 24 jam saat dugaan KLB
 2026.2,pmk,B. Data program,Formulir 19,Laporan Bulanan Data Kelahiran di Puskesmas,bulanan,2,otomatis,rencana,,Menunggu modul persalinan (data persalinan belum dicatat di RME)
 2026.2,pmk,B. Data program,Formulir 20,Laporan Tahunan Program,tahunan,1,manual,tersedia,/rme/laporan/formulir-20,Dana desa dan UKBM per desa; filariasis; UCI; kesehatan anak; kesling; yankestrad diisi Puskesmas; tabel per sekolah menyusul
-2026.2,klaster,PWS KIA,PWS-ANC,PWS KIA Pelayanan Antenatal,bulanan,2,otomatis,rencana,,Lembar ANC pada format LAPORAN PWS KIA 2026
-2026.2,klaster,PWS KIA,PWS-BERSALIN,PWS KIA Persalinan,bulanan,2,otomatis,rencana,,Lembar BERSALIN
-2026.2,klaster,PWS KIA,PWS-ANC-TERPADU,PWS KIA ANC Terpadu,bulanan,2,otomatis,rencana,,Lembar ANC TERPADU
-2026.2,klaster,PWS KIA,PWS-KOMPLIKASI,PWS KIA Data Ibu Hamil Komplikasi,bulanan,2,otomatis,rencana,,Lembar DATA BUMIL KOMPLIKASI
-2026.2,klaster,PWS KIA,PWS-PELATIHAN,PWS KIA Pelatihan,bulanan,2,manual,rencana,,Lembar PELATIHAN; diisi Puskesmas
-2026.2,klaster,Keluarga Berencana,KB,Laporan KB Bulanan,bulanan,2,otomatis,rencana,,Format LAPORAN KB TAHUN 2026
+2026.2,klaster,PWS KIA,PWS-ANC,PWS KIA Pelayanan Antenatal,bulanan,2,otomatis,tersedia,/rme/laporan/klaster/pws-anc,Lembar ANC pada format LAPORAN PWS KIA 2026
+2026.2,klaster,PWS KIA,PWS-BERSALIN,PWS KIA Persalinan,bulanan,2,otomatis,tersedia,/rme/laporan/klaster/pws-bersalin,Lembar BERSALIN
+2026.2,klaster,PWS KIA,PWS-ANC-TERPADU,PWS KIA ANC Terpadu,bulanan,2,otomatis,tersedia,/rme/laporan/klaster/pws-anc-terpadu,Lembar ANC TERPADU
+2026.2,klaster,PWS KIA,PWS-KOMPLIKASI,PWS KIA Data Ibu Hamil Komplikasi,bulanan,2,otomatis,tersedia,/rme/laporan/klaster/pws-komplikasi,Lembar DATA BUMIL KOMPLIKASI
+2026.2,klaster,PWS KIA,PWS-PELATIHAN,PWS KIA Pelatihan,bulanan,2,manual,tersedia,/rme/laporan/klaster/pws-pelatihan,Lembar PELATIHAN; diisi Puskesmas
+2026.2,klaster,Keluarga Berencana,KB,Laporan KB Bulanan,bulanan,2,otomatis,tersedia,/rme/laporan/klaster/kb,Format LAPORAN KB TAHUN 2026
 2026.2,klaster,Calon Pengantin,CATIN,Laporan Calon Pengantin,bulanan,2,campuran,rencana,,Format Form Lap. Catin 2026
-2026.2,klaster,Lansia,LANSIA,Laporan Lansia (Capaian dan Morbiditas),bulanan,3,otomatis,rencana,,Format LAPORAN LANSIA per bulan
-2026.2,klaster,SPM Usia Produktif,SPM-UP,Laporan SPM Usia Produktif,bulanan,3,otomatis,rencana,,Format Laporan SPM Usia Produktif
+2026.2,klaster,Lansia,LANSIA,Laporan Lansia (Capaian),bulanan,3,otomatis,tersedia,/rme/laporan/klaster/lansia,Format LAPORAN LANSIA lembar CAPAIAN; sasaran dari KMK 920/2025; diisi Puskesmas
+2026.2,klaster,Lansia,LANSIA-MORBIDITAS,Laporan Lansia (Morbiditas),bulanan,3,manual,tersedia,/rme/laporan/klaster/lansia-morbiditas,Format LAPORAN LANSIA lembar MORBIDITAS; diisi Puskesmas
+2026.2,klaster,SPM Usia Produktif,SPM-UP,Laporan SPM Usia Produktif,bulanan,3,otomatis,tersedia,/rme/laporan/klaster/spm-usia-produktif,Format Laporan SPM Usia Produktif

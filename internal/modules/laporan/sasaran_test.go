@@ -1,6 +1,7 @@
 package laporan
 
 import (
+	"context"
 	"strconv"
 	"strings"
 	"testing"
@@ -8,6 +9,7 @@ import (
 
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/reporting"
 )
 
@@ -256,5 +258,68 @@ func TestSusunKelompokLB1(t *testing.T) {
 	}
 	if g := SusunKelompokLB1([]reporting.BarisLB1{{Jenis: "penyakit", Total: 1}}); len(g) != 1 || g[0].AdaJudul {
 		t.Error("formulir tanpa kelompok menjadi satu grup tanpa judul")
+	}
+}
+
+// TestLaporanKlasterSasaran: kolom sasaran Laporan Klaster dibaca dari tabel sasaran per desa untuk tahun laporan dan
+// persen dihitung terhadapnya; lingkup kabupaten menampilkan satu baris per Puskesmas.
+func TestLaporanKlasterSasaran(t *testing.T) {
+	h, lk, _ := siapkanHandler(t)
+	var err error
+	if h.Sasaran, err = MuatSasaran(rmekapuas.Assets); err != nil {
+		t.Fatal(err)
+	}
+	if h.FormIsian, err = FormIsianBaku(rmekapuas.Assets); err != nil {
+		t.Fatal(err)
+	}
+	h.Isian = NewStoreIsian()
+	f, ok := h.cariFormIsian("klaster/pws-anc")
+	if !ok || f.Bagian != BagianKlaster {
+		t.Fatal("PWS ANC tidak terdaftar sebagai Laporan Klaster")
+	}
+	u := lk.UnitByID("pkm-mantangai")
+	desa := h.DesaWilayah(u)
+	var b BarisIsian
+	for _, x := range f.Baris {
+		if x.Kunci == "C.1" {
+			b = x
+		}
+	}
+	k4 := 5
+	if err := h.Isian.Simpan(context.Background(), u.ID, f.Kode, "2027-03", kunciSel(b, 1, desa[0]), Nilai{Baru: &k4}, audit.Sebagai("kapus")); err != nil {
+		t.Fatal(err)
+	}
+	var kode string
+	for _, d := range h.rj.Lk.Desa {
+		if d.Puskesmas == u.Nama && d.Nama == desa[0] {
+			kode = d.Kode
+		}
+	}
+	_, _, sas, _ := h.Sasaran.Nilai(2027, kode, "ibu_hamil")
+	for _, tp := range h.SusunIsian(f, SatuUnit(u), "2027-03") {
+		if tp.Kunci != "C.1" {
+			continue
+		}
+		s := tp.Desa[0].Sel
+		if !s[0].Rumus || s[0].Nilai != sas || s[1].Nilai != 5 || s[2].Teks() != TeksPersen(reporting.Persepuluhan(5, sas)) {
+			t.Errorf("desa %s: sasaran %d (want %d), K4 %d, persen %q", desa[0], s[0].Nilai, sas, s[1].Nilai, s[2].Teks())
+		}
+		if !tp.Total[0].Ada || tp.Total[0].Nilai < sas {
+			t.Errorf("jumlah sasaran = %d", tp.Total[0].Nilai)
+		}
+	}
+	kab := Lingkup{Kode: "kab", Units: lk.Units}
+	for _, tp := range h.SusunIsian(f, kab, "2027-03") {
+		if tp.Kunci != "C.1" {
+			continue
+		}
+		if len(tp.Desa) != len(lk.Units) {
+			t.Fatalf("lingkup kabupaten = %d baris, want %d Puskesmas", len(tp.Desa), len(lk.Units))
+		}
+		for _, d := range tp.Desa {
+			if d.Desa == u.Nama && (d.Sel[1].Nilai != 5 || d.Sel[1].Nama != "") {
+				t.Errorf("baris %s: K4 %d, input %q (harus jumlah isian, hanya baca)", d.Desa, d.Sel[1].Nilai, d.Sel[1].Nama)
+			}
+		}
 	}
 }

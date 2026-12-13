@@ -1,0 +1,14 @@
+versi,kunci,jenis,label,satuan,kolom,pilihan,definisi
+DINKES-KAPUAS-2026,A,judul,A. Sasaran pasangan usia subur (PUS),,,,
+DINKES-KAPUAS-2026,A.1,desa,Sasaran PUS per desa,,Jumlah PUS bulan lalu;Jumlah PUS bulan lalu + catin;Bulin s.d. bulan dilaporkan;Ibu hamil keguguran;PUS ALKI;Jumlah PUS 4T;Sasaran PUS ALKI + 4T,,Sumber: Format LAPORAN KB TAHUN 2026 KAB KAPUAS (semua laporan kumulatif dari bulan Januari).
+DINKES-KAPUAS-2026,A.2,desa,Kelompok PUS per desa,,"PUS perempuan tidak ingin hamil (tidak ber-KB);PUS perempuan yang berencana hamil;PUS perempuan yang mempunyai masalah kesehatan/ALKI;Peserta KB baru (pertama kali menggunakan metode kontrasepsi, termasuk pasca keguguran dan sesudah melahirkan);PUS laki-laki dengan HIV, sifilis, atau hepatitis B",,Sumber: Format LAPORAN KB TAHUN 2026 KAB KAPUAS (semua laporan kumulatif dari bulan Januari).
+DINKES-KAPUAS-2026,B,judul,B. Skrining layak hamil dan pelayanan KB,,,,
+DINKES-KAPUAS-2026,B.1,desa,Skrining layak hamil dan pelayanan KB per desa,,"PUS perempuan dilakukan skrining layak hamil di fasyankes Puskesmas;PUS perempuan skrining layak hamil dengan aplikasi kescatin;PUS perempuan dengan masalah kesehatan/ALKI ber-KB;PUS laki-laki dengan HIV, sifilis, atau hepatitis B (pelayanan);PUS 4T ber-KB;PUS tidak ingin hamil ber-KB;PUS ALKI & 4T ber-KB",,Sumber: Format LAPORAN KB TAHUN 2026 KAB KAPUAS (semua laporan kumulatif dari bulan Januari).
+DINKES-KAPUAS-2026,C,judul,"C. Komplikasi, efek samping, kegagalan, dan drop out KB",,,,
+DINKES-KAPUAS-2026,C.1,desa,Kejadian KB per desa,,Komplikasi;Efek samping KB;Kegagalan KB;Drop out KB,,Sumber: Format LAPORAN KB TAHUN 2026 KAB KAPUAS (semua laporan kumulatif dari bulan Januari).
+DINKES-KAPUAS-2026,D,judul,D. Peserta KB aktif menurut metode kontrasepsi modern,,,,
+DINKES-KAPUAS-2026,D.1,desa,KB aktif per desa,,Kondom;Pil;Suntik;AKDR;Implan;MOW;MOP;MAL;Jumlah=1+2+3+4+5+6+7+8,,Sumber: Format LAPORAN KB TAHUN 2026 KAB KAPUAS (semua laporan kumulatif dari bulan Januari). Kolom persen belum dihitung karena pembaginya tidak tertulis di format.
+DINKES-KAPUAS-2026,E,judul,E. Peserta KB pasca persalinan menurut metode kontrasepsi modern,,,,
+DINKES-KAPUAS-2026,E.1,desa,KB pasca persalinan per desa,,Kondom;Pil;Suntik;AKDR;Implan;MOW;MOP;MAL;Jumlah=1+2+3+4+5+6+7+8,,Sumber: Format LAPORAN KB TAHUN 2026 KAB KAPUAS (semua laporan kumulatif dari bulan Januari). Kolom persen belum dihitung karena pembaginya tidak tertulis di format.
+DINKES-KAPUAS-2026,F,judul,F. Peserta KB pasca abortus,,,,
+DINKES-KAPUAS-2026,F.1,desa,KB pasca abortus per desa,,Kondom;Pil;Suntik;Implan;MOW;AKDR;MOP;Jumlah=1+2+3+4+5+6+7,,Sumber: Format LAPORAN KB TAHUN 2026 KAB KAPUAS (semua laporan kumulatif dari bulan Januari). Urutan metode mengikuti format (Implan dan MOW sebelum AKDR). Kolom persen belum dihitung karena pembaginya tidak tertulis di format.

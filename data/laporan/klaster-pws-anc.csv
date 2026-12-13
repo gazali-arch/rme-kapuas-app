@@ -1,0 +1,15 @@
+versi,kunci,jenis,label,satuan,kolom,pilihan,definisi
+DINKES-KAPUAS-2026,A,judul,A. Sasaran dan K1 (Form 1 Ante Natal),,,,
+DINKES-KAPUAS-2026,A.1,desa,Sasaran dan pelayanan K1 per desa,,Sasaran ibu hamil (KMK 920/2025)=sasaran:ibu_hamil;Bumil risiko tinggi;Jumlah bumil K1 yang dapat Buku KIA;Jumlah bumil K1 murni (absolut);K1 diperiksa dokter (abs);K1 diperiksa USG oleh dokter (abs);K1 mendapat TTD 30 tablet (FE 1);Jumlah bumil K1 (abs),,Sumber: Format LAPORAN PWS KIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,B,judul,B. Bumil 4T dan abortus (kumulatif),,,,
+DINKES-KAPUAS-2026,B.1,desa,"Bumil 4 Terlalu (absolut, kumulatif) dan abortus per desa",,Terlalu muda;Terlalu tua;Terlalu dekat;Terlalu banyak;Total 4T=1+2+3+4;Bumil dengan abortus (absolut),,Sumber: Format LAPORAN PWS KIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,C,judul,"C. K4, TTD 90 tablet, K5, dan ANC sesuai standar",,,,
+DINKES-KAPUAS-2026,C.1,desa,K4 dan TTD 90 tablet per desa,,Sasaran ibu hamil (KMK 920/2025)=sasaran:ibu_hamil;Ibu hamil K4 (absolut);K4 (%)=2/1;FE3 / TTD 90 tablet (absolut);FE3 (%)=4/1,,Persen terhadap sasaran (KMK 920/2025); pembagi menurut kolom sasaran di sebelah kiri.
+DINKES-KAPUAS-2026,C.2,desa,K5 dan ANC sesuai standar per desa,,Sasaran ibu hamil (KMK 920/2025)=sasaran:ibu_hamil;K5 oleh dokter (absolut);K5 USG oleh dokter (absolut);Bumil ANC 6x sesuai standar (absolut);ANC 6x (%)=4/1;Bumil ANC 8x sesuai standar (absolut);ANC 8x (%)=6/1;ANC dengan 12 T (absolut),,Persen terhadap sasaran (KMK 920/2025); pembagi menurut kolom sasaran di sebelah kiri.
+DINKES-KAPUAS-2026,D,judul,D. Imunisasi Td ibu hamil (absolut),,,,
+DINKES-KAPUAS-2026,D.1,desa,Imunisasi Td per desa,,T1;T2;T3;T4;T5;T2+;Jumlah ibu hamil diskrining Td=1+2+3+4+5,,Jumlah ibu hamil yang diskrining Td = TT1+TT2+TT3+TT4+TT5 (judul kolom format Dinkes).
+DINKES-KAPUAS-2026,E,judul,"E. Deteksi risiko tinggi, komplikasi ditangani, dan rujukan",,,,
+DINKES-KAPUAS-2026,E.1,desa,"Deteksi risiko tinggi, komplikasi, dan rujukan per desa",,Deteksi risiko tinggi oleh nakes (absolut);Deteksi risiko tinggi oleh masyarakat;Komplikasi maternal ditangani / PK (absolut);Komplikasi neonatal ditangani / PK (absolut);Rujukan kasus risti maternal (absolut);Rujukan kasus risti neonatal (absolut),,Sumber: Format LAPORAN PWS KIA 2026 Dinkes Kab. Kapuas. Kolom persen deteksi risiko tinggi dan rujukan belum dihitung karena pembaginya tidak tertulis di format.
+DINKES-KAPUAS-2026,F,judul,F. Sarana pelayanan antenatal (Puskesmas),,,,
+DINKES-KAPUAS-2026,F.1,angka,Dokter yang sudah dilatih USG,orang,,,
+DINKES-KAPUAS-2026,F.2,angka,Puskesmas memiliki USG,unit,,,

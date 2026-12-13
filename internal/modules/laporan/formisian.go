@@ -29,10 +29,13 @@ type KolomIsian struct {
 	Jumlah  []int // indeks kolom yang dijumlahkan (rumus +)
 	Bagi    [2]int
 	AdaBagi bool
+	// Sasaran adalah kode kelompok tabel sasaran (data/wilayah/sasaran-kelompok.csv) untuk kolom yang dibaca otomatis
+	// menurut desa dan tahun laporan; SasaranJK "L", "P", atau kosong (jumlah).
+	Sasaran, SasaranJK string
 }
 
-// Rumus menyatakan kolom dihitung, bukan diisi.
-func (k KolomIsian) Rumus() bool { return len(k.Jumlah) > 0 || k.AdaBagi }
+// Rumus menyatakan kolom dihitung atau dibaca otomatis, bukan diisi.
+func (k KolomIsian) Rumus() bool { return len(k.Jumlah) > 0 || k.AdaBagi || k.Sasaran != "" }
 
 // BarisIsian adalah satu baris formulir isian.
 type BarisIsian struct {
@@ -51,6 +54,7 @@ var sumberOtomatis = map[string]bool{"puskesmas_nama": true, "puskesmas_kode": t
 // FormIsian adalah satu formulir isian.
 type FormIsian struct {
 	Kode, No, Judul, Rute, Periode string // Kode "F2"; Periode "bulanan", "tahunan", atau "mingguan"
+	Bagian                         string // BagianPMK (bawaan) atau BagianKlaster
 	Baris                          []BarisIsian
 }
 
@@ -62,7 +66,16 @@ func bacaKolom(spec string) ([]KolomIsian, error) {
 	for _, s := range strings.Split(spec, ";") {
 		judul, rumus, ada := strings.Cut(s, "=")
 		k := KolomIsian{Judul: strings.TrimSpace(judul)}
-		if ada {
+		if ada && strings.HasPrefix(rumus, "sasaran:") {
+			bag := strings.Split(strings.TrimPrefix(rumus, "sasaran:"), ":")
+			k.Sasaran = bag[0]
+			if len(bag) > 1 {
+				k.SasaranJK = bag[1]
+			}
+			if k.Sasaran == "" || len(bag) > 2 || (k.SasaranJK != "" && k.SasaranJK != "L" && k.SasaranJK != "P") {
+				return nil, fmt.Errorf("rumus %q tidak valid", s)
+			}
+		} else if ada {
 			if a, b, bagi := strings.Cut(rumus, "/"); bagi {
 				x, e1 := strconv.Atoi(a)
 				y, e2 := strconv.Atoi(b)
@@ -140,7 +153,8 @@ func MuatFormIsian(fsys fs.FS, f FormIsian, berkas string) (FormIsian, error) {
 	return f, nil
 }
 
-// FormIsianBaku mengembalikan definisi formulir isian (Formulir 1, 2, 3, 4, 6, 7, 8, 9, 17, dan 20) dari data berversi.
+// FormIsianBaku mengembalikan definisi formulir isian dari data berversi: Formulir 1, 2, 3, 4, 6, 7, 8, 9, 17, dan 20
+// PMK 31/2019, dan Laporan Klaster menurut format Dinkes Kab. Kapuas (PWS KIA, KB, lansia, SPM usia produktif).
 func FormIsianBaku(fsys fs.FS) ([]FormIsian, error) {
 	defs := []struct {
 		f      FormIsian
@@ -155,6 +169,15 @@ func FormIsianBaku(fsys fs.FS) ([]FormIsian, error) {
 		{FormIsian{Kode: "F8", No: "Formulir 8", Judul: "Laporan Bulanan Keperawatan Kesehatan Masyarakat", Rute: "/rme/laporan/formulir-8", Periode: "bulanan"}, "data/laporan/formulir-08.csv"},
 		{FormIsian{Kode: "F9", No: "Formulir 9", Judul: "Laporan Bulanan Kesehatan Kerja dan Olah Raga", Rute: "/rme/laporan/formulir-9", Periode: "bulanan"}, "data/laporan/formulir-09.csv"},
 		{FormIsian{Kode: "F17", No: "Formulir 17", Judul: "Laporan Data Mingguan Penyakit Menular Potensi KLB (W2)", Rute: "/rme/laporan/formulir-17", Periode: "mingguan"}, "data/laporan/formulir-17.csv"},
+		{FormIsian{Kode: "PWS-ANC", No: "PWS-ANC", Judul: "PWS KIA Pelayanan Antenatal", Rute: "/rme/laporan/klaster/pws-anc", Periode: "bulanan", Bagian: BagianKlaster}, "data/laporan/klaster-pws-anc.csv"},
+		{FormIsian{Kode: "PWS-BERSALIN", No: "PWS-BERSALIN", Judul: "PWS KIA Persalinan", Rute: "/rme/laporan/klaster/pws-bersalin", Periode: "bulanan", Bagian: BagianKlaster}, "data/laporan/klaster-pws-bersalin.csv"},
+		{FormIsian{Kode: "PWS-ANC-TERPADU", No: "PWS-ANC-TERPADU", Judul: "PWS KIA ANC Terpadu", Rute: "/rme/laporan/klaster/pws-anc-terpadu", Periode: "bulanan", Bagian: BagianKlaster}, "data/laporan/klaster-pws-anc-terpadu.csv"},
+		{FormIsian{Kode: "PWS-KOMPLIKASI", No: "PWS-KOMPLIKASI", Judul: "PWS KIA Data Ibu Hamil Komplikasi", Rute: "/rme/laporan/klaster/pws-komplikasi", Periode: "bulanan", Bagian: BagianKlaster}, "data/laporan/klaster-pws-komplikasi.csv"},
+		{FormIsian{Kode: "PWS-PELATIHAN", No: "PWS-PELATIHAN", Judul: "PWS KIA Pelatihan", Rute: "/rme/laporan/klaster/pws-pelatihan", Periode: "bulanan", Bagian: BagianKlaster}, "data/laporan/klaster-pws-pelatihan.csv"},
+		{FormIsian{Kode: "KB", No: "KB", Judul: "Laporan KB Bulanan", Rute: "/rme/laporan/klaster/kb", Periode: "bulanan", Bagian: BagianKlaster}, "data/laporan/klaster-kb.csv"},
+		{FormIsian{Kode: "LANSIA", No: "LANSIA", Judul: "Laporan Lansia (Capaian)", Rute: "/rme/laporan/klaster/lansia", Periode: "bulanan", Bagian: BagianKlaster}, "data/laporan/klaster-lansia.csv"},
+		{FormIsian{Kode: "LANSIA-MORBIDITAS", No: "LANSIA-MORBIDITAS", Judul: "Laporan Lansia (Morbiditas)", Rute: "/rme/laporan/klaster/lansia-morbiditas", Periode: "bulanan", Bagian: BagianKlaster}, "data/laporan/klaster-lansia-morbiditas.csv"},
+		{FormIsian{Kode: "SPM-UP", No: "SPM-UP", Judul: "Laporan SPM Usia Produktif", Rute: "/rme/laporan/klaster/spm-usia-produktif", Periode: "bulanan", Bagian: BagianKlaster}, "data/laporan/klaster-spm-usia-produktif.csv"},
 		{FormIsian{Kode: "F20", No: "Formulir 20", Judul: "Laporan Tahunan Program", Rute: "/rme/laporan/formulir-20", Periode: "tahunan"}, "data/laporan/formulir-20.csv"},
 	}
 	var out []FormIsian
@@ -239,23 +262,93 @@ func hitungRumus(kol []KolomIsian, sel []Sel) {
 
 // SusunIsian menyusun tampilan formulir untuk lingkup dan periode (YYYY-MM atau YYYY).
 func (h *Handler) SusunIsian(f FormIsian, l Lingkup, per string) []TampilIsian {
-	ambil := func(kunci string) (int, bool) {
+	tahun := 0
+	if len(per) >= 4 {
+		tahun, _ = strconv.Atoi(per[:4])
+	}
+	ambilUnit := func(units []loket.Unit, kunci string) (int, bool) {
 		n, ada := 0, false
 		if h.Isian == nil {
 			return 0, false
 		}
-		for _, u := range l.Units {
+		for _, u := range units {
 			if v, ok := h.Isian.Ambil(u.ID, f.Kode, per, kunci); ok && v.Baru != nil {
 				n, ada = n+*v.Baru, true
 			}
 		}
 		return n, ada
 	}
-	isiSel := func(b BarisIsian, desa string) []Sel {
+	ambil := func(kunci string) (int, bool) { return ambilUnit(l.Units, kunci) }
+	// wilayah adalah satu baris tabel per desa: desa wilayah kerja (lingkup Puskesmas) atau Puskesmas (lingkup
+	// kabupaten, menjumlahkan desa wilayah kerjanya). kode adalah kode desa untuk kolom sasaran.
+	type wilayah struct {
+		nama  string
+		unit  []loket.Unit
+		desa  []string // nama desa untuk kunci isian
+		kode  []string
+		label string
+	}
+	var daftar []wilayah
+	semuaKode := []string{}
+	for _, u := range l.Units {
+		kode := map[string]string{}
+		for _, d := range h.rj.Lk.Desa {
+			if d.Puskesmas == u.Nama {
+				kode[d.Nama] = d.Kode
+			}
+		}
+		var w wilayah
+		if l.Kode == "kab" {
+			w = wilayah{nama: u.Nama, unit: []loket.Unit{u}, label: u.Nama}
+		}
+		for _, d := range h.DesaWilayah(u) {
+			semuaKode = append(semuaKode, kode[d])
+			if l.Kode == "kab" {
+				w.desa, w.kode = append(w.desa, d), append(w.kode, kode[d])
+				continue
+			}
+			daftar = append(daftar, wilayah{nama: d, unit: []loket.Unit{u}, desa: []string{d}, kode: []string{kode[d]}, label: d})
+		}
+		if l.Kode == "kab" {
+			daftar = append(daftar, w)
+		}
+	}
+	sasaran := func(k KolomIsian, kode []string) (int, bool) {
+		lk, pk, jk, ok := h.Sasaran.Jumlah(tahun, kode, k.Sasaran)
+		switch k.SasaranJK {
+		case "L":
+			return lk, ok
+		case "P":
+			return pk, ok
+		}
+		return jk, ok
+	}
+	isiSel := func(b BarisIsian, w *wilayah) []Sel {
 		sel := make([]Sel, len(b.Kolom))
 		for i, k := range b.Kolom {
+			if k.Sasaran != "" {
+				kode := semuaKode
+				if w != nil {
+					kode = w.kode
+				}
+				n, ok := sasaran(k, kode)
+				sel[i] = Sel{Rumus: true, Nilai: n, Ada: ok}
+				continue
+			}
 			if k.Rumus() {
 				continue
+			}
+			if w != nil && len(w.desa) != 1 { // baris Puskesmas pada lingkup kabupaten: jumlah isian desanya, hanya baca
+				for _, d := range w.desa {
+					if n, ok := ambilUnit(w.unit, kunciSel(b, i, d)); ok {
+						sel[i].Nilai, sel[i].Ada = sel[i].Nilai+n, true
+					}
+				}
+				continue
+			}
+			desa := ""
+			if w != nil {
+				desa = w.desa[0]
 			}
 			kunci := kunciSel(b, i, desa)
 			sel[i].Nama = "v_" + kunci
@@ -266,7 +359,11 @@ func (h *Handler) SusunIsian(f FormIsian, l Lingkup, per string) []TampilIsian {
 			if desa != "" {
 				sel[i].Label += ", " + desa
 			}
-			sel[i].Nilai, sel[i].Ada = ambil(kunci)
+			if w != nil {
+				sel[i].Nilai, sel[i].Ada = ambilUnit(w.unit, kunci)
+			} else {
+				sel[i].Nilai, sel[i].Ada = ambil(kunci)
+			}
 		}
 		hitungRumus(b.Kolom, sel)
 		return sel
@@ -278,7 +375,7 @@ func (h *Handler) SusunIsian(f FormIsian, l Lingkup, per string) []TampilIsian {
 		case "otomatis":
 			t.Teks = h.nilaiOtomatis(l, per, b.Sumber)
 		case "angka":
-			t.Sel = isiSel(b, "")
+			t.Sel = isiSel(b, nil)
 		case "pilihan":
 			n, ok := ambil(kunciSel(b, 0, ""))
 			t.Sel = []Sel{{Nilai: n, Ada: ok, Nama: "v_" + kunciSel(b, 0, "")}}
@@ -286,18 +383,20 @@ func (h *Handler) SusunIsian(f FormIsian, l Lingkup, per string) []TampilIsian {
 				t.Dipilih = b.Pilihan[n-1]
 			}
 		case "desa":
-			var desa []string
-			for _, u := range l.Units {
-				desa = append(desa, h.DesaWilayah(u)...)
-			}
 			t.Total = make([]Sel, len(b.Kolom))
-			for _, d := range desa {
-				sel := isiSel(b, d)
-				t.Desa = append(t.Desa, BarisDesa{Desa: d, Sel: sel})
+			for i := range daftar {
+				w := &daftar[i]
+				sel := isiSel(b, w)
+				t.Desa = append(t.Desa, BarisDesa{Desa: w.label, Sel: sel})
 				for i, s := range sel {
-					if !b.Kolom[i].Rumus() && s.Ada {
+					if (!b.Kolom[i].Rumus() || b.Kolom[i].Sasaran != "") && s.Ada {
 						t.Total[i].Nilai, t.Total[i].Ada = t.Total[i].Nilai+s.Nilai, true
 					}
+				}
+			}
+			for i, k := range b.Kolom {
+				if k.Sasaran != "" {
+					t.Total[i].Rumus = true
 				}
 			}
 			hitungRumus(b.Kolom, t.Total)
@@ -449,6 +548,9 @@ func (h *Handler) formIsian(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) renderFormIsian(w http.ResponseWriter, r *http.Request, b pageBase, f FormIsian, q string, status int, pesan string) {
 	b.Tab = BagianPMK
+	if f.Bagian != "" {
+		b.Tab = f.Bagian
+	}
 	d := formIsianPage{pageBase: b, F: f}
 	var awal time.Time
 	d.Per, d.PerLabel, awal = f.periodeDari(r, q, b.Now)
@@ -586,7 +688,7 @@ func (h *Handler) formIsianXLSX(w http.ResponseWriter, r *http.Request) {
 	}
 	h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA "+f.No, b.Unit.ID+" "+per+" "+lk.Kode)
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	w.Header().Set("Content-Disposition", `attachment; filename="`+strings.TrimPrefix(f.Rute, "/rme/laporan/")+"-"+b.Unit.ID+"-"+per+`.xlsx"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+strings.ReplaceAll(strings.TrimPrefix(f.Rute, "/rme/laporan/"), "/", "-")+"-"+b.Unit.ID+"-"+per+`.xlsx"`)
 	w.Header().Set("Cache-Control", "no-store")
 	if _, err := w.Write(data); err != nil { // #nosec G705 -- arsip XLSX biner (Content-Type spreadsheetml, nosniff), bukan HTML
 		log.Printf("tulis %s xlsx: %v", f.Kode, err)

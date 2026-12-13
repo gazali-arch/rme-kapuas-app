@@ -1,0 +1,5 @@
+versi,kunci,jenis,label,satuan,kolom,pilihan,definisi
+DINKES-KAPUAS-2026,A,judul,A. Tenaga terlatih Puskesmas,,,,
+DINKES-KAPUAS-2026,A.1,pilihan,"Puskesmas memiliki tenaga kesehatan terlatih ANC, PNC",,,Ya;Tidak,
+DINKES-KAPUAS-2026,A.2,pilihan,Puskesmas memiliki dokter terlatih ANC-USG,,,Ya;Tidak,
+DINKES-KAPUAS-2026,A.3,pilihan,Puskesmas memiliki tim kegawatdaruratan maternal neonatal terlatih,,,Ya;Tidak,

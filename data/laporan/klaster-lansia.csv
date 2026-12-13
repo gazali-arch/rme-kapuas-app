@@ -1,0 +1,25 @@
+versi,kunci,jenis,label,satuan,kolom,pilihan,definisi
+DINKES-KAPUAS-2026,A,judul,A. Sasaran (KMK 920/2025) dan tenaga,,,,
+DINKES-KAPUAS-2026,A.1,desa,"Sasaran pra lansia, lansia, dan lansia risiko tinggi per desa",,Sasaran pra lansia 45-59 L=sasaran:pra_usia_lanjut_45_59_tahun:L;Sasaran pra lansia 45-59 P=sasaran:pra_usia_lanjut_45_59_tahun:P;Sasaran pra lansia 45-59 total=sasaran:pra_usia_lanjut_45_59_tahun;Sasaran lansia 60+ L=sasaran:usia_lanjut_60_plus_tahun:L;Sasaran lansia 60+ P=sasaran:usia_lanjut_60_plus_tahun:P;Sasaran lansia 60+ total=sasaran:usia_lanjut_60_plus_tahun;Sasaran lansia risti 70+ L=sasaran:usia_lanjut_resiko_tinggi_70_plus_tahun:L;Sasaran lansia risti 70+ P=sasaran:usia_lanjut_resiko_tinggi_70_plus_tahun:P;Sasaran lansia risti 70+ total=sasaran:usia_lanjut_resiko_tinggi_70_plus_tahun,,"Sasaran dibaca dari tabel sasaran KMK 920/2025 per desa dan tahun laporan (pra lansia 45-59 tahun, usia lanjut 60+ tahun, usia lanjut risiko tinggi 70+ tahun)."
+DINKES-KAPUAS-2026,A.2,angka,Jumlah nakes,orang,Dokter;Perawat + bidan;Total=1+2,,
+DINKES-KAPUAS-2026,B,judul,B. Pelayanan pra lansia (45-59 tahun),,,,
+DINKES-KAPUAS-2026,B.1,desa,Pra lansia dilayani per desa,,L;P;Total=1+2,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,C,judul,"C. Lansia (≥ 60 tahun), SPM",,,,
+DINKES-KAPUAS-2026,C.1,desa,Lansia ≥ 60 tahun dilayani (SPM) per desa,,L;P;Total=1+2,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,C.2,desa,Lansia ≥ 60 tahun yang dilakukan SKILAS-ADL per desa,,L;P;Total=1+2,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,C.3,desa,Tingkat kemandirian lansia ≥ 60 tahun per desa,,Kemandirian A (mandiri) L;Kemandirian A (mandiri) P;Kemandirian B ringan L;Kemandirian B ringan P;Kemandirian B sedang L;Kemandirian B sedang P;Kemandirian C berat L;Kemandirian C berat P;Kemandirian C total L;Kemandirian C total P,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,D,judul,D. Lansia risiko tinggi (≥ 70 tahun),,,,
+DINKES-KAPUAS-2026,D.1,desa,Lansia risti ≥ 70 tahun dilayani per desa,,L;P;Total=1+2,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,D.2,desa,Lansia ≥ 70 tahun yang dilakukan SKILAS-ADL per desa,,L;P;Total=1+2,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,D.3,desa,Tingkat kemandirian lansia ≥ 70 tahun per desa,,Kemandirian A (mandiri) L;Kemandirian A (mandiri) P;Kemandirian B ringan L;Kemandirian B ringan P;Kemandirian B sedang L;Kemandirian B sedang P;Kemandirian C berat L;Kemandirian C berat P;Kemandirian C total L;Kemandirian C total P,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,E,judul,"E. Pemeriksaan gratis, pemberdayaan, dan kelompok lansia",,,,
+DINKES-KAPUAS-2026,E.1,desa,Persentase pemeriksaan gratis kelompok usia lanjut per desa (%),,L;P;Total,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas. Diisi persen bulat seperti pada format.
+DINKES-KAPUAS-2026,E.2,desa,Lansia yang diberdayakan per desa,,Jumlah,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,E.3,desa,Kelompok lansia/Posyandu lansia/Posbindu per desa,,Pratama;Madya;Purnama;Mandiri;Total=1+2+3+4,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,E.4,desa,Desa/kelurahan yang melaksanakan kegiatan kelompok kesehatan lansia,,"Melaksanakan (1 = ya, 0 = tidak)",,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,F,judul,F. Puskesmas santun lansia dan tenaga terlatih,,,,
+DINKES-KAPUAS-2026,F.1,angka,Jumlah panti werdha yang dibina,buah,,,
+DINKES-KAPUAS-2026,F.2,angka,Pelayanan kesehatan santun lansia,,Strata I;Strata II;Strata III;Total=1+2+3,,
+DINKES-KAPUAS-2026,F.3,pilihan,Puskesmas dengan Posyandu lansia aktif,,,Ya;Tidak,
+DINKES-KAPUAS-2026,F.4,pilihan,Puskesmas melaksanakan long term care,,,Ya;Tidak,
+DINKES-KAPUAS-2026,F.5,angka,Tenaga yang pernah ikut pelatihan kesehatan lansia dan geriatri,orang,Dokter;Perawat/bidan,,
