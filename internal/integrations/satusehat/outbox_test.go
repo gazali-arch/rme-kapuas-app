@@ -178,7 +178,7 @@ func TestEncounterRanap(t *testing.T) {
 	if hp := enc["hospitalization"].(map[string]any)["dischargeDisposition"].(map[string]any); hp["coding"].([]any)[0].(map[string]any)["code"] != "home" || hp["text"] != "Baik. Kontrol 3 hari" {
 		t.Errorf("disposisi = %v", hp)
 	}
-	if !strings.Contains(string(b), `"locationServiceClass-Inpatient"`) || !strings.Contains(string(b), `"Kelas 3"`) {
+	if !strings.Contains(string(b), "locationServiceClass-Inpatient") || !strings.Contains(string(b), `"Kelas 3"`) {
 		t.Error("kelas perawatan harus tercatat sebagai ServiceClass rawat inap")
 	}
 	semua := strings.Join(peringatan, "|")
