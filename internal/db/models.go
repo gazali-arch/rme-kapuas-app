@@ -174,6 +174,19 @@ type PenyerahanObat struct {
 	DiserahkanAt   time.Time
 }
 
+type RawatInap struct {
+	ID              string
+	Nomor           int32
+	FacilityID      string
+	PatientID       string
+	AsalEncounterID string
+	MasukAt         time.Time
+	Isi             []byte
+	Pulang          bool
+	PulangAt        *time.Time
+	UpdatedAt       time.Time
+}
+
 type Role struct {
 	Kode      string
 	Nama      string

@@ -1,0 +1,27 @@
+versi,bagian,bagian_label,kode,label,jenis
+2026.1,medis,Asesmen awal medis (dokter),keluhan_utama,Keluhan utama,teks
+2026.1,medis,Asesmen awal medis (dokter),riwayat_sekarang,Riwayat penyakit sekarang,teks
+2026.1,medis,Asesmen awal medis (dokter),riwayat_dahulu,Riwayat penyakit dahulu dan riwayat dirawat,teks
+2026.1,medis,Asesmen awal medis (dokter),riwayat_keluarga,Riwayat penyakit keluarga,teks
+2026.1,medis,Asesmen awal medis (dokter),alergi,Riwayat alergi,baris
+2026.1,medis,Asesmen awal medis (dokter),pemeriksaan_fisik,Pemeriksaan fisik,teks
+2026.1,medis,Asesmen awal medis (dokter),diagnosis_kerja,Diagnosis kerja,baris
+2026.1,medis,Asesmen awal medis (dokter),rencana,Rencana terapi dan pemeriksaan penunjang,teks
+2026.1,keperawatan,Pengkajian keperawatan B1–B6 (RM 6),b1,B1 Breathing (pernapasan),teks
+2026.1,keperawatan,Pengkajian keperawatan B1–B6 (RM 6),b2,B2 Blood (kardiovaskular),teks
+2026.1,keperawatan,Pengkajian keperawatan B1–B6 (RM 6),b3,B3 Brain (persarafan),teks
+2026.1,keperawatan,Pengkajian keperawatan B1–B6 (RM 6),b4,B4 Bladder (perkemihan),teks
+2026.1,keperawatan,Pengkajian keperawatan B1–B6 (RM 6),b5,B5 Bowel (pencernaan),teks
+2026.1,keperawatan,Pengkajian keperawatan B1–B6 (RM 6),b6,B6 Bone (muskuloskeletal dan integumen),teks
+2026.1,keperawatan,Pengkajian keperawatan B1–B6 (RM 6),diagnosa_keperawatan,Diagnosis keperawatan,teks
+2026.1,nyeri,Pengkajian nyeri PQRST,p,P Provokasi (pemicu),baris
+2026.1,nyeri,Pengkajian nyeri PQRST,q,Q Kualitas,baris
+2026.1,nyeri,Pengkajian nyeri PQRST,r,R Lokasi dan penjalaran,baris
+2026.1,nyeri,Pengkajian nyeri PQRST,s,S Skala (0–10),baris
+2026.1,nyeri,Pengkajian nyeri PQRST,t,T Waktu dan lama,baris
+2026.1,gizi,Skrining gizi,berat_badan,Berat badan (kg),baris
+2026.1,gizi,Skrining gizi,tinggi_badan,Tinggi badan (cm),baris
+2026.1,gizi,Skrining gizi,penurunan_bb,Penurunan berat badan tanpa disengaja,baris
+2026.1,gizi,Skrining gizi,asupan,Asupan makan berkurang karena nafsu makan menurun,baris
+2026.1,gizi,Skrining gizi,diet,Diet yang diberikan,baris
+2026.1,pulang,Perencanaan pulang (RM 13a),rencana_pulang,Perencanaan pulang (edukasi; perawatan di rumah; alat bantu),teks

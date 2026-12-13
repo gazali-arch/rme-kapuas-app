@@ -1,0 +1,25 @@
+versi,instrumen,min,max,kategori,tindakan,alert
+2026.1,morse,0,24,Tidak berisiko,Perawatan yang baik,0
+2026.1,morse,25,44,Risiko rendah,Lakukan intervensi jatuh standar,0
+2026.1,morse,45,125,Risiko tinggi,Lakukan intervensi jatuh risiko tinggi,1
+2026.1,vip,0,0,Tidak ada tanda phlebitis,Observasi kanul,0
+2026.1,vip,1,2,Tahap awal phlebitis,Resite kanul,1
+2026.1,vip,3,4,Awal tromboflebitis,Resite kanul dan pertimbangkan perawatan,1
+2026.1,vip,5,5,Stadium lanjut tromboflebitis,Memulai perawatan,1
+2026.1,norton,5,14,Berisiko dekubitus,Lakukan pencegahan dekubitus,1
+2026.1,norton,15,20,Tidak berisiko,Lanjutkan perawatan,0
+2026.1,nyeri,0,0,Tidak nyeri,,0
+2026.1,nyeri,1,3,Nyeri ringan,Manajemen nyeri,0
+2026.1,nyeri,4,6,Nyeri sedang,Manajemen nyeri,1
+2026.1,nyeri,7,10,Nyeri berat,Manajemen nyeri dan lapor dokter,1
+2026.1,ews,0,0,Putih,TTV ditulis setiap awal shift dan berkesinambungan sesuai kondisi klinis,0
+2026.1,ews,1,2,Hijau,"Manajemen nyeri, demam atau distres; observasi peningkatan TTV dan diskusikan dengan PJ shift",0
+2026.1,ews,3,3,Hijau,"Manajemen nyeri, demam atau distres; observasi peningkatan TTV dan diskusikan dengan PJ shift",1
+2026.1,ews,4,5,Kuning,Observasi ulang tiap 60 menit dan diskusikan dengan PPJP/PJ shift untuk dilaporkan kepada dokter,1
+2026.1,ews,6,7,Oranye,Telepon 126 / panggil tim code blue; tinggal dengan pasien,1
+2026.1,ews,8,99,Merah,Telepon 126 / panggil tim code blue; tinggal dengan pasien,1
+2026.1,ews_parameter,0,0,Putih,,0
+2026.1,ews_parameter,1,1,Hijau,,0
+2026.1,ews_parameter,2,2,Kuning,,1
+2026.1,ews_parameter,3,3,Oranye,,1
+2026.1,ews_parameter,4,4,Merah,,1
