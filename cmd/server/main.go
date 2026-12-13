@@ -293,6 +293,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan isian laporan ke database: %w", err)
 		}
 	}
+	if lap.FormIsian, err = laporan.FormIsianBaku(rmekapuas.Assets); err != nil {
+		return nil, fmt.Errorf("formulir isian: %w", err)
+	}
 	lap.Tutup = laporan.NewStoreTutup()
 	lap.Tutup.Catat = store.Catat
 	if pool != nil {

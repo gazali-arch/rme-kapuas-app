@@ -1,7 +1,7 @@
 versi,bagian,subtema,kode,judul,periode,klaster,sumber,status,rute,keterangan
 2026.2,pmk,A. Data dasar,Formulir 1,Laporan Tahunan Data Dasar Puskesmas,tahunan,1,campuran,rencana,,Identitas dari master Puskesmas; akreditasi dan prasarana diisi Puskesmas; hasil penilaian kinerja dari e-PKP
-2026.2,pmk,B. Data program,Formulir 2,Laporan Bulanan Promosi Kesehatan,bulanan,1;5,campuran,rencana,,Kegiatan per desa/kelurahan diisi Puskesmas; penyuluhan dari RME
-2026.2,pmk,B. Data program,Formulir 3,Laporan Bulanan Kesehatan Lingkungan,bulanan,4,campuran,rencana,,Inspeksi dan konseling kesehatan lingkungan per desa
+2026.2,pmk,B. Data program,Formulir 2,Laporan Bulanan Promosi Kesehatan,bulanan,1;5,manual,tersedia,/rme/laporan/formulir-2,Kegiatan per desa dan penyuluhan diisi Puskesmas; daftar UKBM menyusul bersama master UKBM
+2026.2,pmk,B. Data program,Formulir 3,Laporan Bulanan Kesehatan Lingkungan,bulanan,4,manual,tersedia,/rme/laporan/formulir-3,Inspeksi sarana air minum; TPM; TTU; rumah diisi Puskesmas
 2026.2,pmk,B. Data program,Formulir 4,"Laporan Bulanan Gizi, Kesehatan Ibu dan Anak",bulanan,2,campuran,rencana,,ANC; persalinan; nifas; bayi dan balita; gizi
 2026.2,pmk,B. Data program,Formulir 5,Laporan Bulanan Imunisasi,bulanan,2,campuran,tersedia,/rme/laporan/formulir-5,Hasil imunisasi bayi per desa dari kunjungan sehat; sasaran dari tabel sasaran Dinkes
 2026.2,pmk,B. Data program,Formulir 6,Laporan Bulanan Pengendalian Penyakit Menular,bulanan,4,campuran,rencana,,Kasus dari diagnosis RME; kegiatan lapangan diisi Puskesmas
@@ -18,7 +18,7 @@ versi,bagian,subtema,kode,judul,periode,klaster,sumber,status,rute,keterangan
 2026.2,pmk,B. Data program,Formulir 17,Laporan Data Mingguan Penyakit Menular Potensi KLB (W2),mingguan,4,otomatis,rencana,,Dari diagnosis penyakit potensi KLB per minggu
 2026.2,pmk,B. Data program,Formulir 18,Laporan KLB 24 Jam (W1),insidental,4,campuran,rencana,,Dikirim dalam 24 jam saat dugaan KLB
 2026.2,pmk,B. Data program,Formulir 19,Laporan Bulanan Data Kelahiran di Puskesmas,bulanan,2,otomatis,rencana,,Menunggu modul persalinan (data persalinan belum dicatat di RME)
-2026.2,pmk,B. Data program,Formulir 20,Laporan Tahunan Program,tahunan,1,campuran,rencana,,Antara lain desa yang memanfaatkan dana desa untuk UKBM; diisi Puskesmas
+2026.2,pmk,B. Data program,Formulir 20,Laporan Tahunan Program,tahunan,1,manual,tersedia,/rme/laporan/formulir-20,Dana desa dan UKBM per desa; filariasis; UCI; kesehatan anak; kesling; yankestrad diisi Puskesmas; tabel per sekolah menyusul
 2026.2,klaster,PWS KIA,PWS-ANC,PWS KIA Pelayanan Antenatal,bulanan,2,otomatis,rencana,,Lembar ANC pada format LAPORAN PWS KIA 2026
 2026.2,klaster,PWS KIA,PWS-BERSALIN,PWS KIA Persalinan,bulanan,2,otomatis,rencana,,Lembar BERSALIN
 2026.2,klaster,PWS KIA,PWS-ANC-TERPADU,PWS KIA ANC Terpadu,bulanan,2,otomatis,rencana,,Lembar ANC TERPADU

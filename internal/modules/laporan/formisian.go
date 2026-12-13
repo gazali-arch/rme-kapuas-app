@@ -1,0 +1,588 @@
+package laporan
+
+import (
+	"encoding/csv"
+	"fmt"
+	"io/fs"
+	"log"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+	"github.com/gazali-arch/rme-kapuas-app/internal/reporting"
+	"github.com/xuri/excelize/v2"
+)
+
+// Formulir isian: formulir PMK 31/2019 yang datanya belum tercatat di RME dan diisi Puskesmas (Formulir 2, 3, 20).
+// Baris dari data/laporan/formulir-NN.csv. Jenis baris: judul, angka (satu atau beberapa kolom), pilihan (mis.
+// Ya/Tidak), desa (tabel per desa wilayah kerja dengan kolom tertentu; JUMLAH dihitung), catatan (bagian lampiran yang
+// belum dapat diisi di aplikasi). Kolom dapat berupa rumus: "Total=1+2+3" (jumlah) atau "Cakupan (%)=2/1"
+// (persentase satu desimal), dengan nomor kolom dalam baris yang sama.
+
+// KolomIsian adalah satu kolom.
+type KolomIsian struct {
+	Judul   string
+	Jumlah  []int // indeks kolom yang dijumlahkan (rumus +)
+	Bagi    [2]int
+	AdaBagi bool
+}
+
+// Rumus menyatakan kolom dihitung, bukan diisi.
+func (k KolomIsian) Rumus() bool { return len(k.Jumlah) > 0 || k.AdaBagi }
+
+// BarisIsian adalah satu baris formulir isian.
+type BarisIsian struct {
+	Versi, Kunci, Jenis, Label, Satuan string
+	Kolom                              []KolomIsian
+	Pilihan                            []string
+}
+
+// FormIsian adalah satu formulir isian.
+type FormIsian struct {
+	Kode, No, Judul, Rute, Periode string // Kode "F2"; Periode "bulanan" atau "tahunan"
+	Baris                          []BarisIsian
+}
+
+func bacaKolom(spec string) ([]KolomIsian, error) {
+	if strings.TrimSpace(spec) == "" {
+		return []KolomIsian{{Judul: "Jumlah"}}, nil
+	}
+	var out []KolomIsian
+	for _, s := range strings.Split(spec, ";") {
+		judul, rumus, ada := strings.Cut(s, "=")
+		k := KolomIsian{Judul: strings.TrimSpace(judul)}
+		if ada {
+			if a, b, bagi := strings.Cut(rumus, "/"); bagi {
+				x, e1 := strconv.Atoi(a)
+				y, e2 := strconv.Atoi(b)
+				if e1 != nil || e2 != nil {
+					return nil, fmt.Errorf("rumus %q tidak valid", s)
+				}
+				k.Bagi, k.AdaBagi = [2]int{x - 1, y - 1}, true
+			} else {
+				for _, p := range strings.Split(rumus, "+") {
+					n, err := strconv.Atoi(p)
+					if err != nil {
+						return nil, fmt.Errorf("rumus %q tidak valid", s)
+					}
+					k.Jumlah = append(k.Jumlah, n-1)
+				}
+			}
+		}
+		out = append(out, k)
+	}
+	for _, k := range out {
+		for _, i := range append(append([]int{}, k.Jumlah...), k.Bagi[0], k.Bagi[1]) {
+			if i < 0 || i >= len(out) {
+				return nil, fmt.Errorf("rumus kolom %q merujuk kolom di luar baris", k.Judul)
+			}
+		}
+	}
+	return out, nil
+}
+
+// MuatFormIsian membaca baris formulir isian.
+func MuatFormIsian(fsys fs.FS, f FormIsian, berkas string) (FormIsian, error) {
+	fh, err := fsys.Open(berkas)
+	if err != nil {
+		return f, fmt.Errorf("buka %s: %w", berkas, err)
+	}
+	defer func() { _ = fh.Close() }()
+	rows, err := csv.NewReader(fh).ReadAll()
+	if err != nil {
+		return f, fmt.Errorf("baca %s: %w", berkas, err)
+	}
+	ada := map[string]bool{}
+	for i, r := range rows[1:] {
+		if len(r) < 7 {
+			return f, fmt.Errorf("%s baris %d: kolom kurang", berkas, i+2)
+		}
+		b := BarisIsian{Versi: r[0], Kunci: r[1], Jenis: r[2], Label: r[3], Satuan: r[4]}
+		if b.Kunci == "" || ada[b.Kunci] || b.Label == "" {
+			return f, fmt.Errorf("%s baris %d tidak valid", berkas, i+2)
+		}
+		ada[b.Kunci] = true
+		switch b.Jenis {
+		case "judul", "catatan":
+		case "angka", "desa":
+			if b.Kolom, err = bacaKolom(r[5]); err != nil {
+				return f, fmt.Errorf("%s baris %d: %w", berkas, i+2, err)
+			}
+		case "pilihan":
+			b.Pilihan = strings.Split(r[6], ";")
+			if len(b.Pilihan) < 2 {
+				return f, fmt.Errorf("%s baris %d: pilihan kurang", berkas, i+2)
+			}
+		default:
+			return f, fmt.Errorf("%s baris %d: jenis %q tidak dikenal", berkas, i+2, b.Jenis)
+		}
+		f.Baris = append(f.Baris, b)
+	}
+	return f, nil
+}
+
+// FormIsianBaku mengembalikan definisi Formulir 2, 3, dan 20 dari data berversi.
+func FormIsianBaku(fsys fs.FS) ([]FormIsian, error) {
+	defs := []struct {
+		f      FormIsian
+		berkas string
+	}{
+		{FormIsian{Kode: "F2", No: "Formulir 2", Judul: "Laporan Bulanan Promosi Kesehatan", Rute: "/rme/laporan/formulir-2", Periode: "bulanan"}, "data/laporan/formulir-02.csv"},
+		{FormIsian{Kode: "F3", No: "Formulir 3", Judul: "Laporan Bulanan Kesehatan Lingkungan", Rute: "/rme/laporan/formulir-3", Periode: "bulanan"}, "data/laporan/formulir-03.csv"},
+		{FormIsian{Kode: "F20", No: "Formulir 20", Judul: "Laporan Tahunan Program", Rute: "/rme/laporan/formulir-20", Periode: "tahunan"}, "data/laporan/formulir-20.csv"},
+	}
+	var out []FormIsian
+	for _, d := range defs {
+		f, err := MuatFormIsian(fsys, d.f, d.berkas)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, f)
+	}
+	return out, nil
+}
+
+// Sel adalah satu nilai pada tampilan (angka terisi, rumus, atau kosong).
+type Sel struct {
+	Nilai  int
+	Ada    bool
+	Persen bool // Nilai dalam persepuluhan persen
+	Rumus  bool
+	Nama   string // nama input formulir (kosong untuk rumus atau bila pengguna tidak berhak mengisi)
+	Label  string // label aksesibel input
+}
+
+// Teks menampilkan nilai sel.
+func (s Sel) Teks() string {
+	switch {
+	case !s.Ada:
+		return ""
+	case s.Persen:
+		return TeksPersen(s.Nilai)
+	}
+	return strconv.Itoa(s.Nilai)
+}
+
+// BarisDesa adalah satu baris tabel per desa.
+type BarisDesa struct {
+	Desa string
+	Sel  []Sel
+}
+
+// TampilIsian adalah satu baris formulir isian yang siap ditampilkan.
+type TampilIsian struct {
+	BarisIsian
+	Sel     []Sel       // angka: satu baris; pilihan: Sel[0].Nilai = nomor pilihan
+	Desa    []BarisDesa // jenis desa
+	Total   []Sel       // jenis desa: baris JUMLAH
+	Dipilih string
+}
+
+func kunciSel(b BarisIsian, kol int, desa string) string {
+	k := b.Kunci + "#" + strconv.Itoa(kol+1)
+	if desa != "" {
+		k += "@" + desa
+	}
+	return k
+}
+
+// hitungRumus mengisi sel rumus dari sel isian.
+func hitungRumus(kol []KolomIsian, sel []Sel) {
+	for i, k := range kol {
+		switch {
+		case len(k.Jumlah) > 0:
+			s := Sel{Rumus: true}
+			for _, j := range k.Jumlah {
+				if sel[j].Ada {
+					s.Nilai, s.Ada = s.Nilai+sel[j].Nilai, true
+				}
+			}
+			sel[i] = s
+		case k.AdaBagi:
+			a, b := sel[k.Bagi[0]], sel[k.Bagi[1]]
+			s := Sel{Rumus: true, Persen: true}
+			if a.Ada && b.Ada && b.Nilai > 0 {
+				s.Nilai, s.Ada = reporting.Persepuluhan(a.Nilai, b.Nilai), true
+			}
+			sel[i] = s
+		}
+	}
+}
+
+// SusunIsian menyusun tampilan formulir untuk lingkup dan periode (YYYY-MM atau YYYY).
+func (h *Handler) SusunIsian(f FormIsian, l Lingkup, per string) []TampilIsian {
+	ambil := func(kunci string) (int, bool) {
+		n, ada := 0, false
+		if h.Isian == nil {
+			return 0, false
+		}
+		for _, u := range l.Units {
+			if v, ok := h.Isian.Ambil(u.ID, f.Kode, per, kunci); ok && v.Baru != nil {
+				n, ada = n+*v.Baru, true
+			}
+		}
+		return n, ada
+	}
+	isiSel := func(b BarisIsian, desa string) []Sel {
+		sel := make([]Sel, len(b.Kolom))
+		for i, k := range b.Kolom {
+			if k.Rumus() {
+				continue
+			}
+			kunci := kunciSel(b, i, desa)
+			sel[i].Nama = "v_" + kunci
+			sel[i].Label = b.Label
+			if len(b.Kolom) > 1 {
+				sel[i].Label += " – " + k.Judul
+			}
+			if desa != "" {
+				sel[i].Label += ", " + desa
+			}
+			sel[i].Nilai, sel[i].Ada = ambil(kunci)
+		}
+		hitungRumus(b.Kolom, sel)
+		return sel
+	}
+	var out []TampilIsian
+	for _, b := range f.Baris {
+		t := TampilIsian{BarisIsian: b}
+		switch b.Jenis {
+		case "angka":
+			t.Sel = isiSel(b, "")
+		case "pilihan":
+			n, ok := ambil(kunciSel(b, 0, ""))
+			t.Sel = []Sel{{Nilai: n, Ada: ok, Nama: "v_" + kunciSel(b, 0, "")}}
+			if ok && n >= 1 && n <= len(b.Pilihan) {
+				t.Dipilih = b.Pilihan[n-1]
+			}
+		case "desa":
+			var desa []string
+			for _, u := range l.Units {
+				desa = append(desa, h.DesaWilayah(u)...)
+			}
+			t.Total = make([]Sel, len(b.Kolom))
+			for _, d := range desa {
+				sel := isiSel(b, d)
+				t.Desa = append(t.Desa, BarisDesa{Desa: d, Sel: sel})
+				for i, s := range sel {
+					if !b.Kolom[i].Rumus() && s.Ada {
+						t.Total[i].Nilai, t.Total[i].Ada = t.Total[i].Nilai+s.Nilai, true
+					}
+				}
+			}
+			hitungRumus(b.Kolom, t.Total)
+		}
+		out = append(out, t)
+	}
+	return out
+}
+
+func (f FormIsian) periodeDari(r *http.Request, q string, now time.Time) (per, label string, awal time.Time) {
+	if f.Periode == "tahunan" {
+		th := now.Year()
+		if n, err := strconv.Atoi(q); err == nil && n >= now.Year()-2 && n <= now.Year() {
+			th = n
+		}
+		return strconv.Itoa(th), "Tahun " + strconv.Itoa(th), time.Date(th, 1, 1, 0, 0, 0, 0, loket.WIB)
+	}
+	a := bulanLaporan(q, now)
+	return a.Format("2006-01"), periode(a), a
+}
+
+type formIsianPage struct {
+	pageBase
+	F               FormIsian
+	Baris           []TampilIsian
+	Per, PerLabel   string
+	Pilihan         []struct{ Nilai, Label string }
+	Lingkup         Lingkup
+	Lingkups        []PilihanLingkup
+	Kueri           string
+	BolehIsi, Kunci bool
+	Berhasil        string
+}
+
+// hapusNama membuat tampilan hanya-baca: sel tanpa nama input ditampilkan sebagai angka.
+func hapusNama(baris []TampilIsian) {
+	for i := range baris {
+		for j := range baris[i].Sel {
+			baris[i].Sel[j].Nama = ""
+		}
+		for k := range baris[i].Desa {
+			for j := range baris[i].Desa[k].Sel {
+				baris[i].Desa[k].Sel[j].Nama = ""
+			}
+		}
+	}
+}
+
+func (h *Handler) cariFormIsian(kode string) (FormIsian, bool) {
+	for _, f := range h.FormIsian {
+		if f.Rute == "/rme/laporan/"+kode {
+			return f, true
+		}
+	}
+	return FormIsian{}, false
+}
+
+// lingkupIsian membatasi lingkup formulir isian ke Puskesmas atau kabupaten (isian tidak terpilah per desa).
+func (h *Handler) lingkupIsian(r *http.Request, u loket.Unit) (Lingkup, []PilihanLingkup) {
+	l, pil := h.lingkup(r, u)
+	if l.Kode != "kab" {
+		l = SatuUnit(u)
+	}
+	var out []PilihanLingkup
+	for _, p := range pil {
+		if p.Nilai == "" || p.Nilai == "kab" {
+			out = append(out, p)
+		}
+	}
+	return l, out
+}
+
+func (h *Handler) formIsian(w http.ResponseWriter, r *http.Request) {
+	f, ok := h.cariFormIsian(r.PathValue("form"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	b := h.base(r, f.No+" "+f.Judul)
+	pesan := ""
+	if r.URL.Query().Get("ok") == "isian" {
+		pesan = "ok"
+	}
+	h.renderFormIsian(w, r, b, f, r.URL.Query().Get("periode"), http.StatusOK, pesan)
+}
+
+func (h *Handler) renderFormIsian(w http.ResponseWriter, r *http.Request, b pageBase, f FormIsian, q string, status int, pesan string) {
+	b.Tab = BagianPMK
+	d := formIsianPage{pageBase: b, F: f}
+	var awal time.Time
+	d.Per, d.PerLabel, awal = f.periodeDari(r, q, b.Now)
+	if f.Periode == "tahunan" {
+		for i := 0; i < 3; i++ {
+			th := strconv.Itoa(b.Now.Year() - i)
+			d.Pilihan = append(d.Pilihan, struct{ Nilai, Label string }{th, "Tahun " + th})
+		}
+	} else {
+		d.Pilihan = h.pilihanBulan(b.Now)
+		d.Kunci = h.Terkunci(r.Context(), b.Unit, awal)
+	}
+	d.Lingkup, d.Lingkups = h.lingkupIsian(r, b.Unit)
+	d.Kueri = "periode=" + d.Per
+	if d.Lingkup.Kode != "" {
+		d.Kueri += "&lingkup=" + d.Lingkup.Kode
+	}
+	d.BolehIsi = BolehIsi(r) && h.Isian != nil && d.Lingkup.Kode == "" && !d.Kunci
+	d.Baris = h.SusunIsian(f, d.Lingkup, d.Per)
+	if !d.BolehIsi {
+		hapusNama(d.Baris)
+	}
+	if pesan == "ok" {
+		d.Berhasil = "Isian Puskesmas tersimpan."
+	} else {
+		d.Pesan = pesan
+	}
+	if err := h.r.Render(w, status, "laporan_isian", "layout", d); err != nil {
+		log.Printf("render laporan_isian: %v", err)
+		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+	}
+}
+
+func (h *Handler) simpanFormIsian(w http.ResponseWriter, r *http.Request) {
+	f, ok := h.cariFormIsian(r.PathValue("form"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 256<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca.", http.StatusBadRequest)
+		return
+	}
+	b := h.base(r, f.No)
+	if !BolehIsi(r) || h.Isian == nil {
+		http.Error(w, "Anda tidak berhak mengisi laporan ini.", http.StatusForbidden)
+		return
+	}
+	per, _, awal := f.periodeDari(r, r.PostFormValue("periode"), b.Now)
+	if f.Periode != "tahunan" && h.Terkunci(r.Context(), b.Unit, awal) {
+		h.renderFormIsian(w, r, b, f, per, http.StatusConflict, "Laporan bulan ini sudah dikunci (tutup buku); isian tidak dapat diubah.")
+		return
+	}
+	oleh := auth.PelakuDari(r, PeranLaporan)
+	nama := PeranLaporan
+	if sess, ok := auth.FromContext(r.Context()); ok {
+		nama = sess.Nama
+	}
+	type nilai struct {
+		kunci string
+		v     *int
+	}
+	var semua []nilai
+	for _, t := range h.SusunIsian(f, SatuUnit(b.Unit), per) {
+		var sel []Sel
+		switch t.Jenis {
+		case "angka", "pilihan":
+			sel = t.Sel
+		case "desa":
+			for _, d := range t.Desa {
+				sel = append(sel, d.Sel...)
+			}
+		}
+		for _, s := range sel {
+			if s.Rumus || s.Nama == "" {
+				continue
+			}
+			v, err := bacaAngka(r.PostFormValue(s.Nama))
+			if err == nil && t.Jenis == "pilihan" && v != nil && (*v < 1 || *v > len(t.Pilihan)) {
+				err = ErrIsian
+			}
+			if err != nil {
+				h.renderFormIsian(w, r, b, f, per, http.StatusUnprocessableEntity, t.Label+": "+ErrIsian.Error()+".")
+				return
+			}
+			semua = append(semua, nilai{strings.TrimPrefix(s.Nama, "v_"), v})
+		}
+	}
+	for _, x := range semua {
+		if err := h.Isian.Simpan(r.Context(), b.Unit.ID, f.Kode, per, x.kunci, Nilai{Baru: x.v, Oleh: nama}, oleh); err != nil {
+			log.Printf("isian %s: %v", f.Kode, err)
+			h.renderFormIsian(w, r, b, f, per, http.StatusInternalServerError, "Isian belum tersimpan karena gangguan. Coba lagi.")
+			return
+		}
+	}
+	http.Redirect(w, r, f.Rute+"?periode="+per+"&ok=isian", http.StatusSeeOther) // #nosec G710 -- rute dari katalog, periode hasil parse
+}
+
+func (h *Handler) formIsianXLSX(w http.ResponseWriter, r *http.Request) {
+	f, ok := h.cariFormIsian(strings.TrimSuffix(r.PathValue("form"), ".xlsx"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	b := h.base(r, f.No)
+	per, label, _ := f.periodeDari(r, r.URL.Query().Get("periode"), b.Now)
+	lk, _ := h.lingkupIsian(r, b.Unit)
+	data, err := BuatXLSXIsian(f, lk.Label, label, h.SusunIsian(f, lk, per))
+	if err != nil {
+		log.Printf("%s xlsx: %v", f.Kode, err)
+		http.Error(w, f.No+" belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
+		return
+	}
+	h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA "+f.No, b.Unit.ID+" "+per+" "+lk.Kode)
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+strings.TrimPrefix(f.Rute, "/rme/laporan/")+"-"+b.Unit.ID+"-"+per+`.xlsx"`)
+	w.Header().Set("Cache-Control", "no-store")
+	if _, err := w.Write(data); err != nil { // #nosec G705 -- arsip XLSX biner (Content-Type spreadsheetml, nosniff), bukan HTML
+		log.Printf("tulis %s xlsx: %v", f.Kode, err)
+	}
+}
+
+// BuatXLSXIsian menyusun workbook formulir isian. Tabel per desa ditulis sesuai lampiran: kolom per kolom formulir,
+// baris per desa, lalu JUMLAH. Sel kosong berarti belum diisi.
+func BuatXLSXIsian(f FormIsian, unit, per string, baris []TampilIsian) ([]byte, error) {
+	x := excelize.NewFile()
+	defer func() { _ = x.Close() }()
+	sheet := f.No
+	if err := x.SetSheetName("Sheet1", sheet); err != nil {
+		return nil, fmt.Errorf("nama lembar: %w", err)
+	}
+	row := 1
+	tulis := func(col int, v string) error {
+		cell, err := excelize.CoordinatesToCellName(col, row)
+		if err != nil {
+			return fmt.Errorf("alamat sel: %w", err)
+		}
+		if n, err := strconv.Atoi(v); err == nil {
+			err = x.SetCellInt(sheet, cell, int64(n))
+			if err != nil {
+				return fmt.Errorf("tulis sel %s: %w", cell, err)
+			}
+			return nil
+		}
+		if err := x.SetCellStr(sheet, cell, aman(v)); err != nil {
+			return fmt.Errorf("tulis sel %s: %w", cell, err)
+		}
+		return nil
+	}
+	if err := tulis(1, f.No+" "+f.Judul+" · "+unit+" · "+per); err != nil {
+		return nil, err
+	}
+	row += 2
+	for _, b := range baris {
+		switch b.Jenis {
+		case "judul", "catatan":
+			if err := tulis(1, b.Label); err != nil {
+				return nil, err
+			}
+			row++
+		case "pilihan":
+			for c, v := range []string{b.Label, b.Dipilih} {
+				if err := tulis(c+1, v); err != nil {
+					return nil, err
+				}
+			}
+			row++
+		case "angka":
+			if len(b.Kolom) > 1 {
+				for i, k := range b.Kolom {
+					if err := tulis(i+2, k.Judul); err != nil {
+						return nil, err
+					}
+				}
+				row++
+			}
+			if err := tulis(1, b.Label); err != nil {
+				return nil, err
+			}
+			for i, s := range b.Sel {
+				if err := tulis(i+2, s.Teks()); err != nil {
+					return nil, err
+				}
+			}
+			if b.Satuan != "" {
+				if err := tulis(len(b.Sel)+2, b.Satuan); err != nil {
+					return nil, err
+				}
+			}
+			row++
+		case "desa":
+			if err := tulis(1, b.Label); err != nil {
+				return nil, err
+			}
+			row++
+			if err := tulis(1, "Desa/Kelurahan"); err != nil {
+				return nil, err
+			}
+			for i, k := range b.Kolom {
+				if err := tulis(i+2, k.Judul); err != nil {
+					return nil, err
+				}
+			}
+			row++
+			for _, d := range append(b.Desa, BarisDesa{Desa: "JUMLAH", Sel: b.Total}) {
+				if err := tulis(1, d.Desa); err != nil {
+					return nil, err
+				}
+				for i, s := range d.Sel {
+					if err := tulis(i+2, s.Teks()); err != nil {
+						return nil, err
+					}
+				}
+				row++
+			}
+		}
+	}
+	if err := x.SetColWidth(sheet, "A", "A", 70); err != nil {
+		return nil, fmt.Errorf("lebar kolom: %w", err)
+	}
+	buf, err := x.WriteToBuffer()
+	if err != nil {
+		return nil, fmt.Errorf("tulis workbook: %w", err)
+	}
+	return buf.Bytes(), nil
+}

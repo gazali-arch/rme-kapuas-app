@@ -132,3 +132,67 @@ func TestTutupBuku(t *testing.T) {
 		t.Error("Puskesmas lain tidak ikut disahkan")
 	}
 }
+
+// TestFormIsian: Formulir 2, 3, dan 20 termuat; rumus jumlah dan persentase; tabel desa menjumlahkan per desa.
+func TestFormIsian(t *testing.T) {
+	forms, err := FormIsianBaku(rmekapuas.Assets)
+	if err != nil || len(forms) != 3 {
+		t.Fatalf("FormIsianBaku = %d form, %v", len(forms), err)
+	}
+	for _, f := range forms {
+		if len(f.Baris) < 5 {
+			t.Errorf("%s hanya %d baris", f.No, len(f.Baris))
+		}
+	}
+	if _, err := bacaKolom("A;B;C=1+4"); err == nil {
+		t.Error("rumus merujuk kolom di luar baris harus ditolak")
+	}
+	kol, err := bacaKolom("Sasaran;Dapat;Total=1+2;Cakupan (%)=2/1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sel := []Sel{{Nilai: 8, Ada: true}, {Nilai: 3, Ada: true}, {}, {}}
+	hitungRumus(kol, sel)
+	if sel[2].Nilai != 11 || sel[3].Teks() != "37,5" {
+		t.Errorf("rumus = %d, %q", sel[2].Nilai, sel[3].Teks())
+	}
+	nol := []Sel{{Nilai: 0, Ada: true}, {Nilai: 0, Ada: true}, {}, {}}
+	hitungRumus(kol, nol)
+	if nol[2].Teks() != "0" || nol[3].Ada {
+		t.Errorf("sasaran 0: total %q, cakupan ada=%v", nol[2].Teks(), nol[3].Ada)
+	}
+
+	h, lk, _ := siapkanHandler(t)
+	h.FormIsian = forms
+	h.Isian = NewStoreIsian()
+	f, _ := h.cariFormIsian("formulir-20")
+	u := lk.UnitByID("pkm-mantangai")
+	desa := h.DesaWilayah(u)
+	if len(desa) < 2 {
+		t.Fatal("desa wilayah kerja kurang")
+	}
+	var b BarisIsian
+	for _, x := range f.Baris {
+		if x.Kunci == "2.a" {
+			b = x
+		}
+	}
+	oleh := audit.Sebagai("kapus")
+	for i, d := range desa[:2] {
+		v := i + 2
+		if err := h.Isian.Simpan(context.Background(), u.ID, f.Kode, "2026", kunciSel(b, 0, d), Nilai{Baru: &v}, oleh); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tp := range h.SusunIsian(f, SatuUnit(u), "2026") {
+		if tp.Kunci != "2.a" {
+			continue
+		}
+		if len(tp.Desa) != len(desa) || tp.Desa[0].Sel[3].Nilai != 2 || tp.Total[0].Nilai != 5 || tp.Total[3].Nilai != 5 || tp.Total[1].Ada {
+			t.Errorf("filariasis per desa = %+v total %+v", tp.Desa[0].Sel, tp.Total)
+		}
+	}
+	if _, ok := h.Isian.Ambil(u.ID, f.Kode, "2025", kunciSel(b, 0, desa[0])); ok {
+		t.Error("isian tahun lain tidak boleh terbaca")
+	}
+}

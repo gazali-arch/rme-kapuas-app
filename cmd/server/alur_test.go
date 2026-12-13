@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -1639,5 +1640,70 @@ func TestTutupBukuHTTP(t *testing.T) {
 	}
 	if _, page, _ := masuk(t, srv, "dinkes1").get(t, "/rme/laporan/wilayah?lingkup=kab&bulan="+lalu, nil); !strings.Contains(page, "Tutup buku") || !strings.Contains(page, "Dikunci sistem") {
 		t.Error("Dinkes harus melihat status tutup buku per Puskesmas")
+	}
+}
+
+// TestFormulirIsian: kapus mengisi Formulir 3 (bulanan) dan tabel desa Formulir 20 (tahunan); nilai tampil, rumus
+// terhitung, Excel memuat isian; dinkes1 melihat jumlah kabupaten tanpa kolom isian dan tidak boleh mengisi.
+func TestFormulirIsian(t *testing.T) {
+	srv := testServer(t)
+	bulan := time.Now().In(loket.WIB).Format("2006-01")
+	tahun := bulan[:4]
+	kp := masuk(t, srv, "kapus1")
+	code, page, _ := kp.get(t, "/rme/laporan/formulir-3?periode="+bulan, nil)
+	if code != http.StatusOK || !strings.Contains(page, `name="v_1.a#1"`) || !strings.Contains(page, "Kesehatan Lingkungan") {
+		t.Fatalf("Formulir 3 kapus = %d, harus memuat kolom isian", code)
+	}
+	if code, page := kp.post(t, "/rme/laporan/formulir-3", url.Values{"periode": {bulan}, "v_1.a#1": {"x"}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "bilangan bulat") {
+		t.Errorf("isian tidak sah = %d", code)
+	}
+	if code, _ := kp.post(t, "/rme/laporan/formulir-3", url.Values{"periode": {bulan}, "v_1.a#1": {"12"}, "v_1.b#1": {"0"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan Formulir 3 = %d", code)
+	}
+	_, page, _ = kp.get(t, "/rme/laporan/formulir-3?periode="+bulan+"&ok=isian", nil)
+	if !strings.Contains(page, "Isian Puskesmas tersimpan") || !regexp.MustCompile(`name="v_1\.a#1"[^>]*value="12"`).MatchString(page) || !regexp.MustCompile(`name="v_1\.b#1"[^>]*value="0"`).MatchString(page) {
+		t.Error("nilai Formulir 3 harus tampil kembali, termasuk angka 0")
+	}
+
+	_, page, _ = kp.get(t, "/rme/laporan/formulir-20?periode="+tahun, nil)
+	m := regexp.MustCompile(`name="(v_2\.a#1@[^"]+)"`).FindStringSubmatch(page)
+	if m == nil {
+		t.Fatal("Formulir 20 harus memuat tabel filariasis per desa")
+	}
+	nama := html.UnescapeString(m[1])
+	if code, _ := kp.post(t, "/rme/laporan/formulir-20", url.Values{"periode": {tahun}, nama: {"4"}, strings.Replace(nama, "#1@", "#3@", 1): {"1"}, "v_4.c#1": {"1"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan Formulir 20 = %d", code)
+	}
+	_, page, _ = kp.get(t, "/rme/laporan/formulir-20?periode="+tahun, nil)
+	if !strings.Contains(page, `<option value="1" selected>Ya</option>`) || !strings.Contains(page, `title="Dihitung otomatis">5</span>`) {
+		t.Error("Formulir 20: pilihan Ya dan total filariasis 5 harus tampil")
+	}
+	_, body, _ := kp.get(t, "/rme/laporan/formulir-20.xlsx?periode="+tahun, nil)
+	wb, err := excelize.OpenReader(bytes.NewReader([]byte(body)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = wb.Close() }()
+	rows, _ := wb.GetRows("Formulir 20")
+	jumlah, ya := false, false
+	for _, r := range rows {
+		if len(r) >= 5 && r[0] == "JUMLAH" && r[1] == "4" && r[3] == "1" && r[4] == "5" {
+			jumlah = true
+		}
+		if len(r) >= 2 && strings.HasPrefix(r[0], "c. Puskesmas mampu") && r[1] == "Ya" {
+			ya = true
+		}
+	}
+	if !jumlah || !ya {
+		t.Errorf("Excel Formulir 20: jumlah filariasis %v, pilihan %v", jumlah, ya)
+	}
+
+	dk := masuk(t, srv, "dinkes1")
+	_, page, _ = dk.get(t, "/rme/laporan/formulir-3?periode="+bulan+"&lingkup=kab", nil)
+	if strings.Contains(page, `name="v_1.a#1"`) || !strings.Contains(page, "<strong>12</strong>") || !strings.Contains(page, "Kabupaten") {
+		t.Error("dinkes1 melihat jumlah isian kabupaten tanpa kolom isian")
+	}
+	if code, _ := dk.post(t, "/rme/laporan/formulir-3", url.Values{"periode": {bulan}, "v_1.a#1": {"1"}}, nil); code != http.StatusForbidden {
+		t.Errorf("dinkes1 mengisi = %d, want 403", code)
 	}
 }

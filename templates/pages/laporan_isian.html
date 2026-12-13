@@ -1,0 +1,42 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "isian_sel"}}{{if .Rumus}}<span class="mono muted" title="Dihitung otomatis">{{if .Ada}}{{.Teks}}{{else}}–{{end}}</span>{{else if .Nama}}<input class="form-input mono input-isian" name="{{.Nama}}" aria-label="{{.Label}}" value="{{if .Ada}}{{.Nilai}}{{end}}" inputmode="numeric" maxlength="12" autocomplete="off">{{else}}<span class="mono">{{if .Ada}}<strong>{{.Teks}}</strong>{{else}}<span class="muted">–</span>{{end}}</span>{{end}}{{end}}
+{{define "content"}}
+{{template "laporan_head" .}}
+<section class="card" aria-labelledby="h-isian">
+  <h2 id="h-isian">{{.F.No}} · {{.F.Judul}} <span class="muted small">· {{.Lingkup.Label}} · {{.PerLabel}}</span></h2>
+  {{if .Kunci}}<p class="small"><span class="chip st-wait">Terkunci</span> <span class="muted">Laporan bulan ini sudah ditutup buku; isian tidak dapat diubah.</span></p>{{end}}
+  <form class="inline-form" method="get" action="{{.F.Rute}}">
+    <label class="small" for="periode">{{if eq .F.Periode "tahunan"}}Tahun{{else}}Bulan{{end}}</label>
+    <select class="form-select" id="periode" name="periode">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Per}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    {{if gt (len .Lingkups) 1}}{{template "lingkup_pilih" .}}{{end}}
+    <button class="btn btn-outline" type="submit">Tampilkan</button>
+    <a class="btn btn-primary" href="{{.F.Rute}}.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+  </form>
+  <p class="muted small">Data formulir ini belum tercatat di RME, sehingga seluruhnya diisi Puskesmas. Kolom bertanda abu-abu dihitung otomatis. Kosongkan kolom bila datanya belum ada; angka nol tulis 0.</p>
+  {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+  {{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
+  {{if not .BolehIsi}}<p class="muted small">{{if eq .Lingkup.Kode "kab"}}Lingkup kabupaten menjumlahkan isian semua Puskesmas.{{else if not .Kunci}}Isian hanya dapat diisi Kapus, Admin Puskesmas, atau PJ Klaster.{{end}}</p>{{end}}
+  {{if .BolehIsi}}<form method="post" action="{{.F.Rute}}"><input type="hidden" name="periode" value="{{.Per}}">{{end}}
+  {{range .Baris}}
+    {{if eq .Jenis "judul"}}<h3 class="isian-judul">{{.Label}}</h3>
+    {{else if eq .Jenis "catatan"}}<p class="small isian-baris"><span class="chip st-wait">Menyusul</span> {{.Label}}</p>
+    {{else if eq .Jenis "pilihan"}}{{$b := .}}<div class="isian-baris"><label class="small" for="{{(index .Sel 0).Nama}}">{{.Label}}</label>
+      {{if $.BolehIsi}}<select class="form-select" id="{{(index .Sel 0).Nama}}" name="{{(index .Sel 0).Nama}}"><option value="">– belum diisi –</option>{{range $i, $p := .Pilihan}}<option value="{{add $i 1}}" {{if eq $p $b.Dipilih}}selected{{end}}>{{$p}}</option>{{end}}</select>
+      {{else}}<strong>{{if .Dipilih}}{{.Dipilih}}{{else}}<span class="muted">–</span>{{end}}</strong>{{end}}</div>
+    {{else if eq .Jenis "angka"}}
+      {{if eq (len .Kolom) 1}}<div class="isian-baris isian-angka"><span class="small">{{.Label}}</span>
+        <span>{{template "isian_sel" (index .Sel 0)}} <span class="muted small">{{.Satuan}}</span></span></div>
+      {{else}}<div class="isian-baris"><p class="small">{{.Label}}{{with .Satuan}} <span class="muted">({{.}})</span>{{end}}</p>
+        <table class="lk-tbl compact isian-tbl"><thead><tr>{{range .Kolom}}<th class="r">{{.Judul}}</th>{{end}}</tr></thead>
+        <tbody><tr>{{range .Sel}}<td class="r">{{template "isian_sel" .}}</td>{{end}}</tr></tbody></table></div>{{end}}
+    {{else if eq .Jenis "desa"}}<div class="isian-baris"><p class="small">{{.Label}}</p>
+      {{if .Desa}}<table class="lk-tbl compact isian-tbl">
+        <thead><tr><th>Desa/Kelurahan</th>{{range .Kolom}}<th class="r">{{.Judul}}</th>{{end}}</tr></thead>
+        <tbody>{{range .Desa}}<tr><td>{{.Desa}}</td>{{range .Sel}}<td class="r">{{template "isian_sel" .}}</td>{{end}}</tr>{{end}}</tbody>
+        <tfoot><tr><th>JUMLAH</th>{{range .Total}}<th class="r mono">{{if .Ada}}{{.Teks}}{{else}}–{{end}}</th>{{end}}</tr></tfoot>
+      </table>{{else}}<p class="muted small">Daftar desa wilayah kerja Puskesmas ini belum tersedia di data wilayah, sehingga tabel per desa belum dapat diisi.</p>{{end}}</div>
+    {{end}}
+  {{end}}
+  {{if .BolehIsi}}<div class="row-actions"><button class="btn btn-primary" type="submit">Simpan isian Puskesmas</button></div></form>{{end}}
+</section>
+{{end}}
