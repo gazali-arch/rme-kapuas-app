@@ -8,10 +8,10 @@ versi,bagian,subtema,kode,judul,periode,klaster,sumber,status,rute,keterangan
 2026.2,pmk,B. Data program,Formulir 7,Laporan Bulanan Pengendalian Penyakit Tidak Menular,bulanan,3,otomatis,rencana,,Skrining PTM dan CKG; IVA dan SADANIS
 2026.2,pmk,B. Data program,Formulir 8,Laporan Bulanan Keperawatan Kesehatan Masyarakat,bulanan,5,campuran,rencana,,Asuhan keperawatan individu; keluarga; kelompok
 2026.2,pmk,B. Data program,Formulir 9,Laporan Bulanan Kesehatan Kerja dan Olah Raga,bulanan,3,campuran,rencana,,Pos UKK dan kebugaran
-2026.2,pmk,B. Data program,Formulir 10,Laporan Bulanan Pelayanan Puskesmas,bulanan,5,otomatis,rencana,,Kunjungan; rawat inap; laboratorium; farmasi
+2026.2,pmk,B. Data program,Formulir 10,Laporan Bulanan Pelayanan Puskesmas,bulanan,5,campuran,tersedia,/rme/laporan/formulir-10,Kunjungan; rujukan; gigi; laboratorium; farmasi dari RME; rawat inap dan sebagian kegiatan diisi Puskesmas
 2026.2,pmk,B. Data program,Formulir 11,Laporan Bulanan Kesakitan Umum,bulanan,2;3;4;5,otomatis,tersedia,/rme/laporan/formulir-11,Daftar penyakit dan kolom sesuai lampiran; kasus baru dan lama per bulan
 2026.2,pmk,B. Data program,Formulir 12,"Laporan Bulanan Kesakitan Berdasarkan Gejala, Penyebab Penyakit atau Kondisi Pasien",bulanan,5,otomatis,rencana,,Memerlukan pemetaan kode unik gejala
-2026.2,pmk,B. Data program,Formulir 13,Laporan Bulanan Kesakitan Gigi dan Mulut,bulanan,5,otomatis,rencana,,Dari diagnosis Poli Gigi
+2026.2,pmk,B. Data program,Formulir 13,Laporan Bulanan Kesakitan Gigi dan Mulut,bulanan,5,otomatis,tersedia,/rme/laporan/formulir-13,Daftar penyakit dan kelompok umur sesuai lampiran; kasus baru dan lama per bulan
 2026.2,pmk,B. Data program,Formulir 14,Laporan Bulanan Kesakitan Terbanyak,bulanan,2;3;4;5,otomatis,tersedia,/rme/laporan/formulir-14,Sepuluh penyakit terbanyak dari Formulir 11
 2026.2,pmk,B. Data program,Formulir 15,Laporan Bulanan Data Kematian di Puskesmas,bulanan,5,otomatis,rencana,,Dari cara keluar meninggal
 2026.2,pmk,B. Data program,Formulir 16,Laporan Bulanan Pemakaian dan Lembar Permintaan Obat (LPLPO),bulanan,5,otomatis,modul,/rme/apotek/lplpo,Dibuka apoteker di menu Apotek

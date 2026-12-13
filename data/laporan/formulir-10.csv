@@ -1,0 +1,54 @@
+versi,bagian,no,kegiatan,satuan,kolom,sumber
+PMK31-2019,I,,KUNJUNGAN PUSKESMAS,,judul,
+PMK31-2019,I,1,Jumlah kunjungan puskesmas (baru dan lama),,baru_lama,kunjungan
+PMK31-2019,I,2,Jumlah kunjungan peserta JKN,orang,jumlah,kunjungan_jkn
+PMK31-2019,I,3,Jumlah kunjungan peserta asuransi kesehatan lainnya,orang,jumlah,kunjungan_asuransi_lain
+PMK31-2019,I,4,Jumlah penderita yang dirujuk ke,,judul,
+PMK31-2019,I,4a,Puskesmas rawat inap,orang,jumlah,rujuk_ranap
+PMK31-2019,I,4b,Fasilitas kesehatan rujukan tingkat lanjut (FKRTL),orang,jumlah,rujuk_fkrtl
+PMK31-2019,I,5,Jumlah penderita penyakit tidak menular dirujuk ke fasilitas pelayanan kesehatan rujukan tingkat lanjut,orang,jumlah,rujuk_ptm
+PMK31-2019,I,6,Jumlah penderita yang dirujuk balik dari,,judul,
+PMK31-2019,I,6a,Puskesmas rawat inap,orang,jumlah,isian
+PMK31-2019,I,6b,Fasilitas pelayanan kesehatan rujukan tingkat lanjut,orang,jumlah,isian
+PMK31-2019,I,7,Jumlah rujukan dari Posbindu PTM ke puskesmas,orang,jumlah,isian
+PMK31-2019,II,,RAWAT INAP,,judul,
+PMK31-2019,II,1,Jumlah penderita rawat inap,orang,jumlah,isian
+PMK31-2019,II,2,"Jumlah ibu hamil, melahirkan, nifas dengan gangguan kesehatan dirawat inap",orang,jumlah,isian
+PMK31-2019,II,3,Jumlah anak berumur <5 tahun sakit dirawat inap,orang,jumlah,isian
+PMK31-2019,II,4,Jumlah penderita cedera/kecelakaan dirawat inap,orang,jumlah,isian
+PMK31-2019,II,5,Jumlah penderita penyakit tidak menular dirawat inap,orang,jumlah,isian
+PMK31-2019,II,6,Jumlah penderita yang keluar sembuh dari rawat inap puskesmas,orang,jumlah,isian
+PMK31-2019,II,7,Jumlah hari rawat semua penderita rawat inap,hari,jumlah,isian
+PMK31-2019,III,,PELAYANAN KESAKITAN GIGI DAN MULUT,,judul,
+PMK31-2019,III,1,Jumlah penambalan gigi tetap,,baru_lama,isian
+PMK31-2019,III,2,Jumlah penambalan gigi sulung,,baru_lama,isian
+PMK31-2019,III,3,Jumlah pencabutan gigi tetap,,baru_lama,tindakan:CABUT_TETAP
+PMK31-2019,III,4,Jumlah pencabutan gigi sulung,,baru_lama,tindakan:CABUT_SULUNG
+PMK31-2019,III,5,Jumlah pembersihan karang gigi,,baru_lama,tindakan:SCALING
+PMK31-2019,III,6,Jumlah premedikasi/pengobatan,,baru_lama,isian
+PMK31-2019,III,7,Jumlah pelayanan rujukan gigi,,baru_lama,rujuk_gigi
+PMK31-2019,III,8,Jumlah SD/MI dilaksanakan pemeriksaan kesehatan gigi dan mulut,,baru_lama,isian
+PMK31-2019,III,9,Jumlah murid SD/MI perlu perawatan kesehatan gigi,,baru_lama,isian
+PMK31-2019,III,10,Jumlah murid SD/MI yang mendapat perawatan kesehatan gigi,,baru_lama,isian
+PMK31-2019,III,11,Jumlah pemasangan gigi tiruan,,baru_lama,isian
+PMK31-2019,III,12,Jumlah ibu hamil yang mendapatkan perawatan gigi,,baru_lama,isian
+PMK31-2019,III,13,Jumlah TK/PAUD yang dilakukan pemeriksaan kesehatan gigi dan mulut,,jumlah,isian
+PMK31-2019,IV,,PELAYANAN LABORATORIUM,,judul,
+PMK31-2019,IV,1,Jumlah pemeriksaan hematologi,,jumlah,lab:hematologi
+PMK31-2019,IV,2,Jumlah pemeriksaan kimia klinik,,jumlah,lab:kimia_klinik
+PMK31-2019,IV,3,Jumlah pemeriksaan urinalisa,,jumlah,lab:urinalisa
+PMK31-2019,IV,4,Jumlah pemeriksaan mikrobiologi dan parasitologi,,jumlah,lab:mikrobiologi
+PMK31-2019,IV,5,Jumlah pemeriksaan imunologi,,jumlah,lab:imunologi
+PMK31-2019,IV,6,Jumlah pemeriksaan tinja,,jumlah,lab:tinja
+PMK31-2019,V,,PELAYANAN FARMASI,,judul,
+PMK31-2019,V,1,Jumlah resep dari rawat jalan,,jumlah,resep_rajal
+PMK31-2019,V,2,Jumlah resep dari rawat inap,,jumlah,isian
+PMK31-2019,V,3,Jumlah konseling obat,,jumlah,isian
+PMK31-2019,V,4,Jumlah pemberian informasi obat,,jumlah,isian
+PMK31-2019,V,5,Jumlah penggunaan antibiotik pada ISPA non-pneumonia,,jumlah,ab_ispa
+PMK31-2019,V,5,Jumlah kasus ISPA non-pneumonia,,jumlah,kasus_ispa
+PMK31-2019,V,6,Jumlah penggunaan antibiotik pada diare non-spesifik,,jumlah,ab_diare
+PMK31-2019,V,6,Jumlah kasus diare non-spesifik,,jumlah,kasus_diare
+PMK31-2019,V,7,Jumlah penggunaan injeksi pada myalgia,,jumlah,injeksi_myalgia
+PMK31-2019,V,7,Jumlah kasus myalgia,,jumlah,kasus_myalgia
+PMK31-2019,V,8,Jumlah item obat semua resep,,jumlah,item_obat

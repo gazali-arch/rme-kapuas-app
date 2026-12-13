@@ -1398,3 +1398,75 @@ func TestKatalogLaporanHTTP(t *testing.T) {
 		t.Errorf("loket1 membuka laporan = %d, want 403", code)
 	}
 }
+
+// TestFormulir10Dan13: Formulir 10 menghitung kunjungan, rujukan, resep, antibiotik ISPA, dan lab dari RME; baris
+// rawat inap menjadi isian. Formulir 13 hanya memuat diagnosis gigi.
+func TestFormulir10Dan13(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	dok := masuk(t, srv, "dokter1")
+	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	for _, kode := range []string{"J06.9", "K02.1"} {
+		dok.post(t, "/rme/poli/"+vid+"/dx", url.Values{"kode": {kode}}, nil)
+	}
+	dok.post(t, "/rme/poli/"+vid+"/simpan/penunjang", url.Values{"lab": {"GDS", "HB"}}, nil)
+	dok.post(t, "/rme/poli/"+vid+"/resep", url.Values{"kfa": {"92001267"}}, nil)
+	dok.post(t, "/rme/poli/"+vid+"/resep/0/ubah", url.Values{"dosis": {"3 x 1"}, "jumlah": {"10"}}, nil)
+	dok.post(t, "/rme/poli/"+vid+"/simpan/akhir", url.Values{"rtl": {"Rujuk ke FKRTL"}, "prognosis": {"Baik"}, "cara_keluar": {"Rujuk"}}, nil)
+	l := masuk(t, srv, "lab1")
+	if code, _ := l.post(t, "/rme/lab/"+vid+"/simpan", url.Values{"aksi": {"validasi"}, "n_GDS": {"100"}, "n_HB": {"14"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("validasi lab = %d", code)
+	}
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("selesai = %d", code)
+	}
+	bulan := time.Now().In(loket.WIB).Format("2006-01")
+	kp := masuk(t, srv, "kapus1")
+	code, page, _ := kp.get(t, "/rme/laporan/formulir-10?bulan="+bulan, nil)
+	if code != http.StatusOK {
+		t.Fatalf("Formulir 10 = %d", code)
+	}
+	for _, want := range []string{"Formulir 10 · Laporan Bulanan Pelayanan Puskesmas", "KUNJUNGAN PUSKESMAS", "RAWAT INAP", "PELAYANAN LABORATORIUM", "PELAYANAN FARMASI", "Isian Puskesmas"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("Formulir 10 tanpa %q", want)
+		}
+	}
+	code, body, _ := kp.get(t, "/rme/laporan/formulir-10.xlsx?bulan="+bulan, nil)
+	wb, err := excelize.OpenReader(bytes.NewReader([]byte(body)))
+	if code != http.StatusOK || err != nil {
+		t.Fatalf("xlsx Formulir 10 = %d %v", code, err)
+	}
+	defer func() { _ = wb.Close() }()
+	rows, _ := wb.GetRows("Formulir 10")
+	nilai := map[string]string{}
+	for _, r := range rows[3:] {
+		if len(r) >= 3 {
+			nilai[r[1]] = r[2]
+		}
+	}
+	for keg, min := range map[string]int{"Fasilitas kesehatan rujukan tingkat lanjut (FKRTL)": 1, "Jumlah resep dari rawat jalan": 1, "Jumlah kasus ISPA non-pneumonia": 1,
+		"Jumlah pemeriksaan hematologi": 1, "Jumlah pemeriksaan kimia klinik": 1, "Jumlah item obat semua resep": 1} {
+		if n, _ := strconv.Atoi(nilai[keg]); n < min {
+			t.Errorf("Formulir 10 %q = %q, want ≥ %d", keg, nilai[keg], min)
+		}
+	}
+	if nilai["Jumlah penderita rawat inap"] != "" {
+		t.Errorf("baris isian harus kosong di Excel, dapat %q", nilai["Jumlah penderita rawat inap"])
+	}
+	code, page, _ = kp.get(t, "/rme/laporan/formulir-13?bulan="+bulan, nil)
+	if code != http.StatusOK || !strings.Contains(page, "Laporan Bulanan Kesakitan Gigi dan Mulut") || !strings.Contains(page, "Karies gigi") || strings.Contains(page, "J06") {
+		t.Errorf("Formulir 13 = %d: harus memuat karies gigi tanpa J06", code)
+	}
+	if code, _, _ := kp.get(t, "/rme/laporan/formulir-13.xlsx?bulan="+bulan, nil); code != http.StatusOK {
+		t.Errorf("xlsx Formulir 13 = %d", code)
+	}
+	if code, _, _ := lk.get(t, "/rme/laporan/formulir-10", nil); code != http.StatusForbidden {
+		t.Errorf("loket membuka Formulir 10 = %d, want 403", code)
+	}
+}
