@@ -136,6 +136,30 @@ type MutasiStok struct {
 	Keterangan  *string
 }
 
+type OutboxJob struct {
+	ID         string
+	CreatedAt  time.Time
+	FacilityID string
+	Jenis      string
+	Kunci      string
+	Status     string
+	BerikutAt  time.Time
+	Isi        []byte
+	UpdatedAt  time.Time
+}
+
+type OutboxJobsDefault struct {
+	ID         string
+	CreatedAt  time.Time
+	FacilityID string
+	Jenis      string
+	Kunci      string
+	Status     string
+	BerikutAt  time.Time
+	Isi        []byte
+	UpdatedAt  time.Time
+}
+
 type Patient struct {
 	ID            string
 	NoRm          string
