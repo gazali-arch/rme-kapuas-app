@@ -155,7 +155,14 @@ Lahir, riwayat proses melahirkan, ringkasan pelayanan nifas, pencatatan pelayana
   Daftar periksa (partograf, catatan, kala IV, bayi, SHK, SKL, KF1, resume) membantu menyiapkan berkas klaim
   non-kapitasi JKN (PMK 3/2023). **Paket klaim BPJS belum dibuat.** Koleksi Postman "26 Klaim BPJS-K" (kepesertaan,
   eligibilitas, akun, data klinis, billing, invoice) hanya dipetakan sebagai rencana.
-- **Belum dibuat:** laporan kohort ibu dan bayi (Formulir 19), pengiriman SATUSEHAT INC/PNC/Neonatus (episode kehamilan,
+- **Formulir 19 (Laporan Bulanan Data Kelahiran)** di `/rme/laporan/formulir-19`: satu baris per bayi lahir hidup (kolom
+  sesuai instrumen PMK 31/2019: nama bayi, L/P, nama orangtua, NKK, alamat lengkap, tanggal dan jam lahir, umur kehamilan
+  saat lahir, BB/TB, normal/dirujuk). Identitas lengkap hanya untuk peran dengan izin identitas pada lingkup Puskesmas
+  (seperti Formulir 15); selain itu nama dan alamat disamarkan. **NKK belum dicatat** dan tampil "–". Kolom "Normal/dirujuk"
+  adalah tafsiran sendiri: "Dirujuk" bila catatan rujuk persalinan ibu berawalan "Rujuk", selain itu "Normal" (lampiran tidak
+  mendefinisikan kolom ini; Tabel 19 hanya mendefinisikan formulir bayi baru lahir). **Perlu konfirmasi.** Bayi lahir mati
+  tidak dimasukkan (menunggu laporan kematian perinatal).
+- **Belum dibuat:** laporan kohort ibu dan bayi, pengiriman SATUSEHAT INC/PNC/Neonatus (episode kehamilan,
   EpisodeOfCare), partograf cetak PDF, Z-score, pemantauan nifas di rumah oleh ibu, kematian maternal/perinatal, dan
   pencatatan ambulans selain pilihan transportasi rujukan.
 

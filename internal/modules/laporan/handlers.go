@@ -46,6 +46,9 @@ type Handler struct {
 	// DataRanap mengembalikan rawat inap unit yang masuk sebelum sampai dan belum pulang atau pulang sejak dari
 	// (dipasok modul Rawat Inap). nil: baris Formulir 10 bagian II bernilai 0.
 	DataRanap func(unitID string, dari, sampai time.Time) []RanapF10
+	// DataKelahiran mengembalikan bayi lahir hidup unit dengan waktu lahir dalam [dari, sampai) (dipasok modul Rawat
+	// Inap). nil: Formulir 19 kosong.
+	DataKelahiran func(unitID string, dari, sampai time.Time) []KelahiranF19
 	// Isian menyimpan isian manual Puskesmas. nil: tanpa isian (baris isian kosong).
 	Isian *StoreIsian
 	// Tutup menyimpan tutup buku bulanan. nil: tanpa tutup buku (semua LIVE_DRAFT).
@@ -88,6 +91,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/laporan/formulir-5.xlsx", h.formulir5XLSX)
 	mux.HandleFunc("GET /rme/laporan/formulir-15", h.formulir15)
 	mux.HandleFunc("GET /rme/laporan/formulir-15.xlsx", h.formulir15XLSX)
+	mux.HandleFunc("GET /rme/laporan/formulir-19", h.formulir19)
+	mux.HandleFunc("GET /rme/laporan/formulir-19.xlsx", h.formulir19XLSX)
 	mux.HandleFunc("POST /rme/laporan/sahkan", h.sahkan)
 	mux.HandleFunc("GET /rme/laporan/formulir-10", h.formulir10)
 	mux.HandleFunc("POST /rme/laporan/formulir-10/isian", h.isiF10)
