@@ -1,0 +1,93 @@
+package laporan
+
+import (
+	"testing"
+	"time"
+
+	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+)
+
+func siapkanHandler(t *testing.T) (*Handler, *loket.Store, *rajal.Store) {
+	t.Helper()
+	lk, err := loket.NewStore(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rj := rajal.NewStore(lk, cat)
+	h := &Handler{rj: rj}
+	if h.F5, err = MuatFormulir5(rmekapuas.Assets); err != nil {
+		t.Fatal(err)
+	}
+	return h, lk, rj
+}
+
+// kunjunganSelesai mendaftarkan pasien ke poli lalu menyelesaikan pemeriksaan dengan isian sehat/akhir.
+func kunjunganSelesai(t *testing.T, lk *loket.Store, rj *rajal.Store, pid, poli, jenis, bagian string, f map[string]string) {
+	t.Helper()
+	u := lk.UnitByID("pkm-mantangai")
+	k, err := lk.DaftarKunjungan(u, pid, poli, "Ns. Contoh E", "UMUM", jenis, audit.Sebagai("loket_kasir"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	oleh := audit.Sebagai("perawat")
+	if err := rj.Simpan(k.ID, bagian, f, map[string][]string{"layanan": {"imunisasi"}}, oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := lk.UbahStatus(k.ID, "DIPERIKSA", oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := rj.SelesaiTTD(k.ID, nil, oleh, nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestFormulir5(t *testing.T) {
+	h, lk, rj := siapkanHandler(t)
+	now := lk.Now().In(loket.WIB)
+	u := lk.UnitByID("pkm-mantangai")
+	desa := h.DesaWilayah(u)
+	if len(desa) == 0 {
+		t.Fatal("desa wilayah kerja kosong")
+	}
+	p, err := lk.TambahPasien(loket.Pasien{Nama: "Bayi Uji Dummy", JK: "P", TglLahir: now.AddDate(0, 0, -60), Desa: desa[0], Alamat: "Jl. Contoh"}, audit.Sebagai("loket_kasir"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	isi := func(v, dosis string) map[string]string {
+		return map[string]string{"imun_vaksin": v, "imun_dosis": dosis, "imun_batch": "B-1", "imun_ed": "2099-12-31", "bb": "5", "tb": "55"}
+	}
+	kunjunganSelesai(t, lk, rj, p.ID, "SEHAT", "Sehat", "sehat", isi("OPV", "2"))
+	kunjunganSelesai(t, lk, rj, p.ID, "SEHAT", "Sehat", "sehat", isi("DPT-HB-HIB", "1"))
+	awal := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loket.WIB)
+	baris, total := h.HitungF5(SatuUnit(u), awal)
+	idx := map[string]int{}
+	for i, k := range h.F5 {
+		idx[k.Kode] = i
+	}
+	if total.Nilai[idx["POLIO2"]][1] != 1 || total.Nilai[idx["DPT1"]][1] != 1 || total.Jml(idx["POLIO1"]) != 0 || total.Jml(idx["IDL"]) != 0 {
+		t.Errorf("total = %+v", total.Nilai)
+	}
+	if baris[0].Desa != desa[0] || baris[0].Jml(idx["POLIO2"]) != 1 || len(baris) < len(desa) {
+		t.Errorf("baris desa = %+v", baris[0])
+	}
+}
+
+func TestLengkapDasar(t *testing.T) {
+	riw := []imunisasi{{"HB0", 0}, {"BCG", 0}, {"OPV", 1}, {"OPV", 2}, {"OPV", 3}, {"OPV", 4}, {"DPT-HB-HIB", 1}, {"DPT-HB-HIB", 2}, {"DPT-HB-HIB", 3}, {"IPV", 0}}
+	if lengkapDasar(riw) {
+		t.Error("tanpa MR belum lengkap")
+	}
+	if !lengkapDasar(append(riw, imunisasi{"MR", 1})) {
+		t.Error("dengan MR harus lengkap")
+	}
+	if lengkapDasar(append(riw[1:], imunisasi{"MR", 1})) {
+		t.Error("tanpa HB0 belum lengkap")
+	}
+}

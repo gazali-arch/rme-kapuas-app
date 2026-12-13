@@ -262,6 +262,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	if lap.F13, err = reporting.MuatDaftar(rmekapuas.Assets, "data/laporan/formulir-13.csv"); err != nil {
 		return nil, fmt.Errorf("daftar Formulir 13: %w", err)
 	}
+	if lap.F5, err = laporan.MuatFormulir5(rmekapuas.Assets); err != nil {
+		return nil, fmt.Errorf("kolom Formulir 5: %w", err)
+	}
 	if lap.F10, err = laporan.MuatFormulir10(rmekapuas.Assets); err != nil {
 		return nil, fmt.Errorf("daftar Formulir 10: %w", err)
 	}

@@ -1,0 +1,23 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "laporan_head" .}}
+<section class="card" aria-labelledby="h-f5">
+  <h2 id="h-f5">Formulir 5 · Laporan Bulanan Imunisasi <span class="muted small">· {{.Lingkup.Label}} · {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
+  <form class="inline-form" method="get" action="/rme/laporan/formulir-5">
+    <label class="small" for="bulan">Bulan</label>
+    <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    {{template "lingkup_pilih" .}}
+    <button class="btn btn-outline" type="submit">Tampilkan</button>
+    <a class="btn btn-primary" href="/rme/laporan/formulir-5.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+  </form>
+  <p class="muted small">Hasil imunisasi bayi 0–11 bulan dari Kunjungan Sehat yang sudah selesai, per {{if .Kab}}Puskesmas{{else}}desa wilayah kerja{{end}} (L+P; Excel memuat L, P, dan Jml).
+    Imunisasi Dasar Lengkap dihitung saat bayi mendapat Campak/MR dan riwayatnya sudah lengkap. Kolom sasaran bayi dan surviving infant menunggu tabel sasaran Dinkes.</p>
+  <div class="tabel-geser">
+  <table class="lk-tbl compact">
+    <thead><tr><th>No</th><th>{{if .Kab}}Puskesmas{{else}}Desa{{end}}</th>{{range .Kolom}}<th class="r">{{.Judul}}</th>{{end}}</tr></thead>
+    <tbody>{{range $i, $b := .Baris}}<tr><td class="mono">{{add $i 1}}</td><td>{{$b.Desa}}</td>{{range $j, $k := $.Kolom}}<td class="r mono">{{$b.Jml $j}}</td>{{end}}</tr>{{end}}</tbody>
+    <tfoot><tr><th></th><th>JUMLAH</th>{{range $j, $k := .Kolom}}<th class="r mono">{{$.Total.Jml $j}}</th>{{end}}</tr></tfoot>
+  </table>
+  </div>
+</section>
+{{end}}
