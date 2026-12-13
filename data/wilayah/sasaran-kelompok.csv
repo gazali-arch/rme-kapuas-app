@@ -1,0 +1,60 @@
+kelompok,nama,rincian
+ibu_hamil,IBU HAMIL,jml
+ibu_melahirkan_nifas,IBU MELAHIRKAN/NIFAS,jml
+kelahiran_hidup,KELAHIRAN HIDUP,jml
+bayi_0_tahun,BAYI (0 TAHUN),lpj
+surviving_infant,SURVIVING INFANT,lpj
+balita_12_23_bulan,BALITA (12-23 BULAN),lpj
+balita_24_35_bulan,BALITA (24-35 BULAN),lpj
+balita_36_47_bulan,BALITA (36-47 BULAN),lpj
+balita_48_59_bulan,BALITA (48-59 BULAN),lpj
+baduta_0_1_tahun,BADUTA (0-1 TAHUN),lpj
+batita_0_2_tahun,BATITA (0-2 TAHUN),lpj
+balita_0_4_tahun,BALITA (0-4 TAHUN),lpj
+anak_balita_1_4_tahun,ANAK BALITA (1-4 TAHUN),lpj
+anak_usia_1_2_tahun,ANAK USIA 1-2 TAHUN,lpj
+anak_usia_2_5_tahun,ANAK USIA 2-5 TAHUN,lpj
+usia_pra_sekolah_5_6_tahun,USIA PRA SEKOLAH (5-6 TAHUN),lpj
+anak_usia_pra_sekolah_6_tahun,ANAK USIA PRA SEKOLAH (6 TAHUN),lpj
+anak_usia_kelas_1_sd_7_tahun,ANAK USIA KELAS 1 SD (7 TAHUN),lpj
+anak_usia_kelas_2_sd_8_tahun,ANAK USIA KELAS 2 SD (8 TAHUN),lpj
+anak_usia_kelas_3_sd_9_tahun,ANAK USIA KELAS 3 SD (9 TAHUN),lpj
+anak_usia_kelas_4_sd_10_tahun,ANAK USIA KELAS 4 SD (10 TAHUN),lpj
+anak_usia_kelas_5_sd_11_tahun,ANAK USIA KELAS 5 SD (11 TAHUN),lpj
+anak_usia_6_sd_12_tahun,ANAK USIA 6 SD (12 TAHUN),lpj
+anak_usia_sekolah_7_17_tahun,ANAK USIA SEKOLAH (7-17 TAHUN),lpj
+anak_usia_7_15_tahun,ANAK USIA 7- 15 TAHUN,lpj
+usia_7_plus_tahun,USIA 7+ TAHUN,lpj
+anak_usia_1_12_tahun,ANAK USIA 1-12 TAHUN,lpj
+usia_10_21_tahun,USIA 10-21 TAHUN,lpj
+remaja_10_17_tahun,REMAJA (10-17 TAHUN),lpj
+remaja_usia_smp_kelas_7_13_tahun,REMAJA USIA SMP KELAS 7 (13 TAHUN),lpj
+remaja_usia_smp_kelas_9_15_tahun,REMAJA USIA SMP KELAS 9 (15 TAHUN),lpj
+remaja_usia_smp_13_15_tahun,REMAJA USIA SMP (13-15 TAHUN),lpj
+remaja_usia_sma_kelas_10_16_tahun,REMAJA USIA SMA KELAS 10 (16 TAHUN),lpj
+remaja_usia_sma_16_18_tahun,REMAJA USIA SMA (16-18 TAHUN),lpj
+remaja_usia_smp_dan_sma_13_18_tahun,REMAJA USIA SMP dan SMA (13-18 TAHUN),lpj
+usia_0_18_tahun,USIA 0-18 TAHUN,lpj
+usia_19_64_tahun,USIA 19-64 TAHUN,lpj
+usia_belum_produktif_0_14_tahun,USIA BELUM PRODUKTIF (0-14 TAHUN),lpj
+usia_produktif_15_64_tahun,USIA PRODUKTIF (15-64 TAHUN),lpj
+usia_tidak_produktif_65_plus_tahun,USIA TIDAK PRODUKTIF (65+ TAHUN),lpj
+usia_21_26_tahun,USIA 21-26 TAHUN,lpj
+usia_18_30_tahun,USIA 18 - 30 TAHUN,lpj
+usia_31_45_tahun,USIA 31 - 45 TAHUN,lpj
+usia_46_59_tahun,USIA 46 - 59 TAHUN,lpj
+usia_18_59_tahun,USIA 18 - 59 TAHUN,lpj
+usia_15_plus_tahun,USIA 15+ TAHUN,lpj
+usia_18_plus_tahun,USIA 18+ TAHUN,lpj
+usia_15_39_tahun,USIA 15-39 TAHUN,lpj
+usia_40_plus_tahun,USIA 40+ TAHUN,lpj
+usia_15_59_tahun,USIA 15-59 TAHUN,lpj
+calon_pengantin_15_49_tahun,CALON PENGANTIN 15-49 TAHUN,lpj
+wanita_usia_subur_15_49_tahun,WANITA USIA SUBUR (15-49 TAHUN),jml
+wanita_usia_30_50_tahun,WANITA USIA 30-50 TAHUN,jml
+wanita_usia_30_69_tahun,WANITA USIA 30 -69 TAHUN,jml
+pra_usia_lanjut_45_59_tahun,PRA USIA LANJUT (45-59 Tahun),lpj
+usia_lanjut_60_plus_tahun,USIA LANJUT (60+TAHUN),lpj
+usia_50_59_tahun,USIA 50-59 TAHUN,lpj
+usia_60_69_tahun,USIA 60-69 TAHUN,lpj
+usia_lanjut_resiko_tinggi_70_plus_tahun,USIA LANJUT RESIKO TINGGI(70+TAHUN),lpj

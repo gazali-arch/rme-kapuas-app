@@ -19,8 +19,8 @@ import (
 // Imunisasi Dasar Lengkap (IDL) dihitung saat bayi mendapat Campak/MR dan riwayatnya (yang termuat) sudah memuat HB0,
 // BCG, Polio 1–4, dan DPT-HB-Hib 1–3 (Tabel 5 butir 16 Lampiran Permenkes 31/2019: satu kali Hepatitis B, satu kali
 // BCG, tiga kali DPT-HB-Hib, empat kali polio, satu kali campak/MR; IPV tidak termasuk syarat IDL). Kolom sasaran
-// (bayi, surviving infant, Baduta, WUS) berasal dari tabel sasaran berversi Dinkes (belum tersedia di prototipe),
-// jadi dibiarkan kosong di Excel dan tidak ditampilkan di layar.
+// (bayi, surviving infant, Baduta, WUS) berasal dari tabel sasaran berversi (data/wilayah/sasaran-desa.csv, KMK 920/2025,
+// tahun 2027–2030); kosong bila tahunnya belum ada atau KMK tidak memuat kelompoknya (sasaran Baduta 18–24 bulan).
 
 // KolomF5 adalah satu kolom antigen.
 type KolomF5 struct {
@@ -30,6 +30,7 @@ type KolomF5 struct {
 	UmurSatuan                 string // "hari", "bulan" (bulan penuh), atau "tahun" (tahun penuh)
 	JK                         string // "P" bila hanya perempuan (WUS); kosong bila L dan P
 	Sasaran                    bool   // kolom sasaran dari tabel sasaran Dinkes: tidak dihitung dari kunjungan
+	KelompokSasaran            string // kode kelompok di data/wilayah/sasaran-kelompok.csv; kosong bila KMK belum memuat kelompok ini
 	Tunggal                    bool   // satu kolom jumlah (Td pada WUS); selain itu L, P, dan Jml
 }
 
@@ -46,10 +47,10 @@ func MuatFormulir5(fsys fs.FS) ([]KolomF5, error) {
 	}
 	var out []KolomF5
 	for i, r := range rows[1:] {
-		if len(r) < 11 {
+		if len(r) < 12 {
 			return nil, fmt.Errorf("formulir-05.csv baris %d: kolom kurang", i+2)
 		}
-		k := KolomF5{Versi: r[0], Kode: r[1], Judul: r[2], Vaksin: r[4], UmurSatuan: r[8], JK: r[9], Tunggal: r[10] == "jml"}
+		k := KolomF5{Versi: r[0], Kode: r[1], Judul: r[2], Vaksin: r[4], UmurSatuan: r[8], JK: r[9], Tunggal: r[10] == "jml", KelompokSasaran: r[11]}
 		sah := k.Kode != "" && k.Judul != "" && (r[10] == "jml" || r[10] == "lpj") && (k.JK == "" || k.JK == "P")
 		switch r[3] {
 		case "sasaran":
@@ -94,14 +95,19 @@ func umurPenuh(lahir, tgl time.Time, satuan string) int {
 	return bulan
 }
 
-// BarisF5 adalah satu desa: Nilai[kolom][0=L, 1=P].
+// BarisF5 adalah satu desa: Nilai[kolom][0=L, 1=P]. Isi[kolom] false untuk kolom sasaran yang belum ada datanya
+// (kelompok tidak ada di KMK, tahun di luar tabel, atau baris luar wilayah kerja).
 type BarisF5 struct {
 	Desa  string
 	Nilai [][2]int
+	Isi   []bool
 }
 
 // Jml mengembalikan L+P kolom i.
 func (b BarisF5) Jml(i int) int { return b.Nilai[i][0] + b.Nilai[i][1] }
+
+// Ada menyatakan kolom i bernilai: kolom antigen selalu (nol tetap dilaporkan), kolom sasaran bila datanya ada.
+func (b BarisF5) Ada(i int) bool { return b.Isi[i] }
 
 type imunisasi struct {
 	vaksin string
@@ -140,7 +146,13 @@ func lengkapDasar(riw []imunisasi) bool {
 
 // HitungF5 menyusun Formulir 5 per desa untuk lingkup. Lingkup kabupaten menampilkan baris per Puskesmas.
 func (h *Handler) HitungF5(l Lingkup, awal time.Time) ([]BarisF5, BarisF5) {
-	baru := func(nama string) BarisF5 { return BarisF5{Desa: nama, Nilai: make([][2]int, len(h.F5))} }
+	baru := func(nama string) BarisF5 {
+		b := BarisF5{Desa: nama, Nilai: make([][2]int, len(h.F5)), Isi: make([]bool, len(h.F5))}
+		for i, k := range h.F5 {
+			b.Isi[i] = !k.Sasaran
+		}
+		return b
+	}
 	var urut []string
 	baris := map[string]*BarisF5{}
 	kab := l.Kode == "kab"
@@ -207,11 +219,60 @@ func (h *Handler) HitungF5(l Lingkup, awal time.Time) ([]BarisF5, BarisF5) {
 			}
 		}
 	}
+	h.isiSasaranF5(l, awal.Year(), urut, baris, &total)
 	out := make([]BarisF5, 0, len(urut))
 	for _, k := range urut {
 		out = append(out, *baris[k])
 	}
 	return out, total
+}
+
+// isiSasaranF5 mengisi kolom sasaran dari tabel sasaran berversi menurut tahun laporan: baris desa memakai kode desanya,
+// baris Puskesmas (lingkup kabupaten) menjumlahkan desa wilayah kerjanya. Baris luar wilayah kerja tidak punya sasaran.
+func (h *Handler) isiSasaranF5(l Lingkup, tahun int, urut []string, baris map[string]*BarisF5, total *BarisF5) {
+	if h.Sasaran == nil {
+		return
+	}
+	kodeDesa := map[string]string{} // nama desa -> kode, per Puskesmas pemilik wilayah
+	kodeUnit := map[string][]string{}
+	for _, u := range l.Units {
+		for _, d := range h.rj.Lk.Desa {
+			if d.Puskesmas == u.Nama {
+				kodeDesa[u.Nama+"|"+d.Nama] = d.Kode
+				kodeUnit[u.ID] = append(kodeUnit[u.ID], d.Kode)
+			}
+		}
+	}
+	for _, kunci := range urut {
+		b := baris[kunci]
+		var kode []string
+		if l.Kode == "kab" {
+			kode = kodeUnit[kunci]
+		} else if len(l.Units) > 0 {
+			if k, ok := kodeDesa[l.Units[0].Nama+"|"+b.Desa]; ok {
+				kode = []string{k}
+			}
+		}
+		for i, k := range h.F5 {
+			if !k.Sasaran || k.KelompokSasaran == "" {
+				continue
+			}
+			kel, ok := h.Sasaran.Kelompok(k.KelompokSasaran)
+			sl, sp, sj, ada := h.Sasaran.Jumlah(tahun, kode, k.KelompokSasaran)
+			if !ok || !ada {
+				continue
+			}
+			if kel.LP {
+				b.Nilai[i] = [2]int{sl, sp}
+			} else {
+				b.Nilai[i] = [2]int{0, sj} // satu kolom jumlah (WUS: perempuan)
+			}
+			b.Isi[i] = true
+			total.Nilai[i][0] += b.Nilai[i][0]
+			total.Nilai[i][1] += b.Nilai[i][1]
+			total.Isi[i] = true
+		}
+	}
 }
 
 type f5Page struct {
@@ -264,8 +325,8 @@ func (h *Handler) formulir5XLSX(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// BuatXLSXF5 menyusun workbook Formulir 5 menurut urutan kolom lampiran: No, Desa, lalu tiap kolom CSV (sasaran dibiarkan
-// kosong menunggu tabel sasaran Dinkes; antigen L, P, Jml; Td pada WUS satu kolom). Baris desa bernilai nol tetap tercetak.
+// BuatXLSXF5 menyusun workbook Formulir 5 menurut urutan kolom lampiran: No, Desa, lalu tiap kolom CSV (sasaran dari
+// tabel sasaran Dinkes, kosong bila belum ada; antigen L, P, Jml; Td pada WUS dan sasaran WUS satu kolom). Baris desa bernilai nol tetap tercetak.
 func BuatXLSXF5(unit, per string, kab bool, kolom []KolomF5, baris []BarisF5, total BarisF5) ([]byte, error) {
 	f := excelize.NewFile()
 	defer func() { _ = f.Close() }()
@@ -292,7 +353,7 @@ func BuatXLSXF5(unit, per string, kab bool, kolom []KolomF5, baris []BarisF5, to
 	if err := tulis(1, 1, "Formulir 5 Laporan Bulanan Imunisasi · "+unit+" · "+per); err != nil {
 		return nil, err
 	}
-	if err := tulis(1, 2, "Hasil imunisasi bayi 0–11 bulan, lanjutan Baduta 18–24 bulan, dan Td pada WUS 15–39 tahun. Kolom sasaran diisi dari tabel sasaran Dinkes."); err != nil {
+	if err := tulis(1, 2, "Hasil imunisasi bayi 0–11 bulan, lanjutan Baduta 18–24 bulan, dan Td pada WUS 15–39 tahun. Sasaran dari KMK 920/2025 (tabel sasaran Dinkes); kosong bila tahun atau kelompoknya belum ada."); err != nil {
 		return nil, err
 	}
 	nama := "Desa"
@@ -340,7 +401,7 @@ func BuatXLSXF5(unit, per string, kab bool, kolom []KolomF5, baris []BarisF5, to
 				nilai = nilai[2:]
 			}
 			for _, v := range nilai {
-				if !k.Sasaran { // sasaran dibiarkan kosong sampai tabel sasaran Dinkes tersedia
+				if b.Ada(i) { // sasaran dibiarkan kosong bila tabel sasaran belum memuatnya
 					if err := tulis(c, row, v); err != nil {
 						return err
 					}

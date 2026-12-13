@@ -37,6 +37,8 @@ type Handler struct {
 	F10 []BarisF10Def
 	// F5 adalah kolom antigen Formulir 5 dari data/laporan/formulir-05.csv.
 	F5 []KolomF5
+	// Sasaran adalah tabel sasaran program per desa dan tahun (KMK 920/2025). nil: kolom sasaran kosong.
+	Sasaran *Sasaran
 	// HitungLab menghitung pemeriksaan laboratorium tervalidasi per kelompok Formulir 10 (dipasok modul Lab).
 	HitungLab func(vids []string) map[string]int
 	// Isian menyimpan isian manual Puskesmas. nil: tanpa isian (baris isian kosong).

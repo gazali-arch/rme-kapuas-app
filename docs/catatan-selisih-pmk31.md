@@ -38,5 +38,11 @@ Perilaku sementara tertulis di kolom kedua. Tidak ada perubahan kode untuk butir
   sebelum 25 bulan ikut terhitung.
 - **WUS (Formulir 5):** Td dihitung untuk perempuan 15–39 tahun penuh, termasuk ibu hamil. Lampiran menyebut "berdasarkan hasil
   skrining"; aplikasi belum mencatat hasil skrining status imunisasi.
-- **Sasaran Formulir 5 (kolom 3–8, 48–50, 57):** menunggu tabel sasaran Dinkes.
+- **Sasaran Formulir 5:** dibaca dari tabel sasaran KMK 920/2025 (`data/wilayah/sasaran-desa.csv`) menurut tahun laporan,
+  tersedia 2027–2030; laporan tahun 2026 menampilkan "–". Sasaran bayi memakai kelompok "Bayi (0 tahun)", surviving infant
+  memakai "Surviving infant", WUS memakai "Wanita usia subur (15–49 tahun)". Sasaran Baduta (Tabel 5 butir 17: anak 18–24
+  bulan) tidak ada di KMK (yang ada: Baduta 0–1 tahun, Balita 12–23 bulan, anak 1–2 tahun), jadi dibiarkan kosong sampai
+  Dinkes menetapkan kelompok yang dipakai. Sasaran tahunan ditampilkan sama pada setiap bulan.
+- **Total sasaran desa vs baris 3 KMK:** jumlah semua desa berbeda tipis dari baris 3 berkas sumber (angka kabupaten);
+  aplikasi memakai angka per desa.
 - **Kunjungan baru I.1:** dihitung dari data yang termuat di aplikasi pada tahun berjalan.
