@@ -1,5 +1,48 @@
 # Data laporan berversi
 
+## `formulir-10.csv`: baris Formulir 10 (Laporan Bulanan Pelayanan Puskesmas)
+
+Ditranskripsi dari Lampiran Permenkes 31/2019 tentang Sistem Informasi Puskesmas (halaman gambar Formulir 10,
+`rme-kapuas-referensi/regulasi/permenkes-31-tahun-2019.pdf`). Kolom:
+
+| Kolom | Isi |
+|---|---|
+| `versi` | `PMK31-2019` |
+| `bagian` | nomor romawi bagian (I–V); pada baris judul, `bagian` ditulis ke kolom No |
+| `no` | nomor sesuai lampiran |
+| `kegiatan` | nama kegiatan sesuai lampiran (wajib terisi) |
+| `satuan` | satuan yang dicantumkan lampiran (mis. `orang`, `hari`); kosong bila tidak ada |
+| `kolom` | `judul` (baris judul bagian), `jumlah` (satu angka), atau `baru_lama` (kolom Baru dan Lama) |
+| `sumber` | kunci perhitungan otomatis, atau `isian` bila data belum tercatat di RME dan diisi Puskesmas; baris judul tanpa sumber |
+
+Pemuat (`internal/modules/laporan/formulir10.go`) menolak CSV yang tidak konsisten: baris `jumlah`/`baru_lama` wajib
+berisi `isian`, salah satu kunci di bawah, atau berawalan `lab:`/`tindakan:`. Kunci yang dikenal `HitungF10`:
+
+| Kunci | Perhitungan |
+|---|---|
+| `kunjungan` | kunjungan pertama pasien di unit pada tahun berjalan = Baru, berikutnya = Lama (menurut data yang termuat) |
+| `kunjungan_jkn` | kunjungan penjamin BPJS (kolom Baru) |
+| `kunjungan_asuransi_lain` | kunjungan penjamin selain BPJS/UMUM (kolom Baru) |
+| `rujuk_ranap` | rencana tindak lanjut "Rujuk ke rawat inap" |
+| `rujuk_fkrtl` | rencana tindak lanjut "Rujuk ke FKRTL" |
+| `rujuk_ptm` | rujuk FKRTL dengan diagnosis kategori PTM (I10–I15, E10–E14, I20–I25, I60–I69, J44, J45, C00–C97) |
+| `rujuk_gigi` | rujuk FKRTL dari poli Gigi |
+| `resep_rajal` | kunjungan selesai yang memiliki resep |
+| `kasus_ispa` | kasus ISPA non-pneumonia |
+| `ab_ispa` | kasus ISPA non-pneumonia yang resepnya memuat antibiotik |
+| `kasus_diare` | kasus diare non-spesifik (kategori A09) |
+| `ab_diare` | kasus diare non-spesifik yang resepnya memuat antibiotik |
+| `kasus_myalgia` | kasus myalgia (kode berawalan M79.1) |
+| `injeksi_myalgia` | kasus myalgia yang mendapat injeksi (tindakan `INJEKSI` atau bentuk sediaan resep "injeksi") |
+| `item_obat` | jumlah item semua resep rawat jalan |
+| `tindakan:<kode>` | kuantitas tindakan per kode; kemunculan pertama tiap pasien pada bulan = Baru, berikutnya = Lama (CSV memakai `tindakan:CABUT_TETAP`, `tindakan:CABUT_SULUNG`, `tindakan:SCALING`) |
+| `lab:<kelompok>` | pemeriksaan laboratorium tervalidasi per kelompok, dipasok modul Lab (CSV memakai `hematologi`, `kimia_klinik`, `urinalisa`, `mikrobiologi`, `imunologi`, `tinja`) |
+
+Rujukan, resep, lab, dan tindakan hanya dihitung dari kunjungan yang pemeriksaannya sudah selesai. Pada ekspor XLSX,
+baris isian dibiarkan kosong untuk diisi Puskesmas, sedangkan baris otomatis bernilai nol tetap ditulis 0 (Zero
+Reporting). Nomor 5, 6, 7 pada bagian V masing-masing dipakai dua baris di lampiran (penggunaan antibiotik dan
+jumlah kasusnya); CSV mempertahankan nomor lampiran.
+
 ## `formulir-11.csv`: daftar penyakit LB-1 (Formulir 11, Laporan Bulanan Kesakitan Umum)
 
 Ditranskripsi dari Lampiran Permenkes 31/2019 tentang Sistem Informasi Puskesmas (halaman gambar Formulir 11,
@@ -33,3 +76,19 @@ M53.3) dibiarkan dan diberi catatan; perubahan menunggu konfirmasi Dinkes.
 
 Kasus baru dan lama dihitung per bulan (lihat `docs/rencana-laporan.md`). Kolom laporan mengikuti lampiran: kasus baru per 10 kelompok umur (0–7 hr, 8–28 hr, 1–11 bl, 1–4, 5–9, 10–14, 15–19,
 20–44, 45–59, >59 th), jumlah kasus baru L, P, JML, lalu kasus lama L, P, JML.
+
+## `formulir-13.csv`: daftar penyakit Formulir 13 (Laporan Bulanan Kesakitan Gigi dan Mulut)
+
+Ditranskripsi dari Lampiran Permenkes 31/2019 tentang Sistem Informasi Puskesmas (halaman gambar Formulir 13,
+`rme-kapuas-referensi/regulasi/permenkes-31-tahun-2019.pdf`). Kolom sama dengan `formulir-11.csv` di atas; seluruh
+13 baris bertipe `penyakit` (tanpa kelompok/sub).
+
+Aturan pencocokan mengikuti Formulir 11 (`internal/reporting`), dengan dua pembeda:
+- Kelompok umur memakai 10 interval tahun Formulir 13 (`reporting.KelompokUmurGigi`): 0–4, 5–6, 7–11, 12, 13–14,
+  15–18, 19–34, 35–44, 45–64, >64 th (bukan 10 kelompok umur LB-1).
+- Hanya diagnosis gigi dan mulut yang dihitung: kode pada daftar di atas, atau kategori ICD-10 K00–K14 lainnya
+  (masuk **LAINNYA** per kategori 3 karakter).
+
+Perbaikan penulisan dari lampiran: `R.51` → `R51` (Nyeri orofasial). Blok Z00–Z99 juga dikecualikan seperti pada
+Formulir 11. Kolom laporan sama dengan Formulir 11 (kasus baru per 10 kelompok umur, jumlah kasus baru L, P, JML,
+kasus lama L, P, JML) dengan kelompok umur di atas.
