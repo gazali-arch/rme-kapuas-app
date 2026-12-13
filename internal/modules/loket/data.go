@@ -77,7 +77,8 @@ func loadUnits(fsys fs.FS) ([]Unit, error) {
 	}
 	out := make([]Unit, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, Unit{ID: r["id"], Nama: "Puskesmas " + r["nama"], Kemampuan: r["kemampuan"], Karakteristik: r["karakteristik"], Kode: r["kode"]})
+		out = append(out, Unit{ID: r["id"], Nama: "Puskesmas " + r["nama"], Kemampuan: r["kemampuan"], Karakteristik: r["karakteristik"], Kode: r["kode"],
+			Alamat: r["alamat"], Kecamatan: r["kecamatan"], Lat: r["lat"], Lon: r["lon"]})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Nama < out[j].Nama })
 	return out, nil

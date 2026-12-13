@@ -16,10 +16,11 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-// Formulir isian: formulir PMK 31/2019 yang datanya belum tercatat di RME dan diisi Puskesmas (Formulir 2, 3, 20).
+// Formulir isian: formulir PMK 31/2019 yang datanya belum tercatat di RME dan diisi Puskesmas (Formulir 1, 2, 3, 20).
 // Baris dari data/laporan/formulir-NN.csv. Jenis baris: judul, angka (satu atau beberapa kolom), pilihan (mis.
 // Ya/Tidak), desa (tabel per desa wilayah kerja dengan kolom tertentu; JUMLAH dihitung), catatan (bagian lampiran yang
-// belum dapat diisi di aplikasi). Kolom dapat berupa rumus: "Total=1+2+3" (jumlah) atau "Cakupan (%)=2/1"
+// belum dapat diisi di aplikasi), otomatis (nilai dibaca dari data berversi, bukan diisi; kunci sumber di
+// sumberOtomatis). Kolom dapat berupa rumus: "Total=1+2+3" (jumlah) atau "Cakupan (%)=2/1"
 // (persentase satu desimal), dengan nomor kolom dalam baris yang sama.
 
 // KolomIsian adalah satu kolom.
@@ -39,7 +40,13 @@ type BarisIsian struct {
 	Definisi                           string // definisi operasional dari Lampiran Permenkes 31/2019 (Tata Cara Pengisian)
 	Kolom                              []KolomIsian
 	Pilihan                            []string
+	Sumber                             string // jenis otomatis: kunci sumber nilai
 }
+
+// sumberOtomatis adalah kunci sumber nilai baris otomatis yang dikenal nilaiOtomatis.
+var sumberOtomatis = map[string]bool{"puskesmas_nama": true, "puskesmas_kode": true, "puskesmas_alamat": true,
+	"puskesmas_kecamatan": true, "puskesmas_kabupaten": true, "puskesmas_provinsi": true, "puskesmas_koordinat": true,
+	"kategori_wilayah": true, "kategori_kemampuan": true, "jumlah_desa": true, "jumlah_penduduk": true}
 
 // FormIsian adalah satu formulir isian.
 type FormIsian struct {
@@ -111,6 +118,11 @@ func MuatFormIsian(fsys fs.FS, f FormIsian, berkas string) (FormIsian, error) {
 		ada[b.Kunci] = true
 		switch b.Jenis {
 		case "judul", "catatan":
+		case "otomatis":
+			if !sumberOtomatis[r[6]] {
+				return f, fmt.Errorf("%s baris %d: sumber otomatis %q tidak dikenal", berkas, i+2, r[6])
+			}
+			b.Sumber = r[6]
 		case "angka", "desa":
 			if b.Kolom, err = bacaKolom(r[5]); err != nil {
 				return f, fmt.Errorf("%s baris %d: %w", berkas, i+2, err)
@@ -128,12 +140,13 @@ func MuatFormIsian(fsys fs.FS, f FormIsian, berkas string) (FormIsian, error) {
 	return f, nil
 }
 
-// FormIsianBaku mengembalikan definisi Formulir 2, 3, dan 20 dari data berversi.
+// FormIsianBaku mengembalikan definisi Formulir 1, 2, 3, dan 20 dari data berversi.
 func FormIsianBaku(fsys fs.FS) ([]FormIsian, error) {
 	defs := []struct {
 		f      FormIsian
 		berkas string
 	}{
+		{FormIsian{Kode: "F1", No: "Formulir 1", Judul: "Laporan Tahunan Data Dasar Puskesmas", Rute: "/rme/laporan/formulir-1", Periode: "tahunan"}, "data/laporan/formulir-01.csv"},
 		{FormIsian{Kode: "F2", No: "Formulir 2", Judul: "Laporan Bulanan Promosi Kesehatan", Rute: "/rme/laporan/formulir-2", Periode: "bulanan"}, "data/laporan/formulir-02.csv"},
 		{FormIsian{Kode: "F3", No: "Formulir 3", Judul: "Laporan Bulanan Kesehatan Lingkungan", Rute: "/rme/laporan/formulir-3", Periode: "bulanan"}, "data/laporan/formulir-03.csv"},
 		{FormIsian{Kode: "F20", No: "Formulir 20", Judul: "Laporan Tahunan Program", Rute: "/rme/laporan/formulir-20", Periode: "tahunan"}, "data/laporan/formulir-20.csv"},
@@ -179,6 +192,7 @@ type BarisDesa struct {
 // TampilIsian adalah satu baris formulir isian yang siap ditampilkan.
 type TampilIsian struct {
 	BarisIsian
+	Teks    string      // otomatis: nilai yang dibaca dari data berversi; kosong bila belum tersedia
 	Sel     []Sel       // angka: satu baris; pilihan: Sel[0].Nilai = nomor pilihan
 	Desa    []BarisDesa // jenis desa
 	Total   []Sel       // jenis desa: baris JUMLAH
@@ -254,6 +268,8 @@ func (h *Handler) SusunIsian(f FormIsian, l Lingkup, per string) []TampilIsian {
 	for _, b := range f.Baris {
 		t := TampilIsian{BarisIsian: b}
 		switch b.Jenis {
+		case "otomatis":
+			t.Teks = h.nilaiOtomatis(l, per, b.Sumber)
 		case "angka":
 			t.Sel = isiSel(b, "")
 		case "pilihan":
@@ -282,6 +298,61 @@ func (h *Handler) SusunIsian(f FormIsian, l Lingkup, per string) []TampilIsian {
 		out = append(out, t)
 	}
 	return out
+}
+
+// nilaiOtomatis membaca nilai baris otomatis untuk lingkup satu Puskesmas pada periode (YYYY atau YYYY-MM). Lingkup
+// kabupaten tidak memakai nilai ini karena baris otomatis berlaku per Puskesmas.
+func (h *Handler) nilaiOtomatis(l Lingkup, per, sumber string) string {
+	if len(l.Units) != 1 {
+		return ""
+	}
+	u := l.Units[0]
+	tahun := 0
+	if len(per) >= 4 {
+		tahun, _ = strconv.Atoi(per[:4])
+	}
+	bagian := strings.Split(u.Alamat, ", ")
+	switch sumber {
+	case "puskesmas_nama":
+		return u.Nama
+	case "puskesmas_kode":
+		return u.Kode
+	case "puskesmas_alamat":
+		return u.Alamat
+	case "puskesmas_kecamatan":
+		return u.Kecamatan
+	case "puskesmas_kabupaten": // dua bagian terakhir alamat: kabupaten, provinsi
+		if len(bagian) >= 2 {
+			return bagian[len(bagian)-2]
+		}
+	case "puskesmas_provinsi":
+		if len(bagian) >= 2 {
+			return bagian[len(bagian)-1]
+		}
+	case "puskesmas_koordinat":
+		if u.Lat != "" && u.Lon != "" {
+			return u.Lat + ", " + u.Lon
+		}
+	case "kategori_wilayah":
+		return u.Karakteristik
+	case "kategori_kemampuan":
+		return u.Kemampuan
+	case "jumlah_desa":
+		if n := len(h.DesaWilayah(u)); n > 0 {
+			return strconv.Itoa(n)
+		}
+	case "jumlah_penduduk":
+		var kode []string
+		for _, d := range h.rj.Lk.Desa {
+			if d.Puskesmas == u.Nama {
+				kode = append(kode, d.Kode)
+			}
+		}
+		if n, ok := h.Sasaran.JumlahPenduduk(tahun, kode); ok {
+			return strconv.Itoa(n)
+		}
+	}
+	return ""
 }
 
 func (f FormIsian) periodeDari(r *http.Request, q string, now time.Time) (per, label string, awal time.Time) {
@@ -522,6 +593,13 @@ func BuatXLSXIsian(f FormIsian, unit, per string, baris []TampilIsian) ([]byte, 
 		case "judul", "catatan":
 			if err := tulis(1, b.Label); err != nil {
 				return nil, err
+			}
+			row++
+		case "otomatis":
+			for c, v := range []string{b.Label, b.Teks} {
+				if err := tulis(c+1, v); err != nil {
+					return nil, err
+				}
 			}
 			row++
 		case "pilihan":

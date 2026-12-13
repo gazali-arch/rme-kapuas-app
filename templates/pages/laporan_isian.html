@@ -12,13 +12,14 @@
     <button class="btn btn-outline" type="submit">Tampilkan</button>
     <a class="btn btn-primary" href="{{.F.Rute}}.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
   </form>
-  <p class="muted small">Data formulir ini belum tercatat di RME, sehingga seluruhnya diisi Puskesmas. Pengisian mengikuti definisi operasional pada Tata Cara Pengisian Lampiran Permenkes 31/2019 (klik tanda <span class="isian-tanya">?</span> di samping baris). Kolom bertanda abu-abu dihitung otomatis. Kosongkan kolom bila datanya belum ada; angka nol tulis 0.</p>
+  <p class="muted small">Data formulir ini belum tercatat di RME, sehingga diisi Puskesmas (baris bertanda Otomatis dibaca dari data berversi). Pengisian mengikuti definisi operasional pada Tata Cara Pengisian Lampiran Permenkes 31/2019 (klik tanda <span class="isian-tanya">?</span> di samping baris). Kolom bertanda abu-abu dihitung otomatis. Kosongkan kolom bila datanya belum ada; angka nol tulis 0.</p>
   {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
   {{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
   {{if not .BolehIsi}}<p class="muted small">{{if eq .Lingkup.Kode "kab"}}Lingkup kabupaten menjumlahkan isian semua Puskesmas.{{else if not .Kunci}}Isian hanya dapat diisi Kapus, Admin Puskesmas, atau PJ Klaster.{{end}}</p>{{end}}
   {{if .BolehIsi}}<form method="post" action="{{.F.Rute}}"><input type="hidden" name="periode" value="{{.Per}}">{{end}}
   {{range .Baris}}
-    {{if eq .Jenis "judul"}}<h3 class="isian-judul">{{.Label}}</h3>
+    {{if eq .Jenis "judul"}}<h3 class="isian-judul">{{.Label}}{{template "isian_def" .}}</h3>
+    {{else if eq .Jenis "otomatis"}}<div class="isian-baris"><span class="small">{{.Label}}{{template "isian_def" .}}</span> <strong>{{if .Teks}}{{.Teks}}{{else}}<span class="muted">–</span>{{end}}</strong> <span class="chip">Otomatis</span></div>
     {{else if eq .Jenis "catatan"}}<div class="small isian-baris"><span class="chip st-wait">Menyusul</span> {{.Label}}{{template "isian_def" .}}</div>
     {{else if eq .Jenis "pilihan"}}{{$b := .}}<div class="isian-baris"><label class="small" for="{{(index .Sel 0).Nama}}">{{.Label}}</label>{{template "isian_def" .}}
       {{if $.BolehIsi}}<select class="form-select" id="{{(index .Sel 0).Nama}}" name="{{(index .Sel 0).Nama}}"><option value="">– belum diisi –</option>{{range $i, $p := .Pilihan}}<option value="{{add $i 1}}" {{if eq $p $b.Dipilih}}selected{{end}}>{{$p}}</option>{{end}}</select>

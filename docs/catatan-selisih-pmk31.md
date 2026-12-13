@@ -46,3 +46,33 @@ Perilaku sementara tertulis di kolom kedua. Tidak ada perubahan kode untuk butir
 - **Total sasaran desa vs baris 3 KMK:** jumlah semua desa berbeda tipis dari baris 3 berkas sumber (angka kabupaten);
   aplikasi memakai angka per desa.
 - **Kunjungan baru I.1:** dihitung dari data yang termuat di aplikasi pada tahun berjalan.
+
+## Formulir 1 Data Dasar
+
+Formulir 1 (28 halaman lampiran) memakai mesin formulir isian (`data/laporan/formulir-01.csv`, tahunan). Urutan dan
+nomor mengikuti halaman instrumen; definisi "?" dari Tabel 1.
+
+- **Bagian III.B disusun menurut klaster Permenkes 19/2024 (Pasal 40–44)**, bukan UKM Esensial, UKM Pengembangan, dan UKP
+  seperti lampiran PMK 31/2019: Klaster 1 Manajemen (9 kegiatan Pasal 41), Klaster 2 Ibu dan Anak, Klaster 3 Dewasa dan
+  Lanjut Usia (sasaran, pelayanan komprehensif menurut siklus hidup, pemantauan situasi kesehatan sampai desa, pembinaan
+  jejaring: Pasal 42), Klaster 4 Penanggulangan Penyakit Menular dan Kesehatan Lingkungan (Pasal 43), Lintas Klaster
+  (7 dukungan pelayanan, Pasal 44). Kunjungan keluarga (PIS-PK) tetap dari lampiran. Pelayanan lampiran yang belum disebut
+  Pasal 40–44 (promosi kesehatan, kesehatan lingkungan, KIA/KB, gizi, pencegahan penyakit, tradisional, olah raga, indera,
+  kerja, haji, rawat jalan, satu hari, di rumah, keperawatan kesehatan masyarakat) dipertahankan di butir 7 sampai Dinkes
+  menetapkan pemetaannya ke klaster.
+- **Baris otomatis** (dibaca dari data berversi, bukan diisi): nama dan kode Puskesmas, alamat, kecamatan, kabupaten,
+  provinsi, koordinat, kategori wilayah dan kemampuan (`puskesmas.csv`), jumlah desa (`wilayah-kerja.csv`), dan jumlah
+  penduduk (`penduduk-desa.csv`, KMK 920/2025; tersedia 2027–2030, laporan tahun lain tampil "–"). Hanya untuk lingkup satu
+  Puskesmas.
+- **Menyusul (isian teks atau tanggal belum didukung; tabel isian hanya menyimpan angka):** desa/kelurahan, kode pos,
+  telepon, fax, email, izin penyelenggaraan, registrasi, dan akreditasi (tanggal, nomor SK, penerbit, masa berlaku).
+- **Menyusul:** jumlah dana kapitasi per tahun (rupiah) karena melebihi batas isian angka 1.000.000 aplikasi.
+- **Menyusul (data per orang atau per alat):** bagian F Sumber Daya Manusia Kesehatan (Formulir Data Kepegawaian, data
+  pribadi per pegawai) dan bagian G Daftar peralatan (per alat).
+- **Menyusul (ditentukan Puskesmas pada lampiran):** Sasaran Program A butir penduduk menurut kelompok umur dan jenis
+  kelamin ("Umur ...") dan menurut pekerjaan ("..."). Kolom lain bertanda "... dst" pada pendidikan belum dimuat.
+- **Satuan seperti tercetak di lampiran:** jumlah genset yang berfungsi (III.D.2.a.4) tercetak "watt" pada formulir; dicatat
+  apa adanya.
+- **Pilihan jawaban ganda** ("bisa lebih dari satu"): setiap pilihan menjadi satu baris Ya/Tidak.
+- **Ruangan (III.D.1.v):** kolom ketersediaan, tahun pendirian, tahun renovasi, dan kondisi diisi sebagai angka sesuai kode
+  lampiran (1 ada, 2 tidak ada; kondisi 1 sampai 4).

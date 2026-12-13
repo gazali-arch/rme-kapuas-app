@@ -1,5 +1,5 @@
 versi,bagian,subtema,kode,judul,periode,klaster,sumber,status,rute,keterangan
-2026.2,pmk,A. Data dasar,Formulir 1,Laporan Tahunan Data Dasar Puskesmas,tahunan,1,campuran,rencana,,Identitas dari master Puskesmas; akreditasi dan prasarana diisi Puskesmas; hasil penilaian kinerja dari e-PKP
+2026.2,pmk,A. Data dasar,Formulir 1,Laporan Tahunan Data Dasar Puskesmas,tahunan,1,campuran,tersedia,/rme/laporan/formulir-1,Identitas dan wilayah dibaca dari data berversi; angka dan pilihan diisi Puskesmas; pelayanan menurut klaster Permenkes 19/2024; data per pegawai (F) dan per alat (G) menyusul
 2026.2,pmk,B. Data program,Formulir 2,Laporan Bulanan Promosi Kesehatan,bulanan,1;5,manual,tersedia,/rme/laporan/formulir-2,Kegiatan per desa dan penyuluhan diisi Puskesmas; daftar UKBM menyusul bersama master UKBM
 2026.2,pmk,B. Data program,Formulir 3,Laporan Bulanan Kesehatan Lingkungan,bulanan,4,manual,tersedia,/rme/laporan/formulir-3,Inspeksi sarana air minum; TPM; TTU; rumah diisi Puskesmas
 2026.2,pmk,B. Data program,Formulir 4,"Laporan Bulanan Gizi, Kesehatan Ibu dan Anak",bulanan,2,campuran,rencana,,ANC; persalinan; nifas; bayi dan balita; gizi

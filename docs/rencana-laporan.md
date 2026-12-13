@@ -15,7 +15,7 @@ Puskesmas, dari e-PKP). Penanda klaster adalah usulan awal dan dapat dikoreksi D
 
 | No | Nama (sesuai lampiran) | Status |
 |---|---|---|
-| 1 | Laporan Tahunan Data Dasar Puskesmas | rencana |
+| 1 | Laporan Tahunan Data Dasar Puskesmas | **tersedia** (formulir isian; bagian F dan G menyusul) |
 | 2 | Laporan Bulanan Promosi Kesehatan | rencana |
 | 3 | Laporan Bulanan Kesehatan Lingkungan | rencana |
 | 4 | Laporan Bulanan Gizi, Kesehatan Ibu dan Anak | rencana |
@@ -65,4 +65,4 @@ pukul 23.59 WIB (AGENTS Bagian 2).
 Baris laporan yang belum tercatat di RME diisi Kapus, Admin Puskesmas, atau PJ Klaster langsung di layar formulir
 (saat ini Formulir 10). Isian disimpan per Puskesmas, formulir, bulan, dan baris (tabel `isian_laporan`, tanpa
 DELETE, setiap perubahan tercatat di jejak aktivitas). Lingkup kabupaten menjumlahkan isian semua Puskesmas;
-lingkup desa tidak memakai isian. Formulir 1, 2, 3, dan 20 akan memakai kerangka yang sama.
+lingkup desa tidak memakai isian. Formulir 1, 2, 3, dan 20 memakai kerangka yang sama.
