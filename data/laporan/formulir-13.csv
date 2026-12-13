@@ -1,14 +1,14 @@
-versi,jenis,no,nama,icd10,catatan
-PMK31-2019,penyakit,1,Persistensi gigi sulung,K00.6,
-PMK31-2019,penyakit,2,Impaksi M3 klasifikasi IA,K01.1,
-PMK31-2019,penyakit,3,Karies gigi,K02,
-PMK31-2019,penyakit,4,Penyakit jaringan keras gigi lainnya,K03,
-PMK31-2019,penyakit,5,Penyakit pulpa dan jaringan periapikal,K04,
-PMK31-2019,penyakit,6,Gingivitis dan penyakit periodontal,K05,
-PMK31-2019,penyakit,7,Anomali dentofasial,K07,
-PMK31-2019,penyakit,8,Gangguan gigi dan jaringan penyangga lainnya,K08,
-PMK31-2019,penyakit,9,Stomatitis dan lesi-lesi berhubungan,K12,
-PMK31-2019,penyakit,10,Angular cheilitis,K13.0,
-PMK31-2019,penyakit,11,Eritema multiformis,L51,
-PMK31-2019,penyakit,12,Nyeri orofasial,R51,lampiran menulis R.51
-PMK31-2019,penyakit,13,Fraktur mahkota yang tidak merusak pulpa,S02.5,
+versi,jenis,no,nama,icd10,catatan,definisi
+PMK31-2019,penyakit,1,Persistensi gigi sulung,K00.6,,"Diagnosa kasus gigi sulung belum tanggal, gigi tetap pengganti sudah erupsi."
+PMK31-2019,penyakit,2,Impaksi M3 klasifikasi IA,K01.1,,"Diagnosa kasus kesukaran/kegagalan erupsi molar ketiga karena malposisi, kekurangan tempat, terhalang gigi lain, tertutup tulang tebal dan atau jaringan lunak lainnya."
+PMK31-2019,penyakit,3,Karies gigi,K02,,"kasus karies gigi meliputi karies terhenti, demineralisasi permukaan halus, aproksimal karies dini, lesi putih, karies email tanpa kavitas, karies dentin dan karies mencapai pulpa vital gigi sulung, dalam 1 bulan"
+PMK31-2019,penyakit,4,Penyakit jaringan keras gigi lainnya,K03,,"kasus atrisi, abrasi, erosi, OH buruk, perubahan warna mahkota eksterna, dan dentin hipersensitif, dalam 1 bulan"
+PMK31-2019,penyakit,5,Penyakit pulpa dan jaringan periapikal,K04,,"kasus hiperemia pulpa gigi tetap muda, iritasi pulpa gigi tetap muda, pulpitis irreversibel akar tunggal atau akar jamak lurus, pulpitis reversibel/pulpitis awal gigi sulung/dewasa muda, nekrosis pulpa dan abses periapikal, dalam 1 bulan"
+PMK31-2019,penyakit,6,Gingivitis dan penyakit periodontal,K05,,"kasus gingivitis akut akibat plak mikrobial, abses periodontal, periodontitis kronis dengan kehilangan jaringan periodontal ringan sampai sedang, dalam 1 bulan"
+PMK31-2019,penyakit,7,Anomali dentofasial,K07,,"kasus maloklusi klas I (distoklusi, mesioklusi, overjet, overbite, open bite, crossbite, oklusi posterior lingual gigi RB, anomali letak gigi karena prematur loss, kelainan fungsi dentofasial, dalam 1 bulan"
+PMK31-2019,penyakit,8,Gangguan gigi dan jaringan penyangga lainnya,K08,,"kasus kelainan fungsi sistem pengunyahan karena kehilangan semua gigi, satu atau sebagian gigi, dan akar gigi tertinggal"
+PMK31-2019,penyakit,9,Stomatitis dan lesi-lesi berhubungan,K12,,"kasus stomatitis aphtosa rekuren (ulcer rekuren pada mukosa mulut, tanpa tanda-tanda penyakit lain) dan ulkus traumatik, dalam 1 bulan"
+PMK31-2019,penyakit,10,Angular cheilitis,K13.0,,"kasus angular cheilitis (retakan/belahan/fissura di area sudut mulut yang dikelilingi area kemerahan), dalam 1 bulan"
+PMK31-2019,penyakit,11,Eritema multiformis,L51,,"kasus Eritema multiformis (peradangan akut pada kulit dan membran mukosa dengan lesi multiformis, khas berupa vesikel/bula yang mudah pecah dan berdarah), dalam 1 bulan"
+PMK31-2019,penyakit,12,Nyeri orofasial,R51,lampiran menulis R.51,"kasus nyeri orofasial (nyeri daerah orfasial yang disebabkan penyakit inflamasi yang berasal dari pulpa/struktur penyangga gigi), dalam 1 bulan"
+PMK31-2019,penyakit,13,Fraktur mahkota yang tidak merusak pulpa,S02.5,,"kasus fraktur pada mahkota yang tidak merusak pulpa  (tanpa disertai gejala/rasa sakit pulpa belum terbuka), dalam 1 bulan"

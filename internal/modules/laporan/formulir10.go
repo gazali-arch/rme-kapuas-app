@@ -128,6 +128,7 @@ func (h *Handler) HitungF10(lk Lingkup, awal time.Time) []NilaiF10 {
 	var selesai []string
 	tahun := time.Date(awal.Year(), 1, 1, 0, 0, 0, 0, loket.WIB)
 	lamaTindakan := map[string]bool{}
+	lamaRujukGigi := map[string]bool{} // pasien yang sudah terhitung rujukan gigi bulan ini (aturan sama dengan tindakan gigi)
 	for _, b := range h.kunjungan(lk, awal, awal.AddDate(0, 1, 0)) {
 		unit := h.rj.Lk.UnitKunjungan(b.K.ID)
 		baru := true
@@ -163,7 +164,12 @@ func (h *Handler) HitungF10(lk Lingkup, awal time.Time) []NilaiF10 {
 				tambah("rujuk_ptm", 1, 0)
 			}
 			if b.K.PoliKode == "GIGI" {
-				tambah("rujuk_gigi", 1, 0)
+				if lamaRujukGigi[b.P.ID] {
+					tambah("rujuk_gigi", 0, 1)
+				} else {
+					lamaRujukGigi[b.P.ID] = true
+					tambah("rujuk_gigi", 1, 0)
+				}
 			}
 		}
 		if len(e.Resep) > 0 {

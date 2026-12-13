@@ -14,18 +14,23 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-// Formulir 5 Laporan Bulanan Imunisasi: per desa, hasil imunisasi bayi 0–11 bulan menurut antigen dan jenis kelamin.
-// Kolom dari data/laporan/formulir-05.csv. Imunisasi Dasar Lengkap (IDL) dihitung saat bayi mendapat Campak/MR dan
-// riwayatnya (yang termuat) sudah memuat HB0, BCG, Polio 1–4, dan DPT-HB-Hib 1–3 (Tabel 5 butir 16 Lampiran Permenkes
-// 31/2019: satu kali Hepatitis B, satu kali BCG, tiga kali DPT-HB-Hib, empat kali polio, satu kali campak/MR; IPV tidak
-// termasuk syarat IDL). Sasaran bayi dan surviving
-// infant berasal dari tabel sasaran berversi Dinkes (belum tersedia di prototipe), jadi kolom sasaran masih kosong.
+// Formulir 5 Laporan Bulanan Imunisasi: per desa, hasil imunisasi bayi 0–11 bulan, lanjutan Baduta (18–24 bulan), dan
+// Td pada WUS (perempuan 15–39 tahun) menurut antigen dan jenis kelamin. Kolom dari data/laporan/formulir-05.csv.
+// Imunisasi Dasar Lengkap (IDL) dihitung saat bayi mendapat Campak/MR dan riwayatnya (yang termuat) sudah memuat HB0,
+// BCG, Polio 1–4, dan DPT-HB-Hib 1–3 (Tabel 5 butir 16 Lampiran Permenkes 31/2019: satu kali Hepatitis B, satu kali
+// BCG, tiga kali DPT-HB-Hib, empat kali polio, satu kali campak/MR; IPV tidak termasuk syarat IDL). Kolom sasaran
+// (bayi, surviving infant, Baduta, WUS) berasal dari tabel sasaran berversi Dinkes (belum tersedia di prototipe),
+// jadi dibiarkan kosong di Excel dan tidak ditampilkan di layar.
 
 // KolomF5 adalah satu kolom antigen.
 type KolomF5 struct {
 	Versi, Kode, Judul, Vaksin string
-	Dosis                      int // 0 = dosis berapa pun
-	UmurMin, UmurMax           int // umur bayi dalam hari saat imunisasi
+	Dosis                      int    // 0 = dosis berapa pun
+	UmurMin, UmurMax           int    // batas umur (dalam UmurSatuan) saat imunisasi, termasuk batas
+	UmurSatuan                 string // "hari", "bulan" (bulan penuh), atau "tahun" (tahun penuh)
+	JK                         string // "P" bila hanya perempuan (WUS); kosong bila L dan P
+	Sasaran                    bool   // kolom sasaran dari tabel sasaran Dinkes: tidak dihitung dari kunjungan
+	Tunggal                    bool   // satu kolom jumlah (Td pada WUS); selain itu L, P, dan Jml
 }
 
 // MuatFormulir5 membaca kolom Formulir 5.
@@ -41,22 +46,52 @@ func MuatFormulir5(fsys fs.FS) ([]KolomF5, error) {
 	}
 	var out []KolomF5
 	for i, r := range rows[1:] {
-		if len(r) < 7 {
+		if len(r) < 11 {
 			return nil, fmt.Errorf("formulir-05.csv baris %d: kolom kurang", i+2)
 		}
-		k := KolomF5{Versi: r[0], Kode: r[1], Judul: r[2], Vaksin: r[3]}
-		var e1, e2, e3 error
-		if r[4] != "" {
-			k.Dosis, e1 = strconv.Atoi(r[4])
+		k := KolomF5{Versi: r[0], Kode: r[1], Judul: r[2], Vaksin: r[4], UmurSatuan: r[8], JK: r[9], Tunggal: r[10] == "jml"}
+		sah := k.Kode != "" && k.Judul != "" && (r[10] == "jml" || r[10] == "lpj") && (k.JK == "" || k.JK == "P")
+		switch r[3] {
+		case "sasaran":
+			k.Sasaran = true
+		case "antigen":
+			var e1, e2, e3 error
+			if r[5] != "" {
+				k.Dosis, e1 = strconv.Atoi(r[5])
+			}
+			k.UmurMin, e2 = strconv.Atoi(r[6])
+			k.UmurMax, e3 = strconv.Atoi(r[7])
+			sah = sah && e1 == nil && e2 == nil && e3 == nil && k.Vaksin != "" && k.UmurMin <= k.UmurMax &&
+				(k.UmurSatuan == "hari" || k.UmurSatuan == "bulan" || k.UmurSatuan == "tahun")
+		default:
+			sah = false
 		}
-		k.UmurMin, e2 = strconv.Atoi(r[5])
-		k.UmurMax, e3 = strconv.Atoi(r[6])
-		if e1 != nil || e2 != nil || e3 != nil || k.Kode == "" || k.Vaksin == "" || k.UmurMin > k.UmurMax {
+		if !sah {
 			return nil, fmt.Errorf("formulir-05.csv baris %d tidak valid", i+2)
 		}
 		out = append(out, k)
 	}
 	return out, nil
+}
+
+// umurPenuh mengembalikan umur dalam satuan penuh ("hari", "bulan", "tahun") pada tanggal tgl; -1 bila tgl sebelum lahir.
+func umurPenuh(lahir, tgl time.Time, satuan string) int {
+	l := time.Date(lahir.Year(), lahir.Month(), lahir.Day(), 0, 0, 0, 0, loket.WIB)
+	t := time.Date(tgl.Year(), tgl.Month(), tgl.Day(), 0, 0, 0, 0, loket.WIB)
+	if t.Before(l) {
+		return -1
+	}
+	if satuan == "hari" {
+		return int(t.Sub(l).Hours() / 24)
+	}
+	bulan := (t.Year()-l.Year())*12 + int(t.Month()) - int(l.Month())
+	if t.Day() < l.Day() {
+		bulan--
+	}
+	if satuan == "tahun" {
+		return bulan / 12
+	}
+	return bulan
 }
 
 // BarisF5 adalah satu desa: Nilai[kolom][0=L, 1=P].
@@ -139,7 +174,7 @@ func (h *Handler) HitungF5(l Lingkup, awal time.Time) ([]BarisF5, BarisF5) {
 		} else if b.P.JK != "L" {
 			continue
 		}
-		hari := int(b.K.Daftar.In(loket.WIB).Sub(time.Date(b.P.TglLahir.Year(), b.P.TglLahir.Month(), b.P.TglLahir.Day(), 0, 0, 0, 0, loket.WIB)).Hours() / 24)
+		tgl := b.K.Daftar.In(loket.WIB)
 		dosis, _ := strconv.Atoi(strings.TrimSpace(e.Fields["imun_dosis"]))
 		kunci := b.P.Desa
 		if kab {
@@ -156,7 +191,10 @@ func (h *Handler) HitungF5(l Lingkup, awal time.Time) ([]BarisF5, BarisF5) {
 			}
 		}
 		for i, k := range h.F5 {
-			if hari < k.UmurMin || hari > k.UmurMax {
+			if k.Sasaran || (k.JK != "" && k.JK != b.P.JK) {
+				continue
+			}
+			if u := umurPenuh(b.P.TglLahir, tgl, k.UmurSatuan); u < k.UmurMin || u > k.UmurMax {
 				continue
 			}
 			cocok := k.Vaksin == v && (k.Dosis == 0 || k.Dosis == dosis)
@@ -226,8 +264,8 @@ func (h *Handler) formulir5XLSX(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// BuatXLSXF5 menyusun workbook Formulir 5: No, Desa, Sasaran bayi L/P/Jml dan Surviving infant L/P/Jml (kosong,
-// menunggu tabel sasaran), lalu L/P/Jml per antigen. Baris desa bernilai nol tetap tercetak.
+// BuatXLSXF5 menyusun workbook Formulir 5 menurut urutan kolom lampiran: No, Desa, lalu tiap kolom CSV (sasaran dibiarkan
+// kosong menunggu tabel sasaran Dinkes; antigen L, P, Jml; Td pada WUS satu kolom). Baris desa bernilai nol tetap tercetak.
 func BuatXLSXF5(unit, per string, kab bool, kolom []KolomF5, baris []BarisF5, total BarisF5) ([]byte, error) {
 	f := excelize.NewFile()
 	defer func() { _ = f.Close() }()
@@ -254,16 +292,20 @@ func BuatXLSXF5(unit, per string, kab bool, kolom []KolomF5, baris []BarisF5, to
 	if err := tulis(1, 1, "Formulir 5 Laporan Bulanan Imunisasi · "+unit+" · "+per); err != nil {
 		return nil, err
 	}
-	if err := tulis(1, 2, "Hasil imunisasi bayi 0–11 bulan. Kolom sasaran diisi dari tabel sasaran Dinkes."); err != nil {
+	if err := tulis(1, 2, "Hasil imunisasi bayi 0–11 bulan, lanjutan Baduta 18–24 bulan, dan Td pada WUS 15–39 tahun. Kolom sasaran diisi dari tabel sasaran Dinkes."); err != nil {
 		return nil, err
 	}
 	nama := "Desa"
 	if kab {
 		nama = "Puskesmas"
 	}
-	header := []string{"No", nama, "Sasaran bayi L", "Sasaran bayi P", "Sasaran bayi Jml", "Surviving infant L", "Surviving infant P", "Surviving infant Jml"}
+	header := []string{"No", nama}
 	for _, k := range kolom {
-		header = append(header, k.Judul+" L", k.Judul+" P", k.Judul+" Jml")
+		if k.Tunggal {
+			header = append(header, k.Judul)
+		} else {
+			header = append(header, k.Judul+" L", k.Judul+" P", k.Judul+" Jml")
+		}
 	}
 	for i, hd := range header {
 		if err := tulis(i+1, 3, hd); err != nil {
@@ -291,11 +333,19 @@ func BuatXLSXF5(unit, per string, kab bool, kolom []KolomF5, baris []BarisF5, to
 		if err := tulis(2, row, b.Desa); err != nil {
 			return err
 		}
-		for i := range kolom {
-			for j, v := range []int{b.Nilai[i][0], b.Nilai[i][1], b.Jml(i)} {
-				if err := tulis(9+i*3+j, row, v); err != nil {
-					return err
+		c := 3
+		for i, k := range kolom {
+			nilai := []int{b.Nilai[i][0], b.Nilai[i][1], b.Jml(i)}
+			if k.Tunggal {
+				nilai = nilai[2:]
+			}
+			for _, v := range nilai {
+				if !k.Sasaran { // sasaran dibiarkan kosong sampai tabel sasaran Dinkes tersedia
+					if err := tulis(c, row, v); err != nil {
+						return err
+					}
 				}
+				c++
 			}
 		}
 		return nil

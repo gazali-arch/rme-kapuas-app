@@ -1,0 +1,42 @@
+# Catatan selisih laporan dengan Tata Cara Pengisian PMK 31/2019
+
+Hasil pencocokan Formulir 5, 10, 11, 13, dan 15 dengan Tabel 5, 10, 11, 13, dan 15 (transkripsi di
+`rme-kapuas-referensi/regulasi/permenkes-31-2019-tata-cara-pengisian.md`) serta halaman instrumen formulir di PDF
+lampiran. Catatan ini memuat hal yang belum dapat diputuskan dari lampiran atau pedoman proyek. Tiap butir menunggu
+keputusan Puskesmas atau Dinkes Kab. Kapuas; prototipe tetap berjalan dengan perilaku sementara yang tertulis.
+
+## Sudah diselaraskan
+
+| Formulir | Perubahan |
+|---|---|
+| 5 | Kolom Baduta (sasaran, DPT-HB-Hib 4, Campak/MR 2) dan WUS (sasaran, Td1–Td5) ditambahkan sesuai instrumen. IPV dihitung mulai 4 bulan (Tabel 5 butir 14). Kolom sasaran ada di Excel dan kosong. |
+| 10 | Rujukan gigi (III.7) kini mengisi kolom Baru dan Lama. Tombol "?" definisi operasional. |
+| 11, 13 | Tombol "?" definisi operasional (Tabel 11 dan 13). |
+| 13 | Hanya kunjungan Poli Gigi yang dihitung (sumber data Tabel 13: Register Rawat Jalan Gigi dan Mulut). |
+| 15 | Umur ditulis menurut ulang tahun terakhir (bayi di bawah 1 tahun tertulis "0 th"). |
+
+## Belum diputuskan
+
+Perilaku sementara tertulis di kolom kedua. Tidak ada perubahan kode untuk butir ini sampai ada jawaban.
+
+| No | Formulir | Hal | Perilaku sementara | Yang perlu diputuskan |
+|---|---|---|---|---|
+| 1 | 10 | Penjamin hanya `UMUM` atau `BPJS`. Tabel 10 butir I.2 dan I.3 menghitung menurut sumber pembiayaan, termasuk "Kartu Sehat" (pada JKN atau pada asuransi lain), tanpa menyebut SKTM atau Jamkesda. | I.3 selalu 0. Pasien SKTM/Jamkesda tercatat `UMUM`, tidak masuk I.2 maupun I.3. | Apakah SKTM/Jamkesda Pemda Kapuas dibiayai lewat premi JKN (masuk I.2) atau di luar JKN (masuk I.3). Setelah itu loket perlu pilihan penjamin tambahan. |
+| 2 | 10 | Baru/Lama pada tindakan dan rujukan gigi (bagian III). Tabel 10 menulis "Cukup jelas" tanpa definisi Baru/Lama. | Pasien pertama pada bulan itu = Baru, berikutnya = Lama. Berbeda dengan I.1 yang memakai tahun. | Apakah bagian III mengikuti kunjungan baru/lama tahunan seperti I.1. |
+| 3 | 10 | Daftar kode PTM untuk I.5 tidak ada di Tabel 10 (hanya "penyakit tidak menular bermasalah"). | I10–I15, E10–E14, I20–I25, I60–I69, J44, J45, C00–C97. | Daftar kode PTM resmi dari Dinkes atau pedoman Posbindu PTM. |
+| 4 | 10 | Kasus ISPA, diare, myalgia, rujukan, dan resep dihitung per kunjungan. Tabel 10 menulis "jumlah pasien". | Satu pasien dengan dua kunjungan terhitung dua kali. | Apakah dihitung per pasien per bulan. |
+| 5 | 11 | Definisi Gangguan Psikotik (ODGJ berat) di Tabel 11 menyebut kasus baru adalah pertama kali didiagnosis ODGJ berat pada bulan itu, dan kasus lama sudah didiagnosis pada bulan sebelumnya dan masih hidup. Ini berbeda dari aturan episode sakit Tabel 14 yang dipakai aplikasi. | Memakai status baru/lama yang dicatat pemeriksa (Tabel 14), sama dengan baris lain. | Apakah baris Gangguan psikotik memakai aturan khusus ini. |
+| 6 | 11, 13 | Sumber data lampiran mencakup rawat inap, Pustu, Puskesmas Keliling, bidan desa, dan pos KLB. | Hanya rawat jalan Puskesmas karena modul rawat inap dan Pustu belum ada. | Menunggu modul rawat inap dan master Pustu. |
+| 7 | 15 | Tempat meninggal. Tabel 15 menyebut kategori: puskesmas, rumah sakit, rumah, di jalan, DoA, faskes lain. | Teks "Unit (Poli)". Hanya kematian saat pemeriksaan yang dapat dicatat. | Apakah perlu pilihan tempat meninggal dan pencatatan kematian di luar kunjungan (Register Kematian Puskesmas). |
+| 8 | 15 | Tanggal meninggal memakai waktu pemeriksaan selesai. | Tanggal kematian tidak diisi terpisah. | Ikut keputusan butir 7. |
+| 9 | 15 | Sebab dasar kematian. Tabel 15 menyebut penyakit awal dalam rangkaian sebab kematian, dengan kode ICD. | Diagnosis pertama pada pemeriksaan. | Apakah dokter perlu mengisi sebab dasar tersendiri dan kode ICD wajib terisi. |
+
+## Pendekatan yang perlu diketahui
+
+- **HB0 <24 jam (Formulir 5):** jam lahir tidak tercatat, jadi dihitung sebagai imunisasi pada hari yang sama dengan tanggal lahir.
+- **Baduta 18–24 bulan (Formulir 5):** dihitung dalam bulan penuh, batas bawah dan atas termasuk. Umur tepat 24 bulan sampai
+  sebelum 25 bulan ikut terhitung.
+- **WUS (Formulir 5):** Td dihitung untuk perempuan 15–39 tahun penuh, termasuk ibu hamil. Lampiran menyebut "berdasarkan hasil
+  skrining"; aplikasi belum mencatat hasil skrining status imunisasi.
+- **Sasaran Formulir 5 (kolom 3–8, 48–50, 57):** menunggu tabel sasaran Dinkes.
+- **Kunjungan baru I.1:** dihitung dari data yang termuat di aplikasi pada tahun berjalan.
