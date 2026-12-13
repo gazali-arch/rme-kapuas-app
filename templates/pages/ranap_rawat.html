@@ -4,9 +4,9 @@
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
 {{if .Sukses}}<p class="form-note ok" role="status">{{.Sukses}}</p>{{end}}
 {{$kunci := .R.Terkunci}}
-<section class="card pasien-bar" aria-label="Pasien">
+<section class="card pasien-bar sticky-bar" aria-label="Pasien">
   <div><strong>{{.P.Nama}}</strong> <span class="muted small">{{.P.JKLabel}} · {{.P.Umur .Now}} · <span class="mono">{{.P.NoRM}}</span></span> <a class="btn btn-ghost btn-xs" href="/rme/poli/rm/{{.P.ID}}">{{icon "history"}} Rekam medis</a></div>
-  <div class="small"><span class="mono">{{.R.ID}}</span> · {{.Bed.Label}} kelas {{.Bed.Kelas}} · DPJP {{.R.DPJP}} · masuk {{tgl .R.Masuk}} {{jam .R.Masuk}} · hari ke-<span class="num">{{.R.HariRawat .Now}}</span></div>
+  <div class="small"><span class="mono">{{.R.ID}}</span> · {{.Bed.Label}} kelas {{.Bed.Kelas}} · DPJP {{.R.DPJP}}{{range .R.DPJPBersama}}, {{.}}{{end}} · masuk {{tgl .R.Masuk}} {{jam .R.Masuk}} · hari ke-<span class="num">{{.R.HariRawat .Now}}</span></div>
   <div>
     {{if $kunci}}<span class="chip st-ok">{{icon "lock"}} Pulang · terkunci</span>{{else}}<span class="chip st-do">Dirawat</span>{{end}}
     {{with .R.ObsAkhir}}{{template "ranap_zona" .EWS}}{{end}}
@@ -17,21 +17,24 @@
     {{range .Tabs}}{{if or (ne .Kode "persalinan") $.R.Kebidanan}}<a class="tab" href="/rme/ranap/{{$.R.ID}}?tab={{.Kode}}" {{if eq .Kode $.Aktif}}aria-current="page"{{end}}>{{icon .Ikon}} {{.Nama}}</a>{{end}}{{end}}
     <a class="tab" href="/rme/igd?tab=ranap">Papan tempat tidur</a>
   </nav>
+  {{template "ranap_jump" .}}
 </section>
 
 {{if eq .Aktif "masuk"}}
-<section class="card" aria-labelledby="h-spr">
-  <h2 id="h-spr">Surat Perintah Rawat</h2>
+<details class="card sec" id="spr" open>
+  {{template "ranap_sec_head" (list2 . "spr" "Surat Perintah Rawat")}}
+  <div class="sec-body">
   <dl class="dl-grid small">
     <dt>Asal</dt><dd>{{if .AdaAsal}}{{.Asal.Poli.Nama}} · <span class="mono">{{.Asal.K.ID}}</span> · {{.Asal.K.Nakes}} · {{tgl .Asal.K.Daftar}}{{else}}<span class="mono">{{.R.AsalVID}}</span>{{end}}</dd>
     <dt>Indikasi</dt><dd>{{.R.Indikasi}}</dd>
     <dt>Diagnosis masuk</dt><dd>{{range $i, $d := .R.DxMasuk}}{{if $i}}; {{end}}<span class="mono">{{$d.Kode}}</span> {{$d.Display}}{{else}}—{{end}}</dd>
     <dt>Kasus kebidanan</dt><dd>{{if .R.Kebidanan}}Ya{{else}}Tidak{{end}}</dd>
+    <dt>Rawat bersama</dt><dd>{{range $i, $x := .R.DPJPBersama}}{{if $i}}, {{end}}{{$x}}{{else}}—{{end}}</dd>
   </dl>
   {{if not $kunci}}
   <div class="form-grid">
     <form method="post" action="/rme/ranap/{{.R.ID}}/pindah" class="row-actions">
-      <label class="form-label" for="pindah-bed">Pindah tempat tidur</label>
+      <label class="form-label" for="pindah-bed">Pindah tempat tidur atau kelas</label>
       <select class="form-select" id="pindah-bed" name="bed">{{range .Kosong}}<option value="{{.Kode}}">{{.Label}} (kelas {{.Kelas}})</option>{{end}}</select>
       <button class="btn btn-ghost btn-sm" type="submit" {{if not .Kosong}}disabled{{end}}>Pindahkan</button>
     </form>
@@ -40,13 +43,21 @@
       <input class="form-input" id="ganti-dpjp" name="dpjp" value="{{.R.DPJP}}" maxlength="200" required>
       <button class="btn btn-ghost btn-sm" type="submit">Simpan</button>
     </form>
+    <form method="post" action="/rme/ranap/{{.R.ID}}/dpjp_tambah" class="row-actions">
+      <label class="form-label" for="tambah-dpjp">Tambah dokter rawat bersama</label>
+      <input class="form-input" id="tambah-dpjp" name="dpjp" maxlength="200" required>
+      <button class="btn btn-ghost btn-sm" type="submit">Tambah</button>
+    </form>
   </div>
   {{end}}
   {{if .R.Riwayat}}<h3 class="small">Riwayat</h3><ul class="small">{{range .R.Riwayat}}<li>{{tgl .Waktu}} {{jam .Waktu}} · {{.Uraian}} · <span class="muted">{{.Oleh}}</span></li>{{end}}</ul>{{end}}
-</section>
+  {{template "ranap_lanjut" (list2 . "spr" "")}}
+  </div>
+</details>
 
-<section class="card" aria-labelledby="h-setuju">
-  <h2 id="h-setuju">Persetujuan dirawat dan orientasi 3P <span class="muted small">· RM 3, RM 4, RM 5</span></h2>
+<details class="card sec" id="setuju" open>
+  {{template "ranap_sec_head" (list2 . "setuju" "Persetujuan dirawat dan orientasi 3P · RM 3, 4, 5")}}
+  <div class="sec-body">
   {{with .R.Persetujuan}}<p class="form-note ok" role="status">{{icon "badge-check"}} Disetujui oleh {{.Penanggung}} ({{$.M.LabelOpsi "hubungan" .Hubungan}}) {{tgl .Waktu}} {{jam .Waktu}} · orientasi {{range $i, $o := .Orientasi}}{{if $i}}, {{end}}{{$o}}{{else}}belum{{end}} · sentralisasi obat {{if .Sentralisasi}}disetujui{{else}}tidak{{end}} · dicatat {{.Oleh}}</p>{{end}}
   {{if not $kunci}}
   <form method="post" action="/rme/ranap/{{.R.ID}}/persetujuan" class="form-grid">
@@ -55,16 +66,19 @@
     <label class="form-label" for="pj-hub">Hubungan dengan pasien</label>
     <select class="form-select" id="pj-hub" name="hubungan">{{range index .M.Pilihan "hubungan"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
     <fieldset class="wide fs"><legend class="form-label">Orientasi yang sudah dijelaskan</legend>
-      {{range index .M.Pilihan "orientasi"}}<label class="small"><input type="checkbox" name="orientasi" value="{{.Kode}}"> <strong>{{.Label}}</strong> <span class="muted">{{.Keterangan}}</span></label><br>{{end}}
-      <label class="small"><input type="checkbox" name="sentralisasi" value="1"> Menyetujui sentralisasi obat (obat dikelola perawat ruangan, RM 5)</label>
+      {{range index .M.Pilihan "orientasi"}}<label class="small"><input type="checkbox" name="orientasi" value="{{.Kode}}" checked> <strong>{{.Label}}</strong> <span class="muted">{{.Keterangan}}</span></label><br>{{end}}
+      <label class="small"><input type="checkbox" name="sentralisasi" value="1" checked> Menyetujui sentralisasi obat (obat dikelola perawat ruangan, RM 5)</label>
     </fieldset>
-    <div class="wide"><button class="btn btn-primary" type="submit">Simpan persetujuan</button></div>
+    <div class="wide"><button class="btn btn-primary" type="submit">Simpan persetujuan</button> <span class="muted small">Centang awal: hapus centang yang belum dijelaskan.</span></div>
   </form>
   {{end}}
-</section>
+  {{template "ranap_lanjut" (list2 . "setuju" "")}}
+  </div>
+</details>
 
-<section class="card" aria-labelledby="h-nyata">
-  <h2 id="h-nyata">Pernyataan penolakan dan pulang atas permintaan sendiri</h2>
+<details class="card sec" id="nyata" open>
+  {{template "ranap_sec_head" (list2 . "nyata" "Pernyataan penolakan dan pulang atas permintaan sendiri")}}
+  <div class="sec-body">
   {{if .R.Pernyataan}}<table class="lk-tbl compact"><thead><tr><th>Waktu</th><th>Jenis</th><th>Isi</th><th>Penanggung</th></tr></thead><tbody>
     {{range .R.Pernyataan}}<tr><td class="small">{{tgl .Waktu}} {{jam .Waktu}}</td><td class="small">{{$.M.LabelOpsi "pernyataan" .Jenis}}</td><td class="small">{{.Isi}}</td><td class="small">{{.Penanggung}} ({{$.M.LabelOpsi "hubungan" .Hubungan}})</td></tr>{{end}}
   </tbody></table>{{else}}<p class="muted small">Belum ada pernyataan.</p>{{end}}
@@ -73,87 +87,109 @@
     <label class="form-label" for="ny-jenis">Jenis</label>
     <select class="form-select" id="ny-jenis" name="jenis">{{range index .M.Pilihan "pernyataan"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
     <label class="form-label" for="ny-isi">Isi dan alasan; risiko yang sudah dijelaskan</label>
-    <textarea class="form-input" id="ny-isi" name="isi" rows="2" maxlength="2000" required></textarea>
+    <div class="fw"><textarea class="form-input" id="ny-isi" name="isi" rows="2" maxlength="2000" required></textarea>{{template "ranap_frasa" (list2 . "pernyataan_isi" "ny-isi")}}</div>
     <label class="form-label" for="ny-pj">Yang menyatakan</label>
-    <input class="form-input" id="ny-pj" name="penanggung" maxlength="200" required>
+    <input class="form-input" id="ny-pj" name="penanggung" maxlength="200" required value="{{with .R.Persetujuan}}{{.Penanggung}}{{end}}">
     <label class="form-label" for="ny-hub">Hubungan dengan pasien</label>
-    <select class="form-select" id="ny-hub" name="hubungan">{{range index .M.Pilihan "hubungan"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
+    <select class="form-select" id="ny-hub" name="hubungan">{{range $op := index .M.Pilihan "hubungan"}}<option value="{{$op.Kode}}" {{with $.R.Persetujuan}}{{if eq .Hubungan $op.Kode}}selected{{end}}{{end}}>{{$op.Label}}</option>{{end}}</select>
     <div class="wide"><button class="btn btn-ghost" type="submit">Catat pernyataan</button></div>
   </form>
   {{end}}
-</section>
+  {{template "ranap_lanjut" (list2 . "nyata" "")}}
+  </div>
+</details>
 
-<section class="card" aria-labelledby="h-serah">
-  <h2 id="h-serah">Serah terima pasien (SBAR)</h2>
+<details class="card sec" id="serah" open>
+  {{template "ranap_sec_head" (list2 . "serah" "Serah terima pasien (SBAR)")}}
+  <div class="sec-body">
   {{range .R.SerahTerima}}<p class="small"><strong>{{tgl .Waktu}} {{jam .Waktu}}</strong> {{.Dari}} → {{.Ke}} · S: {{.Situasi}} · B: {{.Latar}} · A: {{.Asesmen}} · R: {{.Rekomendasi}}</p>{{else}}<p class="muted small">Belum ada serah terima.</p>{{end}}
   {{if not $kunci}}
   <form method="post" action="/rme/ranap/{{.R.ID}}/serah" class="form-grid">
     <label class="form-label" for="st-ke">Diserahkan kepada</label><input class="form-input" id="st-ke" name="ke" maxlength="200" required>
-    <label class="form-label" for="st-s">S · Situasi</label><textarea class="form-input" id="st-s" name="s" rows="2" maxlength="2000" required></textarea>
-    <label class="form-label" for="st-b">B · Latar belakang</label><textarea class="form-input" id="st-b" name="b" rows="2" maxlength="2000"></textarea>
-    <label class="form-label" for="st-a">A · Asesmen</label><textarea class="form-input" id="st-a" name="a" rows="2" maxlength="2000"></textarea>
-    <label class="form-label" for="st-r">R · Rekomendasi</label><textarea class="form-input" id="st-r" name="r" rows="2" maxlength="2000" required></textarea>
+    <label class="form-label" for="st-s">S · Situasi</label><div class="fw"><textarea class="form-input" id="st-s" name="s" rows="2" maxlength="2000" required></textarea>{{template "ranap_frasa" (list2 . "serah_s" "st-s")}}</div>
+    <label class="form-label" for="st-b">B · Latar belakang</label><div class="fw"><textarea class="form-input" id="st-b" name="b" rows="2" maxlength="2000"></textarea>{{template "ranap_frasa" (list2 . "serah_b" "st-b")}}</div>
+    <label class="form-label" for="st-a">A · Asesmen</label><div class="fw"><textarea class="form-input" id="st-a" name="a" rows="2" maxlength="2000"></textarea>{{template "ranap_frasa" (list2 . "serah_a" "st-a")}}</div>
+    <label class="form-label" for="st-r">R · Rekomendasi</label><div class="fw"><textarea class="form-input" id="st-r" name="r" rows="2" maxlength="2000" required></textarea>{{template "ranap_frasa" (list2 . "serah_r" "st-r")}}</div>
     <div class="wide"><button class="btn btn-ghost" type="submit">Catat serah terima</button></div>
   </form>
   {{end}}
-</section>
+  </div>
+</details>
 {{end}}
 
 {{if eq .Aktif "asesmen"}}
-<section class="card" aria-labelledby="h-asesmen">
-  <h2 id="h-asesmen">Asesmen awal</h2>
-  <form method="post" action="/rme/ranap/{{.R.ID}}/asesmen" class="form-grid"><fieldset class="wide fs" {{if $kunci}}disabled{{end}}>
-    {{range .M.Asesmen}}
-    <h3 class="wide">{{.Label}}</h3>
-    {{range .Field}}
-    <label class="form-label" for="a-{{.Kode}}">{{.Label}}</label>
-    {{if eq .Jenis "teks"}}<textarea class="form-input" id="a-{{.Kode}}" name="a_{{.Kode}}" rows="2" maxlength="2000">{{index $.R.Asesmen .Kode}}</textarea>{{else}}<input class="form-input" id="a-{{.Kode}}" name="a_{{.Kode}}" maxlength="2000" value="{{index $.R.Asesmen .Kode}}">{{end}}
+{{if .Saran}}<p class="form-note ok" role="status">{{icon "history"}} Sebagian isian sudah terisi awal dari pemeriksaan UGD/Poli, triase, dan diagnosis masuk (bertanda <span class="chip">isian awal</span>). Periksa lalu simpan bagian itu.</p>{{end}}
+{{range .M.Asesmen}}{{$bid := printf "as-%s" .Kode}}
+<details class="card sec" id="{{$bid}}" open>
+  {{template "ranap_sec_head" (list2 $ $bid .Label)}}
+  <div class="sec-body">
+  <form method="post" action="/rme/ranap/{{$.R.ID}}/asesmen" class="form-grid"><fieldset class="wide fs" {{if $kunci}}disabled{{end}}>
+    {{range .Field}}{{$isi := index $.R.Asesmen .Kode}}{{$saran := index $.Saran .Kode}}
+    <label class="form-label" for="a-{{.Kode}}">{{.Label}}{{if and (not $isi) $saran}} <span class="chip">isian awal</span>{{end}}</label>
+    <div class="fw">
+    {{if eq .Jenis "teks"}}<textarea class="form-input" id="a-{{.Kode}}" name="a_{{.Kode}}" rows="2" maxlength="2000">{{if $isi}}{{$isi}}{{else}}{{$saran}}{{end}}</textarea>{{else}}<input class="form-input" id="a-{{.Kode}}" name="a_{{.Kode}}" maxlength="2000" value="{{if $isi}}{{$isi}}{{else}}{{$saran}}{{end}}">{{end}}
+    {{template "ranap_frasa" (list2 $ .Kode (printf "a-%s" .Kode))}}
+    </div>
     {{end}}
-    {{end}}
-    {{if not $kunci}}<div class="wide"><button class="btn btn-primary" type="submit">Simpan asesmen</button></div>{{end}}
+    {{if not $kunci}}<div class="wide"><button class="btn btn-primary" type="submit">Simpan bagian ini</button></div>{{end}}
   </fieldset></form>
-</section>
+  {{template "ranap_lanjut" (list2 $ $bid "")}}
+  </div>
+</details>
+{{end}}
 
-{{range $k := .Instrumen}}{{with index $.M.Skala.Instrumen $k}}
-<section class="card" aria-labelledby="h-{{$k}}">
-  <h2 id="h-{{$k}}">{{$.M.Skala.Label $k}}</h2>
+{{range $k := .Instrumen}}{{with index $.M.Skala.Instrumen $k}}{{$bid := printf "nilai-%s" $k}}
+<details class="card sec" id="{{$bid}}" open>
+  {{template "ranap_sec_head" (list2 $ $bid ($.M.Skala.Label $k))}}
+  <div class="sec-body">
   {{with $.R.NilaiAkhir $k}}<p class="form-note {{if .Alert}}warn{{else}}ok{{end}}" role="status">Terakhir {{tgl .Waktu}} {{jam .Waktu}}: skor <strong class="num">{{.Total}}</strong> · <strong>{{.Kategori}}</strong>{{with .Tindakan}} · {{.}}{{end}} · {{.Oleh}}</p>{{end}}
   {{if not $kunci}}
+  {{$lalu := $.R.NilaiAkhir $k}}
   <form method="post" action="/rme/ranap/{{$.R.ID}}/penilaian">
     <input type="hidden" name="instr" value="{{$k}}">
     {{range .Butir}}{{$b := .}}
     <fieldset class="fs"><legend class="form-label">{{.Label}}</legend>
-      {{range .Pilihan}}<label class="small"><input type="radio" name="j_{{$b.Kode}}" value="{{.Urut}}" required> {{.Label}} <span class="muted num">({{.Skor}})</span></label><br>{{end}}
+      {{range .Pilihan}}<label class="small"><input type="radio" name="j_{{$b.Kode}}" value="{{.Urut}}" required {{if $lalu}}{{if eq (index $lalu.Jawaban $b.Kode) .Urut}}checked{{end}}{{end}}> {{.Label}} <span class="muted num">({{.Skor}})</span></label><br>{{end}}
     </fieldset>
     {{end}}
-    <button class="btn btn-ghost" type="submit">Hitung dan simpan</button>
+    <button class="btn btn-ghost" type="submit">Hitung dan simpan</button>{{if $lalu}} <span class="muted small">Pilihan terisi dari penilaian terakhir; ubah yang berbeda.</span>{{end}}
   </form>
   {{end}}
-</section>
+  {{template "ranap_lanjut" (list2 $ $bid "")}}
+  </div>
+</details>
 {{end}}{{end}}
 {{end}}
 
 {{if eq .Aktif "observasi"}}
-<section class="card" aria-labelledby="h-obs">
-  <h2 id="h-obs">Lembar observasi dan EWS <span class="muted small">· RM 8</span></h2>
-  <p class="muted small">Skor EWS dihitung dari laju napas, tekanan darah sistolik, nadi, dan kesadaran. Zona memakai nilai tertinggi antara zona skor total dan zona satu parameter tertinggi.</p>
-  {{if not $kunci}}
+<details class="card sec" id="obs-isi" open>
+  {{template "ranap_sec_head" (list2 . "obs-isi" "Catat observasi · RM 8")}}
+  <div class="sec-body">
+  <p class="muted small">Skor EWS dihitung dari laju napas, tekanan darah sistolik, nadi, dan kesadaran. Zona memakai nilai tertinggi antara zona skor total dan zona satu parameter tertinggi.{{if .R.ObsAkhir}} Isian awal diambil dari observasi terakhir; ubah nilai yang berbeda.{{end}}</p>
+  {{if not $kunci}}{{$o := .R.ObsAkhir}}
   <form method="post" action="/rme/ranap/{{.R.ID}}/observasi" class="form-grid">
-    <label class="form-label" for="o-rr">Laju napas (x/menit)</label><input class="form-input mono" id="o-rr" name="rr" inputmode="numeric" maxlength="3" required>
-    <label class="form-label" for="o-spo2">SpO₂ (%)</label><input class="form-input mono" id="o-spo2" name="spo2" inputmode="numeric" maxlength="3" required>
-    <label class="form-label" for="o-o2">Oksigen</label><select class="form-select" id="o-o2" name="o2">{{range index .M.Pilihan "o2"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
-    <label class="form-label" for="o-lpm">Aliran oksigen (lpm)</label><input class="form-input mono" id="o-lpm" name="o2_lpm" inputmode="numeric" maxlength="2">
-    <label class="form-label" for="o-sis">Sistolik (mmHg)</label><input class="form-input mono" id="o-sis" name="sistolik" inputmode="numeric" maxlength="3" required>
-    <label class="form-label" for="o-dia">Diastolik (mmHg)</label><input class="form-input mono" id="o-dia" name="diastolik" inputmode="numeric" maxlength="3" required>
-    <label class="form-label" for="o-nadi">Nadi (x/menit)</label><input class="form-input mono" id="o-nadi" name="nadi" inputmode="numeric" maxlength="3" required>
-    <label class="form-label" for="o-suhu">Suhu (°C)</label><input class="form-input mono" id="o-suhu" name="suhu" inputmode="decimal" maxlength="4" required>
-    <label class="form-label" for="o-kes">Kesadaran</label><select class="form-select" id="o-kes" name="kesadaran">{{with index .M.Skala.Instrumen "ews_kesadaran"}}{{range (index .Butir 0).Pilihan}}<option value="{{.Urut}}">{{.Label}}</option>{{end}}{{end}}</select>
-    <label class="form-label" for="o-nyeri">Skala nyeri (0–10)</label><input class="form-input mono" id="o-nyeri" name="nyeri" inputmode="numeric" maxlength="2" required>
+    <label class="form-label" for="o-rr">Laju napas (x/menit)</label><input class="form-input mono" id="o-rr" name="rr" inputmode="numeric" maxlength="3" required value="{{with $o}}{{.RR}}{{end}}">
+    <label class="form-label" for="o-spo2">SpO₂ (%)</label><input class="form-input mono" id="o-spo2" name="spo2" inputmode="numeric" maxlength="3" required value="{{with $o}}{{.SpO2}}{{end}}">
+    <label class="form-label" for="o-o2">Oksigen</label><select class="form-select" id="o-o2" name="o2">{{range $op := index .M.Pilihan "o2"}}<option value="{{$op.Kode}}" {{with $o}}{{if eq .O2 $op.Kode}}selected{{end}}{{end}}>{{$op.Label}}</option>{{end}}</select>
+    <label class="form-label" for="o-lpm">Aliran oksigen (lpm)</label><input class="form-input mono" id="o-lpm" name="o2_lpm" inputmode="numeric" maxlength="2" value="{{with $o}}{{if .O2Lpm}}{{.O2Lpm}}{{end}}{{end}}">
+    <label class="form-label" for="o-sis">Sistolik (mmHg)</label><input class="form-input mono" id="o-sis" name="sistolik" inputmode="numeric" maxlength="3" required value="{{with $o}}{{.Sistolik}}{{end}}">
+    <label class="form-label" for="o-dia">Diastolik (mmHg)</label><input class="form-input mono" id="o-dia" name="diastolik" inputmode="numeric" maxlength="3" required value="{{with $o}}{{.Diastolik}}{{end}}">
+    <label class="form-label" for="o-nadi">Nadi (x/menit)</label><input class="form-input mono" id="o-nadi" name="nadi" inputmode="numeric" maxlength="3" required value="{{with $o}}{{.Nadi}}{{end}}">
+    <label class="form-label" for="o-suhu">Suhu (°C)</label><input class="form-input mono" id="o-suhu" name="suhu" inputmode="decimal" maxlength="4" required value="{{with $o}}{{.SuhuTeks}}{{end}}">
+    <label class="form-label" for="o-kes">Kesadaran</label><select class="form-select" id="o-kes" name="kesadaran">{{with index .M.Skala.Instrumen "ews_kesadaran"}}{{range $op := (index .Butir 0).Pilihan}}<option value="{{$op.Urut}}" {{with $o}}{{if eq .Kesadaran $op.Urut}}selected{{end}}{{end}}>{{$op.Label}}</option>{{end}}{{end}}</select>
+    <label class="form-label" for="o-nyeri">Skala nyeri (0–10)</label><input class="form-input mono" id="o-nyeri" name="nyeri" inputmode="numeric" maxlength="2" required value="{{with $o}}{{.Nyeri}}{{end}}">
     <label class="form-label" for="o-in">Intake (ml)</label><input class="form-input mono" id="o-in" name="intake" inputmode="numeric" maxlength="5">
     <label class="form-label" for="o-out">Output (ml)</label><input class="form-input mono" id="o-out" name="output" inputmode="numeric" maxlength="5">
     <div class="wide"><button class="btn btn-primary" type="submit">Simpan observasi</button></div>
   </form>
   {{end}}
+  {{template "ranap_lanjut" (list2 . "obs-isi" "")}}
+  </div>
+</details>
+
+<details class="card sec" id="obs-riwayat" open>
+  {{template "ranap_sec_head" (list2 . "obs-riwayat" "Lembar observasi")}}
+  <div class="sec-body">
   {{if .R.Observasi}}
   <div class="tabel-geser"><table class="lk-tbl compact">
     <thead><tr><th>Waktu</th><th class="r">RR</th><th class="r">SpO₂</th><th>O₂</th><th class="r">TD</th><th class="r">Nadi</th><th class="r">Suhu</th><th>Kesadaran</th><th class="r">Nyeri</th><th class="r">In/Out</th><th>EWS</th><th>Petugas</th></tr></thead>
@@ -166,27 +202,36 @@
     </tr>{{end}}</tbody>
   </table></div>
   {{else}}<p class="muted small">Belum ada observasi.</p>{{end}}
-</section>
+  </div>
+</details>
 {{end}}
 
 {{if eq .Aktif "cppt"}}
-<section class="card" aria-labelledby="h-cppt">
-  <h2 id="h-cppt">Catatan perkembangan pasien terintegrasi <span class="muted small">· RM 7</span></h2>
+<details class="card sec" id="cppt-isi" open>
+  {{template "ranap_sec_head" (list2 . "cppt-isi" "Tulis CPPT · RM 7")}}
+  <div class="sec-body">
   {{if not $kunci}}
   <form method="post" action="/rme/ranap/{{.R.ID}}/cppt" class="form-grid">
     <label class="form-label" for="c-prof">Profesi</label>
     <select class="form-select" id="c-prof" name="profesi">{{range index .M.Pilihan "profesi"}}<option value="{{.Kode}}" {{if eq .Kode $.Profesi}}selected{{end}}>{{.Label}}</option>{{end}}</select>
-    <label class="form-label" for="c-s">S</label><textarea class="form-input" id="c-s" name="s" rows="2" maxlength="2000"></textarea>
-    <label class="form-label" for="c-o">O</label><textarea class="form-input" id="c-o" name="o" rows="2" maxlength="2000"></textarea>
-    <label class="form-label" for="c-a">A</label><textarea class="form-input" id="c-a" name="a" rows="2" maxlength="2000"></textarea>
-    <label class="form-label" for="c-p">P</label><textarea class="form-input" id="c-p" name="p" rows="2" maxlength="2000"></textarea>
-    <label class="form-label" for="c-ins">Instruksi</label><textarea class="form-input" id="c-ins" name="instruksi" rows="2" maxlength="2000"></textarea>
+    <label class="form-label" for="c-s">S</label><div class="fw"><textarea class="form-input" id="c-s" name="s" rows="2" maxlength="2000"></textarea>{{template "ranap_frasa" (list2 . "cppt_s" "c-s")}}</div>
+    <label class="form-label" for="c-o">O</label><div class="fw"><textarea class="form-input" id="c-o" name="o" rows="2" maxlength="2000"></textarea>{{template "ranap_frasa" (list2 . "cppt_o" "c-o")}}</div>
+    <label class="form-label" for="c-a">A</label><div class="fw"><textarea class="form-input" id="c-a" name="a" rows="2" maxlength="2000"></textarea>{{template "ranap_frasa" (list2 . "cppt_a" "c-a")}}</div>
+    <label class="form-label" for="c-p">P</label><div class="fw"><textarea class="form-input" id="c-p" name="p" rows="2" maxlength="2000"></textarea>{{template "ranap_frasa" (list2 . "cppt_p" "c-p")}}</div>
+    <label class="form-label" for="c-ins">Instruksi</label><div class="fw"><textarea class="form-input" id="c-ins" name="instruksi" rows="2" maxlength="2000"></textarea>{{template "ranap_frasa" (list2 . "instruksi_keperawatan" "c-ins")}}</div>
     <label class="form-label" for="c-jenis">Cara instruksi</label>
     <select class="form-select" id="c-jenis" name="jenis">{{range index .M.Pilihan "instruksi"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
     <label class="form-label" for="c-pemberi">Dokter pemberi instruksi lisan</label><input class="form-input" id="c-pemberi" name="pemberi" maxlength="200" value="{{.R.DPJP}}">
     <div class="wide"><button class="btn btn-primary" type="submit">Simpan CPPT</button></div>
   </form>
   {{end}}
+  {{template "ranap_lanjut" (list2 . "cppt-isi" "")}}
+  </div>
+</details>
+
+<details class="card sec" id="cppt-riwayat" open>
+  {{template "ranap_sec_head" (list2 . "cppt-riwayat" "Riwayat CPPT")}}
+  <div class="sec-body">
   {{if .R.CPPT}}
   <table class="lk-tbl compact">
     <thead><tr><th>Waktu · PPA</th><th>SOAP</th><th>Instruksi</th><th>Verifikasi DPJP</th></tr></thead>
@@ -199,10 +244,13 @@
     </tr>{{end}}</tbody>
   </table>
   {{else}}<p class="muted small">Belum ada CPPT.</p>{{end}}
-</section>
+  {{template "ranap_lanjut" (list2 . "cppt-riwayat" "")}}
+  </div>
+</details>
 
-<section class="card" aria-labelledby="h-mar">
-  <h2 id="h-mar">Pemberian obat (MAR) <span class="muted small">· RM 9</span></h2>
+<details class="card sec" id="mar" open>
+  {{template "ranap_sec_head" (list2 . "mar" "Pemberian obat (MAR) · RM 9")}}
+  <div class="sec-body">
   <p class="muted small">Kode: {{range $i, $m := index .M.Pilihan "mar"}}{{if $i}} · {{end}}<strong>{{$m.Kode}}</strong> {{$m.Label}}{{end}}. Kode REJECT otomatis mencatat Pernyataan Menolak Minum Obat (RM 10) di Tab 1.</p>
   {{range $i, $o := .R.Obat}}
   <div class="card soft">
@@ -212,7 +260,7 @@
     <form method="post" action="/rme/ranap/{{$.R.ID}}/mar" class="row-actions">
       <input type="hidden" name="idx" value="{{$i}}">
       <label class="sr" for="mar-{{$i}}">Kode pemberian</label>
-      <select class="form-select form-select-sm" id="mar-{{$i}}" name="kode">{{range index $.M.Pilihan "mar"}}<option value="{{.Kode}}">{{.Kode}} {{.Label}}</option>{{end}}</select>
+      <select class="form-select form-select-sm" id="mar-{{$i}}" name="kode">{{range index $.M.Pilihan "mar"}}<option value="{{.Kode}}" {{if eq .Kode "GIV"}}selected{{end}}>{{.Kode}} {{.Label}}</option>{{end}}</select>
       <label class="sr" for="marc-{{$i}}">Catatan</label><input class="form-input" id="marc-{{$i}}" name="catatan" maxlength="200" placeholder="Catatan atau alasan">
       <button class="btn btn-sm btn-primary" type="submit">Catat</button>
     </form>
@@ -224,12 +272,13 @@
   <form method="post" action="/rme/ranap/{{.R.ID}}/obat" class="form-grid">
     <label class="form-label" for="ob-nama">Nama obat</label><input class="form-input" id="ob-nama" name="nama" maxlength="200" required>
     <label class="form-label" for="ob-dosis">Dosis</label><input class="form-input" id="ob-dosis" name="dosis" maxlength="200" required>
-    <label class="form-label" for="ob-rute">Rute</label><input class="form-input" id="ob-rute" name="rute" maxlength="200" required>
-    <label class="form-label" for="ob-frek">Frekuensi</label><input class="form-input" id="ob-frek" name="frekuensi" maxlength="200" required>
+    <label class="form-label" for="ob-rute">Rute</label><div class="fw"><input class="form-input" id="ob-rute" name="rute" maxlength="200" required>{{template "ranap_frasa" (list2 . "obat_rute" "ob-rute")}}</div>
+    <label class="form-label" for="ob-frek">Frekuensi</label><div class="fw"><input class="form-input" id="ob-frek" name="frekuensi" maxlength="200" required>{{template "ranap_frasa" (list2 . "obat_frekuensi" "ob-frek")}}</div>
     <div class="wide"><button class="btn btn-ghost" type="submit">Tambah obat</button> <span class="muted small">Tautan ke stok lemari obat rawat inap menyusul.</span></div>
   </form>
   {{end}}
-</section>
+  </div>
+</details>
 {{end}}
 
 {{if eq .Aktif "persalinan"}}
@@ -240,8 +289,9 @@
 {{end}}
 
 {{if eq .Aktif "pulang"}}
-<section class="card" aria-labelledby="h-pulang">
-  <h2 id="h-pulang">Resume pulang</h2>
+<details class="card sec" id="resume" open>
+  {{template "ranap_sec_head" (list2 . "resume" "Resume pulang")}}
+  <div class="sec-body">
   {{with .R.Pulang}}
   <dl class="dl-grid small">
     <dt>Waktu pulang</dt><dd>{{tgl .Waktu}} {{jam .Waktu}} · lama dirawat <span class="num">{{$.R.HariRawat $.Now}}</span> hari</dd>
@@ -257,14 +307,15 @@
   <form method="post" action="/rme/ranap/{{.R.ID}}/pulang" class="form-grid">
     <label class="form-label" for="p-cara">Cara pulang</label>
     <select class="form-select" id="p-cara" name="cara">{{range index .M.Pilihan "cara_pulang"}}<option value="{{.Kode}}" title="{{.Keterangan}}">{{.Label}}</option>{{end}}</select>
-    <label class="form-label" for="p-kondisi">Kondisi saat pulang</label><textarea class="form-input" id="p-kondisi" name="kondisi" rows="2" maxlength="2000" required></textarea>
+    <label class="form-label" for="p-kondisi">Kondisi saat pulang</label><div class="fw"><textarea class="form-input" id="p-kondisi" name="kondisi" rows="2" maxlength="2000" required></textarea>{{template "ranap_frasa" (list2 . "pulang_kondisi" "p-kondisi")}}</div>
     <label class="form-label" for="p-dx">Diagnosis pulang (kode ICD-10, pisahkan dengan koma)</label><input class="form-input mono" id="p-dx" name="dx" maxlength="200" value="{{.DxPulang}}" required>
-    <label class="form-label" for="p-resume">Ringkasan perawatan, terapi, dan edukasi</label><textarea class="form-input" id="p-resume" name="resume" rows="4" maxlength="2000" required></textarea>
-    <label class="form-label" for="p-kontrol">Rencana kontrol</label><input class="form-input" id="p-kontrol" name="kontrol" maxlength="200">
+    <label class="form-label" for="p-resume">Ringkasan perawatan, terapi, dan edukasi</label><div class="fw"><textarea class="form-input" id="p-resume" name="resume" rows="4" maxlength="2000" required></textarea>{{template "ranap_frasa" (list2 . "pulang_resume" "p-resume")}}</div>
+    <label class="form-label" for="p-kontrol">Rencana kontrol atau rujukan</label><div class="fw"><input class="form-input" id="p-kontrol" name="kontrol" maxlength="200">{{template "ranap_frasa" (list2 . "pulang_kontrol" "p-kontrol")}}</div>
     <div class="wide row-actions">{{template "pin_ttd"}}<button class="btn btn-primary" type="submit">{{icon "lock"}} Pulangkan dan kunci</button></div>
     <p class="wide muted small">Setelah dipulangkan, seluruh catatan rawat inap terkunci. Surat keterangan dan paket klaim BPJS non-kapitasi menyusul.</p>
   </form>
   {{end}}
-</section>
+  </div>
+</details>
 {{end}}
 {{end}}

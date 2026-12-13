@@ -1,0 +1,12 @@
+{{define "ranap_frasa"}}{{$d := index . 0}}{{$k := index . 1}}{{$id := index . 2}}{{if not $d.R.Terkunci}}{{$f := index $d.M.Frasa $k}}{{$o := index $d.Otomatis $k}}{{if or $f $o}}<div class="frasa-row" role="group" aria-label="Isian cepat">{{range $o}}<button type="button" class="frasa auto" data-isi-ke="{{$id}}" data-teks="{{.Teks}}" title="Dari catatan pasien: {{.Teks}}">{{icon "history"}} {{.Label}}</button>{{end}}{{range $f}}<button type="button" class="frasa" data-isi-ke="{{$id}}" data-teks="{{.Teks}}">{{.Label}}</button>{{end}}</div>{{end}}{{end}}{{end}}
+{{define "ranap_sec_head"}}{{$d := index . 0}}{{$id := index . 1}}{{$judul := index . 2}}<summary class="sec-sum"><h2 id="h-{{$id}}">{{$judul}}</h2>{{with index $d.Stat $id}}<span class="stat {{.Kelas}}" data-stat="{{$id}}">{{.Teks}}</span>{{end}}</summary>{{end}}
+{{define "ranap_jump"}}{{if .Bagian}}<nav class="jump" aria-label="Pintasan bagian">
+    {{range .Bagian}}<a class="jump-item {{.Stat.Kelas}}" data-jump="{{.ID}}" href="#{{.ID}}" title="{{.Stat.Teks}}">{{.Nama}}</a>{{end}}
+    <span class="jump-ctl">
+      <span class="seg" role="group" aria-label="Cara menampilkan bagian">
+        <button type="button" class="seg-btn" data-mode-bagian="satu" aria-pressed="true" title="Hanya satu bagian terbuka; tombol Lanjut membuka berikutnya">Satu bagian</button>
+        <button type="button" class="seg-btn" data-mode-bagian="semua" aria-pressed="false" title="Semua bagian terbuka">Semua terbuka</button>
+      </span>
+    </span>
+  </nav>{{end}}{{end}}
+{{define "ranap_lanjut"}}{{$d := index . 0}}{{with index $d.Lanjut (index . 1)}}<p class="lanjut"><button type="button" class="btn btn-ghost btn-sm" data-lanjut="{{.ID}}">Lanjut ke {{.Nama}} ›</button></p>{{end}}{{end}}

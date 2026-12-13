@@ -23,3 +23,6 @@ versi,instrumen,min,max,kategori,tindakan,alert
 2026.1,ews_parameter,2,2,Kuning,,1
 2026.1,ews_parameter,3,3,Oranye,,1
 2026.1,ews_parameter,4,4,Merah,,1
+2026.1,katz,0,0,Mandiri (A),Lanjutkan perawatan diri mandiri,0
+2026.1,katz,1,5,Ketergantungan sebagian (B–F),Bantu aktivitas yang tidak mandiri,0
+2026.1,katz,6,6,Ketergantungan total (G),Bantu seluruh aktivitas perawatan diri,1

@@ -29,6 +29,7 @@ func TestRawatInapHTTP(t *testing.T) {
 	dok := masuk(t, srv, "dokter1")
 	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
 	dok.post(t, "/rme/poli/"+vid+"/dx", url.Values{"kode": {"A09"}}, nil)
+	dok.post(t, "/rme/poli/"+vid+"/simpan/anamnesis", url.Values{"keluhan_utama": {"Diare lebih dari 5 kali sejak kemarin"}, "alergi_jenis": {"Tidak ada"}}, nil)
 	if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/akhir", url.Values{"rtl": {"Rujuk ke rawat inap"}, "prognosis": {"Baik"}}, nil); code >= 400 {
 		t.Fatalf("simpan rtl = %d", code)
 	}
@@ -75,6 +76,20 @@ func TestRawatInapHTTP(t *testing.T) {
 	_, page, _ = pr.get(t, "/rme/ranap/"+rid+"?tab=asesmen", nil)
 	if !strings.Contains(page, "Risiko tinggi") {
 		t.Error("penilaian Morse 45 harus berkategori risiko tinggi")
+	}
+	if !strings.Contains(page, "Diare lebih dari 5 kali sejak kemarin") || !strings.Contains(page, "isian awal") || !strings.Contains(page, `data-mode-bagian="satu"`) || !strings.Contains(page, `id="as-medis"`) {
+		t.Error("asesmen harus berbagian lipat dan terisi awal dari pemeriksaan UGD")
+	}
+	post(pr, "asesmen", url.Values{"a_keluhan_utama": {"Diare lebih dari 5 kali sejak kemarin"}, "a_tujuan_perawatan": {"Dehidrasi teratasi"}})
+	if _, page, _ := pr.get(t, "/rme/ranap/"+rid+"?tab=cppt", nil); !strings.Contains(page, "TTV terakhir") || !strings.Contains(page, "TD 85/60 mmHg") {
+		t.Error("CPPT harus menyediakan isian TTV terakhir dari observasi")
+	}
+	post(dok, "dpjp_tambah", url.Values{"dpjp": {"dr. Konsulen Contoh"}})
+	if _, page, _ := pr.get(t, "/rme/ranap/"+rid+"?tab=masuk", nil); !strings.Contains(page, "dr. Konsulen Contoh") {
+		t.Error("dokter rawat bersama harus tampil")
+	}
+	if _, page, _ := dok.get(t, "/rme/ranap/"+rid+"?tab=pulang", nil); !strings.Contains(page, "Susun dari catatan") {
+		t.Error("resume pulang harus menyediakan isian dari catatan")
 	}
 	if code, body := pr.post(t, "/rme/ranap/"+rid+"/verifikasi", url.Values{"idx": {"0"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(body, "hanya oleh dokter") {
 		t.Errorf("perawat memverifikasi instruksi lisan = %d", code)

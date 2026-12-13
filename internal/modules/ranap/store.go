@@ -177,6 +177,7 @@ type Rawat struct {
 	Masuk       time.Time         `json:"masuk"`
 	Bed         string            `json:"bed"`
 	DPJP        string            `json:"dpjp"`
+	DPJPBersama []string          `json:"dpjp_rawat_bersama,omitempty"`
 	Indikasi    string            `json:"indikasi"`
 	DxMasuk     []rajal.Dx        `json:"dx_masuk,omitempty"`
 	Kebidanan   bool              `json:"kebidanan,omitempty"`
@@ -612,7 +613,13 @@ func (s *Store) PindahBed(ctx context.Context, id, unit, bed, nama string, oleh 
 		if _, terisi := s.bedTerisi(unit)[bed]; terisi {
 			return ErrBedTerpakai
 		}
-		r.Riwayat = append(r.Riwayat, Peristiwa{Waktu: now, Jenis: "PINDAH_BED", Uraian: "Pindah dari " + r.Bed + " ke " + bed, Oleh: nama})
+		lama, _ := s.M.CariTT(unit, r.Bed)
+		baru, _ := s.M.CariTT(unit, bed)
+		uraian := "Pindah dari " + r.Bed + " ke " + bed
+		if lama.Kelas != baru.Kelas {
+			uraian += " (kelas " + lama.Kelas + " ke kelas " + baru.Kelas + ")"
+		}
+		r.Riwayat = append(r.Riwayat, Peristiwa{Waktu: now, Jenis: "PINDAH_BED", Uraian: uraian, Oleh: nama})
 		r.Bed = bed
 		return nil
 	})
@@ -630,6 +637,27 @@ func (s *Store) GantiDPJP(ctx context.Context, id, unit, dpjp, nama string, oleh
 		}
 		r.Riwayat = append(r.Riwayat, Peristiwa{Waktu: now, Jenis: "GANTI_DPJP", Uraian: "DPJP " + r.DPJP + " diganti " + dpjp, Oleh: nama})
 		r.DPJP = dpjp
+		return nil
+	})
+}
+
+// TambahDPJP menambah dokter rawat bersama (Postman Rawat Inap variasi G).
+func (s *Store) TambahDPJP(ctx context.Context, id, unit, dpjp, nama string, oleh audit.Pelaku) error {
+	dpjp = potong(dpjp, maksBaris)
+	if dpjp == "" {
+		return ErrWajib
+	}
+	return s.edit(ctx, id, unit, oleh, "UPDATE rawat inap rawat bersama", func(r *Rawat, now time.Time) error {
+		if dpjp == r.DPJP {
+			return nil
+		}
+		for _, x := range r.DPJPBersama {
+			if x == dpjp {
+				return nil
+			}
+		}
+		r.DPJPBersama = append(r.DPJPBersama, dpjp)
+		r.Riwayat = append(r.Riwayat, Peristiwa{Waktu: now, Jenis: "RAWAT_BERSAMA", Uraian: "Rawat bersama dengan " + dpjp, Oleh: nama})
 		return nil
 	})
 }

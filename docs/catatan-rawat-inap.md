@@ -98,6 +98,28 @@ tempat tidur terisi, EWS perlu tindakan, dan instruksi lisan belum diverifikasi.
   **Perlu konfirmasi** pemetaan saat integrasi SATUSEHAT.
 - Antrean poli UGD di layar Rawat Jalan tetap ada untuk sementara, dengan tautan ke halaman UGD.
 
+## Bagian lipat, isian cepat, dan isian otomatis (PR B)
+
+- **Bagian lipat:** setiap tab rawat inap dibagi menjadi bagian yang dapat dilipat, dengan pintasan bagian, penanda
+  kelengkapan (hijau lengkap, kuning belum), pilihan "Satu bagian / Semua terbuka", dan tombol "Lanjut ke ...". Asesmen
+  disimpan per bagian.
+- **Isian cepat (CONTOH):** `data/ranap/frasa.csv`, tombol frasa di bawah kolom asesmen, CPPT, serah terima, pernyataan,
+  obat, dan resume pulang.
+- **Isian awal otomatis:** kolom `sumber` di `data/ranap/asesmen.csv` mengisi asesmen yang masih kosong dari pemeriksaan
+  UGD/Poli asal (keluhan, riwayat, alergi, fisik, BB/TB, psikologis, prognosis, tindakan, edukasi), triase (keluhan,
+  ABCDE ke B1–B3), dan diagnosis masuk. Kolom bertanda "isian awal" dan baru tersimpan setelah petugas menekan simpan.
+- **Isian dari catatan (tombol bergaris putus):** TTV terakhir untuk CPPT O dan kondisi pulang, diagnosis masuk untuk CPPT
+  A, ringkasan SBAR untuk serah terima, dan "Susun dari catatan" untuk resume pulang (indikasi, diagnosis, obat,
+  tindakan, observasi terakhir). Observasi baru dan penilaian ulang terisi dari nilai terakhir.
+- **Data tambahan sesuai Postman Rawat Inap:** keluhan penyerta, riwayat pengobatan, pemeriksaan fisik head to toe,
+  status psikologis, antropometri (BB/TB), rencana perawatan (tujuan perawatan, rencana rawat, instruksi medik dan
+  keperawatan, rasional klinis, prognosis), tata laksana (tindakan, edukasi), kriteria pemulangan, Indeks Katz (RM 11f),
+  dokter rawat bersama (variasi G), dan pindah kelas tercatat di riwayat (variasi C/H).
+- **Indeks Katz:** grade A–G diberi skor 0–6 untuk kategori (A mandiri, B–F ketergantungan sebagian, G ketergantungan
+  total). Lembar Lamunti menulis grade E dan F dengan kalimat sama; dipakai rumusan Katz baku (E: kecuali mandi,
+  berpakaian, ke toilet, dan satu fungsi lain; F: ditambah berpindah). **Perlu konfirmasi.**
+- **Belum dibuat:** variasi menunggu ketersediaan ruangan, titip rawat, dan pasien rawat inap yang dioperasi.
+
 ## Menyusul
 
 Tab 5 PONED/persalinan (INC/PNC, neonatus, SHK, Data Kelahiran SATUSEHAT, Formulir 19), surat keterangan dan resume dalam

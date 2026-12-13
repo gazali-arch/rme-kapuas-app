@@ -58,6 +58,7 @@ const (
 	InstrVIP       = "vip"
 	InstrNorton    = "norton"
 	InstrNyeri     = "nyeri"
+	InstrKatz      = "katz"
 	InstrKesadaran = "ews_kesadaran"
 	katEWS         = "ews"
 	katEWSParam    = "ews_parameter"
@@ -69,10 +70,11 @@ var LabelInstrumen = map[string]string{
 	InstrVIP:    "Phlebitis (VIP Score)",
 	InstrNorton: "Risiko dekubitus (Skala Norton)",
 	InstrNyeri:  "Skala nyeri (0–10)",
+	InstrKatz:   "Perawatan diri (Indeks Katz, RM 11f)",
 }
 
 // UrutInstrumen adalah urutan instrumen penilaian di Tab 2.
-var UrutInstrumen = []string{InstrMorse, InstrVIP, InstrNorton, InstrNyeri}
+var UrutInstrumen = []string{InstrMorse, InstrVIP, InstrNorton, InstrNyeri, InstrKatz}
 
 func bacaCSV(fsys fs.FS, nama string, kolom int) ([][]string, error) {
 	f, err := fsys.Open(nama)
