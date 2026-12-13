@@ -16,7 +16,7 @@ DINKES-KAPUAS-2026,E,judul,"E. Pemeriksaan gratis, pemberdayaan, dan kelompok la
 DINKES-KAPUAS-2026,E.1,desa,Persentase pemeriksaan gratis kelompok usia lanjut per desa (%),,L;P;Total,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas. Diisi persen bulat seperti pada format.
 DINKES-KAPUAS-2026,E.2,desa,Lansia yang diberdayakan per desa,,Jumlah,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
 DINKES-KAPUAS-2026,E.3,desa,Kelompok lansia/Posyandu lansia/Posbindu per desa,,Pratama;Madya;Purnama;Mandiri;Total=1+2+3+4,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
-DINKES-KAPUAS-2026,E.4,desa,Desa/kelurahan yang melaksanakan kegiatan kelompok kesehatan lansia,,"Melaksanakan (1 = ya, 0 = tidak)",,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,E.4,desa,Desa/kelurahan yang melaksanakan kegiatan kelompok kesehatan lansia,,"Melaksanakan (isi 1 bila ya, 0 bila tidak)",,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
 DINKES-KAPUAS-2026,F,judul,F. Puskesmas santun lansia dan tenaga terlatih,,,,
 DINKES-KAPUAS-2026,F.1,angka,Jumlah panti werdha yang dibina,buah,,,
 DINKES-KAPUAS-2026,F.2,angka,Pelayanan kesehatan santun lansia,,Strata I;Strata II;Strata III;Total=1+2+3,,
