@@ -3,6 +3,7 @@ package ranap
 import (
 	"fmt"
 	"io/fs"
+	"strings"
 )
 
 // TempatTidur adalah satu tempat tidur rawat inap. Daftar awal adalah contoh (data/ranap/tempat-tidur.csv) sampai
@@ -14,8 +15,12 @@ type TempatTidur struct {
 // Label mengembalikan nama tempat tidur untuk layar.
 func (t TempatTidur) Label() string { return t.Ruang + " · " + t.Kode }
 
-// Opsi adalah satu pilihan berkode dari data/ranap/pilihan.csv.
-type Opsi struct{ Kode, Label, Keterangan string }
+// Opsi adalah satu pilihan berkode dari data/ranap/pilihan.csv atau data/igd/triase.csv. SATUSEHAT berisi kode
+// terminologi bila sudah diketahui (kosong bila belum).
+type Opsi struct{ Kode, Label, Keterangan, SATUSEHAT string }
+
+// Frasa adalah satu isian cepat (data/igd/frasa.csv, CONTOH).
+type Frasa struct{ Label, Teks string }
 
 // FieldAsesmen adalah satu isian asesmen awal.
 type FieldAsesmen struct{ Kode, Label, Jenis string }
@@ -32,6 +37,10 @@ type Master struct {
 	TT      []TempatTidur
 	Pilihan map[string][]Opsi
 	Asesmen []BagianAsesmen
+	// Triase adalah pilihan triase UGD per kelompok (kategori warna, transportasi, rujukan, kondisi tiba).
+	Triase map[string][]Opsi
+	// Frasa adalah isian cepat per kolom formulir UGD.
+	Frasa map[string][]Frasa
 }
 
 // kelompok pilihan yang wajib ada.
@@ -43,7 +52,7 @@ func MuatMaster(fsys fs.FS) (*Master, error) {
 	if err != nil {
 		return nil, err
 	}
-	m := &Master{Skala: sk, Pilihan: map[string][]Opsi{}}
+	m := &Master{Skala: sk, Pilihan: map[string][]Opsi{}, Triase: map[string][]Opsi{}, Frasa: map[string][]Frasa{}}
 	rows, err := bacaCSV(fsys, "data/ranap/tempat-tidur.csv", 6)
 	if err != nil {
 		return nil, err
@@ -86,7 +95,50 @@ func MuatMaster(fsys fs.FS) (*Master, error) {
 		b := &m.Asesmen[len(m.Asesmen)-1]
 		b.Field = append(b.Field, FieldAsesmen{Kode: r[3], Label: r[4], Jenis: r[5]})
 	}
+	rows, err = bacaCSV(fsys, "data/igd/triase.csv", 6)
+	if err != nil {
+		return nil, err
+	}
+	for i, r := range rows {
+		if r[1] == "" || r[2] == "" || r[3] == "" {
+			return nil, fmt.Errorf("triase.csv baris %d tidak valid", i+2)
+		}
+		m.Triase[r[1]] = append(m.Triase[r[1]], Opsi{Kode: r[2], Label: r[3], Keterangan: r[4], SATUSEHAT: r[5]})
+	}
+	for _, k := range []string{"kategori", "transportasi", "rujukan", "kondisi_tiba"} {
+		if len(m.Triase[k]) == 0 {
+			return nil, fmt.Errorf("triase.csv: kelompok %s tidak ada", k)
+		}
+	}
+	rows, err = bacaCSV(fsys, "data/igd/frasa.csv", 4)
+	if err != nil {
+		return nil, err
+	}
+	for i, r := range rows {
+		if r[1] == "" || r[3] == "" {
+			return nil, fmt.Errorf("frasa.csv baris %d tidak valid", i+2)
+		}
+		m.Frasa[r[1]] = append(m.Frasa[r[1]], Frasa{Label: r[2], Teks: r[3]})
+	}
 	return m, nil
+}
+
+// OpsiTriase mencari pilihan triase berkode.
+func (m *Master) OpsiTriase(kelompok, kode string) (Opsi, bool) {
+	for _, o := range m.Triase[kelompok] {
+		if o.Kode == kode {
+			return o, true
+		}
+	}
+	return Opsi{}, false
+}
+
+// LabelTriase mengembalikan label pilihan triase, atau kode bila tidak dikenal.
+func (m *Master) LabelTriase(kelompok, kode string) string {
+	if o, ok := m.OpsiTriase(kelompok, kode); ok {
+		return o.Label
+	}
+	return kode
 }
 
 // Opsi mencari pilihan berkode dalam satu kelompok.
@@ -139,3 +191,6 @@ func (m *Master) fieldAsesmen(kode string) bool {
 	}
 	return false
 }
+
+// KelasTriase mengembalikan kelas CSS untuk pilihan kategori triase.
+func (o Opsi) KelasTriase() string { return "triase-" + strings.ToLower(o.Kode) }

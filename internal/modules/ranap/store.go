@@ -297,6 +297,8 @@ type Penyimpan interface {
 	Simpan(ctx context.Context, r Rawat) error
 	Muat(ctx context.Context, sejak time.Time) ([]Rawat, error)
 	NomorTerakhir(ctx context.Context) (int, error)
+	SimpanTriase(ctx context.Context, c CatatTriase, visitedAt time.Time) error
+	MuatTriase(ctx context.Context, sejak time.Time) ([]CatatTriase, error)
 }
 
 // Store menyimpan rawat inap di memori.
@@ -306,16 +308,18 @@ type Store struct {
 	Rj     *rajal.Store
 	M      *Master
 	rawat  map[string]*Rawat
+	triase map[string]*CatatTriase
 	nomor  int
 	simpan Penyimpan
 }
 
 // NewStore membuat Store.
 func NewStore(rj *rajal.Store, m *Master) *Store {
-	return &Store{Lk: rj.Lk, Rj: rj, M: m, rawat: map[string]*Rawat{}}
+	return &Store{Lk: rj.Lk, Rj: rj, M: m, rawat: map[string]*Rawat{}, triase: map[string]*CatatTriase{}}
 }
 
-// PakaiPenyimpan memuat pasien yang masih dirawat dan yang masuk 90 hari terakhir, lalu menulis ke database.
+// PakaiPenyimpan memuat pasien yang masih dirawat, yang masuk 90 hari terakhir, dan triase UGD 90 hari terakhir,
+// lalu menulis ke database.
 func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 	daftar, err := p.Muat(ctx, s.Lk.Now().Add(-loket.JendelaMuat))
 	if err != nil {
@@ -325,6 +329,10 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 	if err != nil {
 		return fmt.Errorf("nomor rawat inap: %w", err)
 	}
+	tr, err := p.MuatTriase(ctx, s.Lk.Now().Add(-loket.JendelaMuat))
+	if err != nil {
+		return fmt.Errorf("muat triase UGD: %w", err)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i := range daftar {
@@ -333,6 +341,10 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 		s.nomor = max(s.nomor, r.Nomor)
 	}
 	s.nomor = max(s.nomor, n)
+	for i := range tr {
+		c := tr[i]
+		s.triase[c.VID] = &c
+	}
 	s.simpan = p
 	return nil
 }

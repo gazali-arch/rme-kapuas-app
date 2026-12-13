@@ -1,0 +1,17 @@
+versi,kelompok,kode,label,keterangan,kode_satusehat
+2026.1,kategori,MERAH,Merah,Gawat darurat: ditangani segera,371240000
+2026.1,kategori,KUNING,Kuning,Darurat tidak gawat: ditangani setelah pasien merah,
+2026.1,kategori,HIJAU,Hijau,Tidak gawat dan tidak darurat,
+2026.1,kategori,HITAM,Hitam,Meninggal saat tiba atau tanda kehidupan tidak ada,
+2026.1,transportasi,AMBULANS,Ambulans/Pusling,,
+2026.1,transportasi,MOBIL,Mobil pribadi,,71783008
+2026.1,transportasi,MOTOR,Sepeda motor,,
+2026.1,transportasi,KLOTOK,Perahu/klotok/speedboat,,
+2026.1,transportasi,JALAN,Berjalan kaki/digendong,,
+2026.1,transportasi,LAIN,Lainnya,,
+2026.1,rujukan,YA,Ada surat pengantar rujukan,,true
+2026.1,rujukan,TIDAK,Tanpa surat pengantar,,false
+2026.1,kondisi_tiba,SADAR,"Sadar, dapat berjalan",,
+2026.1,kondisi_tiba,DIBANTU,"Sadar, perlu dibantu/kursi roda/brankar",,
+2026.1,kondisi_tiba,PENURUNAN,Penurunan kesadaran,,
+2026.1,kondisi_tiba,DOA,Meninggal saat tiba (DOA),,63238001

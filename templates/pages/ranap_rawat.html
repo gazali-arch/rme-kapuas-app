@@ -15,7 +15,7 @@
   </div>
   <nav class="tabs" aria-label="Tab rawat inap">
     {{range .Tabs}}{{if or (ne .Kode "persalinan") $.R.Kebidanan}}<a class="tab" href="/rme/ranap/{{$.R.ID}}?tab={{.Kode}}" {{if eq .Kode $.Aktif}}aria-current="page"{{end}}>{{icon .Ikon}} {{.Nama}}</a>{{end}}{{end}}
-    <a class="tab" href="/rme/ranap">Papan tempat tidur</a>
+    <a class="tab" href="/rme/igd?tab=ranap">Papan tempat tidur</a>
   </nav>
 </section>
 

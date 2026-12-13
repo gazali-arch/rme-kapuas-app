@@ -201,3 +201,70 @@ func TestAlurRawatInap(t *testing.T) {
 		t.Error("periode harus memuat pasien pulang")
 	}
 }
+
+// TestTriaseUGD: triase hanya untuk kunjungan UGD unit; kategori wajib; antrean mengurutkan merah, belum ditriase,
+// lalu hijau; triase ulang menambah riwayat dan terkunci setelah pemeriksaan selesai.
+func TestTriaseUGD(t *testing.T) {
+	lk, err := loket.NewStore(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rj := rajal.NewStore(lk, cat)
+	s := ranap.NewStore(rj, master(t))
+	ctx := context.Background()
+	oleh := audit.Sebagai("perawat")
+	u := lk.UnitByID("pkm-mantangai")
+	daftar := func(pid string) string {
+		t.Helper()
+		k, err := lk.DaftarKunjungan(u, pid, "UGD", "dr. Jaga Contoh", "UMUM", "Sakit", audit.Sebagai("loket_kasir"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return k.ID
+	}
+	v1, v2, v3 := daftar("P-0005"), daftar("P-0006"), daftar("P-0007")
+	if err := s.SimpanTriase(ctx, u, v1, ranap.Triase{Keluhan: "Demam"}, oleh); !errors.Is(err, ranap.ErrKategoriTriase) {
+		t.Errorf("tanpa kategori = %v", err)
+	}
+	if err := s.SimpanTriase(ctx, u, v1, ranap.Triase{Keluhan: "Demam", Kategori: "HIJAU", Transportasi: "KLOTOK"}, oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SimpanTriase(ctx, u, v2, ranap.Triase{Keluhan: "Sesak", Kategori: "MERAH", B: "RR > 32 x/menit"}, oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SimpanTriase(ctx, u, v2, ranap.Triase{Kategori: "UNGU", Keluhan: "x"}, oleh); !errors.Is(err, ranap.ErrKategoriTriase) {
+		t.Errorf("kategori tidak dikenal = %v", err)
+	}
+	if err := s.SimpanTriase(ctx, lk.UnitByID("pkm-barimba"), v1, ranap.Triase{Keluhan: "x", Kategori: "HIJAU"}, oleh); err == nil {
+		t.Error("unit lain tidak boleh mentriase")
+	}
+	a := s.AntreanUGD(u)
+	var urut []string
+	for _, x := range a {
+		if x.B.K.ID == v1 || x.B.K.ID == v2 || x.B.K.ID == v3 {
+			urut = append(urut, x.B.K.ID)
+		}
+	}
+	if len(urut) != 3 || urut[0] != v2 || urut[1] != v3 || urut[2] != v1 {
+		t.Errorf("urutan antrean = %v, want merah %s, belum %s, hijau %s", urut, v2, v3, v1)
+	}
+	if err := s.SimpanTriase(ctx, u, v1, ranap.Triase{Keluhan: "Demam tinggi", Kategori: "KUNING"}, oleh); err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := s.CatatanTriase(v1); len(c.Riwayat) != 2 || c.Terakhir().Kategori != "KUNING" {
+		t.Errorf("triase ulang = %+v", c)
+	}
+	if err := lk.UbahStatus(v1, "DIPERIKSA", oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := rj.Selesai(v1, nil, oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SimpanTriase(ctx, u, v1, ranap.Triase{Keluhan: "x", Kategori: "HIJAU"}, oleh); !errors.Is(err, ranap.ErrUGDSelesai) {
+		t.Errorf("triase setelah selesai = %v", err)
+	}
+}

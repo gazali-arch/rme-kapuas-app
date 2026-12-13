@@ -226,6 +226,14 @@ type TarifLayanan struct {
 	Sumber   string
 }
 
+type TriaseIgd struct {
+	EncounterID string
+	VisitedAt   time.Time
+	FacilityID  string
+	Isi         []byte
+	UpdatedAt   time.Time
+}
+
 type TutupBuku struct {
 	FacilityID string
 	Periode    string

@@ -1,4 +1,4 @@
-# Catatan Rawat Inap (PRD 4.C) — tahap 1
+# Catatan UGD, Rawat Inap, dan PONED (PRD 4.C)
 
 Prototipe layar Rawat Inap di `/rme/ranap` (paket `internal/modules/ranap`). Rujukan: PRD 4.C (enam tab), berkas rekam
 medis rawat inap Puskesmas Lamunti (RM 0–14, RK 1–2, Asesmen Awal, Petunjuk Teknis Pengisian), dan koleksi Postman
@@ -73,6 +73,30 @@ tidak lagi ditampilkan.
 - `location` tempat tidur dengan `period` dan ekstensi ServiceClass (kelas); pindah tempat tidur menambah location baru.
 - `diagnosis` dengan use DD (discharge diagnosis) dan rank; keluhan utama sebagai CC; `statusHistory` dari riwayat.
 - Variasi Postman yang sudah tercatat datanya: pindah tempat tidur, ganti DPJP. Variasi "menunggu ruang" belum.
+
+## Halaman Layanan 24 Jam dan triase UGD (PR A)
+
+Halaman `/rme/igd` ("UGD, Rawat Inap, dan PONED") hanya untuk Puskesmas Rawat Inap, dengan tab UGD, Rawat Inap (papan
+tempat tidur, sebelumnya `/rme/ranap`), dan PONED. Ringkasan di atas: pasien UGD aktif per warna triase, belum ditriase,
+tempat tidur terisi, EWS perlu tindakan, dan instruksi lisan belum diverifikasi.
+
+- **Antrean UGD:** kunjungan poli UGD 24 jam terakhir; urutan merah, belum ditriase, kuning, hijau, hitam; yang selesai
+  di bawah. Lama menunggu dihitung dari daftar Loket sampai triase pertama.
+- **Triase** (Postman "03 IGD" bagian 03): sarana transportasi kedatangan, surat pengantar rujukan dan asalnya, kondisi
+  tiba, keluhan utama, ABCDE, kategori warna merah/kuning/hijau/hitam (sesuai Puskesmas dan RS di Kab. Kapuas, keputusan
+  Zali 13 Des 2026). Triase ulang menambah riwayat; terkunci setelah pemeriksaan UGD selesai. Pilihan di
+  `data/igd/triase.csv`.
+- **Isian cepat** di `data/igd/frasa.csv` (**CONTOH**, belum ditinjau tenaga kesehatan). Tombol "Isi yang kosong dengan
+  temuan normal" memakai frasa pertama tiap huruf ABCDE.
+- **Pemeriksaan UGD** tetap memakai formulir pemeriksaan Rawat Jalan (anamnesis, fisik, SOAP, diagnosis, resep,
+  tindakan, rencana tindak lanjut). Formulir itu menautkan kembali ke triase dan antrean UGD.
+- **Kategori warna tidak dihitung otomatis dari ABCDE**: petugas memilih sendiri, karena belum ada pedoman tertulis
+  pemetaan temuan ke warna dari Puskesmas/Dinkes. **Perlu konfirmasi** bila ingin saran warna otomatis.
+- **Kode SATUSEHAT:** Postman hanya memberi contoh warna merah (SNOMED 371240000), transportasi mobil (71783008), dan
+  meninggal saat tiba (63238001). Kode warna lain, transportasi lain (termasuk perahu/klotok), dan kondisi tiba lain
+  dibiarkan kosong. Postman memakai CTAS (LOINC 75910-0) untuk "kondisi pasien tiba"; pilihan kita berupa uraian kondisi.
+  **Perlu konfirmasi** pemetaan saat integrasi SATUSEHAT.
+- Antrean poli UGD di layar Rawat Jalan tetap ada untuk sementara, dengan tautan ke halaman UGD.
 
 ## Menyusul
 

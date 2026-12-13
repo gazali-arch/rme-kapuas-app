@@ -1,0 +1,25 @@
+versi,kolom,label,teks
+CONTOH,keluhan,Sesak napas,Sesak napas sejak
+CONTOH,keluhan,Nyeri dada,Nyeri dada sejak
+CONTOH,keluhan,Demam,Demam sejak
+CONTOH,keluhan,Diare dan muntah,Diare dan muntah sejak
+CONTOH,keluhan,Kecelakaan,"Kecelakaan lalu lintas, luka di"
+CONTOH,keluhan,Perdarahan hamil,"Hamil, keluar darah dari jalan lahir sejak"
+CONTOH,a,Bebas,Bebas
+CONTOH,a,Suara tambahan,"Ada suara tambahan (snoring/gurgling/stridor)"
+CONTOH,a,Sumbatan,Sumbatan jalan napas
+CONTOH,b,Normal,"Napas spontan, RR normal"
+CONTOH,b,Takipnea,"RR > 32 x/menit, wheezing"
+CONTOH,b,Retraksi,"Retraksi dinding dada, napas cuping hidung"
+CONTOH,b,Henti napas,Tidak bernapas
+CONTOH,c,Normal,"Nadi kuat, akral hangat, CRT < 2 detik"
+CONTOH,c,Syok,"Nadi teraba lemah, pucat, akral dingin, CRT > 2 detik"
+CONTOH,c,Perdarahan,Perdarahan aktif
+CONTOH,c,Henti jantung,Nadi tidak teraba
+CONTOH,d,Sadar penuh,Sadar penuh (Alert)
+CONTOH,d,Respons suara,Tingkat kesadaran mampu merespon dengan kata-kata
+CONTOH,d,Respons nyeri,Hanya merespons rangsang nyeri
+CONTOH,d,Tidak respons,Tidak ada respons
+CONTOH,e,Tanpa temuan,Tidak ada temuan tambahan signifikan
+CONTOH,e,Luka,Luka terbuka di
+CONTOH,e,Suhu tinggi,Teraba panas
