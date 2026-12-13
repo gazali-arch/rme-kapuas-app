@@ -695,3 +695,14 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 .katalog-tbl th:nth-child(5) { width: 8rem; }
 .tabel-geser { overflow-x: auto; }
 .tutup-buku { margin: 0.75rem 0; padding: 0.75rem; border: 1px solid var(--border); border-radius: 0.5rem; }
+
+/* Formulir isian PMK 31/2019 (Formulir 2, 3, 20) */
+.isian-judul { margin: 1.25rem 0 0.4rem; font-size: 0.95rem; }
+.isian-baris { margin: 0.5rem 0 0.75rem; }
+.isian-angka { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--border); }
+.isian-angka > span:last-child { white-space: nowrap; }
+.input-isian { width: 4.5rem; text-align: right; }
+.isian-tbl { table-layout: fixed; }
+.isian-tbl th { text-transform: none; letter-spacing: 0; font-size: 0.72rem; vertical-align: bottom; }
+.isian-tbl th:first-child { width: 9rem; }
+.isian-tbl .input-isian { width: 100%; min-width: 3rem; }
