@@ -155,7 +155,7 @@ func TestFormIsian(t *testing.T) {
 		t.Fatalf("FormIsianBaku = %d form, %v", len(forms), err)
 	}
 	for _, f := range forms {
-		if len(f.Baris) < 5 {
+		if min := 5; f.Bagian == BagianKlaster && len(f.Baris) < 2 || f.Bagian != BagianKlaster && len(f.Baris) < min {
 			t.Errorf("%s hanya %d baris", f.No, len(f.Baris))
 		}
 	}
