@@ -8,6 +8,7 @@ import (
 
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/reporting"
 )
 
 // TestSasaran: tabel sasaran KMK 920/2025 termuat apa adanya (desa Batanjung, lembar 2027), tahun di luar tabel tidak ada.
@@ -145,7 +146,7 @@ func TestSusunBagian(t *testing.T) {
 	if len(bag) != 3 || bag[0].Kelas() != "kuning" || bag[1].Kelas() != "merah" || bag[2].Kelas() != "" {
 		t.Fatalf("kelas = %q %q %q (%d bagian)", bag[0].Kelas(), bag[1].Kelas(), bag[2].Kelas(), len(bag))
 	}
-	if len(bag[1].Baris) != 2 || bag[1].Judul.Label != "B. Dua" {
+	if len(bag[1].Isi) != 2 || bag[1].Judul.Label != "B. Dua" {
 		t.Errorf("bagian B = %+v", bag[1])
 	}
 	if r.Total != 4 || r.Terisi != 2 || r.Persen != 50 || r.Kelas != "kuning" || len(r.Belum) != 2 {
@@ -182,8 +183,8 @@ func TestMingguEpid(t *testing.T) {
 	}
 }
 
-// TestSusunBagianAnak: judul anak (mis. "A.3") tetap di bagian induknya; judul induk tanpa isi (mis. "III" lalu
-// "III.A") menjadi judul biasa dan anak-anaknya menjadi bagian sendiri.
+// TestSusunBagianAnak: sub-judul (mis. "A.3", "III.A", "5.c") dilipat di dalam induknya; baris setingkat sub-judul
+// sesudahnya (mis. "5.d") kembali ke induk; baris tingkat teratas tanpa judul (mis. "3") menjadi bagian lepas.
 func TestSusunBagianAnak(t *testing.T) {
 	j := func(k string) TampilIsian {
 		return TampilIsian{BarisIsian: BarisIsian{Kunci: k, Jenis: "judul", Label: k}}
@@ -191,20 +192,69 @@ func TestSusunBagianAnak(t *testing.T) {
 	a := func(k string) TampilIsian {
 		return TampilIsian{BarisIsian: BarisIsian{Kunci: k, Jenis: "angka"}, Sel: []Sel{{}}}
 	}
-	bag, _ := SusunBagian([]TampilIsian{j("A"), a("A.1"), j("A.3"), a("A.3.a"), j("B"), a("B.1"),
-		j("III"), j("III.A"), a("III.A.1"), j("III.B"), a("III.B.1")})
+	bag, r := SusunBagian([]TampilIsian{j("A"), a("A.1"), j("A.3"), a("A.3.a"), j("B"), a("B.1"),
+		j("III"), j("III.A"), a("III.A.1"), j("III.B"), a("III.B.1"), a("3"), j("5"), j("5.c"), a("5.c.1"), a("5.d")})
+	susun := func(b BagianIsian) string {
+		var x []string
+		for _, it := range b.Isi {
+			if it.Sub != nil {
+				var y []string
+				for _, z := range it.Sub.Isi {
+					y = append(y, z.Baris.Kunci)
+				}
+				x = append(x, it.Sub.Judul.Kunci+"["+strings.Join(y, ",")+"]")
+			} else {
+				x = append(x, it.Baris.Kunci)
+			}
+		}
+		k := b.Judul.Kunci
+		if b.Lepas {
+			k = "lepas"
+		}
+		return k + ":" + strings.Join(x, " ")
+	}
 	var got []string
 	for _, b := range bag {
-		k := b.Judul.Kunci
-		if b.Induk {
-			k += "(judul)"
-		}
-		got = append(got, k)
+		got = append(got, susun(b))
 	}
-	if want := "A B III(judul) III.A III.B"; strings.Join(got, " ") != want {
-		t.Errorf("bagian = %q, want %q", strings.Join(got, " "), want)
+	want := "A:A.1 A.3[A.3.a] | B:B.1 | III:III.A[III.A.1] III.B[III.B.1] | lepas:3 | 5:5.c[5.c.1] 5.d"
+	if strings.Join(got, " | ") != want {
+		t.Errorf("bagian =\n%s\nwant\n%s", strings.Join(got, " | "), want)
 	}
-	if len(bag[0].Baris) != 3 || bag[0].Total != 2 {
-		t.Errorf("bagian A = %d baris, %d sel; want 3 baris (A.1, A.3, A.3.a), 2 sel", len(bag[0].Baris), bag[0].Total)
+	if bag[2].Total != 2 || bag[0].Total != 2 || len(r.Belum) != 4 {
+		t.Errorf("total III = %d, A = %d, belum = %d", bag[2].Total, bag[0].Total, len(r.Belum))
+	}
+}
+
+// TestSusunBagianF10: Formulir 10 dibagi menurut bagian I sampai V; sub-judul bernomor (I.4) tetap di bagian I; sel
+// isian dihitung (Baru dan Lama sendiri-sendiri), baris otomatis tidak.
+func TestSusunBagianF10(t *testing.T) {
+	h, _, _ := siapkanHandler(t)
+	var err error
+	if h.F10, err = MuatFormulir10(rmekapuas.Assets); err != nil {
+		t.Fatal(err)
+	}
+	var baris []NilaiF10
+	for _, d := range h.F10 {
+		baris = append(baris, NilaiF10{BarisF10Def: d, Isian: d.Sumber == "isian"})
+	}
+	bag := SusunBagianF10(baris)
+	if len(bag) != 5 || bag[0].Judul.Bagian != "I" || bag[4].Judul.Bagian != "V" {
+		t.Fatalf("bagian = %d", len(bag))
+	}
+	if bag[0].Isian != 3 || bag[0].Kelas() != "merah" || bag[3].Isian != 0 || bag[3].Pesan() != "Otomatis dari RME" {
+		t.Errorf("I isian %d kelas %q; IV isian %d pesan %q", bag[0].Isian, bag[0].Kelas(), bag[3].Isian, bag[3].Pesan())
+	}
+}
+
+// TestSusunKelompokLB1: baris kesakitan dikelompokkan per kelompok A sampai O dengan jumlah kasus.
+func TestSusunKelompokLB1(t *testing.T) {
+	g := SusunKelompokLB1([]reporting.BarisLB1{{Jenis: "kelompok", No: "A"}, {Jenis: "penyakit", Total: 2}, {Jenis: "induk"},
+		{Jenis: "sub", Total: 1}, {Jenis: "kelompok", No: "B"}, {Jenis: "penyakit"}})
+	if len(g) != 2 || g[0].Kasus != 3 || len(g[0].Baris) != 3 || g[1].Kasus != 0 {
+		t.Errorf("kelompok = %+v", g)
+	}
+	if g := SusunKelompokLB1([]reporting.BarisLB1{{Jenis: "penyakit", Total: 1}}); len(g) != 1 || g[0].AdaJudul {
+		t.Error("formulir tanpa kelompok menjadi satu grup tanpa judul")
 	}
 }

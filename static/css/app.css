@@ -748,3 +748,7 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 .tabel-beku tfoot th:nth-child(1), .tabel-beku tfoot th:nth-child(2) { z-index: 3; background: var(--card-inner); }
 .isian-tbl th { white-space: normal; min-width: 5rem; max-width: 9rem; line-height: 1.2; vertical-align: bottom; }
 .isian-induk { margin-top: 1rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--border); }
+.isian-bagian .isian-bagian { margin: 0.5rem 0; }
+.isian-bagian .isian-bagian > summary { font-weight: 500; font-size: 0.95rem; padding: 0.45rem 0.7rem; }
+.isian-bagian .isian-judul { font-size: 0.92rem; margin: 0.7rem 0 0.3rem; }
+.isian-lepas { margin: 0.6rem 0; padding: 0 0.8rem; }

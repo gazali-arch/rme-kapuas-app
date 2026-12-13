@@ -190,6 +190,7 @@ type lb1Page struct {
 	F         FormKesakitan
 	L         reporting.LB1
 	Tampil    []reporting.BarisLB1
+	Grup      []KelompokLB1
 	Kelompok  []string
 	Bulan     string
 	Periode   string
@@ -228,6 +229,7 @@ func (h *Handler) kesakitan(pilih func() FormKesakitan) http.HandlerFunc {
 		if d.Sembunyi {
 			d.Tampil = tanpaNol(d.L.Baris)
 		}
+		d.Grup = SusunKelompokLB1(d.Tampil)
 		if err := h.r.Render(w, http.StatusOK, "laporan_lb1", "layout", d); err != nil {
 			log.Printf("render laporan_lb1: %v", err)
 			http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
@@ -566,6 +568,36 @@ func tanpaNol(baris []reporting.BarisLB1) []reporting.BarisLB1 {
 					break
 				}
 			}
+		}
+	}
+	return out
+}
+
+// KelompokLB1 adalah satu kelompok penyakit formulir kesakitan (mis. A. KELOMPOK UMUM) yang dapat dilipat.
+type KelompokLB1 struct {
+	ID       string
+	Judul    reporting.BarisLB1
+	AdaJudul bool
+	Baris    []reporting.BarisLB1
+	Kasus    int // jumlah kasus baru dan lama pada kelompok
+}
+
+// SusunKelompokLB1 membagi baris formulir kesakitan menurut baris kelompok. Formulir tanpa kelompok (Formulir 13)
+// menjadi satu kelompok tanpa judul.
+func SusunKelompokLB1(baris []reporting.BarisLB1) []KelompokLB1 {
+	var out []KelompokLB1
+	for _, x := range baris {
+		if x.Jenis == "kelompok" {
+			out = append(out, KelompokLB1{ID: "kel-" + x.No, Judul: x, AdaJudul: true})
+			continue
+		}
+		if len(out) == 0 {
+			out = append(out, KelompokLB1{ID: "kel-0"})
+		}
+		k := &out[len(out)-1]
+		k.Baris = append(k.Baris, x)
+		if x.Berkode() {
+			k.Kasus += x.Total
 		}
 	}
 	return out

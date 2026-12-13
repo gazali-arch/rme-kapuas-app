@@ -242,6 +242,7 @@ type f10Page struct {
 	Kunci           Kunci
 	Terisi          int
 	Berhasil        string
+	Bagian          []BagianF10
 }
 
 func (h *Handler) formulir10(w http.ResponseWriter, r *http.Request) {
@@ -283,6 +284,7 @@ func (h *Handler) renderF10(w http.ResponseWriter, r *http.Request, b pageBase, 
 			d.Otomatis++
 		}
 	}
+	d.Bagian = SusunBagianF10(d.Baris)
 	if err := h.r.Render(w, status, "laporan_f10", "layout", d); err != nil {
 		log.Printf("render laporan_f10: %v", err)
 		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
@@ -398,4 +400,52 @@ func BuatXLSXF10(unit, per string, berjalan bool, baris []NilaiF10) ([]byte, err
 		return nil, fmt.Errorf("tulis workbook: %w", err)
 	}
 	return buf.Bytes(), nil
+}
+
+// BagianF10 adalah satu bagian Formulir 10 (I sampai V) yang dapat dilipat.
+type BagianF10 struct {
+	ID            string
+	Judul         NilaiF10
+	Baris         []NilaiF10
+	Isian, Terisi int // sel isian Puskesmas dan yang sudah terisi (kolom Baru dan Lama dihitung sendiri-sendiri)
+}
+
+// Kelas menyatakan kelengkapan isian bagian; kosong bila bagian hanya berisi baris otomatis.
+func (b BagianF10) Kelas() string { return kelasLengkap(b.Terisi, b.Isian) }
+
+// Pesan menyatakan kelengkapan dalam kata.
+func (b BagianF10) Pesan() string {
+	if b.Isian == 0 {
+		return "Otomatis dari RME"
+	}
+	return BagianIsian{Total: b.Isian, Terisi: b.Terisi}.Pesan()
+}
+
+// SusunBagianF10 membagi baris Formulir 10 menurut bagian lampiran (judul bagian tanpa nomor).
+func SusunBagianF10(baris []NilaiF10) []BagianF10 {
+	var out []BagianF10
+	for _, x := range baris {
+		if x.Judul() && x.No == "" {
+			out = append(out, BagianF10{ID: "f10-" + x.Bagian, Judul: x})
+			continue
+		}
+		if len(out) == 0 {
+			out = append(out, BagianF10{ID: "f10-0"})
+		}
+		b := &out[len(out)-1]
+		b.Baris = append(b.Baris, x)
+		if x.Isian {
+			b.Isian++
+			if x.AdaBaru {
+				b.Terisi++
+			}
+			if x.Kolom == "baru_lama" {
+				b.Isian++
+				if x.AdaLama {
+					b.Terisi++
+				}
+			}
+		}
+	}
+	return out
 }

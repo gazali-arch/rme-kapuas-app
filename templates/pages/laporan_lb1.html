@@ -18,13 +18,13 @@
     {{if .L.TanpaUmur}}Tanpa tanggal lahir: <span class="num">{{.L.TanpaUmur}}</span>. {{end}}{{if .L.TanpaJK}}Tanpa jenis kelamin: <span class="num">{{.L.TanpaJK}}</span>.{{end}}
     Baris mengikuti daftar {{.F.Kode}} Permenkes 31/2019; {{if .F.Gigi}}hanya kunjungan Poli Gigi (sumber data: Register Rawat Jalan Gigi dan Mulut); {{end}}diagnosis {{if .F.Gigi}}gigi dan mulut {{end}}yang tidak tercantum masuk kelompok LAINNYA. Klik tanda <span class="isian-tanya">?</span> di samping baris untuk definisi operasional (Tata Cara Pengisian PMK 31/2019). Unduhan Excel selalu memuat seluruh baris termasuk yang nol.</p>
   {{if .Tampil}}
-  <table class="lk-tbl compact lb1-tbl">
+  {{range .Grup}}{{if .AdaJudul}}<details class="isian-bagian" id="{{.ID}}"><summary><span class="isian-bagian-judul">{{.Judul.No}}. {{.Judul.Nama}}</span>{{template "isian_def" .Judul}} <span class="isian-status {{if .Kasus}}kuning{{end}}">{{.Kasus}} kasus</span></summary>{{end}}
+  <div class="tabel-geser"><table class="lk-tbl compact lb1-tbl">
     <thead><tr><th>No.</th><th>Jenis penyakit</th><th>ICD 10</th><th class="r">Baru L</th><th class="r">Baru P</th><th class="r">Baru JML</th><th class="r">Lama L</th><th class="r">Lama P</th><th class="r">Lama JML</th></tr></thead>
-    <tbody>{{range .Tampil}}{{if eq .Jenis "kelompok"}}<tr class="lb1-kelompok"><td class="mono">{{.No}}</td><td colspan="8"><strong>{{.Nama}}</strong>{{template "isian_def" .}}</td></tr>
-    {{else if eq .Jenis "induk"}}<tr><td class="mono">{{.No}}</td><td colspan="8">{{.Nama}}{{template "isian_def" .}}</td></tr>
+    <tbody>{{range .Baris}}{{if eq .Jenis "induk"}}<tr><td class="mono">{{.No}}</td><td colspan="8">{{.Nama}}{{template "isian_def" .}}</td></tr>
     {{else}}{{$b := .}}{{$jb := .JumlahBaru}}<tr><td class="mono">{{if ne .Jenis "sub"}}{{.No}}{{end}}</td><td{{if eq .Jenis "sub"}} class="lb1-sub"{{end}}>{{if eq .Jenis "sub"}}{{.No}}. {{end}}{{.Nama}}{{with .Catatan}} <span class="muted small" title="{{.}}">ⓘ</span>{{end}}{{template "isian_def" $b}}</td><td class="mono small">{{.Kode}}</td>
       <td class="r mono">{{index $jb 0}}</td><td class="r mono">{{index $jb 1}}</td><td class="r mono"><strong>{{add (index $jb 0) (index $jb 1)}}</strong></td><td class="r mono">{{index .Lama 0}}</td><td class="r mono">{{index .Lama 1}}</td><td class="r mono"><strong>{{add (index .Lama 0) (index .Lama 1)}}</strong></td></tr>{{end}}{{end}}</tbody>
-  </table>
+  </table></div>{{if .AdaJudul}}</details>{{end}}{{end}}
   {{else}}<div class="empty">{{icon "chart-column"}}<p>Belum ada kasus pada bulan ini.</p><a class="btn btn-outline" href="{{.F.Rute}}?bulan={{.Bulan}}">Tampilkan semua baris</a></div>{{end}}
 </section>
 <section class="card" aria-labelledby="h-umur">

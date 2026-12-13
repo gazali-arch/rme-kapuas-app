@@ -199,6 +199,7 @@ type BarisDesa struct {
 type TampilIsian struct {
 	BarisIsian
 	Teks    string      // otomatis: nilai yang dibaca dari data berversi; kosong bila belum tersedia
+	Boleh   bool        // pengguna boleh mengisi (input ditampilkan)
 	Sel     []Sel       // angka: satu baris; pilihan: Sel[0].Nilai = nomor pilihan
 	Desa    []BarisDesa // jenis desa
 	Total   []Sel       // jenis desa: baris JUMLAH
@@ -484,6 +485,9 @@ func (h *Handler) renderFormIsian(w http.ResponseWriter, r *http.Request, b page
 	if !d.BolehIsi {
 		hapusNama(d.Baris)
 	}
+	for i := range d.Baris {
+		d.Baris[i].Boleh = d.BolehIsi
+	}
 	d.Bagian, d.Ringkas = SusunBagian(d.Baris)
 	if !d.BolehIsi && d.Ringkas.Kelas == "merah" {
 		d.Ringkas.Pesan = "Belum ada isian pada periode ini."
@@ -701,16 +705,23 @@ func BuatXLSXIsian(f FormIsian, unit, per string, baris []TampilIsian) ([]byte, 
 	return buf.Bytes(), nil
 }
 
-// BagianIsian adalah satu bagian formulir isian yang dapat dilipat: dimulai dari baris judul berkunci sampai dua
-// tingkat (mis. "A", "III.B"), lalu semua baris sampai judul bagian berikutnya. Baris sebelum judul pertama membentuk
-// bagian tanpa judul.
+// BagianIsian adalah satu bagian formulir isian yang dapat dilipat. Bagian utama dimulai dari judul tingkat teratas
+// (mis. "I", "A", "1"). Judul satu tingkat di bawahnya (mis. "III.A", "5.a") menjadi sub-bagian lipat di dalam induknya,
+// sehingga submenu tidak berdiri sendiri. Urutan baris dipertahankan: Isi memuat baris dan sub-bagian sesuai urutan CSV.
+// Baris tingkat teratas yang bukan judul (mis. "3." pada Formulir 9) menjadi bagian Lepas tanpa lipat.
 type BagianIsian struct {
 	ID            string
 	Judul         TampilIsian
 	AdaJudul      bool
-	Induk         bool // judul induk tanpa isi (anak-anaknya menjadi bagian sendiri)
-	Baris         []TampilIsian
-	Total, Terisi int // sel isian (bukan rumus) dan yang sudah terisi
+	Lepas         bool // baris tingkat teratas tanpa judul: tampil apa adanya
+	Isi           []ItemBagian
+	Total, Terisi int // sel isian (bukan rumus) dan yang sudah terisi, termasuk sub-bagian
+}
+
+// ItemBagian adalah satu isi bagian: baris (Baris) atau sub-bagian (Sub).
+type ItemBagian struct {
+	Baris TampilIsian
+	Sub   *BagianIsian
 }
 
 // Kelas menyatakan status kelengkapan: "merah" (belum ada yang diisi), "kuning" (sebagian), "hijau" (lengkap);
@@ -777,37 +788,55 @@ func hitungSel(t TampilIsian) (total, terisi int) {
 	return total, terisi
 }
 
-// SusunBagian membagi baris formulir menjadi bagian lipat dan menghitung kelengkapan tiap bagian dan keseluruhan.
-// Judul berkunci sampai dua tingkat membuka bagian baru, kecuali judul itu anak dari bagian yang sedang terbuka (mis.
-// "A.3" di bawah "A"): judul anak tetap di dalam bagian induknya. Bila judul induk langsung diikuti judul anak tanpa
-// baris isian (mis. "III" lalu "III.A"), induk menjadi judul biasa dan setiap anak menjadi bagian sendiri.
+// SusunBagian membagi baris formulir menjadi bagian lipat bertingkat dan menghitung kelengkapan tiap bagian dan
+// keseluruhan. Tingkat teratas ditentukan dari baris pertama formulir.
 func SusunBagian(baris []TampilIsian) ([]BagianIsian, RingkasIsian) {
-	var out []BagianIsian
+	atas := 0
 	for _, t := range baris {
-		if t.Jenis == "judul" && kedalamanKunci(t.Kunci) <= 2 {
-			if n := len(out); n > 0 && out[n-1].AdaJudul && strings.HasPrefix(t.Kunci, out[n-1].Judul.Kunci+".") {
-				if len(out[n-1].Baris) > 0 {
-					b := &out[n-1]
-					b.Baris = append(b.Baris, t)
-					continue
-				}
-				out[n-1].Induk = true // induk tanpa isi: tampil sebagai judul biasa
-			}
-			out = append(out, BagianIsian{ID: "bag-" + strconv.Itoa(len(out)+1), Judul: t, AdaJudul: true})
-			continue
+		if d := kedalamanKunci(t.Kunci); atas == 0 || d < atas {
+			atas = d
 		}
-		if len(out) == 0 {
-			out = append(out, BagianIsian{ID: "bag-1"})
-		}
-		b := &out[len(out)-1]
-		b.Baris = append(b.Baris, t)
+	}
+	var out []BagianIsian
+	var sub *BagianIsian
+	tambah := func(b *BagianIsian, t TampilIsian) {
 		n, e := hitungSel(t)
 		b.Total, b.Terisi = b.Total+n, b.Terisi+e
+	}
+	for _, t := range baris {
+		d := kedalamanKunci(t.Kunci)
+		switch {
+		case d == atas && t.Jenis == "judul":
+			out = append(out, BagianIsian{ID: "bag-" + strconv.Itoa(len(out)+1), Judul: t, AdaJudul: true})
+			sub = nil
+			continue
+		case d == atas:
+			out = append(out, BagianIsian{ID: "bag-" + strconv.Itoa(len(out)+1), Lepas: true})
+			sub = nil
+		case len(out) == 0:
+			out = append(out, BagianIsian{ID: "bag-1", Lepas: true})
+		}
+		b := &out[len(out)-1]
+		if b.AdaJudul && t.Jenis == "judul" && d == atas+1 && strings.HasPrefix(t.Kunci, b.Judul.Kunci+".") {
+			sub = &BagianIsian{ID: b.ID + "-" + strconv.Itoa(len(b.Isi)+1), Judul: t, AdaJudul: true}
+			b.Isi = append(b.Isi, ItemBagian{Sub: sub})
+			continue
+		}
+		if sub != nil && !strings.HasPrefix(t.Kunci, sub.Judul.Kunci+".") {
+			sub = nil // baris setingkat sub-bagian (mis. "5.d" sesudah "5.c"): kembali ke bagian induk
+		}
+		if sub != nil {
+			sub.Isi = append(sub.Isi, ItemBagian{Baris: t})
+			tambah(sub, t)
+		} else {
+			b.Isi = append(b.Isi, ItemBagian{Baris: t})
+		}
+		tambah(b, t)
 	}
 	var r RingkasIsian
 	for _, b := range out {
 		r.Total, r.Terisi = r.Total+b.Total, r.Terisi+b.Terisi
-		if k := b.Kelas(); k == "merah" || k == "kuning" {
+		if k := b.Kelas(); b.AdaJudul && (k == "merah" || k == "kuning") {
 			r.Belum = append(r.Belum, BelumLengkap{ID: b.ID, Judul: b.Judul.Label, Kelas: k, Pesan: b.Pesan()})
 		}
 	}

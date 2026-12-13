@@ -1,5 +1,29 @@
 {{define "layout"}}{{template "rme" .}}{{end}}
 {{define "isian_sel"}}{{if .Rumus}}<span class="mono muted" title="Dihitung otomatis">{{if .Ada}}{{.Teks}}{{else}}–{{end}}</span>{{else if .Nama}}<input class="form-input mono input-isian" name="{{.Nama}}" aria-label="{{.Label}}" value="{{if .Ada}}{{.Nilai}}{{end}}" inputmode="numeric" maxlength="12" autocomplete="off">{{else}}<span class="mono">{{if .Ada}}<strong>{{.Teks}}</strong>{{else}}<span class="muted">–</span>{{end}}</span>{{end}}{{end}}
+{{define "isian_baris"}}
+    {{if eq .Jenis "judul"}}<h3 class="isian-judul">{{.Label}}{{template "isian_def" .}}</h3>
+    {{else if eq .Jenis "otomatis"}}<div class="isian-baris"><span class="small">{{.Label}}{{template "isian_def" .}}</span> <strong>{{if .Teks}}{{.Teks}}{{else}}<span class="muted">–</span>{{end}}</strong> <span class="chip">Otomatis</span></div>
+    {{else if eq .Jenis "catatan"}}<div class="small isian-baris"><span class="chip st-wait">Menyusul</span> {{.Label}}{{template "isian_def" .}}</div>
+    {{else if eq .Jenis "pilihan"}}{{$b := .}}<div class="isian-baris"><label class="small" for="{{(index .Sel 0).Nama}}">{{.Label}}</label>{{template "isian_def" .}}
+      {{if .Boleh}}<select class="form-select" id="{{(index .Sel 0).Nama}}" name="{{(index .Sel 0).Nama}}"><option value="">– belum diisi –</option>{{range $i, $p := .Pilihan}}<option value="{{add $i 1}}" {{if eq $p $b.Dipilih}}selected{{end}}>{{$p}}</option>{{end}}</select>
+      {{else}}<strong>{{if .Dipilih}}{{.Dipilih}}{{else}}<span class="muted">–</span>{{end}}</strong>{{end}}</div>
+    {{else if eq .Jenis "angka"}}
+      {{if eq (len .Kolom) 1}}<div class="isian-baris isian-angka"><span class="small">{{.Label}}{{template "isian_def" .}}</span>
+        <span>{{template "isian_sel" (index .Sel 0)}} <span class="muted small">{{.Satuan}}</span></span></div>
+      {{else}}<div class="isian-baris"><p class="small">{{.Label}}{{with .Satuan}} <span class="muted">({{.}})</span>{{end}}</p>{{template "isian_def" .}}
+        <div class="tabel-geser"><table class="lk-tbl compact isian-tbl"><thead><tr>{{range .Kolom}}<th class="r">{{.Judul}}</th>{{end}}</tr></thead>
+        <tbody><tr>{{range .Sel}}<td class="r">{{template "isian_sel" .}}</td>{{end}}</tr></tbody></table></div></div>{{end}}
+    {{else if eq .Jenis "desa"}}<div class="isian-baris"><p class="small">{{.Label}}</p>{{template "isian_def" .}}
+      {{if .Desa}}<div class="tabel-geser"><table class="lk-tbl compact isian-tbl">
+        <thead><tr><th>Desa/Kelurahan</th>{{range .Kolom}}<th class="r">{{.Judul}}</th>{{end}}</tr></thead>
+        <tbody>{{range .Desa}}<tr><td>{{.Desa}}</td>{{range .Sel}}<td class="r">{{template "isian_sel" .}}</td>{{end}}</tr>{{end}}</tbody>
+        <tfoot><tr><th>JUMLAH</th>{{range .Total}}<th class="r mono">{{if .Ada}}{{.Teks}}{{else}}–{{end}}</th>{{end}}</tr></tfoot>
+      </table></div>{{else}}<p class="muted small">Daftar desa wilayah kerja Puskesmas ini belum tersedia di data wilayah, sehingga tabel per desa belum dapat diisi.</p>{{end}}</div>
+    {{end}}
+  {{end}}
+{{define "isian_bagian"}}{{if .AdaJudul}}<details class="isian-bagian {{.Kelas}}" id="{{.ID}}"><summary><span class="isian-bagian-judul">{{.Judul.Label}}</span>{{template "isian_def" .Judul}}{{if .Total}} <span class="isian-status {{.Kelas}}">{{.Pesan}}</span>{{end}}</summary>
+  {{range .Isi}}{{if .Sub}}{{template "isian_bagian" .Sub}}{{else}}{{template "isian_baris" .Baris}}{{end}}{{end}}
+  </details>{{else}}<div class="isian-lepas" id="{{.ID}}">{{range .Isi}}{{template "isian_baris" .Baris}}{{end}}</div>{{end}}{{end}}
 {{define "content"}}
 {{template "laporan_head" .}}
 <section class="card" aria-labelledby="h-isian">
@@ -19,33 +43,7 @@
   {{if .BolehIsi}}<form method="post" action="{{.F.Rute}}"><input type="hidden" name="periode" value="{{.Per}}">{{end}}
   {{with .Ringkas}}{{if .Total}}<div class="isian-ringkas {{.Kelas}}" role="status"><strong>Kelengkapan: {{.Terisi}} dari {{.Total}} isian ({{.Persen}}%).</strong> {{.Pesan}}{{if .Belum}}
     <ul class="isian-belum">{{range .Belum}}<li><a href="#{{.ID}}">{{.Judul}}</a> <span class="isian-status {{.Kelas}}">{{.Pesan}}</span></li>{{end}}</ul>{{end}}</div>{{end}}{{end}}
-  {{range .Bagian}}
-  {{if .Induk}}<h3 class="isian-judul isian-induk" id="{{.ID}}">{{.Judul.Label}}{{template "isian_def" .Judul}}</h3>
-  {{else if .AdaJudul}}{{if .Baris}}<details class="isian-bagian {{.Kelas}}" id="{{.ID}}"><summary><span class="isian-bagian-judul">{{.Judul.Label}}</span>{{template "isian_def" .Judul}}{{if .Total}} <span class="isian-status {{.Kelas}}">{{.Pesan}}</span>{{end}}</summary>
-  {{else}}<h3 class="isian-judul" id="{{.ID}}">{{.Judul.Label}}{{template "isian_def" .Judul}}</h3>{{end}}{{end}}
-  {{range .Baris}}
-    {{if eq .Jenis "judul"}}<h3 class="isian-judul">{{.Label}}{{template "isian_def" .}}</h3>
-    {{else if eq .Jenis "otomatis"}}<div class="isian-baris"><span class="small">{{.Label}}{{template "isian_def" .}}</span> <strong>{{if .Teks}}{{.Teks}}{{else}}<span class="muted">–</span>{{end}}</strong> <span class="chip">Otomatis</span></div>
-    {{else if eq .Jenis "catatan"}}<div class="small isian-baris"><span class="chip st-wait">Menyusul</span> {{.Label}}{{template "isian_def" .}}</div>
-    {{else if eq .Jenis "pilihan"}}{{$b := .}}<div class="isian-baris"><label class="small" for="{{(index .Sel 0).Nama}}">{{.Label}}</label>{{template "isian_def" .}}
-      {{if $.BolehIsi}}<select class="form-select" id="{{(index .Sel 0).Nama}}" name="{{(index .Sel 0).Nama}}"><option value="">– belum diisi –</option>{{range $i, $p := .Pilihan}}<option value="{{add $i 1}}" {{if eq $p $b.Dipilih}}selected{{end}}>{{$p}}</option>{{end}}</select>
-      {{else}}<strong>{{if .Dipilih}}{{.Dipilih}}{{else}}<span class="muted">–</span>{{end}}</strong>{{end}}</div>
-    {{else if eq .Jenis "angka"}}
-      {{if eq (len .Kolom) 1}}<div class="isian-baris isian-angka"><span class="small">{{.Label}}{{template "isian_def" .}}</span>
-        <span>{{template "isian_sel" (index .Sel 0)}} <span class="muted small">{{.Satuan}}</span></span></div>
-      {{else}}<div class="isian-baris"><p class="small">{{.Label}}{{with .Satuan}} <span class="muted">({{.}})</span>{{end}}</p>{{template "isian_def" .}}
-        <div class="tabel-geser"><table class="lk-tbl compact isian-tbl"><thead><tr>{{range .Kolom}}<th class="r">{{.Judul}}</th>{{end}}</tr></thead>
-        <tbody><tr>{{range .Sel}}<td class="r">{{template "isian_sel" .}}</td>{{end}}</tr></tbody></table></div></div>{{end}}
-    {{else if eq .Jenis "desa"}}<div class="isian-baris"><p class="small">{{.Label}}</p>{{template "isian_def" .}}
-      {{if .Desa}}<div class="tabel-geser"><table class="lk-tbl compact isian-tbl">
-        <thead><tr><th>Desa/Kelurahan</th>{{range .Kolom}}<th class="r">{{.Judul}}</th>{{end}}</tr></thead>
-        <tbody>{{range .Desa}}<tr><td>{{.Desa}}</td>{{range .Sel}}<td class="r">{{template "isian_sel" .}}</td>{{end}}</tr>{{end}}</tbody>
-        <tfoot><tr><th>JUMLAH</th>{{range .Total}}<th class="r mono">{{if .Ada}}{{.Teks}}{{else}}–{{end}}</th>{{end}}</tr></tfoot>
-      </table></div>{{else}}<p class="muted small">Daftar desa wilayah kerja Puskesmas ini belum tersedia di data wilayah, sehingga tabel per desa belum dapat diisi.</p>{{end}}</div>
-    {{end}}
-    {{end}}
-  {{if and .AdaJudul .Baris (not .Induk)}}</details>{{end}}
-  {{end}}
+  {{range .Bagian}}{{template "isian_bagian" .}}{{end}}
   {{if .BolehIsi}}<div class="row-actions"><button class="btn btn-primary" type="submit">Simpan isian Puskesmas</button></div></form>{{end}}
 </section>
 {{end}}
