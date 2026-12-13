@@ -52,8 +52,22 @@ func Kabupaten(r *http.Request) bool {
 func (h *Handler) lingkup(r *http.Request, u loket.Unit) (Lingkup, []PilihanLingkup) {
 	pil := []PilihanLingkup{{"", "Seluruh " + u.Nama}}
 	desa := h.DesaWilayah(u)
+	kode := map[string]string{}
+	for _, x := range h.rj.Lk.Desa {
+		if x.Puskesmas == u.Nama {
+			kode[x.Nama] = x.Kode
+		}
+	}
 	for _, d := range desa {
-		pil = append(pil, PilihanLingkup{"desa:" + d, "Desa " + d})
+		label := "Desa " + d
+		var upk []string // desa binaan Pustu/Poskesdes/Polindes (master UPKDK)
+		for _, x := range h.Sarana.Daftar("upkdk", []string{kode[d]}) {
+			upk = append(upk, x.Nama)
+		}
+		if len(upk) > 0 {
+			label += " · " + strings.Join(upk, ", ")
+		}
+		pil = append(pil, PilihanLingkup{"desa:" + d, label})
 	}
 	pil = append(pil, PilihanLingkup{"luar", "Pasien luar wilayah kerja"})
 	kab := Kabupaten(r)

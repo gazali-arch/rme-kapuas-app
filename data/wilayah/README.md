@@ -25,3 +25,6 @@
   aplikasi tidak menghitung ulang sasaran. Jumlah semua desa tidak persis sama dengan baris 3 (target tingkat kabupaten)
   pada berkas sumber, karena kedua angka dibulatkan secara terpisah oleh sumber. Tahun 2026 belum ada di berkas.
   Belum dimuat ke database (menyusul bersama server).
+- `upkdk.csv`, `posyandu.csv`, `sekolah.csv`, `jenjang-sekolah.csv`: master sarana per desa (Pustu/Poskesdes/Polindes,
+  Posyandu, sekolah) dengan id stabil dan `kode_desa`. Sumber dan cara pencocokan di `docs/catatan-selisih-pmk31.md` bagian
+  Master sarana. `sarana-desa.csv` (jumlah untuk tooltip peta) tetap ada untuk portal publik.

@@ -25,17 +25,39 @@ import (
 
 // KolomIsian adalah satu kolom.
 type KolomIsian struct {
-	Judul   string
-	Jumlah  []int // indeks kolom yang dijumlahkan (rumus +)
-	Bagi    [2]int
-	AdaBagi bool
+	Judul  string
+	Jumlah []int // indeks kolom yang dijumlahkan (rumus +)
+	// Atas dan Bawah adalah indeks kolom pembilang dan penyebut rumus persen ("2/1" atau "3+4/1+2"), masing-masing
+	// dijumlahkan dulu.
+	Atas, Bawah []int
+	AdaBagi     bool
+	// Master adalah sumber master sarana (mis. "upkdk:Pustu", "sekolah:sd") untuk kolom yang dihitung dari jumlah sarana
+	// di desa itu.
+	Master string
 	// Sasaran adalah kode kelompok tabel sasaran (data/wilayah/sasaran-kelompok.csv) untuk kolom yang dibaca otomatis
 	// menurut desa dan tahun laporan; SasaranJK "L", "P", atau kosong (jumlah).
 	Sasaran, SasaranJK string
 }
 
 // Rumus menyatakan kolom dihitung atau dibaca otomatis, bukan diisi.
-func (k KolomIsian) Rumus() bool { return len(k.Jumlah) > 0 || k.AdaBagi || k.Sasaran != "" }
+func (k KolomIsian) Rumus() bool {
+	return len(k.Jumlah) > 0 || k.AdaBagi || k.Sasaran != "" || k.Master != ""
+}
+
+// Otomatis menyatakan kolom dibaca dari data berversi (tabel sasaran atau master sarana), bukan dihitung dari kolom lain.
+func (k KolomIsian) Otomatis() bool { return k.Sasaran != "" || k.Master != "" }
+
+func daftarIndeks(s string) ([]int, bool) {
+	var out []int
+	for _, p := range strings.Split(s, "+") {
+		n, err := strconv.Atoi(p)
+		if err != nil {
+			return nil, false
+		}
+		out = append(out, n-1)
+	}
+	return out, true
+}
 
 // BarisIsian adalah satu baris formulir isian.
 type BarisIsian struct {
@@ -43,13 +65,20 @@ type BarisIsian struct {
 	Definisi                           string // definisi operasional dari Lampiran Permenkes 31/2019 (Tata Cara Pengisian)
 	Kolom                              []KolomIsian
 	Pilihan                            []string
-	Sumber                             string // jenis otomatis: kunci sumber nilai
+	Sumber                             string // jenis otomatis: kunci sumber nilai; jenis daftar: sumber master sarana
 }
 
 // sumberOtomatis adalah kunci sumber nilai baris otomatis yang dikenal nilaiOtomatis.
 var sumberOtomatis = map[string]bool{"puskesmas_nama": true, "puskesmas_kode": true, "puskesmas_alamat": true,
 	"puskesmas_kecamatan": true, "puskesmas_kabupaten": true, "puskesmas_provinsi": true, "puskesmas_koordinat": true,
-	"kategori_wilayah": true, "kategori_kemampuan": true, "jumlah_desa": true, "jumlah_penduduk": true}
+	"kategori_wilayah": true, "kategori_kemampuan": true, "jumlah_desa": true, "jumlah_penduduk": true,
+	"jumlah_pustu": true, "jumlah_poskesdes": true, "jumlah_polindes": true, "jumlah_posyandu": true,
+	"jumlah_sd": true, "jumlah_sltp": true, "jumlah_slta": true}
+
+// sumberMasterOtomatis memetakan kunci baris otomatis ke sumber master sarana.
+var sumberMasterOtomatis = map[string]string{"jumlah_pustu": "upkdk:Pustu", "jumlah_poskesdes": "upkdk:Poskesdes",
+	"jumlah_polindes": "upkdk:Polindes", "jumlah_posyandu": "posyandu", "jumlah_sd": "sekolah:sd", "jumlah_sltp": "sekolah:sltp",
+	"jumlah_slta": "sekolah:slta"}
 
 // FormIsian adalah satu formulir isian.
 type FormIsian struct {
@@ -75,28 +104,29 @@ func bacaKolom(spec string) ([]KolomIsian, error) {
 			if k.Sasaran == "" || len(bag) > 2 || (k.SasaranJK != "" && k.SasaranJK != "L" && k.SasaranJK != "P") {
 				return nil, fmt.Errorf("rumus %q tidak valid", s)
 			}
+		} else if ada && strings.HasPrefix(rumus, "master:") {
+			k.Master = strings.TrimPrefix(rumus, "master:")
+			if !SumberSah(k.Master) {
+				return nil, fmt.Errorf("rumus %q tidak valid", s)
+			}
 		} else if ada {
+			var ok bool
 			if a, b, bagi := strings.Cut(rumus, "/"); bagi {
-				x, e1 := strconv.Atoi(a)
-				y, e2 := strconv.Atoi(b)
-				if e1 != nil || e2 != nil {
-					return nil, fmt.Errorf("rumus %q tidak valid", s)
-				}
-				k.Bagi, k.AdaBagi = [2]int{x - 1, y - 1}, true
+				var ok2 bool
+				k.Atas, ok = daftarIndeks(a)
+				k.Bawah, ok2 = daftarIndeks(b)
+				k.AdaBagi, ok = true, ok && ok2
 			} else {
-				for _, p := range strings.Split(rumus, "+") {
-					n, err := strconv.Atoi(p)
-					if err != nil {
-						return nil, fmt.Errorf("rumus %q tidak valid", s)
-					}
-					k.Jumlah = append(k.Jumlah, n-1)
-				}
+				k.Jumlah, ok = daftarIndeks(rumus)
+			}
+			if !ok {
+				return nil, fmt.Errorf("rumus %q tidak valid", s)
 			}
 		}
 		out = append(out, k)
 	}
 	for _, k := range out {
-		for _, i := range append(append([]int{}, k.Jumlah...), k.Bagi[0], k.Bagi[1]) {
+		for _, i := range append(append(append([]int{}, k.Jumlah...), k.Atas...), k.Bawah...) {
 			if i < 0 || i >= len(out) {
 				return nil, fmt.Errorf("rumus kolom %q merujuk kolom di luar baris", k.Judul)
 			}
@@ -136,6 +166,14 @@ func MuatFormIsian(fsys fs.FS, f FormIsian, berkas string) (FormIsian, error) {
 				return f, fmt.Errorf("%s baris %d: sumber otomatis %q tidak dikenal", berkas, i+2, r[6])
 			}
 			b.Sumber = r[6]
+		case "daftar":
+			if !SumberSah(r[6]) {
+				return f, fmt.Errorf("%s baris %d: sumber daftar %q tidak dikenal", berkas, i+2, r[6])
+			}
+			b.Sumber = r[6]
+			if b.Kolom, err = bacaKolom(r[5]); err != nil {
+				return f, fmt.Errorf("%s baris %d: %w", berkas, i+2, err)
+			}
 		case "angka", "desa":
 			if b.Kolom, err = bacaKolom(r[5]); err != nil {
 				return f, fmt.Errorf("%s baris %d: %w", berkas, i+2, err)
@@ -250,10 +288,20 @@ func hitungRumus(kol []KolomIsian, sel []Sel) {
 			}
 			sel[i] = s
 		case k.AdaBagi:
-			a, b := sel[k.Bagi[0]], sel[k.Bagi[1]]
+			jumlah := func(idx []int) (int, bool) {
+				n, ada := 0, false
+				for _, j := range idx {
+					if sel[j].Ada {
+						n, ada = n+sel[j].Nilai, true
+					}
+				}
+				return n, ada
+			}
+			a, okA := jumlah(k.Atas)
+			b, okB := jumlah(k.Bawah)
 			s := Sel{Rumus: true, Persen: true}
-			if a.Ada && b.Ada && b.Nilai > 0 {
-				s.Nilai, s.Ada = reporting.Persepuluhan(a.Nilai, b.Nilai), true
+			if okA && okB && b > 0 {
+				s.Nilai, s.Ada = reporting.Persepuluhan(a, b), true
 			}
 			sel[i] = s
 		}
@@ -290,11 +338,14 @@ func (h *Handler) SusunIsian(f FormIsian, l Lingkup, per string) []TampilIsian {
 	}
 	var daftar []wilayah
 	semuaKode := []string{}
+	kodeUnit := map[string][]string{}
+	namaDesa := map[string]string{}
 	for _, u := range l.Units {
 		kode := map[string]string{}
 		for _, d := range h.rj.Lk.Desa {
 			if d.Puskesmas == u.Nama {
 				kode[d.Nama] = d.Kode
+				namaDesa[d.Kode] = d.Nama
 			}
 		}
 		var w wilayah
@@ -303,6 +354,7 @@ func (h *Handler) SusunIsian(f FormIsian, l Lingkup, per string) []TampilIsian {
 		}
 		for _, d := range h.DesaWilayah(u) {
 			semuaKode = append(semuaKode, kode[d])
+			kodeUnit[u.ID] = append(kodeUnit[u.ID], kode[d])
 			if l.Kode == "kab" {
 				w.desa, w.kode = append(w.desa, d), append(w.kode, kode[d])
 				continue
@@ -312,6 +364,27 @@ func (h *Handler) SusunIsian(f FormIsian, l Lingkup, per string) []TampilIsian {
 		if l.Kode == "kab" {
 			daftar = append(daftar, w)
 		}
+	}
+	// barisSarana menyusun baris tabel jenis daftar: satu baris per sarana (lingkup Puskesmas) atau per Puskesmas
+	// (lingkup kabupaten, menjumlahkan sarananya).
+	barisSarana := func(sumber string) []wilayah {
+		var out []wilayah
+		for _, u := range l.Units {
+			item := h.Sarana.Daftar(sumber, kodeUnit[u.ID])
+			if l.Kode == "kab" {
+				w := wilayah{nama: u.Nama, unit: []loket.Unit{u}, label: u.Nama}
+				for _, x := range item {
+					w.desa, w.kode = append(w.desa, x.ID), append(w.kode, x.KodeDesa)
+				}
+				out = append(out, w)
+				continue
+			}
+			for _, x := range item {
+				out = append(out, wilayah{nama: x.ID, unit: []loket.Unit{u}, desa: []string{x.ID}, kode: []string{x.KodeDesa},
+					label: x.Nama + " (" + x.Kategori + ", " + namaDesa[x.KodeDesa] + ")"})
+			}
+		}
+		return out
 	}
 	sasaran := func(k KolomIsian, kode []string) (int, bool) {
 		lk, pk, jk, ok := h.Sasaran.Jumlah(tahun, kode, k.Sasaran)
@@ -326,12 +399,18 @@ func (h *Handler) SusunIsian(f FormIsian, l Lingkup, per string) []TampilIsian {
 	isiSel := func(b BarisIsian, w *wilayah) []Sel {
 		sel := make([]Sel, len(b.Kolom))
 		for i, k := range b.Kolom {
-			if k.Sasaran != "" {
+			if k.Otomatis() {
 				kode := semuaKode
 				if w != nil {
 					kode = w.kode
 				}
-				n, ok := sasaran(k, kode)
+				var n int
+				var ok bool
+				if k.Sasaran != "" {
+					n, ok = sasaran(k, kode)
+				} else {
+					n, ok = h.Sarana.Hitung(k.Master, kode)
+				}
 				sel[i] = Sel{Rumus: true, Nilai: n, Ada: ok}
 				continue
 			}
@@ -382,20 +461,24 @@ func (h *Handler) SusunIsian(f FormIsian, l Lingkup, per string) []TampilIsian {
 			if ok && n >= 1 && n <= len(b.Pilihan) {
 				t.Dipilih = b.Pilihan[n-1]
 			}
-		case "desa":
+		case "desa", "daftar":
+			baris := daftar
+			if b.Jenis == "daftar" {
+				baris = barisSarana(b.Sumber)
+			}
 			t.Total = make([]Sel, len(b.Kolom))
-			for i := range daftar {
-				w := &daftar[i]
+			for i := range baris {
+				w := &baris[i]
 				sel := isiSel(b, w)
 				t.Desa = append(t.Desa, BarisDesa{Desa: w.label, Sel: sel})
 				for i, s := range sel {
-					if (!b.Kolom[i].Rumus() || b.Kolom[i].Sasaran != "") && s.Ada {
+					if (!b.Kolom[i].Rumus() || b.Kolom[i].Otomatis()) && s.Ada {
 						t.Total[i].Nilai, t.Total[i].Ada = t.Total[i].Nilai+s.Nilai, true
 					}
 				}
 			}
 			for i, k := range b.Kolom {
-				if k.Sasaran != "" {
+				if k.Otomatis() {
 					t.Total[i].Rumus = true
 				}
 			}
@@ -445,6 +528,16 @@ func (h *Handler) nilaiOtomatis(l Lingkup, per, sumber string) string {
 		return u.Kemampuan
 	case "jumlah_desa":
 		if n := len(h.DesaWilayah(u)); n > 0 {
+			return strconv.Itoa(n)
+		}
+	case "jumlah_pustu", "jumlah_poskesdes", "jumlah_polindes", "jumlah_posyandu", "jumlah_sd", "jumlah_sltp", "jumlah_slta":
+		var kode []string
+		for _, d := range h.rj.Lk.Desa {
+			if d.Puskesmas == u.Nama {
+				kode = append(kode, d.Kode)
+			}
+		}
+		if n, ok := h.Sarana.Hitung(sumberMasterOtomatis[sumber], kode); ok {
 			return strconv.Itoa(n)
 		}
 	case "jumlah_penduduk":
@@ -641,7 +734,7 @@ func (h *Handler) simpanFormIsian(w http.ResponseWriter, r *http.Request) {
 		switch t.Jenis {
 		case "angka", "pilihan":
 			sel = t.Sel
-		case "desa":
+		case "desa", "daftar":
 			for _, d := range t.Desa {
 				sel = append(sel, d.Sel...)
 			}
@@ -770,12 +863,16 @@ func BuatXLSXIsian(f FormIsian, unit, per string, baris []TampilIsian) ([]byte, 
 				}
 			}
 			row++
-		case "desa":
+		case "desa", "daftar":
 			if err := tulis(1, b.Label); err != nil {
 				return nil, err
 			}
 			row++
-			if err := tulis(1, "Desa/Kelurahan"); err != nil {
+			kepala := "Desa/Kelurahan"
+			if b.Jenis == "daftar" {
+				kepala = "Nama"
+			}
+			if err := tulis(1, kepala); err != nil {
 				return nil, err
 			}
 			for i, k := range b.Kolom {
@@ -882,7 +979,7 @@ func hitungSel(t TampilIsian) (total, terisi int) {
 	switch t.Jenis {
 	case "angka", "pilihan":
 		hitung(t.Sel)
-	case "desa":
+	case "desa", "daftar":
 		for _, d := range t.Desa {
 			hitung(d.Sel)
 		}
