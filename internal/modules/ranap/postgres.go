@@ -86,3 +86,37 @@ func (pg *Postgres) MuatTriase(ctx context.Context, sejak time.Time) ([]CatatTri
 	}
 	return out, nil
 }
+
+// SimpanKlaim menyisipkan atau memperbarui berkas klaim; database menolak perubahan setelah ditandai siap.
+func (pg *Postgres) SimpanKlaim(ctx context.Context, k Klaim) error {
+	b, err := json.Marshal(k)
+	if err != nil {
+		return fmt.Errorf("kodekan klaim %s: %w", k.RawatID, err)
+	}
+	var siapAt *time.Time
+	if k.Siap {
+		t := k.SiapAt
+		siapAt = &t
+	}
+	if err := kueri.New(pg.Pool).SimpanKlaimRanap(ctx, kueri.SimpanKlaimRanapParams{RawatID: k.RawatID, FacilityID: k.Unit, Isi: b, Siap: k.Siap, SiapAt: siapAt}); err != nil {
+		return fmt.Errorf("simpan klaim %s: %w", k.RawatID, err)
+	}
+	return nil
+}
+
+// MuatKlaim membaca seluruh berkas klaim.
+func (pg *Postgres) MuatKlaim(ctx context.Context) ([]Klaim, error) {
+	rows, err := kueri.New(pg.Pool).KlaimRanapSemua(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("baca klaim rawat inap: %w", err)
+	}
+	out := make([]Klaim, 0, len(rows))
+	for _, x := range rows {
+		var k Klaim
+		if err := json.Unmarshal(x.Isi, &k); err != nil {
+			return nil, fmt.Errorf("baca klaim %s: %w", x.RawatID, err)
+		}
+		out = append(out, k)
+	}
+	return out, nil
+}

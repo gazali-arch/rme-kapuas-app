@@ -115,6 +115,15 @@ type Kecamatan struct {
 	Nama string
 }
 
+type KlaimRanap struct {
+	RawatID    string
+	FacilityID string
+	Isi        []byte
+	Siap       bool
+	SiapAt     *time.Time
+	UpdatedAt  time.Time
+}
+
 type MutasiStok struct {
 	ID          int64
 	StokID      int64

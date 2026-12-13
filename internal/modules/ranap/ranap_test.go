@@ -473,3 +473,100 @@ func TestBayiSKLSHK(t *testing.T) {
 		t.Error("bayi lahir mati tidak didaftarkan sebagai pasien")
 	}
 }
+
+// TestKlaimRITP: klaim hanya dapat disusun setelah pulang; daftar periksa dihitung dari data; nilai klaim tidak
+// ditebak; berkas hanya dapat ditandai siap bila lengkap, lalu terkunci; rincian pembanding memakai tarif Perda.
+func TestKlaimRITP(t *testing.T) {
+	lk, err := loket.NewStore(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rj := rajal.NewStore(lk, cat)
+	s := ranap.NewStore(rj, master(t))
+	ctx, oleh := context.Background(), audit.Sebagai("perawat")
+	u := lk.UnitByID("pkm-mantangai")
+	k, err := lk.DaftarKunjungan(u, "P-0001", "UGD", "dr. Jaga Contoh", "BPJS", "Sakit", audit.Sebagai("loket_kasir"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := rj.TambahDx(k.ID, "A09", "", oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := rj.Simpan(k.ID, "akhir", map[string]string{"rtl": ranap.RTLRawatInap}, nil, oleh); err != nil {
+		t.Fatal(err)
+	}
+	r, err := s.Masuk(ctx, u, k.ID, "U-2", "dr. Jaga Contoh", "Dehidrasi", false, "Ns. Uji", oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SimpanKlaim(ctx, r.ID, u.ID, ranap.IsianKlaim{NoSEP: "X"}, "Ns. Uji", oleh); !errors.Is(err, ranap.ErrKlaimBelumPulang) {
+		t.Errorf("klaim sebelum pulang = %v", err)
+	}
+	if err := s.Setujui(ctx, r.ID, u.ID, "Ibu Pasien", "ORANGTUA", []string{"P1", "P2", "P3"}, true, "Ns. Uji", oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SimpanAsesmen(ctx, r.ID, u.ID, map[string]string{"keluhan_utama": "Diare"}, "Ns. Uji", oleh); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Observasi(ctx, r.ID, u.ID, ranap.IsianObservasi{RR: "20", SpO2: "98", O2: "UDARA", Sistolik: "120", Diastolik: "80", Nadi: "80", Suhu: "36,8", Kesadaran: "1", Nyeri: "0"}, "Ns. Uji", oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.TambahCPPT(ctx, r.ID, u.ID, ranap.CPPT{Profesi: "PERAWAT", S: "Membaik"}, oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.TambahObat(ctx, r.ID, u.ID, ranap.Obat{Nama: "Oralit", Dosis: "200 ml", Rute: "oral", Frekuensi: "3x"}, oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Pulangkan(ctx, r.ID, u.ID, ranap.IsianPulang{Cara: "SEMBUH", Kondisi: "Baik", Resume: "Membaik", DxKode: []string{"A09"}}, "dr. Jaga Contoh",
+		&ranap.TTD{Nama: "dr. Jaga Contoh", Peran: "dokter", Metode: "PIN"}, oleh); err != nil {
+		t.Fatal(err)
+	}
+	x, _ := s.Get(r.ID)
+	if ranap.JenisKlaim(x) != ranap.KlaimRITP {
+		t.Errorf("jenis klaim = %s", ranap.JenisKlaim(x))
+	}
+	if err := s.TandaiSiapKlaim(ctx, r.ID, u.ID, nil, "Ns. Uji", oleh); !errors.Is(err, ranap.ErrKlaimBelumLengkap) {
+		t.Errorf("tandai siap tanpa berkas = %v", err)
+	}
+	if err := s.SimpanKlaim(ctx, r.ID, u.ID, ranap.IsianKlaim{NoSEP: "0123R0010126V000001", Nilai: "abc"}, "Ns. Uji", oleh); !errors.Is(err, ranap.ErrKlaimNilai) {
+		t.Errorf("nilai tidak sah = %v", err)
+	}
+	if err := s.SimpanKlaim(ctx, r.ID, u.ID, ranap.IsianKlaim{Kode: []string{"Z.9"}, Qty: []string{"1"}}, "Ns. Uji", oleh); !errors.Is(err, ranap.ErrKlaimTarif) {
+		t.Errorf("tarif tidak dikenal = %v", err)
+	}
+	in := ranap.IsianKlaim{NoSEP: "0123R0010126V000001", Nilai: "1.250.000", Berkas: []string{"sep", "kartu", "lab", "kuitansi"}, Kode: []string{"E.1", "E.2"}, Qty: []string{"1", "2"}}
+	if err := s.SimpanKlaim(ctx, r.ID, u.ID, in, "Ns. Uji", oleh); err != nil {
+		t.Fatal(err)
+	}
+	kl := s.KlaimDari(r.ID)
+	b := s.DaftarBerkas(x, kl)
+	if ranap.Lengkap(b, kl) {
+		t.Error("SPTJM belum dicentang: klaim tidak boleh lengkap")
+	}
+	if kl.NilaiKlaim != 1250000 || ranap.Meterai(kl.NilaiKlaim) {
+		t.Errorf("nilai klaim = %d", kl.NilaiKlaim)
+	}
+	if !ranap.Meterai(5_000_001) || ranap.Meterai(5_000_000) {
+		t.Error("batas meterai: di atas Rp5.000.000")
+	}
+	in.Berkas = append(in.Berkas, "sptjm")
+	if err := s.SimpanKlaim(ctx, r.ID, u.ID, in, "Ns. Uji", oleh); err != nil {
+		t.Fatal(err)
+	}
+	if baris, total := s.Biaya(s.KlaimDari(r.ID).Item); len(baris) != 2 || total != 25000+2*75000 {
+		t.Errorf("biaya pembanding = %v total %d", baris, total)
+	}
+	if err := s.TandaiSiapKlaim(ctx, r.ID, u.ID, &ranap.TTD{Nama: "Ns. Uji", Peran: "perawat", Metode: "PIN"}, "Ns. Uji", oleh); err != nil {
+		t.Fatalf("tandai siap: %v", err)
+	}
+	if kl = s.KlaimDari(r.ID); !kl.Siap || kl.SiapOleh == nil || kl.SiapOleh.Sidik == "" {
+		t.Errorf("klaim siap = %+v", kl)
+	}
+	if err := s.SimpanKlaim(ctx, r.ID, u.ID, ranap.IsianKlaim{NoSEP: "Lain"}, "Ns. Uji", oleh); !errors.Is(err, ranap.ErrKlaimSiap) {
+		t.Errorf("ubah setelah siap = %v", err)
+	}
+}

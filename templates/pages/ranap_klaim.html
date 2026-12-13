@@ -1,0 +1,63 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<div class="no-print">
+{{template "ranap_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{if .Sukses}}<p class="form-note ok" role="status">{{.Sukses}}</p>{{end}}
+<section class="card pasien-bar" aria-label="Pasien">
+  <div><strong>{{.P.Nama}}</strong> <span class="muted small">{{.P.JKLabel}} · {{.P.Umur .Now}} · <span class="mono">{{.P.NoRM}}</span></span></div>
+  <div class="small"><span class="mono">{{.R.ID}}</span> · {{if eq .Jenis "PERSALINAN"}}Klaim persalinan (PONED){{else}}Klaim rawat inap tingkat pertama (RITP){{end}} · masuk {{tgl .R.Masuk}} · pulang {{tgl .R.Pulang.Waktu}} · <span class="num">{{.R.HariRawat .Now}}</span> hari rawat</div>
+  <div>{{if .K.Siap}}<span class="chip st-ok">{{icon "lock"}} Siap · terkunci</span>{{else if .Lengkap}}<span class="chip st-do">Lengkap, belum ditandai siap</span>{{else}}<span class="chip st-wait">Belum lengkap</span>{{end}}
+  <a class="btn btn-ghost btn-sm" href="/rme/ranap/{{.R.ID}}?tab=pulang">Kembali ke resume pulang</a></div>
+</section>
+
+<section class="card" aria-labelledby="h-klaim">
+  <h2 id="h-klaim">Paket klaim non-kapitasi JKN</h2>
+  <p class="muted small">Daftar periksa di bawah dihitung dari data yang sudah tercatat. Nilai klaim diisi petugas dari tarif PMK 3/2023; tarif itu belum ada di data aplikasi sehingga tidak ditebak. Tarif Perda hanya pembanding retribusi. Ini daftar periksa berkas, bukan penentu kelayakan klaim.</p>
+  <ul class="plain">{{range .Berkas}}<li><span class="chip {{if .Ok}}st-ok{{else}}st-wait{{end}}">{{if .Ok}}{{icon "badge-check"}} Ada{{else}}Belum{{end}}</span> {{.Label}}{{with .Ket}} <span class="muted small">· {{.}}</span>{{end}}</li>{{end}}</ul>
+  <form method="post" action="/rme/ranap/{{.R.ID}}/klaim" class="form-grid"><fieldset class="wide fs" {{if .K.Siap}}disabled{{end}}>
+    <label class="form-label" for="k-sep">Nomor SEP</label><input class="form-input mono" id="k-sep" name="no_sep" maxlength="40" value="{{.K.NoSEP}}">
+    <label class="form-label" for="k-nilai">Nilai klaim (Rp, bilangan bulat)</label><input class="form-input mono" id="k-nilai" name="nilai" inputmode="numeric" maxlength="13" value="{{if .K.NilaiKlaim}}{{.K.NilaiKlaim}}{{end}}">
+    <fieldset class="wide fs"><legend class="form-label">Berkas di luar aplikasi (centang bila sudah dilampirkan)</legend>
+      {{range .Berkas}}{{if .Kode}}<label class="small"><input type="checkbox" name="berkas" value="{{.Kode}}" {{if .Ok}}checked{{else}}{{if index $.K.Berkas .Kode}}checked{{end}}{{end}}> {{.Label}}</label><br>{{end}}{{end}}
+    </fieldset>
+    <h3 class="wide">Rincian pembanding tarif retribusi Perda</h3>
+    {{range $i, $b := .Baris}}
+    <label class="form-label" for="k-kode-{{$i}}">Tarif {{add $i 1}}</label>
+    <span class="row-actions"><select class="form-select" id="k-kode-{{$i}}" name="kode"><option value="">—</option>{{range $.TarifE}}<option value="{{.Kode}}" {{if eq .Kode $b.Kode}}selected{{end}}>{{.Kode}} {{.Uraian}} ({{rupiah .Tarif}} {{.Satuan}})</option>{{end}}</select>
+    <input class="form-input mono" name="qty" inputmode="numeric" maxlength="3" aria-label="Jumlah" value="{{if $b.Qty}}{{$b.Qty}}{{end}}" placeholder="jumlah"></span>
+    {{end}}
+    <label class="form-label" for="k-cat">Catatan</label><textarea class="form-input" id="k-cat" name="catatan" rows="2" maxlength="2000">{{.K.Catatan}}</textarea>
+    {{if not .K.Siap}}<div class="wide"><button class="btn btn-primary" type="submit">Simpan berkas klaim</button></div>{{end}}
+  </fieldset></form>
+  {{if and (not .K.Siap) .Lengkap}}
+  <form method="post" action="/rme/ranap/{{.R.ID}}/klaim/siap" class="row-actions">{{template "pin_ttd"}}<button class="btn btn-primary" type="submit">{{icon "lock"}} Tandai siap dan kunci</button></form>
+  {{else if not .K.Siap}}<p class="muted small">Tombol "Tandai siap" muncul setelah semua butir ada, nomor SEP dan nilai klaim terisi, dan berkas disimpan.</p>{{end}}
+  {{with .K.SiapOleh}}<p class="form-note ok" role="status">{{icon "badge-check"}} Ditandai siap oleh <strong>{{.Nama}}</strong> ({{.Peran}}) {{tgl .Waktu}} {{jam .Waktu}}. Sidik SHA-256 <span class="mono">{{printf "%.12s" .Sidik}}…</span></p>{{end}}
+  <div class="row-actions"><button class="btn btn-outline" type="button" data-print>{{icon "printer"}} Cetak lembar ringkasan klaim</button></div>
+</section>
+</div>
+
+<article class="kuitansi print-area klaim-cetak" aria-label="Lembar ringkasan klaim">
+  <h2>Lembar Ringkasan Klaim Non-Kapitasi JKN</h2>
+  <p class="small">{{.Unit.Nama}} · Kab. Kapuas · {{if eq .Jenis "PERSALINAN"}}Persalinan (PONED){{else}}Rawat Inap Tingkat Pertama (RITP){{end}}</p>
+  <dl class="dl-grid small">
+    <dt>Pasien</dt><dd>{{.P.Nama}} ({{.P.NoRM}}){{if .P.NoBPJS}} · No. JKN {{.P.NoBPJS}}{{end}}</dd>
+    <dt>No. SEP</dt><dd class="mono">{{with .K.NoSEP}}{{.}}{{else}}—{{end}}</dd>
+    <dt>Rawat</dt><dd>{{tgl .R.Masuk}} s.d. {{tgl .R.Pulang.Waktu}} · {{.R.HariRawat .Now}} hari · {{$.M.LabelOpsi "cara_pulang" .R.Pulang.Cara}}</dd>
+    <dt>Diagnosis</dt><dd>{{range $i, $d := .R.Pulang.Dx}}{{if $i}}; {{end}}{{$d.Kode}} {{$d.Display}}{{end}}</dd>
+    <dt>DPJP</dt><dd>{{.R.DPJP}}</dd>
+    <dt>Nilai klaim</dt><dd class="mono">{{if .K.NilaiKlaim}}{{rupiah .K.NilaiKlaim}}{{else}}—{{end}}{{if .Meterai}} · kuitansi kolektif wajib meterai Rp10.000{{end}}</dd>
+  </dl>
+  <table class="lk-tbl compact">
+    <thead><tr><th>Rincian pembanding (tarif retribusi Perda Kab. Kapuas No. 1/2024)</th><th class="r">Tarif</th><th class="r">Jml</th><th class="r">Subtotal</th></tr></thead>
+    <tbody>{{range .Biaya}}<tr><td>{{.Uraian}} <span class="muted">({{.Satuan}})</span></td><td class="r mono">{{rupiah .Tarif}}</td><td class="r mono">{{.Qty}}</td><td class="r mono">{{rupiah .Jumlah}}</td></tr>{{end}}</tbody>
+    <tfoot><tr><th colspan="3" class="r">Total pembanding</th><th class="r mono">{{rupiah .TotalBiaya}}</th></tr></tfoot>
+  </table>
+  <p class="small"><strong>Lampiran:</strong></p>
+  <ul class="plain small">{{range .Berkas}}<li>{{if .Ok}}[v]{{else}}[ ]{{end}} {{.Label}}</li>{{end}}</ul>
+  <p class="small">Saya yang bertanda tangan di bawah ini, Kepala Puskesmas, menyatakan bahwa data dan berkas klaim di atas benar dan dapat dipertanggungjawabkan (SPTJM).</p>
+  <div class="skl-ttd"><div>Petugas penyusun<br><br><br>( {{with .K.Oleh}}{{.}}{{else}}................{{end}} )</div><div>Kepala Puskesmas<br><br><br>( ................ )</div></div>
+  <p class="small muted">Dokumen contoh (data dummy). Paket PDF ber-QR (Typst) dan penandatanganan resmi menyusul.</p>
+</article>
+{{end}}

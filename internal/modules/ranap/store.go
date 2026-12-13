@@ -301,6 +301,8 @@ type Penyimpan interface {
 	Simpan(ctx context.Context, r Rawat) error
 	Muat(ctx context.Context, sejak time.Time) ([]Rawat, error)
 	NomorTerakhir(ctx context.Context) (int, error)
+	SimpanKlaim(ctx context.Context, k Klaim) error
+	MuatKlaim(ctx context.Context) ([]Klaim, error)
 	SimpanTriase(ctx context.Context, c CatatTriase, visitedAt time.Time) error
 	MuatTriase(ctx context.Context, sejak time.Time) ([]CatatTriase, error)
 }
@@ -313,13 +315,14 @@ type Store struct {
 	M      *Master
 	rawat  map[string]*Rawat
 	triase map[string]*CatatTriase
+	klaim  map[string]*Klaim
 	nomor  int
 	simpan Penyimpan
 }
 
 // NewStore membuat Store.
 func NewStore(rj *rajal.Store, m *Master) *Store {
-	return &Store{Lk: rj.Lk, Rj: rj, M: m, rawat: map[string]*Rawat{}, triase: map[string]*CatatTriase{}}
+	return &Store{Lk: rj.Lk, Rj: rj, M: m, rawat: map[string]*Rawat{}, triase: map[string]*CatatTriase{}, klaim: map[string]*Klaim{}}
 }
 
 // PakaiPenyimpan memuat pasien yang masih dirawat, yang masuk 90 hari terakhir, dan triase UGD 90 hari terakhir,
@@ -337,6 +340,10 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 	if err != nil {
 		return fmt.Errorf("muat triase UGD: %w", err)
 	}
+	kl, err := p.MuatKlaim(ctx)
+	if err != nil {
+		return fmt.Errorf("muat klaim rawat inap: %w", err)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i := range daftar {
@@ -348,6 +355,10 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 	for i := range tr {
 		c := tr[i]
 		s.triase[c.VID] = &c
+	}
+	for i := range kl {
+		k := kl[i]
+		s.klaim[k.RawatID] = &k
 	}
 	s.simpan = p
 	return nil
