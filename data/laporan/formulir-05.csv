@@ -1,25 +1,25 @@
-versi,kolom,judul,jenis,vaksin,dosis,umur_min,umur_max,umur_satuan,jk,tampil
-PMK31-2019,SASARAN_BAYI,Sasaran bayi,sasaran,,,,,,,lpj
-PMK31-2019,SASARAN_SI,Sasaran surviving infant,sasaran,,,,,,,lpj
-PMK31-2019,HB0_24,HB0 <24 jam,antigen,HB0,,0,0,hari,,lpj
-PMK31-2019,HB0_7,HB0 1-7 hari,antigen,HB0,,1,7,hari,,lpj
-PMK31-2019,BCG,BCG,antigen,BCG,,0,364,hari,,lpj
-PMK31-2019,POLIO1,Polio 1,antigen,OPV,1,0,364,hari,,lpj
-PMK31-2019,DPT1,DPT-HB-Hib1,antigen,DPT-HB-HIB,1,0,364,hari,,lpj
-PMK31-2019,POLIO2,Polio 2,antigen,OPV,2,0,364,hari,,lpj
-PMK31-2019,DPT2,DPT-HB-Hib2,antigen,DPT-HB-HIB,2,0,364,hari,,lpj
-PMK31-2019,POLIO3,Polio 3,antigen,OPV,3,0,364,hari,,lpj
-PMK31-2019,DPT3,DPT HB-Hib3,antigen,DPT-HB-HIB,3,0,364,hari,,lpj
-PMK31-2019,POLIO4,Polio 4,antigen,OPV,4,0,364,hari,,lpj
-PMK31-2019,IPV,IPV,antigen,IPV,,120,364,hari,,lpj
-PMK31-2019,MR,Campak/MR,antigen,MR,1,0,364,hari,,lpj
-PMK31-2019,IDL,Imunisasi Dasar Lengkap,antigen,IDL,,0,364,hari,,lpj
-PMK31-2019,SASARAN_BADUTA,Sasaran Baduta,sasaran,,,,,,,lpj
-PMK31-2019,DPT4,DPT-HB-Hib4 (Baduta),antigen,DPT-HB-HIB,4,18,24,bulan,,lpj
-PMK31-2019,MR2,Campak/MR 2 (Baduta),antigen,MR,2,18,24,bulan,,lpj
-PMK31-2019,SASARAN_WUS,Sasaran WUS,sasaran,,,,,,,jml
-PMK31-2019,TD1,Td1 (WUS),antigen,TD,1,15,39,tahun,P,jml
-PMK31-2019,TD2,Td2 (WUS),antigen,TD,2,15,39,tahun,P,jml
-PMK31-2019,TD3,Td3 (WUS),antigen,TD,3,15,39,tahun,P,jml
-PMK31-2019,TD4,Td4 (WUS),antigen,TD,4,15,39,tahun,P,jml
-PMK31-2019,TD5,Td5 (WUS),antigen,TD,5,15,39,tahun,P,jml
+versi,kolom,judul,jenis,vaksin,dosis,umur_min,umur_max,umur_satuan,jk,tampil,kelompok_sasaran
+PMK31-2019,SASARAN_BAYI,Sasaran bayi,sasaran,,,,,,,lpj,bayi_0_tahun
+PMK31-2019,SASARAN_SI,Sasaran surviving infant,sasaran,,,,,,,lpj,surviving_infant
+PMK31-2019,HB0_24,HB0 <24 jam,antigen,HB0,,0,0,hari,,lpj,
+PMK31-2019,HB0_7,HB0 1-7 hari,antigen,HB0,,1,7,hari,,lpj,
+PMK31-2019,BCG,BCG,antigen,BCG,,0,364,hari,,lpj,
+PMK31-2019,POLIO1,Polio 1,antigen,OPV,1,0,364,hari,,lpj,
+PMK31-2019,DPT1,DPT-HB-Hib1,antigen,DPT-HB-HIB,1,0,364,hari,,lpj,
+PMK31-2019,POLIO2,Polio 2,antigen,OPV,2,0,364,hari,,lpj,
+PMK31-2019,DPT2,DPT-HB-Hib2,antigen,DPT-HB-HIB,2,0,364,hari,,lpj,
+PMK31-2019,POLIO3,Polio 3,antigen,OPV,3,0,364,hari,,lpj,
+PMK31-2019,DPT3,DPT HB-Hib3,antigen,DPT-HB-HIB,3,0,364,hari,,lpj,
+PMK31-2019,POLIO4,Polio 4,antigen,OPV,4,0,364,hari,,lpj,
+PMK31-2019,IPV,IPV,antigen,IPV,,120,364,hari,,lpj,
+PMK31-2019,MR,Campak/MR,antigen,MR,1,0,364,hari,,lpj,
+PMK31-2019,IDL,Imunisasi Dasar Lengkap,antigen,IDL,,0,364,hari,,lpj,
+PMK31-2019,SASARAN_BADUTA,Sasaran Baduta,sasaran,,,,,,,lpj,
+PMK31-2019,DPT4,DPT-HB-Hib4 (Baduta),antigen,DPT-HB-HIB,4,18,24,bulan,,lpj,
+PMK31-2019,MR2,Campak/MR 2 (Baduta),antigen,MR,2,18,24,bulan,,lpj,
+PMK31-2019,SASARAN_WUS,Sasaran WUS,sasaran,,,,,,,jml,wanita_usia_subur_15_49_tahun
+PMK31-2019,TD1,Td1 (WUS),antigen,TD,1,15,39,tahun,P,jml,
+PMK31-2019,TD2,Td2 (WUS),antigen,TD,2,15,39,tahun,P,jml,
+PMK31-2019,TD3,Td3 (WUS),antigen,TD,3,15,39,tahun,P,jml,
+PMK31-2019,TD4,Td4 (WUS),antigen,TD,4,15,39,tahun,P,jml,
+PMK31-2019,TD5,Td5 (WUS),antigen,TD,5,15,39,tahun,P,jml,

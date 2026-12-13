@@ -25,6 +25,7 @@ func init() {
 // DesaOpsi adalah satu pilihan desa/kelurahan pada formulir.
 type DesaOpsi struct {
 	Nama, Kecamatan, Puskesmas string
+	Kode                       string // kode desa/kelurahan (wilayah-kerja.csv), kunci tabel sasaran
 }
 
 func readCSV(fsys fs.FS, name string) ([]map[string]string, error) {
@@ -89,7 +90,7 @@ func loadDesa(fsys fs.FS) ([]DesaOpsi, error) {
 	}
 	out := make([]DesaOpsi, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, DesaOpsi{Nama: r["desa"], Kecamatan: r["kecamatan"], Puskesmas: "Puskesmas " + r["puskesmas"]})
+		out = append(out, DesaOpsi{Nama: r["desa"], Kecamatan: r["kecamatan"], Puskesmas: "Puskesmas " + r["puskesmas"], Kode: r["kode_desa"]})
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Kecamatan != out[j].Kecamatan {

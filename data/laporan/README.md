@@ -53,12 +53,13 @@ Urutan kolom mengikuti instrumen Formulir 5 Lampiran Permenkes 31/2019 (kolom 3�
 | `versi` | `PMK31-2019` |
 | `kolom` | kode kolom (unik) |
 | `judul` | judul kolom |
-| `jenis` | `sasaran` (dari tabel sasaran Dinkes, belum ada: dibiarkan kosong di Excel dan tidak tampil di layar) atau `antigen` (dihitung dari Kunjungan Sehat yang selesai) |
+| `jenis` | `sasaran` (dibaca dari tabel sasaran `data/wilayah/sasaran-desa.csv` menurut tahun laporan) atau `antigen` (dihitung dari Kunjungan Sehat yang selesai) |
 | `vaksin`, `dosis` | kode vaksin di `data/klinis/vaksin-program.csv` dan dosis ke-n (kosong = dosis berapa pun) |
 | `umur_min`, `umur_max` | batas umur saat imunisasi, termasuk kedua batas, dalam `umur_satuan` |
 | `umur_satuan` | `hari`, `bulan` (bulan penuh), atau `tahun` (tahun penuh) |
 | `jk` | `P` bila hanya perempuan (WUS); kosong bila laki-laki dan perempuan |
 | `tampil` | `lpj` (L, P, Jml) atau `jml` (satu kolom, seperti Td pada WUS) |
+| `kelompok_sasaran` | untuk `jenis=sasaran`: kode kelompok di `data/wilayah/sasaran-kelompok.csv`; kosong bila KMK tidak memuat kelompok itu (sasaran Baduta 18–24 bulan), maka kolom tampil "–" dan kosong di Excel |
 
 Bayi 0–11 bulan memakai umur dalam hari. IPV dihitung mulai umur 120 hari (4 bulan, Tabel 5 butir 14). Baduta (DPT-HB-Hib 4 dan
 Campak/MR 2) memakai 18–24 bulan penuh; WUS (Td1–Td5) memakai perempuan 15–39 tahun penuh. Imunisasi Dasar Lengkap

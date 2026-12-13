@@ -15,3 +15,13 @@
   non-definitif berpenduduk 0 di Kec. Dadahup (Sri Mulya/F2 dan Sumber Makmur/F5) dilewati. Nama desa di KMK yang
   berbeda ejaan (mis. Sakalagun, Sei Hanyu, Menteng Raya/G3) dicocokkan ke kode desa di `wilayah-kerja.csv`.
   Sumber: `rme-kapuas-referensi/master-data/sasaran/`. Juga dimuat ke database lewat migrasi `00008`.
+- `sasaran-desa.csv` dan `sasaran-kelompok.csv`: sasaran program per desa/kelurahan per tahun 2027–2030 menurut KMK
+  HK.01.07/MENKES/920/2025 (berkas "Target Penduduk Pusdatin 2027-2030.xlsx", lembar 2027–2030, di
+  `rme-kapuas-referensi/master-data/sasaran/`). `sasaran-kelompok.csv` mendaftar 59 kelompok (kode, nama sesuai KMK,
+  `rincian`: `lpj` = laki-laki, perempuan, jumlah; `jml` = hanya jumlah, mis. ibu hamil dan wanita usia subur).
+  `sasaran-desa.csv` berbentuk panjang: `kode_desa, tahun, kelompok, laki_laki, perempuan, jumlah` (231 desa × 4 tahun ×
+  59 kelompok). Desa dicocokkan ke `wilayah-kerja.csv` menurut nama dan jumlah penduduk laki-laki/perempuan yang sama
+  dengan `penduduk-desa.csv` (dua desa non-definitif berpenduduk 0 dilewati). Angka dibaca apa adanya dari KMK per desa;
+  aplikasi tidak menghitung ulang sasaran. Jumlah semua desa tidak persis sama dengan baris 3 (target tingkat kabupaten)
+  pada berkas sumber, karena kedua angka dibulatkan secara terpisah oleh sumber. Tahun 2026 belum ada di berkas.
+  Belum dimuat ke database (menyusul bersama server).
