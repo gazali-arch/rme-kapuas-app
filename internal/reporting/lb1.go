@@ -15,6 +15,40 @@ import (
 // KelompokUmur LB-1 (Formulir 11, Permenkes 31/2019): 10 interval baku.
 var KelompokUmur = []string{"0–7 hr", "8–28 hr", "1–11 bl", "1–4 th", "5–9 th", "10–14 th", "15–19 th", "20–44 th", "45–59 th", "≥60 th"}
 
+// KelompokUmurGigi Formulir 13 (Laporan Bulanan Kesakitan Gigi dan Mulut): 10 interval tahun.
+var KelompokUmurGigi = []string{"0–4 th", "5–6 th", "7–11 th", "12 th", "13–14 th", "15–18 th", "19–34 th", "35–44 th", "45–64 th", ">64 th"}
+
+// umurTahun mengembalikan umur dalam tahun penuh, atau -1 bila tidak diketahui.
+func umurTahun(lahir, kunjungan time.Time) int {
+	if lahir.IsZero() || kunjungan.Before(lahir) {
+		return -1
+	}
+	t := kunjungan.Year() - lahir.Year()
+	if kunjungan.Month() < lahir.Month() || (kunjungan.Month() == lahir.Month() && kunjungan.Day() < lahir.Day()) {
+		t--
+	}
+	return t
+}
+
+// IndeksUmurGigi mengembalikan indeks kelompok umur Formulir 13, atau -1 bila tidak diketahui.
+func IndeksUmurGigi(lahir, kunjungan time.Time) int {
+	l := time.Date(lahir.Year(), lahir.Month(), lahir.Day(), 0, 0, 0, 0, time.UTC)
+	k := time.Date(kunjungan.Year(), kunjungan.Month(), kunjungan.Day(), 0, 0, 0, 0, time.UTC)
+	if lahir.IsZero() {
+		return -1
+	}
+	t := umurTahun(l, k)
+	for i, batas := range []int{4, 6, 11, 12, 14, 18, 34, 44, 64} {
+		if t >= 0 && t <= batas {
+			return i
+		}
+	}
+	if t > 64 {
+		return 9
+	}
+	return -1
+}
+
 // IndeksUmur mengembalikan indeks kelompok umur LB-1 untuk tanggal lahir dan tanggal kunjungan (kalender WIB).
 // -1 bila tanggal lahir tidak diketahui atau setelah tanggal kunjungan.
 func IndeksUmur(lahir, kunjungan time.Time) int {
@@ -107,22 +141,27 @@ type DefF11 struct {
 
 // MuatFormulir11 membaca daftar Formulir 11 berversi.
 func MuatFormulir11(fsys fs.FS) ([]DefF11, error) {
-	f, err := fsys.Open("data/laporan/formulir-11.csv")
+	return MuatDaftar(fsys, "data/laporan/formulir-11.csv")
+}
+
+// MuatDaftar membaca daftar penyakit formulir kesakitan berversi (format kolom sama dengan formulir-11.csv).
+func MuatDaftar(fsys fs.FS, nama string) ([]DefF11, error) {
+	f, err := fsys.Open(nama)
 	if err != nil {
-		return nil, fmt.Errorf("buka formulir-11.csv: %w", err)
+		return nil, fmt.Errorf("buka %s: %w", nama, err)
 	}
 	defer func() { _ = f.Close() }()
 	rows, err := csv.NewReader(f).ReadAll()
 	if err != nil {
-		return nil, fmt.Errorf("baca formulir-11.csv: %w", err)
+		return nil, fmt.Errorf("baca %s: %w", nama, err)
 	}
 	if len(rows) < 2 {
-		return nil, fmt.Errorf("formulir-11.csv kosong")
+		return nil, fmt.Errorf("%s kosong", nama)
 	}
 	var out []DefF11
 	for i, r := range rows[1:] {
 		if len(r) < 6 {
-			return nil, fmt.Errorf("formulir-11.csv baris %d: kolom kurang", i+2)
+			return nil, fmt.Errorf("%s baris %d: kolom kurang", nama, i+2)
 		}
 		d := DefF11{Versi: r[0], Jenis: r[1], No: r[2], Nama: r[3], Catatan: r[5]}
 		for _, p := range strings.Split(r[4], ";") {
@@ -136,7 +175,7 @@ func MuatFormulir11(fsys fs.FS) ([]DefF11, error) {
 			d.Jenis = "induk"
 		case (d.Jenis == "penyakit" || d.Jenis == "sub") && len(d.Pola) > 0:
 		default:
-			return nil, fmt.Errorf("formulir-11.csv baris %d tidak valid", i+2)
+			return nil, fmt.Errorf("%s baris %d tidak valid", nama, i+2)
 		}
 		out = append(out, d)
 	}
@@ -226,10 +265,20 @@ func TandaiKasusLama(kasus []Kasus, form []DefF11) {
 	}
 }
 
-// HitungLB1 mengagregasi kasus menurut daftar Formulir 11 (Permenkes 31/2019). Semua baris daftar tetap tercetak
-// walau nol (Zero Reporting). Diagnosis yang tidak tercantum masuk kelompok "LAINNYA" per kategori ICD-10 agar tidak
-// hilang. Blok Z dikecualikan (AGENTS 8B.C.1), kecuali kode blok Z yang tercantum sendiri di Formulir 11 (Z21).
+// Opsi mengatur formulir kesakitan: pengelompokan umur dan diagnosis di luar daftar yang tetap dimasukkan ke
+// kelompok LAINNYA. Lainnya nil berarti semua diagnosis di luar daftar masuk LAINNYA (Formulir 11).
+type Opsi struct {
+	Umur    func(lahir, kunjungan time.Time) int
+	Lainnya func(kode string) bool
+}
+
+// HitungLB1 menghitung Formulir 11 (kelompok umur Formulir 11, semua diagnosis).
 func HitungLB1(kasus []Kasus, form []DefF11, nama func(kategori string) string) LB1 {
+	return HitungFormulir(kasus, form, nama, Opsi{Umur: IndeksUmur})
+}
+
+// HitungFormulir mengagregasi kasus menurut daftar formulir kesakitan (Formulir 11 atau 13).
+func HitungFormulir(kasus []Kasus, form []DefF11, nama func(kategori string) string, o Opsi) LB1 {
 	var out LB1
 	for _, d := range form {
 		out.Baris = append(out.Baris, BarisLB1{Jenis: d.Jenis, No: d.No, Nama: d.Nama, Kode: strings.Join(d.Pola, "; "), Catatan: d.Catatan, Rujukan: true})
@@ -240,6 +289,9 @@ func HitungLB1(kasus []Kasus, form []DefF11, nama func(kategori string) string) 
 		if i < 0 && BlokZ(x.Kode) {
 			out.BlokZ++
 			continue
+		}
+		if i < 0 && o.Lainnya != nil && !o.Lainnya(x.Kode) {
+			continue // bukan bagian formulir ini (mis. diagnosis non-gigi pada Formulir 13)
 		}
 		jk := -1
 		switch x.JK {
@@ -254,7 +306,7 @@ func HitungLB1(kasus []Kasus, form []DefF11, nama func(kategori string) string) 
 		}
 		u := -1
 		if !x.Lama {
-			if u = IndeksUmur(x.Lahir, x.Kunjungan); u < 0 {
+			if u = o.Umur(x.Lahir, x.Kunjungan); u < 0 {
 				out.TanpaUmur++
 				continue
 			}
@@ -277,7 +329,7 @@ func HitungLB1(kasus []Kasus, form []DefF11, nama func(kategori string) string) 
 		b.Total++
 	}
 	if len(lain) > 0 {
-		out.Baris = append(out.Baris, BarisLB1{Jenis: "kelompok", No: "P", Nama: "LAINNYA (tidak tercantum di Formulir 11)"})
+		out.Baris = append(out.Baris, BarisLB1{Jenis: "kelompok", No: "P", Nama: "LAINNYA (tidak tercantum di daftar formulir)"})
 		var ks []string
 		for k := range lain {
 			ks = append(ks, k)

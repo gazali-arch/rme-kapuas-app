@@ -31,6 +31,12 @@ type Handler struct {
 	rj  *rajal.Store
 	// F11 adalah daftar baris Formulir 11 (Permenkes 31/2019) dari data/laporan/formulir-11.csv.
 	F11 []reporting.DefF11
+	// F13 adalah daftar penyakit Formulir 13 (gigi dan mulut) dari data/laporan/formulir-13.csv.
+	F13 []reporting.DefF11
+	// F10 adalah baris Formulir 10 (pelayanan Puskesmas) dari data/laporan/formulir-10.csv.
+	F10 []BarisF10Def
+	// HitungLab menghitung pemeriksaan laboratorium tervalidasi per kelompok Formulir 10 (dipasok modul Lab).
+	HitungLab func(vids []string) map[string]int
 	// Katalog adalah daftar laporan per tema dari data/laporan/katalog.csv.
 	Katalog []Tema
 	// Stok dan Retribusi mengisi bagian dasbor dari modul Apotek dan Loket. nil: bagian itu "belum tersedia".
@@ -51,8 +57,12 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("GET /rme/laporan/pmk", h.daftar(BagianPMK, "Laporan PMK 31/2019"))
 	mux.HandleFunc("GET /rme/laporan/klaster", h.daftar(BagianKlaster, "Laporan Klaster"))
-	mux.HandleFunc("GET /rme/laporan/formulir-11", h.lb1)
-	mux.HandleFunc("GET /rme/laporan/formulir-11.xlsx", h.lb1XLSX)
+	mux.HandleFunc("GET /rme/laporan/formulir-11", h.kesakitan(h.f11))
+	mux.HandleFunc("GET /rme/laporan/formulir-11.xlsx", h.kesakitanXLSX(h.f11))
+	mux.HandleFunc("GET /rme/laporan/formulir-13", h.kesakitan(h.f13))
+	mux.HandleFunc("GET /rme/laporan/formulir-13.xlsx", h.kesakitanXLSX(h.f13))
+	mux.HandleFunc("GET /rme/laporan/formulir-10", h.formulir10)
+	mux.HandleFunc("GET /rme/laporan/formulir-10.xlsx", h.formulir10XLSX)
 	mux.HandleFunc("GET /rme/laporan/formulir-14", h.sepuluhBesar)
 	mux.HandleFunc("GET /rme/laporan/formulir-14.xlsx", h.sepuluhBesarXLSX)
 }
@@ -94,8 +104,35 @@ func bulanLaporan(q string, now time.Time) time.Time {
 	return awalIni.AddDate(0, -1, 0)
 }
 
-// Hitung menyusun LB-1 unit untuk satu bulan dari kunjungan yang pemeriksaannya sudah selesai.
+// FormKesakitan adalah satu formulir kesakitan per daftar penyakit (Formulir 11 dan 13).
+type FormKesakitan struct {
+	Kode, Judul, Rute, Berkas string // Kode "Formulir 11"; Rute "/rme/laporan/formulir-11"; Berkas "formulir-11"
+	Daftar                    []reporting.DefF11
+	Kelompok                  []string
+	Opsi                      reporting.Opsi
+	Gigi                      bool // hanya diagnosis Poli Gigi atau kategori K00–K14
+}
+
+// FormulirKesakitan mengembalikan definisi Formulir 11 dan 13 dari daftar berversi.
+func FormulirKesakitan(f11, f13 []reporting.DefF11) (FormKesakitan, FormKesakitan) {
+	return FormKesakitan{Kode: "Formulir 11", Judul: "Laporan Bulanan Kesakitan Umum", Rute: "/rme/laporan/formulir-11", Berkas: "formulir-11",
+			Daftar: f11, Kelompok: reporting.KelompokUmur, Opsi: reporting.Opsi{Umur: reporting.IndeksUmur}},
+		FormKesakitan{Kode: "Formulir 13", Judul: "Laporan Bulanan Kesakitan Gigi dan Mulut", Rute: "/rme/laporan/formulir-13", Berkas: "formulir-13",
+			Daftar: f13, Kelompok: reporting.KelompokUmurGigi, Gigi: true,
+			Opsi: reporting.Opsi{Umur: reporting.IndeksUmurGigi, Lainnya: func(kode string) bool { k := reporting.Kategori(kode); return k >= "K00" && k <= "K14" }}}
+}
+
+// Hitung menyusun Formulir 11 unit untuk satu bulan.
 func (h *Handler) Hitung(u loket.Unit, awal time.Time) reporting.LB1 {
+	return h.HitungForm(h.f11(), u, awal)
+}
+
+func (h *Handler) f11() FormKesakitan { f, _ := FormulirKesakitan(h.F11, h.F13); return f }
+func (h *Handler) f13() FormKesakitan { _, f := FormulirKesakitan(h.F11, h.F13); return f }
+
+// HitungForm menyusun formulir kesakitan unit untuk satu bulan dari kunjungan yang pemeriksaannya sudah selesai.
+// Formulir 13 hanya memuat diagnosis gigi dan mulut (daftar Formulir 13 atau kategori K00–K14).
+func (h *Handler) HitungForm(f FormKesakitan, u loket.Unit, awal time.Time) reporting.LB1 {
 	var kasus []reporting.Kasus
 	for _, b := range h.rj.Lk.KunjunganPeriode(u, awal, awal.AddDate(0, 1, 0)) {
 		e := h.rj.Get(b.K.ID)
@@ -103,15 +140,19 @@ func (h *Handler) Hitung(u loket.Unit, awal time.Time) reporting.LB1 {
 			continue
 		}
 		for _, d := range e.Dx {
+			if f.Gigi && reporting.CariBaris(f.Daftar, d.Kode) < 0 && !f.Opsi.Lainnya(d.Kode) {
+				continue
+			}
 			kasus = append(kasus, reporting.Kasus{Pasien: b.P.ID, Kode: d.Kode, Lahir: b.P.TglLahir, JK: b.P.JK, Kunjungan: b.K.Daftar.In(loket.WIB)})
 		}
 	}
-	reporting.TandaiKasusLama(kasus, h.F11)
-	return reporting.HitungLB1(kasus, h.F11, h.rj.Cat.NamaKategori)
+	reporting.TandaiKasusLama(kasus, f.Daftar)
+	return reporting.HitungFormulir(kasus, f.Daftar, h.rj.Cat.NamaKategori, f.Opsi)
 }
 
 type lb1Page struct {
 	pageBase
+	F         FormKesakitan
 	L         reporting.LB1
 	Tampil    []reporting.BarisLB1
 	Kelompok  []string
@@ -124,26 +165,30 @@ type lb1Page struct {
 	Pilihan   []struct{ Nilai, Label string }
 }
 
-func (h *Handler) lb1(w http.ResponseWriter, r *http.Request) {
-	b := h.base(r, "Formulir 11 Laporan Bulanan Kesakitan Umum")
-	b.Tab = BagianPMK
-	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
-	d := lb1Page{pageBase: b, Kelompok: reporting.KelompokUmur, Bulan: awal.Format("2006-01"), Periode: periode(awal),
-		Berjalan: awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), Sembunyi: r.URL.Query().Get("sembunyi") == "1"}
-	d.Pilihan = h.pilihanBulan(b.Now)
-	d.L = h.Hitung(b.Unit, awal)
-	for _, x := range d.L.Baris {
-		jb := x.JumlahBaru()
-		d.TotalBaru[0], d.TotalBaru[1] = d.TotalBaru[0]+jb[0], d.TotalBaru[1]+jb[1]
-		d.TotalLama[0], d.TotalLama[1] = d.TotalLama[0]+x.Lama[0], d.TotalLama[1]+x.Lama[1]
-	}
-	d.Tampil = d.L.Baris
-	if d.Sembunyi {
-		d.Tampil = tanpaNol(d.L.Baris)
-	}
-	if err := h.r.Render(w, http.StatusOK, "laporan_lb1", "layout", d); err != nil {
-		log.Printf("render laporan_lb1: %v", err)
-		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+// kesakitan menampilkan formulir kesakitan (Formulir 11 atau 13).
+func (h *Handler) kesakitan(pilih func() FormKesakitan) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		f := pilih()
+		b := h.base(r, f.Kode+" "+f.Judul)
+		b.Tab = BagianPMK
+		awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
+		d := lb1Page{pageBase: b, F: f, Kelompok: f.Kelompok, Bulan: awal.Format("2006-01"), Periode: periode(awal),
+			Berjalan: awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), Sembunyi: r.URL.Query().Get("sembunyi") == "1"}
+		d.Pilihan = h.pilihanBulan(b.Now)
+		d.L = h.HitungForm(f, b.Unit, awal)
+		for _, x := range d.L.Baris {
+			jb := x.JumlahBaru()
+			d.TotalBaru[0], d.TotalBaru[1] = d.TotalBaru[0]+jb[0], d.TotalBaru[1]+jb[1]
+			d.TotalLama[0], d.TotalLama[1] = d.TotalLama[0]+x.Lama[0], d.TotalLama[1]+x.Lama[1]
+		}
+		d.Tampil = d.L.Baris
+		if d.Sembunyi {
+			d.Tampil = tanpaNol(d.L.Baris)
+		}
+		if err := h.r.Render(w, http.StatusOK, "laporan_lb1", "layout", d); err != nil {
+			log.Printf("render laporan_lb1: %v", err)
+			http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+		}
 	}
 }
 
@@ -157,35 +202,44 @@ func aman(s string) string {
 	return s
 }
 
-// lb1XLSX mengunduh LB-1 lengkap (semua baris acuan, termasuk nol). Unduhan dicatat EXPORT_DATA.
-func (h *Handler) lb1XLSX(w http.ResponseWriter, r *http.Request) {
-	b := h.base(r, "Formulir 11")
-	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
-	data, err := BuatXLSX(b.Unit.Nama, periode(awal), awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), h.Hitung(b.Unit, awal))
-	if err != nil {
-		log.Printf("Formulir 11 xlsx: %v", err)
-		http.Error(w, "Formulir 11 belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
-		return
-	}
-	h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA Formulir 11", b.Unit.ID+" "+awal.Format("2006-01"))
-	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	w.Header().Set("Content-Disposition", `attachment; filename="formulir-11-`+b.Unit.ID+"-"+awal.Format("2006-01")+`.xlsx"`)
-	w.Header().Set("Cache-Control", "no-store")
-	if _, err := w.Write(data); err != nil {
-		log.Printf("tulis LB-1 xlsx: %v", err)
+// kesakitanXLSX mengunduh formulir kesakitan lengkap (semua baris daftar, termasuk nol). Dicatat EXPORT_DATA.
+func (h *Handler) kesakitanXLSX(pilih func() FormKesakitan) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		f := pilih()
+		b := h.base(r, f.Kode)
+		awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
+		data, err := BuatXLSXForm(f, b.Unit.Nama, periode(awal), awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), h.HitungForm(f, b.Unit, awal))
+		if err != nil {
+			log.Printf("%s xlsx: %v", f.Kode, err)
+			http.Error(w, f.Kode+" belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
+			return
+		}
+		h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA "+f.Kode, b.Unit.ID+" "+awal.Format("2006-01"))
+		w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+		w.Header().Set("Content-Disposition", `attachment; filename="`+f.Berkas+"-"+b.Unit.ID+"-"+awal.Format("2006-01")+`.xlsx"`)
+		w.Header().Set("Cache-Control", "no-store")
+		if _, err := w.Write(data); err != nil { // #nosec G705 -- arsip XLSX biner (Content-Type spreadsheetml, nosniff), bukan HTML
+			log.Printf("tulis %s xlsx: %v", f.Kode, err)
+		}
 	}
 }
 
-// BuatXLSX menyusun workbook LB-1: satu baris per kategori ICD-10, kolom kasus baru per 10 kelompok umur (L/P),
-// jumlah kasus baru, kasus lama (L/P), dan total. Seluruh baris acuan tetap ada walau nol (Zero Reporting).
+// BuatXLSX menyusun workbook Formulir 11.
 func BuatXLSX(unit, per string, berjalan bool, l reporting.LB1) ([]byte, error) {
+	f, _ := FormulirKesakitan(nil, nil)
+	return BuatXLSXForm(f, unit, per, berjalan, l)
+}
+
+// BuatXLSXForm menyusun workbook formulir kesakitan: baris sesuai daftar, kolom kasus baru per 10 kelompok umur,
+// jumlah kasus baru L/P/JML dan kasus lama L/P/JML. Seluruh baris tetap ada walau nol (Zero Reporting).
+func BuatXLSXForm(fk FormKesakitan, unit, per string, berjalan bool, l reporting.LB1) ([]byte, error) {
 	f := excelize.NewFile()
 	defer func() { _ = f.Close() }()
-	const sheet = "Formulir 11"
+	sheet := fk.Kode
 	if err := f.SetSheetName("Sheet1", sheet); err != nil {
 		return nil, fmt.Errorf("nama lembar: %w", err)
 	}
-	judul := "Formulir 11 Laporan Bulanan Kesakitan Umum · " + unit + " · " + per
+	judul := fk.Kode + " " + fk.Judul + " · " + unit + " · " + per
 	if berjalan {
 		judul += " (sementara, bulan berjalan)"
 	}
@@ -199,7 +253,7 @@ func BuatXLSX(unit, per string, berjalan bool, l reporting.LB1) ([]byte, error) 
 	// Kolom mengikuti Formulir 11 Permenkes 31/2019: kasus baru per 10 kelompok umur (L+P), jumlah kasus baru L, P,
 	// JML, lalu kasus lama L, P, JML.
 	header := []string{"No.", "Jenis penyakit", "ICD 10"}
-	for _, k := range reporting.KelompokUmur {
+	for _, k := range fk.Kelompok {
 		header = append(header, "Baru "+k)
 	}
 	header = append(header, "Baru L", "Baru P", "Baru JML", "Lama L", "Lama P", "Lama JML")
@@ -254,7 +308,7 @@ func BuatXLSX(unit, per string, berjalan bool, l reporting.LB1) ([]byte, error) 
 		}
 		nilai := []any{no, nama, x.Kode}
 		if x.Berkode() {
-			for u := range reporting.KelompokUmur {
+			for u := range fk.Kelompok {
 				nilai = append(nilai, x.BaruUmur(u))
 			}
 			jb := x.JumlahBaru()

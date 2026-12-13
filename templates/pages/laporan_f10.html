@@ -1,0 +1,22 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "laporan_head" .}}
+<section class="card" aria-labelledby="h-f10">
+  <h2 id="h-f10">Formulir 10 · Laporan Bulanan Pelayanan Puskesmas <span class="muted small">· {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
+  <form class="inline-form" method="get" action="/rme/laporan/formulir-10">
+    <label class="small" for="bulan">Bulan</label>
+    <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    <button class="btn btn-outline" type="submit">Tampilkan</button>
+    <a class="btn btn-primary" href="/rme/laporan/formulir-10.xlsx?bulan={{.Bulan}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+  </form>
+  <p class="muted small"><span class="num">{{.Otomatis}}</span> baris dihitung otomatis dari RME; <span class="num">{{.Isian}}</span> baris belum tercatat di RME dan diisi Puskesmas (kosong di Excel).
+    Kunjungan baru: kunjungan pertama pasien di Puskesmas ini pada tahun berjalan. Data klinis (rujukan, resep, laboratorium, tindakan) hanya dari pemeriksaan yang sudah selesai.</p>
+  <table class="lk-tbl compact">
+    <thead><tr><th>No</th><th>Kegiatan</th><th class="r">Baru / Jumlah</th><th class="r">Lama</th><th>Satuan</th></tr></thead>
+    <tbody>{{range .Baris}}{{if .Judul}}<tr class="lb1-kelompok"><td class="mono">{{if .No}}{{.No}}{{else}}{{.Bagian}}{{end}}</td><td colspan="4"><strong>{{.Kegiatan}}</strong></td></tr>
+    {{else}}<tr><td class="mono small">{{.No}}</td><td>{{.Kegiatan}}</td>
+      {{if .Isian}}<td colspan="2" class="r"><span class="chip st-wait">Isian Puskesmas</span></td>{{else}}<td class="r mono"><strong>{{.Baru}}</strong></td><td class="r mono">{{if eq .Kolom "baru_lama"}}{{.Lama}}{{end}}</td>{{end}}
+      <td class="small">{{.Satuan}}</td></tr>{{end}}{{end}}</tbody>
+  </table>
+</section>
+{{end}}

@@ -259,6 +259,27 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	if lap.F11, err = reporting.MuatFormulir11(rmekapuas.Assets); err != nil {
 		return nil, fmt.Errorf("daftar Formulir 11: %w", err)
 	}
+	if lap.F13, err = reporting.MuatDaftar(rmekapuas.Assets, "data/laporan/formulir-13.csv"); err != nil {
+		return nil, fmt.Errorf("daftar Formulir 13: %w", err)
+	}
+	if lap.F10, err = laporan.MuatFormulir10(rmekapuas.Assets); err != nil {
+		return nil, fmt.Errorf("daftar Formulir 10: %w", err)
+	}
+	lap.HitungLab = func(vids []string) map[string]int {
+		out := map[string]int{}
+		for _, v := range vids {
+			h, ok := labor.Hasil(v)
+			if !ok || !h.Valid {
+				continue
+			}
+			for _, x := range h.Item {
+				if d, ok := cat.LabByKode(x.Kode); ok && d.Kelompok != "" {
+					out[d.Kelompok]++
+				}
+			}
+		}
+		return out
+	}
 	if lap.Katalog, err = laporan.MuatKatalog(rmekapuas.Assets); err != nil {
 		return nil, fmt.Errorf("katalog laporan: %w", err)
 	}

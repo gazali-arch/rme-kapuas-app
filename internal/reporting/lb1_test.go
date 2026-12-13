@@ -214,3 +214,39 @@ func TestTandaiKasusLama(t *testing.T) {
 		}
 	}
 }
+
+func TestIndeksUmurGigi(t *testing.T) {
+	k := tgl(2026, 12, 15)
+	for _, tc := range []struct {
+		lahir time.Time
+		want  int
+	}{{tgl(2022, 12, 16), 0}, {tgl(2021, 12, 15), 1}, {tgl(2019, 12, 16), 1}, {tgl(2019, 12, 15), 2}, {tgl(2014, 12, 15), 3},
+		{tgl(2013, 12, 15), 4}, {tgl(2011, 12, 15), 5}, {tgl(2007, 12, 16), 5}, {tgl(2007, 12, 15), 6}, {tgl(1981, 12, 15), 8},
+		{tgl(1962, 12, 15), 8}, {tgl(1961, 12, 15), 9}, {time.Time{}, -1}, {tgl(2027, 1, 1), -1}} {
+		if got := reporting.IndeksUmurGigi(tc.lahir, k); got != tc.want {
+			t.Errorf("IndeksUmurGigi(%s) = %d, want %d", tc.lahir.Format("2006-01-02"), got, tc.want)
+		}
+	}
+}
+
+// TestFormulir13: daftar resmi 13 penyakit; diagnosis gigi di luar daftar (K06) masuk LAINNYA; diagnosis non-gigi
+// tidak masuk Formulir 13.
+func TestFormulir13(t *testing.T) {
+	f, err := reporting.MuatDaftar(rmekapuas.Assets, "data/laporan/formulir-13.csv")
+	if err != nil || len(f) != 13 {
+		t.Fatalf("Formulir 13 = %d baris, %v", len(f), err)
+	}
+	k := tgl(2026, 12, 15)
+	gigi := func(kode string) bool { kat := reporting.Kategori(kode); return kat >= "K00" && kat <= "K14" }
+	l := reporting.HitungFormulir([]reporting.Kasus{
+		{Kode: "K02.1", Lahir: tgl(2018, 1, 1), JK: "L", Kunjungan: k},
+		{Kode: "K06.0", Lahir: tgl(1990, 1, 1), JK: "P", Kunjungan: k},
+		{Kode: "J06.9", Lahir: tgl(1990, 1, 1), JK: "P", Kunjungan: k},
+	}, f, func(k string) string { return k }, reporting.Opsi{Umur: reporting.IndeksUmurGigi, Lainnya: gigi})
+	if l.Baris[2].Total != 1 || l.Baris[2].BaruUmur(2) != 1 {
+		t.Errorf("karies = %+v, want 1 kasus umur 7–11 th", l.Baris[2])
+	}
+	if n := len(l.Baris); n != 15 || l.Baris[14].Kode != "K06" {
+		t.Errorf("baris = %d, want 13 + LAINNYA + K06 (J06 tidak masuk)", n)
+	}
+}
