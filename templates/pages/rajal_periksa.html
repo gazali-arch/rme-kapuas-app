@@ -297,6 +297,7 @@
     </div>
     <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan bagian ini</button></div>
   </fieldset></form>
+  {{if .Unit.Ranap}}{{if eq (index .F "rtl") "Rujuk ke rawat inap"}}<p class="form-note ok" role="status">{{icon "hospital"}} Pasien ini menunggu diterima di Rawat Inap. <a class="btn btn-primary btn-sm" href="/rme/ranap">Buka Rawat Inap untuk menerima pasien</a></p>{{else}}<p class="muted small">Untuk merawat inap pasien: pilih rencana tindak lanjut <strong>Rujuk ke rawat inap</strong>, lalu buka <a href="/rme/ranap">Rawat Inap</a> dan klik <strong>Terima di rawat inap</strong>.</p>{{end}}{{end}}
   {{if not .Kunci}}
   <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="selesai-row">
     {{template "pin_ttd"}}

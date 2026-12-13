@@ -32,6 +32,9 @@ func TestRawatInapHTTP(t *testing.T) {
 	if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/akhir", url.Values{"rtl": {"Rujuk ke rawat inap"}, "prognosis": {"Baik"}}, nil); code >= 400 {
 		t.Fatalf("simpan rtl = %d", code)
 	}
+	if _, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil); !strings.Contains(page, "Buka Rawat Inap untuk menerima pasien") || !strings.Contains(page, `href="/rme/ranap"`) {
+		t.Error("layar pemeriksaan harus menautkan ke Rawat Inap setelah rujuk ke rawat inap dipilih")
+	}
 
 	if code, _, _ := lk.get(t, "/rme/ranap", nil); code != http.StatusForbidden {
 		t.Errorf("loket1 membuka rawat inap = %d, want 403", code)
