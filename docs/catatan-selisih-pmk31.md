@@ -147,3 +147,9 @@ dan jumlah total meninggal per desa.
   tautan ke bulan berjalan. Isian yang sudah disimpan dapat diubah selama laporan belum ditutup buku.
 - Tabel lebar (Formulir 5 dan tabel per desa) digeser di dalam kotaknya sendiri; Formulir 5 menahan baris judul dan kolom
   No/Desa saat digeser.
+- Lipat bertingkat: bagian utama adalah judul tingkat teratas (mis. I, II, 1, 2, A); judul satu tingkat di bawahnya (mis.
+  III.A, 5.a, A.3) dilipat di dalam induknya; baris setingkat sub-bagian sesudahnya (mis. 5.d) kembali ke induk; baris
+  tingkat teratas tanpa judul (mis. Formulir 9 butir 3) tampil lepas. Formulir 10 dilipat per bagian I sampai V (penanda
+  kelengkapan hanya untuk baris isian); Formulir 11 dilipat per kelompok A sampai O dengan jumlah kasus (tanpa warna
+  merah/kuning/hijau karena angkanya otomatis). Formulir 13 tanpa kelompok tetap satu tabel. Lipat hanya di layar; unduhan
+  Excel tetap memuat semua baris.
