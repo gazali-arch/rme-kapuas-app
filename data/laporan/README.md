@@ -28,9 +28,9 @@ berisi `isian`, salah satu kunci di bawah, atau berawalan `lab:`/`tindakan:`. Ku
 | `rujuk_ptm` | rujuk FKRTL dengan diagnosis kategori PTM (I10–I15, E10–E14, I20–I25, I60–I69, J44, J45, C00–C97) |
 | `rujuk_gigi` | rujuk FKRTL dari poli Gigi |
 | `resep_rajal` | kunjungan selesai yang memiliki resep |
-| `kasus_ispa` | kasus ISPA non-pneumonia |
+| `kasus_ispa` | kasus ISPA non-pneumonia: kategori J00, J01, J04, J05, J06, J10, J11 tanpa pneumonia J12–J18 (Tabel 10 butir V.5) |
 | `ab_ispa` | kasus ISPA non-pneumonia yang resepnya memuat antibiotik |
-| `kasus_diare` | kasus diare non-spesifik (kategori A09) |
+| `kasus_diare` | kasus diare non-spesifik (kategori A09 dan K52, Tabel 10 butir V.6) |
 | `ab_diare` | kasus diare non-spesifik yang resepnya memuat antibiotik |
 | `kasus_myalgia` | kasus myalgia (kode berawalan M79.1) |
 | `injeksi_myalgia` | kasus myalgia yang mendapat injeksi (tindakan `INJEKSI` atau bentuk sediaan resep "injeksi") |

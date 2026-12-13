@@ -420,12 +420,16 @@ func Antibiotik(nama string) bool {
 	return false
 }
 
-// ISPANonPneumonia menyatakan apakah ada diagnosis J00–J06 tanpa pneumonia (J12–J18).
+// KodeISPANonPneumonia adalah kategori ICD-10 ISPA non-pneumonia menurut Tabel 10 Lampiran Permenkes 31/2019
+// (butir V.5): J00, J01, J04, J05, J06, J10, J11. Faringitis (J02) dan tonsilitis (J03) tidak termasuk.
+var KodeISPANonPneumonia = map[string]bool{"J00": true, "J01": true, "J04": true, "J05": true, "J06": true, "J10": true, "J11": true}
+
+// ISPANonPneumonia menyatakan apakah ada diagnosis ISPA non-pneumonia (KodeISPANonPneumonia) tanpa pneumonia (J12–J18).
 func ISPANonPneumonia(dx []Dx) bool {
 	ispa, pneu := false, false
 	for _, d := range dx {
 		k := head3(d.Kode)
-		if k >= "J00" && k <= "J06" {
+		if KodeISPANonPneumonia[k] {
 			ispa = true
 		}
 		if k >= "J12" && k <= "J18" {

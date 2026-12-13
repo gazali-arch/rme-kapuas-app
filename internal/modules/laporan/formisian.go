@@ -36,6 +36,7 @@ func (k KolomIsian) Rumus() bool { return len(k.Jumlah) > 0 || k.AdaBagi }
 // BarisIsian adalah satu baris formulir isian.
 type BarisIsian struct {
 	Versi, Kunci, Jenis, Label, Satuan string
+	Definisi                           string // definisi operasional dari Lampiran Permenkes 31/2019 (Tata Cara Pengisian)
 	Kolom                              []KolomIsian
 	Pilihan                            []string
 }
@@ -101,6 +102,9 @@ func MuatFormIsian(fsys fs.FS, f FormIsian, berkas string) (FormIsian, error) {
 			return f, fmt.Errorf("%s baris %d: kolom kurang", berkas, i+2)
 		}
 		b := BarisIsian{Versi: r[0], Kunci: r[1], Jenis: r[2], Label: r[3], Satuan: r[4]}
+		if len(r) > 7 {
+			b.Definisi = r[7]
+		}
 		if b.Kunci == "" || ada[b.Kunci] || b.Label == "" {
 			return f, fmt.Errorf("%s baris %d tidak valid", berkas, i+2)
 		}

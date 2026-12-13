@@ -1,28 +1,28 @@
-versi,kunci,jenis,label,satuan,kolom,pilihan
-PMK31-2019,A,judul,A. Promosi Kesehatan Umum,,,
-PMK31-2019,A.1,desa,1. Pelaksanaan kegiatan promosi kesehatan di desa/kelurahan (per desa): 1) jumlah kegiatan advokasi tingkat desa/kelurahan dan kecamatan bidang kesehatan; 2) jumlah kegiatan penggalangan kemitraan dengan dunia usaha dan lintas sektor; 3) jumlah kegiatan pembinaan UKBM atau kelompok masyarakat; 4) jumlah kegiatan penyuluhan kelompok; 5) jumlah kunjungan rumah; 6) jumlah jenis media penyebarluasan informasi; 7) jumlah kegiatan pembinaan UKGM pada kelompok masyarakat,,Advokasi;Kemitraan;Pembinaan UKBM;Penyuluhan kelompok;Kunjungan rumah;Jenis media;Pembinaan UKGM,
-PMK31-2019,A.1.8,pilihan,8. Puskesmas melaksanakan promosi kesehatan,,,Ya;Tidak
-PMK31-2019,A.2,catatan,"2. UKBM yang dibina Puskesmas (daftar per UKBM: desa, jenis, nama, alamat, sumber pembiayaan, kegiatan, jumlah kader, kader dilatih) menyusul bersama master UKBM/Posyandu",,,
-PMK31-2019,B,judul,B. Promosi Kesehatan Penyakit Menular,,,
-PMK31-2019,B.1,angka,1. Jumlah kegiatan penyuluhan di Puskesmas dan jaringannya (topik 1),kegiatan,,
-PMK31-2019,B.2,angka,2. Jumlah kegiatan penyuluhan di Puskesmas dan jaringannya (topik 2),kegiatan,,
-PMK31-2019,B.3,angka,3. Jumlah kegiatan penyuluhan di Puskesmas dan jaringannya (topik 3),kegiatan,,
-PMK31-2019,B.5,angka,5. Jumlah SLTP/SLTA yang terlaksana pelayanan konseling/penyuluhan individu kesehatan remaja (HIV/AIDS),sekolah,,
-PMK31-2019,C,judul,C. Promosi Kesehatan Lingkungan,,,
-PMK31-2019,C.1,angka,1. Jumlah klien/pasien/perseorangan mendapat konseling/penyuluhan kesehatan lingkungan di rumahnya (luar gedung),orang,,
-PMK31-2019,C.2,angka,2. Jumlah klien/pasien/perseorangan mendapat konseling kesehatan/penyuluhan lingkungan di klinik sanitasi (dalam gedung),orang,,
-PMK31-2019,D,judul,"D. Promosi Kesehatan KIA, termasuk remaja",,,
-PMK31-2019,D.1,angka,1. Jumlah sekolah terlaksana kegiatan KIE/penyuluhan kesehatan remaja oleh tenaga kesehatan,sekolah,,
-PMK31-2019,D.2,angka,"2. Jumlah kelompok remaja di luar sekolah (karang taruna, remaja masjid, gereja, pura, wihara, dll) yang mendapatkan KIE/penyuluhan kesehatan remaja",kelompok,,
-PMK31-2019,D.3,angka,3. Jumlah remaja mendapatkan konseling oleh tenaga kesehatan,orang,,
-PMK31-2019,D.4,angka,4. Jumlah remaja (10-18 tahun) yang mendapatkan konseling kasus baru remaja oleh tenaga kesehatan,orang,,
-PMK31-2019,D.5,angka,5. Jumlah remaja mendapat KIE/penyuluhan kesehatan reproduksi,orang,,
-PMK31-2019,E,judul,E. Promosi Kesehatan,,,
-PMK31-2019,E.1,angka,1. Jumlah SD/MI melaksanakan sikat gigi bersama,sekolah,,
-PMK31-2019,E.2,angka,2. Jumlah SD/MI melaksanakan aplikasi fluor,sekolah,,
-PMK31-2019,F,judul,F. Promosi Kesehatan Pengendalian Penyakit Tidak Menular,,,
-PMK31-2019,F.1,angka,1. Jumlah penduduk mengikuti penyuluhan kesehatan sesuai topik (topik 1),orang,,
-PMK31-2019,F.2,angka,2. Jumlah penduduk mengikuti penyuluhan kesehatan sesuai topik (topik 2),orang,,
-PMK31-2019,F.3,angka,3. Jumlah penduduk mengikuti penyuluhan kesehatan sesuai topik (topik 3),orang,,
-PMK31-2019,G,judul,G. Promosi Kesehatan Jiwa dan NAPZA,,,
-PMK31-2019,G.1,angka,1. Jumlah kegiatan penyuluhan kesehatan jiwa masyarakat dan NAPZA di Puskesmas dan jaringannya,kegiatan,,
+versi,kunci,jenis,label,satuan,kolom,pilihan,definisi
+PMK31-2019,A,judul,A. Promosi Kesehatan Umum,,,,
+PMK31-2019,A.1,desa,1. Pelaksanaan kegiatan promosi kesehatan di desa/kelurahan (per desa): 1) jumlah kegiatan advokasi tingkat desa/kelurahan dan kecamatan bidang kesehatan; 2) jumlah kegiatan penggalangan kemitraan dengan dunia usaha dan lintas sektor; 3) jumlah kegiatan pembinaan UKBM atau kelompok masyarakat; 4) jumlah kegiatan penyuluhan kelompok; 5) jumlah kunjungan rumah; 6) jumlah jenis media penyebarluasan informasi; 7) jumlah kegiatan pembinaan UKGM pada kelompok masyarakat,,Advokasi;Kemitraan;Pembinaan UKBM;Penyuluhan kelompok;Kunjungan rumah;Jenis media;Pembinaan UKGM,,"Tabel 2 A.1: 1) frekuensi advokasi kepada pengambil kebijakan tingkat desa/kelurahan atau kecamatan bidang kesehatan, instansi pemerintah maupun swasta; 2) frekuensi kunjungan atau pertemuan penggalangan kemitraan dengan dunia usaha dan lintas sektor; 3) frekuensi pembinaan UKBM dan forum peduli kesehatan (fasilitasi, bimbingan teknis, peningkatan kapasitas) yang diintegrasikan dengan pemberdayaan masyarakat di desa seperti pertemuan desa, penyegaran kader dan toma, SMD, MMD, serta pemantauan; 4) frekuensi penyuluhan kelompok potensial di dalam maupun di luar Puskesmas; 5) frekuensi kunjungan rumah/home care untuk keluarga; 6) jumlah jenis media (cetak/elektronik/sosial/tradisional/luar ruang) untuk penyebaran informasi; 7) frekuensi pembinaan kesehatan gigi dan mulut masyarakat (pelatihan kader, penyuluhan di Posyandu, PAUD, Posyandu lansia/Posbindu, atau kelompok lain). Semua dalam satu bulan pelaporan."
+PMK31-2019,A.1.8,pilihan,8. Puskesmas melaksanakan promosi kesehatan,,,Ya;Tidak,"Puskesmas melaksanakan advokasi, penggalangan kemitraan, pemberdayaan masyarakat, dan penyebarluasan KIE pada bulan pelaporan. Apabila salah satu dari keempat kegiatan itu tidak dilaksanakan, Puskesmas belum melakukan promosi kesehatan (pilih Tidak)."
+PMK31-2019,A.2,catatan,"2. UKBM yang dibina Puskesmas (daftar per UKBM: desa, jenis, nama, alamat, sumber pembiayaan, kegiatan, jumlah kader, kader dilatih) menyusul bersama master UKBM/Posyandu",,,,"Jenis, strata, dan jumlah UKBM yang diberikan fasilitasi, bimbingan teknis, dan peningkatan kapasitas kader oleh Puskesmas pada bulan pelaporan."
+PMK31-2019,B,judul,B. Promosi Kesehatan Penyakit Menular,,,,
+PMK31-2019,B.1,angka,1. Jumlah kegiatan penyuluhan di Puskesmas dan jaringannya (topik 1),kegiatan,,,"Frekuensi penyuluhan di dalam maupun di luar gedung (penyuluhan individu, kunjungan rumah, penyuluhan kelompok) dengan topik penyakit menular yang dipilih, misalnya diare, tifoid, hepatitis, HIV/AIDS."
+PMK31-2019,B.2,angka,2. Jumlah kegiatan penyuluhan di Puskesmas dan jaringannya (topik 2),kegiatan,,,"Sama dengan butir 1, untuk topik penyakit menular berikutnya."
+PMK31-2019,B.3,angka,3. Jumlah kegiatan penyuluhan di Puskesmas dan jaringannya (topik 3),kegiatan,,,"Sama dengan butir 1, untuk topik penyakit menular berikutnya."
+PMK31-2019,B.5,angka,5. Jumlah SLTP/SLTA yang terlaksana pelayanan konseling/penyuluhan individu kesehatan remaja (HIV/AIDS),sekolah,,,Jumlah sekolah setingkat SLTP/SLTA yang dilaksanakan atau dibuka pelayanan konseling kesehatan atau penyuluhan individu bagi murid tentang kesehatan remaja (HIV/AIDS).
+PMK31-2019,C,judul,C. Promosi Kesehatan Lingkungan,,,,
+PMK31-2019,C.1,angka,1. Jumlah klien/pasien/perseorangan mendapat konseling/penyuluhan kesehatan lingkungan di rumahnya (luar gedung),orang,,,Jumlah pasien yang telah pulang atau orang lain atas indikasi tertentu yang dikunjungi petugas ke rumahnya untuk mendapat konseling atau penyuluhan peningkatan kesehatan lingkungan rumahnya.
+PMK31-2019,C.2,angka,2. Jumlah klien/pasien/perseorangan mendapat konseling kesehatan/penyuluhan lingkungan di klinik sanitasi (dalam gedung),orang,,,"Jumlah pasien yang masih dirawat atau akan pulang, atau orang lain yang datang ke Puskesmas, yang mendapat konseling atau penyuluhan kesehatan lingkungan/pengendalian penyakit berbasis lingkungan di ruang konseling/klinik sanitasi atau ruang lain yang sesuai."
+PMK31-2019,D,judul,"D. Promosi Kesehatan KIA, termasuk remaja",,,,
+PMK31-2019,D.1,angka,1. Jumlah sekolah terlaksana kegiatan KIE/penyuluhan kesehatan remaja oleh tenaga kesehatan,sekolah,,,Jumlah sekolah yang mendapatkan KIE atau penyuluhan kesehatan remaja oleh tenaga kesehatan (penyuluhan kelompok).
+PMK31-2019,D.2,angka,"2. Jumlah kelompok remaja di luar sekolah (karang taruna, remaja masjid, gereja, pura, wihara, dll) yang mendapatkan KIE/penyuluhan kesehatan remaja",kelompok,,,Jumlah kelompok remaja di luar sekolah yang mendapatkan KIE atau penyuluhan kesehatan remaja oleh tenaga kesehatan (penyuluhan kelompok).
+PMK31-2019,D.3,angka,3. Jumlah remaja mendapatkan konseling oleh tenaga kesehatan,orang,,,"Jumlah remaja usia 10-19 tahun yang mendapatkan konseling atau penyuluhan individu, di dalam maupun di luar gedung, semua topik."
+PMK31-2019,D.4,angka,4. Jumlah remaja (10-18 tahun) yang mendapatkan konseling kasus baru remaja oleh tenaga kesehatan,orang,,,"Sama dengan butir 3, untuk remaja sampai usia 18 tahun dengan kasus baru konseling."
+PMK31-2019,D.5,angka,5. Jumlah remaja mendapat KIE/penyuluhan kesehatan reproduksi,orang,,,"Jumlah remaja usia 10-19 tahun yang mendapatkan konseling atau penyuluhan individu tentang kesehatan reproduksi, di dalam maupun di luar gedung."
+PMK31-2019,E,judul,E. Promosi Kesehatan,,,,
+PMK31-2019,E.1,angka,1. Jumlah SD/MI melaksanakan sikat gigi bersama,sekolah,,,SD/MI yang melaksanakan kegiatan sikat gigi bersama di bawah bimbingan guru.
+PMK31-2019,E.2,angka,2. Jumlah SD/MI melaksanakan aplikasi fluor,sekolah,,,Tabel 2 menyebut jumlah murid yang berkumur dengan larutan berfluor sesuai indikasi saat pemeriksaan kesehatan gigi di sekolah; judul formulir menyebut jumlah SD/MI. Ikuti arahan pengampu program Dinkes.
+PMK31-2019,F,judul,F. Promosi Kesehatan Pengendalian Penyakit Tidak Menular,,,,
+PMK31-2019,F.1,angka,1. Jumlah penduduk mengikuti penyuluhan kesehatan sesuai topik (topik 1),orang,,,"Setiap orang yang mengikuti konseling atau penyuluhan perorangan sesuai topik, misalnya diet, berhenti merokok, potensi cedera, IVA-SADANIS."
+PMK31-2019,F.2,angka,2. Jumlah penduduk mengikuti penyuluhan kesehatan sesuai topik (topik 2),orang,,,"Sama dengan butir 1, untuk topik berikutnya."
+PMK31-2019,F.3,angka,3. Jumlah penduduk mengikuti penyuluhan kesehatan sesuai topik (topik 3),orang,,,"Sama dengan butir 1, untuk topik berikutnya."
+PMK31-2019,G,judul,G. Promosi Kesehatan Jiwa dan NAPZA,,,,
+PMK31-2019,G.1,angka,1. Jumlah kegiatan penyuluhan kesehatan jiwa masyarakat dan NAPZA di Puskesmas dan jaringannya,kegiatan,,,"Kegiatan penyuluhan kesehatan jiwa dan NAPZA oleh Puskesmas dan jaringannya, dengan sasaran anak usia sekolah, remaja, usia dewasa termasuk ibu hamil dan menyusui, serta lansia."

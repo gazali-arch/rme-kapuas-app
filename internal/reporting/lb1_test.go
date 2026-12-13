@@ -154,15 +154,16 @@ func TestSepuluhBesar(t *testing.T) {
 	}
 	tambah("A09", 5, false)
 	tambah("I10", 3, true)
-	tambah("I10", 2, false) // total 5, baru 2: di bawah A09 (baru 5)
+	tambah("I10", 2, false) // total 5, baru 2: di bawah K92.2 (baru 4) karena peringkat menurut kasus baru (Tabel 14)
 	tambah("K92.2", 4, false)
+	tambah("E11", 6, true) // hanya kasus lama: tidak masuk peringkat walau totalnya terbesar
 	tambah("Z00.0", 9, false)
 	for i, kode := range []string{"C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C09"} {
 		tambah(kode, 1+i%2, false)
 	}
 	l := reporting.HitungLB1(kasus, formUji(), func(k string) string { return k })
 	top := reporting.SepuluhBesar(l, 10)
-	if len(top) != 10 || top[0].Kode != "A09" || top[1].Kode != "I10" || top[2].Kode != "K92.2; K62.5" {
+	if len(top) != 10 || top[0].Kode != "A09" || top[1].Kode != "K92.2; K62.5" || top[2].Kode != "I10" {
 		t.Fatalf("urutan = %v", kodeDari(top))
 	}
 	for _, b := range top {
@@ -173,8 +174,8 @@ func TestSepuluhBesar(t *testing.T) {
 	if top[3].Kode != "C02" || top[9].Kode != "C05" {
 		t.Errorf("seri harus urut kode: %v", kodeDari(top))
 	}
-	if got := reporting.TotalKasus(l); got != 5+5+4+13 {
-		t.Errorf("total kasus = %d, want 27", got)
+	if got := reporting.TotalKasus(l); got != 5+5+4+6+13 {
+		t.Errorf("total kasus = %d, want 33", got)
 	}
 	for _, tc := range [][3]int{{1, 3, 333}, {2, 3, 667}, {0, 5, 0}, {5, 0, 0}, {27, 27, 1000}} {
 		if got := reporting.Persepuluhan(tc[0], tc[1]); got != tc[2] {

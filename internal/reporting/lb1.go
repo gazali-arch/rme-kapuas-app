@@ -344,23 +344,24 @@ func HitungFormulir(kasus []Kasus, form []DefF11, nama func(kategori string) str
 	return out
 }
 
-// SepuluhBesar mengembalikan n kategori dengan kasus terbanyak (kasus baru + lama) untuk Formulir 14. Hanya kategori
-// yang punya kasus (pengecualian Zero Reporting, AGENTS Bagian 2); blok Z sudah dikecualikan oleh HitungLB1. Seri
-// diurutkan menurut kasus baru terbanyak, lalu kode.
+// SepuluhBesar mengembalikan n kategori dengan kasus baru terbanyak untuk Formulir 14 (Tabel 14 Lampiran Permenkes
+// 31/2019: "jenis penyakit yang terdata berdasarkan jumlah kasus baru terbanyak"). Hanya kategori yang punya kasus baru
+// (pengecualian Zero Reporting, AGENTS Bagian 2); blok Z sudah dikecualikan oleh HitungLB1. Seri diurutkan menurut
+// total kasus (baru + lama), lalu kode.
 func SepuluhBesar(l LB1, n int) []BarisLB1 {
+	baru := func(b BarisLB1) int { x := b.JumlahBaru(); return x[0] + x[1] }
 	var out []BarisLB1
 	for _, b := range l.Baris {
-		if b.Berkode() && b.Total > 0 {
+		if b.Berkode() && baru(b) > 0 {
 			out = append(out, b)
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
+		if bi, bj := baru(out[i]), baru(out[j]); bi != bj {
+			return bi > bj
+		}
 		if out[i].Total != out[j].Total {
 			return out[i].Total > out[j].Total
-		}
-		bi, bj := out[i].JumlahBaru(), out[j].JumlahBaru()
-		if bi[0]+bi[1] != bj[0]+bj[1] {
-			return bi[0]+bi[1] > bj[0]+bj[1]
 		}
 		return out[i].Kode < out[j].Kode
 	})
