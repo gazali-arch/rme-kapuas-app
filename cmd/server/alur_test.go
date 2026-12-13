@@ -1402,7 +1402,7 @@ func TestKatalogLaporanHTTP(t *testing.T) {
 }
 
 // TestFormulir10Dan13: Formulir 10 menghitung kunjungan, rujukan, resep, antibiotik ISPA, dan lab dari RME; baris
-// rawat inap menjadi isian. Formulir 13 hanya memuat diagnosis gigi.
+// rawat inap otomatis dari modul Rawat Inap (0 bila tidak ada pasien). Formulir 13 hanya memuat diagnosis gigi.
 func TestFormulir10Dan13(t *testing.T) {
 	srv := testServer(t)
 	lk := masuk(t, srv, "loket1")
@@ -1458,8 +1458,11 @@ func TestFormulir10Dan13(t *testing.T) {
 			t.Errorf("Formulir 10 %q = %q, want ≥ %d", keg, nilai[keg], min)
 		}
 	}
-	if nilai["Jumlah penderita rawat inap"] != "" {
-		t.Errorf("baris isian harus kosong di Excel, dapat %q", nilai["Jumlah penderita rawat inap"])
+	if nilai["Jumlah rujukan dari Posbindu PTM ke puskesmas"] != "" {
+		t.Errorf("baris isian harus kosong di Excel, dapat %q", nilai["Jumlah rujukan dari Posbindu PTM ke puskesmas"])
+	}
+	if nilai["Jumlah penderita rawat inap"] != "0" {
+		t.Errorf("baris rawat inap otomatis harus 0 tanpa pasien rawat inap, dapat %q", nilai["Jumlah penderita rawat inap"])
 	}
 	code, page, _ = kp.get(t, "/rme/laporan/formulir-13?bulan="+bulan, nil)
 	if code != http.StatusOK || !strings.Contains(page, "Laporan Bulanan Kesakitan Gigi dan Mulut") || !strings.Contains(page, "Karies gigi") || strings.Contains(page, "J06") {
@@ -1529,22 +1532,22 @@ func TestLaporanBerjenjang(t *testing.T) {
 	}
 }
 
-// TestIsianFormulir10: kapus mengisi baris rawat inap Formulir 10; nilai tampil dan masuk Excel; isian Puskesmas lain
+// TestIsianFormulir10: kapus mengisi baris isian Formulir 10 (rujukan Posbindu PTM); nilai tampil dan masuk Excel; isian Puskesmas lain
 // tidak terpengaruh; dinkes1 melihat jumlah kabupaten tetapi tidak boleh mengisi.
 func TestIsianFormulir10(t *testing.T) {
 	srv := testServer(t)
 	bulan := time.Now().In(loket.WIB).Format("2006-01")
 	kp := masuk(t, srv, "kapus1")
-	if _, page, _ := kp.get(t, "/rme/laporan/formulir-10?bulan="+bulan, nil); !strings.Contains(page, `name="b_II.1"`) {
-		t.Fatal("kapus harus melihat kolom isian rawat inap")
+	if _, page, _ := kp.get(t, "/rme/laporan/formulir-10?bulan="+bulan, nil); !strings.Contains(page, `name="b_I.7"`) {
+		t.Fatal("kapus harus melihat kolom isian rujukan Posbindu PTM")
 	}
-	if code, page := kp.post(t, "/rme/laporan/formulir-10/isian", url.Values{"bulan": {bulan}, "b_II.1": {"abc"}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "bilangan bulat") {
+	if code, page := kp.post(t, "/rme/laporan/formulir-10/isian", url.Values{"bulan": {bulan}, "b_I.7": {"abc"}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "bilangan bulat") {
 		t.Errorf("isian tidak sah = %d", code)
 	}
-	if code, _ := kp.post(t, "/rme/laporan/formulir-10/isian", url.Values{"bulan": {bulan}, "b_II.1": {"7"}, "b_III.1": {"3"}, "l_III.1": {"2"}}, nil); code != http.StatusSeeOther {
+	if code, _ := kp.post(t, "/rme/laporan/formulir-10/isian", url.Values{"bulan": {bulan}, "b_I.7": {"7"}, "b_III.1": {"3"}, "l_III.1": {"2"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("simpan isian = %d", code)
 	}
-	if _, page, _ := kp.get(t, "/rme/laporan/formulir-10?bulan="+bulan+"&ok=isian", nil); !strings.Contains(page, "Isian Puskesmas tersimpan") || !strings.Contains(page, `name="b_II.1" aria-label="Jumlah penderita rawat inap" value="7"`) {
+	if _, page, _ := kp.get(t, "/rme/laporan/formulir-10?bulan="+bulan+"&ok=isian", nil); !strings.Contains(page, "Isian Puskesmas tersimpan") || !strings.Contains(page, `name="b_I.7" aria-label="Jumlah rujukan dari Posbindu PTM ke puskesmas" value="7"`) {
 		t.Error("nilai isian harus tampil kembali")
 	}
 	_, body, _ := kp.get(t, "/rme/laporan/formulir-10.xlsx?bulan="+bulan, nil)
@@ -1564,10 +1567,10 @@ func TestIsianFormulir10(t *testing.T) {
 		t.Error("Excel harus memuat isian penambalan gigi tetap 3/2")
 	}
 	dk := masuk(t, srv, "dinkes1")
-	if _, page, _ := dk.get(t, "/rme/laporan/formulir-10?bulan="+bulan+"&lingkup=kab", nil); strings.Contains(page, `name="b_II.1"`) || !strings.Contains(page, "<strong>7</strong>") {
+	if _, page, _ := dk.get(t, "/rme/laporan/formulir-10?bulan="+bulan+"&lingkup=kab", nil); strings.Contains(page, `name="b_I.7"`) || !strings.Contains(page, "<strong>7</strong>") {
 		t.Error("dinkes1 melihat jumlah isian kabupaten tanpa kolom isian")
 	}
-	if code, _ := dk.post(t, "/rme/laporan/formulir-10/isian", url.Values{"bulan": {bulan}, "b_II.1": {"1"}}, nil); code != http.StatusForbidden {
+	if code, _ := dk.post(t, "/rme/laporan/formulir-10/isian", url.Values{"bulan": {bulan}, "b_I.7": {"1"}}, nil); code != http.StatusForbidden {
 		t.Errorf("dinkes1 mengisi = %d, want 403", code)
 	}
 }
@@ -1633,7 +1636,7 @@ func TestTutupBukuHTTP(t *testing.T) {
 	if !strings.Contains(h.Get("Location"), "galat=") {
 		t.Errorf("sahkan terlambat harus ditolak, Location %q", h.Get("Location"))
 	}
-	if code, _ := kp.post(t, "/rme/laporan/formulir-10/isian", url.Values{"bulan": {lalu}, "b_II.1": {"3"}}, nil); code != http.StatusConflict {
+	if code, _ := kp.post(t, "/rme/laporan/formulir-10/isian", url.Values{"bulan": {lalu}, "b_I.7": {"3"}}, nil); code != http.StatusConflict {
 		t.Errorf("isian bulan terkunci = %d, want 409", code)
 	}
 	if code, _ := masuk(t, srv, "admin1").post(t, "/rme/laporan/sahkan", url.Values{"bulan": {lalu}}, nil); code != http.StatusForbidden {

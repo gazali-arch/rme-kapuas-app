@@ -10,7 +10,7 @@ keputusan Puskesmas atau Dinkes Kab. Kapuas; prototipe tetap berjalan dengan per
 | Formulir | Perubahan |
 |---|---|
 | 5 | Kolom Baduta (sasaran, DPT-HB-Hib 4, Campak/MR 2) dan WUS (sasaran, Td1–Td5) ditambahkan sesuai instrumen. IPV dihitung mulai 4 bulan (Tabel 5 butir 14). Kolom sasaran ada di Excel dan kosong. |
-| 10 | Rujukan gigi (III.7) kini mengisi kolom Baru dan Lama. Tombol "?" definisi operasional. |
+| 10 | Rujukan gigi (III.7) kini mengisi kolom Baru dan Lama. Tombol "?" definisi operasional. Bagian II (rawat inap) otomatis dari modul Rawat Inap; cara hitung dan hal yang perlu konfirmasi di `docs/catatan-rawat-inap.md`. |
 | 11, 13 | Tombol "?" definisi operasional (Tabel 11 dan 13). |
 | 13 | Hanya kunjungan Poli Gigi yang dihitung (sumber data Tabel 13: Register Rawat Jalan Gigi dan Mulut). |
 | 15 | Umur ditulis menurut ulang tahun terakhir (bayi di bawah 1 tahun tertulis "0 th"). |

@@ -26,6 +26,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pengaturan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
@@ -255,6 +256,22 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	lh := lab.New(cfg, rend, labor)
 	lh.PIN = authSvc // validasi hasil dengan PIN tanda tangan analis
 	lh.Routes(mux)
+	mRanap, err := ranap.MuatMaster(rmekapuas.Assets)
+	if err != nil {
+		return nil, fmt.Errorf("data rujukan Rawat Inap: %w", err)
+	}
+	inap := ranap.NewStore(periksa, mRanap)
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := inap.PakaiPenyimpan(ctx, &ranap.Postgres{Pool: pool})
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan Rawat Inap ke database: %w", err)
+		}
+	}
+	rh := ranap.New(cfg, rend, inap)
+	rh.PIN = authSvc // verifikasi instruksi lisan dan resume pulang dengan PIN tanda tangan
+	rh.Routes(mux)
 	lap := laporan.New(cfg, rend, periksa)
 	if lap.F11, err = reporting.MuatFormulir11(rmekapuas.Assets); err != nil {
 		return nil, fmt.Errorf("daftar Formulir 11: %w", err)
@@ -286,6 +303,23 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 					out[d.Kelompok]++
 				}
 			}
+		}
+		return out
+	}
+	lap.DataRanap = func(unitID string, dari, sampai time.Time) []laporan.RanapF10 {
+		var out []laporan.RanapF10
+		for _, x := range inap.Periode(unitID, dari, sampai) {
+			r := laporan.RanapF10{PasienID: x.PasienID, Masuk: x.Masuk, Kebidanan: x.Kebidanan}
+			for _, d := range x.DxMasuk {
+				r.Dx = append(r.Dx, d.Kode)
+			}
+			if x.Pulang != nil {
+				r.Keluar, r.CaraKode, r.HariRawat = x.Pulang.Waktu, x.Pulang.Cara, x.HariRawat(x.Pulang.Waktu)
+				for _, d := range x.Pulang.Dx {
+					r.Dx = append(r.Dx, d.Kode)
+				}
+			}
+			out = append(out, r)
 		}
 		return out
 	}
@@ -355,6 +389,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/poli/V-", Izin: auth.IzinPeriksa},
 		{Awalan: "/rme/apotek", Izin: auth.IzinApotek},
 		{Awalan: "/rme/lab", Izin: auth.IzinLab},
+		{Awalan: "/rme/ranap", Izin: auth.IzinPeriksa}, // rawat inap: dokter, perawat, bidan
 		{Awalan: "/rme/laporan", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/dasbor", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/kinerja", Izin: auth.IzinKinerja},

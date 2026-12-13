@@ -1,0 +1,141 @@
+package ranap
+
+import (
+	"fmt"
+	"io/fs"
+)
+
+// TempatTidur adalah satu tempat tidur rawat inap. Daftar awal adalah contoh (data/ranap/tempat-tidur.csv) sampai
+// Admin Puskesmas dapat mengelolanya.
+type TempatTidur struct {
+	Unit, Ruang, Kode, Kelas, Jenis string
+}
+
+// Label mengembalikan nama tempat tidur untuk layar.
+func (t TempatTidur) Label() string { return t.Ruang + " · " + t.Kode }
+
+// Opsi adalah satu pilihan berkode dari data/ranap/pilihan.csv.
+type Opsi struct{ Kode, Label, Keterangan string }
+
+// FieldAsesmen adalah satu isian asesmen awal.
+type FieldAsesmen struct{ Kode, Label, Jenis string }
+
+// BagianAsesmen mengelompokkan isian asesmen.
+type BagianAsesmen struct {
+	Kode, Label string
+	Field       []FieldAsesmen
+}
+
+// Master memuat data rujukan rawat inap.
+type Master struct {
+	Skala   *Skala
+	TT      []TempatTidur
+	Pilihan map[string][]Opsi
+	Asesmen []BagianAsesmen
+}
+
+// kelompok pilihan yang wajib ada.
+var kelompokWajib = []string{"cara_pulang", "profesi", "instruksi", "mar", "orientasi", "hubungan", "pernyataan", "o2"}
+
+// MuatMaster membaca seluruh data rujukan rawat inap.
+func MuatMaster(fsys fs.FS) (*Master, error) {
+	sk, err := MuatSkala(fsys)
+	if err != nil {
+		return nil, err
+	}
+	m := &Master{Skala: sk, Pilihan: map[string][]Opsi{}}
+	rows, err := bacaCSV(fsys, "data/ranap/tempat-tidur.csv", 6)
+	if err != nil {
+		return nil, err
+	}
+	ada := map[string]bool{}
+	for i, r := range rows {
+		k := r[1] + "|" + r[3]
+		if r[1] == "" || r[3] == "" || ada[k] {
+			return nil, fmt.Errorf("tempat-tidur.csv baris %d: kode kosong atau ganda", i+2)
+		}
+		ada[k] = true
+		m.TT = append(m.TT, TempatTidur{Unit: r[1], Ruang: r[2], Kode: r[3], Kelas: r[4], Jenis: r[5]})
+	}
+	rows, err = bacaCSV(fsys, "data/ranap/pilihan.csv", 5)
+	if err != nil {
+		return nil, err
+	}
+	for i, r := range rows {
+		if r[1] == "" || r[3] == "" {
+			return nil, fmt.Errorf("pilihan.csv baris %d tidak valid", i+2)
+		}
+		m.Pilihan[r[1]] = append(m.Pilihan[r[1]], Opsi{Kode: r[2], Label: r[3], Keterangan: r[4]})
+	}
+	for _, k := range kelompokWajib {
+		if len(m.Pilihan[k]) == 0 {
+			return nil, fmt.Errorf("pilihan.csv: kelompok %s tidak ada", k)
+		}
+	}
+	rows, err = bacaCSV(fsys, "data/ranap/asesmen.csv", 6)
+	if err != nil {
+		return nil, err
+	}
+	for i, r := range rows {
+		if r[3] == "" || (r[5] != "teks" && r[5] != "baris") {
+			return nil, fmt.Errorf("asesmen.csv baris %d tidak valid", i+2)
+		}
+		if len(m.Asesmen) == 0 || m.Asesmen[len(m.Asesmen)-1].Kode != r[1] {
+			m.Asesmen = append(m.Asesmen, BagianAsesmen{Kode: r[1], Label: r[2]})
+		}
+		b := &m.Asesmen[len(m.Asesmen)-1]
+		b.Field = append(b.Field, FieldAsesmen{Kode: r[3], Label: r[4], Jenis: r[5]})
+	}
+	return m, nil
+}
+
+// Opsi mencari pilihan berkode dalam satu kelompok.
+func (m *Master) Opsi(kelompok, kode string) (Opsi, bool) {
+	for _, o := range m.Pilihan[kelompok] {
+		if o.Kode == kode {
+			return o, true
+		}
+	}
+	return Opsi{}, false
+}
+
+// LabelOpsi mengembalikan label pilihan, atau kode bila tidak dikenal.
+func (m *Master) LabelOpsi(kelompok, kode string) string {
+	if o, ok := m.Opsi(kelompok, kode); ok {
+		return o.Label
+	}
+	return kode
+}
+
+// TempatTidurUnit mengembalikan tempat tidur satu unit.
+func (m *Master) TempatTidurUnit(unit string) []TempatTidur {
+	var out []TempatTidur
+	for _, t := range m.TT {
+		if t.Unit == unit {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// CariTT mencari tempat tidur unit menurut kode.
+func (m *Master) CariTT(unit, kode string) (TempatTidur, bool) {
+	for _, t := range m.TT {
+		if t.Unit == unit && t.Kode == kode {
+			return t, true
+		}
+	}
+	return TempatTidur{}, false
+}
+
+// fieldAsesmen menyatakan apakah kode isian asesmen dikenal.
+func (m *Master) fieldAsesmen(kode string) bool {
+	for _, b := range m.Asesmen {
+		for _, f := range b.Field {
+			if f.Kode == kode {
+				return true
+			}
+		}
+	}
+	return false
+}

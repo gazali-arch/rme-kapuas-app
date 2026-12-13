@@ -1,0 +1,18 @@
+{{define "ranap_head"}}
+<header class="ws-head loket-head">
+  <div class="loket-title">
+    <h1>{{icon "hospital"}} Rawat Inap</h1>
+    <p class="muted small">{{.Unit.Nama}} · {{tgl .Now}} · {{jam .Now}} · <span class="chip">{{.Unit.Kemampuan}}</span></p>
+  </div>
+  <form class="unit-form" method="get" action="/rme/unit">
+    <input type="hidden" name="ke" value="/rme/ranap">
+    <label class="small muted" for="unit-pilih">Puskesmas (contoh)</label>
+    <select class="form-select form-select-sm" id="unit-pilih" name="u">
+      {{range .Units}}<option value="{{.ID}}" {{if eq .ID $.Unit.ID}}selected{{end}}>{{.Nama}} ({{.Kemampuan}})</option>{{end}}
+    </select>
+    <button class="btn btn-ghost btn-sm" type="submit">Ganti</button>
+  </form>
+</header>
+<p class="demo-banner" role="note">{{icon "info"}} Prototipe dengan data dummy. Peran aktif: <strong>{{with .PeranAktif}}{{.}}{{else}}perawat{{end}}</strong>. Daftar tempat tidur adalah <strong>CONTOH</strong>; skor penilaian dan EWS mengikuti data berversi {{.M.Skala.Versi}} (lihat catatan rawat inap).</p>
+{{end}}
+{{define "ranap_zona"}}{{if .Zona}}<span class="chip {{.Kelas}}" title="Skor EWS {{.Total}}: {{.Tindakan}}">EWS <span class="num">{{.Total}}</span> · {{.Zona}}</span>{{end}}{{end}}

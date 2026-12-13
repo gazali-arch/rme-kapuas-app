@@ -1,0 +1,67 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "ranap_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{if not .BolehUnit}}
+<section class="card"><div class="empty">{{icon "hospital"}}<p>{{.Unit.Nama}} berstatus {{.Unit.Kemampuan}}. Layar rawat inap hanya untuk Puskesmas Rawat Inap. Pilih Puskesmas lain di atas.</p></div></section>
+{{else}}
+<section class="card" aria-labelledby="h-bed">
+  <h2 id="h-bed">Papan tempat tidur <span class="muted small">· terisi <span class="num">{{.Terisi}}</span> dari <span class="num">{{len .Bed}}</span>{{if .Merah}} · <span class="chip st-no">{{icon "info"}} EWS perlu tindakan <span class="num">{{.Merah}}</span></span>{{end}}{{if .Tertunda}} · <span class="chip st-wait">Instruksi lisan belum diverifikasi <span class="num">{{.Tertunda}}</span></span>{{end}}</span></h2>
+  <div class="tabel-geser">
+  <table class="lk-tbl">
+    <thead><tr><th>Tempat tidur</th><th>Pasien</th><th>Masuk · DPJP</th><th>Observasi terakhir</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Bed}}
+    <tr{{if and .Ada .Obs.EWS.Alert}} class="prio"{{end}}>
+      <td><strong class="mono">{{.TT.Kode}}</strong><br><span class="muted small">{{.TT.Ruang}} · kelas {{.TT.Kelas}}</span></td>
+      {{if .R}}
+      <td><strong>{{.P.Nama}}</strong><br><span class="muted small">{{.P.JKLabel}} · {{.P.Umur $.Now}} · <span class="mono">{{.P.NoRM}}</span>{{if .R.Kebidanan}} · kebidanan{{end}}</span></td>
+      <td class="small">{{tgl .R.Masuk}} {{jam .R.Masuk}} · hari ke-<span class="num">{{.R.HariRawat $.Now}}</span><br>{{.R.DPJP}}</td>
+      <td class="small">{{if .Ada}}{{jam .Obs.Waktu}} {{template "ranap_zona" .Obs.EWS}}{{else}}<span class="chip st-wait">Belum ada observasi</span>{{end}}</td>
+      <td><a class="btn btn-sm btn-primary" href="/rme/ranap/{{.R.ID}}">Buka</a></td>
+      {{else}}
+      <td colspan="4" class="muted small">Kosong</td>
+      {{end}}
+    </tr>{{end}}</tbody>
+  </table>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="h-calon">
+  <h2 id="h-calon">Menunggu diterima <span class="muted small">· Surat Perintah Rawat dari pemeriksaan 3 hari terakhir</span></h2>
+  <p class="muted small">Pasien muncul di sini bila pemeriksa memilih rencana tindak lanjut <strong>Rujuk ke rawat inap</strong> di layar Poli/UGD.</p>
+  {{if .Calon}}
+  {{range .Calon}}
+  <form class="card soft form-grid" method="post" action="/rme/ranap/masuk" aria-label="Terima {{.B.P.Nama}}">
+    <input type="hidden" name="vid" value="{{.B.K.ID}}">
+    <div class="wide"><strong>{{.B.P.Nama}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur $.Now}} · <span class="mono">{{.B.P.NoRM}}</span> · {{.B.Poli.Nama}} · {{tgl .B.K.Daftar}}</span></div>
+    <label class="form-label" for="bed-{{.B.K.ID}}">Tempat tidur</label>
+    <select class="form-select" id="bed-{{.B.K.ID}}" name="bed" required>{{range $.Kosong}}<option value="{{.Kode}}">{{.Label}} (kelas {{.Kelas}})</option>{{end}}</select>
+    <label class="form-label" for="dpjp-{{.B.K.ID}}">DPJP</label>
+    <input class="form-input" id="dpjp-{{.B.K.ID}}" name="dpjp" value="{{.DPJP}}" maxlength="200" required>
+    <label class="form-label" for="ind-{{.B.K.ID}}">Indikasi rawat</label>
+    <textarea class="form-input" id="ind-{{.B.K.ID}}" name="indikasi" rows="2" maxlength="2000" required>{{.Dx}}</textarea>
+    <label class="form-label" for="keb-{{.B.K.ID}}">Kasus kebidanan</label>
+    <label class="small"><input type="checkbox" id="keb-{{.B.K.ID}}" name="kebidanan" value="1"> Ibu hamil, bersalin, atau nifas (Formulir 10 II.2; membuka Tab Persalinan)</label>
+    <div class="wide row-actions"><button class="btn btn-primary" type="submit" {{if not $.Kosong}}disabled{{end}}>{{icon "user-plus"}} Terima di rawat inap</button>{{if not $.Kosong}}<span class="muted small">Semua tempat tidur terisi.</span>{{end}}</div>
+  </form>
+  {{end}}
+  {{else}}<div class="empty">{{icon "ambulance"}}<p>Belum ada pasien yang menunggu diterima.</p></div>{{end}}
+</section>
+
+<section class="card" aria-labelledby="h-pulang">
+  <h2 id="h-pulang">Pulang 30 hari terakhir</h2>
+  {{if .Pulang}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>Pasien</th><th>Masuk</th><th>Pulang</th><th class="r">Hari rawat</th><th>Cara pulang</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Pulang}}<tr>
+      <td>{{.P.Nama}} <span class="muted small mono">{{.P.NoRM}}</span></td>
+      <td class="small">{{tgl .R.Masuk}}</td><td class="small">{{tgl .R.Pulang.Waktu}}</td>
+      <td class="r num">{{.R.HariRawat $.Now}}</td>
+      <td class="small">{{$.M.LabelOpsi "cara_pulang" .R.Pulang.Cara}}</td>
+      <td><a class="btn btn-sm btn-ghost" href="/rme/ranap/{{.R.ID}}?tab=pulang">Lihat</a></td>
+    </tr>{{end}}</tbody>
+  </table>
+  {{else}}<p class="muted small">Belum ada pasien pulang.</p>{{end}}
+</section>
+{{end}}
+{{end}}

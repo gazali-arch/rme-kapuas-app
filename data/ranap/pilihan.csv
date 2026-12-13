@@ -1,0 +1,34 @@
+versi,kelompok,kode,label,keterangan
+2026.1,cara_pulang,SEMBUH,Sembuh,Dihitung pada Formulir 10 II.6
+2026.1,cara_pulang,MEMBAIK,Membaik,
+2026.1,cara_pulang,DIRUJUK,Dirujuk ke FKRTL,
+2026.1,cara_pulang,APS,Pulang atas permintaan sendiri,Wajib pernyataan pulang atas permintaan sendiri
+2026.1,cara_pulang,MENINGGAL,Meninggal,
+2026.1,profesi,DOKTER,Dokter,
+2026.1,profesi,PERAWAT,Perawat,
+2026.1,profesi,BIDAN,Bidan,
+2026.1,profesi,GIZI,Nutrisionis,
+2026.1,profesi,APOTEKER,Apoteker,
+2026.1,instruksi,,Ditulis langsung,
+2026.1,instruksi,PO,Instruksi per telepon (PO),Wajib diverifikasi DPJP dengan tanda tangan
+2026.1,instruksi,VO,Instruksi lisan langsung (VO),Wajib diverifikasi DPJP dengan tanda tangan
+2026.1,mar,CHK,Cek silang (C),Obat dan identitas pasien dicek silang sebelum diberikan
+2026.1,mar,GIV,Diberikan (G),
+2026.1,mar,REJECT,Menolak (R),Mencetak Pernyataan Menolak Minum Obat (RM 10)
+2026.1,mar,FASTING,Puasa (F),
+2026.1,mar,COND,Ditunda karena kondisi pasien (C),
+2026.1,mar,ABSENT,Pasien tidak di tempat (A),
+2026.1,orientasi,P1,"P1 Perkenalan: ruangan, sarana, dan petugas","Kepala ruangan, perawat penanggung jawab, dokter, kamar mandi, ruang tunggu, nurse station"
+2026.1,orientasi,P2,P2 Peraturan rawat inap,"Jam berkunjung, satu penunggu, waktu makan, tata cara pembayaran, sentralisasi obat, barang berharga"
+2026.1,orientasi,P3,P3 Hak dan kewajiban pasien,Penjelasan hak dan kewajiban pasien serta kesempatan bertanya kembali
+2026.1,hubungan,SENDIRI,Pasien sendiri,
+2026.1,hubungan,PASANGAN,Suami/istri,
+2026.1,hubungan,ORANGTUA,Ayah/ibu,
+2026.1,hubungan,ANAK,Anak,
+2026.1,hubungan,LAIN,Keluarga lain,
+2026.1,pernyataan,TOLAK_RAWAT,Penolakan dirawat (RM 3a),
+2026.1,pernyataan,TOLAK_TINDAKAN,Penolakan tindakan,
+2026.1,pernyataan,TOLAK_OBAT,Menolak minum obat (RM 10),
+2026.1,pernyataan,APS,Pulang atas permintaan sendiri,
+2026.1,o2,UDARA,Udara ruang,
+2026.1,o2,O2,Oksigen tambahan,

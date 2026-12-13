@@ -43,6 +43,9 @@ type Handler struct {
 	Sarana *Sarana
 	// HitungLab menghitung pemeriksaan laboratorium tervalidasi per kelompok Formulir 10 (dipasok modul Lab).
 	HitungLab func(vids []string) map[string]int
+	// DataRanap mengembalikan rawat inap unit yang masuk sebelum sampai dan belum pulang atau pulang sejak dari
+	// (dipasok modul Rawat Inap). nil: baris Formulir 10 bagian II bernilai 0.
+	DataRanap func(unitID string, dari, sampai time.Time) []RanapF10
 	// Isian menyimpan isian manual Puskesmas. nil: tanpa isian (baris isian kosong).
 	Isian *StoreIsian
 	// Tutup menyimpan tutup buku bulanan. nil: tanpa tutup buku (semua LIVE_DRAFT).

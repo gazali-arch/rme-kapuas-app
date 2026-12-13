@@ -213,6 +213,7 @@ func (h *Handler) HitungF10(lk Lingkup, awal time.Time) []NilaiF10 {
 			tambah("lab:"+k, n, 0)
 		}
 	}
+	h.hitungRanapF10(lk, awal, awal.AddDate(0, 1, 0), tambah)
 	out := make([]NilaiF10, 0, len(h.F10))
 	for _, d := range h.F10 {
 		v := NilaiF10{BarisF10Def: d, Isian: d.Sumber == "isian"}

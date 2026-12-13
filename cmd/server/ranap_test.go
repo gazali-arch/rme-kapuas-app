@@ -1,0 +1,120 @@
+package main
+
+import (
+	"bytes"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+	"github.com/xuri/excelize/v2"
+)
+
+// TestRawatInapHTTP: pasien UGD dengan rencana rawat inap diterima perawat, seluruh tab tampil, observasi memberi
+// zona EWS, instruksi lisan diverifikasi dokter dengan PIN, resume pulang mengunci catatan, dan Formulir 10
+// bagian II terisi otomatis. Loket tidak dapat membuka rawat inap.
+func TestRawatInapHTTP(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0005", url.Values{"poli": {"UGD|dr. Jaga Contoh"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar UGD gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	dok := masuk(t, srv, "dokter1")
+	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	dok.post(t, "/rme/poli/"+vid+"/dx", url.Values{"kode": {"A09"}}, nil)
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/akhir", url.Values{"rtl": {"Rujuk ke rawat inap"}, "prognosis": {"Baik"}}, nil); code >= 400 {
+		t.Fatalf("simpan rtl = %d", code)
+	}
+
+	if code, _, _ := lk.get(t, "/rme/ranap", nil); code != http.StatusForbidden {
+		t.Errorf("loket1 membuka rawat inap = %d, want 403", code)
+	}
+	pr := masuk(t, srv, "perawat1")
+	code, page, _ := pr.get(t, "/rme/ranap", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Papan tempat tidur") || !strings.Contains(page, `name="vid" value="`+vid+`"`) {
+		t.Fatalf("daftar rawat inap = %d, harus memuat calon %s", code, vid)
+	}
+	code, page, h = pr.do(t, pr.tahan, http.MethodPost, "/rme/ranap/masuk", url.Values{"vid": {vid}, "bed": {"B-1"}, "dpjp": {"dr. Jaga Contoh"},
+		"indikasi": {"Diare dengan dehidrasi"}, "kebidanan": {"1"}}, nil)
+	rm := regexp.MustCompile(`^/rme/ranap/(R-\d+)\?`).FindStringSubmatch(h.Get("Location"))
+	if code != http.StatusSeeOther || rm == nil {
+		t.Fatalf("terima pasien = %d %q: %.300s", code, h.Get("Location"), page)
+	}
+	rid := rm[1]
+	for _, tab := range []string{"masuk", "asesmen", "observasi", "cppt", "persalinan", "pulang"} {
+		if code, page, _ := pr.get(t, "/rme/ranap/"+rid+"?tab="+tab, nil); code != http.StatusOK || !strings.Contains(page, "Rawat Inap") {
+			t.Errorf("tab %s = %d", tab, code)
+		}
+	}
+	post := func(k *klien, aksi string, v url.Values) {
+		t.Helper()
+		if code, body := k.post(t, "/rme/ranap/"+rid+"/"+aksi, v, nil); code != http.StatusSeeOther {
+			t.Fatalf("%s = %d: %.400s", aksi, code, body)
+		}
+	}
+	post(pr, "persetujuan", url.Values{"penanggung": {"Ibu Pasien"}, "hubungan": {"ORANGTUA"}, "orientasi": {"P1", "P2", "P3"}, "sentralisasi": {"1"}})
+	post(pr, "observasi", url.Values{"rr": {"32"}, "spo2": {"93"}, "o2": {"UDARA"}, "sistolik": {"85"}, "diastolik": {"60"}, "nadi": {"125"}, "suhu": {"38,4"}, "kesadaran": {"1"}, "nyeri": {"2"}})
+	post(pr, "penilaian", url.Values{"instr": {"morse"}, "j_riwayat_jatuh": {"2"}, "j_diagnosis_sekunder": {"1"}, "j_alat_bantu": {"1"}, "j_terapi_iv": {"2"}, "j_cara_berjalan": {"1"}, "j_status_mental": {"1"}})
+	post(pr, "cppt", url.Values{"profesi": {"PERAWAT"}, "s": {"Lemas"}, "instruksi": {"Infus RL 20 tpm"}, "jenis": {"PO"}, "pemberi": {"dr. Jaga Contoh"}})
+	post(pr, "obat", url.Values{"nama": {"Oralit"}, "dosis": {"200 ml"}, "rute": {"oral"}, "frekuensi": {"tiap BAB"}})
+	post(pr, "mar", url.Values{"idx": {"0"}, "kode": {"GIV"}})
+	_, page, _ = pr.get(t, "/rme/ranap/"+rid+"?tab=observasi", nil)
+	if !strings.Contains(page, "zona-merah") || !strings.Contains(page, "38,4") {
+		t.Error("observasi harus tampil dengan zona EWS merah")
+	}
+	_, page, _ = pr.get(t, "/rme/ranap/"+rid+"?tab=asesmen", nil)
+	if !strings.Contains(page, "Risiko tinggi") {
+		t.Error("penilaian Morse 45 harus berkategori risiko tinggi")
+	}
+	if code, body := pr.post(t, "/rme/ranap/"+rid+"/verifikasi", url.Values{"idx": {"0"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(body, "hanya oleh dokter") {
+		t.Errorf("perawat memverifikasi instruksi lisan = %d", code)
+	}
+	if code, _ := dok.post(t, "/rme/ranap/"+rid+"/verifikasi", url.Values{"idx": {"0"}, "pin": {"000000"}}, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("verifikasi PIN salah = %d", code)
+	}
+	post(dok, "verifikasi", url.Values{"idx": {"0"}, "pin": {auth.DemoPIN}})
+	_, page, _ = pr.get(t, "/rme/ranap", nil)
+	if !strings.Contains(page, "/rme/ranap/"+rid) || strings.Contains(page, `name="vid" value="`+vid+`"`) {
+		t.Error("pasien harus di papan tempat tidur dan tidak lagi menunggu")
+	}
+	post(dok, "pulang", url.Values{"cara": {"SEMBUH"}, "kondisi": {"Baik"}, "dx": {"A09"}, "resume": {"Rehidrasi oral, membaik"}, "pin": {auth.DemoPIN}})
+	_, page, _ = dok.get(t, "/rme/ranap/"+rid+"?tab=pulang", nil)
+	if !strings.Contains(page, "Ditandatangani secara elektronik") || strings.Contains(page, `action="/rme/ranap/`+rid+`/pulang"`) {
+		t.Error("resume pulang harus bertanda tangan sah dan formulir pulang hilang")
+	}
+	if code, _ := pr.post(t, "/rme/ranap/"+rid+"/observasi", url.Values{"rr": {"16"}}, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("observasi setelah pulang = %d, want 422", code)
+	}
+
+	bulan := time.Now().In(loket.WIB).Format("2006-01")
+	kp := masuk(t, srv, "kapus1")
+	code, body, _ := kp.get(t, "/rme/laporan/formulir-10.xlsx?bulan="+bulan, nil)
+	wb, err := excelize.OpenReader(bytes.NewReader([]byte(body)))
+	if code != http.StatusOK || err != nil {
+		t.Fatalf("xlsx Formulir 10 = %d %v", code, err)
+	}
+	defer func() { _ = wb.Close() }()
+	rows, _ := wb.GetRows("Formulir 10")
+	nilai := map[string]string{}
+	for _, r := range rows[3:] {
+		if len(r) >= 3 {
+			nilai[r[1]] = r[2]
+		}
+	}
+	for keg, want := range map[string]string{"Jumlah penderita rawat inap": "1",
+		"Jumlah ibu hamil, melahirkan, nifas dengan gangguan kesehatan dirawat inap": "1",
+		"Jumlah penderita cedera/kecelakaan dirawat inap":                            "0",
+		"Jumlah penderita yang keluar sembuh dari rawat inap puskesmas":              "1",
+		"Jumlah hari rawat semua penderita rawat inap":                               "1"} {
+		if nilai[keg] != want {
+			t.Errorf("Formulir 10 %q = %q, want %s", keg, nilai[keg], want)
+		}
+	}
+}

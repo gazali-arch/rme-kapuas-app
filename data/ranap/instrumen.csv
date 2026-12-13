@@ -1,0 +1,57 @@
+versi,instrumen,butir,butir_label,urut,pilihan,skor
+2026.1,morse,riwayat_jatuh,Riwayat jatuh dalam 3 bulan terakhir,1,Tidak,0
+2026.1,morse,riwayat_jatuh,Riwayat jatuh dalam 3 bulan terakhir,2,Ya,25
+2026.1,morse,diagnosis_sekunder,Diagnosis sekunder lebih dari satu,1,Tidak,0
+2026.1,morse,diagnosis_sekunder,Diagnosis sekunder lebih dari satu,2,Ya,15
+2026.1,morse,alat_bantu,Ambulasi/alat bantu berjalan,1,Bedrest/dibantu perawat,0
+2026.1,morse,alat_bantu,Ambulasi/alat bantu berjalan,2,Menyangga/tongkat/walker/tripod/kursi roda,15
+2026.1,morse,alat_bantu,Ambulasi/alat bantu berjalan,3,Mencengkram furnitur,30
+2026.1,morse,terapi_iv,Terpasang IV line/antikoagulan (heparin)/obat lain berefek samping jatuh,1,Tidak,0
+2026.1,morse,terapi_iv,Terpasang IV line/antikoagulan (heparin)/obat lain berefek samping jatuh,2,Ya,20
+2026.1,morse,cara_berjalan,Cara berjalan/berpindah,1,Normal/bedrest/imobilisasi,0
+2026.1,morse,cara_berjalan,Cara berjalan/berpindah,2,Kelelahan dan lemah,10
+2026.1,morse,cara_berjalan,Cara berjalan/berpindah,3,Keterbatasan/terganggu,20
+2026.1,morse,status_mental,Status mental,1,Normal/sesuai kemampuan diri,0
+2026.1,morse,status_mental,Status mental,2,Penurunan kesadaran,15
+2026.1,vip,vip,Kondisi lokasi IV line,1,IV line nampak sehat,0
+2026.1,vip,vip,Kondisi lokasi IV line,2,Salah satu tanda jelas: sedikit nyeri atau sedikit kemerahan dekat IV line,1
+2026.1,vip,vip,Kondisi lokasi IV line,3,Dua tanda jelas: nyeri pada IV line; kemerahan; pembengkakan,2
+2026.1,vip,vip,Kondisi lokasi IV line,4,Semua tanda jelas: nyeri sepanjang kanul; kemerahan; pembengkakan,3
+2026.1,vip,vip,Kondisi lokasi IV line,5,Semua tanda jelas ditambah vena teraba keras,4
+2026.1,vip,vip,Kondisi lokasi IV line,6,Semua tanda jelas ditambah vena teraba keras dan pireksia,5
+2026.1,norton,kondisi_fisik,Kondisi fisik umum,1,Baik,4
+2026.1,norton,kondisi_fisik,Kondisi fisik umum,2,Lumayan,3
+2026.1,norton,kondisi_fisik,Kondisi fisik umum,3,Buruk,2
+2026.1,norton,kondisi_fisik,Kondisi fisik umum,4,Sangat buruk,1
+2026.1,norton,kesadaran,Kesadaran,1,Komposmentis,4
+2026.1,norton,kesadaran,Kesadaran,2,Apatis,3
+2026.1,norton,kesadaran,Kesadaran,3,Konfus/soporis,2
+2026.1,norton,kesadaran,Kesadaran,4,Stupor/koma,1
+2026.1,norton,aktivitas,Aktivitas,1,Ambulan,4
+2026.1,norton,aktivitas,Aktivitas,2,Ambulan dengan bantuan,3
+2026.1,norton,aktivitas,Aktivitas,3,Hanya bisa duduk,2
+2026.1,norton,aktivitas,Aktivitas,4,Tiduran,1
+2026.1,norton,mobilitas,Mobilitas,1,Bergerak bebas,4
+2026.1,norton,mobilitas,Mobilitas,2,Sedikit terbatas,3
+2026.1,norton,mobilitas,Mobilitas,3,Sangat terbatas,2
+2026.1,norton,mobilitas,Mobilitas,4,Tidak bisa bergerak,1
+2026.1,norton,inkontinensia,Inkontinensia,1,Tidak,4
+2026.1,norton,inkontinensia,Inkontinensia,2,Kadang-kadang,3
+2026.1,norton,inkontinensia,Inkontinensia,3,Sering inkontinensia urine,2
+2026.1,norton,inkontinensia,Inkontinensia,4,Sering inkontinensia alvi dan urine,1
+2026.1,nyeri,skala,Skala nyeri (0-10),1,0 Tidak nyeri,0
+2026.1,nyeri,skala,Skala nyeri (0-10),2,1 Nyeri sangat ringan,1
+2026.1,nyeri,skala,Skala nyeri (0-10),3,2 Nyeri tidak nyaman,2
+2026.1,nyeri,skala,Skala nyeri (0-10),4,3 Nyeri dapat ditoleransi,3
+2026.1,nyeri,skala,Skala nyeri (0-10),5,4 Menyusahkan,4
+2026.1,nyeri,skala,Skala nyeri (0-10),6,5 Sangat menyusahkan,5
+2026.1,nyeri,skala,Skala nyeri (0-10),7,6 Nyeri hebat,6
+2026.1,nyeri,skala,Skala nyeri (0-10),8,7 Sangat hebat,7
+2026.1,nyeri,skala,Skala nyeri (0-10),9,8 Sangat menyiksa,8
+2026.1,nyeri,skala,Skala nyeri (0-10),10,9 Tak tertahankan,9
+2026.1,nyeri,skala,Skala nyeri (0-10),11,10 Tak dapat diungkapkan,10
+2026.1,ews_kesadaran,kesadaran,Tingkat kesadaran,1,Sadar,0
+2026.1,ews_kesadaran,kesadaran,Tingkat kesadaran,2,Respon terhadap suara,1
+2026.1,ews_kesadaran,kesadaran,Tingkat kesadaran,3,Gelisah,2
+2026.1,ews_kesadaran,kesadaran,Tingkat kesadaran,4,Respon terhadap nyeri,3
+2026.1,ews_kesadaran,kesadaran,Tingkat kesadaran,5,Tidak berespons (lembar RM 8: Tidak nyeri),4
