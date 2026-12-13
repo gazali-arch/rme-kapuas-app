@@ -114,16 +114,17 @@ func adaInjeksi(e rajal.Encounter) bool {
 // HitungF10 menghitung Formulir 10 unit untuk satu bulan. Kunjungan baru: kunjungan pertama pasien di unit pada
 // tahun berjalan (menurut data yang termuat); berikutnya kunjungan lama. Pemeriksaan klinis (rujukan, resep, lab,
 // tindakan) hanya dari kunjungan yang pemeriksaannya sudah selesai.
-func (h *Handler) HitungF10(u loket.Unit, awal time.Time) []NilaiF10 {
+func (h *Handler) HitungF10(lk Lingkup, awal time.Time) []NilaiF10 {
 	hit := map[string][2]int{}
 	tambah := func(k string, baru, lama int) { v := hit[k]; hit[k] = [2]int{v[0] + baru, v[1] + lama} }
 	var selesai []string
 	tahun := time.Date(awal.Year(), 1, 1, 0, 0, 0, 0, loket.WIB)
 	lamaTindakan := map[string]bool{}
-	for _, b := range h.rj.Lk.KunjunganPeriode(u, awal, awal.AddDate(0, 1, 0)) {
+	for _, b := range h.kunjungan(lk, awal, awal.AddDate(0, 1, 0)) {
+		unit := h.rj.Lk.UnitKunjungan(b.K.ID)
 		baru := true
 		for _, r := range h.rj.Lk.RiwayatPasien(b.P.ID) {
-			if r.UnitID == u.ID && r.K.ID != b.K.ID && !r.K.Daftar.Before(tahun) && r.K.Daftar.Before(b.K.Daftar) {
+			if r.UnitID == unit && r.K.ID != b.K.ID && !r.K.Daftar.Before(tahun) && r.K.Daftar.Before(b.K.Daftar) {
 				baru = false
 				break
 			}
@@ -212,6 +213,9 @@ func (h *Handler) HitungF10(u loket.Unit, awal time.Time) []NilaiF10 {
 
 type f10Page struct {
 	pageBase
+	Lingkup         Lingkup
+	Lingkups        []PilihanLingkup
+	Kueri           string
 	Baris           []NilaiF10
 	Bulan, Periode  string
 	Berjalan        bool
@@ -225,7 +229,9 @@ func (h *Handler) formulir10(w http.ResponseWriter, r *http.Request) {
 	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
 	d := f10Page{pageBase: b, Bulan: awal.Format("2006-01"), Periode: periode(awal), Pilihan: h.pilihanBulan(b.Now),
 		Berjalan: awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year()}
-	d.Baris = h.HitungF10(b.Unit, awal)
+	d.Lingkup, d.Lingkups = h.lingkup(r, b.Unit)
+	d.Kueri = kueri(d.Bulan, d.Lingkup)
+	d.Baris = h.HitungF10(d.Lingkup, awal)
 	for _, x := range d.Baris {
 		switch {
 		case x.Judul():
@@ -244,13 +250,14 @@ func (h *Handler) formulir10(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) formulir10XLSX(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "Formulir 10")
 	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
-	data, err := BuatXLSXF10(b.Unit.Nama, periode(awal), awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), h.HitungF10(b.Unit, awal))
+	lk, _ := h.lingkup(r, b.Unit)
+	data, err := BuatXLSXF10(lk.Label, periode(awal), awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), h.HitungF10(lk, awal))
 	if err != nil {
 		log.Printf("Formulir 10 xlsx: %v", err)
 		http.Error(w, "Formulir 10 belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
 		return
 	}
-	h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA Formulir 10", b.Unit.ID+" "+awal.Format("2006-01"))
+	h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA Formulir 10", b.Unit.ID+" "+awal.Format("2006-01")+" "+lk.Kode)
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	w.Header().Set("Content-Disposition", `attachment; filename="formulir-10-`+b.Unit.ID+"-"+awal.Format("2006-01")+`.xlsx"`)
 	w.Header().Set("Cache-Control", "no-store")

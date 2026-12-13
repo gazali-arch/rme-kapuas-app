@@ -1,0 +1,2 @@
+{{define "lingkup_pilih"}}<label class="small" for="lingkup">Lingkup</label>
+<select class="form-select" id="lingkup" name="lingkup">{{range .Lingkups}}<option value="{{.Nilai}}" {{if eq .Nilai $.Lingkup.Kode}}selected{{end}}>{{.Label}}</option>{{end}}</select>{{end}}

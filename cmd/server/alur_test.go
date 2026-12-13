@@ -1470,3 +1470,59 @@ func TestFormulir10Dan13(t *testing.T) {
 		t.Errorf("loket membuka Formulir 10 = %d, want 403", code)
 	}
 }
+
+// TestLaporanBerjenjang: Formulir 11 per desa wilayah kerja dan luar wilayah; rekap wilayah per desa berjumlah sama
+// dengan lingkup Puskesmas; Dinkes (dinkes1) melihat lingkup kabupaten per Puskesmas; Kapus tidak boleh kabupaten.
+func TestLaporanBerjenjang(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	dok := masuk(t, srv, "dokter1")
+	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	dok.post(t, "/rme/poli/"+vid+"/dx", url.Values{"kode": {"I10"}}, nil)
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("selesai = %d", code)
+	}
+	bulan := time.Now().In(loket.WIB).Format("2006-01")
+	kp := masuk(t, srv, "kapus1")
+	code, page, _ := kp.get(t, "/rme/laporan/wilayah?bulan="+bulan, nil)
+	if code != http.StatusOK || !strings.Contains(page, "per desa wilayah kerja") || !strings.Contains(page, "Luar wilayah kerja") {
+		t.Fatalf("rekap wilayah = %d", code)
+	}
+	re := regexp.MustCompile(`<tr><td>(?:<a [^>]*>)?([^<]+)(?:</a>)?</td>\s*<td class="r mono">(\d+)</td>`)
+	total := 0
+	for _, x := range re.FindAllStringSubmatch(page, -1) {
+		n, _ := strconv.Atoi(x[2])
+		total += n
+	}
+	jm := regexp.MustCompile(`JUMLAH · [^<]+</th><th class="r mono">(\d+)</th>`).FindStringSubmatch(page)
+	if jm == nil || jm[1] != strconv.Itoa(total) || total == 0 {
+		t.Errorf("jumlah baris desa %d, baris JUMLAH %v: harus sama dan > 0", total, jm)
+	}
+	if code, page, _ := kp.get(t, "/rme/laporan/formulir-11?bulan="+bulan+"&lingkup=luar", nil); code != http.StatusOK || !strings.Contains(page, "pasien luar wilayah kerja") {
+		t.Errorf("Formulir 11 lingkup luar = %d", code)
+	}
+	if _, page, _ := kp.get(t, "/rme/laporan/formulir-11?bulan="+bulan+"&lingkup=kab", nil); strings.Contains(page, "Kabupaten Kapuas (semua") {
+		t.Error("kapus tidak boleh memilih lingkup kabupaten")
+	}
+	dk := masuk(t, srv, "dinkes1")
+	code, page, _ = dk.get(t, "/rme/laporan/wilayah?bulan="+bulan+"&lingkup=kab", nil)
+	if code != http.StatusOK || !strings.Contains(page, "per Puskesmas") || !strings.Contains(page, "Puskesmas Mantangai") || !strings.Contains(page, "JUMLAH · Kabupaten Kapuas") {
+		t.Errorf("rekap kabupaten = %d", code)
+	}
+	code, page, _ = dk.get(t, "/rme/laporan/formulir-11?bulan="+bulan+"&lingkup=kab", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Kabupaten Kapuas ·") && !strings.Contains(page, "· Kabupaten Kapuas") {
+		t.Errorf("Formulir 11 lingkup kabupaten = %d", code)
+	}
+	if code, _, _ := dk.get(t, "/rme/laporan/formulir-11.xlsx?bulan="+bulan+"&lingkup=kab", nil); code != http.StatusOK {
+		t.Errorf("xlsx kabupaten = %d", code)
+	}
+	if code, _, _ := dk.get(t, "/rme/poli", nil); code != http.StatusForbidden {
+		t.Errorf("dinkes1 membuka antrean poli = %d, want 403", code)
+	}
+}

@@ -2,12 +2,13 @@
 {{define "content"}}
 {{template "laporan_head" .}}
 <section class="card" aria-labelledby="h-10">
-  <h2 id="h-10">Formulir 14 · Laporan Bulanan Kesakitan Terbanyak <span class="muted small">· {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
+  <h2 id="h-10">Formulir 14 · Laporan Bulanan Kesakitan Terbanyak <span class="muted small">· {{.Lingkup.Label}} · {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
   <form class="inline-form" method="get" action="/rme/laporan/formulir-14">
     <label class="small" for="bulan">Bulan</label>
     <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    {{template "lingkup_pilih" .}}
     <button class="btn btn-outline" type="submit">Tampilkan</button>
-    <a class="btn btn-primary" href="/rme/laporan/formulir-14.xlsx?bulan={{.Bulan}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+    <a class="btn btn-primary" href="/rme/laporan/formulir-14.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
   </form>
   <p class="muted small">Peringkat menurut jumlah kasus (baru + lama) dari Formulir 11 bulan yang sama. Total kasus <span class="num">{{.Total}}</span>. Diagnosis blok Z00–Z99 tidak dihitung (<span class="num">{{.BlokZ}}</span>), agar kunjungan sehat tidak menggeser peringkat penyakit.</p>
   {{if .Baris}}

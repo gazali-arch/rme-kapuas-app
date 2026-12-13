@@ -5,18 +5,19 @@ type Izin string
 
 // Daftar izin pada prototipe. Izin dihitung dari SATU peran aktif saja, tidak dari gabungan semua peran (AGENTS 3.6).
 const (
-	IzinLoket       Izin = "loket"            // pendaftaran dan antrean loket
-	IzinKasir       Izin = "kasir"            // retribusi dan kuitansi
-	IzinIdentitas   Izin = "pasien.identitas" // melihat identitas dasar pasien
-	IzinAntreanPoli Izin = "poli.antrean"     // melihat antrean poli
-	IzinPeriksa     Izin = "periksa"          // mengisi dan melihat isi pemeriksaan (SOAP, diagnosis, resep)
-	IzinAdmin       Izin = "admin.puskesmas"  // Administrasi Puskesmas
-	IzinPengaturan  Izin = "pengaturan"       // pengaturan pribadi
-	IzinApotek      Izin = "apotek"           // antrean resep, penyerahan obat, stok obat Puskesmas
-	IzinLab         Izin = "lab"              // worklist, pengisian, dan validasi hasil laboratorium Puskesmas
-	IzinLaporan     Izin = "laporan"          // laporan agregat Puskesmas (LB-1), tanpa identitas pasien
-	IzinKelolaAkun  Izin = "akun.kelola"      // membuat akun dan menugaskan peran di Puskesmas sendiri (AGENTS 3.6 Lapis 2)
-	IzinKinerja     Izin = "kinerja.mandiri"  // melihat dan mengunduh rekap kinerja milik akun sendiri
+	IzinLoket       Izin = "loket"             // pendaftaran dan antrean loket
+	IzinKasir       Izin = "kasir"             // retribusi dan kuitansi
+	IzinIdentitas   Izin = "pasien.identitas"  // melihat identitas dasar pasien
+	IzinAntreanPoli Izin = "poli.antrean"      // melihat antrean poli
+	IzinPeriksa     Izin = "periksa"           // mengisi dan melihat isi pemeriksaan (SOAP, diagnosis, resep)
+	IzinAdmin       Izin = "admin.puskesmas"   // Administrasi Puskesmas
+	IzinPengaturan  Izin = "pengaturan"        // pengaturan pribadi
+	IzinApotek      Izin = "apotek"            // antrean resep, penyerahan obat, stok obat Puskesmas
+	IzinLab         Izin = "lab"               // worklist, pengisian, dan validasi hasil laboratorium Puskesmas
+	IzinLaporan     Izin = "laporan"           // laporan agregat Puskesmas (LB-1), tanpa identitas pasien
+	IzinLaporanKab  Izin = "laporan.kabupaten" // laporan agregat seluruh Puskesmas (Dinkes), tanpa identitas pasien
+	IzinKelolaAkun  Izin = "akun.kelola"       // membuat akun dan menugaskan peran di Puskesmas sendiri (AGENTS 3.6 Lapis 2)
+	IzinKinerja     Izin = "kinerja.mandiri"   // melihat dan mengunduh rekap kinerja milik akun sendiri
 )
 
 // matriks memetakan kode peran (katalog AGENTS 3.6) ke izin. Loket dan Kasir sengaja tidak memegang IzinPeriksa:
@@ -33,6 +34,7 @@ var matriks = map[string][]Izin{
 	"lab_analyst":         {IzinLab, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"pj_klaster":          {IzinLaporan, IzinPengaturan},
 	"koordinator_program": {IzinPengaturan},
+	"dinkes_bidang":       {IzinLaporan, IzinLaporanKab, IzinPengaturan},
 }
 
 // Boleh menyatakan apakah peran memegang izin. Peran tidak dikenal tidak memegang izin apa pun.
@@ -46,7 +48,7 @@ func Boleh(peran string, izin Izin) bool {
 }
 
 // landingPeran menimpa halaman awal untuk peran tertentu (Kepala Puskesmas langsung ke dasbor unit).
-var landingPeran = map[string]string{"kapus": "/rme/dasbor"}
+var landingPeran = map[string]string{"kapus": "/rme/dasbor", "dinkes_bidang": "/rme/laporan/wilayah?lingkup=kab"}
 
 // Landing mengembalikan halaman awal setelah masuk atau berganti peran.
 func Landing(peran string) string {
