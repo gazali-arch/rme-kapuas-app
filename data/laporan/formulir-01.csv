@@ -1,0 +1,368 @@
+versi,kunci,jenis,label,satuan,kolom,pilihan,definisi
+PMK31-2019,I,judul,I. IDENTITAS PUSKESMAS,,,,
+PMK31-2019,I.1,otomatis,1. Nama Puskesmas,,,puskesmas_nama,Nama Puskesmas sesuai keputusan dari pejabat yang berwenang
+PMK31-2019,I.2,otomatis,2. Kode registrasi Puskesmas,,,puskesmas_kode,Kode registrasi Puskesmas
+PMK31-2019,I.3,pilihan,3. Status akreditasi,,,Telah terakreditasi;Sedang dalam proses akreditasi;Belum proses akreditasi,"Akreditasi adalah pengakuan yang diberikan oleh lembaga independen penyelenggara akreditasi yang ditetapkan oleh menteri setelah memenuhi standar akreditasi, yang dibuktikan dengan surat penetapan/sertifikat akreditasi. (1) Jika sudah diakreditasi cantumkan tahun keluarnya sertifikat akreditasi yang terakhir. Hasil akreditasi diisi sesuai dengan hasil penilaian akreditasi pada surat penetapan/sertifikat akreditasi terakhir, yaitu terakreditasi dasar, terakreditasi madya, terakreditasi utama, atau terakreditasi paripurna. (2) Sedang dalam proses akreditasi dipilih jika belum keluar surat penetapan/ sertifikat akreditasi, namun telah dilakukan kegiatan seperti sosialisasi internal puskesmas, penggalangan komitmen, pembentukan tim, pendampingan, self assessment akreditasi, penilaian akreditasi. (3) Belum proses akreditasi dipilih jika puskesmas belum memulai proses akreditasi puskesmas."
+PMK31-2019,I.3.a,angka,Tahun sertifikat akreditasi terakhir (bila telah terakreditasi),tahun,,,
+PMK31-2019,I.3.b,pilihan,Hasil akreditasi terakhir,,,Terakreditasi dasar;Terakreditasi madya;Terakreditasi utama;Terakreditasi paripurna,
+PMK31-2019,I.4,judul,4. Alamat,,,,
+PMK31-2019,I.4.a,otomatis,a. Jalan/komplek,,,puskesmas_alamat,
+PMK31-2019,I.4.b,catatan,b. Desa/kelurahan,,,,
+PMK31-2019,I.4.c,otomatis,c. Kecamatan,,,puskesmas_kecamatan,
+PMK31-2019,I.4.d,otomatis,d. Kabupaten/kota,,,puskesmas_kabupaten,
+PMK31-2019,I.4.e,otomatis,e. Provinsi,,,puskesmas_provinsi,
+PMK31-2019,I.4.f,catatan,f. Kode pos,,,,
+PMK31-2019,I.4.g,catatan,g. Telepon,,,,
+PMK31-2019,I.4.h,catatan,h. Fax,,,,
+PMK31-2019,I.4.i,catatan,i. Email,,,,
+PMK31-2019,I.4.j,otomatis,j. Titik koordinat (LU/LS/BT),,,puskesmas_koordinat,
+PMK31-2019,I.5,otomatis,5. Kategori Puskesmas berdasarkan karakteristik wilayah,,,kategori_wilayah,Sesuai dengan keputusan bupati/walikota setempat yang mengacu pada Permenkes tentang Puskesmas dan Permenkes nomor 90 tahun 2015 tentang Penyelenggaraan Pelayanan Kesehatan di Fasilitas Pelayanan Kesehatan Kawasan Terpencil dan Sangat Terpencil
+PMK31-2019,I.6,otomatis,6. Kategori Puskesmas berdasarkan kemampuan penyelenggaraan,,,kategori_kemampuan,"Sesuai dengan keputusan bupati/walikota setempat (1. Rawat inap, 2. Non rawat inap)"
+PMK31-2019,II,judul,II. WILAYAH KERJA PUSKESMAS,,,,
+PMK31-2019,II.1,angka,1. Luas wilayah kerja,km²,,,Sesuai dengan ketetapan dinas kesehatan kabupaten/kota setempat
+PMK31-2019,II.2,otomatis,2. Jumlah penduduk (jiwa),,,jumlah_penduduk,Sesuai dengan data dinas kependudukan
+PMK31-2019,II.3,angka,3. Jumlah keluarga,keluarga,,,Sesuai dengan data dinas kependudukan
+PMK31-2019,II.4,angka,4. Jumlah keluarga miskin,keluarga,,,Sesuai dengan data dinas kependudukan
+PMK31-2019,II.5,otomatis,5. Jumlah desa (seluruhnya),,,jumlah_desa,Jumlah desa pada awal tahun sesuai dengan ketetapan pemerintah daerah
+PMK31-2019,II.6,judul,6. Karakteristik wilayah yang terdapat di wilayah Puskesmas:,,,,Seluruhnya/sebagian wilayah Puskesmas memiliki satu atau lebih
+PMK31-2019,II.6.a,pilihan,a. Perumnas,,,Ada;Tidak ada,"Karakteristik tertentu tersebut ditetapkan berdasarkan penetapan pemerintah daerah (kabupaten/kota, kecamatan atau desa/kelurahan)"
+PMK31-2019,II.6.b,pilihan,b. Kawasan transmigrasi,,,Ada;Tidak ada,"Karakteristik tertentu tersebut ditetapkan berdasarkan penetapan pemerintah daerah (kabupaten/kota, kecamatan atau desa/kelurahan)"
+PMK31-2019,II.6.c,pilihan,c. Kawasan perkebunan inti rakyat,,,Ada;Tidak ada,"Karakteristik tertentu tersebut ditetapkan berdasarkan penetapan pemerintah daerah (kabupaten/kota, kecamatan atau desa/kelurahan)"
+PMK31-2019,II.6.d,pilihan,d. Kawasan nelayan,,,Ada;Tidak ada,"Karakteristik tertentu tersebut ditetapkan berdasarkan penetapan pemerintah daerah (kabupaten/kota, kecamatan atau desa/kelurahan)"
+PMK31-2019,II.6.e,pilihan,e. Kawasan industri,,,Ada;Tidak ada,"Karakteristik tertentu tersebut ditetapkan berdasarkan penetapan pemerintah daerah (kabupaten/kota, kecamatan atau desa/kelurahan)"
+PMK31-2019,II.6.f,pilihan,f. Pariwisata,,,Ada;Tidak ada,"Karakteristik tertentu tersebut ditetapkan berdasarkan penetapan pemerintah daerah (kabupaten/kota, kecamatan atau desa/kelurahan)"
+PMK31-2019,II.6.g,pilihan,g. Kawasan kepulauan,,,Ada;Tidak ada,Kawasan pulau-pulau kecil berpenduduk termasuk pulau-pulau kecil terluar
+PMK31-2019,II.6.h,pilihan,h. Kawasan perbatasan negara,,,Ada;Tidak ada,Kawasan/wilayah geografis yang berhadapan dengan negara tetangga dengan penduduk yang bermukim di wilayah tersebut disatukan melalui hubungan sosio ekonomi dan sosio budaya dengan cakupan wilayah administratif tertentu setelah ada kesepakatan antar negara yang berbatasan langsung.
+PMK31-2019,II.7,judul,7. Jumlah Desa/Kelurahan Siaga Aktif (daftar desa/kelurahan menurut klasifikasi siaga aktif harus dibuat),,,,
+PMK31-2019,II.7.a,angka,a. Desa/Kelurahan Siaga Aktif Pratama,desa/kelurahan,,,Desa/Kelurahan Siaga Aktif Pratama adalah desa dan kelurahan siaga aktif yang telah memiliki forum desa/kelurahan; memiliki kader kesehatan minimal 2 orang; memiliki kemudahan akses pelayanan kesehatan dasar; memiliki Posyandu aktif; sudah memiliki dana dari pemerintah desa dan kelurahan; ada peran aktif masyarakat; pembinaan PHBS kurang dari 20% rumah tangga yang ada
+PMK31-2019,II.7.b,angka,b. Desa/Kelurahan Siaga Aktif Madya,desa/kelurahan,,,Desa/Kelurahan Siaga Aktif Madya adalah desa dan kelurahan siaga aktif yang telah memiliki forum desa/kelurahan dan berjalan walaupun belum rutin; memiliki kader kesehatan minimal 3-5 orang; memiliki kemudahan akses pelayanan kesehatan dasar; memiliki Posyandu dan 2 UKBM yang aktif; sudah memiliki dana dari pemerintah desa dan kelurahan serta 1 sumber dana lainnya; ada peran aktif masyarakat dan peran aktif 1 ormas; pembinaan PHBS minimal dari 20% rumah tangga yang ada
+PMK31-2019,II.7.c,angka,c. Desa/Kelurahan Siaga Aktif Purnama,desa/kelurahan,,,"Desa/Kelurahan Siaga Aktif Purnama adalah desa dan kelurahan yang mempunyai forum desa/kelurahan berjalan setiap triwulan, memiliki KPM/kader kesehatan 6-8 orang, masyarakatnya mudah menjangkau akses pelayanan kesehatan dasar, memiliki Posyandu dan 3 UKBM lainnya aktif, sudah memiliki dana dari pemerintah desa dan kelurahan serta dua sumber dana lainnya, ada peran aktif masyarakat dan peran aktif dua ormas, sudah memiliki peraturan kepala desa/peraturan bupati/peraturan walikota dan sudah direalisasikan serta pembinaan PHBS minimal 40% rumah tangga yang ada"
+PMK31-2019,II.7.d,angka,d. Desa/Kelurahan Siaga Aktif Mandiri,desa/kelurahan,,,Desa/Kelurahan Siaga Aktif Mandiri adalah desa dan kelurahan siaga aktif yang telah memiliki forum desa/kelurahan dan berjalan rutin setiap bulan; memiliki kader kesehatan minimal 9 orang atau lebih; memiliki kemudahan akses pelayanan kesehatan dasar; memiliki Posyandu dan 4 UKBM yang aktif; sudah memiliki dana dari pemerintah desa dan kelurahan serta 2 sumber dana lainnya; ada peran aktif masyarakat dan peran aktif > 2 ormas; pembinaan PHBS minimal dari 70% rumah tangga yang ada
+PMK31-2019,III,judul,III. SUMBER DAYA PUSKESMAS,,,,
+PMK31-2019,III.A,judul,A. Manajemen Puskesmas,,,,sesuai dengan Pedoman Manajemen Puskesmas
+PMK31-2019,III.A.1,judul,1. Dokumen perencanaan Puskesmas,,,,
+PMK31-2019,III.A.1.a,pilihan,a. Rencana lima tahunan,,,Ada;Tidak ada,Rencana Lima Tahunan yang disusun oleh Puskesmas
+PMK31-2019,III.A.1.b,pilihan,b. Rencana Usulan Kegiatan (RUK),,,Ada;Tidak ada,
+PMK31-2019,III.A.1.c,pilihan,c. Rencana Pelaksanaan Kegiatan (RPK) Tahunan,,,Ada;Tidak ada,
+PMK31-2019,III.A.2,judul,2. Dokumen Penggerakan Pelaksanaan,,,,
+PMK31-2019,III.A.2.a,pilihan,a. Rencana Pelaksanaan Kegiatan (RPK) Bulanan,,,Ada;Tidak ada,
+PMK31-2019,III.A.2.b,pilihan,b. Lokakarya mini bulanan,,,Ada;Tidak ada,
+PMK31-2019,III.A.2.c,pilihan,c. Lokakarya mini triwulan,,,Ada;Tidak ada,
+PMK31-2019,III.A.3,pilihan,"3. Dokumen Penilaian Kinerja Puskesmas (PKP) (bila ada, lanjutkan mengisi a dan b)",,,Ada;Tidak ada,Penilaian kinerja Puskesmas yang merupakan hasil penilaian oleh tim Puskesmas. Jika hasil pengisian dokumen Penilaian Kinerja Puskesmas (PKP) ada dilanjutkan ke poin a dan b
+PMK31-2019,III.A.3.a,pilihan,a. Hasil pelayanan kesehatan,,,Baik;Cukup;Kurang,"Hasil pelayanan kesehatan dikategorikan : a. Baik jika, cakupan hasil pelayanan kesehatan dengan tingkat pencapaian hasil >91% b. Cukup, jika cakupan hasil pelayanan kesehatan dengan tingkat pencapaian 81-91% c. Kurang, jika cakupan hasil pelayanan kesehatan dengan tingkat pencapaian hasil ≤ 80%"
+PMK31-2019,III.A.3.b,pilihan,b. Hasil manajemen,,,Baik;Cukup;Kurang,"Hasil manajemen dikategorikan: a. Baik, jika cakupan hasil manajemen dengan tingkat pencapaian hasil ≥ 8,5 b. Cukup, jika cakupan hasil manajemen dengan tingkat pencapaian hasil 5,5 -8,4 c. Kurang, jika cakupan hasil manajemen dengan tingkat pencapaian hasil <5,5"
+PMK31-2019,III.A.4,pilihan,4. Umpan balik dari Dinas Kesehatan Kabupaten/Kota yang diterima Puskesmas,,,Ada;Tidak ada,
+PMK31-2019,III.A.5,pilihan,"5. Dokumen Penilaian Kinerja Puskesmas (PKP) yang ditetapkan oleh Dinas Kesehatan kabupaten/kota (bila ada, lanjutkan mengisi a dan b)",,,Ada;Tidak ada,Penilaian kinerja Puskesmas yang ditetapkan oleh dinas kesehatan
+PMK31-2019,III.A.5.a,pilihan,a. Hasil pelayanan kesehatan,,,Baik;Cukup;Kurang,"Hasil pelayanan kesehatan dikategorikan : [1] Baik jika, cakupan hasil pelayanan kesehatan dengan tingkat pencapaian hasil >91% [2] Cukup, jika cakupan hasil pelayanan kesehatan dengan tingkat pencapaian 81-91% [3] Kurang, jika cakupan hasil pelayanan kesehatan dengan tingkat pencapaian hasil ≤ 80%"
+PMK31-2019,III.A.5.b,pilihan,b. Hasil manajemen,,,Baik;Cukup;Kurang,"Hasil manajemen dikategorikan: [1] Baik, jika cakupan hasil manajemen dengan tingkat pencapaian hasil ≥ 8,5 [2] Cukup, jika cakupan hasil manajemen dengan tingkat pencapaian hasil 5,5 -8,4 [3] Kurang, jika cakupan hasil manajemen dengan tingkat pencapaian hasil <5,5"
+PMK31-2019,III.B,judul,"B. Pelaksanaan pelayanan kesehatan menurut klaster (Permenkes 19 Tahun 2024, Pasal 40 sampai 44)",,,,
+PMK31-2019,III.B.0,catatan,"Lampiran PMK 31/2019 masih memakai istilah UKM Esensial, UKM Pengembangan, dan UKP. Bagian ini disusun menurut klaster Permenkes 19/2024; pelayanan lampiran yang belum disebut Pasal 40–44 ada di butir 7.",,,,
+PMK31-2019,III.B.1,judul,1. Klaster 1 Manajemen (Pasal 41): menyelenggarakan,,,,"Klaster yang menyelenggarakan pelayanan manajemen bertugas memastikan perencanaan, pelaksanaan, dan evaluasi kegiatan berjalan dengan baik, sumber daya yang dimiliki Puskesmas direncanakan dan dipenuhi sesuai dengan standar untuk mendukung Pelayanan Kesehatan berjalan sesuai dengan standar mutu (Pasal 41 ayat 1)."
+PMK31-2019,III.B.1.a,pilihan,a. Manajemen inti Puskesmas,,,Ada;Tidak ada,"Meliputi penyusunan rencana usulan kegiatan dan rencana pelaksanaan kegiatan klaster; penggerakan dan pelaksanaan melalui rapat koordinasi dan lokakarya mini bulanan ataupun triwulanan; dan pengendalian, pengawasan, dan penilaian kinerja (Pasal 41 ayat 3)."
+PMK31-2019,III.B.1.b,pilihan,b. Manajemen arsip,,,Ada;Tidak ada,Meliputi pengelolaan arsip termasuk arsip keuangan (Pasal 41 ayat 4).
+PMK31-2019,III.B.1.c,pilihan,c. Manajemen sumber daya manusia,,,Ada;Tidak ada,"Meliputi perencanaan kebutuhan, pemenuhan, peningkatan kompetensi, dan pengelolaan kinerja sumber daya manusia (Pasal 41 ayat 5)."
+PMK31-2019,III.B.1.d,pilihan,"d. Manajemen sarana, prasarana, dan perbekalan kesehatan",,,Ada;Tidak ada,"Meliputi perencanaan kebutuhan, pemenuhan, pemeliharaan serta pencatatan sarana, prasarana, dan perbekalan kesehatan (Pasal 41 ayat 6)."
+PMK31-2019,III.B.1.e,pilihan,e. Manajemen mutu pelayanan,,,Ada;Tidak ada,"Meliputi pengelolaan mutu Pelayanan Kesehatan yang diberikan sesuai dengan standar, penjaminan keamanan bagi petugas ataupun pasien, serta penilaian mutu secara berkala (Pasal 41 ayat 7)."
+PMK31-2019,III.B.1.f,pilihan,f. Manajemen keuangan dan aset atau barang milik daerah,,,Ada;Tidak ada,Meliputi pengelolaan berbagai sumber keuangan dan pencatatan barang milik daerah secara akuntabel (Pasal 41 ayat 8).
+PMK31-2019,III.B.1.g,pilihan,g. Manajemen sistem informasi digital,,,Ada;Tidak ada,"Meliputi pengelolaan sistem informasi, pencatatan dan pelaporan secara tepat waktu, dan analisis data untuk digunakan sebagai perencanaan kegiatan dan intervensi (Pasal 41 ayat 9)."
+PMK31-2019,III.B.1.h,pilihan,h. Manajemen jejaring,,,Ada;Tidak ada,Meliputi koordinasi dan kolaborasi penyelenggaraan sistem jejaring pelayanan kesehatan primer di wilayah kerjanya (Pasal 41 ayat 10).
+PMK31-2019,III.B.1.i,pilihan,i. Manajemen pemberdayaan masyarakat,,,Ada;Tidak ada,"Meliputi pengorganisasian, penggerakan, dan edukasi masyarakat, dukungan komitmen pemangku kepentingan, serta partisipasi masyarakat dalam penyelenggaraan Upaya Kesehatan (Pasal 41 ayat 11)."
+PMK31-2019,III.B.2,judul,2. Klaster 2 Ibu dan Anak (Pasal 42): pelayanan bagi sasaran,,,,"Klaster kesehatan ibu dan anak serta klaster kesehatan dewasa dan lanjut usia bertugas mewujudkan derajat kesehatan yang setinggi-tingginya pada semua kelompok sasaran (Pasal 42 ayat 1). Sasaran klaster ini: ibu hamil, bersalin, atau nifas; bayi dan anak balita; anak pra sekolah; anak usia sekolah; dan remaja (ayat 2)."
+PMK31-2019,III.B.2.a,pilihan,"a. Ibu hamil, bersalin, atau nifas",,,Ada;Tidak ada,
+PMK31-2019,III.B.2.b,pilihan,b. Bayi dan anak balita,,,Ada;Tidak ada,
+PMK31-2019,III.B.2.c,pilihan,c. Anak pra sekolah,,,Ada;Tidak ada,
+PMK31-2019,III.B.2.d,pilihan,d. Anak usia sekolah,,,Ada;Tidak ada,
+PMK31-2019,III.B.2.e,pilihan,e. Remaja,,,Ada;Tidak ada,
+PMK31-2019,III.B.2.f,pilihan,f. Upaya Kesehatan masyarakat dan Upaya Kesehatan perseorangan secara komprehensif untuk memenuhi kebutuhan kesehatan sesuai dengan siklus hidup,,,Ada;Tidak ada,Pasal 42 ayat 4 huruf a.
+PMK31-2019,III.B.2.g,pilihan,"g. Pemantauan situasi kesehatan wilayah kerja yang meliputi mortalitas, morbiditas, serta cakupan pelayanan sesuai dengan siklus hidup sampai tingkat desa/kelurahan, dan dusun atau rukun tetangga/rukun warga",,,Ada;Tidak ada,Pasal 42 ayat 4 huruf b.
+PMK31-2019,III.B.2.h,pilihan,h. Pembinaan teknis jejaring Puskesmas sesuai dengan kelompok sasaran,,,Ada;Tidak ada,Pasal 42 ayat 4 huruf c.
+PMK31-2019,III.B.3,judul,3. Klaster 3 Dewasa dan Lanjut Usia (Pasal 42): pelayanan bagi sasaran,,,,Klaster kesehatan ibu dan anak serta klaster kesehatan dewasa dan lanjut usia bertugas mewujudkan derajat kesehatan yang setinggi-tingginya pada semua kelompok sasaran (Pasal 42 ayat 1). Sasaran klaster ini: dewasa dan lanjut usia (ayat 3).
+PMK31-2019,III.B.3.a,pilihan,a. Dewasa,,,Ada;Tidak ada,
+PMK31-2019,III.B.3.b,pilihan,b. Lanjut usia,,,Ada;Tidak ada,
+PMK31-2019,III.B.3.c,pilihan,c. Upaya Kesehatan masyarakat dan Upaya Kesehatan perseorangan secara komprehensif untuk memenuhi kebutuhan kesehatan sesuai dengan siklus hidup,,,Ada;Tidak ada,Pasal 42 ayat 4 huruf a.
+PMK31-2019,III.B.3.d,pilihan,"d. Pemantauan situasi kesehatan wilayah kerja yang meliputi mortalitas, morbiditas, serta cakupan pelayanan sesuai dengan siklus hidup sampai tingkat desa/kelurahan, dan dusun atau rukun tetangga/rukun warga",,,Ada;Tidak ada,Pasal 42 ayat 4 huruf b.
+PMK31-2019,III.B.3.e,pilihan,e. Pembinaan teknis jejaring Puskesmas sesuai dengan kelompok sasaran,,,Ada;Tidak ada,Pasal 42 ayat 4 huruf c.
+PMK31-2019,III.B.4,judul,4. Klaster 4 Penanggulangan Penyakit Menular dan Kesehatan Lingkungan (Pasal 43),,,,Klaster ini bertugas mencegah dan mengendalikan penularan penyakit menular pada masyarakat serta menyelenggarakan Upaya Kesehatan lingkungan (Pasal 43 ayat 1).
+PMK31-2019,III.B.4.a,pilihan,"a. Surveilans dan respons penyakit menular, termasuk surveilans kewaspadaan dini dan penanggulangan kejadian luar biasa/wabah",,,Ada;Tidak ada,
+PMK31-2019,III.B.4.b,pilihan,"b. Surveilans dan respons kesehatan lingkungan, termasuk vektor dan binatang pembawa penyakit",,,Ada;Tidak ada,
+PMK31-2019,III.B.5,judul,5. Lintas Klaster (Pasal 44): dukungan pelayanan,,,,"Klaster ini bertugas memberikan Pelayanan Kesehatan yang mendukung pemberian Pelayanan Kesehatan pada klaster kesehatan ibu dan anak, klaster dewasa dan lanjut usia, serta klaster penanggulangan penyakit menular dan kesehatan lingkungan (Pasal 44 ayat 1)."
+PMK31-2019,III.B.5.a,pilihan,a. Pelayanan Kesehatan gigi dan mulut,,,Ada;Tidak ada,
+PMK31-2019,III.B.5.b,pilihan,b. Pelayanan gawat darurat,,,Ada;Tidak ada,
+PMK31-2019,III.B.5.c,pilihan,c. Pelayanan kefarmasian,,,Ada;Tidak ada,
+PMK31-2019,III.B.5.d,pilihan,d. Pelayanan laboratorium kesehatan masyarakat,,,Ada;Tidak ada,
+PMK31-2019,III.B.5.e,pilihan,e. Pelayanan rawat inap,,,Ada;Tidak ada,
+PMK31-2019,III.B.5.f,pilihan,f. Penanggulangan krisis kesehatan,,,Ada;Tidak ada,
+PMK31-2019,III.B.5.g,pilihan,g. Pelayanan rehabilitasi medik dasar,,,Ada;Tidak ada,
+PMK31-2019,III.B.6,judul,"6. Kunjungan keluarga (PIS-PK), dari lampiran PMK 31/2019",,,,
+PMK31-2019,III.B.6.0,pilihan,Kunjungan keluarga,,,Dilaksanakan;Tidak dilaksanakan,"PIS-PK sudah dilaksanakan oleh Puskesmas bila Puskesmas 1). memiliki tim Pembina Keluarga yang sudah dilatih; 2). melakukan kunjungan rumah untuk pendataan profil kesehatan keluarga; 3). melakukan analisis data; 4). intervensi sesuai masalah kesehatan yang ditemukan, untuk seluruh keluarga minimal di satu desa/ kelurahan (mengacu pada Permenkes nomor 39 tahun 2016) Bila telah melaksanakan PIS-PK maka Puskesmas mengisi data selanjutnya (butir 1 s.d 8)"
+PMK31-2019,III.B.6.1,angka,1) Jumlah keluarga yang telah dilakukan PIS PK,keluarga,,,Banyaknya keluarga di wilayah kerja Puskesmas yang telah didata menggunakan formulir Prokesga (promosi kesehatan keluarga) dan dilakukan intervensi sesuai masalah kesehatan yang ditemukan
+PMK31-2019,III.B.6.2,angka,2) Jumlah keluarga dengan IKS keluarga kategori keluarga sehat,keluarga,,,"Banyaknya keluarga yang telah didata di wilayah kerja Puskesmas dengan hasil IKS (indeks keluarga sehat) kategori keluarga sehat. Dikatakan kategori keluarga sehat bila nilai indeks dari hasil perhitungan IKS : > 0,800 (mengacu pada Permenkes nomor 39 tahun 2016)"
+PMK31-2019,III.B.6.3,angka,3) Jumlah keluarga dengan IKS keluarga kategori keluarga pra sehat,keluarga,,,"Banyaknya keluarga yang telah didata di wilayah kerja Puskesmas dengan hasil IKS kategori keluarga pra sehat. Dikatakan kategori keluarga sehat bila nilai indeks dari hasil perhitungan IKS : 0,500 s.d 0,800 (mengacu pada Permenkes nomor 39 tahun 2016)"
+PMK31-2019,III.B.6.4,angka,4) Jumlah keluarga dengan IKS keluarga kategori keluarga tidak sehat,keluarga,,,"Banyaknya keluarga yang telah didata di wilayah kerja Puskesmas dengan hasil IKS kategori keluarga tidak sehat. Dikatakan kategori keluarga sehat bila nilai indeks dari hasil perhitungan IKS : < 0,500 (mengacu pada Permenkes nomor 39 tahun 2016)"
+PMK31-2019,III.B.6.5,angka,5) Jumlah desa/kelurahan yang telah dilakukan PIS-PK,desa/kelurahan,,,Banyaknya desa/ kelurahan di wilayah kerja Puskesmas yang telah didata menggunakan formulir Prokesga dan dilakukan intervensi sesuai masalah kesehatan yang ditemukan
+PMK31-2019,III.B.6.6,angka,6) Jumlah desa/kelurahan dengan kategori desa/kelurahan sehat,desa/kelurahan,,,"Banyaknya desa/ kelurahan yang telah didata diwilayah kerja Puskesmas dengan hasil IKS kategori desa/ kelurahan sehat. Dikatakan kategori desa/ kelurahan sehat bila nilai indeks dari hasil perhitungan IKS : > 0,800 (mengacu pada Permenkes nomor 39 tahun 2016)"
+PMK31-2019,III.B.6.7,angka,7) Jumlah desa/kelurahan dengan kategori desa/kelurahan pra sehat,desa/kelurahan,,,"Banyaknya desa/ kelurahan yang telah didata di wilayah kerja Puskesmas dengan hasil IKS kategori desa/ kelurahan pra sehat. Dikatakan kategori desa/ kelurahan sehat bila nilai indeks dari hasil perhitungan IKS : 0,500 s.d 0,800 (mengacu pada Permenkes nomor 39 tahun 2016)"
+PMK31-2019,III.B.6.8,angka,8) Jumlah desa/kelurahan dengan kategori desa/kelurahan tidak sehat,desa/kelurahan,,,"Banyaknya desa/ kelurahan yang telah didata diwilayah kerja Puskesmas dengan hasil IKS kategori desa/ kelurahan tidak sehat. Dikatakan kategori desa/ kelurahan sehat bila nilai indeks dari hasil perhitungan IKS : < 0,500 (mengacu pada Permenkes nomor 39 tahun 2016)"
+PMK31-2019,III.B.7,judul,7. Pelayanan pada lampiran PMK 31/2019 yang belum disebut Pasal 40–44 (menunggu pemetaan ke klaster oleh Dinkes),,,,Pelayanan ini tercantum pada formulir lampiran PMK 31/2019 (butir III.B.1 sampai 4) dan dipertahankan sampai pemetaannya ke klaster ditetapkan.
+PMK31-2019,III.B.7.a,pilihan,a. Pelayanan promosi kesehatan,,,Ada;Tidak ada,
+PMK31-2019,III.B.7.b,pilihan,b. Pelayanan kesehatan lingkungan,,,Ada;Tidak ada,
+PMK31-2019,III.B.7.c,pilihan,"c. Pelayanan kesehatan ibu, anak dan Keluarga Berencana, termasuk pelayanan usia sekolah dan remaja",,,Ada;Tidak ada,
+PMK31-2019,III.B.7.d,pilihan,d. Pelayanan gizi,,,Ada;Tidak ada,
+PMK31-2019,III.B.7.e,pilihan,e. Pelayanan pencegahan dan pengendalian penyakit,,,Ada;Tidak ada,
+PMK31-2019,III.B.7.f,pilihan,f. Pelayanan kesehatan tradisional,,,Ada;Tidak ada,
+PMK31-2019,III.B.7.g,pilihan,g. Pelayanan kesehatan olah raga,,,Ada;Tidak ada,
+PMK31-2019,III.B.7.h,pilihan,h. Pelayanan kesehatan indera,,,Ada;Tidak ada,
+PMK31-2019,III.B.7.i,pilihan,i. Pelayanan kesehatan kerja,,,Ada;Tidak ada,
+PMK31-2019,III.B.7.j,pilihan,j. Pelayanan kesehatan haji,,,Ada;Tidak ada,
+PMK31-2019,III.B.7.k,pilihan,k. ... lainnya,,,Ada;Tidak ada,
+PMK31-2019,III.B.7.l,pilihan,l. Pelayanan rawat jalan: pemeriksaan umum,,,Ada;Tidak ada,
+PMK31-2019,III.B.7.m,pilihan,m. Pelayanan rawat jalan: kesehatan gigi dan mulut,,,Ada;Tidak ada,
+PMK31-2019,III.B.7.n,pilihan,n. Pelayanan satu hari (one day care),,,Ada;Tidak ada,
+PMK31-2019,III.B.7.o,pilihan,o. Perawatan di rumah (home care),,,Ada;Tidak ada,
+PMK31-2019,III.B.7.p,pilihan,p. Pelayanan keperawatan kesehatan masyarakat,,,Ada;Tidak ada,
+PMK31-2019,III.C,judul,C. Manajemen Sumber Daya,,,,
+PMK31-2019,III.C.1,pilihan,1. Status Puskesmas BLUD,,,BLUD;Bukan BLUD,BLUD adalah Badan Layanan Umum Daerah. Ditetapkan berdasarkan keputusan pejabat yang berwenang
+PMK31-2019,III.C.2,judul,2. Kepesertaan JKN & Asuransi Lainnya,,,,
+PMK31-2019,III.C.2.a,judul,a. Kerjasama BPJS,,,,
+PMK31-2019,III.C.2.a.1,pilihan,1) Puskesmas telah bekerjasama dengan BPJS,,,Ya;Tidak,Berdasarkan keadaan pada bulan Desember tahun kegiatan
+PMK31-2019,III.C.2.a.2,angka,2) Besar kapitasi untuk Puskesmas,Rp/jiwa,,,Berdasarkan ketetapan bulan Desember tahun kegiatan
+PMK31-2019,III.C.2.a.3,angka,3) Jumlah peserta JKN terdaftar,orang,,,Jumlah peserta JKN yang terdaftar berdasarkan data awal tahun berjalan
+PMK31-2019,III.C.2.a.4,catatan,4) Jumlah dana kapitasi yang diterima selama 1 tahun (rupiah; nilainya melebihi batas isian angka 1.000.000 aplikasi),,,,Jumlah dana kapitasi yang diterima Puskesmas dalam 1 tahun
+PMK31-2019,III.C.2.a.5,angka,5) Persentase pengalokasian dana kapitasi untuk jasa pelayanan kesehatan,%,,,Persentase dana kapitasi yang digunakan untuk membayar jasa pelayanan kesehatan berdasarkan SK bupati/walikota
+PMK31-2019,III.C.2.a.6,judul,6) Komponen kegiatan yang dibiayai dengan dana kapitasi untuk dukungan biaya operasional pelayanan kesehatan (bisa lebih dari satu komponen),,,,"Komponen kegiatan yang dibiayai dengan dana kapitasi untuk dukungan biaya operasional pelayanan kesehatan yaitu untuk belanja obat, alat kesehatan, bahan medis habis pakai, dan atau dukungan kegiatan operasional pelayanan kesehatan lainnya (antara lain pelayanan kesehatan dalam gedung, pelayanan kesehatan luar gedung, operasional dan pemeliharaan kendaraan Puskesmas Keliling, bahan cetak/ATK, administrasi, koordinasi program, sistem informasi, peningkatan kapasitas SDM Kesehatan, pemeliharaan sarana dan prasarana)"
+PMK31-2019,III.C.2.a.6.1,pilihan,(1) Obat,,,Ya;Tidak,
+PMK31-2019,III.C.2.a.6.2,pilihan,(2) Alat kesehatan,,,Ya;Tidak,
+PMK31-2019,III.C.2.a.6.3,pilihan,(3) Bahan medis habis pakai,,,Ya;Tidak,
+PMK31-2019,III.C.2.a.6.4,pilihan,(4) Dukungan kegiatan operasional pelayanan kesehatan lainnya,,,Ya;Tidak,
+PMK31-2019,III.C.2.b,judul,b. Jumlah fasilitas pelayanan kesehatan tingkat pertama di wilayah kerja Puskesmas yang sudah bekerja sama dengan BPJS,,,,sesuai dengan daftar BPJS atau dinas kesehatan setempat
+PMK31-2019,III.C.2.b.1,angka,1) Klinik pratama,buah,,,Klinik yang menyelenggarakan pelayanan medik dasar baik umum maupun khusus
+PMK31-2019,III.C.2.b.2,angka,2) Tempat praktik mandiri dokter,buah,,,
+PMK31-2019,III.C.2.b.3,angka,3) Tempat praktik mandiri dokter gigi,buah,,,
+PMK31-2019,III.C.2.c,judul,c. Jumlah peserta asuransi kesehatan di Puskesmas,,,,sesuai dengan data yang ada di Puskesmas
+PMK31-2019,III.C.2.c.1,judul,1) Peserta JKN:,,,,
+PMK31-2019,III.C.2.c.1.a,angka,a) Penerima Bantuan Iuran (PBI),orang,,,Jumlah fakir miskin dan orang tidak mampu sebagai peserta program JKN yang seluruh iurannya dibayar oleh pemerintah atau pemerintah daerah
+PMK31-2019,III.C.2.c.1.b,angka,b) Non Penerima Bantuan Iuran,orang,,,"Jumlah peserta JKN yang tidak tergolong fakir miskin dan orang tidak mampu, terdiri atas pekerja penerima upah dan anggota keluarganya, pekerja bukan penerima upah dan anggota keluarganya dan bukan pekerja dan anggota keluarganya."
+PMK31-2019,III.C.2.c.2,angka,2) Peserta asuransi komersil,orang,,,Jumlah penduduk yang memiliki asuransi kesehatan selain JKN dan Jamkesda
+PMK31-2019,III.D,judul,D. Bangunan dan Prasarana Puskesmas,,,,
+PMK31-2019,III.D.1,judul,1. Bangunan Puskesmas,,,,
+PMK31-2019,III.D.1.a,angka,a. Tahun dibangun,tahun,,,Tahun dimulainya pembangunan Puskesmas
+PMK31-2019,III.D.1.b,angka,b. Luas tanah Puskesmas,m²,,,Luas tanah secara keseluruhan dalam satuan m2
+PMK31-2019,III.D.1.c,pilihan,c. Sertifikat tanah,,,SHM;SHGU/SHGB;Girik dan Petok;Acte van Eigendom,
+PMK31-2019,III.D.1.d,pilihan,d. Kepemilikan tanah,,,Pemerintah;Adat;Warga;Sewa,
+PMK31-2019,III.D.1.e,angka,e. Luas lantai dasar bangunan,m²,,,Luas lantai dasar tempat dibangun Puskesmas
+PMK31-2019,III.D.1.f,angka,f. Luas total lantai bangunan,m²,,,Jumlah luas total lantai bangunan Puskesmas
+PMK31-2019,III.D.1.g,judul,g. Jumlah tempat tidur,,,,
+PMK31-2019,III.D.1.g.1,angka,1) Jumlah tempat tidur perawatan umum,unit,,,Jumlah tempat tidur selain tempat tidur di ruang bersalin dan ruang poliklinik
+PMK31-2019,III.D.1.g.2,angka,2) Jumlah tempat tidur perawatan persalinan,unit,,,Jumlah tempat tidur pasien perawatan bersalin
+PMK31-2019,III.D.1.h,judul,h. Lokasi gedung Puskesmas (bisa lebih dari satu jawaban),,,,
+PMK31-2019,III.D.1.h.1,pilihan,(1) Ibukota kecamatan,,,Ya;Tidak,
+PMK31-2019,III.D.1.h.2,pilihan,(2) Ibukota kab/kota,,,Ya;Tidak,
+PMK31-2019,III.D.1.h.3,pilihan,(3) Ibukota provinsi,,,Ya;Tidak,
+PMK31-2019,III.D.1.h.4,pilihan,(4) Kota metropolitan,,,Ya;Tidak,
+PMK31-2019,III.D.1.h.5,pilihan,(5) Bukan ibukota kecamatan,,,Ya;Tidak,
+PMK31-2019,III.D.1.i,judul,i. Izin penyelenggaraan Puskesmas,,,,sesuai dengan surat ketetapan Bupati/Walikota
+PMK31-2019,III.D.1.i.1,catatan,1) Tanggal,,,,Tanggal ditetapkannya surat ketetapan
+PMK31-2019,III.D.1.i.2,catatan,2) Nomor SK,,,,Nomor surat ketetapan
+PMK31-2019,III.D.1.i.3,catatan,3) Oleh,,,,Jabatan pejabat pembuat surat ketetapan
+PMK31-2019,III.D.1.i.4,catatan,4) Masa berlaku,,,,Tanggal terakhir berlakunya surat ketetapan yang tertulis dalam surat ketetapan tersebut
+PMK31-2019,III.D.1.j,judul,j. Registrasi Puskesmas,,,,Sesuai dengan surat Menteri Kesehatan tentang registrasi Puskesmas
+PMK31-2019,III.D.1.j.1,catatan,1) Tanggal,,,,Tanggal ditetapkannya surat registrasi Puskesmas
+PMK31-2019,III.D.1.j.2,catatan,2) Nomor surat penetapan kode,,,,Nomor surat penetapan kode Puskesmas dari Kapusdatin Kemenkes kepada Kepala Dinas Kesehatan Kabupaten/Kota
+PMK31-2019,III.D.1.k,judul,k. Akreditasi Puskesmas,,,,sesuai dengan surat lembaga akreditasi Puskesmas atau lembaga lain yang sah
+PMK31-2019,III.D.1.k.1,catatan,1) Tanggal,,,,Tanggal diterbitkannya surat ketetapan tentang akreditasi Puskesmas
+PMK31-2019,III.D.1.k.2,catatan,2) Nomor SK,,,,Nomor surat pada surat ketetapan Akreditasi Puskesmas
+PMK31-2019,III.D.1.k.3,catatan,3) Oleh,,,,Jabatan pejabat pembuat surat ketetapan Akreditasi Puskesmas
+PMK31-2019,III.D.1.k.4,catatan,4) Masa berlaku,,,,Tanggal terakhir berlakunya ketetapan Akreditasi Puskesmas yang tertulis dalam surat ketetapan Akreditasi Puskesmas tersebut
+PMK31-2019,III.D.1.l,angka,l. Jarak pemukiman terjauh ke Puskesmas,km,,,jarak pemukiman penduduk paling jauh di wilayah Puskesmas menuju gedung Puskesmas (km)
+PMK31-2019,III.D.1.m,angka,m. Waktu tempuh terlama bagi warga menuju Puskesmas,jam,,,waktu tempuh (jam) terlama dari semua pemukiman penduduk dalam wilayah Puskesmas menuju gedung Puskesmas
+PMK31-2019,III.D.1.n,pilihan,n. Akses jalan depan gedung Puskesmas,,,Aspal/Beton;Tanah;Air;Lainnya,
+PMK31-2019,III.D.1.o,pilihan,o. Status jalan raya terdekat menuju ke Puskesmas,,,Jalan pusat;Jalan provinsi;Jalan kab/kota;Status lainnya,
+PMK31-2019,III.D.1.p,judul,p. Kendaraan yang dapat melalui jalan depan Puskesmas (bisa lebih dari satu jawaban),,,,
+PMK31-2019,III.D.1.p.1,pilihan,(1) Kendaraan roda 4,,,Ya;Tidak,
+PMK31-2019,III.D.1.p.2,pilihan,(2) Kendaraan bermotor roda 2,,,Ya;Tidak,
+PMK31-2019,III.D.1.p.3,pilihan,(3) Perahu,,,Ya;Tidak,
+PMK31-2019,III.D.1.q,angka,q. Jumlah unit bangunan di Puskesmas yang direhabilitasi pada tahun terakhir,,Jumlah unit;Tahun,,Sebutkan berapa unit bangunan Puskesmas yang direhabilitasi pada tahun tersebut (terakhir)
+PMK31-2019,III.D.1.r,pilihan,r. Sumber dana rehabilitasi Puskesmas,,,APBN;APBD propinsi;APBD kab/kota;Hibah;Dll,
+PMK31-2019,III.D.1.s,pilihan,s. Keadaan bangunan Puskesmas (kondisi bangunan sesuai Peraturan Menteri PU No. 45 tahun 2000),,,Baik;Rusak ringan;Rusak sedang;Rusak berat,Dipilih salah satu keadaan bangunan: (1) Baik (2) Rusak Ringan (3) Rusak Sedang (4) Rusak Berat. Mengacu ke PermenPU no. 45 tahun 2014 pada lampiran hal. 80
+PMK31-2019,III.D.1.t,judul,t. Bangunan Puskesmas Pembantu (PP),,,,
+PMK31-2019,III.D.1.t.1,angka,1) Baik,unit,,,
+PMK31-2019,III.D.1.t.2,angka,2) Rusak ringan,unit,,,
+PMK31-2019,III.D.1.t.3,angka,3) Rusak sedang,unit,,,
+PMK31-2019,III.D.1.t.4,angka,4) Rusak berat,unit,,,
+PMK31-2019,III.D.1.u,judul,u. Bangunan rumah dinas tenaga kesehatan,,,,Diisi berapa unit rumah dinas tenaga kesehatan yang: (1) Baik (2) Rusak Ringan (3) Rusak Sedang (4) Rusak Berat. Mengacu ke PermenPU no. 45 tahun 2014 pada lampiran hal. 80
+PMK31-2019,III.D.1.u.1,angka,1) Baik,unit,,,
+PMK31-2019,III.D.1.u.2,angka,2) Rusak ringan,unit,,,
+PMK31-2019,III.D.1.u.3,angka,3) Rusak sedang,unit,,,
+PMK31-2019,III.D.1.u.4,angka,4) Rusak berat,unit,,,
+PMK31-2019,III.D.1.v,judul,"v. Ketersediaan dan Kondisi Ruangan (kolom: 1 = ada, 2 = tidak ada; tahun pendirian dan renovasi; kondisi 1 = baik, 2 = rusak ringan, 3 = rusak sedang, 4 = rusak berat)",,,,
+PMK31-2019,III.D.1.v.1,judul,1) Ruang pelayanan,,,,
+PMK31-2019,III.D.1.v.1.a,angka,a) Ruangan pendaftaran dan rekam medik,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,"Pada kolom ketersediaan, dipilih salah satu: (1) ada (2) tidak ada. Kolom tahun pendirian adalah tahun peletakan batu pertama/memulai pembangunan. Kolom tahun renovasi diisi dengan tahun terakhir dilakukan renovasi"
+PMK31-2019,III.D.1.v.1.b,angka,b) Ruangan tunggu,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,"Pada kolom ketersediaan, dipilih salah satu: (1) ada (2) tidak ada. Kolom tahun pendirian adalah tahun peletakan batu pertama/memulai pembangunan. Kolom tahun renovasi diisi dengan tahun terakhir dilakukan renovasi"
+PMK31-2019,III.D.1.v.1.c,angka,c) Ruangan pemeriksaan umum,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,"Pada kolom ketersediaan, dipilih salah satu: (1) ada (2) tidak ada. Kolom tahun pendirian adalah tahun peletakan batu pertama/memulai pembangunan. Kolom tahun renovasi diisi dengan tahun terakhir dilakukan renovasi"
+PMK31-2019,III.D.1.v.1.d,angka,d) Ruangan tindakan,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,Kolom kondisi diisi dengan kondisi ruangan: (1)Baik (2)Rusak Ringan (3)Rusak Sedang (4) Rusak Berat. Mengacu kepada PermenPU No. 45 Tahun 2014 pada lampiran hal. 80
+PMK31-2019,III.D.1.v.1.e,angka,e) Ruangan Gawat Darurat,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.f,angka,"f) Ruangan KIA, KB dan imunisasi",,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.g,angka,g) Ruangan kesehatan anak & imunisasi,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.h,angka,h) Ruangan kesehatan ibu dan KB,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.i,angka,i) Ruangan kesehatan gigi & mulut,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.j,angka,j) Ruangan ASI,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.k,angka,k) Ruangan promosi kesehatan,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.l,angka,l) Ruangan farmasi,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.m,angka,m) Ruangan persalinan,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.n,angka,n) Ruangan rawat pasca persalinan,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.o,angka,o) Ruangan rawat inap anak,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.p,angka,p) Ruangan rawat inap pria,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.q,angka,q) Ruangan rawat inap wanita,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.r,angka,r) Ruangan gudang umum,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.s,angka,s) KM/WC pasien (laki dan wanita terpisah),,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.t,angka,t) Laboratorium,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.u,angka,u) Ruangan cuci linen,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.v,angka,v) Ruangan sterilisasi,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.w,angka,w) Ruangan penyelenggaraan makanan,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.x,angka,x) KM/WC untuk rawat inap,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.y,angka,y) KM/WC petugas,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.z,angka,z) Ruangan jaga petugas,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.1.aa,angka,aa) Gudang umum,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.2,judul,2) Ruang kantor,,,,
+PMK31-2019,III.D.1.v.2.a,angka,a) Ruang Kepala Puskesmas,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.2.b,angka,b) Ruang rapat/diskusi,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.2.c,angka,c) Ruangan administrasi kantor/tata usaha,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.3,judul,3) Pendukung,,,,
+PMK31-2019,III.D.1.v.3.a,angka,a) Parkir kendaraan roda 4,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.3.b,angka,b) Parkir kendaraan roda 2,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.3.c,angka,c) Parkir ambulance,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.1.v.3.d,angka,d) Parkir Puskesmas keliling,,"Ketersediaan (1 ada, 2 tidak ada);Tahun pendirian;Tahun renovasi;Kondisi (1 baik, 2 rusak ringan, 3 rusak sedang, 4 rusak berat)",,
+PMK31-2019,III.D.2,judul,2. Prasarana Puskesmas,,,,
+PMK31-2019,III.D.2.a,judul,a. Sistem kelistrikan Puskesmas,,,,
+PMK31-2019,III.D.2.a.1,judul,1) Sumber listrik (bisa lebih dari satu),,,,
+PMK31-2019,III.D.2.a.1.1,pilihan,(1) PLN,,,Ya;Tidak,
+PMK31-2019,III.D.2.a.1.2,pilihan,(2) Diesel,,,Ya;Tidak,
+PMK31-2019,III.D.2.a.1.3,pilihan,(3) Generator,,,Ya;Tidak,
+PMK31-2019,III.D.2.a.1.4,pilihan,(4) Tenaga surya,,,Ya;Tidak,
+PMK31-2019,III.D.2.a.1.5,pilihan,(5) Lain,,,Ya;Tidak,
+PMK31-2019,III.D.2.a.2,pilihan,2) Waktu ketersediaan listrik,,,24 jam/hari;<24 jam/hari,Dipilih salah satu: (1) 24 jam/hari (2) <24 jam/hari. Cukup jelas
+PMK31-2019,III.D.2.a.3,angka,3) Daya listrik terpasang,watt,,,Besarnya daya listrik yang tersedia di pasokan utama
+PMK31-2019,III.D.2.a.4,angka,4) Jumlah genset yang berfungsi,watt,,,
+PMK31-2019,III.D.2.a.5,angka,5) Kapasitas genset yang berfungsi,watt,,,Besarnya total kapasitas genset yang berfungsi untuk menunjang kegiatan Puskesmas
+PMK31-2019,III.D.2.b,judul,b. Sistem Komunikasi:,,,,
+PMK31-2019,III.D.2.b.1,pilihan,1) Telepon kabel,,,"Ada dan baik;Ada, tetapi tidak bisa dipakai/rusak;Tidak ada","Dipilih salah satu: (1) Ada dan baik (2) Ada, tetapi tidak bisa dipakai/rusak (3) Tidak ada"
+PMK31-2019,III.D.2.b.2,pilihan,2) Telepon seluler,,,"Ada dan baik;Ada, tetapi tidak bisa dipakai/rusak;Tidak ada","Dipilih salah satu: (1) Ada dan baik (2) Ada, tetapi tidak bisa dipakai/rusak (3) Tidak ada"
+PMK31-2019,III.D.2.b.3,pilihan,3) Radio komunikasi,,,"Ada dan baik;Ada, tetapi tidak bisa dipakai/rusak;Tidak ada","Dipilih salah satu: (1) Ada dan baik (2) Ada, tetapi tidak bisa dipakai/rusak (3) Tidak ada"
+PMK31-2019,III.D.2.b.4,pilihan,4) Alat komunikasi lain,,,"Ada dan baik;Ada, tetapi tidak bisa dipakai/rusak;Tidak ada","Dipilih salah satu: (1) Ada dan baik (2) Ada, tetapi tidak bisa dipakai/rusak (3) Tidak ada"
+PMK31-2019,III.D.2.b.5,pilihan,5) Jaringan internet,,,"Ada dan baik;Ada, tetapi tidak bisa dipakai/rusak;Tidak ada","Dipilih salah satu: (1) Ada dan baik (2) Ada, tetapi tidak bisa dipakai/rusak (3) Tidak ada"
+PMK31-2019,III.D.2.c,angka,c. Jumlah komputer yang berfungsi baik,buah,,,Komputer yang dapat digunakan sebagai pengolah data
+PMK31-2019,III.D.2.d,judul,d. Kendaraan Puskesmas Keliling,,,,
+PMK31-2019,III.D.2.d.1,angka,1) Jumlah Puskesmas Keliling roda 4 double gardan,buah,Baik;Rusak ringan;Rusak berat,,
+PMK31-2019,III.D.2.d.2,angka,2) Jumlah Puskesmas Keliling roda 4 single gardan,buah,Baik;Rusak ringan;Rusak berat,,
+PMK31-2019,III.D.2.d.3,angka,3) Jumlah Puskesmas Keliling perairan,buah,Baik;Rusak ringan;Rusak berat,,
+PMK31-2019,III.D.2.d.4,angka,4) Jumlah sepeda motor,buah,Baik;Rusak ringan;Rusak berat,,
+PMK31-2019,III.D.2.d.5,angka,5) Jumlah sepeda,buah,Baik;Rusak ringan;Rusak berat,,
+PMK31-2019,III.D.2.e,angka,e. Kendaraan Ambulan,buah,Baik;Rusak ringan;Rusak berat,,Di isi dengan jumlah ambulan sesuai dengan kondisi masing masing ambulan. Mengacu ke Definisi kondisi Barang di SIMAK BMN)
+PMK31-2019,III.D.2.f,judul,f. Sistem Sanitasi Puskesmas:,,,,
+PMK31-2019,III.D.2.f.1,pilihan,1) Air bersih,,,"Ada memenuhi syarat;Ada, tidak memenuhi syarat;Tidak ada","Ditetapkan berdasarkan hasil inspeksi kesehatan lingkungan pada sarana air minum di gedung Puskesmas. Pilih salah satu. a. Ada memenuhi syarat b. Ada, tidak memenuhi syarat c. Tidak ada. Kriteria sesuai dengan hasil inspeksi kesehatan lingkungan standar"
+PMK31-2019,III.D.2.f.2,pilihan,2) Air bersih tersedia 24 jam,,,Ya;Tidak,"Pilih salah satu pilihan jawaban : (1) Ya, jika tersedia untuk keperluan pasien sehari-hari di Puskesmas (kamar mandi, toilet, dsb) (2) Tidak"
+PMK31-2019,III.D.2.f.3,judul,3) Sumber air bersih (bisa lebih dari satu),,,,
+PMK31-2019,III.D.2.f.3.1,pilihan,(1) PAM,,,Ya;Tidak,
+PMK31-2019,III.D.2.f.3.2,pilihan,(2) Air Tanah,,,Ya;Tidak,
+PMK31-2019,III.D.2.f.3.3,pilihan,(3) Mata air,,,Ya;Tidak,
+PMK31-2019,III.D.2.f.3.4,pilihan,(4) Air Hujan,,,Ya;Tidak,
+PMK31-2019,III.D.2.f.3.5,pilihan,(5) Air Permukaan,,,Ya;Tidak,
+PMK31-2019,III.D.2.f.3.6,pilihan,(6) Sumber lainnya,,,Ya;Tidak,
+PMK31-2019,III.D.2.f.4,pilihan,4) Jamban,,,"Ada memenuhi syarat;Ada, tidak memenuhi syarat;Tidak ada",Pilih salah satu pilihan jawaban sesuai dengan hasil inpeksi kesehatan lingkungan terhadap jamban di Puskesmas yang digunakan untuk pasien
+PMK31-2019,III.D.2.g,judul,g. Sarana pengelolaan limbah,,,,
+PMK31-2019,III.D.2.g.1,pilihan,1) Limbah padat (insenerator),,,"Ada memenuhi syarat;Ada, tidak memenuhi syarat;Tidak ada","Pilih salah satu. 1) Ada memenuhi syarat 2) Ada, tidak memenuhi syarat 3) Tidak ada. Dinyatakan memenuhi syarat bila memiliki ijin operasional dari KLH."
+PMK31-2019,III.D.2.g.2,pilihan,2) Limbah cair (IPAL),,,"Ada memenuhi syarat;Ada, tidak memenuhi syarat;Tidak ada","Pilih salah satu. 1) Ada memenuhi syarat 2) Ada, tidak memenuhi syarat 3) Tidak ada. Dinyatakan memenuhi syarat bila memiliki ijin pembuangan limbah cair dari Lingkungan Hidup Kab/Kota."
+PMK31-2019,III.D.2.g.3,pilihan,3) Septiktank,,,"Ada memenuhi syarat;Ada, tidak memenuhi syarat;Tidak ada","Pilih salah satu. 1) Ada memenuhi syarat 2) Ada, tidak memenuhi syarat 3) Tidak ada. Sesuai dengan hasil inspeksi kesehatan lingkungan."
+PMK31-2019,III.D.2.g.4,pilihan,4) MOU limbah padat/B3 ke pihak lain,,,Ada;Tidak ada,Pilih salah satu: 1) Ada 2) Tidak ada
+PMK31-2019,III.D.2.g.5,pilihan,5) MOU limbah cair ke pihak berizin,,,Ada;Tidak ada,Pilih salah satu 1) Ada 2) Tidak ada
+PMK31-2019,III.D.2.h,judul,h. Sistem Gas Medik,,,,
+PMK31-2019,III.D.2.h.1,angka,1) Jumlah tabung gas O2 dan flowmeter,buah,Berfungsi;Tidak berfungsi,,Di isi dengan jumlah tabung gas oksigen dan flowmeter sesuai dengan kondisi masing masing tabung gas oksigen dan flowmeter. Berfungsi diartikan peralatan lengkap dan dapat digunakan
+PMK31-2019,III.D.2.h.2,angka,2) Jumlah oksigen konsentrator,buah,Berfungsi;Tidak berfungsi,,Di isi dengan jumlah oksigen konsentrator sesuai dengan kondisi masing masing gas konsentrator.
+PMK31-2019,III.D.2.i,angka,i. Jumlah alat pemadam kebakaran (Apar),buah,Berfungsi;Tidak berfungsi,,Di isi dengan jumlah APAR sesuai dengan kondisi masing masing APAR. (APAR = Alat Pemadam Api Ringan). Berfungsi diartikan peralatan lengkap dan dapat digunakan
+PMK31-2019,III.D.2.j,pilihan,j. Sistem proteksi petir,,,Ada;Tidak ada,Pilih salah satu 1) Ada 2) Tidak ada
+PMK31-2019,III.D.2.k,angka,k. Jumlah AC,buah,Berfungsi;Tidak berfungsi,,Di isi dengan jumlah AC sesuai dengan kondisi masing masing AC. Berfungsi diartikan dapat menurunkan suhu ruangan sampai suhu yang diharapkan sesuai dengan standar alatnya.
+PMK31-2019,III.E,judul,"E. Jaringan Puskesmas, Jejaring Puskesmas, Lintas Sektor dan Potensi Sumber Daya Puskesmas",,,,
+PMK31-2019,III.E.1,judul,1. Jaringan Puskesmas,,,,sesuai dengan daftar fasilitas kesehatan di dinas kesehatan setempat
+PMK31-2019,III.E.1.a,angka,a. Jumlah Puskesmas Pembantu,buah,,,
+PMK31-2019,III.E.1.b,angka,b. Jumlah Praktik Bidan Desa,buah,,,
+PMK31-2019,III.E.1.c,angka,c. Puskesmas Keliling,buah,,,
+PMK31-2019,III.E.2,judul,2. Jejaring Puskesmas di wilayah kerjanya (daftar nama dan alamat jejaring dibuat untuk setiap jenis jejaring),,,,sesuai dengan daftar fasilitas kesehatan yang ditetapkan oleh dinas kesehatan setempat
+PMK31-2019,III.E.2.a,angka,a. Jumlah klinik pratama,buah,,,
+PMK31-2019,III.E.2.b,angka,b. Jumlah klinik utama,buah,,,
+PMK31-2019,III.E.2.c,angka,c. Jumlah tempat praktik mandiri dokter,buah,,,
+PMK31-2019,III.E.2.d,angka,d. Jumlah tempat praktik mandiri dokter gigi,buah,,,
+PMK31-2019,III.E.2.e,angka,e. Jumlah tempat praktik mandiri bidan,buah,,,
+PMK31-2019,III.E.2.f,angka,f. Jumlah tempat praktik mandiri perawat,buah,,,
+PMK31-2019,III.E.2.g,angka,g. Jumlah rumah sakit kelas D Pratama,buah,,,
+PMK31-2019,III.E.2.h,angka,h. Jumlah apotek,buah,,,
+PMK31-2019,III.E.2.i,angka,i. Jumlah optik,buah,,,
+PMK31-2019,III.E.2.j,angka,j. Jumlah laboratorium klinik,buah,,,
+PMK31-2019,III.E.2.k,angka,k. Jumlah Fasilitas Kesehatan Tradisional/Griya Sehat,buah,,,Berapa banyak fasilitas pelayanan kesehatan tradisional yang menyelenggarakan perawatan/pengobatan tradisional dan komplementer oleh tenaga kesehatan tradisional.
+PMK31-2019,III.E.2.l,pilihan,"l. Ada program kerja sama antara Puskesmas, UTD dan rumah sakit dalam pelayanan darah untuk menurunkan Angka Kematian Ibu (AKI)",,,Ya;Tidak,"Program kerja sama antara Puskesmas, UTD dan RS dalam pelayanan darah untuk menurunkan AKI sesuai Permenkes RI Nomor 92 tahun 2015"
+PMK31-2019,III.E.3,angka,3. Jumlah RUTAN dan LAPAS,buah,,,sesuai dengan daftar Rutan (rumah tahanan) dan Lapas (lembaga pemasyarakatan) yang ditetapkan oleh pemerintah daerah setempat yang berada dalam wilayah Puskesmas
+PMK31-2019,III.E.4,judul,4. Peran Serta Masyarakat,,,,sesuai dengan ketentuan yang ditetapkan Kementerian Kesehatan
+PMK31-2019,III.E.4.a,judul,a. Jumlah Posyandu Aktif,,,,"Jumlah Upaya Kesehatan Bersumber Daya Masyarakat (UKBM) yang dikelola dan diselenggarakan dari, oleh, untuk dan bersama masyarakat dalam penyelenggaraan pembangunan kesehatan guna pemberdayaan masyarakat"
+PMK31-2019,III.E.4.a.1,judul,1) Posyandu Ibu dan Anak,,,,
+PMK31-2019,III.E.4.a.1.a,angka,a) Posyandu Pratama,buah,,,"Posyandu Pratama adalah Posyandu dengan frekuensi penimbangan <8 kali, dengan jumlah kader <5, cakupan D/S <50%, cakupan kumulatif KIA <50%, Cakupan kumulatif KB <50%, cakupan kumulatif imunisasi <50%, cakupan dana sehat <50%"
+PMK31-2019,III.E.4.a.1.b,angka,b) Posyandu Madya,buah,,,"Posyandu Madya adalah Posyandu dengan frekuensi penimbangan >8 kali, dengan jumlah kader ≥5, cakupan D/S <50%, cakupan kumulatif KIA <50%, cakupan kumulatif KB <50%, cakupan kumulatif imunisasi <50%, cakupan dana sehat <50%"
+PMK31-2019,III.E.4.a.1.c,angka,c) Posyandu Purnama,buah,,,"Posyandu Purnama adalah Posyandu dengan frekuensi penimbangan > 8 kali, dengan jumlah kader ≥5, cakupan D/S ≥50%, cakupan kumulatif KIA ≥50%, cakupan kumulatif KB ≥50%, cakupan kumulatif imunisasi ≥50%, cakupan dana sehat <50% dan mampu menyelenggarakan program tambahan"
+PMK31-2019,III.E.4.a.1.d,angka,d) Posyandu Mandiri,buah,,,"Posyandu mandiri adalah posyandu dengan frekuensi penimbangan > 8 kali, dengan jumlah kader ≥5, cakupan D/S ≥50%, cakupan kumulatif KIA ≥50%, cakupan kumulatif KB ≥50%, cakupan kumulatif imunisasi ≥50%, cakupan dana sehat ≥50% dan mampu menyelenggarakan program tambahan"
+PMK31-2019,III.E.4.a.2,judul,2) Posyandu Remaja,,,,"Posyandu remaja adalah salah satu UKBM yang dikelola dan diselenggarakan dari, oleh, untuk dan bersama masyarakat termasuk remaja dalam penyelenggaraan pembangunan kesehatan. Posyandu remaja memiliki 8 kegiatan utama yaitu pendidikan ketrampilan hidup sehat (PKHS), kesehatan reproduksi remaja, masalah kesehatan jiwa, dan pencegahan penyalahgunaan NAPZA; gizi; aktifitas fisik; penyakit tidak menular; pencegahan kekerasan; isu kesehatan lainnya seperti kecelakaan lalu lintas."
+PMK31-2019,III.E.4.a.2.a,angka,a) Posyandu Remaja Pratama,buah,,,"Kegiatan posyandu remaja belum terlaksana secara rutin (< 8 kali dalam1 tahun) serta jumlah kader < 5 orang, cakupan 8 kegiatan utamanya masih rendah (< 50 %), tidak ada program tambahan, tidak ada sumber dana swadaya"
+PMK31-2019,III.E.4.a.2.b,angka,b) Posyandu Remaja Madya,buah,,,"Kegiatan posyandu remaja dilaksanakan 8-9 kali per tahun dengan rata-rata jumlah kader sebanyak 5 orang atau lebih, tetapi cakupan 8 kegiatan utamanya masih rendah (< 50 %), tidak ada program tambahan, tidak ada sumber dana swadaya"
+PMK31-2019,III.E.4.a.2.c,angka,c) Posyandu Remaja Purnama,buah,,,"Kegiatan posyandu remaja dilaksanakan 10-11 per tahun, jumlah kader sebanyak 5 orang atau lebih, cakupan 8 kegiatan utamanya > 50% dan mampu menyelenggarakan program tambahan, tidak ada sumber dana swadaya"
+PMK31-2019,III.E.4.a.2.d,angka,d) Posyandu Remaja Mandiri,buah,,,"Kegiatan posyandu remaja dilaksanakan 12 per tahun, jumlah kader sebanyak 5 orang atau lebih, cakupan 8 kegiatan utamanya > 50%, mampu menyelenggarakan program tambahan, tetapi memiliki sumber dana swadaya"
+PMK31-2019,III.E.4.a.3,angka,3) Posyandu Lansia,buah,,,"Suatu wadah pelayanan kepada lansia di masyarakat dimana proses pembentukan dan pelaksanaannya dilakukan oleh masyarakat bersama Lembaga Swadaya Masyarakat (LSM), lintas sektor pemerintah dan non pemerintah, swasta, organisasi sosial dan lain-lain, dengan menitikberatkan pelayanan pada upaya promotif dan preventif"
+PMK31-2019,III.E.4.b,angka,b. Jumlah Pos Kesehatan Desa (Poskesdes),buah,,,Poskesdes adalah Upaya Kesehatan Bersumberdaya Masyarakat (UKBM) yang dibentuk di desa dalam rangka mendekatkan/menyediakan pelayanan kesehatan dasar bagi masyarakat desa
+PMK31-2019,III.E.4.c,angka,c. Jumlah Pos Kesehatan Pesantren (Poskestren),buah,,,"Pos Kesehatan Pesantren (POSKESTREN) merupakan salah satu bentuk program pemberdayaan masyarakat bidang kesehatan dan merupakan wujud Upaya Kesehatan Berbasis Masyarakat (UKBM) di lingkungan Pondok Pesantren, dengan prinsip dari, oleh, dan untuk warga pondok pesantren yang mengutamakan pelayanan promotif dan preventif tanpa mengabaikan aspek kuratif dan rehabilitatif dengan binaan Puskesmas setempat"
+PMK31-2019,III.E.4.d,angka,d. Jumlah Posbindu PTM aktif,buah,,,"Jumlah Posbindu PTM aktif yang menyelenggarakan kegiatan deteksi dini, pemantauan dan tindak lanjut dini faktor risiko PTM secara mandiri dan berkesinambungan."
+PMK31-2019,III.E.4.e,angka,e. Jumlah desa dengan Posbindu PTM aktif,buah,,,
+PMK31-2019,III.E.4.f,angka,f. Jumlah Pos TB Desa aktif,buah,,,Sesuai dengan kriteria pada pedoman program terkait
+PMK31-2019,III.E.4.g,angka,g. Jumlah Pos Malaria Desa (Posmaldes) aktif,buah,,,Sesuai dengan kriteria pada pedoman program terkait
+PMK31-2019,III.E.4.h,judul,h. Jumlah Pos Upaya Kesehatan Kerja (Pos UKK),,,,Sesuai dengan kriteria pada pedoman program terkait
+PMK31-2019,III.E.4.h.1,angka,1) Pos UKK Pratama,buah,,,
+PMK31-2019,III.E.4.h.2,angka,2) Pos UKK Madya,buah,,,
+PMK31-2019,III.E.4.h.3,angka,3) Pos UKK Purnama,buah,,,
+PMK31-2019,III.E.4.h.4,angka,4) Pos UKK Mandiri,buah,,,
+PMK31-2019,III.E.4.i,angka,i. Jumlah Pos Obat Desa (POD),buah,,,Sesuai dengan kriteria pada pedoman program terkait
+PMK31-2019,III.E.4.j,angka,j. Jumlah POLINDES (Pondok Bersalin Desa),buah,,,Sesuai dengan kriteria pada pedoman program terkait
+PMK31-2019,III.E.4.k,angka,k. Jumlah desa dengan kegiatan dana sehat,buah,,,Sesuai dengan kriteria pada pedoman program terkait
+PMK31-2019,III.E.4.l,angka,l. Jumlah peserta dana sehat,buah,,,Sesuai dengan kriteria pada pedoman program terkait
+PMK31-2019,III.E.4.m,angka,m. Jumlah UKBM lainnya,buah,,,Sesuai dengan kriteria pada pedoman program terkait
+PMK31-2019,III.E.4.n,angka,n. Jumlah kelompok kerja operasional UKBM,buah,,,"jumlah kelompok kerja operasional UKBM yang aktif dan memiliki rencana kegiatan, dan dokumentasi kegiatan di level Puskesmas"
+PMK31-2019,III.E.4.o,angka,o. Jumlah Pokjanal Posyandu,buah,,,"jumlah kelompok kerja operasional Posyandu yang aktif dan memiliki rencana kegiatan, dan dokumentasi kegiatan di level Puskesmas"
+PMK31-2019,III.E.4.p,angka,p. Jumlah kelompok atau Forum Peduli Kesehatan,buah,,,jumlah kelompok atau forum peduli kesehatan yang aktif dan memiliki
+PMK31-2019,III.E.4.q,angka,q. Jumlah Forum Desa/Kelurahan Siaga Aktif,buah,,,jumlah forum desa/kelurahan siaga aktif yang rutin melakukan pertemuan berkala
+PMK31-2019,III.E.4.r,judul,r. Jumlah kader kesehatan UKBM aktif,,,,"Kader adalah anggota masyarakat yang bersedia, mampu, dan memiliki waktu untuk menyelenggarakan kegiatan Posyandu secara sukarela. Kader aktif adalah kader mengambil peran dalam kegiatan sesuai dengan peran kader pada tahun kegiatan"
+PMK31-2019,III.E.4.r.1,angka,1) Kader Posyandu,orang,,,
+PMK31-2019,III.E.4.r.2,angka,2) Kader Poskesdes,orang,,,
+PMK31-2019,III.E.4.r.3,angka,3) Kader Poskestren,orang,,,
+PMK31-2019,III.E.4.r.4,angka,4) Petugas Pelaksana Posbindu PTM (kader),orang,,,
+PMK31-2019,III.E.4.r.5,angka,5) Kader Pos TB desa,orang,,,
+PMK31-2019,III.E.4.r.6,angka,6) Kader Posmaldes,orang,,,
+PMK31-2019,III.E.4.r.7,angka,7) Kader Pos UKK,orang,,,
+PMK31-2019,III.E.4.r.8,angka,8) Kader desa siaga aktif,orang,,,
+PMK31-2019,III.E.4.s,judul,s. Jumlah mitra,,,,Jumlah para pihak yang melakukan kerjasama dalam mendukung program kesehatan
+PMK31-2019,III.E.4.s.1,angka,1) Organisasi kemasyarakatan,buah,,,"Jumlah organisasi kemasyarakatan (organisasi yang didirikan dan dibentuk oleh masyarakat secara sukarela berdasarkan kesamaan aspirasi, kehendak, kebutuhan, kepentingan, kegiatan, dan tujuan untuk berpartisipasi dalam pembangunan demi tercapainya tujuan Negara Kesatuan Republik Indonesia yang berdasarkan Pancasila (UU No. 17 tahun 2013) yang melakukan kerjasama (MOU) dalam mendukung program kesehatan"
+PMK31-2019,III.E.4.s.2,angka,2) Dunia usaha,buah,,,"Jumlah dunia usaha (Usaha Mikro, Usaha Kecil, Usaha Menengah, dan Usaha Besar yang melakukan kegiatan ekonomi di Indonesia dan berdomisili di Indonesia) yang melakukan kerjasama (MOU) mendukung program kesehatan"
+PMK31-2019,III.E.4.s.3,angka,3) INGO,buah,,,Jumlah INGO/Lembaga asing nonpemerintah (suatu lembaga internasional yang terorganisasi secara fungsional bebas dari dan tidak mewakili pemerintahan suatu negara atau organisasi internasional yang dibentuk secara terpisah dari suatu negara di mana organisasi itu didirikan) yang melakukan kerjasama (MOU) mendukung program kesehatan
+PMK31-2019,III.E.4.s.4,angka,4) Mitra lainnya,buah,,,
+PMK31-2019,III.E.4.t,angka,t. Jumlah kebijakan publik berwawasan kesehatan,buah,,,jumlah kebijakan publik yang berwawasan kesehatan yang dibuat oleh Puskesmas maupun sektoral di wilayah pembinaan Puskesmas dapat berupa peraturan desa/surat keputusan kepala desa/SE Camat/SK Camat/Peraturan Camat dll yang mendukung kesehatan khususnya dalam upaya peningkatan perilaku sehat dan kemandirian masyarakat untuk hidup sehat
+PMK31-2019,III.E.5,pilihan,5. Puskesmas dimanfaatkan sebagai wahana pendidikan tenaga kesehatan,,,Ya;Tidak,Puskesmas yang digunakan oleh institusi pendidikan untuk program pendidikan (lahan praktik) calon tenaga kesehatan di Puskesmas
+PMK31-2019,III.E.6,pilihan,6. Pelayanan kesehatan bergerak,,,Ya;Tidak,Pelayanan Kesehatan Bergerak dilakukan di wilayah kerja Puskesmas oleh Tim Pelayanan Kesehatan Bergerak bersama Puskesmas
+PMK31-2019,III.E.7,judul,"7. Pendidikan Dasar (dibuat daftar sekolah: nama sekolah, jumlah kelas, jumlah murid menurut jenis kelamin, jumlah guru, data kegiatan dan data sarana penunjang kesehatan (UKS, poliklinik) serta data lainnya)",,,,
+PMK31-2019,III.E.7.a,angka,a. Jumlah SD/sederajat,buah,,,Sekolah dasar dan madrasah ibtidaiyah
+PMK31-2019,III.E.7.b,angka,b. Jumlah SLTP/sederajat,buah,,,"Sekolah lanjutan tingkat pertama, madrasah tsanawiyah"
+PMK31-2019,III.E.7.c,angka,c. Jumlah SLTA/sederajat,buah,,,"Sekolah lanjutan tingkat atas, madrasah aliyah, sekolah kejuruan"
+PMK31-2019,III.F,catatan,"F. Sumber Daya Manusia Kesehatan (Formulir Data Kepegawaian): data per pegawai (identitas pribadi, riwayat kepegawaian, kepangkatan, pendidikan, jabatan, pelatihan, registrasi, perizinan, penghargaan, keluarga) yang belum dapat diisi di aplikasi ini",,,,
+PMK31-2019,III.G,catatan,"G. Daftar ketersediaan dan kondisi peralatan Puskesmas (per alat: ruangan, nama alat, nomor seri, merk, type, tahun, kondisi, kalibrasi, distributor, harga, sumber dana, negara pembuat), Puskesmas dan jaringannya memakai format pencatatan yang sama",,,,
+PMK31-2019,IV,judul,IV. SASARAN PROGRAM,,,,
+PMK31-2019,IV.A,judul,A. Individu,,,,
+PMK31-2019,IV.A.1,catatan,"Penduduk menurut kelompok umur dan jenis kelamin (L, P, Total; kelompok umur ditentukan Puskesmas)",,,,
+PMK31-2019,IV.A.2,desa,Penduduk menurut pendidikan (kolom lain menyusul),,TK;SD;SMP;SLTA;S1;Total=1+2+3+4+5,,
+PMK31-2019,IV.A.3,catatan,"Penduduk menurut pekerjaan (jenis pekerjaan ditentukan Puskesmas; ... dst, Total)",,,,
+PMK31-2019,IV.A.4,desa,Penduduk menurut agama,,Islam;Protestan;Katolik;Hindu;Buddha;Kong Hu Cu;Total=1+2+3+4+5+6,,
+PMK31-2019,IV.B,desa,B. Keluarga: jumlah keluarga berdasarkan status kesehatan anggota keluarga,,Keluarga dengan anak masalah gizi;Keluarga dengan anggota keluarga menderita penyakit;Keluarga dengan ibu hamil;Keluarga miskin;Total=1+2+3+4,,
+PMK31-2019,IV.C,desa,C. Kelompok masyarakat: jumlah kelompok,,Pekerja;Remaja;Keagamaan;Peduli Kesehatan;Total=1+2+3+4,,
+PMK31-2019,IV.D,desa,D. UKBM,,Posyandu;Posbindu PTM;Pos UKK;Kelompok pemakai air;Total=1+2+3+4,,
+PMK31-2019,IV.E,desa,E. Desa/Kelurahan/Daerah/Kawasan Bermasalah Kesehatan,,"Daerah endemis penyakit atau masalah kesehatan;Daerah miskin, padat, kumuh;Daerah risiko cemaran bahan berbahaya;Daerah rawan bencana;Total=1+2+3+4",,

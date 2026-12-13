@@ -72,7 +72,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/laporan/formulir-13", h.kesakitan(h.f13))
 	mux.HandleFunc("GET /rme/laporan/formulir-13.xlsx", h.kesakitanXLSX(h.f13))
 	mux.HandleFunc("GET /rme/laporan/wilayah", h.wilayah)
-	for _, f := range []string{"formulir-2", "formulir-3", "formulir-20"} {
+	for _, f := range []string{"formulir-1", "formulir-2", "formulir-3", "formulir-20"} {
 		mux.HandleFunc("GET /rme/laporan/"+f, func(w http.ResponseWriter, r *http.Request) { r.SetPathValue("form", f); h.formIsian(w, r) })
 		mux.HandleFunc("POST /rme/laporan/"+f, func(w http.ResponseWriter, r *http.Request) { r.SetPathValue("form", f); h.simpanFormIsian(w, r) })
 		mux.HandleFunc("GET /rme/laporan/"+f+".xlsx", func(w http.ResponseWriter, r *http.Request) { r.SetPathValue("form", f); h.formIsianXLSX(w, r) })

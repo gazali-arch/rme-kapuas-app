@@ -185,6 +185,7 @@ type Tarif struct {
 // Unit adalah Puskesmas tempat Loket bekerja.
 type Unit struct {
 	ID, Nama, Kemampuan, Karakteristik, Kode string
+	Alamat, Kecamatan, Lat, Lon              string // profil Puskesmas (data/wilayah/puskesmas.csv)
 }
 
 // Ranap menyatakan apakah unit berstatus Rawat Inap menurut KMK 1206/2026.

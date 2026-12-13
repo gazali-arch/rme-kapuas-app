@@ -13,6 +13,7 @@ import (
 type Sasaran struct {
 	nilai    map[sasaranKunci][3]int // L, P, Jml
 	kelompok map[string]KelompokSasaran
+	penduduk map[sasaranKunci][2]int // L, P; kunci memakai kelompok kosong
 }
 
 type sasaranKunci struct {
@@ -28,7 +29,10 @@ type KelompokSasaran struct {
 
 // MuatSasaran membaca tabel sasaran berversi. Berkas boleh tidak ada (mengembalikan tabel kosong).
 func MuatSasaran(fsys fs.FS) (*Sasaran, error) {
-	s := &Sasaran{nilai: map[sasaranKunci][3]int{}, kelompok: map[string]KelompokSasaran{}}
+	s := &Sasaran{nilai: map[sasaranKunci][3]int{}, kelompok: map[string]KelompokSasaran{}, penduduk: map[sasaranKunci][2]int{}}
+	if err := s.muatPenduduk(fsys); err != nil {
+		return nil, err
+	}
 	rows, err := bacaCSVSasaran(fsys, "data/wilayah/sasaran-kelompok.csv")
 	if err != nil || rows == nil {
 		return s, err
@@ -119,4 +123,41 @@ func (s *Sasaran) Jumlah(tahun int, kodeDesa []string, kelompok string) (l, p, j
 		l, p, jml = l+a, p+b, jml+c
 	}
 	return l, p, jml, true
+}
+
+// muatPenduduk membaca data/wilayah/penduduk-desa.csv (penduduk laki-laki dan perempuan per desa per tahun).
+func (s *Sasaran) muatPenduduk(fsys fs.FS) error {
+	rows, err := bacaCSVSasaran(fsys, "data/wilayah/penduduk-desa.csv")
+	if err != nil || rows == nil {
+		return err
+	}
+	for i, r := range rows[1:] {
+		if len(r) < 4 {
+			return fmt.Errorf("penduduk-desa.csv baris %d: kolom kurang", i+2)
+		}
+		th, e1 := strconv.Atoi(r[1])
+		l, e2 := strconv.Atoi(r[2])
+		p, e3 := strconv.Atoi(r[3])
+		if r[0] == "" || e1 != nil || e2 != nil || e3 != nil || l < 0 || p < 0 {
+			return fmt.Errorf("penduduk-desa.csv baris %d tidak valid", i+2)
+		}
+		s.penduduk[sasaranKunci{tahun: th, desa: r[0]}] = [2]int{l, p}
+	}
+	return nil
+}
+
+// JumlahPenduduk menjumlahkan penduduk (laki-laki dan perempuan) beberapa desa pada tahun tertentu. ok=false bila ada
+// desa yang belum punya data tahun itu.
+func (s *Sasaran) JumlahPenduduk(tahun int, kodeDesa []string) (jiwa int, ok bool) {
+	if s == nil || len(kodeDesa) == 0 {
+		return 0, false
+	}
+	for _, d := range kodeDesa {
+		v, ada := s.penduduk[sasaranKunci{tahun: tahun, desa: d}]
+		if !ada {
+			return 0, false
+		}
+		jiwa += v[0] + v[1]
+	}
+	return jiwa, true
 }
