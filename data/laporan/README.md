@@ -14,6 +14,7 @@ Ditranskripsi dari Lampiran Permenkes 31/2019 tentang Sistem Informasi Puskesmas
 | `satuan` | satuan yang dicantumkan lampiran (mis. `orang`, `hari`); kosong bila tidak ada |
 | `kolom` | `judul` (baris judul bagian), `jumlah` (satu angka), atau `baru_lama` (kolom Baru dan Lama) |
 | `sumber` | kunci perhitungan otomatis, atau `isian` bila data belum tercatat di RME dan diisi Puskesmas; baris judul tanpa sumber |
+| `definisi` | definisi operasional dari Tabel 10 Tata Cara Pengisian (Lampiran II PMK 31/2019), disalin apa adanya; ditampilkan sebagai tombol "?" di samping baris. Kosong bila lampiran menulis "Cukup jelas" |
 
 Pemuat (`internal/modules/laporan/formulir10.go`) menolak CSV yang tidak konsisten: baris `jumlah`/`baru_lama` wajib
 berisi `isian`, salah satu kunci di bawah, atau berawalan `lab:`/`tindakan:`. Kunci yang dikenal `HitungF10`:
