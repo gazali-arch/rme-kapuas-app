@@ -119,21 +119,26 @@ Perbaikan penulisan dari lampiran: `R.51` → `R51` (Nyeri orofasial). Blok Z00�
 Formulir 11. Kolom laporan sama dengan Formulir 11 (kasus baru per 10 kelompok umur, jumlah kasus baru L, P, JML,
 kasus lama L, P, JML) dengan kelompok umur di atas.
 
-## `formulir-02.csv`, `formulir-03.csv`, `formulir-20.csv`: formulir isian Puskesmas (Formulir 2, 3, 20)
+## `formulir-01.csv`, `formulir-02.csv`, `formulir-03.csv`, `formulir-20.csv`: formulir isian Puskesmas (Formulir 1, 2, 3, 20)
 
-Ditranskripsi dari Lampiran Permenkes 31/2019 (Formulir 2 Promosi Kesehatan bulanan, Formulir 3 Kesehatan Lingkungan
-bulanan, Formulir 20 Laporan Tahunan Program). Datanya belum tercatat di RME, sehingga seluruhnya diisi Puskesmas
-(Kapus, Admin Puskesmas, PJ Klaster). Pemuat: `internal/modules/laporan/formisian.go` (fungsi `MuatFormIsian`). Kolom:
+Ditranskripsi dari Lampiran Permenkes 31/2019 (Formulir 1 Data Dasar Puskesmas tahunan, Formulir 2 Promosi Kesehatan
+bulanan, Formulir 3 Kesehatan Lingkungan bulanan, Formulir 20 Laporan Tahunan Program). Datanya belum tercatat di RME,
+sehingga angka dan pilihannya diisi Puskesmas; baris berjenis `otomatis` dibaca dari data berversi (lihat di bawah).
+Yang boleh mengisi adalah peran aktif yang memegang izin `laporan.isi` (`auth.IzinIsiLaporan`, diperiksa fungsi
+`BolehIsi` di `internal/modules/laporan/isian.go`). Menurut matriks peran di `internal/platform/auth/izin.go`, izin itu
+dimiliki `kapus`, `admin_puskesmas`, dan `pj_klaster`; peran lain (termasuk `dinkes_bidang`) hanya melihat. Pemuat:
+`internal/modules/laporan/formisian.go` (fungsi `MuatFormIsian`). Kolom:
 
 | Kolom | Isi |
 |---|---|
 | `versi` | `PMK31-2019` |
 | `kunci` | penanda baris unik dalam satu berkas (mis. `1.a`, `A.1.8`); dipakai sebagai kunci simpan isian, JANGAN diubah setelah dipakai |
-| `jenis` | `judul`, `angka`, `pilihan`, `desa`, atau `catatan` |
+| `jenis` | `judul`, `angka`, `pilihan`, `desa`, `daftar`, `otomatis`, atau `catatan` |
 | `label` | teks baris sesuai lampiran (wajib terisi) |
 | `satuan` | satuan dari lampiran (mis. `buah`, `orang`); boleh kosong |
-| `kolom` | untuk `angka` dan `desa`: judul kolom dipisah titik koma; kosong berarti satu kolom `Jumlah` |
-| `pilihan` | untuk `pilihan`: opsi dipisah titik koma, minimal dua (mis. `Ya;Tidak`) |
+| `kolom` | untuk `angka`, `desa`, dan `daftar`: judul kolom dipisah titik koma; kosong berarti satu kolom `Jumlah` |
+| `pilihan` | untuk `pilihan`: opsi dipisah titik koma, minimal dua (mis. `Ya;Tidak`); untuk `otomatis`: kunci sumber nilai; untuk `daftar`: sumber master sarana |
+| `definisi` | definisi operasional dari Tabel Tata Cara Pengisian (Lampiran II PMK 31/2019), disalin apa adanya; ditampilkan sebagai tombol "?" di samping baris. Boleh kosong. Kolom ke-8 ada di baris pertama keempat berkas; pemuat membacanya bila baris punya lebih dari 7 kolom (`len(r) > 7`) |
 
 Jenis baris:
 
@@ -143,7 +148,35 @@ Jenis baris:
 | `angka` | satu baris angka, satu atau beberapa kolom |
 | `pilihan` | satu pilihan dari daftar opsi |
 | `desa` | tabel dengan baris per desa wilayah kerja (dari `data/wilayah/wilayah-kerja.csv`) dan baris JUMLAH |
+| `daftar` | tabel satu baris per sarana dari master sarana (lihat "Sumber otomatis tambahan" di bawah) |
+| `otomatis` | nilai dibaca dari data berversi, bukan diisi pengguna; kunci sumbernya ditulis di kolom `pilihan`. Berlaku untuk satu Puskesmas: di lingkup kabupaten nilainya kosong sehingga tampil "–" (`nilaiOtomatis` mengembalikan teks kosong bila lingkup bukan satu Puskesmas). Pemuat menolak kunci yang tidak ada di daftar di bawah |
 | `catatan` | bagian lampiran yang belum dapat diisi di aplikasi (tampil dengan tanda `Menyusul`) |
+
+Kunci sumber `otomatis` yang dikenal (`sumberOtomatis` dan `nilaiOtomatis` di `internal/modules/laporan/formisian.go`).
+Nilai kosong tampil "–":
+
+| Kunci | Nilai |
+|---|---|
+| `puskesmas_nama` | nama Puskesmas (`data/wilayah/puskesmas.csv`) |
+| `puskesmas_kode` | kode Puskesmas |
+| `puskesmas_alamat` | alamat Puskesmas |
+| `puskesmas_kecamatan` | kecamatan Puskesmas |
+| `puskesmas_kabupaten` | bagian kedua dari belakang pada alamat yang dipisah ", " (kabupaten); kosong bila alamat kurang dari dua bagian |
+| `puskesmas_provinsi` | bagian terakhir alamat (provinsi); kosong bila alamat kurang dari dua bagian |
+| `puskesmas_koordinat` | "lintang, bujur" Puskesmas; kosong bila salah satunya tidak ada |
+| `kategori_wilayah` | karakteristik wilayah Puskesmas (kolom karakteristik di `puskesmas.csv`) |
+| `kategori_kemampuan` | kemampuan Puskesmas (kolom kemampuan di `puskesmas.csv`, mis. Rawat Inap) |
+| `jumlah_desa` | jumlah desa/kelurahan wilayah kerja menurut `data/wilayah/wilayah-kerja.csv`; kosong bila tidak ada desa |
+| `jumlah_penduduk` | jumlah penduduk (laki-laki ditambah perempuan) semua desa wilayah kerja menurut `data/wilayah/penduduk-desa.csv` untuk tahun laporan (data ada untuk 2027–2030); kosong ("–") bila satu desa saja tidak punya data tahun itu |
+| `jumlah_pustu` | jumlah Pustu di desa wilayah kerja menurut master UPKDK (`upkdk:Pustu`) |
+| `jumlah_poskesdes` | jumlah Poskesdes menurut master UPKDK (`upkdk:Poskesdes`) |
+| `jumlah_polindes` | jumlah Polindes menurut master UPKDK (`upkdk:Polindes`) |
+| `jumlah_posyandu` | jumlah Posyandu menurut master Posyandu (`posyandu`) |
+| `jumlah_sd` | jumlah sekolah jenjang SD menurut master sekolah (`sekolah:sd`) |
+| `jumlah_sltp` | jumlah sekolah jenjang SLTP (`sekolah:sltp`) |
+| `jumlah_slta` | jumlah sekolah jenjang SLTA (`sekolah:slta`) |
+
+Kunci `jumlah_pustu` sampai `jumlah_slta` kosong bila master sarana belum termuat.
 
 Judul kolom boleh diberi rumus setelah tanda sama dengan, dengan nomor kolom (mulai 1) dalam baris yang sama:
 
@@ -153,8 +186,17 @@ Judul kolom boleh diberi rumus setelah tanda sama dengan, dengan nomor kolom (mu
 Kolom rumus dihitung aplikasi dan tidak diisi pengguna. Rumus yang merujuk nomor kolom di luar baris ditolak saat
 server mulai.
 
-Bagian yang masih `catatan` (daftar UKBM, daftar mitra kemitraan, imunisasi anak sekolah per sekolah) menunggu master
-UKBM/Posyandu dan master sekolah.
+Bagian yang masih `catatan` pada Formulir 2, 3, dan 20 adalah alamat, sumber pembiayaan, dan kegiatan tiap UKBM serta UKBM
+lain (Formulir 2, A.2.3) dan daftar nama mitra kemitraan (Formulir 20, 1.c): keduanya isian teks yang belum didukung.
+Daftar UKBM (Posyandu, Poskesdes, Polindes) dan imunisasi anak sekolah per sekolah sudah berjenis `daftar`.
+
+### Formulir 1 (`formulir-01.csv`)
+
+Formulir tahunan (`Periode: "tahunan"`; kunci rute `/rme/laporan/formulir-1`). Bagian III.B disusun menurut klaster
+Permenkes 19/2024 Pasal 40 sampai 44, bukan UKM Esensial, UKM Pengembangan, dan UKP seperti lampiran PMK 31/2019.
+Bagian F (data pegawai) dan G (peralatan), serta isian teks dan tanggal (desa/kelurahan, kode pos, telepon, fax, email,
+tanggal dan nomor SK izin, registrasi, dan akreditasi), belum didukung: baris itu berjenis `catatan` dan tampil
+"Menyusul". Rincian ada di `docs/catatan-selisih-pmk31.md`, bagian "Formulir 1 Data Dasar".
 
 ## Sumber otomatis tambahan pada formulir isian
 
