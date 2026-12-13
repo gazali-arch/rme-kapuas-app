@@ -213,6 +213,15 @@ type TarifLayanan struct {
 	Sumber   string
 }
 
+type TutupBuku struct {
+	FacilityID string
+	Periode    string
+	Status     string
+	Oleh       string
+	DikunciAt  time.Time
+	Isi        []byte
+}
+
 type User struct {
 	ID              string
 	Username        string

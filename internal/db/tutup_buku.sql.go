@@ -45,24 +45,15 @@ const tutupBukuSejak = `-- name: TutupBukuSejak :many
 SELECT facility_id, periode, status, oleh, dikunci_at, isi FROM tutup_buku WHERE periode >= $1
 `
 
-type TutupBukuSejakRow struct {
-	FacilityID string
-	Periode    string
-	Status     string
-	Oleh       string
-	DikunciAt  time.Time
-	Isi        []byte
-}
-
-func (q *Queries) TutupBukuSejak(ctx context.Context, periode string) ([]TutupBukuSejakRow, error) {
+func (q *Queries) TutupBukuSejak(ctx context.Context, periode string) ([]TutupBuku, error) {
 	rows, err := q.db.Query(ctx, tutupBukuSejak, periode)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []TutupBukuSejakRow
+	var items []TutupBuku
 	for rows.Next() {
-		var i TutupBukuSejakRow
+		var i TutupBuku
 		if err := rows.Scan(
 			&i.FacilityID,
 			&i.Periode,
