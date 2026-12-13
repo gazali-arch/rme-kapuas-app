@@ -145,9 +145,10 @@ func (s *Store) saranCatatan(r Rawat, nama, peran string) map[string]string {
 			case "tetap":
 				v = kolom
 			case "sesi":
-				if kolom == "nama" {
+				switch kolom {
+				case "nama":
 					v = nama
-				} else if kolom == "penolong" {
+				case "penolong":
 					switch peran {
 					case "dokter":
 						v = "Dokter"
