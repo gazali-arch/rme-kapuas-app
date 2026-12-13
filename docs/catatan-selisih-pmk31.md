@@ -153,3 +153,29 @@ dan jumlah total meninggal per desa.
   kelengkapan hanya untuk baris isian); Formulir 11 dilipat per kelompok A sampai O dengan jumlah kasus (tanpa warna
   merah/kuning/hijau karena angkanya otomatis). Formulir 13 tanpa kelompok tetap satu tabel. Lipat hanya di layar; unduhan
   Excel tetap memuat semua baris.
+
+## Laporan Klaster (format Dinkes Kab. Kapuas)
+
+Laporan Klaster memakai mesin formulir isian (`data/laporan/klaster-*.csv`), satu formulir per lembar format Dinkes di
+`rme-kapuas-referensi/laporan/`: PWS KIA (ANC, Bersalin, ANC Terpadu, Data Bumil Komplikasi, Pelatihan), KB, Lansia
+(Capaian dan Morbiditas), dan SPM Usia Produktif. Format Dinkes berbaris per Puskesmas; di aplikasi Puskesmas mengisi per desa
+dan lingkup kabupaten menampilkan satu baris per Puskesmas (jumlah desanya), sehingga rekap Dinkes sama dengan format.
+
+- **Kolom sasaran otomatis** dari tabel sasaran KMK 920/2025 per desa dan tahun laporan (tersedia 2027–2030): sasaran ibu hamil
+  (PWS ANC, Komplikasi), sasaran ibu bersalin/nifas (PWS Bersalin), sasaran pra lansia 45–59, lansia 60+, dan lansia risiko
+  tinggi 70+ (Lansia), dan target usia produktif 15–64 tahun (SPM Usia Produktif). Angka sasaran pada format 2026 dicocokkan
+  dengan kelompok KMK tahun 2027 dan berselisih kecil (sekitar 0,5% untuk usia produktif, 2–5% untuk lansia) karena beda tahun.
+- **Persen** dihitung bila pembaginya jelas: terhadap kolom sasaran (K4, TTD 90, ANC 6x/8x, persalinan nakes di faskes, KF1,
+  KF4), komplikasi ditangani terhadap perkiraan komplikasi, dan SPM Usia Produktif total terhadap target (rumus terlihat dari angka
+  format 2026). **Belum dihitung** karena pembaginya tidak tertulis: persen deteksi risiko tinggi dan rujukan risti (PWS ANC),
+  persen KB aktif, KB pasca persalinan, dan KB pasca abortus, persen Posyandu lansia aktif, long term care, dan tenaga terlatih
+  (tingkat kabupaten).
+- **Diisi Puskesmas sampai ada angka berversi:** bumil risiko tinggi, sasaran bulin risiko tinggi, dan perkiraan bumil dengan
+  komplikasi (biasanya persentase sasaran; AGENTS Bagian 8 melarang koefisien ditulis tetap, perlu tabel konstanta berversi Dinkes).
+- **Kumulatif:** format KB dan kolom 4T PWS ANC bersifat kumulatif dari Januari; di aplikasi diisi angka kumulatif seperti pada
+  format. Penjumlahan otomatis antarbulan menyusul.
+- **Belum dimuat:** kolom "Laporan bulan/Pelaporan bulan" pada format (tanggal laporan) dan target bulanan di judul lembar PWS ANC.
+- **Catin** (`Form Lap. Catin 2026 Kab. Kapuas.xlsm`) belum dibuat: buku kerja bermakro dengan banyak lembar (Form 1–7, review,
+  form cepat) dan data per orang; perlu pembahasan bentuk laporannya.
+- **Pengambilan otomatis dari RME menyusul** (mis. K1, K4, persalinan, KF dari modul KIA dan persalinan; KB dari kunjungan KB;
+  lansia dari modul lansia).

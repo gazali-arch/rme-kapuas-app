@@ -1,0 +1,7 @@
+versi,kunci,jenis,label,satuan,kolom,pilihan,definisi
+DINKES-KAPUAS-2026,A,judul,A. Pemeriksaan Hb,,,,
+DINKES-KAPUAS-2026,A.1,desa,Hb dan anemia per desa,,K1;Diperiksa Hb;Total anemia (Hb < 11 g/dl);Trimester 1: anemia 8-11;Trimester 1: anemia < 8;Trimester 3: anemia 8-11;Trimester 3: anemia < 8,,Sumber: Format LAPORAN PWS KIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,B,judul,B. Kurang energi kronis (KEK),,,,
+DINKES-KAPUAS-2026,B.1,desa,LiLA dan KEK per desa,,"Diperiksa LiLA;KEK (LiLA < 23,5 cm);Ibu hamil KEK yang mendapatkan makanan tambahan",,Sumber: Format LAPORAN PWS KIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,C,judul,"C. Protein urin, skrining pre-eklampsia, dan gula darah",,,,
+DINKES-KAPUAS-2026,C.1,desa,"Protein urin, pre-eklampsia, dan gula darah per desa",,Protein urin diperiksa;Protein urin positif (+);Ibu hamil yang mendapat skrining pre-eklampsia;Gula darah diperiksa;Gula darah > 140 mg/dl,,Sumber: Format LAPORAN PWS KIA 2026 Dinkes Kab. Kapuas.

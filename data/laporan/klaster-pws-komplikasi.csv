@@ -1,0 +1,7 @@
+versi,kunci,jenis,label,satuan,kolom,pilihan,definisi
+DINKES-KAPUAS-2026,A,judul,A. Bumil dengan komplikasi kebidanan ditangani,,,,
+DINKES-KAPUAS-2026,A.1,desa,Komplikasi kebidanan ditangani per desa,,Sasaran ibu hamil (KMK 920/2025)=sasaran:ibu_hamil;Perkiraan bumil dengan komplikasi kebidanan;Bumil dengan komplikasi kebidanan yang ditangani (jumlah);Ditangani (%)=3/2,,Persen = bumil dengan komplikasi kebidanan yang ditangani dibagi perkiraan bumil dengan komplikasi kebidanan (urutan kolom format Dinkes). Perkiraan diisi Puskesmas sampai angka perkiraan berversi ditetapkan Dinkes.
+DINKES-KAPUAS-2026,B,judul,B. Jumlah komplikasi kebidanan menurut jenis,,,,
+DINKES-KAPUAS-2026,B.1,desa,Jenis komplikasi kebidanan per desa,,HDK;Abortus;Kurang energi kronis (KEK);Anemia;Perdarahan pasca salin;Perdarahan;Tuberkulosis;Malaria;Infeksi lainnya;Preeklampsia/eklampsia;Diabetes melitus;Jantung;COVID-19;Obesitas;Penyebab lainnya,,Sumber: Format LAPORAN PWS KIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,C,judul,C. Jumlah komplikasi menurut waktu,,,,
+DINKES-KAPUAS-2026,C.1,desa,Komplikasi menurut waktu per desa,,Dalam kehamilan;Dalam persalinan;Pasca persalinan (nifas),,Sumber: Format LAPORAN PWS KIA 2026 Dinkes Kab. Kapuas.

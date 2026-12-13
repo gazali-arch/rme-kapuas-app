@@ -1,0 +1,7 @@
+versi,kunci,jenis,label,satuan,kolom,pilihan,definisi
+DINKES-KAPUAS-2026,A,judul,A. Persalinan,,,,
+DINKES-KAPUAS-2026,A.1,desa,Persalinan per desa,,"Sasaran ibu bersalin/nifas (KMK 920/2025)=sasaran:ibu_melahirkan_nifas;Sasaran ibu bersalin risiko tinggi;Persalinan nakes: keterangan kembar;Persalinan nakes di fasilitas kesehatan (SPM bersalin, abs);Persalinan nakes di faskes (%)=4/1;Persalinan nakes di non fasyankes;Total persalinan oleh nakes=4+6;Persalinan oleh dukun (abs);Total ibu nifas (PN + non nakes)=7+8",,Persen terhadap sasaran (KMK 920/2025); pembagi menurut kolom sasaran di sebelah kiri.
+DINKES-KAPUAS-2026,B,judul,"B. Bayi lahir, komplikasi, dan nifas",,,,
+DINKES-KAPUAS-2026,B.1,desa,"Komplikasi, bayi lahir, IMD, dan vitamin A nifas per desa",,Ibu melahirkan dengan komplikasi;Bayi lahir mati;Bayi lahir hidup;Bayi dengan IMD (abs);Vitamin A nifas (abs);Persalinan prematur (abs),,Sumber: Format LAPORAN PWS KIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,C,judul,C. Kunjungan nifas (KF),,,,
+DINKES-KAPUAS-2026,C.1,desa,Kunjungan nifas per desa,,Sasaran ibu bersalin/nifas (KMK 920/2025)=sasaran:ibu_melahirkan_nifas;KF1 (abs);KF1 (%)=2/1;KF2 (abs);KF3 (abs);KF4 (abs);KF4 (%)=6/1,,Persen terhadap sasaran (KMK 920/2025); pembagi menurut kolom sasaran di sebelah kiri.

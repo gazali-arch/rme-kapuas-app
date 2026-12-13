@@ -1,0 +1,7 @@
+versi,kunci,jenis,label,satuan,kolom,pilihan,definisi
+DINKES-KAPUAS-2026,A,judul,A. Pra lansia (45-59 tahun),,,,
+DINKES-KAPUAS-2026,A.1,desa,Kesakitan pra lansia per desa,,Gangguan mental;IMT lebih;IMT kurang;Hipertensi;Anemia;Kolesterol tinggi;DM;Asam urat tinggi;Gangguan ginjal;Gangguan kognitif;Gangguan penglihatan;Gangguan pendengaran;Lain-lain,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,B,judul,B. Lansia (≥ 60 tahun),,,,
+DINKES-KAPUAS-2026,B.1,desa,Kesakitan lansia ≥ 60 tahun per desa,,Gangguan mental;IMT lebih;IMT kurang;Hipertensi;Anemia;Kolesterol tinggi;DM;Asam urat tinggi;Gangguan ginjal;Gangguan kognitif;Gangguan penglihatan;Gangguan pendengaran;Lain-lain,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
+DINKES-KAPUAS-2026,C,judul,C. Lansia (≥ 70 tahun),,,,
+DINKES-KAPUAS-2026,C.1,desa,Kesakitan lansia ≥ 70 tahun per desa,,Gangguan mental;IMT lebih;IMT kurang;Hipertensi;Anemia;Kolesterol tinggi;DM;Asam urat tinggi;Gangguan ginjal;Gangguan kognitif;Gangguan penglihatan;Gangguan pendengaran;Lain-lain,,Sumber: Format LAPORAN LANSIA 2026 Dinkes Kab. Kapuas.
