@@ -1,0 +1,25 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "refresh-cw"}} Sinkronisasi SATUSEHAT</h1><p class="muted small">{{.Unit.Nama}} · {{tgl .Now}} · {{jam .Now}}</p></div>
+  <a class="btn btn-ghost btn-sm" href="/rme/admin/jadwal">Kembali ke Administrasi</a>
+</header>
+<p class="demo-banner" role="note">{{icon "info"}} Prototipe. Pengirim ke SATUSEHAT belum terpasang: pekerjaan menunggu di status <strong>Menunggu konfigurasi</strong> (bukan gagal) sampai kredensial dipasang oleh Dinkes di A-Dinkes. Isi data pasien tidak ditampilkan di layar ini.</p>
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{if .Sukses}}<p class="form-note ok" role="status">{{.Sukses}}</p>{{end}}
+<section class="card" aria-labelledby="h-sk">
+  <h2 id="h-sk">Antrean pengiriman <span class="muted small">· menunggu <span class="num">{{index .Ringkas "MENUNGGU"}}</span> · menunggu konfigurasi <span class="num">{{index .Ringkas "MENUNGGU_KONFIGURASI"}}</span> · gagal sementara <span class="num">{{index .Ringkas "GAGAL_SEMENTARA"}}</span> · berhasil <span class="num">{{index .Ringkas "BERHASIL"}}</span> · perlu perbaikan <span class="num">{{index .Ringkas "DEAD_LETTER"}}</span></span></h2>
+  {{if .Baris}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Dibuat</th><th>Jenis</th><th>Sumber</th><th>Status</th><th class="r">Percobaan</th><th>Catatan</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Baris}}<tr{{if eq .Status "DEAD_LETTER"}} class="prio"{{end}}>
+      <td class="small">{{tgl .Dibuat}} {{jam .Dibuat}}</td><td class="small">{{.Jenis}}</td><td class="mono small">{{.RefID}}</td>
+      <td>{{if eq .Status "BERHASIL"}}<span class="chip st-ok">Berhasil</span>{{else if eq .Status "DEAD_LETTER"}}<span class="chip st-no">Perlu perbaikan</span>{{else if eq .Status "GAGAL_SEMENTARA"}}<span class="chip st-wait">Gagal sementara</span>{{else if eq .Status "MENUNGGU_KONFIGURASI"}}<span class="chip st-do">Menunggu konfigurasi</span>{{else}}<span class="chip">Menunggu</span>{{end}}</td>
+      <td class="r num">{{.Percobaan}}</td>
+      <td class="small">{{with .Galat}}{{.}}<br>{{end}}{{if .Peringatan}}<details><summary>{{len .Peringatan}} peringatan pra-kirim</summary><ul>{{range .Peringatan}}<li>{{.}}</li>{{end}}</ul></details>{{end}}<span class="muted">terminologi {{.Terminologi}}</span></td>
+      <td>{{if eq .Status "DEAD_LETTER"}}<form method="post" action="/rme/admin/bridging/{{.ID}}/ulang"><button class="btn btn-sm btn-primary" type="submit">Kirim ulang</button></form>{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<div class="empty">{{icon "refresh-cw"}}<p>Belum ada pekerjaan di antrean. Rawat inap yang dipulangkan otomatis masuk ke sini.</p></div>{{end}}
+</section>
+{{end}}

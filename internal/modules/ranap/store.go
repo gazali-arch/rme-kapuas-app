@@ -318,6 +318,9 @@ type Store struct {
 	klaim  map[string]*Klaim
 	nomor  int
 	simpan Penyimpan
+	// SetelahPulang dipanggil (di luar kunci) sesudah pasien berhasil dipulangkan, mis. untuk menaruh pengiriman SATUSEHAT
+	// di antrean. Galatnya hanya dicatat; tidak membatalkan pemulangan.
+	SetelahPulang func(Rawat)
 }
 
 // NewStore membuat Store.
@@ -920,7 +923,7 @@ func (s *Store) Pulangkan(ctx context.Context, id, unit string, in IsianPulang, 
 	if len(p.Dx) == 0 {
 		return ErrDxPulang
 	}
-	return s.edit(ctx, id, unit, oleh, "SIGN rawat inap pulang "+in.Cara, func(r *Rawat, now time.Time) error {
+	err := s.edit(ctx, id, unit, oleh, "SIGN rawat inap pulang "+in.Cara, func(r *Rawat, now time.Time) error {
 		if in.Cara == "APS" && !r.AdaPernyataan("APS") {
 			return ErrPerluAPS
 		}
@@ -935,6 +938,15 @@ func (s *Store) Pulangkan(ctx context.Context, id, unit string, in IsianPulang, 
 		}
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	if s.SetelahPulang != nil {
+		if x, ok := s.Get(id); ok {
+			s.SetelahPulang(x)
+		}
+	}
+	return nil
 }
 
 // SidikSah menyatakan sidik tanda tangan pulang masih cocok dengan isi catatan.

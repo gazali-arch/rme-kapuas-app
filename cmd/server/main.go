@@ -13,11 +13,14 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
+	"sync"
 	"syscall"
 	"time"
 
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/integrations/satusehat"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kinerja"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
@@ -27,6 +30,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/sinkron"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
@@ -35,6 +39,19 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/reporting"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+// pekerjaLatar menampung pekerja latar yang dibuat newHandler; run menjalankannya sampai server berhenti. Uji yang
+// memanggil newHandler langsung tidak menjalankan pekerja.
+var (
+	pekerjaMu    sync.Mutex
+	pekerjaLatar []func(context.Context)
+)
+
+func daftarkanPekerja(f func(context.Context)) {
+	pekerjaMu.Lock()
+	defer pekerjaMu.Unlock()
+	pekerjaLatar = append(pekerjaLatar, f)
+}
 
 // version diisi saat build (-ldflags "-X main.version=..."); "dev" bila dibangun lokal.
 var version = "dev"
@@ -86,6 +103,11 @@ func run() error {
 	if pool != nil {
 		go housekeeping.New(pool).Run(ctx)
 	}
+	pekerjaMu.Lock()
+	for _, f := range pekerjaLatar {
+		go f(ctx)
+	}
+	pekerjaMu.Unlock()
 	errc := make(chan error, 1)
 	go func() {
 		log.Printf("prototipe versi %s berjalan di http://%s (env=%s)", cfg.Version, cfg.Addr, cfg.Env)
@@ -272,6 +294,42 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan Rawat Inap ke database: %w", err)
 		}
 	}
+	antrean := satusehat.NewStore(store.Now)
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := antrean.PakaiPenyimpan(ctx, &satusehat.Postgres{Pool: pool})
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan antrean SATUSEHAT ke database: %w", err)
+		}
+	}
+	// Pengirim HTTP ke SATUSEHAT belum ada: pekerjaan menunggu di MENUNGGU_KONFIGURASI sampai pengirim dipasang.
+	daftarkanPekerja(func(ctx context.Context) { antrean.Jalan(ctx, time.Minute) })
+	inap.SetelahPulang = func(x ranap.Rawat) {
+		if x.Pulang == nil {
+			return
+		}
+		p, _ := store.PasienByID(x.PasienID)
+		in := satusehat.MasukanRanap{RawatID: x.ID, NIK: p.NIK, NamaPasien: p.Nama, DPJP: x.DPJP, Masuk: x.Masuk, Pulang: x.Pulang.Waktu,
+			Hari: x.HariRawat(x.Pulang.Waktu), Bed: x.Bed, CaraPulang: x.Pulang.Cara, Keterangan: strings.TrimSpace(x.Pulang.Kondisi + ". " + x.Pulang.Kontrol)}
+		if t, ok := mRanap.CariTT(x.Unit, x.Bed); ok {
+			in.Kelas = t.Kelas
+		}
+		for _, d := range x.Pulang.Dx {
+			in.Dx = append(in.Dx, satusehat.Dx{Kode: d.Kode, Display: d.Display})
+		}
+		payload, peringatan, err := satusehat.EncounterRanap(in)
+		if err != nil {
+			log.Printf("susun payload SATUSEHAT %s: %v", x.ID, err)
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if _, _, err := antrean.Enqueue(ctx, x.Unit, satusehat.JenisEncounterRanap, "ranap:"+x.ID+":pulang", x.ID, payload, peringatan); err != nil {
+			log.Printf("antrean SATUSEHAT %s: %v", x.ID, err)
+		}
+	}
+	sinkron.New(cfg, rend, store, antrean).Routes(mux)
 	rh := ranap.New(cfg, rend, inap)
 	rh.PIN = authSvc // verifikasi instruksi lisan dan resume pulang dengan PIN tanda tangan
 	rh.Routes(mux)
