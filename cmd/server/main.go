@@ -280,6 +280,16 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		}
 		return out
 	}
+	lap.Isian = laporan.NewStoreIsian()
+	lap.Isian.Catat = store.Catat
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := lap.Isian.PakaiPenyimpan(ctx, &laporan.PostgresIsian{Pool: pool}, store.Now())
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan isian laporan ke database: %w", err)
+		}
+	}
 	if lap.Katalog, err = laporan.MuatKatalog(rmekapuas.Assets); err != nil {
 		return nil, fmt.Errorf("katalog laporan: %w", err)
 	}

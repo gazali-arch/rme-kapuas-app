@@ -99,6 +99,17 @@ type HasilLab struct {
 	UpdatedAt    time.Time
 }
 
+type IsianLaporan struct {
+	FacilityID string
+	Formulir   string
+	Periode    string
+	Kunci      string
+	Baru       *int32
+	Lama       *int32
+	DiisiOleh  string
+	UpdatedAt  time.Time
+}
+
 type Kecamatan struct {
 	Kode string
 	Nama string

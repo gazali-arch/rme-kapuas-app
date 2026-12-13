@@ -16,6 +16,7 @@ const (
 	IzinLab         Izin = "lab"               // worklist, pengisian, dan validasi hasil laboratorium Puskesmas
 	IzinLaporan     Izin = "laporan"           // laporan agregat Puskesmas (LB-1), tanpa identitas pasien
 	IzinLaporanKab  Izin = "laporan.kabupaten" // laporan agregat seluruh Puskesmas (Dinkes), tanpa identitas pasien
+	IzinIsiLaporan  Izin = "laporan.isi"       // mengisi angka laporan yang belum tercatat di RME (Puskesmas sendiri)
 	IzinKelolaAkun  Izin = "akun.kelola"       // membuat akun dan menugaskan peran di Puskesmas sendiri (AGENTS 3.6 Lapis 2)
 	IzinKinerja     Izin = "kinerja.mandiri"   // melihat dan mengunduh rekap kinerja milik akun sendiri
 )
@@ -28,11 +29,11 @@ var matriks = map[string][]Izin{
 	"dokter_gigi":         {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"perawat":             {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"bidan":               {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
-	"kapus":               {IzinAdmin, IzinLaporan, IzinIdentitas, IzinPengaturan},
-	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinLaporan, IzinPengaturan},
+	"kapus":               {IzinAdmin, IzinLaporan, IzinIsiLaporan, IzinIdentitas, IzinPengaturan},
+	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinLaporan, IzinIsiLaporan, IzinPengaturan},
 	"apoteker_unit":       {IzinApotek, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"lab_analyst":         {IzinLab, IzinIdentitas, IzinPengaturan, IzinKinerja},
-	"pj_klaster":          {IzinLaporan, IzinPengaturan},
+	"pj_klaster":          {IzinLaporan, IzinIsiLaporan, IzinPengaturan},
 	"koordinator_program": {IzinPengaturan},
 	"dinkes_bidang":       {IzinLaporan, IzinLaporanKab, IzinPengaturan},
 }
