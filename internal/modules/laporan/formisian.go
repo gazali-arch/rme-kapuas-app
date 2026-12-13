@@ -724,6 +724,35 @@ type ItemBagian struct {
 	Sub   *BagianIsian
 }
 
+// Kelas menyatakan status kelengkapan: "merah" (belum ada yang diisi), "kuning" (sebagian), "hijau" (lengkap);
+// kosong bila bagian tidak punya sel isian.
+func (b BagianIsian) Kelas() string { return kelasLengkap(b.Terisi, b.Total) }
+
+// Pesan adalah keterangan status dalam kata (warna bukan satu-satunya penanda).
+func (b BagianIsian) Pesan() string {
+	switch b.Kelas() {
+	case "merah":
+		return fmt.Sprintf("Belum diisi (0 dari %d)", b.Total)
+	case "kuning":
+		return fmt.Sprintf("Sebagian (%d dari %d)", b.Terisi, b.Total)
+	case "hijau":
+		return fmt.Sprintf("Lengkap (%d dari %d)", b.Terisi, b.Total)
+	}
+	return ""
+}
+
+func kelasLengkap(terisi, total int) string {
+	switch {
+	case total == 0:
+		return ""
+	case terisi == 0:
+		return "merah"
+	case terisi < total:
+		return "kuning"
+	}
+	return "hijau"
+}
+
 // BelumLengkap adalah bagian yang masih merah atau kuning, untuk ringkasan di atas formulir.
 type BelumLengkap struct{ ID, Judul, Kelas, Pesan string }
 
