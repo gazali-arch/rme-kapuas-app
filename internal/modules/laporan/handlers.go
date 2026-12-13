@@ -45,7 +45,7 @@ type Handler struct {
 	Isian *StoreIsian
 	// Tutup menyimpan tutup buku bulanan. nil: tanpa tutup buku (semua LIVE_DRAFT).
 	Tutup *StoreTutup
-	// FormIsian adalah formulir yang seluruhnya diisi Puskesmas (Formulir 2, 3, 20).
+	// FormIsian adalah formulir yang seluruhnya diisi Puskesmas (Formulir 1, 2, 3, 4, 6, 7, 8, 9, 20).
 	FormIsian []FormIsian
 	// Katalog adalah daftar laporan per tema dari data/laporan/katalog.csv.
 	Katalog []Tema
@@ -72,7 +72,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/laporan/formulir-13", h.kesakitan(h.f13))
 	mux.HandleFunc("GET /rme/laporan/formulir-13.xlsx", h.kesakitanXLSX(h.f13))
 	mux.HandleFunc("GET /rme/laporan/wilayah", h.wilayah)
-	for _, f := range []string{"formulir-1", "formulir-2", "formulir-3", "formulir-20"} {
+	for _, f := range []string{"formulir-1", "formulir-2", "formulir-3", "formulir-4", "formulir-6", "formulir-7", "formulir-8", "formulir-9", "formulir-20"} {
 		mux.HandleFunc("GET /rme/laporan/"+f, func(w http.ResponseWriter, r *http.Request) { r.SetPathValue("form", f); h.formIsian(w, r) })
 		mux.HandleFunc("POST /rme/laporan/"+f, func(w http.ResponseWriter, r *http.Request) { r.SetPathValue("form", f); h.simpanFormIsian(w, r) })
 		mux.HandleFunc("GET /rme/laporan/"+f+".xlsx", func(w http.ResponseWriter, r *http.Request) { r.SetPathValue("form", f); h.formIsianXLSX(w, r) })

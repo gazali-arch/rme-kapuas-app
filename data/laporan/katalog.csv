@@ -2,12 +2,12 @@ versi,bagian,subtema,kode,judul,periode,klaster,sumber,status,rute,keterangan
 2026.2,pmk,A. Data dasar,Formulir 1,Laporan Tahunan Data Dasar Puskesmas,tahunan,1,campuran,tersedia,/rme/laporan/formulir-1,Identitas dan wilayah dibaca dari data berversi; angka dan pilihan diisi Puskesmas; pelayanan menurut klaster Permenkes 19/2024; data per pegawai (F) dan per alat (G) menyusul
 2026.2,pmk,B. Data program,Formulir 2,Laporan Bulanan Promosi Kesehatan,bulanan,1;5,manual,tersedia,/rme/laporan/formulir-2,Kegiatan per desa dan penyuluhan diisi Puskesmas; daftar UKBM menyusul bersama master UKBM
 2026.2,pmk,B. Data program,Formulir 3,Laporan Bulanan Kesehatan Lingkungan,bulanan,4,manual,tersedia,/rme/laporan/formulir-3,Inspeksi sarana air minum; TPM; TTU; rumah diisi Puskesmas
-2026.2,pmk,B. Data program,Formulir 4,"Laporan Bulanan Gizi, Kesehatan Ibu dan Anak",bulanan,2,campuran,rencana,,ANC; persalinan; nifas; bayi dan balita; gizi
+2026.2,pmk,B. Data program,Formulir 4,"Laporan Bulanan Gizi, Kesehatan Ibu dan Anak",bulanan,2,campuran,tersedia,/rme/laporan/formulir-4,Per desa menurut instrumen lampiran; diisi Puskesmas; pengambilan otomatis dari RME menyusul
 2026.2,pmk,B. Data program,Formulir 5,Laporan Bulanan Imunisasi,bulanan,2,campuran,tersedia,/rme/laporan/formulir-5,Hasil imunisasi bayi per desa dari kunjungan sehat; sasaran dari tabel sasaran Dinkes
-2026.2,pmk,B. Data program,Formulir 6,Laporan Bulanan Pengendalian Penyakit Menular,bulanan,4,campuran,rencana,,Kasus dari diagnosis RME; kegiatan lapangan diisi Puskesmas
-2026.2,pmk,B. Data program,Formulir 7,Laporan Bulanan Pengendalian Penyakit Tidak Menular,bulanan,3,otomatis,rencana,,Skrining PTM dan CKG; IVA dan SADANIS
-2026.2,pmk,B. Data program,Formulir 8,Laporan Bulanan Keperawatan Kesehatan Masyarakat,bulanan,5,campuran,rencana,,Asuhan keperawatan individu; keluarga; kelompok
-2026.2,pmk,B. Data program,Formulir 9,Laporan Bulanan Kesehatan Kerja dan Olah Raga,bulanan,3,campuran,rencana,,Pos UKK dan kebugaran
+2026.2,pmk,B. Data program,Formulir 6,Laporan Bulanan Pengendalian Penyakit Menular,bulanan,4,campuran,tersedia,/rme/laporan/formulir-6,Diisi Puskesmas (A sampai L); pengambilan kasus dari diagnosis RME menyusul
+2026.2,pmk,B. Data program,Formulir 7,Laporan Bulanan Pengendalian Penyakit Tidak Menular,bulanan,3,otomatis,tersedia,/rme/laporan/formulir-7,Diisi Puskesmas; pengambilan dari skrining PTM; CKG; IVA dan SADANIS menyusul
+2026.2,pmk,B. Data program,Formulir 8,Laporan Bulanan Keperawatan Kesehatan Masyarakat,bulanan,5,campuran,tersedia,/rme/laporan/formulir-8,Asuhan keperawatan individu; keluarga; kelompok; desa binaan (diisi Puskesmas)
+2026.2,pmk,B. Data program,Formulir 9,Laporan Bulanan Kesehatan Kerja dan Olah Raga,bulanan,3,campuran,tersedia,/rme/laporan/formulir-9,Pos UKK dan kebugaran (diisi Puskesmas)
 2026.2,pmk,B. Data program,Formulir 10,Laporan Bulanan Pelayanan Puskesmas,bulanan,5,campuran,tersedia,/rme/laporan/formulir-10,Kunjungan; rujukan; gigi; laboratorium; farmasi dari RME; rawat inap dan sebagian kegiatan diisi Puskesmas
 2026.2,pmk,B. Data program,Formulir 11,Laporan Bulanan Kesakitan Umum,bulanan,2;3;4;5,otomatis,tersedia,/rme/laporan/formulir-11,Daftar penyakit dan kolom sesuai lampiran; kasus baru dan lama per bulan
 2026.2,pmk,B. Data program,Formulir 12,"Laporan Bulanan Kesakitan Berdasarkan Gejala, Penyebab Penyakit atau Kondisi Pasien",bulanan,5,otomatis,rencana,,Memerlukan pemetaan kode unik gejala

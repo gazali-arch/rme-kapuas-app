@@ -16,25 +16,25 @@ Puskesmas, dari e-PKP). Penanda klaster adalah usulan awal dan dapat dikoreksi D
 | No | Nama (sesuai lampiran) | Status |
 |---|---|---|
 | 1 | Laporan Tahunan Data Dasar Puskesmas | **tersedia** (formulir isian; bagian F dan G menyusul) |
-| 2 | Laporan Bulanan Promosi Kesehatan | rencana |
-| 3 | Laporan Bulanan Kesehatan Lingkungan | rencana |
-| 4 | Laporan Bulanan Gizi, Kesehatan Ibu dan Anak | rencana |
-| 5 | Laporan Bulanan Imunisasi | rencana |
-| 6 | Laporan Bulanan Pengendalian Penyakit Menular | rencana |
-| 7 | Laporan Bulanan Pengendalian Penyakit Tidak Menular | rencana |
-| 8 | Laporan Bulanan Keperawatan Kesehatan Masyarakat | rencana |
-| 9 | Laporan Bulanan Kesehatan Kerja dan Olah Raga | rencana |
-| 10 | Laporan Bulanan Pelayanan Puskesmas | rencana |
+| 2 | Laporan Bulanan Promosi Kesehatan | **tersedia** |
+| 3 | Laporan Bulanan Kesehatan Lingkungan | **tersedia** |
+| 4 | Laporan Bulanan Gizi, Kesehatan Ibu dan Anak | **tersedia** |
+| 5 | Laporan Bulanan Imunisasi | **tersedia** |
+| 6 | Laporan Bulanan Pengendalian Penyakit Menular | **tersedia** |
+| 7 | Laporan Bulanan Pengendalian Penyakit Tidak Menular | **tersedia** |
+| 8 | Laporan Bulanan Keperawatan Kesehatan Masyarakat | **tersedia** |
+| 9 | Laporan Bulanan Kesehatan Kerja dan Olah Raga | **tersedia** |
+| 10 | Laporan Bulanan Pelayanan Puskesmas | **tersedia** |
 | 11 | Laporan Bulanan Kesakitan Umum | **tersedia** |
 | 12 | Laporan Bulanan Kesakitan Berdasarkan Gejala, Penyebab Penyakit atau Kondisi Pasien | rencana |
-| 13 | Laporan Bulanan Kesakitan Gigi dan Mulut | rencana |
+| 13 | Laporan Bulanan Kesakitan Gigi dan Mulut | **tersedia** |
 | 14 | Laporan Bulanan Kesakitan Terbanyak | **tersedia** |
-| 15 | Laporan Bulanan Data Kematian di Puskesmas | rencana |
+| 15 | Laporan Bulanan Data Kematian di Puskesmas | **tersedia** |
 | 16 | Laporan Bulanan Pemakaian dan Lembar Permintaan Obat (LPLPO) | **tersedia di menu Apotek** |
 | 17 | Laporan Data Mingguan Penyakit Menular Potensi KLB (W2) | rencana |
 | 18 | Laporan KLB 24 Jam (W1) | rencana |
 | 19 | Laporan Bulanan Data Kelahiran di Puskesmas | rencana |
-| 20 | Laporan Tahunan Program | rencana |
+| 20 | Laporan Tahunan Program | **tersedia** |
 
 ## Kasus baru dan lama (Formulir 11, 13, 14)
 

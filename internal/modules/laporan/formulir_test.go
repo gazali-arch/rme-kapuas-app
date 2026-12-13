@@ -148,10 +148,10 @@ func TestTutupBuku(t *testing.T) {
 	}
 }
 
-// TestFormIsian: Formulir 1, 2, 3, dan 20 termuat; rumus jumlah dan persentase; tabel desa menjumlahkan per desa.
+// TestFormIsian: Formulir 1, 2, 3, 4, 6, 7, 8, 9, dan 20 termuat; rumus jumlah dan persentase; tabel desa menjumlahkan per desa.
 func TestFormIsian(t *testing.T) {
 	forms, err := FormIsianBaku(rmekapuas.Assets)
-	if err != nil || len(forms) != 4 {
+	if err != nil || len(forms) != 9 {
 		t.Fatalf("FormIsianBaku = %d form, %v", len(forms), err)
 	}
 	for _, f := range forms {
