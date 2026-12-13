@@ -22,6 +22,7 @@ import (
 // BarisF10Def adalah satu baris Formulir 10.
 type BarisF10Def struct {
 	Versi, Bagian, No, Kegiatan, Satuan, Kolom, Sumber string
+	Definisi                                           string // definisi operasional Tabel 10 PMK 31/2019; kosong bila "Cukup jelas"
 }
 
 // sumberF10 adalah kunci perhitungan otomatis yang dikenal.
@@ -46,6 +47,9 @@ func MuatFormulir10(fsys fs.FS) ([]BarisF10Def, error) {
 			return nil, fmt.Errorf("formulir-10.csv baris %d: kolom kurang", i+2)
 		}
 		d := BarisF10Def{Versi: r[0], Bagian: r[1], No: r[2], Kegiatan: r[3], Satuan: r[4], Kolom: r[5], Sumber: r[6]}
+		if len(r) > 7 {
+			d.Definisi = r[7]
+		}
 		ok := d.Kolom == "judul" && d.Sumber == "" ||
 			(d.Kolom == "jumlah" || d.Kolom == "baru_lama") && (d.Sumber == "isian" || sumberF10[d.Sumber] ||
 				strings.HasPrefix(d.Sumber, "lab:") || strings.HasPrefix(d.Sumber, "tindakan:"))

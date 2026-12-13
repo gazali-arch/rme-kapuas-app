@@ -1,6 +1,5 @@
 {{define "layout"}}{{template "rme" .}}{{end}}
 {{define "isian_sel"}}{{if .Rumus}}<span class="mono muted" title="Dihitung otomatis">{{if .Ada}}{{.Teks}}{{else}}–{{end}}</span>{{else if .Nama}}<input class="form-input mono input-isian" name="{{.Nama}}" aria-label="{{.Label}}" value="{{if .Ada}}{{.Nilai}}{{end}}" inputmode="numeric" maxlength="12" autocomplete="off">{{else}}<span class="mono">{{if .Ada}}<strong>{{.Teks}}</strong>{{else}}<span class="muted">–</span>{{end}}</span>{{end}}{{end}}
-{{define "isian_def"}}{{with .Definisi}}<details class="isian-def"><summary aria-label="Definisi operasional" title="Definisi operasional (PMK 31/2019)">?</summary><p><strong>Definisi operasional:</strong> {{.}}</p></details>{{end}}{{end}}
 {{define "content"}}
 {{template "laporan_head" .}}
 <section class="card" aria-labelledby="h-isian">
