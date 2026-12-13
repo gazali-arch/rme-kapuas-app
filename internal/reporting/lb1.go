@@ -238,33 +238,6 @@ func BlokZ(kode string) bool {
 	return len(k) == 3 && k[0] == 'Z' && k[1] >= '0' && k[1] <= '9' && k[2] >= '0' && k[2] <= '9'
 }
 
-// TandaiKasusLama menentukan kasus baru dan lama dalam satu bulan laporan: kunjungan pertama pasien dengan suatu
-// penyakit pada bulan itu adalah kasus baru; kunjungan berikutnya dengan penyakit yang sama pada bulan yang sama
-// adalah kasus lama. "Penyakit yang sama" berarti baris Formulir 11 yang sama, atau kategori ICD-10 yang sama bila
-// tidak tercantum. Kasus tanpa ID pasien tetap dihitung baru. Urutan masukan tidak berpengaruh.
-func TandaiKasusLama(kasus []Kasus, form []DefF11) {
-	idx := make([]int, len(kasus))
-	for i := range idx {
-		idx[i] = i
-	}
-	sort.SliceStable(idx, func(a, b int) bool { return kasus[idx[a]].Kunjungan.Before(kasus[idx[b]].Kunjungan) })
-	sudah := map[string]bool{}
-	for _, i := range idx {
-		x := &kasus[i]
-		x.Lama = false
-		if x.Pasien == "" {
-			continue
-		}
-		p := "k:" + Kategori(x.Kode)
-		if r := CariBaris(form, x.Kode); r >= 0 {
-			p = "f:" + strconv.Itoa(r)
-		}
-		kunci := x.Pasien + "|" + x.Kunjungan.Format("2006-01") + "|" + p
-		x.Lama = sudah[kunci]
-		sudah[kunci] = true
-	}
-}
-
 // Opsi mengatur formulir kesakitan: pengelompokan umur dan diagnosis di luar daftar yang tetap dimasukkan ke
 // kelompok LAINNYA. Lainnya nil berarti semua diagnosis di luar daftar masuk LAINNYA (Formulir 11).
 type Opsi struct {
@@ -344,23 +317,24 @@ func HitungFormulir(kasus []Kasus, form []DefF11, nama func(kategori string) str
 	return out
 }
 
-// SepuluhBesar mengembalikan n kategori dengan kasus terbanyak (kasus baru + lama) untuk Formulir 14. Hanya kategori
-// yang punya kasus (pengecualian Zero Reporting, AGENTS Bagian 2); blok Z sudah dikecualikan oleh HitungLB1. Seri
-// diurutkan menurut kasus baru terbanyak, lalu kode.
+// SepuluhBesar mengembalikan n kategori dengan kasus baru terbanyak untuk Formulir 14 (Tabel 14 Lampiran Permenkes
+// 31/2019: "jenis penyakit yang terdata berdasarkan jumlah kasus baru terbanyak"). Hanya kategori yang punya kasus baru
+// (pengecualian Zero Reporting, AGENTS Bagian 2); blok Z sudah dikecualikan oleh HitungLB1. Seri diurutkan menurut
+// total kasus (baru + lama), lalu kode.
 func SepuluhBesar(l LB1, n int) []BarisLB1 {
+	baru := func(b BarisLB1) int { x := b.JumlahBaru(); return x[0] + x[1] }
 	var out []BarisLB1
 	for _, b := range l.Baris {
-		if b.Berkode() && b.Total > 0 {
+		if b.Berkode() && baru(b) > 0 {
 			out = append(out, b)
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
+		if bi, bj := baru(out[i]), baru(out[j]); bi != bj {
+			return bi > bj
+		}
 		if out[i].Total != out[j].Total {
 			return out[i].Total > out[j].Total
-		}
-		bi, bj := out[i].JumlahBaru(), out[j].JumlahBaru()
-		if bi[0]+bi[1] != bj[0]+bj[1] {
-			return bi[0]+bi[1] > bj[0]+bj[1]
 		}
 		return out[i].Kode < out[j].Kode
 	})

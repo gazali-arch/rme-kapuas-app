@@ -92,6 +92,21 @@ func TestLengkapDasar(t *testing.T) {
 	if lengkapDasar(append(riw[1:], imunisasi{"MR", 1})) {
 		t.Error("tanpa HB0 belum lengkap")
 	}
+	if !lengkapDasar(append(riw[:9:9], imunisasi{"MR", 1})) {
+		t.Error("IPV bukan syarat IDL (Tabel 5 butir 16 PMK 31/2019)")
+	}
+}
+
+// TestDefinisiPMK: kode ISPA non-pneumonia dan diare non-spesifik mengikuti Tabel 10 PMK 31/2019.
+func TestDefinisiPMK(t *testing.T) {
+	for kode, want := range map[string]bool{"J00": true, "J01.9": true, "J02.9": false, "J03.9": false, "J06.9": true, "J10.1": true, "J11.1": true, "J20.9": false} {
+		if got := rajal.ISPANonPneumonia([]rajal.Dx{{Kode: kode}}); got != want {
+			t.Errorf("ISPA non-pneumonia %s = %v, want %v", kode, got, want)
+		}
+	}
+	if rajal.ISPANonPneumonia([]rajal.Dx{{Kode: "J06.9"}, {Kode: "J18.9"}}) {
+		t.Error("ISPA dengan pneumonia bukan ISPA non-pneumonia")
+	}
 }
 
 // TestTutupBuku: pengesahan hanya tanggal 1–5 bulan berikutnya; lewat batas dikunci otomatis dengan snapshot;

@@ -28,9 +28,9 @@ berisi `isian`, salah satu kunci di bawah, atau berawalan `lab:`/`tindakan:`. Ku
 | `rujuk_ptm` | rujuk FKRTL dengan diagnosis kategori PTM (I10–I15, E10–E14, I20–I25, I60–I69, J44, J45, C00–C97) |
 | `rujuk_gigi` | rujuk FKRTL dari poli Gigi |
 | `resep_rajal` | kunjungan selesai yang memiliki resep |
-| `kasus_ispa` | kasus ISPA non-pneumonia |
+| `kasus_ispa` | kasus ISPA non-pneumonia: kategori J00, J01, J04, J05, J06, J10, J11 tanpa pneumonia J12–J18 (Tabel 10 butir V.5) |
 | `ab_ispa` | kasus ISPA non-pneumonia yang resepnya memuat antibiotik |
-| `kasus_diare` | kasus diare non-spesifik (kategori A09) |
+| `kasus_diare` | kasus diare non-spesifik (kategori A09 dan K52, Tabel 10 butir V.6) |
 | `ab_diare` | kasus diare non-spesifik yang resepnya memuat antibiotik |
 | `kasus_myalgia` | kasus myalgia (kode berawalan M79.1) |
 | `injeksi_myalgia` | kasus myalgia yang mendapat injeksi (tindakan `INJEKSI` atau bentuk sediaan resep "injeksi") |
@@ -74,7 +74,7 @@ Perbaikan penulisan dari lampiran: `K.35.9` → `K35.9`, `H.54` → `H54`, `C69.
 tetapi tertulis demikian di lampiran (Leukemia D55, Limfadenitis B70, Penyakit ginjal kronik N03, Artritis reumatoid
 M53.3) dibiarkan dan diberi catatan; perubahan menunggu konfirmasi Dinkes.
 
-Kasus baru dan lama dihitung per bulan (lihat `docs/rencana-laporan.md`). Kolom laporan mengikuti lampiran: kasus baru per 10 kelompok umur (0–7 hr, 8–28 hr, 1–11 bl, 1–4, 5–9, 10–14, 15–19,
+Kasus baru dan lama mengikuti status yang dicatat pemeriksa pada diagnosis (Tabel 14 PMK 31/2019, lihat `docs/rencana-laporan.md`). Kolom laporan mengikuti lampiran: kasus baru per 10 kelompok umur (0–7 hr, 8–28 hr, 1–11 bl, 1–4, 5–9, 10–14, 15–19,
 20–44, 45–59, >59 th), jumlah kasus baru L, P, JML, lalu kasus lama L, P, JML.
 
 ## `formulir-13.csv`: daftar penyakit Formulir 13 (Laporan Bulanan Kesakitan Gigi dan Mulut)

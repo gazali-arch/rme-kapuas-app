@@ -1,13 +1,13 @@
-versi,kunci,jenis,label,satuan,kolom,pilihan
-PMK31-2019,1,judul,1. Jumlah sarana air minum yang dilakukan inspeksi kesehatan lingkungan,,,
-PMK31-2019,1.a,angka,a. Jumlah sarana air minum yang memiliki risiko rendah/sedang,buah,,
-PMK31-2019,1.b,angka,b. Jumlah sarana air minum yang memiliki risiko tinggi/amat tinggi,buah,,
-PMK31-2019,2,judul,2. Jumlah Tempat Pengelolaan Makanan (TPM) yang dilakukan inspeksi kesehatan lingkungan,,,
-PMK31-2019,2.a,angka,a. Jumlah TPM yang memenuhi syarat,buah,,
-PMK31-2019,2.b,angka,b. Jumlah TPM yang tidak memenuhi syarat,buah,,
-PMK31-2019,3,judul,3. Jumlah Tempat-Tempat Umum (TTU) yang dilakukan inspeksi kesehatan,,,
-PMK31-2019,3.a,angka,a. Jumlah TTU yang memenuhi syarat,buah,,
-PMK31-2019,3.b,angka,b. Jumlah TTU yang tidak memenuhi syarat,buah,,
-PMK31-2019,4,judul,4. Jumlah rumah yang dilakukan inspeksi kesehatan lingkungan,,,
-PMK31-2019,4.a,angka,a. Jumlah rumah yang memenuhi syarat kesehatan,buah,,
-PMK31-2019,4.b,angka,b. Jumlah rumah yang tidak memenuhi syarat kesehatan,buah,,
+versi,kunci,jenis,label,satuan,kolom,pilihan,definisi
+PMK31-2019,1,judul,1. Jumlah sarana air minum yang dilakukan inspeksi kesehatan lingkungan,,,,Jumlah sarana air minum (semua jenis) yang diinspeksi kesehatan lingkungan oleh petugas kesehatan lingkungan atau petugas terlatih sesuai jenis sarananya; hasil dikelompokkan risiko rendah/sedang dan risiko tinggi/amat tinggi.
+PMK31-2019,1.a,angka,a. Jumlah sarana air minum yang memiliki risiko rendah/sedang,buah,,,
+PMK31-2019,1.b,angka,b. Jumlah sarana air minum yang memiliki risiko tinggi/amat tinggi,buah,,,
+PMK31-2019,2,judul,2. Jumlah Tempat Pengelolaan Makanan (TPM) yang dilakukan inspeksi kesehatan lingkungan,,,,Jumlah TPM (semua jenis) yang diinspeksi kesehatan lingkungan; hasil dikelompokkan memenuhi dan tidak memenuhi syarat kesehatan.
+PMK31-2019,2.a,angka,a. Jumlah TPM yang memenuhi syarat,buah,,,
+PMK31-2019,2.b,angka,b. Jumlah TPM yang tidak memenuhi syarat,buah,,,
+PMK31-2019,3,judul,3. Jumlah Tempat-Tempat Umum (TTU) yang dilakukan inspeksi kesehatan,,,,Jumlah TTU (semua jenis) yang diinspeksi kesehatan lingkungan dalam satu bulan kegiatan; hasil memenuhi dan tidak memenuhi syarat.
+PMK31-2019,3.a,angka,a. Jumlah TTU yang memenuhi syarat,buah,,,
+PMK31-2019,3.b,angka,b. Jumlah TTU yang tidak memenuhi syarat,buah,,,
+PMK31-2019,4,judul,4. Jumlah rumah yang dilakukan inspeksi kesehatan lingkungan,,,,Jumlah rumah yang diinspeksi kesehatan lingkungan; hasil dikelompokkan memenuhi dan tidak memenuhi syarat kesehatan.
+PMK31-2019,4.a,angka,a. Jumlah rumah yang memenuhi syarat kesehatan,buah,,,
+PMK31-2019,4.b,angka,b. Jumlah rumah yang tidak memenuhi syarat kesehatan,buah,,,

@@ -706,3 +706,9 @@ button.dropdown-item.btn-menu .icon { width: 1.15em; height: 1.15em; }
 .isian-tbl th { text-transform: none; letter-spacing: 0; font-size: 0.72rem; vertical-align: bottom; }
 .isian-tbl th:first-child { width: 9rem; }
 .isian-tbl .input-isian { width: 100%; min-width: 3rem; }
+.isian-def { display: inline; margin-left: 0.3rem; font-size: 0.8rem; color: var(--text-muted); }
+.isian-def summary, .isian-tanya { display: inline-flex; align-items: center; justify-content: center; width: 1.15rem; height: 1.15rem; border-radius: 9999px; border: 1px solid var(--border); color: var(--teal); font-weight: 600; font-size: 0.72rem; cursor: pointer; list-style: none; vertical-align: text-top; }
+.isian-def summary::-webkit-details-marker { display: none; }
+.isian-def summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.isian-def[open] summary { background: var(--teal); color: #fff; border-color: var(--teal); }
+.isian-def p { display: block; margin: 0.35rem 0 0.4rem; padding: 0.5rem 0.65rem; max-width: 60rem; line-height: 1.45; background: var(--sub-surface, #F1F5F9); border-radius: 8px; }

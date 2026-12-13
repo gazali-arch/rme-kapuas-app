@@ -151,6 +151,7 @@ func (h *Handler) f11() FormKesakitan { f, _ := FormulirKesakitan(h.F11, h.F13);
 func (h *Handler) f13() FormKesakitan { _, f := FormulirKesakitan(h.F11, h.F13); return f }
 
 // HitungForm menyusun formulir kesakitan unit untuk satu bulan dari kunjungan yang pemeriksaannya sudah selesai.
+// Kasus baru/lama mengikuti status yang dicatat pemeriksa pada diagnosis (Tabel 14 Lampiran Permenkes 31/2019).
 // Formulir 13 hanya memuat diagnosis gigi dan mulut (daftar Formulir 13 atau kategori K00–K14).
 func (h *Handler) HitungForm(f FormKesakitan, l Lingkup, awal time.Time) reporting.LB1 {
 	var kasus []reporting.Kasus
@@ -163,10 +164,13 @@ func (h *Handler) HitungForm(f FormKesakitan, l Lingkup, awal time.Time) reporti
 			if f.Gigi && reporting.CariBaris(f.Daftar, d.Kode) < 0 && !f.Opsi.Lainnya(d.Kode) {
 				continue
 			}
-			kasus = append(kasus, reporting.Kasus{Pasien: b.P.ID, Kode: d.Kode, Lahir: b.P.TglLahir, JK: b.P.JK, Kunjungan: b.K.Daftar.In(loket.WIB)})
+			st := d.Kasus
+			if st == "" { // data sebelum status kasus dicatat pemeriksa
+				st = h.rj.KasusBawaan(b.K.ID, d.Kode)
+			}
+			kasus = append(kasus, reporting.Kasus{Pasien: b.P.ID, Kode: d.Kode, Lahir: b.P.TglLahir, JK: b.P.JK, Kunjungan: b.K.Daftar.In(loket.WIB), Lama: st == rajal.KasusLama})
 		}
 	}
-	reporting.TandaiKasusLama(kasus, f.Daftar)
 	return reporting.HitungFormulir(kasus, f.Daftar, h.rj.Cat.NamaKategori, f.Opsi)
 }
 

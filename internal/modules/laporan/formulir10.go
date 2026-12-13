@@ -172,7 +172,7 @@ func (h *Handler) HitungF10(lk Lingkup, awal time.Time) []NilaiF10 {
 				tambah("ab_ispa", 1, 0)
 			}
 		}
-		if adaKategori(e.Dx, func(k string) bool { return k == "A09" }) {
+		if adaKategori(e.Dx, func(k string) bool { return k == "A09" || k == "K52" }) { // diare non-spesifik, Tabel 10 butir V.6
 			tambah("kasus_diare", 1, 0)
 			if adaAntibiotik(e) {
 				tambah("ab_diare", 1, 0)

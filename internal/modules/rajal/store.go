@@ -17,9 +17,44 @@ type Dx struct {
 	Kode    string `json:"kode"`
 	Display string `json:"display"`
 	Alias   string `json:"alias,omitempty"`
-	// Kasus tidak dipakai lagi: kasus baru/lama kini dihitung laporan per bulan. Dipertahankan agar sidik tanda
-	// tangan pemeriksaan yang pernah menyimpannya tetap sah.
+	// Kasus "B" (baru) atau "L" (lama) untuk Formulir 11, 13, dan 14. Kosong pada data lama: dihitung dengan KasusBawaan.
 	Kasus string `json:"kasus,omitempty"`
+}
+
+// Kasus diagnosis (Tabel 14 Lampiran Permenkes 31/2019).
+const (
+	KasusBaru = "B" // datang berobat untuk pertama kalinya pada sakit tersebut
+	KasusLama = "L" // datang berobat kedua kalinya atau lebih pada episode sakit yang sama
+)
+
+// KategoriICD mengembalikan 3 karakter pertama kode ICD-10 (mis. "J06.9" menjadi "J06").
+func KategoriICD(kode string) string {
+	if i := strings.IndexByte(kode, '.'); i >= 0 {
+		return kode[:i]
+	}
+	return kode
+}
+
+// KasusBawaan mengisi awal status kasus: baru bila pasien belum pernah berobat dengan sakit (kategori ICD-10) itu
+// pada kunjungan sebelumnya yang termuat; selain itu lama. Episode sakit adalah penilaian pemeriksa, sehingga
+// pemeriksa mengubahnya ke kasus baru bila kunjungan ini episode sakit yang baru.
+func (s *Store) KasusBawaan(vid, kode string) string {
+	b, ok := s.Lk.KunjunganByID(vid)
+	if !ok {
+		return KasusBaru
+	}
+	kat := KategoriICD(kode)
+	for _, r := range s.Lk.RiwayatPasien(b.P.ID) {
+		if r.K.ID == vid || !r.K.Daftar.Before(b.K.Daftar) {
+			continue
+		}
+		for _, d := range s.Get(r.K.ID).Dx {
+			if KategoriICD(d.Kode) == kat {
+				return KasusLama
+			}
+		}
+	}
+	return KasusBaru
 }
 
 // Resep adalah satu baris obat.
@@ -177,13 +212,14 @@ func (s *Store) TambahDx(vid, kode, alias string, oleh audit.Pelaku) error {
 	if !ok {
 		return errors.New("kode ICD-10 tidak dikenal")
 	}
+	kasus := s.KasusBawaan(vid, i.Kode)
 	return s.edit(vid, oleh, "CREATE diagnosis "+kode, func(e *Encounter) error {
 		for _, d := range e.Dx {
 			if d.Kode == kode {
 				return errors.New("diagnosis sudah ada")
 			}
 		}
-		e.Dx = append(e.Dx, Dx{Kode: i.Kode, Display: i.Display, Alias: alias})
+		e.Dx = append(e.Dx, Dx{Kode: i.Kode, Display: i.Display, Alias: alias, Kasus: kasus})
 		return nil
 	})
 }
@@ -207,6 +243,20 @@ func (s *Store) UtamakanDx(vid string, idx int, oleh audit.Pelaku) error {
 		}
 		d := e.Dx[idx]
 		e.Dx = append(append([]Dx{d}, e.Dx[:idx]...), e.Dx[idx+1:]...)
+		return nil
+	})
+}
+
+// UbahKasusDx mengubah status kasus baru/lama satu diagnosis.
+func (s *Store) UbahKasusDx(vid string, idx int, kasus string, oleh audit.Pelaku) error {
+	if kasus != KasusBaru && kasus != KasusLama {
+		return errors.New("status kasus harus baru atau lama")
+	}
+	return s.edit(vid, oleh, "UPDATE diagnosis kasus", func(e *Encounter) error {
+		if idx < 0 || idx >= len(e.Dx) {
+			return errors.New("diagnosis tidak ditemukan")
+		}
+		e.Dx[idx].Kasus = kasus
 		return nil
 	})
 }
@@ -420,12 +470,16 @@ func Antibiotik(nama string) bool {
 	return false
 }
 
-// ISPANonPneumonia menyatakan apakah ada diagnosis J00–J06 tanpa pneumonia (J12–J18).
+// KodeISPANonPneumonia adalah kategori ICD-10 ISPA non-pneumonia menurut Tabel 10 Lampiran Permenkes 31/2019
+// (butir V.5): J00, J01, J04, J05, J06, J10, J11. Faringitis (J02) dan tonsilitis (J03) tidak termasuk.
+var KodeISPANonPneumonia = map[string]bool{"J00": true, "J01": true, "J04": true, "J05": true, "J06": true, "J10": true, "J11": true}
+
+// ISPANonPneumonia menyatakan apakah ada diagnosis ISPA non-pneumonia (KodeISPANonPneumonia) tanpa pneumonia (J12–J18).
 func ISPANonPneumonia(dx []Dx) bool {
 	ispa, pneu := false, false
 	for _, d := range dx {
 		k := head3(d.Kode)
-		if k >= "J00" && k <= "J06" {
+		if KodeISPANonPneumonia[k] {
 			ispa = true
 		}
 		if k >= "J12" && k <= "J18" {

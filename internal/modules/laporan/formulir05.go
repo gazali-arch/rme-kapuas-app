@@ -16,7 +16,9 @@ import (
 
 // Formulir 5 Laporan Bulanan Imunisasi: per desa, hasil imunisasi bayi 0–11 bulan menurut antigen dan jenis kelamin.
 // Kolom dari data/laporan/formulir-05.csv. Imunisasi Dasar Lengkap (IDL) dihitung saat bayi mendapat Campak/MR dan
-// riwayatnya (yang termuat) sudah memuat HB0, BCG, Polio 1–4, DPT-HB-Hib 1–3, dan IPV. Sasaran bayi dan surviving
+// riwayatnya (yang termuat) sudah memuat HB0, BCG, Polio 1–4, dan DPT-HB-Hib 1–3 (Tabel 5 butir 16 Lampiran Permenkes
+// 31/2019: satu kali Hepatitis B, satu kali BCG, tiga kali DPT-HB-Hib, empat kali polio, satu kali campak/MR; IPV tidak
+// termasuk syarat IDL). Sasaran bayi dan surviving
 // infant berasal dari tabel sasaran berversi Dinkes (belum tersedia di prototipe), jadi kolom sasaran masih kosong.
 
 // KolomF5 adalah satu kolom antigen.
@@ -93,7 +95,7 @@ func lengkapDasar(riw []imunisasi) bool {
 		ada[x.vaksin] = true
 		ada[x.vaksin+strconv.Itoa(x.dosis)] = true
 	}
-	for _, k := range []string{"HB0", "BCG", "OPV1", "OPV2", "OPV3", "OPV4", "DPT-HB-HIB1", "DPT-HB-HIB2", "DPT-HB-HIB3", "IPV", "MR"} {
+	for _, k := range []string{"HB0", "BCG", "OPV1", "OPV2", "OPV3", "OPV4", "DPT-HB-HIB1", "DPT-HB-HIB2", "DPT-HB-HIB3", "MR"} {
 		if !ada[k] {
 			return false
 		}
