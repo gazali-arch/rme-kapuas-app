@@ -1,0 +1,35 @@
+versi,kunci,jenis,label,satuan,kolom,pilihan,definisi
+PMK31-2019,A,judul,A. Deteksi Dini Kanker Leher Rahim dan Payudara,,,,
+PMK31-2019,A.1,angka,1. Jumlah perempuan 30-50 tahun yang diperiksa IVA-SADANIS (pemeriksaan payudara klinis),orang,,,IVA (Inspeksi Visual dengan Asam Asetat) adalah deteksi dini kanker rahim dengan cara mengamati dengan mata telanjang keadaan leher rahim yang telah dipulas terlebih dahulu dengan asam asetat atau asam cuka (3-5%)<br>SADANIS (Pemeriksaan Payudara Klinis) adalah pemeriksaan klinis payudara oleh tenaga medis terlatih
+PMK31-2019,A.2,angka,2. Persentase cakupan perempuan 30-50 tahun yang diperiksa IVA-SADANIS,%,,,Perempuan berusia 30-50 tahun diperiksa IVA-SADANIS dibagi dengan perempuan 30-50 tahun di suatu wilayah
+PMK31-2019,A.3,judul,3. Jumlah perempuan usia 30-50 tahun dengan:,,,,Perempuan berusia 30-50 tahun diperiksa IVA-SADANIS dengan hasil temuan sebagai berikut :
+PMK31-2019,A.3.a,angka,a. IVA positif,orang,,,"- Bercak putih dengan batas yang tegas dan meninggi, tidak mengkilap yang terhubung, atau meluas dari sambungan skuamo kolumnar (SSK)"
+PMK31-2019,A.3.b,angka,b. dicurigai kanker serviks,orang,,,- Ditemukan pertumbuhan massa seperti kembang kol yang mudah berdarah atau luka bernanah/ulcer
+PMK31-2019,A.3.c,angka,c. kelainan ginekologi lain,orang,,,- Ditemukan tanda-tanda kelainan selain IVA positif dan curiga kanker pada organ reproduksi
+PMK31-2019,A.3.d,angka,d. pap smear positif,orang,,,- Ditemukan kelainan histopatologi pada leher rahim
+PMK31-2019,A.3.e,angka,e. IVA positif yang sudah dikrioterapi,orang,,,- IVA positif yang sudah diterapi dengan terapi gas dingin (krioterapi)
+PMK31-2019,A.3.f,angka,f. benjolan payudara,orang,,,"- Ditemukan benjolan abnormal/massa pada payudara yaitu sekelompok sel yang saling menempel, dapat diakibatkan oleh abses, kista, tumor jinak, atau ganas"
+PMK31-2019,A.3.g,angka,g. dicurigai kanker payudara,orang,,,- Ditemukan tanda-tanda keganasan pada payudara
+PMK31-2019,A.3.h,angka,h. kelainan payudara lainnya,orang,,,- kelainan payudara selain benjolan abnormal dan curiga kanker payudara
+PMK31-2019,B,judul,B. Pemeriksaan Faktor Risiko PTM,,,,
+PMK31-2019,B.1,angka,1. Jumlah penduduk berusia 15-59 tahun melakukan pemeriksaan di Posbindu PTM,orang,,,"Posbindu PTM adalah peran masyarakat dalam melakukan kegiatan deteksi dini dan pemantauan faktor risiko PTM utama yang dilaksanakan secara terpadu, rutin, dan periodik (merupakan numerator untuk indikator SPM 'Persentase orang usia 15-59 tahun mendapatkan skrining kesehatan sesuai standar)"
+PMK31-2019,B.2,judul,2. Jumlah penduduk berusia ≥15 tahun melakukan pemeriksaan di Posbindu PTM dengan masalah kesehatan sebagai berikut:,,,,
+PMK31-2019,B.2.a,angka,a. merokok,orang,,,"Jumlah orang yang diperiksa dengan status sebagai perokok aktif, dalam satu bulan kegiatan (tercatat dalam kartu Posbindu PTM)"
+PMK31-2019,B.2.b,angka,b. kurang mengkonsumsi buah dan sayur,orang,,,"Jumlah orang yang diperiksa dengan kebiasaan kurang mengkonsumsi buah dan sayur dalam satu bulan kegiatan (tercatat dalam kartu Posbindu PTM)<br>Kurang mengkonsumsi buah dan sayur adalah makan sayur dan buah < 5 porsi sehari (1 porsi sayur adalah 1 mangkuk kecil ""100 gram"" dan buah adalah ""70 gram"" sepotong pisang ambon kecil)"
+PMK31-2019,B.2.c,angka,c. kurang melakukan aktivitas fisik,orang,,,Jumlah orang yang diperiksa dengan kebiasaan kurang melakukan aktifitas fisik (tercatat dalam kartu Posbindu PTM) dalam satu bulan kegiatan<br>Kurang melakukan aktivitas fisik adalah aktivitas fisik kurang dari 30 menit/hari (kurang dari 150 menit/minggu)
+PMK31-2019,B.2.d,angka,d. mengkonsumsi alcohol,orang,,,Jumlah orang yang diperiksa dengan kebiasaan mengkonsumsi minuman beralkohol dalam satu bulan kegiatan (tercatat dalam kartu Posbindu PTM)<br>Konsumsi minuman beralkohol dalam 1 bulan terakhir (minimal 1 sloki)
+PMK31-2019,B.2.e,angka,e. obesitas,orang,,,Jumlah orang yang diperiksa dengan IMT >25 kg/m² (tercatat dalam kartu Posbindu PTM)
+PMK31-2019,B.2.f,angka,f. obesitas sentral,orang,,,"Jumlah orang yang diperiksa dan ditemukan memiliki lingkar perut pria ≥90 cm, dan wanita ≥80 cm"
+PMK31-2019,B.2.g,angka,g. menderita tekanan darah tinggi,orang,,,Jumlah orang yang diperiksa dan diperoleh pengukuran tekanan darah saat pemeriksaan ≥140/90 mmHg
+PMK31-2019,B.2.h,angka,h. Hiperglikemia,orang,,,Jumlah orang diperiksa dan ditemukan pemeriksaan gula darah sewaktu saat pemeriksaan >200 mg/dL
+PMK31-2019,B.2.i,angka,i. Hiperkolesterolemia,orang,,,Jumlah orang diperiksa dan diperoleh pemeriksaan kolesterol total darah saat pemeriksaan >190 mg/dL
+PMK31-2019,B.2.j,angka,j. gangguan penglihatan,orang,,,"Jumlah orang diperiksa dan diperoleh adanya gangguan penglihatan, dalam satu bulan kegiatan"
+PMK31-2019,B.2.k,angka,k. gangguan pendengaran,orang,,,"Jumlah orang diperiksa dan diperoleh adanya gangguan pendengaran, dalam satu bulan kegiatan"
+PMK31-2019,B.2.l,angka,l. gangguan emosi mental,orang,,,"Jumlah orang diperiksa dengan SQR dan diperoleh adanya gangguan emosi mental, dalam satu bulan kegiatan"
+PMK31-2019,B.3,judul,3. Gangguan PTM dengan penyakit penyerta Lain,,,,
+PMK31-2019,B.3.a,angka,a. diabetes melitus dengan TB,orang,,,"Jumlah orang yang diperiksa dan ditemukan/terdiagnosis diabetes mellitus dan juga terdiagnosis TB, dalam satu bulan kegiatan"
+PMK31-2019,B.3.b,angka,b. diabetes melitus gestasional,orang,,,"Jumlah orang diperiksa dan terdiagnosis diabetes mellitus dan dalam keadaan mengandung (hamil), dalam satu bulan kegiatan"
+PMK31-2019,B.4,judul,4. Jumlah penduduk mengikuti konseling kesehatan:,,,,"Seseorang yang mendapat pelayanan konseling PTM, baik di layanan konseling Puskesmas, Posbindu PTM atau tempat lain yang sesua . Topik konseling sesuai permasalahan yang dihadapi orang tersebut"
+PMK31-2019,B.4.a,angka,a. mengikuti konseling diet,orang,,,"Jumlah orang yang mengikuti penyuluhan dan konseling diet di Posbindu PTM atau pelayanan lain di Puskesmas, dalam satu bulan kegiatan"
+PMK31-2019,B.4.b,angka,b. mengikuti konseling berhenti merokok,orang,,,"Jumlah orang yang yang mendapatkan pelayanan konseling upaya berhenti merokok, dalam satu bulan kegiatan"
+PMK31-2019,B.4.c,angka,c. mengikuti konseling IVA-SADANIS,orang,,,"Jumlah orang (perempuan) yang mengikuti penyuluhan dan konseling IVA-SADANIS di Posbindu PTM atau di pelayanan lain di Puskesmas, dalam satu bulan kegiatan"

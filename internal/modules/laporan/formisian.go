@@ -16,7 +16,7 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-// Formulir isian: formulir PMK 31/2019 yang datanya belum tercatat di RME dan diisi Puskesmas (Formulir 1, 2, 3, 20).
+// Formulir isian: formulir PMK 31/2019 yang datanya belum tercatat di RME dan diisi Puskesmas (Formulir 1, 2, 3, 4, 6, 7, 8, 9, 20).
 // Baris dari data/laporan/formulir-NN.csv. Jenis baris: judul, angka (satu atau beberapa kolom), pilihan (mis.
 // Ya/Tidak), desa (tabel per desa wilayah kerja dengan kolom tertentu; JUMLAH dihitung), catatan (bagian lampiran yang
 // belum dapat diisi di aplikasi), otomatis (nilai dibaca dari data berversi, bukan diisi; kunci sumber di
@@ -140,7 +140,7 @@ func MuatFormIsian(fsys fs.FS, f FormIsian, berkas string) (FormIsian, error) {
 	return f, nil
 }
 
-// FormIsianBaku mengembalikan definisi Formulir 1, 2, 3, dan 20 dari data berversi.
+// FormIsianBaku mengembalikan definisi formulir isian (Formulir 1, 2, 3, 4, 6, 7, 8, 9, dan 20) dari data berversi.
 func FormIsianBaku(fsys fs.FS) ([]FormIsian, error) {
 	defs := []struct {
 		f      FormIsian
@@ -149,6 +149,11 @@ func FormIsianBaku(fsys fs.FS) ([]FormIsian, error) {
 		{FormIsian{Kode: "F1", No: "Formulir 1", Judul: "Laporan Tahunan Data Dasar Puskesmas", Rute: "/rme/laporan/formulir-1", Periode: "tahunan"}, "data/laporan/formulir-01.csv"},
 		{FormIsian{Kode: "F2", No: "Formulir 2", Judul: "Laporan Bulanan Promosi Kesehatan", Rute: "/rme/laporan/formulir-2", Periode: "bulanan"}, "data/laporan/formulir-02.csv"},
 		{FormIsian{Kode: "F3", No: "Formulir 3", Judul: "Laporan Bulanan Kesehatan Lingkungan", Rute: "/rme/laporan/formulir-3", Periode: "bulanan"}, "data/laporan/formulir-03.csv"},
+		{FormIsian{Kode: "F4", No: "Formulir 4", Judul: "Laporan Bulanan Gizi, Kesehatan Ibu dan Anak", Rute: "/rme/laporan/formulir-4", Periode: "bulanan"}, "data/laporan/formulir-04.csv"},
+		{FormIsian{Kode: "F6", No: "Formulir 6", Judul: "Laporan Bulanan Pengendalian Penyakit Menular", Rute: "/rme/laporan/formulir-6", Periode: "bulanan"}, "data/laporan/formulir-06.csv"},
+		{FormIsian{Kode: "F7", No: "Formulir 7", Judul: "Laporan Bulanan Pengendalian Penyakit Tidak Menular", Rute: "/rme/laporan/formulir-7", Periode: "bulanan"}, "data/laporan/formulir-07.csv"},
+		{FormIsian{Kode: "F8", No: "Formulir 8", Judul: "Laporan Bulanan Keperawatan Kesehatan Masyarakat", Rute: "/rme/laporan/formulir-8", Periode: "bulanan"}, "data/laporan/formulir-08.csv"},
+		{FormIsian{Kode: "F9", No: "Formulir 9", Judul: "Laporan Bulanan Kesehatan Kerja dan Olah Raga", Rute: "/rme/laporan/formulir-9", Periode: "bulanan"}, "data/laporan/formulir-09.csv"},
 		{FormIsian{Kode: "F20", No: "Formulir 20", Judul: "Laporan Tahunan Program", Rute: "/rme/laporan/formulir-20", Periode: "tahunan"}, "data/laporan/formulir-20.csv"},
 	}
 	var out []FormIsian

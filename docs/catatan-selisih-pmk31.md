@@ -92,3 +92,31 @@ dengan data e-PKP sebelum dipetakan): dokumen perencanaan dan penggerakan (III.A
 (III.A.3 dan III.A.5), dan akreditasi (I.3). Cara yang sesuai AGENTS Bagian 12 butir 2: pertukaran agregat non-identitas lewat
 Internal API dengan kode indikator e-PKP, bukan salinan data. Hal yang perlu diputuskan: (1) isian mana saja yang sumber
 resminya e-PKP; (2) arah pertukaran (e-PKP ke RME saja, atau dua arah); (3) tempat e-PKP berjalan setelah server RME ada.
+## Formulir 4, 6, 7, 8, 9 (formulir isian bulanan)
+
+Formulir 4, 6, 7, 8, dan 9 memakai mesin formulir isian (`data/laporan/formulir-04.csv` dan seterusnya). Label dan urutan
+baris mengikuti halaman instrumen lampiran; definisi "?" dari Tabel 4, 6, 7, 8, dan 9.
+
+- **Formulir 4 (gizi, KIA, kesehatan anak, lansia):** instrumen berkolom per desa; aplikasi menampilkannya sebagai tabel
+  desa (baris) × kegiatan (kolom) per program, dengan baris JUMLAH yang dihitung. Usaha Kesehatan Sekolah memakai kolom Kelas 1,
+  Kelas 7, Kelas 10, dan Jumlah (kolom abu-abu pada lampiran tidak diberi pembatas). Definisi pada tombol "?" tiap tabel
+  menggabungkan definisi tiap kolom.
+- **Label mengikuti instrumen, bukan Tabel.** Pada beberapa baris Formulir 6, tulisan Tabel berbeda dari instrumen:
+  butir B.6 sampai B.12 (DBD: instrumen menyebut sekolah, RS/puskesmas/klinik, dan tempat umum lainnya, Tabel menyebut
+  kelompok lain) dan H.7 (kusta default: instrumen "PB", Tabel "PB dan MB"). Baris yang labelnya tidak sama dengan Tabel
+  tidak diberi definisi "?" (B.6 sampai B.10, B.12, E.8 pada Formulir 6; satu definisi dipakai untuk B.11).
+- **Persentase (Formulir 7 A.2)** diisi sebagai bilangan bulat; hasil hitung otomatis dari sasaran perempuan 30–50 tahun
+  (KMK 920/2025 memuat kelompok itu) belum dikerjakan.
+- **Formulir 9 butir 1.d** (jenis kasus penyakit pada pekerja, "Kasus ...") ditentukan Puskesmas, belum dapat diisi di aplikasi.
+- **Pengambilan otomatis dari RME menyusul** untuk baris yang bersumber dari kunjungan (mis. diagnosis malaria, TB, diare pada
+  Formulir 6; ANC dan persalinan pada Formulir 4 menunggu modul persalinan). Sampai itu ada, seluruh baris diisi Puskesmas.
+
+### Formulir yang belum dibuat
+
+- **Formulir 12 (kesakitan menurut gejala, penyebab, atau kondisi):** baris seperti "diare dengan dehidrasi ringan-sedang" dan
+  "pneumonia berat" ditetapkan dari tanda klinis (dehidrasi, tarikan dinding dada), bukan dari kode ICD-10 saja, dan kolom "Kode
+  unik" di lampiran tidak dijelaskan di Tabel 12. Perlu pemetaan kode unik dari Dinkes dan isian tanda klinis di ruang periksa.
+- **Formulir 17 (W2 mingguan):** periode mingguan belum didukung mesin isian (bulanan dan tahunan); jenis penyakit yang
+  dilaporkan ditetapkan Kepala Dinas dan dapat berubah (Tabel 17).
+- **Formulir 18 (W1, KLB 24 jam):** laporan insidental berisi uraian penyelidikan; belum ada rancangan isian.
+- **Formulir 19 (kelahiran):** menunggu modul persalinan.
