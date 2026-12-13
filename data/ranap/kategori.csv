@@ -26,3 +26,6 @@ versi,instrumen,min,max,kategori,tindakan,alert
 2026.1,katz,0,0,Mandiri (A),Lanjutkan perawatan diri mandiri,0
 2026.1,katz,1,5,Ketergantungan sebagian (B–F),Bantu aktivitas yang tidak mandiri,0
 2026.1,katz,6,6,Ketergantungan total (G),Bantu seluruh aktivitas perawatan diri,1
+2026.1,apgar,0,3,Asfiksia berat,Resusitasi segera dan siapkan rujukan,1
+2026.1,apgar,4,6,Asfiksia sedang,Langkah awal resusitasi dan pantau,1
+2026.1,apgar,7,10,Normal,Asuhan bayi baru lahir normal,0

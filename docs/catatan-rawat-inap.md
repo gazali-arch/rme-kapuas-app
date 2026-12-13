@@ -120,6 +120,45 @@ tempat tidur terisi, EWS perlu tindakan, dan instruksi lisan belum diverifikasi.
   berpakaian, ke toilet, dan satu fungsi lain; F: ditambah berpindah). **Perlu konfirmasi.**
 - **Belum dibuat:** variasi menunggu ketersediaan ruangan, titip rawat, dan pasien rawat inap yang dioperasi.
 
+## PONED dan persalinan (PR C, Tab 5)
+
+Tab Persalinan muncul bila pasien ditandai kasus kebidanan. Sumber: lembar partograf dan catatan persalinan (Panduan
+Medik 3.1, diunggah Zali di `rme-kapuas-referensi/medik-3-1-partograf.pdf`), Buku KIA 2024 (hlm. 112–121: Keterangan
+Lahir, riwayat proses melahirkan, ringkasan pelayanan nifas, pencatatan pelayanan anak), dan koleksi Postman SATUSEHAT
+07 INC, 08 PNC, 09 Neonatus, 10 SHK, 49 Data Kelahiran. Data berversi di `data/poned/`.
+
+- **Data persalinan dan catatan persalinan (butir 1–40):** gravida/partus/abortus, usia kehamilan, tempat, rujukan, kala I
+  sampai III, laserasi, atonia, perdarahan, oksitosin, plasenta. Isian awal otomatis: nama penolong dari sesi, alamat
+  tempat dari Puskesmas, lama kala III dari waktu kala III dan IV, "melewati garis waspada" dari partograf.
+- **Partograf WHO (grafik SVG):** DJJ, air ketuban, molase, pembukaan serviks, penurunan kepala, kontraksi, oksitosin,
+  obat dan cairan, nadi, tekanan darah, suhu, urin. Garis waspada dari pembukaan 4 cm (jam 0) ke 10 cm (jam 6), garis
+  bertindak 4 jam di kanannya. Temuan pertama dengan pembukaan ≥ 4 cm menjadi jam awal fase aktif; bila pembukaan
+  pertama lebih besar dari 4 cm, titik diletakkan di garis waspada pada cm itu. Peringatan muncul bila pembukaan
+  melewati garis waspada atau bertindak, dan bila DJJ di luar 110–160 x/menit (batas dari panduan, `batas.csv`).
+- **Partograf tidak dipakai pada kasus tertentu** (tinggi < 145 cm, perdarahan antepartum, pre-eklampsia, persalinan
+  prematur, bekas sesar, kehamilan ganda, kelainan letak, gawat janin, dugaan panggul sempit, hidramnion, ketuban pecah
+  dini, induksi; Panduan Medik 3.1). Aplikasi belum memeriksa ini; **perlu konfirmasi** apakah perlu peringatan otomatis.
+- **Pemantauan kala IV:** TD, nadi, suhu, tinggi fundus, kontraksi, kandung kemih, perdarahan, dua jam.
+- **Bayi baru lahir:** data lahir (Keterangan Lahir hlm. 112), APGAR menit 1, 5, 10 (skor otomatis; 0–3 asfiksia berat,
+  4–6 sedang, 7–10 normal; **kategori adalah ketentuan umum, perlu konfirmasi**), perawatan esensial (IMD, vitamin K1,
+  salep mata, HB0, tali pusat, resusitasi, kanguru, golongan darah, fisik), peringatan BBLR (< 2.500 g). Bayi lahir
+  hidup otomatis terdaftar sebagai pasien baru "By. Ny. <nama ibu>" tanpa NIK (NIK menyusul dari Disdukcapil).
+- **Keterangan Lahir (SKL):** format Buku KIA hlm. 112; terbit dengan PIN penolong, bernomor `SKL/<kode Puskesmas>/<no
+  rawat>-<urut bayi>/<tahun>`, dan data yang tercetak terkunci. Nomor ini nomor internal; **nomor resmi, penandatanganan
+  BSrE, dan pengiriman SATUSEHAT–SIAK (Postman Data Kelahiran: ayah, pelapor, saksi, dokumen, Task Akta Lahir) belum
+  dibuat.** Data pelapor dan dokumen pendukung (buku nikah, surat kuasa) belum ada.
+- **Bukti pengambilan sampel SHK:** waktu, umur bayi, lokasi, urutan pengiriman, nomor spesimen, laboratorium, status,
+  dan informasi pendukung rujukan sesuai Postman SHK 02A. Anjuran umur 48–72 jam (`batas.csv`, dari Permenkes 78/2014
+  tentang Skrining Hipotiroid Kongenital; **perlu konfirmasi** angka ini terhadap pedoman SHK yang berlaku). Sampel DBS
+  dikirim lewat rujukan spesimen; alur penerimaan di laboratorium rujukan dan tes konfirmasi TSH/FT4 belum dibuat.
+- **Kunjungan nifas KF 1–4 dan Daftar periksa berkas persalinan:** butir layanan nifas dari Buku KIA hlm. 117.
+  Daftar periksa (partograf, catatan, kala IV, bayi, SHK, SKL, KF1, resume) membantu menyiapkan berkas klaim
+  non-kapitasi JKN (PMK 3/2023). **Paket klaim BPJS belum dibuat.** Koleksi Postman "26 Klaim BPJS-K" (kepesertaan,
+  eligibilitas, akun, data klinis, billing, invoice) hanya dipetakan sebagai rencana.
+- **Belum dibuat:** laporan kohort ibu dan bayi (Formulir 19), pengiriman SATUSEHAT INC/PNC/Neonatus (episode kehamilan,
+  EpisodeOfCare), partograf cetak PDF, Z-score, pemantauan nifas di rumah oleh ibu, kematian maternal/perinatal, dan
+  pencatatan ambulans selain pilihan transportasi rujukan.
+
 ## Menyusul
 
 Tab 5 PONED/persalinan (INC/PNC, neonatus, SHK, Data Kelahiran SATUSEHAT, Formulir 19), surat keterangan dan resume dalam

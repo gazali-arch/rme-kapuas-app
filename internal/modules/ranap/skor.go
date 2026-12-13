@@ -59,6 +59,7 @@ const (
 	InstrNorton    = "norton"
 	InstrNyeri     = "nyeri"
 	InstrKatz      = "katz"
+	InstrApgar     = "apgar"
 	InstrKesadaran = "ews_kesadaran"
 	katEWS         = "ews"
 	katEWSParam    = "ews_parameter"
@@ -194,7 +195,10 @@ func (s *Skala) periksa() error {
 			return fmt.Errorf("instrumen %s tidak ada di instrumen.csv", k)
 		}
 	}
-	for _, k := range UrutInstrumen {
+	if s.Instrumen[InstrApgar] == nil {
+		return errors.New("instrumen apgar tidak ada di instrumen.csv")
+	}
+	for _, k := range append(append([]string(nil), UrutInstrumen...), InstrApgar) {
 		lo, hi := s.rentang(k)
 		if err := periksaKategori(k, s.Kategori[k], lo, hi); err != nil {
 			return err

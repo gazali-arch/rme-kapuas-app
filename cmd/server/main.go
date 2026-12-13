@@ -128,6 +128,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	for k, v := range rajal.Funcs() {
 		funcs[k] = v
 	}
+	for k, v := range ranap.Funcs() {
+		funcs[k] = v
+	}
 	funcs["persen"] = laporan.TeksPersen
 	rend, err := web.NewRenderer(rmekapuas.Assets, funcs)
 	if err != nil {

@@ -776,3 +776,23 @@ a.tab { text-decoration: none; display: inline-flex; align-items: center; gap: 0
 .pilih-triase label { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px; }
 /* Isian dari catatan pasien (rawat inap): dibedakan dari frasa contoh. */
 .frasa.auto { border-style: dashed; display: inline-flex; align-items: center; gap: 0.25rem; }
+/* Partograf WHO (SVG) dan Keterangan Lahir. */
+.partograf { max-width: none; background: #fff; }
+.partograf .pg-grid line { stroke: #cbd5e1; stroke-width: 0.6; }
+.partograf .pg-batas { stroke: #16a34a; stroke-dasharray: 4 3; stroke-width: 1; }
+.partograf .pg-lbl { font-size: 8px; fill: #475569; text-anchor: middle; }
+.partograf .pg-nama { font-size: 9px; font-weight: 700; fill: #334155; }
+.partograf .pg-waspada { stroke: #d97706; stroke-width: 1.6; }
+.partograf .pg-bertindak { stroke: #b91c1c; stroke-width: 1.6; }
+.partograf .pg-djj { fill: none; stroke: #0f766e; stroke-width: 1.4; }
+.partograf .pg-dot { fill: #0f766e; }
+.partograf .pg-buka { fill: none; stroke: #1e293b; stroke-width: 1.2; }
+.partograf .pg-x { font-size: 12px; font-weight: 700; fill: #1e293b; text-anchor: middle; }
+.partograf .pg-turun { fill: none; stroke: #4f46e5; stroke-width: 1.4; }
+details.sub { margin: 0.5rem 0; }
+details.sub > summary { cursor: pointer; font-weight: 600; font-size: 0.88rem; padding: 0.25rem 0; }
+.skl { background: #fff; color: #000; border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem 2rem; max-width: 720px; margin: 0 auto 1rem; }
+.skl-judul { text-align: center; margin: 0 0 0.25rem; }
+.skl .center { text-align: center; }
+.skl-ttd { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; text-align: center; margin: 1.5rem 0 1rem; }
+@media print { .skl { border: none; max-width: none; padding: 0; } .partograf { max-width: 100%; } }

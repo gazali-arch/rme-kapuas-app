@@ -191,6 +191,7 @@ type Rawat struct {
 	CPPT        []CPPT            `json:"cppt,omitempty"`
 	Obat        []Obat            `json:"obat,omitempty"`
 	Pulang      *Pulang           `json:"pulang,omitempty"`
+	Persalinan  *Persalinan       `json:"persalinan,omitempty"`
 }
 
 // Status mengembalikan AKTIF atau PULANG.
@@ -291,6 +292,8 @@ var (
 	ErrBukanRanap    = errors.New("puskesmas ini bukan Puskesmas Rawat Inap")
 	ErrPasienTakAda  = errors.New("pasien tidak ditemukan")
 	ErrBukanUnitAsal = errors.New("kunjungan tidak ditemukan pada Puskesmas ini")
+	ErrAngka         = errors.New("isi dengan bilangan bulat")
+	ErrWaktu         = errors.New("isi tanggal dan jam dengan benar")
 )
 
 // Penyimpan menyimpan rawat inap secara permanen; ditulis lebih dulu, memori diubah bila penulisan berhasil.

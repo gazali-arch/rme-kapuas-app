@@ -62,3 +62,18 @@ versi,instrumen,butir,butir_label,urut,pilihan,skor
 2026.1,katz,grade,Indeks Katz (makan; kontinen BAB/BAK; berpakaian; ke toilet; berpindah; mandi),5,"E Mandiri kecuali mandi, berpakaian, ke toilet, dan satu fungsi lain",4
 2026.1,katz,grade,Indeks Katz (makan; kontinen BAB/BAK; berpakaian; ke toilet; berpindah; mandi),6,"F Mandiri kecuali mandi, berpakaian, ke toilet, berpindah, dan satu fungsi lain",5
 2026.1,katz,grade,Indeks Katz (makan; kontinen BAB/BAK; berpakaian; ke toilet; berpindah; mandi),7,G Ketergantungan untuk semua fungsi,6
+2026.1,apgar,appearance,A Appearance (warna kulit),1,Biru atau pucat seluruh tubuh,0
+2026.1,apgar,appearance,A Appearance (warna kulit),2,"Tubuh merah, ekstremitas biru",1
+2026.1,apgar,appearance,A Appearance (warna kulit),3,Merah seluruh tubuh,2
+2026.1,apgar,pulse,P Pulse (denyut jantung),1,Tidak ada,0
+2026.1,apgar,pulse,P Pulse (denyut jantung),2,Kurang dari 100 x/menit,1
+2026.1,apgar,pulse,P Pulse (denyut jantung),3,100 x/menit atau lebih,2
+2026.1,apgar,grimace,G Grimace (refleks terhadap rangsang),1,Tidak ada respons,0
+2026.1,apgar,grimace,G Grimace (refleks terhadap rangsang),2,Meringis,1
+2026.1,apgar,grimace,G Grimace (refleks terhadap rangsang),3,"Menangis, batuk, atau bersin",2
+2026.1,apgar,activity,A Activity (tonus otot),1,Lemas,0
+2026.1,apgar,activity,A Activity (tonus otot),2,Sedikit fleksi lengan dan tungkai,1
+2026.1,apgar,activity,A Activity (tonus otot),3,Gerak aktif,2
+2026.1,apgar,respiration,R Respiration (usaha napas),1,Tidak ada,0
+2026.1,apgar,respiration,R Respiration (usaha napas),2,"Lemah, merintih, atau tidak teratur",1
+2026.1,apgar,respiration,R Respiration (usaha napas),3,Menangis kuat,2

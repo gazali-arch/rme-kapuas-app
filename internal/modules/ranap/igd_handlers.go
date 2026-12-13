@@ -2,6 +2,7 @@ package ranap
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 )
@@ -123,4 +124,33 @@ func (h *Handler) simpanTriase(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/rme/igd/ugd/"+d.B.K.ID+"?ok=1", http.StatusSeeOther) // #nosec G710 -- ID dari data kunjungan unit ini
+}
+
+type sklPage struct {
+	pageBase
+	R        Rawat
+	P        loket.Pasien
+	Ibu      loket.Pasien
+	B        Bayi
+	U        loket.Unit
+	SidikSah bool
+}
+
+// skl menampilkan Keterangan Lahir satu bayi (Buku KIA hlm. 112): pratinjau sebelum terbit, siap cetak setelah terbit.
+func (h *Handler) skl(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Keterangan Lahir")
+	x, ok := h.s.Get(r.PathValue("rid"))
+	idx, err := strconv.Atoi(r.PathValue("idx"))
+	if !ok || x.Unit != b.Unit.ID || x.Persalinan == nil || err != nil || idx < 0 || idx >= len(x.Persalinan.Bayi) || !x.Persalinan.Bayi[idx].Hidup() {
+		http.NotFound(w, r)
+		return
+	}
+	bayi := x.Persalinan.Bayi[idx]
+	d := sklPage{pageBase: b, R: x, B: bayi, U: b.Unit, Ibu: h.pasien(x.PasienID), P: h.pasien(bayi.PasienID)}
+	d.Title = "Keterangan Lahir · bayi " + d.Ibu.Nama
+	if bayi.SKL != nil && bayi.SKL.TTD != nil {
+		d.SidikSah = bayi.SKL.TTD.Sidik == sidikSKL(bayi.SKL.No, bayi)
+	}
+	h.s.Lk.Catat(h.oleh(r), "VIEW Keterangan Lahir", x.ID)
+	h.render(w, http.StatusOK, "ranap_skl", d)
 }
