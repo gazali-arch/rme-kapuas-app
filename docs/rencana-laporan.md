@@ -38,9 +38,11 @@ Puskesmas, dari e-PKP). Penanda klaster adalah usulan awal dan dapat dikoreksi D
 
 ## Kasus baru dan lama (Formulir 11, 13, 14)
 
-Dihitung per bulan laporan: kunjungan **pertama** pasien dengan suatu penyakit pada bulan itu adalah kasus baru;
-kunjungan **berikutnya** dengan penyakit yang sama pada bulan yang sama adalah kasus lama. Penyakit yang sama berarti
-baris Formulir 11 yang sama (atau kategori ICD-10 yang sama bila tidak tercantum). Dokter tidak perlu menandainya.
+Mengikuti Tabel 14 Lampiran Permenkes 31/2019: kasus **baru** adalah kasus yang datang berobat untuk pertama kalinya
+pada sakit tersebut; kasus **lama** adalah kasus yang datang berobat kedua kalinya atau lebih pada episode sakit yang
+sama. Status dicatat per diagnosis di ruang periksa. Isian awal: baru bila pasien belum pernah berobat dengan kategori
+ICD-10 itu pada kunjungan sebelumnya, selain itu lama. Episode sakit adalah penilaian pemeriksa, jadi pemeriksa
+mengubahnya ke kasus baru bila kunjungan ini episode sakit yang baru.
 
 ## Tutup buku
 

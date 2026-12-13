@@ -2,6 +2,7 @@ package rajal_test
 
 import (
 	"testing"
+	"time"
 
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
@@ -172,5 +173,54 @@ func TestSidikTanpaTindakanTetap(t *testing.T) {
 	e.Tindakan = []rajal.Tindakan{{Kode: "JAHIT", Qty: 1}}
 	if c := rajal.SidikIsi(e, "P-1"); c == a {
 		t.Error("tindakan harus ikut dalam sidik isi")
+	}
+}
+
+// TestKasusBaruLama (Tabel 14 PMK 31/2019): sakit yang belum pernah didiagnosis pada kunjungan sebelumnya diisi kasus
+// baru; kategori ICD-10 yang pernah didiagnosis diisi kasus lama tanpa batas jendela waktu; pemeriksa dapat mengubahnya.
+func TestKasusBaruLama(t *testing.T) {
+	lk, err := loket.NewStore(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := rajal.NewStore(lk, cat)
+	u := lk.UnitByID("pkm-mantangai")
+	dok, lkt := audit.Sebagai("dokter"), audit.Sebagai("loket_kasir")
+	k1, err := lk.DaftarKunjungan(u, "P-0008", "UMUM", "dr. Contoh A", "UMUM", "Sakit", lkt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.TambahDx(k1.ID, "I10", "", dok); err != nil {
+		t.Fatal(err)
+	}
+	if d := s.Get(k1.ID).Dx[0]; d.Kasus != rajal.KasusBaru {
+		t.Errorf("diagnosis pertama = %q, want baru", d.Kasus)
+	}
+	lk.Now = func() time.Time { return time.Now().AddDate(0, 7, 0) }
+	k2, err := lk.DaftarKunjungan(u, "P-0008", "UMUM", "dr. Contoh A", "UMUM", "Sakit", lkt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, kode := range []string{"I10", "J06.9"} {
+		if err := s.TambahDx(k2.ID, kode, "", dok); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dx := s.Get(k2.ID).Dx
+	if dx[0].Kasus != rajal.KasusLama || dx[1].Kasus != rajal.KasusBaru {
+		t.Errorf("kunjungan kedua: I10=%q J06.9=%q, want lama dan baru", dx[0].Kasus, dx[1].Kasus)
+	}
+	if err := s.UbahKasusDx(k2.ID, 0, rajal.KasusBaru, dok); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.UbahKasusDx(k2.ID, 0, "X", dok); err == nil {
+		t.Error("status kasus tidak sah harus ditolak")
+	}
+	if d := s.Get(k2.ID).Dx[0]; d.Kasus != rajal.KasusBaru {
+		t.Errorf("setelah diubah = %q, want baru", d.Kasus)
 	}
 }

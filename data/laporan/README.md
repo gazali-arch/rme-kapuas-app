@@ -74,7 +74,7 @@ Perbaikan penulisan dari lampiran: `K.35.9` → `K35.9`, `H.54` → `H54`, `C69.
 tetapi tertulis demikian di lampiran (Leukemia D55, Limfadenitis B70, Penyakit ginjal kronik N03, Artritis reumatoid
 M53.3) dibiarkan dan diberi catatan; perubahan menunggu konfirmasi Dinkes.
 
-Kasus baru dan lama dihitung per bulan (lihat `docs/rencana-laporan.md`). Kolom laporan mengikuti lampiran: kasus baru per 10 kelompok umur (0–7 hr, 8–28 hr, 1–11 bl, 1–4, 5–9, 10–14, 15–19,
+Kasus baru dan lama mengikuti status yang dicatat pemeriksa pada diagnosis (Tabel 14 PMK 31/2019, lihat `docs/rencana-laporan.md`). Kolom laporan mengikuti lampiran: kasus baru per 10 kelompok umur (0–7 hr, 8–28 hr, 1–11 bl, 1–4, 5–9, 10–14, 15–19,
 20–44, 45–59, >59 th), jumlah kasus baru L, P, JML, lalu kasus lama L, P, JML.
 
 ## `formulir-13.csv`: daftar penyakit Formulir 13 (Laporan Bulanan Kesakitan Gigi dan Mulut)
