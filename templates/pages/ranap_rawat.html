@@ -281,12 +281,7 @@
 </details>
 {{end}}
 
-{{if eq .Aktif "persalinan"}}
-<section class="card" aria-labelledby="h-salin">
-  <h2 id="h-salin">Persalinan dan PONED</h2>
-  <div class="empty">{{icon "baby"}}<p>Partograf WHO, bayi baru lahir, bukti sampel SHK, dan Surat Keterangan Lahir menyusul pada tahap berikutnya.</p></div>
-</section>
-{{end}}
+{{if eq .Aktif "persalinan"}}{{template "ranap_poned" .}}{{end}}
 
 {{if eq .Aktif "pulang"}}
 <details class="card sec" id="resume" open>

@@ -3,6 +3,7 @@ package ranap_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -143,6 +144,9 @@ func TestAlurRawatInap(t *testing.T) {
 	if _, err := s.Masuk(ctx, u, k.ID, "U-2", "dr. Jaga Contoh", "x", false, "Ns. Uji", oleh); !errors.Is(err, ranap.ErrSudahMasuk) {
 		t.Errorf("masuk ganda = %v", err)
 	}
+	if err := s.SimpanCatatan(ctx, r.ID, u.ID, map[string][]string{"cara": {"Spontan"}}, oleh); !errors.Is(err, ranap.ErrBukanKebidanan) {
+		t.Errorf("catatan persalinan pada pasien non-kebidanan = %v", err)
+	}
 	if len(s.Calon(u)) != 0 || s.BedTerisi(u.ID)["U-1"] != r.ID {
 		t.Error("pasien diterima harus keluar dari calon dan mengisi U-1")
 	}
@@ -268,5 +272,204 @@ func TestTriaseUGD(t *testing.T) {
 	}
 	if err := s.SimpanTriase(ctx, u, v1, ranap.Triase{Keluhan: "x", Kategori: "HIJAU"}, oleh); !errors.Is(err, ranap.ErrUGDSelesai) {
 		t.Errorf("triase setelah selesai = %v", err)
+	}
+}
+
+func rawatKebidanan(t *testing.T) (*ranap.Store, *loket.Store, loket.Unit, ranap.Rawat) {
+	t.Helper()
+	lk, err := loket.NewStore(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rj := rajal.NewStore(lk, cat)
+	s := ranap.NewStore(rj, master(t))
+	oleh := audit.Sebagai("bidan")
+	u := lk.UnitByID("pkm-mantangai")
+	k, err := lk.DaftarKunjungan(u, "P-0005", "UGD", "Bd. Jaga Contoh", "UMUM", "Sakit", audit.Sebagai("loket_kasir"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := rj.Simpan(k.ID, "akhir", map[string]string{"rtl": ranap.RTLRawatInap}, nil, oleh); err != nil {
+		t.Fatal(err)
+	}
+	r, err := s.Masuk(context.Background(), u, k.ID, "B-1", "Bd. Jaga Contoh", "Inpartu kala I", true, "Bd. Uji", oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s, lk, u, r
+}
+
+// TestPartograf: grafik mulai dari temuan pertama fase aktif; melewati garis waspada dan bertindak terdeteksi; DJJ di
+// luar 110–160 dihitung; input tidak sah ditolak; pasien non-kebidanan ditolak.
+func TestPartograf(t *testing.T) {
+	s, lk, u, r := rawatKebidanan(t)
+	ctx, oleh := context.Background(), audit.Sebagai("bidan")
+	t0 := lk.Now().Add(-9 * time.Hour)
+	w := func(jam int) string {
+		return t0.Add(time.Duration(jam) * time.Hour).In(loket.WIB).Format(ranap.FormatWaktu)
+	}
+	add := func(jam int, djj, buka string) error {
+		return s.TambahPartograf(ctx, r.ID, u.ID, ranap.IsianPartograf{Waktu: w(jam), DJJ: djj, Pembukaan: buka, Ketuban: "J", Kontraksi: "3", Durasi: "20-40"}, "Bd. Uji", oleh)
+	}
+	if err := s.TambahPartograf(ctx, r.ID, u.ID, ranap.IsianPartograf{Waktu: w(0)}, "Bd. Uji", oleh); !errors.Is(err, ranap.ErrKosong) {
+		t.Errorf("titik kosong = %v", err)
+	}
+	if err := add(0, "300", "4"); !errors.Is(err, ranap.ErrTTV) {
+		t.Errorf("DJJ tidak sah = %v", err)
+	}
+	if err := add(0, "140", "4"); err != nil {
+		t.Fatal(err)
+	}
+	x, _ := s.Get(r.ID)
+	if g := s.M.GrafikPartograf(x.Persalinan); !g.Ada || g.Lewat != "" {
+		t.Errorf("titik awal pembukaan 4: ada %v lewat %q", g.Ada, g.Lewat)
+	}
+	if err := add(3, "170", "5"); err != nil {
+		t.Fatal(err)
+	}
+	x, _ = s.Get(r.ID)
+	if g := s.M.GrafikPartograf(x.Persalinan); g.Lewat != "WASPADA" || g.DJJLuar != 1 {
+		t.Errorf("pembukaan 5 pada jam ke-3: lewat %q DJJ luar %d, want WASPADA 1", g.Lewat, g.DJJLuar)
+	}
+	if err := add(7, "130", "6"); err != nil {
+		t.Fatal(err)
+	}
+	x, _ = s.Get(r.ID)
+	if g := s.M.GrafikPartograf(x.Persalinan); g.Lewat != "BERTINDAK" || len(g.Buka) != 3 || g.BukaGaris == "" {
+		t.Errorf("pembukaan 6 pada jam ke-7: lewat %q titik %d", g.Lewat, len(g.Buka))
+	}
+	if err := s.TambahKalaIV(ctx, r.ID, u.ID, ranap.IsianKalaIV{JamKe: "3", Sistolik: "110"}, "Bd. Uji", oleh); !errors.Is(err, ranap.ErrWajib) {
+		t.Errorf("jam ke 3 = %v", err)
+	}
+	if err := s.TambahKalaIV(ctx, r.ID, u.ID, ranap.IsianKalaIV{JamKe: "1", Sistolik: "110", Diastolik: "70", Nadi: "80", Suhu: "36,8", Kontraksi: "BAIK", KandungKemih: "KOSONG", Perdarahan: "50"}, "Bd. Uji", oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SimpanCatatan(ctx, r.ID, u.ID, map[string][]string{"cara": {"Spontan"}, "episiotomi": {"Ya"}, "pendamping": {"Suami", "Keluarga"}}, oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SimpanCatatan(ctx, r.ID, u.ID, map[string][]string{"episiotomi": {"Mungkin"}}, oleh); !errors.Is(err, ranap.ErrPilihan) {
+		t.Errorf("pilihan tidak dikenal = %v", err)
+	}
+	x, _ = s.Get(r.ID)
+	if x.Persalinan.Isian["pendamping"] != "Suami; Keluarga" || x.Persalinan.Isian["episiotomi"] != "Ya" {
+		t.Errorf("catatan = %v", x.Persalinan.Isian)
+	}
+
+	if err := s.TambahNifas(ctx, r.ID, u.ID, ranap.IsianNifas{Ke: "KF9"}, "Bd. Uji", oleh); !errors.Is(err, ranap.ErrPilihan) {
+		t.Errorf("KF tidak dikenal = %v", err)
+	}
+	if err := s.TambahNifas(ctx, r.ID, u.ID, ranap.IsianNifas{Ke: "KF1", Sistolik: "110", Diastolik: "70", Lokhia: "RUBRA", Layanan: []string{"ttv", "vitamin_a"}}, "Bd. Uji", oleh); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestBayiSKLSHK: bayi lahir hidup didaftarkan sebagai pasien; APGAR dihitung; Keterangan Lahir wajib data lengkap,
+// terbit sekali dan mengunci isiannya; SHK mencatat umur bayi dan peringatan di luar 48–72 jam; bayi lahir mati tidak
+// memiliki Keterangan Lahir atau SHK; kelengkapan berkas mengikuti isian.
+func TestBayiSKLSHK(t *testing.T) {
+	s, lk, u, r := rawatKebidanan(t)
+	ctx, oleh := context.Background(), audit.Sebagai("bidan")
+	lahir := lk.Now().Add(-3 * time.Hour).In(loket.WIB)
+	in := ranap.IsianBayi{Lahir: lahir.Format(ranap.FormatWaktu), JK: "P", Jenis: "TUNGGAL", AnakKe: "2", Gestasi: "38", BB: "2300", PB: "47", LK: "33", Keadaan: "HIDUP"}
+	if err := s.TambahBayi(ctx, r.ID, u.ID, ranap.IsianBayi{JK: "P"}, "Bd. Uji", oleh); !errors.Is(err, ranap.ErrBayi) {
+		t.Errorf("bayi tanpa data = %v", err)
+	}
+	if err := s.TambahBayi(ctx, r.ID, u.ID, in, "Bd. Uji", oleh); err != nil {
+		t.Fatal(err)
+	}
+	x, _ := s.Get(r.ID)
+	b := x.Persalinan.Bayi[0]
+	if b.PasienID == "" || b.Urut != 1 || !b.Hidup() {
+		t.Fatalf("bayi = %+v", b)
+	}
+	if pb, ok := lk.PasienByID(b.PasienID); !ok || !strings.HasPrefix(pb.Nama, "By. Ny. ") || pb.JK != "P" {
+		t.Errorf("pasien bayi = %+v", pb)
+	}
+	if w := s.M.PeringatanBayi(b, lk.Now()); len(w) != 1 || !strings.Contains(w[0], "BBLR") {
+		t.Errorf("peringatan awal = %v", w)
+	}
+	if err := s.NilaiApgar(ctx, r.ID, u.ID, 0, "1", map[string]int{"appearance": 2, "pulse": 3, "grimace": 2, "activity": 2, "respiration": 2}, oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.NilaiApgar(ctx, r.ID, u.ID, 0, "7", map[string]int{}, oleh); !errors.Is(err, ranap.ErrPilihan) {
+		t.Errorf("menit tidak dikenal = %v", err)
+	}
+	if err := s.NilaiApgar(ctx, r.ID, u.ID, 0, "5", map[string]int{"appearance": 1}, oleh); !errors.Is(err, ranap.ErrJawaban) {
+		t.Errorf("APGAR tidak lengkap = %v", err)
+	}
+	x, _ = s.Get(r.ID)
+	if a := x.Persalinan.Bayi[0].NilaiApgar("1"); a == nil || a.Total != 6 || a.Kategori != "Asfiksia sedang" || !a.Alert {
+		t.Errorf("APGAR 1 menit = %+v", a)
+	}
+	if err := s.TerbitkanSKL(ctx, r.ID, u.ID, 0, nil, oleh); !errors.Is(err, ranap.ErrSKLData) {
+		t.Errorf("SKL tanpa nama ayah = %v", err)
+	}
+	if err := s.SimpanBayi(ctx, r.ID, u.ID, 0, map[string][]string{"nama_ayah": {"Budi Contoh"}, "nama_bayi": {"Aisyah"}, "hb0": {"Diberikan"}, "tindakan_normal": {"Mengeringkan", "Menghangatkan"}}, oleh); err != nil {
+		t.Fatal(err)
+	}
+	ttd := &ranap.TTD{Nama: "Bd. Uji", Peran: "bidan", Metode: "PIN"}
+	if err := s.TerbitkanSKL(ctx, r.ID, u.ID, 0, ttd, oleh); err != nil {
+		t.Fatal(err)
+	}
+	x, _ = s.Get(r.ID)
+	skl := x.Persalinan.Bayi[0].SKL
+	if skl == nil || !strings.HasPrefix(skl.No, "SKL/") || skl.TTD == nil || skl.TTD.Sidik == "" {
+		t.Fatalf("SKL = %+v", skl)
+	}
+	if err := s.TerbitkanSKL(ctx, r.ID, u.ID, 0, ttd, oleh); !errors.Is(err, ranap.ErrSKLTerbit) {
+		t.Errorf("SKL ganda = %v", err)
+	}
+	if err := s.SimpanBayi(ctx, r.ID, u.ID, 0, map[string][]string{"nama_ayah": {"Orang Lain"}}, oleh); !errors.Is(err, ranap.ErrSKLTerbit) {
+		t.Errorf("ubah data SKL setelah terbit = %v", err)
+	}
+	if err := s.SimpanBayi(ctx, r.ID, u.ID, 0, map[string][]string{"hb0_batch": {"HB0-123"}}, oleh); err != nil {
+		t.Errorf("isian di luar SKL harus tetap dapat diubah: %v", err)
+	}
+	if err := s.SimpanSHK(ctx, r.ID, u.ID, 0, ranap.IsianSHK{Diambil: lahir.Add(time.Hour).Format(ranap.FormatWaktu), Status: "DIAMBIL", Pendukung: map[string]string{"transfusi": "Tidak"}}, "Bd. Uji", oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SimpanSHK(ctx, r.ID, u.ID, 0, ranap.IsianSHK{Diambil: lahir.Add(-time.Hour).Format(ranap.FormatWaktu), Status: "DIAMBIL"}, "Bd. Uji", oleh); !errors.Is(err, ranap.ErrSHKWaktu) {
+		t.Errorf("SHK sebelum lahir = %v", err)
+	}
+	if err := s.SimpanSHK(ctx, r.ID, u.ID, 0, ranap.IsianSHK{Diambil: lahir.Add(time.Hour).Format(ranap.FormatWaktu), Status: "BASI"}, "Bd. Uji", oleh); !errors.Is(err, ranap.ErrPilihan) {
+		t.Errorf("status SHK tidak dikenal = %v", err)
+	}
+	x, _ = s.Get(r.ID)
+	b = x.Persalinan.Bayi[0]
+	if b.SHK == nil || b.SHK.UmurJam != 1 || b.SHK.Urutan != 1 {
+		t.Fatalf("SHK = %+v", b.SHK)
+	}
+	ada := false
+	for _, w := range s.M.PeringatanBayi(b, lk.Now()) {
+		ada = ada || strings.Contains(w, "di luar anjuran 48–72 jam")
+	}
+	if !ada {
+		t.Errorf("SHK umur 1 jam harus diberi peringatan: %v", s.M.PeringatanBayi(b, lk.Now()))
+	}
+	klaim := map[string]bool{}
+	for _, k := range s.KelengkapanKlaim(x) {
+		klaim[k.Nama] = k.Ok
+	}
+	if !klaim["Bukti pengambilan sampel SHK bayi 1"] || !klaim["Keterangan Lahir bayi 1"] || klaim["Partograf fase aktif"] || klaim["Resume pulang ditandatangani"] {
+		t.Errorf("kelengkapan = %v", klaim)
+	}
+	mati := in
+	mati.Keadaan = "MATI"
+	if err := s.TambahBayi(ctx, r.ID, u.ID, mati, "Bd. Uji", oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.TerbitkanSKL(ctx, r.ID, u.ID, 1, ttd, oleh); !errors.Is(err, ranap.ErrBayiMati) {
+		t.Errorf("SKL bayi lahir mati = %v", err)
+	}
+	if err := s.SimpanSHK(ctx, r.ID, u.ID, 1, ranap.IsianSHK{Status: "DIAMBIL"}, "Bd. Uji", oleh); !errors.Is(err, ranap.ErrBayiMati) {
+		t.Errorf("SHK bayi lahir mati = %v", err)
+	}
+	x, _ = s.Get(r.ID)
+	if x.Persalinan.Bayi[1].PasienID != "" {
+		t.Error("bayi lahir mati tidak didaftarkan sebagai pasien")
 	}
 }

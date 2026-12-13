@@ -42,6 +42,12 @@ type Master struct {
 	Triase map[string][]Opsi
 	// Frasa adalah isian cepat per kolom formulir UGD.
 	Frasa map[string][]Frasa
+	// Data PONED (data/poned): catatan persalinan, isian bayi baru lahir, pilihan, layanan nifas, batas rujukan.
+	Catatan   []BagianIsian
+	BayiIsian []BagianIsian
+	Poned     map[string][]Opsi
+	Nifas     []Opsi
+	Batas     map[string]Batas
 }
 
 // kelompok pilihan yang wajib ada.
@@ -122,6 +128,9 @@ func MuatMaster(fsys fs.FS) (*Master, error) {
 			}
 			m.Frasa[r[1]] = append(m.Frasa[r[1]], Frasa{Label: r[2], Teks: r[3]})
 		}
+	}
+	if err := m.muatPoned(fsys); err != nil {
+		return nil, err
 	}
 	return m, nil
 }

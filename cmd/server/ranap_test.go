@@ -64,6 +64,34 @@ func TestRawatInapHTTP(t *testing.T) {
 		}
 	}
 	post(pr, "persetujuan", url.Values{"penanggung": {"Ibu Pasien"}, "hubungan": {"ORANGTUA"}, "orientasi": {"P1", "P2", "P3"}, "sentralisasi": {"1"}})
+	waktu := func(jam int) string {
+		return time.Now().In(loket.WIB).Add(time.Duration(jam) * time.Hour).Format("2006-01-02T15:04")
+	}
+	post(pr, "partograf", url.Values{"waktu": {waktu(-6)}, "djj": {"140"}, "pembukaan": {"4"}, "ketuban": {"J"}, "kontraksi": {"3"}, "durasi": {"20-40"}})
+	post(pr, "partograf", url.Values{"waktu": {waktu(-2)}, "djj": {"150"}, "pembukaan": {"6"}, "penurunan": {"3"}})
+	post(pr, "catatan", url.Values{"c_cara": {"Spontan"}, "c_penolong": {"Bidan"}, "c_keadaan_ibu": {"Sehat"}, "c_pendamping": {"Suami", "Keluarga"}})
+	post(pr, "kala4", url.Values{"jam_ke": {"1"}, "sistolik": {"110"}, "diastolik": {"70"}, "nadi": {"80"}, "kontraksi": {"BAIK"}, "perdarahan": {"60"}})
+	post(pr, "bayi", url.Values{"lahir": {waktu(-1)}, "jk": {"L"}, "jenis": {"TUNGGAL"}, "keadaan": {"HIDUP"}, "bb": {"3100"}, "pb": {"49"}, "gestasi": {"39"}})
+	post(pr, "apgar", url.Values{"idx": {"0"}, "menit": {"1"}, "j_appearance": {"3"}, "j_pulse": {"3"}, "j_grimace": {"3"}, "j_activity": {"3"}, "j_respiration": {"3"}})
+	post(pr, "bayi_isian", url.Values{"idx": {"0"}, "b_nama_ayah": {"Budi Contoh"}, "b_nama_bayi": {"Aisyah"}, "b_hb0": {"Diberikan"}})
+	post(pr, "shk", url.Values{"idx": {"0"}, "diambil": {waktu(0)}, "status": {"DIAMBIL"}, "p_transfusi": {"Tidak"}})
+	post(pr, "nifas", url.Values{"ke": {"KF1"}, "layanan": {"ttv", "vitamin_a"}, "lokhia": {"RUBRA"}})
+	if code, body := pr.post(t, "/rme/ranap/"+rid+"/skl", url.Values{"idx": {"0"}, "pin": {"000000"}}, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("SKL dengan PIN salah = %d: %.200s", code, body)
+	}
+	post(pr, "skl", url.Values{"idx": {"0"}, "pin": {auth.DemoPIN}})
+	_, page, _ = pr.get(t, "/rme/ranap/"+rid+"?tab=persalinan", nil)
+	for _, want := range []string{"Partograf WHO", "<svg", "pg-buka", "APGAR 1 menit: 10", "Keterangan Lahir SKL/", "Sampel SHK: Sampel diambil", "Kelengkapan berkas", `id="ps-kala4"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("tab persalinan tanpa %q", want)
+		}
+	}
+	if code, page, _ := pr.get(t, "/rme/ranap/"+rid+"/skl/0", nil); code != http.StatusOK || !strings.Contains(page, "KETERANGAN LAHIR") || !strings.Contains(page, "Budi Contoh") || !strings.Contains(page, "Ditandatangani secara elektronik") {
+		t.Errorf("halaman Keterangan Lahir = %d", code)
+	}
+	if code, _, _ := pr.get(t, "/rme/ranap/"+rid+"/skl/5", nil); code != http.StatusNotFound {
+		t.Errorf("SKL bayi tidak ada = %d, want 404", code)
+	}
 	post(pr, "observasi", url.Values{"rr": {"32"}, "spo2": {"93"}, "o2": {"UDARA"}, "sistolik": {"85"}, "diastolik": {"60"}, "nadi": {"125"}, "suhu": {"38,4"}, "kesadaran": {"1"}, "nyeri": {"2"}})
 	post(pr, "penilaian", url.Values{"instr": {"morse"}, "j_riwayat_jatuh": {"2"}, "j_diagnosis_sekunder": {"1"}, "j_alat_bantu": {"1"}, "j_terapi_iv": {"2"}, "j_cara_berjalan": {"1"}, "j_status_mental": {"1"}})
 	post(pr, "cppt", url.Values{"profesi": {"PERAWAT"}, "s": {"Lemas"}, "instruksi": {"Infus RL 20 tpm"}, "jenis": {"PO"}, "pemberi": {"dr. Jaga Contoh"}})

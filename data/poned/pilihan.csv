@@ -1,0 +1,36 @@
+versi,kelompok,kode,label,keterangan
+2026.1,ketuban,U,U · selaput ketuban utuh,Panduan Medik 3.1
+2026.1,ketuban,J,"J · pecah, air ketuban jernih",Panduan Medik 3.1
+2026.1,ketuban,M,"M · pecah, bercampur mekonium",Panduan Medik 3.1
+2026.1,ketuban,D,"D · pecah, bercampur darah",Panduan Medik 3.1
+2026.1,ketuban,K,"K · pecah, kering",Panduan Medik 3.1
+2026.1,molase,0,0 · tulang kepala terpisah,Panduan Medik 3.1
+2026.1,molase,1,1 · tulang kepala bersentuhan,Panduan Medik 3.1
+2026.1,molase,2,2 · tumpang tindih masih dapat dipisahkan,Panduan Medik 3.1
+2026.1,molase,3,3 · tumpang tindih tidak dapat dipisahkan,Panduan Medik 3.1
+2026.1,durasi_kontraksi,KURANG20,Kurang dari 20 detik,Panduan Medik 3.1
+2026.1,durasi_kontraksi,20-40,20–40 detik,Panduan Medik 3.1
+2026.1,durasi_kontraksi,LEBIH40,Lebih dari 40 detik,Panduan Medik 3.1
+2026.1,kontraksi_uterus,BAIK,Baik (keras),Pemantauan kala IV
+2026.1,kontraksi_uterus,LEMBEK,Lembek,Pemantauan kala IV
+2026.1,kandung_kemih,KOSONG,Kosong,Pemantauan kala IV
+2026.1,kandung_kemih,PENUH,Penuh,Pemantauan kala IV
+2026.1,jenis_kelahiran,TUNGGAL,Tunggal,Buku KIA hlm. 112
+2026.1,jenis_kelahiran,KEMBAR2,Kembar 2,Buku KIA hlm. 112
+2026.1,jenis_kelahiran,KEMBAR3,Kembar 3,Buku KIA hlm. 112
+2026.1,jenis_kelahiran,LAIN,Lainnya,Buku KIA hlm. 112
+2026.1,keadaan_bayi,HIDUP,Lahir hidup,Postman INC 04
+2026.1,keadaan_bayi,MATI,Lahir mati,Postman INC 04
+2026.1,kunjungan_nifas,KF1,KF 1 (6–48 jam),Buku KIA hlm. 116
+2026.1,kunjungan_nifas,KF2,KF 2 (3–7 hari),Buku KIA hlm. 116
+2026.1,kunjungan_nifas,KF3,KF 3 (8–28 hari),Buku KIA hlm. 116
+2026.1,kunjungan_nifas,KF4,KF 4 (29–42 hari),Buku KIA hlm. 116
+2026.1,lokhia,RUBRA,Rubra (merah),Postman PNC 04
+2026.1,lokhia,SANGUINOLENTA,Sanguinolenta (merah kecokelatan),Postman PNC 04
+2026.1,lokhia,SEROSA,Serosa (kekuningan),Postman PNC 04
+2026.1,lokhia,ALBA,Alba (putih),Postman PNC 04
+2026.1,shk_status,DIAMBIL,Sampel diambil,
+2026.1,shk_status,DIKIRIM,Dikirim ke laboratorium,
+2026.1,shk_status,NORMAL,Hasil normal,
+2026.1,shk_status,TINGGI,Hasil TSH tinggi (perlu tes konfirmasi),
+2026.1,shk_status,DITOLAK,Sampel ditolak (ambil ulang),

@@ -1,0 +1,200 @@
+{{define "ranap_poned"}}
+{{$kunci := .R.Terkunci}}{{$p := .PS}}
+{{range $i, $b := .M.Catatan}}{{$bid := printf "ps-%s" $b.Kode}}
+<details class="card sec" id="{{$bid}}" open>
+  {{template "ranap_sec_head" (list2 $ $bid $b.Label)}}
+  <div class="sec-body">
+  <form method="post" action="/rme/ranap/{{$.R.ID}}/catatan" class="form-grid"><fieldset class="wide fs" {{if $kunci}}disabled{{end}}>
+    {{range $b.Field}}
+    {{template "ranap_isian" (dict "D" $ "F" . "Pre" "c_" "Nilai" ($p.Nilai .Kode) "Saran" (index $.SaranPS .Kode))}}
+    {{end}}
+    {{if not $kunci}}<div class="wide"><button class="btn btn-primary" type="submit">Simpan bagian ini</button></div>{{end}}
+  </fieldset></form>
+  </div>
+</details>
+{{if eq $b.Kode "awal"}}{{template "ranap_partograf" $}}{{end}}
+{{end}}
+
+<details class="card sec" id="ps-kala4" open>
+  {{template "ranap_sec_head" (list2 . "ps-kala4" "Pemantauan kala IV")}}
+  <div class="sec-body">
+  {{with $p}}{{if .KalaIV}}<div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Jam ke</th><th>Waktu</th><th>TD</th><th>Nadi</th><th>Suhu</th><th>TFU</th><th>Kontraksi</th><th>Kandung kemih</th><th>Perdarahan</th></tr></thead>
+    <tbody>{{range .KalaIV}}<tr><td class="num">{{.JamKe}}</td><td class="small">{{jam .Waktu}}</td><td class="num">{{with .Sistolik}}{{.}}{{end}}/{{with .Diastolik}}{{.}}{{end}}</td><td class="num">{{with .Nadi}}{{.}}{{end}}</td><td class="num">{{.SuhuTeks}}</td><td class="small">{{.TFU}}</td><td class="small">{{$.M.LabelPoned "kontraksi_uterus" .Kontraksi}}</td><td class="small">{{$.M.LabelPoned "kandung_kemih" .KandungKemih}}</td><td class="num">{{with .Perdarahan}}{{.}}{{end}}</td></tr>{{end}}</tbody>
+  </table></div>{{end}}{{end}}
+  {{if not $kunci}}
+  <form method="post" action="/rme/ranap/{{.R.ID}}/kala4" class="form-grid">
+    <label class="form-label" for="k4-jam">Jam ke (1 atau 2)</label><input class="form-input mono" id="k4-jam" name="jam_ke" inputmode="numeric" maxlength="1" required>
+    <label class="form-label" for="k4-waktu">Waktu</label><input class="form-input" id="k4-waktu" name="waktu" type="datetime-local">
+    <label class="form-label" for="k4-sis">TD (sistolik/diastolik)</label><span class="row-actions"><input class="form-input mono" id="k4-sis" name="sistolik" inputmode="numeric" maxlength="3" placeholder="sis"><input class="form-input mono" name="diastolik" inputmode="numeric" maxlength="3" placeholder="dia"></span>
+    <label class="form-label" for="k4-nadi">Nadi</label><input class="form-input mono" id="k4-nadi" name="nadi" inputmode="numeric" maxlength="3">
+    <label class="form-label" for="k4-suhu">Suhu (°C)</label><input class="form-input mono" id="k4-suhu" name="suhu" inputmode="decimal" maxlength="4">
+    <label class="form-label" for="k4-tfu">Tinggi fundus uteri</label><input class="form-input" id="k4-tfu" name="tfu" maxlength="200">
+    <label class="form-label" for="k4-kon">Kontraksi uterus</label><select class="form-select" id="k4-kon" name="kontraksi"><option value="">—</option>{{range index .M.Poned "kontraksi_uterus"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
+    <label class="form-label" for="k4-kk">Kandung kemih</label><select class="form-select" id="k4-kk" name="kandung_kemih"><option value="">—</option>{{range index .M.Poned "kandung_kemih"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
+    <label class="form-label" for="k4-dar">Perdarahan (ml)</label><input class="form-input mono" id="k4-dar" name="perdarahan" inputmode="numeric" maxlength="5">
+    <div class="wide"><button class="btn btn-ghost" type="submit">Catat baris kala IV</button> <span class="muted small">Jam I tiap 15 menit, jam II tiap 30 menit.</span></div>
+  </form>
+  {{end}}
+  </div>
+</details>
+
+<details class="card sec" id="ps-bayi" open>
+  {{template "ranap_sec_head" (list2 . "ps-bayi" "Bayi baru lahir")}}
+  <div class="sec-body">
+  {{with $p}}{{range $bi, $bayi := .Bayi}}
+  <div class="card soft">
+    <strong>Bayi {{$bayi.Urut}}</strong> · {{if eq $bayi.JK "L"}}Laki-laki{{else}}Perempuan{{end}} · {{$.M.LabelPoned "jenis_kelahiran" $bayi.Jenis}} · lahir {{tgl $bayi.Lahir}} {{jam $bayi.Lahir}} · {{$.M.LabelPoned "keadaan_bayi" $bayi.Keadaan}} · BB {{$bayi.BB}} g{{if $bayi.PB}} · PB {{$bayi.PB}} cm{{end}}{{if $bayi.LK}} · LK {{$bayi.LK}} cm{{end}}
+    {{range $.M.PeringatanBayi $bayi $.Now}}<br><span class="chip st-no">{{icon "info"}} {{.}}</span>{{end}}
+    {{range $m := $.Menit}}{{with $bayi.NilaiApgar $m}}<br><span class="chip {{if .Alert}}st-no{{else}}st-ok{{end}}">APGAR {{$m}} menit: {{.Total}} ({{.Kategori}})</span>{{end}}{{end}}
+    {{if $bayi.SKL}}<br><span class="chip st-ok">{{icon "badge-check"}} Keterangan Lahir {{$bayi.SKL.No}}</span>{{end}}
+    {{if $bayi.SHK}}<br><span class="chip st-do">Sampel SHK: {{$.M.LabelPoned "shk_status" $bayi.SHK.Status}} (umur {{$bayi.SHK.UmurJam}} jam)</span>{{end}}
+    {{if $bayi.Hidup}}<div class="row-actions"><a class="btn btn-sm btn-ghost" href="/rme/ranap/{{$.R.ID}}/skl/{{$bi}}">{{icon "file-text"}} Keterangan Lahir</a></div>{{end}}
+
+    {{if not $kunci}}
+    {{if and $bayi.Hidup (not $bayi.SKL)}}
+    <form method="post" action="/rme/ranap/{{$.R.ID}}/skl" class="row-actions"><input type="hidden" name="idx" value="{{$bi}}">{{template "pin_ttd"}}<button class="btn btn-sm btn-primary" type="submit">{{icon "badge-check"}} Terbitkan Keterangan Lahir</button></form>
+    {{end}}
+    {{if $bayi.Hidup}}
+    <details class="sub"><summary>Nilai APGAR</summary>
+    {{range $m := $.Menit}}
+    <form method="post" action="/rme/ranap/{{$.R.ID}}/apgar" class="row-actions"><input type="hidden" name="idx" value="{{$bi}}"><input type="hidden" name="menit" value="{{$m}}">
+      <span class="form-label">Menit ke-{{$m}}</span>
+      {{with index $.M.Skala.Instrumen "apgar"}}{{range .Butir}}<select class="form-select form-select-sm" name="j_{{.Kode}}" aria-label="{{.Label}}" required><option value="">{{.Label}}</option>{{range .Pilihan}}<option value="{{.Urut}}">{{.Label}} ({{.Skor}})</option>{{end}}</select>{{end}}{{end}}
+      <button class="btn btn-sm btn-ghost" type="submit">Simpan APGAR {{$m}}</button>
+    </form>
+    {{end}}
+    </details>
+    {{end}}
+    <details class="sub"><summary>Perawatan esensial dan data Keterangan Lahir</summary>
+    <form method="post" action="/rme/ranap/{{$.R.ID}}/bayi_isian" class="form-grid"><input type="hidden" name="idx" value="{{$bi}}"><fieldset class="wide fs">
+      {{range $.M.BayiIsian}}<h4 class="wide">{{.Label}}</h4>{{range .Field}}
+      {{template "ranap_isian" (dict "D" $ "F" . "Pre" "b_" "Nilai" (index $bayi.Isian .Kode) "Saran" "")}}{{end}}{{end}}
+      <div class="wide"><button class="btn btn-primary" type="submit">Simpan</button></div>
+    </fieldset></form>
+    </details>
+    <details class="sub"><summary>Bukti pengambilan sampel SHK {{if not $bayi.Hidup}}(hanya bayi lahir hidup){{end}}</summary>
+    {{if $bayi.Hidup}}
+    <form method="post" action="/rme/ranap/{{$.R.ID}}/shk" class="form-grid"><input type="hidden" name="idx" value="{{$bi}}">
+      <label class="form-label" for="shk-w-{{$bi}}">Waktu pengambilan</label><input class="form-input" id="shk-w-{{$bi}}" name="diambil" type="datetime-local">
+      <label class="form-label" for="shk-lok-{{$bi}}">Lokasi pengambilan</label><input class="form-input" id="shk-lok-{{$bi}}" name="lokasi" maxlength="200" value="{{with $bayi.SHK}}{{.Lokasi}}{{else}}Tumit{{end}}">
+      <label class="form-label" for="shk-ur-{{$bi}}">Urutan pengiriman sampel</label><input class="form-input mono" id="shk-ur-{{$bi}}" name="urutan" inputmode="numeric" maxlength="1" value="{{with $bayi.SHK}}{{.Urutan}}{{else}}1{{end}}">
+      <label class="form-label" for="shk-no-{{$bi}}">Nomor spesimen</label><input class="form-input" id="shk-no-{{$bi}}" name="no_spesimen" maxlength="60" value="{{with $bayi.SHK}}{{.NoSpesimen}}{{end}}">
+      <label class="form-label" for="shk-lab-{{$bi}}">Laboratorium rujukan</label><input class="form-input" id="shk-lab-{{$bi}}" name="lab" maxlength="200" value="{{with $bayi.SHK}}{{.Lab}}{{end}}">
+      <label class="form-label" for="shk-st-{{$bi}}">Status</label><select class="form-select" id="shk-st-{{$bi}}" name="status">{{range $op := index $.M.Poned "shk_status"}}<option value="{{$op.Kode}}" {{with $bayi.SHK}}{{if eq .Status $op.Kode}}selected{{end}}{{end}}>{{$op.Label}}</option>{{end}}</select>
+      <label class="form-label" for="shk-h-{{$bi}}">Catatan hasil</label><input class="form-input" id="shk-h-{{$bi}}" name="hasil" maxlength="200" value="{{with $bayi.SHK}}{{.Hasil}}{{end}}">
+      <fieldset class="wide fs"><legend class="form-label">Informasi pendukung rujukan (SATUSEHAT)</legend>
+        {{range $pd := $.Pendukung}}<label class="small">{{$pd.Label}}: <select class="form-select form-select-sm" name="p_{{$pd.Kode}}"><option value="">—</option><option value="Ya" {{with $bayi.SHK}}{{if eq (index .Pendukung $pd.Kode) "Ya"}}selected{{end}}{{end}}>Ya</option><option value="Tidak" {{with $bayi.SHK}}{{if eq (index .Pendukung $pd.Kode) "Tidak"}}selected{{end}}{{end}}>Tidak</option></select></label> {{end}}
+      </fieldset>
+      <div class="wide"><button class="btn btn-primary" type="submit">Simpan bukti SHK</button> <span class="muted small">Anjuran pengambilan umur {{(index $.M.Batas "shk_umur_jam").Min}}–{{(index $.M.Batas "shk_umur_jam").Max}} jam.</span></div>
+    </form>
+    {{end}}
+    </details>
+    {{end}}
+  </div>
+  {{end}}{{end}}
+  {{if not $kunci}}
+  <form method="post" action="/rme/ranap/{{.R.ID}}/bayi" class="form-grid">
+    <h4 class="wide">Catat bayi lahir</h4>
+    <label class="form-label" for="by-lahir">Waktu lahir</label><input class="form-input" id="by-lahir" name="lahir" type="datetime-local" required>
+    <label class="form-label" for="by-jk">Jenis kelamin</label><select class="form-select" id="by-jk" name="jk"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select>
+    <label class="form-label" for="by-jenis">Jenis kelahiran</label><select class="form-select" id="by-jenis" name="jenis">{{range index .M.Poned "jenis_kelahiran"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
+    <label class="form-label" for="by-keadaan">Keadaan</label><select class="form-select" id="by-keadaan" name="keadaan">{{range index .M.Poned "keadaan_bayi"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
+    <label class="form-label" for="by-anak">Anak ke-</label><input class="form-input mono" id="by-anak" name="anak_ke" inputmode="numeric" maxlength="2">
+    <label class="form-label" for="by-ges">Usia gestasi (minggu)</label><input class="form-input mono" id="by-ges" name="gestasi" inputmode="numeric" maxlength="2">
+    <label class="form-label" for="by-bb">Berat lahir (gram)</label><input class="form-input mono" id="by-bb" name="bb" inputmode="numeric" maxlength="4" required>
+    <label class="form-label" for="by-pb">Panjang (cm)</label><input class="form-input mono" id="by-pb" name="pb" inputmode="numeric" maxlength="2">
+    <label class="form-label" for="by-lk">Lingkar kepala (cm)</label><input class="form-input mono" id="by-lk" name="lk" inputmode="numeric" maxlength="2">
+    <div class="wide"><button class="btn btn-primary" type="submit">{{icon "baby"}} Catat bayi lahir</button> <span class="muted small">Bayi lahir hidup otomatis terdaftar sebagai pasien baru (NIK menyusul).</span></div>
+  </form>
+  {{end}}
+  </div>
+</details>
+
+<details class="card sec" id="ps-nifas" open>
+  {{template "ranap_sec_head" (list2 . "ps-nifas" "Kunjungan nifas (KF 1–4)")}}
+  <div class="sec-body">
+  {{with $p}}{{range .Nifas}}<p class="small"><strong>{{$.M.LabelPoned "kunjungan_nifas" .Ke}}</strong> {{tgl .Waktu}} {{jam .Waktu}} · TD {{with .Sistolik}}{{.}}{{end}}/{{with .Diastolik}}{{.}}{{end}} · lokhia {{$.M.LabelPoned "lokhia" .Lokhia}} · layanan: {{range $j, $l := .Layanan}}{{if $j}}, {{end}}{{$.M.LabelNifas $l}}{{end}}{{with .Catatan}} · {{.}}{{end}} · {{.Oleh}}</p>{{end}}{{end}}
+  {{if not $kunci}}
+  <form method="post" action="/rme/ranap/{{.R.ID}}/nifas" class="form-grid">
+    <label class="form-label" for="nf-ke">Kunjungan</label><select class="form-select" id="nf-ke" name="ke">{{range index .M.Poned "kunjungan_nifas"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
+    <label class="form-label" for="nf-waktu">Waktu</label><input class="form-input" id="nf-waktu" name="waktu" type="datetime-local">
+    <label class="form-label" for="nf-sis">TD (sistolik/diastolik)</label><span class="row-actions"><input class="form-input mono" id="nf-sis" name="sistolik" inputmode="numeric" maxlength="3" placeholder="sis"><input class="form-input mono" name="diastolik" inputmode="numeric" maxlength="3" placeholder="dia"></span>
+    <label class="form-label" for="nf-nadi">Nadi / Suhu / RR</label><span class="row-actions"><input class="form-input mono" id="nf-nadi" name="nadi" inputmode="numeric" maxlength="3" placeholder="nadi"><input class="form-input mono" name="suhu" inputmode="decimal" maxlength="4" placeholder="suhu"><input class="form-input mono" name="rr" inputmode="numeric" maxlength="2" placeholder="RR"></span>
+    <label class="form-label" for="nf-dar">Perdarahan (ml)</label><input class="form-input mono" id="nf-dar" name="perdarahan" inputmode="numeric" maxlength="5">
+    <label class="form-label" for="nf-lok">Lokhia</label><select class="form-select" id="nf-lok" name="lokhia"><option value="">—</option>{{range index .M.Poned "lokhia"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
+    <fieldset class="wide fs"><legend class="form-label">Pelayanan kesehatan ibu nifas</legend>
+      {{range .M.Nifas}}<label class="small"><input type="checkbox" name="layanan" value="{{.Kode}}"> {{.Label}}</label><br>{{end}}
+    </fieldset>
+    <label class="form-label wide" for="nf-cat">Keluhan, pemeriksaan, tindakan, dan saran</label>
+    <div class="wide"><textarea class="form-input" id="nf-cat" name="catatan" rows="2" maxlength="2000"></textarea></div>
+    <div class="wide"><button class="btn btn-primary" type="submit">Catat kunjungan nifas</button></div>
+  </form>
+  {{end}}
+  </div>
+</details>
+
+<details class="card sec" id="ps-klaim" open>
+  {{template "ranap_sec_head" (list2 . "ps-klaim" "Kelengkapan berkas persalinan")}}
+  <div class="sec-body">
+  <p class="muted small">Daftar periksa berkas klaim non-kapitasi JKN (PMK 3/2023: bukti SHK wajib) dan pelaporan. Ini bukan penentu kelayakan klaim.</p>
+  <ul class="plain">{{range .Klaim}}<li><span class="chip {{if .Ok}}st-ok{{else}}st-wait{{end}}">{{if .Ok}}{{icon "badge-check"}} Ada{{else}}Belum{{end}}</span> {{.Nama}}{{with .Ket}} <span class="muted small">· {{.}}</span>{{end}}</li>{{end}}</ul>
+  </div>
+</details>
+{{end}}
+{{define "ranap_isian"}}{{$d := .D}}{{$f := .F}}{{$pre := .Pre}}{{$nilai := .Nilai}}{{$saran := .Saran}}{{$id := printf "%s%s" $pre $f.Kode}}
+    <label class="form-label" for="f-{{$id}}">{{$f.Label}}{{if and (not $nilai) $saran}} <span class="chip">isian awal</span>{{end}}</label>
+    {{if eq $f.Jenis "teks"}}<div class="fw"><textarea class="form-input" id="f-{{$id}}" name="{{$id}}" rows="2" maxlength="2000">{{if $nilai}}{{$nilai}}{{else}}{{$saran}}{{end}}</textarea></div>
+    {{else if eq $f.Jenis "pilihan"}}<select class="form-select" id="f-{{$id}}" name="{{$id}}"><option value="">—</option>{{range $f.Pilihan}}<option value="{{.}}" {{if eq $nilai .}}selected{{else if and (not $nilai) (eq $saran .)}}selected{{end}}>{{.}}</option>{{end}}</select>
+    {{else if eq $f.Jenis "multi"}}<span class="pilih-triase">{{range $f.Pilihan}}<label class="small"><input type="checkbox" name="{{$id}}" value="{{.}}" {{if $d.M.Terpilih $nilai .}}checked{{end}}> {{.}}</label>{{end}}</span>
+    {{else if eq $f.Jenis "waktu"}}<input class="form-input" id="f-{{$id}}" name="{{$id}}" type="datetime-local" value="{{$nilai}}">
+    {{else if eq $f.Jenis "angka"}}<input class="form-input mono" id="f-{{$id}}" name="{{$id}}" inputmode="numeric" maxlength="7" value="{{if $nilai}}{{$nilai}}{{else}}{{$saran}}{{end}}">
+    {{else}}<input class="form-input" id="f-{{$id}}" name="{{$id}}" maxlength="200" value="{{if $nilai}}{{$nilai}}{{else}}{{$saran}}{{end}}">{{end}}{{end}}
+{{define "ranap_partograf"}}
+<details class="card sec" id="ps-partograf" open>
+  {{template "ranap_sec_head" (list2 . "ps-partograf" "Partograf WHO")}}
+  <div class="sec-body">
+  {{with .Grafik}}
+  {{if .Lewat}}<p class="form-note warn" role="alert">{{icon "info"}} Pembukaan serviks melewati garis {{lower .Lewat}}. {{if eq .Lewat "BERTINDAK"}}Segera selesaikan persalinan atau siapkan rujukan.{{else}}Waspadai kemungkinan penyulit.{{end}}</p>{{end}}
+  {{if .DJJLuar}}<p class="form-note warn" role="status">{{icon "info"}} {{.DJJLuar}} pemeriksaan DJJ di luar kisaran normal ({{.BatasDJJ.Min}}–{{.BatasDJJ.Max}} x/menit).</p>{{end}}
+  <div class="tabel-geser"><svg class="partograf" viewBox="0 0 {{.Lebar}} {{add .TinggiDJJ .TinggiBuka}}" width="{{.Lebar}}" role="img" aria-label="Grafik partograf">
+    <g class="pg-grid">
+      {{range .DJJGaris}}<line x1="40" x2="{{$.Grafik.Lebar}}" y1="{{.Y}}" y2="{{.Y}}"/><text class="pg-lbl" x="4" y="{{add .Y 3}}">{{.X}}</text>{{end}}
+      <line class="pg-batas" x1="40" x2="{{.Lebar}}" y1="{{.BatasAtas}}" y2="{{.BatasAtas}}"/><line class="pg-batas" x1="40" x2="{{.Lebar}}" y1="{{.BatasBawah}}" y2="{{.BatasBawah}}"/>
+    </g>
+    <polyline class="pg-djj" points="{{.DJJ}}"/>{{range .DJJTitik}}<circle class="pg-dot" cx="{{.X}}" cy="{{.Y}}" r="2.5"/>{{end}}
+    <g class="pg-grid" transform="translate(0,{{.TinggiDJJ}})">
+      {{range .CmGaris}}<line x1="40" x2="{{$.Grafik.Lebar}}" y1="{{.Y}}" y2="{{.Y}}"/><text class="pg-lbl" x="20" y="{{add .Y 3}}">{{.X}}</text>{{end}}
+      {{range .Jam}}<line x1="{{.X}}" x2="{{.X}}" y1="10" y2="{{add $.Grafik.TinggiBuka -10}}"/><text class="pg-lbl" x="{{.X}}" y="{{add $.Grafik.TinggiBuka -2}}">{{.Y}}</text>{{end}}
+      <line class="pg-waspada" x1="{{index .Waspada 0}}" y1="{{index .Waspada 1}}" x2="{{index .Waspada 2}}" y2="{{index .Waspada 3}}"/>
+      <line class="pg-bertindak" x1="{{index .Bertindak 0}}" y1="{{index .Bertindak 1}}" x2="{{index .Bertindak 2}}" y2="{{index .Bertindak 3}}"/>
+      <text class="pg-nama" x="{{index .Waspada 0}}" y="{{add (index .Waspada 1) -4}}">Waspada</text>
+      <text class="pg-nama" x="{{index .Bertindak 0}}" y="{{add (index .Bertindak 1) -4}}">Bertindak</text>
+      <polyline class="pg-buka" points="{{.BukaGaris}}"/>{{range .Buka}}<text class="pg-x" x="{{.X}}" y="{{add .Y 4}}">×</text>{{end}}
+      {{range .Turun}}<circle class="pg-turun" cx="{{.X}}" cy="{{.Y}}" r="3"/>{{end}}
+    </g>
+  </svg></div>
+  <p class="muted small">DJJ tanda titik, pembukaan serviks tanda ×, penurunan kepala tanda ○. Sumbu waktu adalah jam fase aktif persalinan.</p>
+  {{end}}
+  {{if not .R.Terkunci}}
+  <form method="post" action="/rme/ranap/{{.R.ID}}/partograf" class="form-grid">
+    <label class="form-label" for="pg-waktu">Waktu pemeriksaan</label><input class="form-input" id="pg-waktu" name="waktu" type="datetime-local">
+    <label class="form-label" for="pg-djj">DJJ (x/menit)</label><input class="form-input mono" id="pg-djj" name="djj" inputmode="numeric" maxlength="3">
+    <label class="form-label" for="pg-buka">Pembukaan serviks (cm)</label><input class="form-input mono" id="pg-buka" name="pembukaan" inputmode="numeric" maxlength="2">
+    <label class="form-label" for="pg-turun">Penurunan kepala (per 5)</label><input class="form-input mono" id="pg-turun" name="penurunan" inputmode="numeric" maxlength="1">
+    <label class="form-label" for="pg-ket">Air ketuban</label><select class="form-select" id="pg-ket" name="ketuban"><option value="">—</option>{{range index .M.Poned "ketuban"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
+    <label class="form-label" for="pg-mol">Penyusupan (molase)</label><select class="form-select" id="pg-mol" name="molase"><option value="">—</option>{{range index .M.Poned "molase"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
+    <label class="form-label" for="pg-kon">Kontraksi per 10 menit</label><input class="form-input mono" id="pg-kon" name="kontraksi" inputmode="numeric" maxlength="1">
+    <label class="form-label" for="pg-dur">Durasi kontraksi</label><select class="form-select" id="pg-dur" name="durasi"><option value="">—</option>{{range index .M.Poned "durasi_kontraksi"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
+    <label class="form-label" for="pg-oks">Oksitosin (U/L tetes/menit)</label><input class="form-input" id="pg-oks" name="oksitosin" maxlength="200">
+    <label class="form-label" for="pg-obat">Obat dan cairan IV</label><input class="form-input" id="pg-obat" name="obat" maxlength="200">
+    <label class="form-label" for="pg-nadi">Nadi (x/menit)</label><input class="form-input mono" id="pg-nadi" name="nadi" inputmode="numeric" maxlength="3">
+    <label class="form-label" for="pg-sis">Tekanan darah (sistolik/diastolik)</label><span class="row-actions"><input class="form-input mono" id="pg-sis" name="sistolik" inputmode="numeric" maxlength="3" placeholder="sistolik"><input class="form-input mono" name="diastolik" inputmode="numeric" maxlength="3" placeholder="diastolik"></span>
+    <label class="form-label" for="pg-suhu">Suhu (°C)</label><input class="form-input mono" id="pg-suhu" name="suhu" inputmode="decimal" maxlength="4">
+    <label class="form-label" for="pg-vol">Urin: volume (ml), protein, aseton</label><span class="row-actions"><input class="form-input mono" id="pg-vol" name="volume" inputmode="numeric" maxlength="5" placeholder="ml"><input class="form-input" name="protein" maxlength="20" placeholder="protein"><input class="form-input" name="aseton" maxlength="20" placeholder="aseton"></span>
+    <div class="wide"><button class="btn btn-primary" type="submit">Catat pemeriksaan</button></div>
+  </form>
+  {{end}}
+  </div>
+</details>
+{{end}}

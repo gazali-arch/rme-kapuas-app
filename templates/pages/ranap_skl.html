@@ -1,0 +1,44 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<div class="no-print">{{template "ranap_head" .}}</div>
+<div class="tiket-wrap">
+  <article class="skl print-area" aria-label="Keterangan Lahir">
+    <h2 class="skl-judul">KETERANGAN LAHIR</h2>
+    <p class="center">No. <span class="mono">{{if .B.SKL}}{{.B.SKL.No}}{{else}}(belum diterbitkan){{end}}</span></p>
+    <p>Yang bertandatangan di bawah ini, menerangkan bahwa:</p>
+    <p>Pada hari {{.B.Hari}}, tanggal {{tgl .B.Lahir}}, pukul {{jam .B.Lahir}}</p>
+    <p><strong>Telah lahir seorang bayi:</strong></p>
+    <dl class="dl-grid">
+      <dt>Jenis kelamin</dt><dd>{{.B.JKLabel}}</dd>
+      <dt>Jenis kelahiran</dt><dd>{{$.M.LabelPoned "jenis_kelahiran" .B.Jenis}}</dd>
+      <dt>Anak ke-</dt><dd>{{if .B.AnakKe}}{{.B.AnakKe}}{{else}}—{{end}}</dd>
+      <dt>Usia gestasi</dt><dd>{{if .B.Gestasi}}{{.B.Gestasi}} minggu{{else}}—{{end}}</dd>
+      <dt>Berat lahir</dt><dd>{{.B.BB}} gram</dd>
+      <dt>Panjang badan</dt><dd>{{if .B.PB}}{{.B.PB}} cm{{else}}—{{end}}</dd>
+      <dt>Lingkar kepala</dt><dd>{{if .B.LK}}{{.B.LK}} cm{{else}}—{{end}}</dd>
+      <dt>Tempat lahir</dt><dd>{{.U.Nama}}, {{.U.Alamat}}</dd>
+      <dt>Diberi nama</dt><dd><strong>{{with index .B.Isian "nama_bayi"}}{{.}}{{else}}—{{end}}</strong></dd>
+    </dl>
+    <p><strong>Dari orang tua:</strong></p>
+    <dl class="dl-grid">
+      <dt>Nama ibu</dt><dd>{{.Ibu.Nama}}, umur {{.Ibu.Umur .Now}}</dd>
+      <dt>NIK ibu</dt><dd class="mono">{{.Ibu.NIKMask}}</dd>
+      <dt>Nama ayah</dt><dd>{{with index .B.Isian "nama_ayah"}}{{.}}{{else}}—{{end}}</dd>
+      <dt>NIK ayah</dt><dd class="mono">{{with index .B.Isian "nik_ayah"}}{{.}}{{else}}—{{end}}</dd>
+      <dt>Pekerjaan</dt><dd>{{with index .B.Isian "pekerjaan"}}{{.}}{{else}}—{{end}}</dd>
+      <dt>Alamat</dt><dd>{{.Ibu.Alamat}}{{with .Ibu.Desa}}, {{.}}{{end}}</dd>
+    </dl>
+    <div class="skl-ttd">
+      <div>Saksi I<br><br><br>( {{with index .B.Isian "saksi1"}}{{.}}{{else}}................{{end}} )</div>
+      <div>Saksi II<br><br><br>( {{with index .B.Isian "saksi2"}}{{.}}{{else}}................{{end}} )</div>
+      <div>Penolong kelahiran<br><br><br>( {{with .B.SKL}}{{with .TTD}}{{.Nama}}{{end}}{{else}}................{{end}} )</div>
+    </div>
+    {{with .B.SKL}}{{with .TTD}}<p class="small">{{if $.SidikSah}}Ditandatangani secara elektronik{{else}}<strong>Tanda tangan tidak sah: isi berubah setelah ditandatangani.</strong>{{end}} oleh {{.Nama}} ({{.Peran}}) {{tgl .Waktu}} {{jam .Waktu}}. Sidik SHA-256 <span class="mono">{{printf "%.12s" .Sidik}}…</span></p>{{end}}{{end}}
+    <p class="small muted">Dokumen resmi memakai tanda tangan elektronik tersertifikasi (BSrE) dan nomor dari SATUSEHAT–SIAK; ini keterangan lahir Puskesmas (format Buku KIA 2024).</p>
+  </article>
+  <div class="row-actions no-print">
+    <a class="btn btn-ghost" href="/rme/ranap/{{.R.ID}}?tab=persalinan">Kembali</a>
+    {{if .B.SKL}}<button class="btn btn-primary" type="button" data-print>{{icon "printer"}} Cetak</button>{{else}}<span class="form-note warn">Pratinjau. Terbitkan di tab Persalinan setelah data lengkap.</span>{{end}}
+  </div>
+</div>
+{{end}}

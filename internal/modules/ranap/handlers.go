@@ -47,6 +47,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("POST /rme/ranap/masuk", h.masuk)
 	mux.HandleFunc("GET /rme/ranap/{rid}", h.rawat)
+	mux.HandleFunc("GET /rme/ranap/{rid}/skl/{idx}", h.skl)
 	mux.HandleFunc("POST /rme/ranap/{rid}/{aksi}", h.aksi)
 }
 
@@ -230,6 +231,12 @@ type rawatPage struct {
 	Lanjut     map[string]BagianLayar
 	Saran      map[string]string  // isian awal asesmen dari UGD/Poli, triase, dan diagnosis masuk
 	Otomatis   map[string][]Frasa // isian dari catatan pasien per kolom
+	PS         Persalinan         // data persalinan (kosong bila belum ada)
+	Grafik     Grafik             // partograf
+	SaranPS    map[string]string  // isian awal catatan persalinan
+	Klaim      []Syarat           // kelengkapan berkas persalinan
+	Pendukung  []struct{ Kode, Label string }
+	Menit      []string
 }
 
 func (h *Handler) muat(w http.ResponseWriter, r *http.Request, tab string) (rawatPage, bool) {
@@ -242,6 +249,9 @@ func (h *Handler) muat(w http.ResponseWriter, r *http.Request, tab string) (rawa
 		return rawatPage{}, false
 	}
 	d := rawatPage{pageBase: b, R: x, P: h.pasien(x.PasienID), Tabs: tabs, Aktif: tabSah(tab), Instrumen: UrutInstrumen, SidikSah: x.SidikSah()}
+	if d.Aktif == "persalinan" && !x.Kebidanan {
+		d.Aktif = "masuk"
+	}
 	d.Title = "Rawat inap · " + d.P.Nama
 	d.Asal, d.AdaAsal = h.s.Lk.KunjunganByID(x.AsalVID)
 	d.Bed, _ = h.s.M.CariTT(x.Unit, x.Bed)
@@ -261,6 +271,19 @@ func (h *Handler) muat(w http.ResponseWriter, r *http.Request, tab string) (rawa
 	d.Lanjut = LanjutBagian(d.Bagian)
 	d.Saran = h.s.saranAsesmen(x)
 	d.Otomatis = h.s.otomatis(x, x.HariRawat(b.Now))
+	if x.Kebidanan {
+		if x.Persalinan != nil {
+			d.PS = *x.Persalinan
+		}
+		d.Grafik = h.s.M.GrafikPartograf(x.Persalinan)
+		d.Klaim = h.s.KelengkapanKlaim(x)
+		d.Pendukung, d.Menit = PendukungSHK, MenitApgar
+		peran := ""
+		if sess, ok := auth.FromContext(r.Context()); ok {
+			peran = sess.Aktif.Peran
+		}
+		d.SaranPS = h.s.saranCatatan(x, h.nama(r), peran)
+	}
 	if sess, ok := auth.FromContext(r.Context()); ok {
 		d.Profesi = strings.ToUpper(sess.Aktif.Peran)
 		d.BolehVerif = sess.Aktif.Peran == "dokter"
@@ -289,6 +312,8 @@ var tabAksi = map[string]string{
 	"persetujuan": "masuk", "pernyataan": "masuk", "serah": "masuk", "pindah": "masuk", "dpjp": "masuk", "dpjp_tambah": "masuk",
 	"asesmen": "asesmen", "penilaian": "asesmen", "observasi": "observasi",
 	"cppt": "cppt", "verifikasi": "cppt", "obat": "cppt", "mar": "cppt", "henti": "cppt", "pulang": "pulang",
+	"catatan": "persalinan", "partograf": "persalinan", "kala4": "persalinan", "bayi": "persalinan", "bayi_isian": "persalinan",
+	"apgar": "persalinan", "skl": "persalinan", "shk": "persalinan", "nifas": "persalinan",
 }
 
 func (h *Handler) ttd(r *http.Request) (*TTD, error) {
@@ -303,6 +328,17 @@ func (h *Handler) ttd(r *http.Request) (*TTD, error) {
 		return nil, fmt.Errorf("tanda tangan rawat inap: %w", err)
 	}
 	return &TTD{UserID: sess.UserID, Nama: sess.Nama, Peran: sess.Aktif.Peran, Metode: "PIN"}, nil
+}
+
+// awalan mengambil isian formulir berawalan tertentu (awalan dibuang dari kunci).
+func awalan(r *http.Request, p string) map[string][]string {
+	out := map[string][]string{}
+	for k, v := range r.PostForm {
+		if kode, ok := strings.CutPrefix(k, p); ok && len(v) > 0 {
+			out[kode] = v
+		}
+	}
+	return out
 }
 
 func indeks(r *http.Request) int {
@@ -387,6 +423,44 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request) {
 		err = h.s.CatatMAR(ctx, id, unit, indeks(r), f("kode"), f("catatan"), nama, oleh)
 	case "henti":
 		err = h.s.HentikanObat(ctx, id, unit, indeks(r), oleh)
+	case "catatan":
+		err = h.s.SimpanCatatan(ctx, id, unit, awalan(r, "c_"), oleh)
+	case "partograf":
+		err = h.s.TambahPartograf(ctx, id, unit, IsianPartograf{Waktu: f("waktu"), DJJ: f("djj"), Ketuban: f("ketuban"), Molase: f("molase"),
+			Pembukaan: f("pembukaan"), Penurunan: f("penurunan"), Kontraksi: f("kontraksi"), Durasi: f("durasi"), Oksitosin: f("oksitosin"),
+			Obat: f("obat"), Nadi: f("nadi"), Sistolik: f("sistolik"), Diastolik: f("diastolik"), Suhu: f("suhu"), Protein: f("protein"),
+			Aseton: f("aseton"), Volume: f("volume")}, nama, oleh)
+	case "kala4":
+		err = h.s.TambahKalaIV(ctx, id, unit, IsianKalaIV{JamKe: f("jam_ke"), Waktu: f("waktu"), Sistolik: f("sistolik"), Diastolik: f("diastolik"),
+			Nadi: f("nadi"), Suhu: f("suhu"), TFU: f("tfu"), Kontraksi: f("kontraksi"), KandungKemih: f("kandung_kemih"), Perdarahan: f("perdarahan")}, nama, oleh)
+	case "bayi":
+		err = h.s.TambahBayi(ctx, id, unit, IsianBayi{Lahir: f("lahir"), JK: f("jk"), Jenis: f("jenis"), AnakKe: f("anak_ke"), Gestasi: f("gestasi"),
+			BB: f("bb"), PB: f("pb"), LK: f("lk"), Keadaan: f("keadaan")}, nama, oleh)
+	case "bayi_isian":
+		err = h.s.SimpanBayi(ctx, id, unit, indeks(r), awalan(r, "b_"), oleh)
+	case "apgar":
+		jawab := map[string]int{}
+		for k, v := range awalan(r, "j_") {
+			if n, e := strconv.Atoi(v[0]); e == nil {
+				jawab[k] = n
+			}
+		}
+		err = h.s.NilaiApgar(ctx, id, unit, indeks(r), f("menit"), jawab, oleh)
+	case "skl":
+		var t *TTD
+		if t, err = h.ttd(r); err == nil {
+			err = h.s.TerbitkanSKL(ctx, id, unit, indeks(r), t, oleh)
+		}
+	case "shk":
+		pend := map[string]string{}
+		for _, p := range PendukungSHK {
+			pend[p.Kode] = f("p_" + p.Kode)
+		}
+		err = h.s.SimpanSHK(ctx, id, unit, indeks(r), IsianSHK{Diambil: f("diambil"), Lokasi: f("lokasi"), Urutan: f("urutan"), NoSpesimen: f("no_spesimen"),
+			Lab: f("lab"), Status: f("status"), Hasil: f("hasil"), Pendukung: pend}, nama, oleh)
+	case "nifas":
+		err = h.s.TambahNifas(ctx, id, unit, IsianNifas{Waktu: f("waktu"), Ke: f("ke"), Sistolik: f("sistolik"), Diastolik: f("diastolik"), Nadi: f("nadi"),
+			Suhu: f("suhu"), RR: f("rr"), Perdarahan: f("perdarahan"), Lokhia: f("lokhia"), Catatan: f("catatan"), Layanan: r.PostForm["layanan"]}, nama, oleh)
 	case "pulang":
 		var t *TTD
 		if t, err = h.ttd(r); err == nil {
@@ -407,7 +481,7 @@ var errBukanDokter = errors.New("verifikasi instruksi lisan hanya oleh dokter (D
 func pesan(err error) string {
 	aman := []error{ErrTidakAda, ErrTerkunci, ErrBukanSPR, ErrSudahMasuk, ErrBedTerpakai, ErrBedTidakAda, ErrWajib, ErrPilihan, ErrTTV,
 		ErrIndeks, ErrSudahVerif, ErrBukanLisan, ErrObatHenti, ErrPerluAPS, ErrDxPulang, ErrBukanRanap, ErrPasienTakAda, ErrBukanUnitAsal,
-		ErrJawaban, errBukanDokter, ErrBukanUGD, ErrUGDSelesai, ErrKategoriTriase, ErrKeluhan, auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi}
+		ErrJawaban, errBukanDokter, ErrAngka, ErrWaktu, ErrBukanKebidanan, ErrBayi, ErrSKLTerbit, ErrSKLData, ErrBayiMati, ErrSHKWaktu, ErrKosong, ErrBukanUGD, ErrUGDSelesai, ErrKategoriTriase, ErrKeluhan, auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi}
 	for _, a := range aman {
 		if errors.Is(err, a) {
 			m := a.Error()

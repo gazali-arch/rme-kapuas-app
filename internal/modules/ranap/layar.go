@@ -238,6 +238,42 @@ func (s *Store) BagianTab(r Rawat, tab string) []BagianLayar {
 		add("mar", "Pemberian obat (MAR)", statOpsional(len(r.Obat), "obat"))
 	case "pulang":
 		add("resume", "Resume pulang", statAda(r.Pulang != nil, "Dipulangkan", "Belum"))
+	case "persalinan":
+		p := r.Persalinan
+		if p == nil {
+			p = &Persalinan{}
+		}
+		isiBagian := func(b BagianIsian) Stat {
+			n := 0
+			for _, f := range b.Field {
+				if p.Isian[f.Kode] != "" {
+					n++
+				}
+			}
+			return statIsi(n, len(b.Field))
+		}
+		for i, b := range s.M.Catatan {
+			add("ps-"+b.Kode, b.Label, isiBagian(b))
+			if i == 0 {
+				g := s.M.GrafikPartograf(p)
+				st := statOpsional(len(p.Partograf), "pemeriksaan")
+				if g.Lewat != "" {
+					st = Stat{"warn", "Melewati garis " + strings.ToLower(g.Lewat)}
+				}
+				add("ps-partograf", "Partograf", st)
+			}
+		}
+		add("ps-kala4", "Pemantauan kala IV", statIsi(min(len(p.KalaIV), 6), 6))
+		add("ps-bayi", "Bayi baru lahir", statAda(len(p.Bayi) > 0, fmt.Sprintf("%d bayi", len(p.Bayi)), "Belum"))
+		add("ps-nifas", "Kunjungan nifas", statOpsional(len(p.Nifas), "kunjungan"))
+		n, total := 0, 0
+		for _, x := range s.KelengkapanKlaim(r) {
+			total++
+			if x.Ok {
+				n++
+			}
+		}
+		add("ps-klaim", "Kelengkapan berkas", statIsi(n, total))
 	}
 	return out
 }
