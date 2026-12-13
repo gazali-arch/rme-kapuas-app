@@ -10,14 +10,22 @@
     <button class="btn btn-outline" type="submit">Tampilkan</button>
     <a class="btn btn-primary" href="/rme/laporan/formulir-10.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
   </form>
-  <p class="muted small"><span class="num">{{.Otomatis}}</span> baris dihitung otomatis dari RME; <span class="num">{{.Isian}}</span> baris belum tercatat di RME dan diisi Puskesmas (kosong di Excel).
+  <p class="muted small"><span class="num">{{.Otomatis}}</span> baris dihitung otomatis dari RME; <span class="num">{{.Isian}}</span> baris belum tercatat di RME dan diisi Puskesmas (kosong di Excel bila belum diisi).
     Kunjungan baru: kunjungan pertama pasien di Puskesmas ini pada tahun berjalan. Data klinis (rujukan, resep, laboratorium, tindakan) hanya dari pemeriksaan yang sudah selesai.</p>
+  {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+  {{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
+  {{if .BolehIsi}}<p class="small">Isian Puskesmas terisi <span class="num">{{.Terisi}}</span> dari <span class="num">{{.Isian}}</span> baris. Kosongkan kolom bila datanya belum ada; angka nol tulis 0.</p>
+  <form method="post" action="/rme/laporan/formulir-10/isian"><input type="hidden" name="bulan" value="{{.Bulan}}">{{else if .Isian}}<p class="muted small">Isian Puskesmas hanya dapat diisi Kapus, Admin, atau PJ Klaster pada lingkup Puskesmas. {{if eq .Lingkup.Kode "kab"}}Lingkup kabupaten menjumlahkan isian semua Puskesmas.{{else if .Lingkup.Kode}}Isian tidak terpilah per desa.{{end}}</p>{{end}}
   <table class="lk-tbl compact">
     <thead><tr><th>No</th><th>Kegiatan</th><th class="r">Baru / Jumlah</th><th class="r">Lama</th><th>Satuan</th></tr></thead>
     <tbody>{{range .Baris}}{{if .Judul}}<tr class="lb1-kelompok"><td class="mono">{{if .No}}{{.No}}{{else}}{{.Bagian}}{{end}}</td><td colspan="4"><strong>{{.Kegiatan}}</strong></td></tr>
-    {{else}}<tr><td class="mono small">{{.No}}</td><td>{{.Kegiatan}}</td>
-      {{if .Isian}}<td colspan="2" class="r"><span class="chip st-wait">Isian Puskesmas</span></td>{{else}}<td class="r mono"><strong>{{.Baru}}</strong></td><td class="r mono">{{if eq .Kolom "baru_lama"}}{{.Lama}}{{end}}</td>{{end}}
+    {{else}}<tr><td class="mono small">{{.No}}</td><td>{{.Kegiatan}}{{if .Isian}} <span class="chip st-wait">Isian Puskesmas</span>{{end}}</td>
+      {{if and .Isian $.BolehIsi}}<td class="r"><input class="form-input mono input-angka" name="b_{{.Kunci}}" aria-label="{{.Kegiatan}}{{if eq .Kolom "baru_lama"}} (baru){{end}}" value="{{if .AdaBaru}}{{.Baru}}{{end}}" inputmode="numeric" maxlength="7" autocomplete="off"></td>
+        <td class="r">{{if eq .Kolom "baru_lama"}}<input class="form-input mono input-angka" name="l_{{.Kunci}}" aria-label="{{.Kegiatan}} (lama)" value="{{if .AdaLama}}{{.Lama}}{{end}}" inputmode="numeric" maxlength="7" autocomplete="off">{{end}}</td>
+      {{else if .Isian}}<td class="r mono">{{if .AdaBaru}}<strong>{{.Baru}}</strong>{{else}}<span class="muted">–</span>{{end}}</td><td class="r mono">{{if eq .Kolom "baru_lama"}}{{if .AdaLama}}{{.Lama}}{{else}}<span class="muted">–</span>{{end}}{{end}}</td>
+      {{else}}<td class="r mono"><strong>{{.Baru}}</strong></td><td class="r mono">{{if eq .Kolom "baru_lama"}}{{.Lama}}{{end}}</td>{{end}}
       <td class="small">{{.Satuan}}</td></tr>{{end}}{{end}}</tbody>
   </table>
+  {{if .BolehIsi}}<div class="row-actions"><button class="btn btn-primary" type="submit">Simpan isian Puskesmas</button></div></form>{{end}}
 </section>
 {{end}}

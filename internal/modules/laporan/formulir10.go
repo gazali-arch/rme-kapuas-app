@@ -61,9 +61,13 @@ func MuatFormulir10(fsys fs.FS) ([]BarisF10Def, error) {
 // Puskesmas (belum ada di RME).
 type NilaiF10 struct {
 	BarisF10Def
-	Baru, Lama int
-	Isian      bool
+	Baru, Lama       int
+	Isian            bool
+	AdaBaru, AdaLama bool // baris isian: nilai sudah diisi Puskesmas
 }
+
+// Kunci mengembalikan kunci baris untuk isian (mis. "II.1").
+func (n NilaiF10) Kunci() string { return n.Bagian + "." + n.No }
 
 // Judul menyatakan baris judul bagian.
 func (n NilaiF10) Judul() bool { return n.Kolom == "judul" }
@@ -202,6 +206,9 @@ func (h *Handler) HitungF10(lk Lingkup, awal time.Time) []NilaiF10 {
 	out := make([]NilaiF10, 0, len(h.F10))
 	for _, d := range h.F10 {
 		v := NilaiF10{BarisF10Def: d, Isian: d.Sumber == "isian"}
+		if v.Isian {
+			v.Baru, v.Lama, v.AdaBaru, v.AdaLama = h.isianLingkup(lk, awal.Format("2006-01"), v.Kunci())
+		}
 		if !v.Judul() && !v.Isian {
 			x := hit[d.Sumber]
 			v.Baru, v.Lama = x[0], x[1]
@@ -221,27 +228,48 @@ type f10Page struct {
 	Berjalan        bool
 	Pilihan         []struct{ Nilai, Label string }
 	Otomatis, Isian int
+	BolehIsi        bool
+	Terisi          int
+	Berhasil        string
 }
 
 func (h *Handler) formulir10(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "Formulir 10 Laporan Bulanan Pelayanan Puskesmas")
-	b.Tab = BagianPMK
 	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
+	pesan := ""
+	if r.URL.Query().Get("ok") == "isian" {
+		pesan = "ok"
+	}
+	h.renderF10(w, r, b, awal, http.StatusOK, pesan)
+}
+
+// renderF10 menampilkan Formulir 10. pesan "ok" menampilkan konfirmasi simpan; selain itu pesan galat.
+func (h *Handler) renderF10(w http.ResponseWriter, r *http.Request, b pageBase, awal time.Time, status int, pesan string) {
+	b.Tab = BagianPMK
 	d := f10Page{pageBase: b, Bulan: awal.Format("2006-01"), Periode: periode(awal), Pilihan: h.pilihanBulan(b.Now),
 		Berjalan: awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year()}
+	if pesan == "ok" {
+		d.Berhasil = "Isian Puskesmas tersimpan."
+	} else {
+		d.Pesan = pesan
+	}
 	d.Lingkup, d.Lingkups = h.lingkup(r, b.Unit)
 	d.Kueri = kueri(d.Bulan, d.Lingkup)
 	d.Baris = h.HitungF10(d.Lingkup, awal)
+	d.BolehIsi = BolehIsi(r) && h.Isian != nil && d.Lingkup.Kode == ""
 	for _, x := range d.Baris {
 		switch {
 		case x.Judul():
 		case x.Isian:
 			d.Isian++
+			if x.AdaBaru || x.AdaLama {
+				d.Terisi++
+			}
 		default:
 			d.Otomatis++
 		}
 	}
-	if err := h.r.Render(w, http.StatusOK, "laporan_f10", "layout", d); err != nil {
+	if err := h.r.Render(w, status, "laporan_f10", "layout", d); err != nil {
 		log.Printf("render laporan_f10: %v", err)
 		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
 	}
@@ -295,7 +323,7 @@ func BuatXLSXF10(unit, per string, berjalan bool, baris []NilaiF10) ([]byte, err
 	if err := tulis("A1", judul); err != nil {
 		return nil, err
 	}
-	if err := tulis("A2", "Sel kosong: data belum tercatat di RME, diisi Puskesmas."); err != nil {
+	if err := tulis("A2", "Sel kosong: baris isian Puskesmas yang belum diisi."); err != nil {
 		return nil, err
 	}
 	for i, hd := range []string{"No", "Kegiatan", "Baru / Jumlah", "Lama", "Satuan"} {
@@ -337,13 +365,15 @@ func BuatXLSXF10(unit, per string, berjalan bool, baris []NilaiF10) ([]byte, err
 				return nil, err
 			}
 		}
-		if x.Judul() || x.Isian {
+		if x.Judul() {
 			continue
 		}
-		if err := tulis("C"+row, x.Baru); err != nil {
-			return nil, err
+		if !x.Isian || x.AdaBaru {
+			if err := tulis("C"+row, x.Baru); err != nil {
+				return nil, err
+			}
 		}
-		if x.Kolom == "baru_lama" {
+		if x.Kolom == "baru_lama" && (!x.Isian || x.AdaLama) {
 			if err := tulis("D"+row, x.Lama); err != nil {
 				return nil, err
 			}

@@ -47,3 +47,10 @@ baris Formulir 11 yang sama (atau kategori ICD-10 yang sama bila tidak tercantum
 Satu mesin agregasi (`internal/reporting`): Pustu/UPKDK per desa binaan, Puskesmas per desa wilayah kerja, Dinkes
 per Puskesmas. Tutup buku: konfirmasi desa tanggal 1–3, pengesahan Kapus tanggal 1–5, kunci otomatis tanggal 5
 pukul 23.59 WIB (AGENTS Bagian 2).
+
+## Isian Puskesmas
+
+Baris laporan yang belum tercatat di RME diisi Kapus, Admin Puskesmas, atau PJ Klaster langsung di layar formulir
+(saat ini Formulir 10). Isian disimpan per Puskesmas, formulir, bulan, dan baris (tabel `isian_laporan`, tanpa
+DELETE, setiap perubahan tercatat di jejak aktivitas). Lingkup kabupaten menjumlahkan isian semua Puskesmas;
+lingkup desa tidak memakai isian. Formulir 1, 2, 3, dan 20 akan memakai kerangka yang sama.

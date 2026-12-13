@@ -1526,3 +1526,46 @@ func TestLaporanBerjenjang(t *testing.T) {
 		t.Errorf("dinkes1 membuka antrean poli = %d, want 403", code)
 	}
 }
+
+// TestIsianFormulir10: kapus mengisi baris rawat inap Formulir 10; nilai tampil dan masuk Excel; isian Puskesmas lain
+// tidak terpengaruh; dinkes1 melihat jumlah kabupaten tetapi tidak boleh mengisi.
+func TestIsianFormulir10(t *testing.T) {
+	srv := testServer(t)
+	bulan := time.Now().In(loket.WIB).Format("2006-01")
+	kp := masuk(t, srv, "kapus1")
+	if _, page, _ := kp.get(t, "/rme/laporan/formulir-10?bulan="+bulan, nil); !strings.Contains(page, `name="b_II.1"`) {
+		t.Fatal("kapus harus melihat kolom isian rawat inap")
+	}
+	if code, page := kp.post(t, "/rme/laporan/formulir-10/isian", url.Values{"bulan": {bulan}, "b_II.1": {"abc"}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "bilangan bulat") {
+		t.Errorf("isian tidak sah = %d", code)
+	}
+	if code, _ := kp.post(t, "/rme/laporan/formulir-10/isian", url.Values{"bulan": {bulan}, "b_II.1": {"7"}, "b_III.1": {"3"}, "l_III.1": {"2"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan isian = %d", code)
+	}
+	if _, page, _ := kp.get(t, "/rme/laporan/formulir-10?bulan="+bulan+"&ok=isian", nil); !strings.Contains(page, "Isian Puskesmas tersimpan") || !strings.Contains(page, `name="b_II.1" aria-label="Jumlah penderita rawat inap" value="7"`) {
+		t.Error("nilai isian harus tampil kembali")
+	}
+	_, body, _ := kp.get(t, "/rme/laporan/formulir-10.xlsx?bulan="+bulan, nil)
+	wb, err := excelize.OpenReader(bytes.NewReader([]byte(body)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = wb.Close() }()
+	rows, _ := wb.GetRows("Formulir 10")
+	ok := false
+	for _, r := range rows {
+		if len(r) >= 4 && r[1] == "Jumlah penambalan gigi tetap" && r[2] == "3" && r[3] == "2" {
+			ok = true
+		}
+	}
+	if !ok {
+		t.Error("Excel harus memuat isian penambalan gigi tetap 3/2")
+	}
+	dk := masuk(t, srv, "dinkes1")
+	if _, page, _ := dk.get(t, "/rme/laporan/formulir-10?bulan="+bulan+"&lingkup=kab", nil); strings.Contains(page, `name="b_II.1"`) || !strings.Contains(page, "<strong>7</strong>") {
+		t.Error("dinkes1 melihat jumlah isian kabupaten tanpa kolom isian")
+	}
+	if code, _ := dk.post(t, "/rme/laporan/formulir-10/isian", url.Values{"bulan": {bulan}, "b_II.1": {"1"}}, nil); code != http.StatusForbidden {
+		t.Errorf("dinkes1 mengisi = %d, want 403", code)
+	}
+}
