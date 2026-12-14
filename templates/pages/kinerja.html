@@ -29,6 +29,13 @@
   </table>
   {{else}}<div class="empty"><p>Belum ada layanan yang tercatat atas nama Anda pada periode ini.</p></div>{{end}}
 </section>
+{{if .Rekap.Tempat}}<section class="card" aria-labelledby="h-tempat">
+  <h2 id="h-tempat">Tempat layanan</h2>
+  <table class="lk-tbl compact">
+    <thead><tr><th>Tempat (gedung Puskesmas atau titik layanan desa)</th><th class="r">Kunjungan</th></tr></thead>
+    <tbody>{{range .Rekap.Tempat}}<tr><td>{{.Jenis}}</td><td class="r mono"><strong>{{.Jumlah}}</strong></td></tr>{{end}}</tbody>
+  </table>
+</section>{{end}}
 <section class="card" aria-labelledby="h-harian">
   <h2 id="h-harian">Rekap per hari</h2>
   {{if .Rekap.Harian}}

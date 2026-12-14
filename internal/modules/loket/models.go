@@ -139,6 +139,21 @@ type Pembayaran struct {
 	NoKuitansi string          `json:"no_kuitansi,omitempty"`
 	Dibayar    time.Time       `json:"dibayar,omitzero"`
 	Batal      []KuitansiBatal `json:"batal,omitempty"`
+	// Retribusi yang dipungut nakes di titik jejaring desa (Pustu), lalu disetorkan ke Puskesmas sebagai pendapatan
+	// Puskesmas. Kosong untuk pembayaran di kasir Puskesmas.
+	DipungutDi string `json:"dipungut_di,omitempty"` // ID titik layanan
+	DipungutOl string `json:"dipungut_oleh,omitempty"`
+	Setoran    *Setor `json:"setoran,omitempty"`
+}
+
+// Setor mencatat penyetoran retribusi Pustu ke Puskesmas (serah terima dua langkah: disetor nakes Pustu, diterima
+// kasir Puskesmas).
+type Setor struct {
+	No           string    `json:"no"`
+	Disetor      time.Time `json:"disetor"`
+	DisetorOleh  string    `json:"disetor_oleh"`
+	Diterima     time.Time `json:"diterima,omitzero"`
+	DiterimaOleh string    `json:"diterima_oleh,omitempty"`
 }
 
 // KuitansiBatal menyimpan salinan kuitansi yang dibatalkan tanpa menghapus rincian atau jejaknya.

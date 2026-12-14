@@ -20,18 +20,28 @@ Desember 2026). Tahap 1 berjalan daring (perlu sinyal internet).
   (riwayat terpadu) terbuka bagi nakes Pustu seperti nakes Puskesmas.
 - **Pendaftaran tanpa Loket.** Nakes Pustu mencari pasien (NIK/No. RM/No. BPJS, atau nama dan tanggal lahir warga desa)
   dan mendaftarkannya sendiri. Pasien baru memakai validasi yang sama dengan Loket (`loket.ValidasiPasienBaru`).
-- **Antrean terpisah.** Kunjungan Pustu tidak tampil di Loket, TV, antrean Rawat Jalan, Apotek, dan Laboratorium
-  Puskesmas, tetapi tetap terhitung sebagai kunjungan Puskesmas pada laporan (Formulir 10, LB-1) dan pada Jejak
+- **Antrean terpisah.** Kunjungan Pustu tidak tampil di Loket, TV, antrean Rawat Jalan, Apotek, Laboratorium, dan
+  daftar Kasir Puskesmas, tetapi tetap terhitung sebagai kunjungan Puskesmas pada laporan (Formulir 10, LB-1) dan pada Jejak
   Layanan Saya. Nomor antrean berawalan `J`, berurut per titik layanan per hari.
 - **Jenis kunjungan.** Tahap 1 hanya kunjungan sakit (layar pemeriksaan yang tersedia).
 
+## Retribusi, laboratorium, dan bukti layanan (keputusan Zali, Desember 2026)
+
+- **Retribusi.** Pustu memungut retribusi pasien umum dan menyetorkannya ke Puskesmas sebagai pendapatan Puskesmas.
+  Tarif memakai A.1 (Pemeriksaan Kesehatan Umum Rawat Jalan) Perda Kab. Kapuas 1/2024; Pasal 67 Perda menyebut
+  retribusi pelayanan kesehatan juga berlaku di puskesmas pembantu. Kuitansi bernomor sama dengan kuitansi Puskesmas
+  dan masuk rekap harian kasir. Alur setoran dua langkah: nakes Pustu menekan "Catat setoran ke Puskesmas", lalu kasir
+  Puskesmas menekan "Terima uang setoran". Kuitansi yang sudah disetor tidak dapat dibatalkan.
+- **Laboratorium.** Pustu tidak melayani laboratorium: bagian order lab disembunyikan pada kunjungan Pustu dan order
+  lab yang terkirim diabaikan server.
+- **Bukti layanan petugas.** Jejak Layanan Saya kini memuat bagian "Tempat layanan" (gedung Puskesmas atau titik
+  layanan desa), juga di unduhan Excel.
+
 ## Perlu konfirmasi
 
-- **Retribusi.** Data tarif Perda 1/2024 di repo tidak memuat tarif Pustu/Polindes/Poskesdes. Kunjungan umum di Pustu
-  dicatat `TANPA_RETRIBUSI`; kunjungan BPJS `DITANGGUNG_JKN`. Perlu dipastikan apakah Pustu memungut retribusi dan
-  berapa.
-- **Resep dan lab dari Pustu.** Order lab dan resep yang ditulis di Pustu belum diteruskan ke Laboratorium dan Apotek
-  Puskesmas (tidak tampil di worklist). Penyerahan obat dari sub-stok desa direncanakan pada tahap 2.
+- Zali menyebut retribusi "sesuai SK Bupati". Yang ada di repo adalah Perda 1/2024; bila ada SK Bupati dengan tarif
+  Pustu yang berbeda, mohon dikirim agar tarifnya dimasukkan ke data berversi.
+- Order lab dan resep dari Pustu: penyerahan obat dari sub-stok desa direncanakan pada tahap 2.
 - **Akun contoh** `pustu1` (Bd. Pustu Contoh) ditugaskan di Puskesmas Mantangai, Desa Pulau Kaladan. Data contoh.
 
 ## Belum dibuat

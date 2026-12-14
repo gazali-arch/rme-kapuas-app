@@ -22,4 +22,20 @@
   {{else}}<div class="empty">{{icon "receipt"}}<p>Belum ada kunjungan hari ini.</p><a class="btn btn-primary" href="/rme/loket">Daftarkan pasien</a></div>{{end}}
   <p class="muted small">Tarif mengikuti Perda Kab. Kapuas No. 1 Tahun 2024 (lampiran tarif Puskesmas), berlaku sejak 4 Januari 2024.</p>
 </section>
+<section class="card" aria-labelledby="h-setoran">
+  <h2 id="h-setoran">Setoran retribusi Pustu</h2>
+  {{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
+  {{if .Setoran}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>No. setoran</th><th>Titik layanan</th><th>Disetor</th><th class="r">Kuitansi</th><th class="r">Total</th><th>Status</th></tr></thead>
+    <tbody>{{range .Setoran}}<tr>
+      <td class="mono small">{{.No}}</td><td class="small">{{.Titik}}</td><td class="small">{{.DisetorOleh}}<br>{{tgl .Disetor}} {{jam .Disetor}}</td>
+      <td class="r mono">{{.Jumlah}}</td><td class="r mono">{{rupiah .Total}}</td>
+      <td>{{if .DiterimaOleh}}<span class="chip st-ok">Diterima</span> <span class="muted small">{{.DiterimaOleh}}, {{tgl .Diterima}}</span>{{else}}
+        <form method="post" action="/rme/loket/kasir/setoran-pustu" class="inline-form"><input type="hidden" name="no" value="{{.No}}"><button class="btn btn-primary btn-sm" type="submit">Terima uang setoran</button></form>{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table>
+  {{else}}<p class="muted small">Belum ada setoran retribusi dari Pustu.</p>{{end}}
+  <p class="muted small">Retribusi pasien umum di Pustu dipungut nakes Pustu dan disetorkan ke Puskesmas sebagai pendapatan Puskesmas. Kuitansinya sudah termasuk dalam rekap harian.</p>
+</section>
 {{end}}

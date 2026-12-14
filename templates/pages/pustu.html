@@ -47,12 +47,16 @@
   <h2 id="h-hariini">Kunjungan hari ini</h2>
   {{if .Baris}}
   <table class="lk-tbl">
-    <thead><tr><th>No.</th><th>Pasien</th><th>Titik layanan</th><th>Status</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <thead><tr><th>No.</th><th>Pasien</th><th>Titik layanan</th><th>Status</th><th>Retribusi</th><th><span class="sr">Aksi</span></th></tr></thead>
     <tbody>{{range .Baris}}<tr>
       <td class="mono"><strong>{{.K.Nomor}}</strong><br><span class="muted small">{{jam .K.Daftar}}</span></td>
       <td>{{template "nama_pasien" .P}}<br><span class="muted small">{{.P.JKLabel}} · {{.P.Umur $.Now}} · {{if eq .K.Penjamin "BPJS"}}BPJS{{else}}Umum{{end}}</span></td>
       <td class="small">{{index $.NamaTtk .K.TitikLayanan}}</td>
       <td>{{template "status_chip" .K.Status}}</td>
+      <td class="small">{{if eq .K.Bayar.Status "DITANGGUNG_JKN"}}<span class="chip">BPJS</span>
+        {{else if eq .K.Bayar.Status "LUNAS"}}<span class="chip st-ok">Lunas</span> <a href="/rme/pustu/kuitansi/{{.K.ID}}">Kuitansi</a>
+        {{else if and (eq .K.Bayar.Status "BELUM") (ne .K.Status "BATAL")}}<form method="post" action="/rme/pustu/bayar/{{.K.ID}}" class="inline-form"><button class="btn btn-outline btn-sm" type="submit" title="Retribusi tunai pasien umum">Terima {{rupiah .K.Bayar.Total}}</button></form>
+        {{else}}<span class="muted">–</span>{{end}}</td>
       <td class="aksi">
         {{if eq .K.Status "BATAL"}}<span class="muted small">Dibatalkan</span>
         {{else if or (eq .K.Status "MENUNGGU") (eq .K.Status "DIPANGGIL")}}<form method="post" action="/rme/poli/{{.K.ID}}/mulai"><button class="btn btn-primary btn-sm" type="submit">Periksa</button></form>
@@ -62,6 +66,25 @@
     </tr>{{end}}</tbody>
   </table>
   {{else}}<div class="empty">{{icon "list-ordered"}}<p>Belum ada kunjungan di titik layanan desa ini hari ini. Cari pasien di atas lalu tekan Daftarkan.</p></div>{{end}}
+</section>
+<section class="card" aria-labelledby="h-retribusi">
+  <h2 id="h-retribusi">Retribusi dan setoran ke Puskesmas</h2>
+  <p class="muted small">Retribusi pasien umum (Perda Kab. Kapuas 1/2024) dipungut di Pustu dan disetorkan ke {{.Unit.Nama}} sebagai pendapatan Puskesmas.</p>
+  {{with .Retribusi}}
+  <p>Belum disetor: <strong class="mono">{{rupiah .TotalBelum}}</strong> dari <span class="num">{{len .BelumDisetor}}</span> kuitansi.</p>
+  {{if .BelumDisetor}}
+  <table class="lk-tbl compact"><thead><tr><th>No. kuitansi</th><th>Tanggal</th><th class="r">Jumlah</th></tr></thead>
+    <tbody>{{range .BelumDisetor}}<tr><td class="mono small">{{.K.Bayar.NoKuitansi}}</td><td class="small">{{tgl .K.Bayar.Dibayar}}</td><td class="r mono">{{rupiah .K.Bayar.Total}}</td></tr>{{end}}</tbody></table>
+  <form method="post" action="/rme/pustu/setor" class="inline-form"><button class="btn btn-primary btn-sm" type="submit">Catat setoran ke Puskesmas</button>
+    <span class="muted small">Tekan saat uang diserahkan ke kasir Puskesmas.</span></form>
+  {{end}}
+  {{if .Menunggu}}
+  <h3 class="form-label">Setoran</h3>
+  <table class="lk-tbl compact"><thead><tr><th>No. setoran</th><th>Disetor</th><th class="r">Total</th><th>Status</th></tr></thead>
+    <tbody>{{range .Menunggu}}<tr><td class="mono small">{{.No}}</td><td class="small">{{tgl .Disetor}} {{jam .Disetor}}</td><td class="r mono">{{rupiah .Total}}</td>
+      <td>{{if .DiterimaOleh}}<span class="chip st-ok">Diterima kasir</span> <span class="muted small">{{.DiterimaOleh}}</span>{{else}}<span class="chip st-wait">Menunggu diterima kasir</span>{{end}}</td></tr>{{end}}</tbody></table>
+  {{end}}
+  {{end}}
 </section>
 {{end}}
 {{end}}

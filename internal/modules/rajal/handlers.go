@@ -314,6 +314,9 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	d.Tab = "periksa"
 	d.Edukasi = pilihan(OpsiEdukasi, e.Multi["edukasi"])
 	for _, l := range h.s.Cat.Lab {
+		if row.K.TitikLayanan != "" {
+			break // Pustu tidak punya laboratorium
+		}
 		d.Lab = append(d.Lab, Pilihan{Nilai: l.Kode, Label: l.Nama + " (LOINC " + l.LOINC + ")", On: contains(e.Multi["lab"], l.Kode)})
 	}
 	d.LabHasil, d.LabOleh, d.LabTunggu = h.hasilLab(row.K.ID, e)
@@ -495,6 +498,10 @@ func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	nama := r.PathValue("bagian")
+	// Pustu tidak punya laboratorium: order lab dari kunjungan Pustu diabaikan (keputusan Zali, Desember 2026).
+	if row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid")); ok && row.K.TitikLayanan != "" {
+		r.PostForm.Del("lab")
+	}
 	err := h.s.Simpan(r.PathValue("vid"), nama, single, r.PostForm, h.oleh(r))
 	h.ulang(w, r, err, nama)
 }
