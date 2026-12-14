@@ -54,6 +54,7 @@ type Encounter struct {
 	Prioritas    string
 	Pembayaran   []byte
 	UpdatedAt    time.Time
+	TitikLayanan string
 }
 
 type EncountersDefault struct {
@@ -307,6 +308,7 @@ type UserRole struct {
 	AssignedBy string
 	AssignedAt time.Time
 	RevokedAt  *time.Time
+	DesaKode   string
 }
 
 type WilayahKerja struct {

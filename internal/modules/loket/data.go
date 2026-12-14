@@ -84,6 +84,23 @@ func loadUnits(fsys fs.FS) ([]Unit, error) {
 	return out, nil
 }
 
+// TitikLayanan adalah satu titik layanan jejaring desa: Pustu, Polindes, atau Poskesdes (Kepbup UPKDK).
+type TitikLayanan struct {
+	ID, Kategori, Nama, KodeDesa string
+}
+
+func loadTitik(fsys fs.FS) ([]TitikLayanan, error) {
+	rows, err := readCSV(fsys, "data/wilayah/upkdk.csv")
+	if err != nil {
+		return nil, err
+	}
+	out := make([]TitikLayanan, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, TitikLayanan{ID: r["id"], Kategori: r["kategori"], Nama: r["nama"], KodeDesa: r["kode_desa"]})
+	}
+	return out, nil
+}
+
 func loadDesa(fsys fs.FS) ([]DesaOpsi, error) {
 	rows, err := readCSV(fsys, "data/wilayah/wilayah-kerja.csv")
 	if err != nil {
@@ -115,4 +132,6 @@ var daftarPoli = []Poli{
 		Keterangan: "Dilayani perawat, bidan, dan ATLM. Tidak memakai kuota dokter."},
 	{Kode: "UGD", Nama: "UGD dan PONED", Prefix: "D", Ikon: "ambulance", Nakes: []string{"dr. Jaga Contoh", "Ns. Jaga Contoh", "Bd. Jaga Contoh"}, Dokter: true, Jenis: "Sakit", HanyaRanap: true, Duapuluhempat: true,
 		Keterangan: "Layanan 24 jam hanya pada Puskesmas Rawat Inap."},
+	{Kode: "PUSTU", Nama: "Pustu / UPKDK", Prefix: "J", Ikon: "house", Jenis: "Sakit", Jejaring: true,
+		Keterangan: "Layanan di titik jejaring desa. Didaftarkan nakes Pustu sendiri, tidak tampil di Loket dan TV Puskesmas."},
 }

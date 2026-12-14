@@ -7,7 +7,8 @@ SELECT u.id, u.username, u.nama_lengkap,
        (u.totp_secret IS NOT NULL)::bool          AS punya_totp,
        u.wajib_ganti_sandi,
        coalesce(array_agg(r.role_kode ORDER BY r.role_kode) FILTER (WHERE r.facility_id = @facility_id::text), '{}')::text[] AS peran,
-       bool_or(r.facility_id IS DISTINCT FROM @facility_id::text)::bool AS tempat_lain
+       bool_or(r.facility_id IS DISTINCT FROM @facility_id::text)::bool AS tempat_lain,
+       coalesce(max(r.desa_kode) FILTER (WHERE r.facility_id = @facility_id::text AND r.role_kode = 'nakes_pustu'), '')::text AS desa_pustu
   FROM users u JOIN user_roles r ON r.user_id = u.id AND r.revoked_at IS NULL
  WHERE u.id IN (SELECT ur.user_id FROM user_roles ur WHERE ur.facility_id = @facility_id::text AND ur.revoked_at IS NULL)
  GROUP BY u.id
@@ -52,3 +53,8 @@ UPDATE users SET nip = nullif(@nip::text, ''), email = nullif(lower(@email::text
 -- name: IdentitasDipakai :one
 -- NIP atau email yang sudah dipakai akun lain.
 SELECT EXISTS (SELECT 1 FROM users WHERE id <> @id AND ((@nip::text <> '' AND nip = @nip::text) OR (@email::text <> '' AND email = lower(@email::text))))::bool;
+
+-- name: TetapkanDesaPustu :execrows
+-- Desa penugasan nakes Pustu di Puskesmas ini.
+UPDATE user_roles SET desa_kode = @desa_kode::text
+ WHERE user_id = @user_id AND role_kode = 'nakes_pustu' AND facility_id = @facility_id::text AND revoked_at IS NULL;

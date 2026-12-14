@@ -45,6 +45,7 @@ type AkunUnit struct {
 	WajibGantiSandi    bool
 	Peran              []string // peran aktif di Puskesmas ini
 	TempatLain         bool     // juga punya peran aktif di Puskesmas lain atau tingkat kabupaten
+	DesaPustu          string   // kode desa penugasan nakes_pustu di Puskesmas ini (kosong bila belum ditetapkan)
 }
 
 // Pengelola menjalankan pengelolaan akun oleh Admin Puskesmas. Setiap aksi tercatat di jejak.
@@ -77,7 +78,7 @@ func (p *Pengelola) Daftar(ctx context.Context, facilityID string) ([]AkunUnit, 
 	out := make([]AkunUnit, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, AkunUnit{ID: r.ID, Username: r.Username, Nama: r.NamaLengkap, NIP: r.Nip, Email: r.Email, Aktif: r.Aktif, PunyaTOTP: r.PunyaTotp,
-			WajibGantiSandi: r.WajibGantiSandi, Peran: r.Peran, TempatLain: r.TempatLain})
+			WajibGantiSandi: r.WajibGantiSandi, Peran: r.Peran, TempatLain: r.TempatLain, DesaPustu: r.DesaPustu})
 	}
 	return out, nil
 }
@@ -170,6 +171,38 @@ func (p *Pengelola) TugaskanPeran(ctx context.Context, oleh audit.Pelaku, facili
 		p.catat(oleh, "ASSIGN peran "+peran, username)
 		return nil
 	})
+}
+
+// ErrBukanNakesPustu: desa hanya ditetapkan untuk akun dengan peran nakes_pustu di Puskesmas ini.
+var ErrBukanNakesPustu = errors.New("akun ini belum punya peran nakes_pustu di Puskesmas ini; tambahkan perannya dahulu")
+
+// TetapkanDesaPustu menetapkan desa penugasan nakes Pustu di Puskesmas Admin. Desa harus sudah diperiksa sebagai
+// wilayah kerja Puskesmas oleh pemanggil. Sesi akun diakhiri agar penugasan baru langsung berlaku.
+func (p *Pengelola) TetapkanDesaPustu(ctx context.Context, oleh audit.Pelaku, facilityID, username, desa string) error {
+	var sasaran string
+	err := p.tx(ctx, func(tx pgx.Tx) error {
+		id, diUnit, _, err := akunDiUnit(ctx, tx, oleh, username, facilityID)
+		if err != nil {
+			return err
+		}
+		if !diUnit {
+			return ErrAkunTidakAda
+		}
+		n, err := kueri.New(tx).TetapkanDesaPustu(ctx, kueri.TetapkanDesaPustuParams{DesaKode: desa, UserID: id, FacilityID: facilityID})
+		if err != nil {
+			return fmt.Errorf("tetapkan desa Pustu: %w", err)
+		}
+		if n == 0 {
+			return ErrBukanNakesPustu
+		}
+		sasaran = id
+		p.catat(oleh, "ASSIGN desa nakes_pustu "+desa, username)
+		return nil
+	})
+	if err == nil {
+		p.akhiriSesi(sasaran)
+	}
+	return err
 }
 
 // CabutPeran mencabut satu peran di Puskesmas Admin. Bila akun tidak punya peran aktif lagi di mana pun, akun

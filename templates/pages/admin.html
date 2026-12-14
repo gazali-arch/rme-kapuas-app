@@ -71,7 +71,7 @@
         <td>{{$a.Nama}}</td><td class="mono small">{{$a.Username}}{{if $a.NIP}}<br>NIP {{$a.NIP}}{{end}}{{if $a.Email}}<br>{{$a.Email}}{{end}}</td>
         <td class="small">{{range $i, $p := $a.Peran}}{{if $i}}<br>{{end}}{{with index $.NamaPeran $p}}{{.}}{{else}}{{$p}}{{end}}{{if $.BisaKelola}}
           <form method="post" action="/rme/admin/akun/cabut" class="inline-form"><input type="hidden" name="username" value="{{$a.Username}}"><input type="hidden" name="peran" value="{{$p}}"><button class="btn btn-ghost btn-xs" type="submit" title="Cabut peran {{$p}}">cabut</button></form>{{end}}{{end}}</td>
-        <td class="small">{{if $a.Aktif}}<span class="chip st-ok">Aktif</span>{{else}}<span class="chip st-no">Nonaktif</span>{{end}}{{if $a.WajibGantiSandi}} <span class="chip fx" title="Belum mengganti kata sandi sementara">Sandi sementara</span>{{end}}{{if $a.PunyaTOTP}} <span class="chip fx" title="Verifikasi dua langkah terpasang">TOTP</span>{{end}}{{if $a.TempatLain}}<br><span class="muted">juga bertugas di tempat lain</span>{{end}}</td>
+        <td class="small">{{if $a.Aktif}}<span class="chip st-ok">Aktif</span>{{else}}<span class="chip st-no">Nonaktif</span>{{end}}{{if $a.WajibGantiSandi}} <span class="chip fx" title="Belum mengganti kata sandi sementara">Sandi sementara</span>{{end}}{{if $a.PunyaTOTP}} <span class="chip fx" title="Verifikasi dua langkah terpasang">TOTP</span>{{end}}{{if $a.TempatLain}}<br><span class="muted">juga bertugas di tempat lain</span>{{end}}{{range $a.Peran}}{{if eq . "nakes_pustu"}}<br>{{if $a.DesaPustu}}<span class="muted">Desa Pustu: {{with index $.NamaDesa $a.DesaPustu}}{{.}}{{else}}{{$a.DesaPustu}}{{end}}</span>{{else}}<span class="chip st-wait">Desa Pustu belum ditetapkan</span>{{end}}{{end}}{{end}}</td>
         {{if $.BisaKelola}}<td class="small aksi-akun">
           <form method="post" action="/rme/admin/akun/reset" class="inline-form"><input type="hidden" name="username" value="{{$a.Username}}"><button class="btn btn-outline btn-xs" type="submit">Reset sandi</button></form>
           <form method="post" action="/rme/admin/akun/lepas" class="inline-form"><input type="hidden" name="username" value="{{$a.Username}}"><button class="btn btn-ghost btn-xs" type="submit" title="Cabut semua peran di Puskesmas ini">Lepas dari Puskesmas</button></form>
@@ -105,6 +105,13 @@
       <input class="form-control" name="username" required aria-label="Nama pengguna" placeholder="nama pengguna">
       <select class="form-select form-select-sm" name="peran" aria-label="Peran" required>{{range .PeranOpsi}}<option value="{{.Kode}}">{{.Nama}}</option>{{end}}</select>
       <button class="btn btn-outline btn-sm" type="submit">Tambah peran</button>
+    </form>
+    <h2>Desa penugasan nakes Pustu</h2>
+    <p class="muted small">Satu akun per nakes. Nakes Pustu hanya melihat titik layanan (Pustu, Polindes, Poskesdes) di desa ini dan hanya membuka kunjungan di sana. Akun harus sudah punya peran nakes_pustu di Puskesmas ini.</p>
+    <form method="post" action="/rme/admin/akun/desa" class="cari-form">
+      <input class="form-control" name="username" required aria-label="Nama pengguna" placeholder="nama pengguna">
+      <select class="form-select form-select-sm" name="desa" aria-label="Desa" required>{{range .DesaUnit}}<option value="{{.Kode}}">{{.Nama}}</option>{{end}}</select>
+      <button class="btn btn-outline btn-sm" type="submit">Simpan desa</button>
     </form>
     {{else}}<p class="muted small">Hanya peran Admin Puskesmas yang dapat mengubah akun. Peran aktif Anda: {{.PeranAktif}}.</p>{{end}}
     {{end}}

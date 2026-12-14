@@ -6,7 +6,7 @@
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
 
 <section class="card pasien-bar sticky-bar" aria-label="Pasien">
-  <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · {{.B.P.NoRM}}</span> <a class="btn btn-ghost btn-xs" href="/rme/poli/rm/{{.B.P.ID}}?v={{.B.K.ID}}">{{icon "history"}} Rekam medis</a>{{if .B.Poli.HanyaRanap}} <a class="btn btn-ghost btn-xs" href="/rme/igd/ugd/{{.B.K.ID}}">{{icon "ambulance"}} Triase UGD</a> <a class="btn btn-ghost btn-xs" href="/rme/igd?tab=ugd">Antrean UGD</a>{{end}}</div>
+  <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · {{.B.P.NoRM}}</span> <a class="btn btn-ghost btn-xs" href="/rme/poli/rm/{{.B.P.ID}}?v={{.B.K.ID}}">{{icon "history"}} Rekam medis</a>{{if .B.K.TitikLayanan}} <a class="btn btn-ghost btn-xs" href="/rme/pustu">{{icon "house"}} Kembali ke Pustu</a>{{end}}{{if .B.Poli.HanyaRanap}} <a class="btn btn-ghost btn-xs" href="/rme/igd/ugd/{{.B.K.ID}}">{{icon "ambulance"}} Triase UGD</a> <a class="btn btn-ghost btn-xs" href="/rme/igd?tab=ugd">Antrean UGD</a>{{end}}</div>
   <div class="small">{{.B.K.Nomor}} · {{.B.Poli.Nama}} · {{.B.K.Nakes}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
   <div>
     {{template "status_chip" .B.K.Status}}{{if and (not .Kunci) (eq .B.K.Status "DIPERIKSA")}} <span class="chip st-wait" title="Tombol Selesaikan ada di bagian Akhir">Belum diselesaikan</span>{{end}}

@@ -131,6 +131,8 @@ type page struct {
 	Wajib         bool   // kata sandi sementara wajib diganti
 
 	Akun       []auth.AkunUnit
+	DesaUnit   []loket.DesaOpsi  // desa wilayah kerja Puskesmas ini (penugasan nakes Pustu)
+	NamaDesa   map[string]string // kode desa ke nama desa
 	PeranOpsi  []peranOpsi
 	NamaPeran  map[string]string
 	BisaKelola bool
@@ -499,6 +501,13 @@ type peranOpsi struct{ Kode, Nama string }
 func (h *Handler) isiAkun(r *http.Request, d *page) {
 	d.AdaDB = h.akun != nil
 	d.BisaKelola = auth.Boleh(d.PeranAktif, auth.IzinKelolaAkun)
+	d.NamaDesa = map[string]string{}
+	for _, x := range h.store.Desa {
+		if x.Puskesmas == d.Unit.Nama {
+			d.DesaUnit = append(d.DesaUnit, x)
+			d.NamaDesa[x.Kode] = x.Nama
+		}
+	}
 	if h.akun == nil {
 		return
 	}
@@ -551,6 +560,14 @@ func (h *Handler) akunAksi(w http.ResponseWriter, r *http.Request) {
 	case "tugaskan":
 		err = h.akun.TugaskanPeran(ctx, oleh, unit, user, peran)
 		d.Berhasil = "Peran ditambahkan."
+	case "desa":
+		desa := r.PostFormValue("desa")
+		if !h.store.DesaDiUnit(desa, d.Unit) {
+			err = errDesaLuar
+		} else {
+			err = h.akun.TetapkanDesaPustu(ctx, oleh, unit, user, desa)
+		}
+		d.Berhasil = "Desa penugasan nakes Pustu disimpan. Akun perlu masuk ulang."
 	case "cabut":
 		err = h.akun.CabutPeran(ctx, oleh, unit, user, peran)
 		d.Berhasil = "Peran dicabut."
@@ -575,10 +592,12 @@ func (h *Handler) akunAksi(w http.ResponseWriter, r *http.Request) {
 	h.render(w, status, "admin", d)
 }
 
+var errDesaLuar = errors.New("pilih desa dari wilayah kerja Puskesmas ini")
+
 // pesanAkun meneruskan pesan validasi; gangguan teknis diganti pesan umum.
 func pesanAkun(err error) string {
 	for _, aman := range []error{auth.ErrPeranTidakBoleh, auth.ErrDiriSendiri, auth.ErrAkunLuar, auth.ErrAkunTidakAda,
-		auth.ErrIdentitasDipakai, auth.ErrNIP, auth.ErrEmail} {
+		auth.ErrIdentitasDipakai, auth.ErrNIP, auth.ErrEmail, auth.ErrBukanNakesPustu, errDesaLuar} {
 		if errors.Is(err, aman) {
 			m := aman.Error()
 			return strings.ToUpper(m[:1]) + m[1:] + "."

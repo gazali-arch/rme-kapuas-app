@@ -125,7 +125,8 @@ func (s *Store) UnitKunjungan(id string) string {
 	return s.unitOf[id]
 }
 
-// HariIni mengembalikan seluruh kunjungan hari ini pada unit, menurut urutan daftar.
+// HariIni mengembalikan seluruh kunjungan hari ini di gedung unit, menurut urutan daftar. Kunjungan di titik
+// jejaring desa (Pustu) tidak termasuk; lihat JejaringHariIni.
 // Bila poli tidak kosong, hanya poli itu. UGD (prioritas merah) selalu di atas.
 func (s *Store) HariIni(u Unit, poli string) []Baris {
 	s.mu.Lock()
@@ -134,7 +135,7 @@ func (s *Store) HariIni(u Unit, poli string) []Baris {
 	var out []Baris
 	for _, id := range s.urutan {
 		k := s.kunjungan[id]
-		if s.unitOf[id] != u.ID || k.Tanggal != tgl || (poli != "" && k.PoliKode != poli) {
+		if s.unitOf[id] != u.ID || k.Tanggal != tgl || (poli != "" && k.PoliKode != poli) || k.TitikLayanan != "" {
 			continue
 		}
 		if b, ok := s.baris(id); ok {

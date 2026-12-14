@@ -1,0 +1,101 @@
+package main
+
+import (
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+)
+
+// TestPustuAlur: nakes Pustu masuk langsung ke halaman desanya, mendaftarkan pasien di titik layanan, memeriksa
+// lewat layar pemeriksaan yang sama, dan hanya membuka kunjungan di desanya. Antrean poli dan UGD Puskesmas
+// tertutup bagi nakes Pustu; kunjungan Pustu tidak tampil di Loket Puskesmas.
+func TestPustuAlur(t *testing.T) {
+	srv := testServer(t)
+	pu := tamu(t, srv)
+	code, j, _ := pu.masukCoba(t, "pustu1", "demo")
+	if code != http.StatusOK || !j.OK || j.Next != "/rme/pustu" {
+		t.Fatalf("masuk pustu1 = %d %+v, harus ke /rme/pustu", code, j)
+	}
+	code, page, _ := pu.get(t, "/rme/pustu", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Desa Pulau Kaladan") || !strings.Contains(page, "Pustu Pulau Kaladan") {
+		t.Fatalf("halaman Pustu = %d, harus memuat desa dan titik layanan", code)
+	}
+	if _, page, _ := pu.get(t, "/rme/pustu?q=RM-100002", nil); !strings.Contains(page, "Budi Santoso Dummy") {
+		t.Fatal("pencarian pasien dari Pustu tidak menemukan RM-100002")
+	}
+	if code, _ := pu.post(t, "/rme/pustu/daftar", url.Values{"pasien": {"P-0002"}, "titik": {"upk-6203092005-03"}, "penjamin": {"UMUM"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("daftar kunjungan Pustu = %d", code)
+	}
+	_, page, _ = pu.get(t, "/rme/pustu", nil)
+	m := regexp.MustCompile(`/rme/poli/(V-\d+)/mulai`).FindStringSubmatch(page)
+	if m == nil || !strings.Contains(page, "Budi Santoso Dummy") {
+		t.Fatal("kunjungan Pustu hari ini tidak tampil")
+	}
+	vid := m[1]
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/mulai", nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("mulai periksa Pustu = %d", code)
+	}
+	if code, page, _ := pu.get(t, "/rme/poli/periksa/"+vid, nil); code != http.StatusOK || !strings.Contains(page, "Kembali ke Pustu") {
+		t.Fatalf("layar periksa Pustu = %d", code)
+	}
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/dx", url.Values{"kode": {"J06.9"}}, nil); code >= 400 {
+		t.Fatalf("diagnosis dari Pustu = %d", code)
+	}
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("selesaikan pemeriksaan Pustu = %d", code)
+	}
+	if _, page, _ := pu.get(t, "/rme/kinerja", nil); !strings.Contains(page, "Kunjungan Sakit") {
+		t.Error("Jejak Layanan Saya nakes Pustu harus memuat kunjungan yang ditandatangani")
+	}
+
+	// Kunjungan gedung Puskesmas tidak dapat dibuka nakes Pustu.
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	g := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if g == nil {
+		t.Fatalf("daftar di Loket gagal: %q", h.Get("Location"))
+	}
+	if code, _, _ := pu.get(t, "/rme/poli/periksa/"+g[1], nil); code != http.StatusNotFound {
+		t.Errorf("nakes Pustu membuka kunjungan gedung = %d, want 404", code)
+	}
+	if code, _ := pu.post(t, "/rme/poli/"+g[1]+"/dx", url.Values{"kode": {"J06.9"}}, nil); code != http.StatusNotFound {
+		t.Errorf("nakes Pustu mengubah kunjungan gedung = %d, want 404", code)
+	}
+	for _, path := range []string{"/rme/poli", "/rme/igd", "/rme/loket", "/rme/apotek"} {
+		if code, _, _ := pu.get(t, path, nil); code != http.StatusForbidden {
+			t.Errorf("nakes Pustu membuka %s = %d, want 403", path, code)
+		}
+	}
+	if _, page, _ := lk.get(t, "/rme/loket/antrean", nil); strings.Contains(page, vid) {
+		t.Error("kunjungan Pustu tidak boleh tampil di antrean Loket Puskesmas")
+	}
+	// Dokter Puskesmas induk tetap boleh membuka kunjungan Pustu (pembinaan jejaring), tetapi tidak membuka halaman Pustu.
+	dok := masuk(t, srv, "dokter1")
+	if code, _, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil); code != http.StatusOK {
+		t.Errorf("dokter membuka kunjungan Pustu = %d, want 200", code)
+	}
+	if code, _, _ := dok.get(t, "/rme/pustu", nil); code != http.StatusForbidden {
+		t.Errorf("dokter membuka halaman Pustu = %d, want 403", code)
+	}
+}
+
+// TestPustuPasienBaru: nakes Pustu mendaftarkan pasien baru dengan validasi yang sama dengan Loket.
+func TestPustuPasienBaru(t *testing.T) {
+	srv := testServer(t)
+	pu := masuk(t, srv, "pustu1")
+	if code, page := pu.post(t, "/rme/pustu/baru", url.Values{"nama": {"A"}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "Nama lengkap wajib") {
+		t.Fatalf("pasien baru tidak lengkap = %d", code)
+	}
+	code, _, h := pu.do(t, pu.tahan, http.MethodPost, "/rme/pustu/baru", url.Values{"nama": {"Warga Pustu Dummy"}, "jk": {"P"},
+		"tempat_lahir": {"Mantangai"}, "tgl_lahir": {"2024-05-01"}, "alamat": {"RT 01"}, "desa": {"Pulau Kaladan"}}, nil)
+	if code != http.StatusSeeOther || !strings.HasPrefix(h.Get("Location"), "/rme/pustu?q=RM-") {
+		t.Fatalf("simpan pasien baru = %d %q", code, h.Get("Location"))
+	}
+	if _, page, _ := pu.get(t, h.Get("Location"), nil); !strings.Contains(page, "Warga Pustu Dummy") {
+		t.Error("pasien baru harus langsung ditemukan untuk didaftarkan")
+	}
+}
