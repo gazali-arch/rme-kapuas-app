@@ -1047,6 +1047,9 @@ func TestLaboratoriumAlurOrderHasil(t *testing.T) {
 	if _, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil); !strings.Contains(page, "Menunggu hasil laboratorium") {
 		t.Error("layar dokter harus menandai hasil lab yang ditunggu")
 	}
+	if _, page, _ := dok.get(t, "/rme/poli?poli=UMUM", nil); !strings.Contains(page, "Lab menunggu") {
+		t.Error("antrean dokter harus menandai order lab yang belum divalidasi")
+	}
 	l := masuk(t, srv, "lab1")
 	_, page, hd := l.getTahan(t, "/rme/lab")
 	if !strings.Contains(page, "Paulus Dummy") || !strings.Contains(page, "Belum diisi") {
@@ -1081,6 +1084,9 @@ func TestLaboratoriumAlurOrderHasil(t *testing.T) {
 		if !strings.Contains(page, want) {
 			t.Errorf("layar dokter tanpa %q", want)
 		}
+	}
+	if _, page, _ := dok.get(t, "/rme/poli?poli=UMUM", nil); !strings.Contains(page, "Lab: nilai kritis") {
+		t.Error("antrean dokter harus menandai hasil lab dengan nilai kritis")
 	}
 	if _, page, _ := dok.get(t, "/rme/poli/rm/P-0008", nil); !strings.Contains(page, "Hasil lab") || !strings.Contains(page, "Glukosa sewaktu") {
 		t.Error("rekam medis pasien harus memuat hasil lab tervalidasi")

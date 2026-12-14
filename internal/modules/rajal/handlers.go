@@ -116,8 +116,26 @@ type antreanPage struct {
 	Poli   string
 	Polis  []loket.Poli
 	Baris  []loket.Baris
-	Enc    map[string]bool // ID kunjungan yang sudah punya diagnosis
-	Jumlah map[string]int  // pasien aktif hari ini per kode poli
+	Enc    map[string]bool   // ID kunjungan yang sudah punya diagnosis
+	Lab    map[string]string // status lab per kunjungan: "tunggu", "siap", atau "kritis" (tanpa order: tidak ada)
+	Jumlah map[string]int    // pasien aktif hari ini per kode poli
+}
+
+// StatusLab mengembalikan status laboratorium satu kunjungan untuk antrean dokter: "tunggu" (order belum divalidasi),
+// "kritis" (tervalidasi dengan nilai kritis), "siap" (tervalidasi), atau "" (tanpa order lab).
+func StatusLab(hasil []HasilLabRingkas, tunggu bool, adaOrder bool) string {
+	switch {
+	case !adaOrder:
+		return ""
+	case tunggu:
+		return "tunggu"
+	}
+	for _, x := range hasil {
+		if x.Kritis {
+			return "kritis"
+		}
+	}
+	return "siap"
 }
 
 // cookiePoli menyimpan poli terakhir yang dipilih di antrean (bukan data pasien).
@@ -172,10 +190,15 @@ func (h *Handler) antrean(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	d := antreanPage{pageBase: b, Poli: poli, Polis: polis, Baris: h.s.Lk.HariIni(b.Unit, poli), Enc: map[string]bool{},
-		Jumlah: h.s.Lk.Ringkas(b.Unit)}
+		Lab: map[string]string{}, Jumlah: h.s.Lk.Ringkas(b.Unit)}
 	for _, x := range d.Baris {
-		if len(h.s.Get(x.K.ID).Dx) > 0 {
+		e := h.s.Get(x.K.ID)
+		if len(e.Dx) > 0 {
 			d.Enc[x.K.ID] = true
+		}
+		if h.Lab != nil && len(e.Multi["lab"]) > 0 {
+			hasil, _, tunggu := h.hasilLab(x.K.ID, e)
+			d.Lab[x.K.ID] = StatusLab(hasil, tunggu, true)
 		}
 	}
 	h.render(w, http.StatusOK, "rajal", "layout", d)

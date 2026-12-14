@@ -14,7 +14,7 @@
       <td class="mono"><strong>{{.K.Nomor}}</strong><br><span class="muted small">{{jam .K.Daftar}}</span></td>
       <td>{{template "nama_pasien" .P}}<br><span class="muted small">{{.P.JKLabel}} · {{.P.Umur $.Now}} · {{if eq .K.Penjamin "BPJS"}}BPJS{{else}}Umum{{end}} · {{.K.Jenis}}</span></td>
       <td>{{.K.Nakes}}</td>
-      <td>{{template "status_chip" .K.Status}}{{if index $.Enc .K.ID}} <span class="chip">ada diagnosis</span>{{end}}</td>
+      <td>{{template "status_chip" .K.Status}}{{if index $.Enc .K.ID}} <span class="chip">ada diagnosis</span>{{end}}{{with index $.Lab .K.ID}}{{if eq . "kritis"}} <span class="chip st-no" title="Hasil lab tervalidasi memuat nilai kritis">{{icon "flask-conical"}} Lab: nilai kritis</span>{{else if eq . "siap"}} <span class="chip st-ok" title="Hasil lab sudah divalidasi analis">{{icon "flask-conical"}} Lab siap</span>{{else}} <span class="chip st-wait" title="Order lab belum divalidasi">{{icon "flask-conical"}} Lab menunggu</span>{{end}}{{end}}</td>
       <td class="aksi">
         {{if ne .K.Jenis "Sakit"}}<span class="chip fx" title="Mode Sehat, CKG, dan Lainnya menyusul">Mode belum tersedia</span>
         {{else if eq .K.Status "BATAL"}}<span class="muted small">Dibatalkan</span>
