@@ -20,7 +20,21 @@ var (
 	ErrPenjaminTakSah = errors.New("penjamin tidak dikenal")
 	ErrBPJSTidakAktif = errors.New("kepesertaan BPJS tidak aktif; daftarkan sebagai Umum")
 	ErrPasienTidakAda = errors.New("pasien tidak ditemukan")
+	ErrJenisJejaring  = errors.New("pilih jenis kunjungan: sakit, sehat (ANC, imunisasi, KB, konseling), atau CKG")
 )
+
+// JenisJejaring adalah jenis kunjungan yang dilayani di Pustu: sakit, sehat (ANC, imunisasi, KB, konseling), dan CKG.
+var JenisJejaring = []string{"Sakit", "Sehat", "CKG"}
+
+// JenisJejaringSah menyatakan jenis kunjungan dapat didaftarkan di Pustu.
+func JenisJejaringSah(j string) bool {
+	for _, x := range JenisJejaring {
+		if x == j {
+			return true
+		}
+	}
+	return false
+}
 
 // kunciNomor adalah kunci urutan nomor antrean: per unit, poli, dan tanggal; titik jejaring punya urutan sendiri.
 func kunciNomor(unitID, poli, titik, tgl string) string {
@@ -94,7 +108,7 @@ func (s *Store) JejaringHariIni(u Unit, kodeDesa string) []Baris {
 // Loket). Titik harus berada di desa penugasan, dan desa harus wilayah kerja unit. Pasien umum dikenai retribusi
 // pemeriksaan rawat jalan (tarif A.1 Perda 1/2024) yang dipungut nakes Pustu lalu disetorkan ke Puskesmas;
 // kunjungan BPJS ditanggung JKN.
-func (s *Store) DaftarKunjunganJejaring(u Unit, desa, pasienID, titikID, nakes, penjamin string, oleh audit.Pelaku) (Kunjungan, error) {
+func (s *Store) DaftarKunjunganJejaring(u Unit, desa, pasienID, titikID, nakes, penjamin, jenis string, oleh audit.Pelaku) (Kunjungan, error) {
 	t, ok := s.TitikByID(titikID)
 	switch {
 	case !ok:
@@ -107,6 +121,8 @@ func (s *Store) DaftarKunjunganJejaring(u Unit, desa, pasienID, titikID, nakes, 
 		return Kunjungan{}, ErrNakesKosong
 	case penjamin != "UMUM" && penjamin != "BPJS":
 		return Kunjungan{}, ErrPenjaminTakSah
+	case !JenisJejaringSah(jenis):
+		return Kunjungan{}, ErrJenisJejaring
 	}
 	poli, ok := PoliByKode("PUSTU")
 	if !ok {
@@ -118,7 +134,7 @@ func (s *Store) DaftarKunjunganJejaring(u Unit, desa, pasienID, titikID, nakes, 
 	tgl := now.Format("2006-01-02")
 	for _, id := range s.urutan {
 		k := s.kunjungan[id]
-		if k.PasienID == pasienID && k.TitikLayanan != "" && k.Tanggal == tgl && s.unitOf[id] == u.ID && k.Aktif() {
+		if k.PasienID == pasienID && k.TitikLayanan != "" && k.Jenis == jenis && k.Tanggal == tgl && s.unitOf[id] == u.ID && k.Aktif() {
 			return Kunjungan{}, ErrSudahTerdaftar
 		}
 	}
@@ -134,13 +150,21 @@ func (s *Store) DaftarKunjunganJejaring(u Unit, desa, pasienID, titikID, nakes, 
 	s.seqKun++
 	k := &Kunjungan{
 		ID: fmt.Sprintf("V-%04d", s.seqKun), PasienID: pasienID, PoliKode: poli.Kode, Nakes: nakes,
-		Penjamin: penjamin, Jenis: "Sakit", Tanggal: tgl, Daftar: now, Status: "MENUNGGU",
+		Penjamin: penjamin, Jenis: jenis, Tanggal: tgl, Daftar: now, Status: "MENUNGGU",
 		Nomor: fmt.Sprintf("%s-%03d", poli.Prefix, s.seqNomor[kunci]), TitikLayanan: t.ID,
 		Bayar: Pembayaran{Status: "BELUM"},
 	}
-	if penjamin == "BPJS" {
+	switch {
+	case penjamin == "BPJS":
 		k.Bayar = Pembayaran{Status: "DITANGGUNG_JKN"}
-	} else if t, ok := s.tarif("A.1"); ok {
+	case jenis != "Sakit":
+		// Kunjungan sehat dan CKG tidak dikenai tarif pemeriksaan rawat jalan (sama dengan di gedung Puskesmas).
+		k.Bayar = Pembayaran{Status: "TANPA_RETRIBUSI", Metode: "-"}
+	default:
+		t, ok := s.tarif("A.1")
+		if !ok {
+			break
+		}
 		// Perda Kab. Kapuas 1/2024 Pasal 67: retribusi pelayanan kesehatan juga berlaku di puskesmas pembantu.
 		k.Bayar.Items = []Item{{Kode: t.Kode, Uraian: t.Uraian, Satuan: t.Satuan, Tarif: t.Tarif, Qty: 1, Jumlah: t.Tarif}}
 		k.Bayar.Total = t.Tarif
@@ -303,4 +327,74 @@ func (s *Store) TerimaSetoranPustu(u Unit, no, kasir string, oleh audit.Pelaku) 
 	}
 	s.catat(oleh, "TERIMA setoran Pustu", fmt.Sprintf("%s %d kuitansi Rp%d", no, n, total))
 	return nil
+}
+
+// BarisJejaring adalah rekap satu titik layanan jejaring desa dalam satu periode. Titik tanpa kunjungan tetap
+// tercantum dengan angka 0 (Zero Reporting, AGENTS 2).
+type BarisJejaring struct {
+	Titik                 TitikLayanan
+	Desa                  string
+	Sakit, Sehat, CKG     int
+	Umum, BPJS            int
+	Retribusi, Disetorkan int // rupiah: dipungut di titik ini dan yang sudah diterima kasir Puskesmas
+}
+
+// Total adalah jumlah kunjungan.
+func (b BarisJejaring) Total() int { return b.Sakit + b.Sehat + b.CKG }
+
+// RekapJejaring merekap kunjungan dan retribusi per titik layanan jejaring unit dalam [dari, sampai). kodeDesa
+// kosong berarti seluruh desa wilayah kerja. Kunjungan batal tidak dihitung.
+func (s *Store) RekapJejaring(u Unit, kodeDesa string, dari, sampai time.Time) []BarisJejaring {
+	idx := map[string]int{}
+	var out []BarisJejaring
+	for _, d := range s.Desa {
+		if d.Puskesmas != u.Nama || (kodeDesa != "" && d.Kode != kodeDesa) {
+			continue
+		}
+		for _, t := range s.TitikDesa(d.Kode) {
+			idx[t.ID] = len(out)
+			out = append(out, BarisJejaring{Titik: t, Desa: d.Nama})
+		}
+	}
+	for _, b := range s.KunjunganPeriode(u, dari, sampai) {
+		i, ok := idx[b.K.TitikLayanan]
+		if !ok {
+			continue
+		}
+		x := &out[i]
+		switch b.K.Jenis {
+		case "Sakit":
+			x.Sakit++
+		case "Sehat":
+			x.Sehat++
+		case "CKG":
+			x.CKG++
+		}
+		if b.K.Penjamin == "BPJS" {
+			x.BPJS++
+		} else {
+			x.Umum++
+		}
+	}
+	// Retribusi dihitung menurut titik tempat dipungut dan tanggal bayar.
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, id := range s.urutan {
+		k := s.kunjungan[id]
+		i, ok := idx[k.Bayar.DipungutDi]
+		if !ok || s.unitOf[id] != u.ID || k.Bayar.Status != "LUNAS" || k.Bayar.Dibayar.Before(dari) || !k.Bayar.Dibayar.Before(sampai) {
+			continue
+		}
+		out[i].Retribusi += k.Bayar.Total
+		if k.Bayar.Setoran != nil && !k.Bayar.Setoran.Diterima.IsZero() {
+			out[i].Disetorkan += k.Bayar.Total
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Desa != out[j].Desa {
+			return out[i].Desa < out[j].Desa
+		}
+		return out[i].Titik.Nama < out[j].Titik.Nama
+	})
+	return out
 }

@@ -188,3 +188,29 @@ func TestPustuMasukLewatPortalPustu(t *testing.T) {
 		t.Errorf("halaman Pustu setelah masuk = %d", code)
 	}
 }
+
+// TestPustuKunjunganSehatDanRekap: Pustu melayani kunjungan sehat (layar Kunjungan Sehat yang sama dengan Puskesmas),
+// dan Puskesmas induk melihat rekap per titik layanan.
+func TestPustuKunjunganSehatDanRekap(t *testing.T) {
+	srv := testServer(t)
+	pu := masuk(t, srv, "pustu1")
+	if code, _ := pu.post(t, "/rme/pustu/daftar", url.Values{"pasien": {"P-0001"}, "titik": {"upk-6203092005-03"}, "penjamin": {"BPJS"}, "jenis": {"Sehat"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("daftar kunjungan sehat = %d", code)
+	}
+	_, page, _ := pu.get(t, "/rme/pustu", nil)
+	m := regexp.MustCompile(`/rme/poli/(V-\d+)/mulai`).FindStringSubmatch(page)
+	if m == nil || !strings.Contains(page, "Sehat") || !strings.Contains(page, "Titik Layanan (Pustu/Polindes/Poskesdes)") {
+		t.Fatal("kunjungan sehat dan rekap titik layanan harus tampil di halaman Pustu")
+	}
+	pu.post(t, "/rme/poli/"+m[1]+"/mulai", nil, nil)
+	if code, page, _ := pu.get(t, "/rme/poli/periksa/"+m[1], nil); code != http.StatusOK || !strings.Contains(page, "Kunjungan Sehat") || !strings.Contains(page, "Kembali ke Pustu") {
+		t.Errorf("layar kunjungan sehat Pustu = %d", code)
+	}
+	kp := masuk(t, srv, "kapus1")
+	if code, page, _ := kp.get(t, "/rme/laporan/jejaring", nil); code != http.StatusOK || !strings.Contains(page, "Pustu Pulau Kaladan") || !strings.Contains(page, "Polindes") {
+		t.Errorf("rekap Pustu untuk Kapus = %d", code)
+	}
+	if code, _, _ := pu.get(t, "/rme/laporan/jejaring", nil); code != http.StatusForbidden {
+		t.Errorf("nakes Pustu membuka rekap Puskesmas = %d, want 403", code)
+	}
+}

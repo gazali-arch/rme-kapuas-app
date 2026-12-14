@@ -23,7 +23,11 @@ Desember 2026). Tahap 1 berjalan daring (perlu sinyal internet).
 - **Antrean terpisah.** Kunjungan Pustu tidak tampil di Loket, TV, antrean Rawat Jalan, Apotek, Laboratorium, dan
   daftar Kasir Puskesmas, tetapi tetap terhitung sebagai kunjungan Puskesmas pada laporan (Formulir 10, LB-1) dan pada Jejak
   Layanan Saya. Nomor antrean berawalan `J`, berurut per titik layanan per hari.
-- **Jenis kunjungan.** Tahap 1 hanya kunjungan sakit (layar pemeriksaan yang tersedia).
+- **Jenis kunjungan.** Sakit, Sehat (ANC, imunisasi, KB, konseling), dan CKG, memakai layar yang sama dengan gedung
+  Puskesmas. Kunjungan sehat dan CKG tidak dikenai retribusi pemeriksaan (sama dengan di gedung Puskesmas).
+- **Rekap per titik layanan.** Halaman Pustu memuat rekap bulan berjalan desanya; Puskesmas induk membuka menu
+  Laporan, Rekap Pustu / UPKDK (`/rme/laporan/jejaring`) untuk semua titik wilayah kerja per bulan. Kolom pertama
+  "Titik Layanan (Pustu/Polindes/Poskesdes)" (AGENTS 2); titik tanpa kunjungan tetap tercantum dengan 0.
 
 ## Retribusi, laboratorium, dan bukti layanan (keputusan Zali, Desember 2026)
 
@@ -63,5 +67,4 @@ Desember 2026). Tahap 1 berjalan daring (perlu sinyal internet).
 
 - Tahap 3: mode tanpa sinyal (PWA IndexedDB atau agen Go dengan SQLite), sinkronisasi dengan `client_mutation_id`.
 - Layout khusus `mobile_offline.html` (tahap 1 memakai layout RME).
-- Kolom "Titik Layanan" pada laporan e-Pustu (AGENTS 2, kolom pertama adaptif).
-- Kunjungan sehat (ANC, imunisasi, KB) di Pustu.
+- Unduhan Excel rekap per titik layanan, dan penyaringan Formulir PMK 31 per titik layanan.

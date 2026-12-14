@@ -6,6 +6,7 @@ package pustu
 
 import (
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"net/url"
@@ -48,6 +49,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/pustu/obat/{vid}", h.obat)
 	mux.HandleFunc("POST /rme/pustu/obat/{vid}", h.serahkan)
 	mux.HandleFunc("POST /rme/pustu/kiriman/{id}/terima", h.terimaKiriman)
+	// Rekap per titik layanan untuk Puskesmas induk (izin laporan, awalan /rme/laporan).
+	mux.HandleFunc("GET /rme/laporan/jejaring", h.rekapUnit)
 }
 
 type page struct {
@@ -84,6 +87,40 @@ type page struct {
 	Serah    *apotek.Penyerahan
 	Selesai  bool
 	Penerima string
+	// Rekap per titik layanan (AGENTS 2: kolom pertama "Titik Layanan" di e-Pustu).
+	Rekap   []loket.BarisJejaring
+	Periode string
+	Bulan   string
+	Pilihan []pilihanBulan
+}
+
+type pilihanBulan struct{ Nilai, Label string }
+
+var namaBulan = [...]string{"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
+
+// bulan membaca ?bulan=YYYY-MM dalam 12 bulan terakhir (bawaan: bulan berjalan) dan mengembalikan rentangnya.
+func bulan(q string, now time.Time) (awal, akhir time.Time, pil []pilihanBulan) {
+	now = now.In(loket.WIB)
+	ini := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loket.WIB)
+	awal = ini
+	for i := 0; i < 12; i++ {
+		t := ini.AddDate(0, -i, 0)
+		pil = append(pil, pilihanBulan{t.Format("2006-01"), labelBulan(t)})
+		if t.Format("2006-01") == q {
+			awal = t
+		}
+	}
+	return awal, awal.AddDate(0, 1, 0), pil
+}
+
+func labelBulan(t time.Time) string { return fmt.Sprintf("%s %d", namaBulan[t.Month()], t.Year()) }
+
+// rekapUnit menampilkan rekap kunjungan dan retribusi per titik layanan seluruh desa wilayah kerja Puskesmas.
+func (h *Handler) rekapUnit(w http.ResponseWriter, r *http.Request) {
+	d, _ := h.konteks(r, "Rekap Pustu / UPKDK")
+	awal, akhir, pil := bulan(r.URL.Query().Get("bulan"), d.Now)
+	d.Rekap, d.Periode, d.Bulan, d.Pilihan = h.lk.RekapJejaring(d.Unit, "", awal, akhir), labelBulan(awal), awal.Format("2006-01"), pil
+	h.render(w, http.StatusOK, "pustu_rekap", d)
 }
 
 // konteks membaca sesi dan menyusun data dasar halaman. AdaDesa false bila akun belum dapat melayani di desa mana pun.
@@ -132,6 +169,8 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 	}
 	d.Baris = h.lk.JejaringHariIni(d.Unit, d.Desa.Kode)
 	d.Retribusi = h.lk.RetribusiPustu(d.Unit, d.Desa.Kode)
+	awal, akhir, _ := bulan("", d.Now)
+	d.Rekap, d.Periode = h.lk.RekapJejaring(d.Unit, d.Desa.Kode, awal, akhir), labelBulan(awal)
 	if h.Farmasi != nil && h.Rj != nil {
 		d.Stok = h.Farmasi.StokLokasi(d.Unit.ID, apotek.LokasiDesa(d.Desa.Kode))
 		d.Kiriman = h.Farmasi.DistribusiUnit(d.Unit.ID, d.Desa.Kode)
@@ -169,7 +208,15 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 }
 
 // pesanAman adalah galat pendaftaran yang boleh ditampilkan apa adanya.
-var pesanAman = []error{loket.ErrTitikTidakAda, loket.ErrTitikLuarDesa, loket.ErrDesaLuarUnit, loket.ErrSudahTerdaftar,
+// jenisAtauSakit: formulir lama tanpa pilihan jenis dianggap kunjungan sakit.
+func jenisAtauSakit(j string) string {
+	if j == "" {
+		return "Sakit"
+	}
+	return j
+}
+
+var pesanAman = []error{loket.ErrJenisJejaring, loket.ErrTitikTidakAda, loket.ErrTitikLuarDesa, loket.ErrDesaLuarUnit, loket.ErrSudahTerdaftar,
 	loket.ErrNakesKosong, loket.ErrPenjaminTakSah, loket.ErrBPJSTidakAktif, loket.ErrPasienTidakAda, loket.ErrBukanPustu,
 	loket.ErrTanpaSetoran, apotek.ErrDistribusiTidak, apotek.ErrStokBerubah, apotek.ErrSudahDiserahkan, apotek.ErrBelumSelesai,
 	apotek.ErrTanpaResep, apotek.ErrPenerima}
@@ -243,7 +290,7 @@ func (h *Handler) daftar(w http.ResponseWriter, r *http.Request) {
 		titik = d.Titik[0].ID
 	}
 	_, err := h.lk.DaftarKunjunganJejaring(d.Unit, d.Desa.Kode, r.PostFormValue("pasien"), titik, sess.Nama,
-		r.PostFormValue("penjamin"), sess.Pelaku(d.Unit.ID))
+		r.PostFormValue("penjamin"), jenisAtauSakit(r.PostFormValue("jenis")), sess.Pelaku(d.Unit.ID))
 	if err != nil {
 		pesan := ""
 		for _, aman := range pesanAman {
