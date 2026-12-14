@@ -797,3 +797,19 @@ details.sub > summary { cursor: pointer; font-weight: 600; font-size: 0.88rem; p
   .mb-tiles { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 }
 .is-fokus .workspace-main { max-width: 1320px; margin: 0 auto; padding: 1rem 1.5rem 1.5rem; }
+
+/* ---------- Bilah atas satu baris, tombol tema bulat, kontras menu pada bilah gelap ---------- */
+.topbar .menubar { background: transparent; border: none; padding: 0; margin-left: 0.5rem; flex: 0 1 auto; min-width: 0; }
+.topbar .mb-list { padding: 0; }
+.topbar .brand-title { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-theme="mixed"] .topbar .mb-btn:hover, html[data-theme="mixed"] .topbar .mb-btn:focus-visible, html[data-theme="mixed"] .topbar .mb-btn[aria-expanded="true"], html[data-theme="mixed"] .topbar .mb-btn.aktif,
+html[data-theme="dark"] .topbar .mb-btn:hover, html[data-theme="dark"] .topbar .mb-btn:focus-visible, html[data-theme="dark"] .topbar .mb-btn[aria-expanded="true"], html[data-theme="dark"] .topbar .mb-btn.aktif { color: #5eead4; }
+html[data-theme="mixed"] .topbar .mb-btn.aktif, html[data-theme="dark"] .topbar .mb-btn.aktif { box-shadow: inset 0 -2px 0 #5eead4; }
+.tema-bulat { display: block; width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; background: #fff; }
+#btn-tema[data-tema="mixed"] .tema-bulat { background: linear-gradient(90deg, #0f172a 50%, #fff 50%); }
+#btn-tema[data-tema="dark"] .tema-bulat { background: #0f172a; border-color: #f8fafc; }
+html[data-theme="light"] #btn-tema[data-tema="dark"] .tema-bulat { border-color: currentColor; }
+@media (max-width: 1100px) {
+  .topbar .menubar { order: 10; flex: 1 1 100%; margin-left: 0; overflow-x: auto; }
+  .topbar .mb-list { flex-wrap: nowrap; }
+}
