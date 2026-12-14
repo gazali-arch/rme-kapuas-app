@@ -785,3 +785,23 @@ document.addEventListener('click', function (e) {
     setInterval(muat, 60000);
   }
 }());
+
+/* ---------- e-Pustu: indikator koneksi permanen (PRD 3.2) dan getar ringan saat simpan (AGENTS 4) ---------- */
+(function () {
+  var el = document.getElementById('koneksi');
+  if (!el) { return; }
+  var teks = el.querySelector('.m-koneksi-teks');
+  var pita = document.getElementById('m-offline');
+  function perbarui() {
+    var on = navigator.onLine !== false;
+    el.setAttribute('data-online', on ? '1' : '0');
+    if (teks) { teks.textContent = on ? 'Daring' : 'Tanpa sinyal'; }
+    if (pita) { pita.hidden = on; }
+  }
+  window.addEventListener('online', perbarui);
+  window.addEventListener('offline', perbarui);
+  perbarui();
+  document.addEventListener('submit', function () {
+    if (navigator.vibrate) { navigator.vibrate(10); }
+  });
+}());
