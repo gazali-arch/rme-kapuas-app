@@ -177,6 +177,9 @@ func (w *Worker) monthlyPartitionsTask() scheduledTask {
 			if err := q.PastikanPartisiAudit(ctx, partitionMonthsAhead); err != nil {
 				return 0, fmt.Errorf("pastikan partisi audit_logs: %w", err)
 			}
+			if err := q.PastikanPartisiOutbox(ctx, partitionMonthsAhead); err != nil {
+				return 0, fmt.Errorf("pastikan partisi outbox_jobs: %w", err)
+			}
 			missing, err := q.CekPartisiBulanDepan(ctx)
 			if err != nil {
 				return 0, fmt.Errorf("hitung partisi bulan depan yang belum tersedia: %w", err)
