@@ -38,7 +38,7 @@ func BuatXLSX(unit, nama, role string, awal time.Time, rekap Rekap) ([]byte, err
 		if err := f.SetCellStyle(sheet, "A1", "A1", titleStyle); err != nil {
 			return nil, fmt.Errorf("atur judul %s: %w", sheet, err)
 		}
-		if err := f.SetCellStr(sheet, "A1", aman("Rekap e-Kinerja Mandiri")); err != nil {
+		if err := f.SetCellStr(sheet, "A1", aman("Jejak Layanan Saya")); err != nil {
 			return nil, fmt.Errorf("tulis judul %s: %w", sheet, err)
 		}
 		if err := f.SetCellStr(sheet, "A2", aman("Pegawai: "+nama)); err != nil {
@@ -81,14 +81,14 @@ func BuatXLSX(unit, nama, role string, awal time.Time, rekap Rekap) ([]byte, err
 		return nil, fmt.Errorf("lebar kolom Ringkasan: %w", err)
 	}
 
-	headersHarian := []string{"Tanggal", "Sakit", "Sehat", "CKG", "Tindakan", "Penyerahan obat", "Validasi lab"}
+	headersHarian := []string{"Tanggal", "Sakit", "Sehat", "CKG", "Tindakan", "Penyerahan obat", "Validasi lab", "UGD/Ranap/PONED"}
 	for i, h := range headersHarian {
 		cell, _ := excelize.CoordinatesToCellName(i+1, 4)
 		if err := f.SetCellStr(harian, cell, h); err != nil {
 			return nil, fmt.Errorf("tulis header Per hari: %w", err)
 		}
 	}
-	if err := f.SetCellStyle(harian, "A4", "G4", headerStyle); err != nil {
+	if err := f.SetCellStyle(harian, "A4", "H4", headerStyle); err != nil {
 		return nil, fmt.Errorf("gaya header Per hari: %w", err)
 	}
 	for i, b := range rekap.Harian {
@@ -96,7 +96,7 @@ func BuatXLSX(unit, nama, role string, awal time.Time, rekap Rekap) ([]byte, err
 		if err := f.SetCellStr(harian, fmt.Sprintf("A%d", row), b.Tanggal.Format("2006-01-02")); err != nil {
 			return nil, fmt.Errorf("tulis tanggal: %w", err)
 		}
-		values := []int{b.Sakit, b.Sehat, b.CKG, b.Tindakan, b.Penyerahan, b.LabValidasi}
+		values := []int{b.Sakit, b.Sehat, b.CKG, b.Tindakan, b.Penyerahan, b.LabValidasi, b.Ranap}
 		for j, value := range values {
 			cell, _ := excelize.CoordinatesToCellName(j+2, row)
 			if err := f.SetCellInt(harian, cell, int64(value)); err != nil {

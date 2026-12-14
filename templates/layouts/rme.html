@@ -52,7 +52,7 @@
       </form>{{else}}<label class="dd-field small muted" for="peran-aktif">Peran (contoh)
         <select class="form-select form-select-sm" id="peran-aktif">{{range .WS.Peran}}<option>{{.}}</option>{{end}}</select>
       </label>{{end}}
-      {{if izin .PeranAktif "kinerja.mandiri"}}<a class="dropdown-item" href="/rme/kinerja"><span>{{icon "badge-check"}} e-Kinerja Mandiri</span></a>{{end}}
+      {{if izin .PeranAktif "kinerja.mandiri"}}<a class="dropdown-item" href="/rme/kinerja"><span>{{icon "badge-check"}} Jejak Layanan Saya</span></a>{{end}}
       <a class="dropdown-item" href="/rme/pengaturan/preferensi"><span>{{icon "settings"}} Pengaturan</span></a>
       {{if .Pengguna}}<a class="dropdown-item" href="/rme/pengaturan/pin"><span>{{icon "key-round"}} PIN tanda tangan</span></a>{{end}}
       <a class="dropdown-item" href="/rme/pengaturan/panduan"><span>{{icon "book-open"}} Panduan</span></a>

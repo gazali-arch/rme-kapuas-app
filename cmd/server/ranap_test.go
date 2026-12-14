@@ -241,6 +241,10 @@ func TestUGDHTTP(t *testing.T) {
 	if !strings.Contains(page, "triase-merah") || !strings.Contains(page, "Triase ulang") || !strings.Contains(page, "Sesak napas sejak pagi") {
 		t.Error("antrean UGD harus menampilkan triase merah")
 	}
+	// Jejak Layanan Saya: triase tercatat atas nama perawat yang menilai, tanpa identitas pasien.
+	if code, page, _ := pr.get(t, "/rme/kinerja", nil); code != http.StatusOK || !strings.Contains(page, "Triase UGD") || strings.Contains(page, "Sesak napas") {
+		t.Errorf("jejak layanan perawat = %d, harus memuat Triase UGD tanpa isi keluhan", code)
+	}
 	if _, page, _ := pr.get(t, "/rme/igd/ugd/"+vid, nil); !strings.Contains(page, "Riwayat triase") || !strings.Contains(page, "Pustu Contoh") {
 		t.Error("riwayat triase harus tampil")
 	}
@@ -253,8 +257,8 @@ func TestUGDHTTP(t *testing.T) {
 	if code, _, hdr := dok.do(t, dok.tahan, http.MethodGet, "/rme/poli?poli=UGD", nil, nil); code != http.StatusSeeOther || hdr.Get("Location") != "/rme/igd?tab=ugd" {
 		t.Errorf("poli UGD di Rawat Jalan harus dialihkan ke hub UGD, dapat %d %q", code, hdr.Get("Location"))
 	}
-	if _, page, _ := dok.get(t, "/rme/poli", nil); strings.Contains(page, "poli=UGD") {
-		t.Error("Rawat Jalan tidak boleh lagi menampilkan pilihan poli UGD")
+	if _, page, _ := dok.get(t, "/rme/poli", nil); strings.Contains(page, "poli=UGD") || strings.Contains(page, `class="btn btn-outline btn-sm" href="/rme/igd"`) {
+		t.Error("Rawat Jalan tidak boleh lagi menampilkan pilihan poli UGD atau tombol UGD di kepala halaman")
 	}
 	if code, _ := dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil); code != http.StatusSeeOther {
 		t.Fatalf("mulai periksa UGD = %d", code)

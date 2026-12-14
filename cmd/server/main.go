@@ -442,7 +442,15 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		return r.TotalLunas, len(r.Kuitansi)
 	}
 	lap.Routes(mux)
-	kinerja.New(cfg, rend, periksa, farmasi, labor).Routes(mux)
+	jejak := kinerja.New(cfg, rend, periksa, farmasi, labor)
+	jejak.Tambahan = func(unitID, userID string, dari, sampai time.Time) []kinerja.Butir {
+		var out []kinerja.Butir
+		for _, x := range inap.LayananOleh(unitID, userID, dari, sampai) {
+			out = append(out, kinerja.Butir{Waktu: x.Waktu, Jenis: x.Jenis})
+		}
+		return out
+	}
+	jejak.Routes(mux)
 	peng := pengaturan.New(cfg, rend, store, cat, wil)
 	peng.SetAuth(authSvc)
 	if pool != nil {

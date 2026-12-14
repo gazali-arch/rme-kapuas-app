@@ -199,3 +199,62 @@ func (s *Store) AntreanUGD(u loket.Unit) []BarisUGD {
 	})
 	return out
 }
+
+// LayananOleh mengembalikan layanan UGD, Rawat Inap, dan PONED yang dicatat atau ditandatangani userID pada unit
+// dalam rentang [dari, sampai): triase UGD, catatan CPPT, verifikasi instruksi lisan, resume pulang, dan Surat
+// Keterangan Lahir. Hanya waktu dan jenis layanan; tidak membawa identitas pasien (Jejak Layanan Saya).
+func (s *Store) LayananOleh(unit, userID string, dari, sampai time.Time) []Layanan {
+	if userID == "" {
+		return nil
+	}
+	dalam := func(t time.Time) bool { return !t.Before(dari) && t.Before(sampai) }
+	var out []Layanan
+	tambah := func(t time.Time, jenis string) {
+		if dalam(t) {
+			out = append(out, Layanan{Waktu: t, Jenis: jenis})
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, c := range s.triase {
+		if c.Unit != unit {
+			continue
+		}
+		for _, t := range c.Riwayat {
+			if t.OlehID == userID {
+				tambah(t.Waktu, "Triase UGD")
+			}
+		}
+	}
+	for _, r := range s.rawat {
+		if r.Unit != unit {
+			continue
+		}
+		for _, c := range r.CPPT {
+			if c.OlehID == userID {
+				tambah(c.Waktu, "Catatan CPPT rawat inap")
+			}
+			if c.Verif != nil && c.Verif.UserID == userID {
+				tambah(c.Verif.Waktu, "Verifikasi instruksi lisan")
+			}
+		}
+		if r.Pulang != nil && r.Pulang.TTD != nil && r.Pulang.TTD.UserID == userID {
+			tambah(r.Pulang.TTD.Waktu, "Resume pulang rawat inap")
+		}
+		if r.Persalinan != nil {
+			for _, b := range r.Persalinan.Bayi {
+				if b.SKL != nil && b.SKL.TTD != nil && b.SKL.TTD.UserID == userID {
+					tambah(b.SKL.TTD.Waktu, "Surat Keterangan Lahir")
+				}
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Waktu.Before(out[j].Waktu) })
+	return out
+}
+
+// Layanan adalah satu layanan milik akun (waktu dan jenis saja).
+type Layanan struct {
+	Waktu time.Time
+	Jenis string
+}
