@@ -26,6 +26,13 @@ FROM (
             'YYYY_MM'
         )
     )
+    UNION ALL
+    SELECT to_regclass(
+        'outbox_jobs_' || to_char(
+            (date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') + interval '1 month')::date,
+            'YYYY_MM'
+        )
+    )
 ) AS next_month_partitions
 WHERE partition_name IS NULL
 `
@@ -52,6 +59,15 @@ SELECT ensure_audit_partitions($1)::integer
 
 func (q *Queries) PastikanPartisiAudit(ctx context.Context, bulanDepan int32) error {
 	_, err := q.db.Exec(ctx, pastikanPartisiAudit, bulanDepan)
+	return err
+}
+
+const pastikanPartisiOutbox = `-- name: PastikanPartisiOutbox :exec
+SELECT ensure_outbox_partitions($1)::integer
+`
+
+func (q *Queries) PastikanPartisiOutbox(ctx context.Context, bulanDepan int32) error {
+	_, err := q.db.Exec(ctx, pastikanPartisiOutbox, bulanDepan)
 	return err
 }
 

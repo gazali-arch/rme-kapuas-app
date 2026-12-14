@@ -7,6 +7,9 @@ SELECT ensure_encounter_partitions(@bulan_depan)::integer;
 -- name: PastikanPartisiAudit :exec
 SELECT ensure_audit_partitions(@bulan_depan)::integer;
 
+-- name: PastikanPartisiOutbox :exec
+SELECT ensure_outbox_partitions(@bulan_depan)::integer;
+
 -- name: CekPartisiBulanDepan :one
 SELECT count(*)::bigint
 FROM (
@@ -19,6 +22,13 @@ FROM (
     UNION ALL
     SELECT to_regclass(
         'audit_logs_' || to_char(
+            (date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') + interval '1 month')::date,
+            'YYYY_MM'
+        )
+    )
+    UNION ALL
+    SELECT to_regclass(
+        'outbox_jobs_' || to_char(
             (date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') + interval '1 month')::date,
             'YYYY_MM'
         )

@@ -59,6 +59,16 @@ func TestPostgresHousekeeping(t *testing.T) {
 		}
 	}
 
+	// Partisi outbox dua bulan ke depan dihapus (masih kosong) agar terbukti dibuat ulang oleh pekerja.
+	var outboxNanti string
+	if err := pool.QueryRow(ctx, `SELECT 'outbox_jobs_' || to_char(
+		(date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') + interval '2 month')::date, 'YYYY_MM')`).Scan(&outboxNanti); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `DROP TABLE IF EXISTS `+outboxNanti); err != nil { // #nosec G202 -- nama dari to_char tanggal, bukan masukan pengguna
+		t.Fatal(err)
+	}
+
 	worker := New(pool)
 	if err := worker.runOnce(ctx); err != nil {
 		t.Fatal(err)
@@ -71,6 +81,13 @@ func TestPostgresHousekeeping(t *testing.T) {
 	if status.MonthlyPartitions.LastRun.IsZero() || status.MonthlyPartitions.LastSuccess.IsZero() ||
 		status.MonthlyPartitions.LastError != "" {
 		t.Errorf("status partisi tidak tercatat dengan benar: %+v", status.MonthlyPartitions)
+	}
+	var adaOutbox bool
+	if err := pool.QueryRow(ctx, `SELECT to_regclass($1) IS NOT NULL`, outboxNanti).Scan(&adaOutbox); err != nil {
+		t.Fatal(err)
+	}
+	if !adaOutbox {
+		t.Errorf("partisi %s tidak dibuat ulang oleh pekerja housekeeping", outboxNanti)
 	}
 	if status.MonthlyPartitions.MissingNextMonthPartitions != 0 {
 		t.Errorf("partisi bulan depan yang belum tersedia: %d", status.MonthlyPartitions.MissingNextMonthPartitions)
@@ -92,11 +109,13 @@ func TestPostgresHousekeeping(t *testing.T) {
 			(date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') + make_interval(months => month_offset))::date,
 			'YYYY_MM')) IS NULL OR to_regclass('audit_logs_' || to_char(
 			(date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') + make_interval(months => month_offset))::date,
+			'YYYY_MM')) IS NULL OR to_regclass('outbox_jobs_' || to_char(
+			(date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') + make_interval(months => month_offset))::date,
 			'YYYY_MM')) IS NULL`).Scan(&missingPartitions); err != nil {
 		t.Fatal(err)
 	}
 	if missingPartitions != 0 {
-		t.Errorf("partisi encounters/audit_logs yang belum tersedia dalam horizon 3 bulan: %d", missingPartitions)
+		t.Errorf("partisi encounters/audit_logs/outbox_jobs yang belum tersedia dalam horizon 3 bulan: %d", missingPartitions)
 	}
 
 	cancelled, stop := context.WithCancel(context.Background())
