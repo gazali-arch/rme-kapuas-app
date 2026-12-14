@@ -628,7 +628,7 @@ func (h *Handler) loginPage(w http.ResponseWriter, r *http.Request) {
 	}
 	d := loginData{page: h.base("Masuk " + p.Nama), Portal: p, Next: auth.TujuanAman(r.URL.Query().Get("next"), "")}
 	if p.Slug == "rme" && h.auth != nil && h.cfg.Staging() {
-		d.AkunDemo, d.SandiDemo, d.PINDemo = []string{"loket1", "dokter1", "perawat1", "bidan1", "apoteker1", "lab1", "kapus1", "admin1", "dinkes1"}, h.sandiDemo, auth.DemoPIN
+		d.AkunDemo, d.SandiDemo, d.PINDemo = []string{"loket1", "dokter1", "perawat1", "bidan1", "pustu1", "apoteker1", "lab1", "kapus1", "admin1", "dinkes1"}, h.sandiDemo, auth.DemoPIN
 	}
 	if p.PerluUnit {
 		for _, x := range h.pkm {

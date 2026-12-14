@@ -48,7 +48,8 @@ var daftarMenu = []butirMenu{
 	{grup: "loket", izin: auth.IzinKasir, ubin: Ubin{Nama: "Kasir", Ikon: "receipt", Href: "/rme/loket/kasir", Ringkas: "Retribusi dan kuitansi"}},
 
 	{grup: "pelayanan", izin: auth.IzinAntreanPoli, ubin: Ubin{Nama: "Rawat jalan", Ikon: "stethoscope", Href: "/rme/poli", Ringkas: "Poli umum, gigi, KIA, dan lainnya"}},
-	{grup: "pelayanan", izin: auth.IzinPeriksa, ubin: Ubin{Nama: "UGD, Rawat Inap, PONED", Ikon: "ambulance", Href: "/rme/igd", Ringkas: "Layanan 24 jam, terpisah dari rawat jalan"}},
+	{grup: "pelayanan", izin: auth.IzinPustu, ubin: Ubin{Nama: "Pustu / UPKDK", Ikon: "house", Href: "/rme/pustu", Ringkas: "Layanan di titik layanan desa"}},
+	{grup: "pelayanan", izin: auth.IzinIGD, ubin: Ubin{Nama: "UGD, Rawat Inap, PONED", Ikon: "ambulance", Href: "/rme/igd", Ringkas: "Layanan 24 jam, terpisah dari rawat jalan"}},
 
 	{grup: "penunjang", izin: auth.IzinApotek, ubin: Ubin{Nama: "Apotek", Ikon: "pill", Href: "/rme/apotek", Ringkas: "Resep, penyerahan, stok"}},
 	{grup: "penunjang", izin: auth.IzinLab, ubin: Ubin{Nama: "Laboratorium", Ikon: "flask-conical", Href: "/rme/lab", Ringkas: "Worklist dan hasil"}},

@@ -224,71 +224,14 @@ func (h *Handler) baruSubmit(w http.ResponseWriter, r *http.Request) {
 		h.notFound(w, r, "Formulir tidak dapat dibaca.")
 		return
 	}
-	f := map[string]string{}
-	for _, k := range []string{"nama", "jk", "tempat_lahir", "tgl_lahir", "nik", "alamat", "desa", "telepon", "wa", "no_bpjs"} {
-		f[k] = strings.TrimSpace(r.PostFormValue(k))
-	}
-	f["nik"] = strings.ReplaceAll(f["nik"], " ", "")
-	f["no_bpjs"] = strings.ReplaceAll(f["no_bpjs"], " ", "")
-	errs := map[string]string{}
-	if len([]rune(f["nama"])) < 3 {
-		errs["nama"] = "Nama lengkap wajib diisi (minimal 3 huruf)."
-	}
-	if f["jk"] != "L" && f["jk"] != "P" {
-		errs["jk"] = "Pilih jenis kelamin."
-	}
-	if f["tempat_lahir"] == "" {
-		errs["tempat_lahir"] = "Tempat lahir wajib diisi."
-	}
-	tgl, terr := time.Parse("2006-01-02", f["tgl_lahir"])
-	switch {
-	case terr != nil:
-		errs["tgl_lahir"] = "Tanggal lahir wajib diisi dengan benar."
-	case tgl.After(b.Now):
-		errs["tgl_lahir"] = "Tanggal lahir tidak boleh di masa depan."
-	}
-	switch {
-	case f["nik"] == "":
-		if terr == nil && b.Now.Sub(tgl) > 5*365*24*time.Hour {
-			errs["nik"] = "NIK wajib untuk pasien di atas 5 tahun."
-		}
-	case !reDigits16.MatchString(f["nik"]):
-		errs["nik"] = "NIK harus 16 angka."
-	}
-	if f["alamat"] == "" {
-		errs["alamat"] = "Alamat wajib diisi."
-	}
-	if !h.desaAda(f["desa"]) {
-		errs["desa"] = "Pilih desa atau kelurahan dari daftar."
-	}
-	if f["telepon"] != "" && !rePhone.MatchString(strings.ReplaceAll(f["telepon"], "-", "")) {
-		errs["telepon"] = "Nomor telepon tidak valid."
-	}
-	statusBPJS := "-"
-	if f["no_bpjs"] != "" {
-		if !reDigits13.MatchString(f["no_bpjs"]) {
-			errs["no_bpjs"] = "Nomor BPJS harus 13 angka."
-		} else {
-			statusBPJS = "AKTIF"
-			if strings.HasSuffix(f["no_bpjs"], "0") { // simulasi: nomor berakhiran 0 dianggap nonaktif
-				statusBPJS = "NONAKTIF"
-			}
-		}
-	}
+	f := IsianPasienBaru(r)
+	calon, errs := ValidasiPasienBaru(f, b.Now, h.desaAda)
 	page := baruPage{pageBase: b, F: f, Err: errs, Desa: h.desaGrup(b.Unit)}
 	if len(errs) > 0 {
 		h.render(w, http.StatusUnprocessableEntity, "loket_baru", page)
 		return
 	}
-	verif := "Terverifikasi Dukcapil/IHS (simulasi)"
-	if f["nik"] == "" {
-		verif = "Tanpa NIK, verifikasi menyusul"
-	}
-	p, err := h.store.TambahPasien(Pasien{
-		NIK: f["nik"], Nama: f["nama"], JK: f["jk"], TempatLahir: f["tempat_lahir"], TglLahir: tgl,
-		Alamat: f["alamat"], Desa: f["desa"], Telepon: f["telepon"], WAOptIn: f["wa"] == "1" && f["telepon"] != "",
-		NoBPJS: f["no_bpjs"], StatusBPJS: statusBPJS, Verifikasi: verif,
-	}, h.oleh(r))
+	p, err := h.store.TambahPasien(calon, h.oleh(r))
 	if errors.Is(err, ErrNIKGanda) {
 		page.Err["nik"] = "NIK ini sudah terdaftar. Gunakan data pasien yang ada, jangan buat ganda."
 		page.Dup = &p
@@ -921,4 +864,74 @@ func halaman(aktif, jumlah int, link func(int) string) []halLink {
 		}
 	}
 	return out
+}
+
+// IsianPasienBaru membaca isian formulir pasien baru (Loket dan Pustu memakai formulir yang sama).
+func IsianPasienBaru(r *http.Request) map[string]string {
+	f := map[string]string{}
+	for _, k := range []string{"nama", "jk", "tempat_lahir", "tgl_lahir", "nik", "alamat", "desa", "telepon", "wa", "no_bpjs"} {
+		f[k] = strings.TrimSpace(r.PostFormValue(k))
+	}
+	f["nik"] = strings.ReplaceAll(f["nik"], " ", "")
+	f["no_bpjs"] = strings.ReplaceAll(f["no_bpjs"], " ", "")
+	return f
+}
+
+// ValidasiPasienBaru memeriksa isian pasien baru dan menyusun data pasien. Galat per kolom dikembalikan untuk
+// ditampilkan tepat di bawah kolomnya. desaAda memeriksa nama desa terhadap daftar desa yang boleh dipilih.
+func ValidasiPasienBaru(f map[string]string, now time.Time, desaAda func(string) bool) (Pasien, map[string]string) {
+	errs := map[string]string{}
+	if len([]rune(f["nama"])) < 3 {
+		errs["nama"] = "Nama lengkap wajib diisi (minimal 3 huruf)."
+	}
+	if f["jk"] != "L" && f["jk"] != "P" {
+		errs["jk"] = "Pilih jenis kelamin."
+	}
+	if f["tempat_lahir"] == "" {
+		errs["tempat_lahir"] = "Tempat lahir wajib diisi."
+	}
+	tgl, terr := time.Parse("2006-01-02", f["tgl_lahir"])
+	switch {
+	case terr != nil:
+		errs["tgl_lahir"] = "Tanggal lahir wajib diisi dengan benar."
+	case tgl.After(now):
+		errs["tgl_lahir"] = "Tanggal lahir tidak boleh di masa depan."
+	}
+	switch {
+	case f["nik"] == "":
+		if terr == nil && now.Sub(tgl) > 5*365*24*time.Hour {
+			errs["nik"] = "NIK wajib untuk pasien di atas 5 tahun."
+		}
+	case !reDigits16.MatchString(f["nik"]):
+		errs["nik"] = "NIK harus 16 angka."
+	}
+	if f["alamat"] == "" {
+		errs["alamat"] = "Alamat wajib diisi."
+	}
+	if !desaAda(f["desa"]) {
+		errs["desa"] = "Pilih desa atau kelurahan dari daftar."
+	}
+	if f["telepon"] != "" && !rePhone.MatchString(strings.ReplaceAll(f["telepon"], "-", "")) {
+		errs["telepon"] = "Nomor telepon tidak valid."
+	}
+	statusBPJS := "-"
+	if f["no_bpjs"] != "" {
+		if !reDigits13.MatchString(f["no_bpjs"]) {
+			errs["no_bpjs"] = "Nomor BPJS harus 13 angka."
+		} else {
+			statusBPJS = "AKTIF"
+			if strings.HasSuffix(f["no_bpjs"], "0") { // simulasi: nomor berakhiran 0 dianggap nonaktif
+				statusBPJS = "NONAKTIF"
+			}
+		}
+	}
+	verif := "Terverifikasi Dukcapil/IHS (simulasi)"
+	if f["nik"] == "" {
+		verif = "Tanpa NIK, verifikasi menyusul"
+	}
+	return Pasien{
+		NIK: f["nik"], Nama: f["nama"], JK: f["jk"], TempatLahir: f["tempat_lahir"], TglLahir: tgl,
+		Alamat: f["alamat"], Desa: f["desa"], Telepon: f["telepon"], WAOptIn: f["wa"] == "1" && f["telepon"] != "",
+		NoBPJS: f["no_bpjs"], StatusBPJS: statusBPJS, Verifikasi: verif,
+	}, errs
 }

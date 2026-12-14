@@ -1,0 +1,67 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "pustu_head" .}}
+{{if not .AdaDesa}}
+<section class="card"><div class="empty">{{icon "map-pin"}}<p>{{.Alasan}}</p><a class="btn btn-outline" href="/rme/pengaturan/panduan">Lihat panduan</a></div></section>
+{{else}}
+{{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
+{{with .Pesan}}<p class="form-note warn" role="alert">{{.}}</p>{{end}}
+<section class="card" aria-labelledby="h-titik">
+  <h2 id="h-titik">Titik layanan di Desa {{.Desa.Nama}}</h2>
+  <ul class="plain">{{range .Titik}}<li><span class="chip">{{.Kategori}}</span> {{.Nama}}</li>{{end}}</ul>
+</section>
+<section class="card" aria-labelledby="h-cari">
+  <h2 id="h-cari">Cari pasien</h2>
+  <form method="get" action="/rme/pustu" class="cari-form">
+    <label class="small muted" for="q">NIK, No. RM, atau No. BPJS</label>
+    <input class="form-control mono" id="q" name="q" value="{{.Q.Q}}" autocomplete="off" inputmode="numeric">
+    <button class="btn btn-primary" type="submit">{{icon "search"}} Cari</button>
+  </form>
+  <form method="get" action="/rme/pustu" class="cari-form">
+    <label class="small muted" for="nama">Atau nama lengkap dan tanggal lahir (warga Desa {{.Desa.Nama}})</label>
+    <input class="form-control" id="nama" name="nama" value="{{.Q.Nama}}" placeholder="Nama lengkap" autocomplete="off">
+    <input class="form-control" name="tgl" type="date" value="{{.Q.Tgl}}" aria-label="Tanggal lahir">
+    <button class="btn btn-outline" type="submit">Cari</button>
+  </form>
+  {{if .Dicari}}
+    {{if .Hasil}}
+    <table class="lk-tbl compact">
+      <thead><tr><th>Pasien</th><th>Penjamin</th><th><span class="sr">Aksi</span></th></tr></thead>
+      <tbody>{{range $p := .Hasil}}<tr>
+        <td>{{template "nama_pasien" $p}}<br><span class="muted small mono">{{$p.NoRM}}</span> <span class="muted small">· {{$p.JKLabel}} · {{$p.Umur $.Now}} · {{$p.Desa}}</span></td>
+        <td class="small">{{if eq $p.StatusBPJS "AKTIF"}}<span class="chip st-ok">BPJS aktif</span>{{else if eq $p.StatusBPJS "NONAKTIF"}}<span class="chip st-no">BPJS nonaktif</span>{{else}}Umum{{end}}</td>
+        <td>
+          <form method="post" action="/rme/pustu/daftar" class="inline-form">
+            <input type="hidden" name="pasien" value="{{$p.ID}}">
+            {{if gt (len $.Titik) 1}}<select class="form-select form-select-sm" name="titik" aria-label="Titik layanan" required>{{range $.Titik}}<option value="{{.ID}}">{{.Nama}}</option>{{end}}</select>{{end}}
+            <select class="form-select form-select-sm" name="penjamin" aria-label="Penjamin">{{if eq $p.StatusBPJS "AKTIF"}}<option value="BPJS">BPJS</option>{{end}}<option value="UMUM">Umum</option></select>
+            <button class="btn btn-primary btn-sm" type="submit">Daftarkan</button>
+          </form>
+        </td>
+      </tr>{{end}}</tbody>
+    </table>
+    {{else if not .Pesan}}<div class="empty">{{icon "user-plus"}}<p>Pasien tidak ditemukan. Periksa kembali isian, atau daftarkan sebagai pasien baru.</p><a class="btn btn-primary" href="/rme/pustu/baru?nama={{.Q.Nama}}&amp;tgl_lahir={{.Q.Tgl}}&amp;nik={{.Q.Q}}">Pasien baru</a></div>{{end}}
+  {{else}}<p class="muted small">Belum menemukan pasien? <a href="/rme/pustu/baru">Daftarkan pasien baru</a>.</p>{{end}}
+</section>
+<section class="card" aria-labelledby="h-hariini">
+  <h2 id="h-hariini">Kunjungan hari ini</h2>
+  {{if .Baris}}
+  <table class="lk-tbl">
+    <thead><tr><th>No.</th><th>Pasien</th><th>Titik layanan</th><th>Status</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Baris}}<tr>
+      <td class="mono"><strong>{{.K.Nomor}}</strong><br><span class="muted small">{{jam .K.Daftar}}</span></td>
+      <td>{{template "nama_pasien" .P}}<br><span class="muted small">{{.P.JKLabel}} · {{.P.Umur $.Now}} · {{if eq .K.Penjamin "BPJS"}}BPJS{{else}}Umum{{end}}</span></td>
+      <td class="small">{{index $.NamaTtk .K.TitikLayanan}}</td>
+      <td>{{template "status_chip" .K.Status}}</td>
+      <td class="aksi">
+        {{if eq .K.Status "BATAL"}}<span class="muted small">Dibatalkan</span>
+        {{else if or (eq .K.Status "MENUNGGU") (eq .K.Status "DIPANGGIL")}}<form method="post" action="/rme/poli/{{.K.ID}}/mulai"><button class="btn btn-primary btn-sm" type="submit">Periksa</button></form>
+        {{else if eq .K.Status "DIPERIKSA"}}<a class="btn btn-primary btn-sm" href="/rme/poli/periksa/{{.K.ID}}">Lanjutkan</a>
+        {{else}}<a class="btn btn-ghost btn-sm" href="/rme/poli/periksa/{{.K.ID}}">Lihat</a>{{end}}
+      </td>
+    </tr>{{end}}</tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "list-ordered"}}<p>Belum ada kunjungan di titik layanan desa ini hari ini. Cari pasien di atas lalu tekan Daftarkan.</p></div>{{end}}
+</section>
+{{end}}
+{{end}}

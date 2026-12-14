@@ -17,9 +17,9 @@ SELECT * FROM patients ORDER BY id;
 -- name: SimpanKunjungan :exec
 -- Rincian pembayaran disimpan sebagai jsonb. Batal memakai status, bukan DELETE.
 INSERT INTO encounters (id, visited_at, facility_id, patient_id, tanggal, poli_kode, nakes, penjamin, jenis,
-                        nomor_antrean, status, prioritas, pembayaran)
+                        nomor_antrean, status, prioritas, pembayaran, titik_layanan)
 VALUES (@id, @visited_at, @facility_id, @patient_id, @tanggal, @poli_kode, @nakes, @penjamin, @jenis,
-        @nomor_antrean, @status, @prioritas, @pembayaran)
+        @nomor_antrean, @status, @prioritas, @pembayaran, @titik_layanan)
 ON CONFLICT (id, visited_at) DO UPDATE SET
     nakes = EXCLUDED.nakes, status = EXCLUDED.status, prioritas = EXCLUDED.prioritas,
     pembayaran = EXCLUDED.pembayaran, updated_at = now();
@@ -27,7 +27,7 @@ ON CONFLICT (id, visited_at) DO UPDATE SET
 -- name: KunjunganSejak :many
 -- Filter tanggal wajib agar partition pruning bekerja (AGENTS 1).
 SELECT id, visited_at, facility_id, patient_id, to_char(tanggal, 'YYYY-MM-DD')::text AS tanggal, poli_kode,
-       coalesce(nakes, '')::text AS nakes, penjamin, jenis, nomor_antrean, status, prioritas, pembayaran
+       coalesce(nakes, '')::text AS nakes, penjamin, jenis, nomor_antrean, status, prioritas, pembayaran, titik_layanan
   FROM encounters
  WHERE visited_at >= @sejak
  ORDER BY visited_at, id;

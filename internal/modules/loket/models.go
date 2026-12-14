@@ -107,6 +107,7 @@ type Poli struct {
 	Dokter        bool   // memakai kuota dokter
 	Jenis         string // jenis kunjungan yang dilayani: "Sakit" atau "Sehat"
 	HanyaRanap    bool   // hanya ada pada Puskesmas Rawat Inap
+	Jejaring      bool   // layanan titik jejaring desa (Pustu/UPKDK), bukan poli di gedung Puskesmas
 	Duapuluhempat bool   // layanan 24 jam
 	Keterangan    string
 }
@@ -125,6 +126,8 @@ type Kunjungan struct {
 	Status    string // MENUNGGU, DIPANGGIL, DIPERIKSA, SELESAI, BATAL
 	Prioritas string // "MERAH" untuk UGD, kosong untuk biasa
 	Bayar     Pembayaran
+	// TitikLayanan adalah ID titik layanan jejaring desa (data/wilayah/upkdk.csv); kosong untuk gedung Puskesmas.
+	TitikLayanan string
 }
 
 // Pembayaran memuat rincian retribusi dan statusnya.

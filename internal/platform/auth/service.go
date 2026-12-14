@@ -270,6 +270,12 @@ func Hapus(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{Name: CookieSesi, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: Aman(r)}) // #nosec G124 -- Secure mengikuti HTTPS, lihat Aman
 }
 
+// Penugasan akun contoh nakes Pustu (pustu1).
+const (
+	DemoPustuUnit = "pkm-mantangai"
+	DemoPustuDesa = "62.03.09.2005"
+)
+
 // DemoPIN adalah PIN tanda tangan akun contoh (hanya lingkungan uji, ditampilkan di layar masuk uji).
 const DemoPIN = "246810"
 
@@ -300,6 +306,9 @@ func DemoUsers(h Hasher, password string) (*MemUsers, error) {
 		mk("kapus1", "dr. Kepala Contoh", "kapus", "dokter"),
 		mk("admin1", "Admin Puskesmas Contoh", "admin_puskesmas"),
 		mk("dinkes1", "Pengelola Data Dinkes Contoh", "dinkes_bidang"),
+		// Nakes Pustu contoh: satu akun per nakes, ditugaskan ke satu desa (Pulau Kaladan, wilayah Puskesmas Mantangai).
+		User{ID: "demo-pustu1", Username: "pustu1", Nama: "Bd. Pustu Contoh", PasswordHash: hash, PINHash: pinHash, Aktif: true,
+			Penugasan: []Penugasan{{Peran: "nakes_pustu", FacilityID: DemoPustuUnit, Desa: DemoPustuDesa}}},
 		User{ID: "demo-nonaktif1", Username: "nonaktif1", Nama: "Pegawai Mutasi Contoh", PasswordHash: hash, Aktif: false, Penugasan: []Penugasan{{Peran: "dokter"}}},
 	), nil
 }

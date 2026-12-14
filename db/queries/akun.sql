@@ -8,7 +8,7 @@ SELECT id, username, nama_lengkap, password_hash, status, wajib_ganti_sandi,
  LIMIT 1;
 
 -- name: PenugasanAktif :many
-SELECT role_kode, coalesce(facility_id, '')::text AS facility_id
+SELECT role_kode, coalesce(facility_id, '')::text AS facility_id, desa_kode
   FROM user_roles
  WHERE user_id = @user_id AND revoked_at IS NULL
  ORDER BY id;
@@ -85,3 +85,9 @@ SELECT pin_ttd_hash::text FROM users WHERE id = @id AND pin_ttd_hash IS NOT NULL
 
 -- name: SetPINTTD :exec
 UPDATE users SET pin_ttd_hash = @pin_ttd_hash::text, updated_at = now() WHERE id = @id;
+
+-- name: TugaskanContohDiUnit :exec
+-- Akun contoh yang terikat satu Puskesmas (mis. nakes Pustu di satu desa). Aman dijalankan berulang.
+INSERT INTO user_roles (user_id, role_kode, facility_id, desa_kode, assigned_by)
+VALUES (@user_id::uuid, @role_kode::text, @facility_id::text, @desa_kode::text, @assigned_by::uuid)
+ON CONFLICT (user_id, role_kode, COALESCE(facility_id, '')) WHERE revoked_at IS NULL DO UPDATE SET desa_kode = EXCLUDED.desa_kode;

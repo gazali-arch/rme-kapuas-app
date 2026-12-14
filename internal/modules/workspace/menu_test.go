@@ -46,6 +46,7 @@ func TestMenuAtasPerPeran(t *testing.T) {
 		{"lab_analyst", []string{"penunjang"}, []string{"loket", "pelayanan"}, []string{"/rme/lab"}},
 		{"kapus", []string{"laporan", "manajemen", "admin"}, []string{"loket", "pelayanan", "penunjang"}, []string{"/rme/dasbor"}},
 		{"admin_puskesmas", []string{"laporan", "manajemen", "admin"}, []string{"loket", "pelayanan"}, []string{"/rme/admin/akun"}},
+		{"nakes_pustu", []string{"pelayanan"}, []string{"loket", "penunjang", "admin", "laporan", "manajemen"}, []string{"/rme/pustu"}},
 		{"dinkes_bidang", []string{"laporan"}, []string{"loket", "pelayanan", "admin", "manajemen"}, []string{"/rme/laporan/pmk", "/rme/laporan/klaster"}},
 	}
 	for _, c := range cases {
@@ -105,5 +106,15 @@ func TestMenuAdminMemuatSemuaSubmenu(t *testing.T) {
 				t.Errorf("ubin %s tanpa bagian", u.Nama)
 			}
 		}
+	}
+}
+
+// Nakes Pustu tidak melihat UGD/Ranap/PONED maupun Rawat Jalan Puskesmas; dokter tidak melihat ubin Pustu.
+func TestMenuAtasPustuTerpisah(t *testing.T) {
+	if gs := MenuAtas("nakes_pustu"); adaUbin(gs, "/rme/igd") || adaUbin(gs, "/rme/poli") {
+		t.Error("nakes_pustu tidak boleh melihat UGD atau Rawat Jalan Puskesmas")
+	}
+	if gs := MenuAtas("dokter"); adaUbin(gs, "/rme/pustu") {
+		t.Error("dokter tidak boleh melihat ubin Pustu")
 	}
 }

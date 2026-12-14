@@ -20,16 +20,21 @@ const (
 	IzinSahkanLaporan Izin = "laporan.sahkan"    // mengesahkan laporan bulanan Puskesmas (tutup buku), hanya Kapus
 	IzinKelolaAkun    Izin = "akun.kelola"       // membuat akun dan menugaskan peran di Puskesmas sendiri (AGENTS 3.6 Lapis 2)
 	IzinKinerja       Izin = "kinerja.mandiri"   // melihat dan mengunduh rekap kinerja milik akun sendiri
+	IzinIGD           Izin = "igd"               // UGD, Rawat Inap, dan PONED (layanan 24 jam di gedung Puskesmas)
+	IzinPustu         Izin = "pustu"             // layanan titik jejaring desa (Pustu/UPKDK), terbatas pada desa penugasan
 )
 
 // matriks memetakan kode peran (katalog AGENTS 3.6) ke izin. Loket dan Kasir sengaja tidak memegang IzinPeriksa:
 // peran itu dilarang melihat SOAP, diagnosis, atau hasil lab (AGENTS Bagian 3 nomor 2).
 var matriks = map[string][]Izin{
-	"loket_kasir":         {IzinLoket, IzinKasir, IzinIdentitas, IzinPengaturan},
-	"dokter":              {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
-	"dokter_gigi":         {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
-	"perawat":             {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
-	"bidan":               {IzinAntreanPoli, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
+	"loket_kasir": {IzinLoket, IzinKasir, IzinIdentitas, IzinPengaturan},
+	"dokter":      {IzinAntreanPoli, IzinPeriksa, IzinIGD, IzinIdentitas, IzinPengaturan, IzinKinerja},
+	"dokter_gigi": {IzinAntreanPoli, IzinPeriksa, IzinIGD, IzinIdentitas, IzinPengaturan, IzinKinerja},
+	"perawat":     {IzinAntreanPoli, IzinPeriksa, IzinIGD, IzinIdentitas, IzinPengaturan, IzinKinerja},
+	"bidan":       {IzinAntreanPoli, IzinPeriksa, IzinIGD, IzinIdentitas, IzinPengaturan, IzinKinerja},
+	// nakes_pustu memeriksa pasien di titik layanan desanya. Isi pemeriksaan dibuka lewat layar Rawat Jalan yang
+	// sama, tetapi hanya untuk kunjungan di desa penugasannya (dicek di modul rajal). Tanpa antrean poli dan UGD.
+	"nakes_pustu":         {IzinPustu, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"kapus":               {IzinAdmin, IzinLaporan, IzinIsiLaporan, IzinSahkanLaporan, IzinIdentitas, IzinPengaturan},
 	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinLaporan, IzinIsiLaporan, IzinPengaturan},
 	"apoteker_unit":       {IzinApotek, IzinIdentitas, IzinPengaturan, IzinKinerja},
@@ -58,6 +63,8 @@ func Landing(peran string) string {
 		return p
 	}
 	switch {
+	case Boleh(peran, IzinPustu):
+		return "/rme/pustu"
 	case Boleh(peran, IzinLoket):
 		return "/rme/loket"
 	case Boleh(peran, IzinApotek):

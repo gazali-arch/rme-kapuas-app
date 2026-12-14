@@ -117,7 +117,7 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool)
 		s.unitOf[k.ID] = kun[i].UnitID
 		s.urutan = append(s.urutan, k.ID)
 		s.seqKun = max(s.seqKun, angkaAkhir(k.ID))
-		kunci := kun[i].UnitID + "|" + k.PoliKode + "|" + k.Tanggal
+		kunci := kunciNomor(kun[i].UnitID, k.PoliKode, k.TitikLayanan, k.Tanggal)
 		s.seqNomor[kunci] = max(s.seqNomor[kunci], angkaAkhir(k.Nomor))
 		if k.Bayar.NoKuitansi != "" {
 			kw := kun[i].UnitID + "|" + k.Bayar.Dibayar.In(WIB).Format("200601")

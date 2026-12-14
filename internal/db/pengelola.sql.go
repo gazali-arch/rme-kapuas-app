@@ -78,7 +78,8 @@ SELECT u.id, u.username, u.nama_lengkap,
        (u.totp_secret IS NOT NULL)::bool          AS punya_totp,
        u.wajib_ganti_sandi,
        coalesce(array_agg(r.role_kode ORDER BY r.role_kode) FILTER (WHERE r.facility_id = $1::text), '{}')::text[] AS peran,
-       bool_or(r.facility_id IS DISTINCT FROM $1::text)::bool AS tempat_lain
+       bool_or(r.facility_id IS DISTINCT FROM $1::text)::bool AS tempat_lain,
+       coalesce(max(r.desa_kode) FILTER (WHERE r.facility_id = $1::text AND r.role_kode = 'nakes_pustu'), '')::text AS desa_pustu
   FROM users u JOIN user_roles r ON r.user_id = u.id AND r.revoked_at IS NULL
  WHERE u.id IN (SELECT ur.user_id FROM user_roles ur WHERE ur.facility_id = $1::text AND ur.revoked_at IS NULL)
  GROUP BY u.id
@@ -96,6 +97,7 @@ type DaftarAkunUnitRow struct {
 	WajibGantiSandi bool
 	Peran           []string
 	TempatLain      bool
+	DesaPustu       string
 }
 
 // Akun yang punya peran aktif di Puskesmas, beserta perannya di sini dan tanda bertugas di tempat lain.
@@ -119,6 +121,7 @@ func (q *Queries) DaftarAkunUnit(ctx context.Context, facilityID string) ([]Daft
 			&i.WajibGantiSandi,
 			&i.Peran,
 			&i.TempatLain,
+			&i.DesaPustu,
 		); err != nil {
 			return nil, err
 		}
@@ -230,6 +233,26 @@ type SetIdentitasMasukParams struct {
 func (q *Queries) SetIdentitasMasuk(ctx context.Context, arg SetIdentitasMasukParams) error {
 	_, err := q.db.Exec(ctx, setIdentitasMasuk, arg.Nip, arg.Email, arg.ID)
 	return err
+}
+
+const tetapkanDesaPustu = `-- name: TetapkanDesaPustu :execrows
+UPDATE user_roles SET desa_kode = $1::text
+ WHERE user_id = $2 AND role_kode = 'nakes_pustu' AND facility_id = $3::text AND revoked_at IS NULL
+`
+
+type TetapkanDesaPustuParams struct {
+	DesaKode   string
+	UserID     string
+	FacilityID string
+}
+
+// Desa penugasan nakes Pustu di Puskesmas ini.
+func (q *Queries) TetapkanDesaPustu(ctx context.Context, arg TetapkanDesaPustuParams) (int64, error) {
+	result, err := q.db.Exec(ctx, tetapkanDesaPustu, arg.DesaKode, arg.UserID, arg.FacilityID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setSandiSementara = `-- name: SetSandiSementara :exec

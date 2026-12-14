@@ -53,23 +53,23 @@ func New(cfg config.Config, r *web.Renderer, s *Store) *Handler {
 // Routes mendaftarkan rute Rawat Jalan.
 func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/poli", h.antrean)
-	mux.HandleFunc("POST /rme/poli/{vid}/mulai", h.mulai)
-	mux.HandleFunc("GET /rme/poli/periksa/{vid}", h.periksa)
-	mux.HandleFunc("POST /rme/poli/{vid}/simpan/{bagian}", h.simpan)
+	mux.HandleFunc("POST /rme/poli/{vid}/mulai", h.jaga(h.mulai))
+	mux.HandleFunc("GET /rme/poli/periksa/{vid}", h.jaga(h.periksa))
+	mux.HandleFunc("POST /rme/poli/{vid}/simpan/{bagian}", h.jaga(h.simpan))
 	mux.HandleFunc("GET /rme/poli/saran/icd", h.saranICD)
 	mux.HandleFunc("GET /rme/poli/saran/obat", h.saranObat)
-	mux.HandleFunc("POST /rme/poli/{vid}/dx", h.dxTambah)
-	mux.HandleFunc("POST /rme/poli/{vid}/dx/{idx}/hapus", h.dxHapus)
-	mux.HandleFunc("POST /rme/poli/{vid}/dx/{idx}/utama", h.dxUtama)
-	mux.HandleFunc("POST /rme/poli/{vid}/dx/{idx}/kasus", h.dxKasus)
-	mux.HandleFunc("POST /rme/poli/{vid}/resep", h.resepTambah)
-	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/ubah", h.resepUbah)
-	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/hapus", h.resepHapus)
-	mux.HandleFunc("POST /rme/poli/{vid}/tindakan", h.tindakanTambah)
-	mux.HandleFunc("POST /rme/poli/{vid}/tindakan/{idx}/hapus", h.tindakanHapus)
-	mux.HandleFunc("POST /rme/poli/{vid}/template", h.template)
-	mux.HandleFunc("POST /rme/poli/{vid}/selesai", h.selesai)
-	mux.HandleFunc("POST /rme/poli/{vid}/alihkan", h.alihkan)
+	mux.HandleFunc("POST /rme/poli/{vid}/dx", h.jaga(h.dxTambah))
+	mux.HandleFunc("POST /rme/poli/{vid}/dx/{idx}/hapus", h.jaga(h.dxHapus))
+	mux.HandleFunc("POST /rme/poli/{vid}/dx/{idx}/utama", h.jaga(h.dxUtama))
+	mux.HandleFunc("POST /rme/poli/{vid}/dx/{idx}/kasus", h.jaga(h.dxKasus))
+	mux.HandleFunc("POST /rme/poli/{vid}/resep", h.jaga(h.resepTambah))
+	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/ubah", h.jaga(h.resepUbah))
+	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/hapus", h.jaga(h.resepHapus))
+	mux.HandleFunc("POST /rme/poli/{vid}/tindakan", h.jaga(h.tindakanTambah))
+	mux.HandleFunc("POST /rme/poli/{vid}/tindakan/{idx}/hapus", h.jaga(h.tindakanHapus))
+	mux.HandleFunc("POST /rme/poli/{vid}/template", h.jaga(h.template))
+	mux.HandleFunc("POST /rme/poli/{vid}/selesai", h.jaga(h.selesai))
+	mux.HandleFunc("POST /rme/poli/{vid}/alihkan", h.jaga(h.alihkan))
 	mux.HandleFunc("GET /rme/poli/rm/{pid}", h.rekamMedis)
 	// POST tiga segmen agar tidak bertabrakan dengan pola POST /rme/poli/{vid}/... (ID pasien di formulir).
 	mux.HandleFunc("POST /rme/poli/rm-lintas", h.rekamMedisLintas)
@@ -209,11 +209,33 @@ func (h *Handler) muat(w http.ResponseWriter, r *http.Request) (loket.Baris, pag
 	b := h.base(r, "Pemeriksaan")
 	vid := r.PathValue("vid")
 	row, ok := h.s.Lk.KunjunganByID(vid)
-	if !ok || h.s.Lk.UnitKunjungan(vid) != b.Unit.ID {
+	if !ok || h.s.Lk.UnitKunjungan(vid) != b.Unit.ID || !h.bolehKunjungan(r, row.K) {
 		h.kosong(w, r, http.StatusNotFound, "Kunjungan tidak ditemukan pada unit ini.")
 		return loket.Baris{}, b, false
 	}
 	return row, b, true
+}
+
+// jaga memastikan kunjungan {vid} milik Puskesmas yang sedang dipakai (dan, bagi nakes Pustu, di desa
+// penugasannya) sebelum handler mengubah atau menampilkan isinya.
+func (h *Handler) jaga(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if _, _, ok := h.muat(w, r); !ok {
+			return
+		}
+		next(w, r)
+	}
+}
+
+// bolehKunjungan: peran nakes Pustu hanya membuka kunjungan di titik layanan desa penugasannya. Peran lain tidak
+// dibatasi desa (Puskesmas induk membina seluruh jejaringnya).
+func (h *Handler) bolehKunjungan(r *http.Request, k loket.Kunjungan) bool {
+	sess, ok := auth.FromContext(r.Context())
+	if !ok || !auth.Boleh(sess.Aktif.Peran, auth.IzinPustu) {
+		return true
+	}
+	t, ada := h.s.Lk.TitikByID(k.TitikLayanan)
+	return ada && sess.Aktif.Desa != "" && t.KodeDesa == sess.Aktif.Desa
 }
 
 func (h *Handler) mulai(w http.ResponseWriter, r *http.Request) {

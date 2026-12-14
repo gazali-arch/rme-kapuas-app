@@ -12,7 +12,7 @@ import (
 
 const kunjunganSejak = `-- name: KunjunganSejak :many
 SELECT id, visited_at, facility_id, patient_id, to_char(tanggal, 'YYYY-MM-DD')::text AS tanggal, poli_kode,
-       coalesce(nakes, '')::text AS nakes, penjamin, jenis, nomor_antrean, status, prioritas, pembayaran
+       coalesce(nakes, '')::text AS nakes, penjamin, jenis, nomor_antrean, status, prioritas, pembayaran, titik_layanan
   FROM encounters
  WHERE visited_at >= $1
  ORDER BY visited_at, id
@@ -32,6 +32,7 @@ type KunjunganSejakRow struct {
 	Status       string
 	Prioritas    string
 	Pembayaran   []byte
+	TitikLayanan string
 }
 
 // Filter tanggal wajib agar partition pruning bekerja (AGENTS 1).
@@ -58,6 +59,7 @@ func (q *Queries) KunjunganSejak(ctx context.Context, sejak time.Time) ([]Kunjun
 			&i.Status,
 			&i.Prioritas,
 			&i.Pembayaran,
+			&i.TitikLayanan,
 		); err != nil {
 			return nil, err
 		}
@@ -114,9 +116,9 @@ func (q *Queries) SemuaPasien(ctx context.Context) ([]Patient, error) {
 
 const simpanKunjungan = `-- name: SimpanKunjungan :exec
 INSERT INTO encounters (id, visited_at, facility_id, patient_id, tanggal, poli_kode, nakes, penjamin, jenis,
-                        nomor_antrean, status, prioritas, pembayaran)
+                        nomor_antrean, status, prioritas, pembayaran, titik_layanan)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-        $10, $11, $12, $13)
+        $10, $11, $12, $13, $14)
 ON CONFLICT (id, visited_at) DO UPDATE SET
     nakes = EXCLUDED.nakes, status = EXCLUDED.status, prioritas = EXCLUDED.prioritas,
     pembayaran = EXCLUDED.pembayaran, updated_at = now()
@@ -136,6 +138,7 @@ type SimpanKunjunganParams struct {
 	Status       string
 	Prioritas    string
 	Pembayaran   []byte
+	TitikLayanan string
 }
 
 // Rincian pembayaran disimpan sebagai jsonb. Batal memakai status, bukan DELETE.
@@ -154,6 +157,7 @@ func (q *Queries) SimpanKunjungan(ctx context.Context, arg SimpanKunjunganParams
 		arg.Status,
 		arg.Prioritas,
 		arg.Pembayaran,
+		arg.TitikLayanan,
 	)
 	return err
 }

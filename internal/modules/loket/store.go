@@ -20,6 +20,7 @@ type Store struct {
 	Units     []Unit
 	Desa      []DesaOpsi
 	Tarif     []Tarif
+	Titik     []TitikLayanan // titik layanan jejaring desa (Pustu, Polindes, Poskesdes)
 	pasien    map[string]*Pasien
 	kunjungan map[string]*Kunjungan
 	urutan    []string // ID kunjungan menurut waktu daftar
@@ -47,8 +48,12 @@ func NewStore(fsys fs.FS) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	titik, err := loadTitik(fsys)
+	if err != nil {
+		return nil, err
+	}
 	s := &Store{
-		Units: units, Desa: desa, Tarif: tarif,
+		Units: units, Desa: desa, Tarif: tarif, Titik: titik,
 		pasien: map[string]*Pasien{}, kunjungan: map[string]*Kunjungan{},
 		seqNomor: map[string]int{}, seqKw: map[string]int{}, unitOf: map[string]string{},
 		Now:   func() time.Time { return time.Now().In(WIB) },
@@ -73,11 +78,12 @@ func (s *Store) UnitByID(id string) Unit {
 	return s.Units[0]
 }
 
-// PoliUntuk mengembalikan poli yang tersedia pada unit (UGD hanya untuk Rawat Inap).
+// PoliUntuk mengembalikan poli gedung Puskesmas yang tersedia pada unit (UGD hanya untuk Rawat Inap). Layanan
+// jejaring desa (Pustu) tidak termasuk.
 func (s *Store) PoliUntuk(u Unit) []Poli {
 	var out []Poli
 	for _, p := range daftarPoli {
-		if p.HanyaRanap && !u.Ranap() {
+		if (p.HanyaRanap && !u.Ranap()) || p.Jejaring {
 			continue
 		}
 		out = append(out, p)
@@ -307,6 +313,9 @@ func (s *Store) DaftarKunjungan(u Unit, pasienID, poliKode, nakes, penjamin, jen
 	if poli.HanyaRanap && !u.Ranap() {
 		return Kunjungan{}, errors.New("poli ini tidak tersedia di Puskesmas non-Rawat Inap")
 	}
+	if poli.Jejaring {
+		return Kunjungan{}, errors.New("layanan Pustu didaftarkan oleh nakes Pustu, bukan di Loket")
+	}
 	if penjamin != "UMUM" && penjamin != "BPJS" {
 		return Kunjungan{}, errors.New("penjamin tidak dikenal")
 	}
@@ -321,7 +330,7 @@ func (s *Store) DaftarKunjungan(u Unit, pasienID, poliKode, nakes, penjamin, jen
 	}
 	now := s.Now().Truncate(time.Microsecond) // presisi timestamptz PostgreSQL; juga kunci partisi
 	tgl := now.Format("2006-01-02")
-	kunci := u.ID + "|" + poli.Kode + "|" + tgl
+	kunci := kunciNomor(u.ID, poli.Kode, "", tgl)
 	s.seqNomor[kunci]++
 	s.seqKun++
 	k := &Kunjungan{

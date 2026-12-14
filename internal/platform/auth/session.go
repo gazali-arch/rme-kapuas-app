@@ -12,7 +12,11 @@ import (
 )
 
 // Penugasan adalah satu peran pada satu fasilitas. FacilityID kosong untuk peran tingkat kabupaten.
-type Penugasan struct{ Peran, FacilityID string }
+type Penugasan struct {
+	Peran, FacilityID string
+	// Desa adalah kode desa penugasan nakes_pustu (satu akun per nakes, ditugaskan ke satu desa); kosong untuk peran lain.
+	Desa string
+}
 
 // User adalah akun petugas.
 type User struct {

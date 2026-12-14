@@ -1,0 +1,42 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "pustu_head" .}}
+<section class="card form-card" aria-labelledby="h-baru">
+  <h2 id="h-baru">Pasien baru</h2>
+  <p class="muted small">Kolom bertanda * wajib. Cari pasien lebih dulu agar tidak terjadi data ganda. NIK diverifikasi ke Dukcapil/IHS SATUSEHAT (disimulasikan di prototipe).</p>
+  {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+  <form method="post" action="/rme/pustu/baru" class="form-grid" novalidate>
+    <div class="field wide"><label class="form-label" for="nama">Nama lengkap *</label>
+      <input class="form-input" id="nama" name="nama" value="{{index .F "nama"}}" autocomplete="off" {{if index .Err "nama"}}aria-invalid="true"{{end}}>
+      {{with index .Err "nama"}}<p class="field-err">{{.}}</p>{{end}}</div>
+    <div class="field"><label class="form-label" for="nik">NIK (16 angka)</label>
+      <input class="form-input mono" id="nik" name="nik" value="{{index .F "nik"}}" inputmode="numeric" maxlength="16" autocomplete="off" {{if index .Err "nik"}}aria-invalid="true"{{end}}>
+      {{with index .Err "nik"}}<p class="field-err">{{.}}</p>{{end}}
+      <p class="muted small">Boleh kosong hanya untuk anak di bawah 5 tahun.</p></div>
+    <div class="field"><label class="form-label" for="jk">Jenis kelamin *</label>
+      <select class="form-select" id="jk" name="jk"><option value="">Pilih</option><option value="L" {{if eq (index .F "jk") "L"}}selected{{end}}>Laki-laki</option><option value="P" {{if eq (index .F "jk") "P"}}selected{{end}}>Perempuan</option></select>
+      {{with index .Err "jk"}}<p class="field-err">{{.}}</p>{{end}}</div>
+    <div class="field"><label class="form-label" for="tempat_lahir">Tempat lahir *</label>
+      <input class="form-input" id="tempat_lahir" name="tempat_lahir" value="{{index .F "tempat_lahir"}}">
+      {{with index .Err "tempat_lahir"}}<p class="field-err">{{.}}</p>{{end}}</div>
+    <div class="field"><label class="form-label" for="tgl_lahir">Tanggal lahir *</label>
+      <input class="form-input" id="tgl_lahir" name="tgl_lahir" type="date" value="{{index .F "tgl_lahir"}}">
+      {{with index .Err "tgl_lahir"}}<p class="field-err">{{.}}</p>{{end}}</div>
+    <div class="field wide"><label class="form-label" for="alamat">Alamat (jalan, RT/RW) *</label>
+      <input class="form-input" id="alamat" name="alamat" value="{{index .F "alamat"}}">
+      {{with index .Err "alamat"}}<p class="field-err">{{.}}</p>{{end}}</div>
+    <div class="field wide"><label class="form-label" for="desa">Desa / kelurahan *</label>
+      <select class="form-select" id="desa" name="desa"><option value="">Pilih desa</option>{{$sel := index .F "desa"}}{{range .DesaPil}}<option value="{{.Nama}}" {{if eq .Nama $sel}}selected{{end}}>{{.Nama}} ({{.Kecamatan}})</option>{{end}}</select>
+      {{with index .Err "desa"}}<p class="field-err">{{.}}</p>{{end}}</div>
+    <div class="field"><label class="form-label" for="telepon">Telepon / WhatsApp</label>
+      <input class="form-input mono" id="telepon" name="telepon" value="{{index .F "telepon"}}" inputmode="tel">
+      {{with index .Err "telepon"}}<p class="field-err">{{.}}</p>{{end}}
+      <label class="check"><input type="checkbox" name="wa" value="1" {{if eq (index .F "wa") "1"}}checked{{end}}> Bersedia menerima pengingat WhatsApp</label></div>
+    <div class="field"><label class="form-label" for="no_bpjs">No. BPJS (13 angka)</label>
+      <input class="form-input mono" id="no_bpjs" name="no_bpjs" value="{{index .F "no_bpjs"}}" inputmode="numeric" maxlength="13">
+      {{with index .Err "no_bpjs"}}<p class="field-err">{{.}}</p>{{end}}
+      <p class="muted small">Simulasi: nomor berakhiran 0 dianggap nonaktif.</p></div>
+    <div class="row-actions wide"><button class="btn btn-primary" type="submit">Simpan pasien</button><a class="btn btn-ghost" href="/rme/pustu">Batal</a></div>
+  </form>
+</section>
+{{end}}

@@ -28,6 +28,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pengaturan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pustu"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/sinkron"
@@ -451,6 +452,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		return out
 	}
 	jejak.Routes(mux)
+	pustu.New(cfg, rend, store).Routes(mux)
 	peng := pengaturan.New(cfg, rend, store, cat, wil)
 	peng.SetAuth(authSvc)
 	if pool != nil {
@@ -478,8 +480,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/poli/V-", Izin: auth.IzinPeriksa},
 		{Awalan: "/rme/apotek", Izin: auth.IzinApotek},
 		{Awalan: "/rme/lab", Izin: auth.IzinLab},
-		{Awalan: "/rme/ranap", Izin: auth.IzinPeriksa}, // rawat inap: dokter, perawat, bidan
-		{Awalan: "/rme/igd", Izin: auth.IzinPeriksa},   // UGD, Rawat Inap, dan PONED
+		{Awalan: "/rme/ranap", Izin: auth.IzinIGD},   // rawat inap: dokter, perawat, bidan
+		{Awalan: "/rme/igd", Izin: auth.IzinIGD},     // UGD, Rawat Inap, dan PONED
+		{Awalan: "/rme/pustu", Izin: auth.IzinPustu}, // titik layanan jejaring desa: hanya nakes Pustu
 		{Awalan: "/rme/laporan", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/dasbor", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/kinerja", Izin: auth.IzinKinerja},

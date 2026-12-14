@@ -67,6 +67,13 @@ func TestBolehMemisahkanPeran(t *testing.T) {
 		{"admin_puskesmas", IzinAdmin, true},
 		{"admin_puskesmas", IzinPeriksa, false},
 		{"admin_puskesmas", IzinKasir, false},
+		{"nakes_pustu", IzinPustu, true},
+		{"nakes_pustu", IzinPeriksa, true},
+		{"nakes_pustu", IzinIGD, false},         // UGD/Ranap/PONED hanya di gedung Puskesmas
+		{"nakes_pustu", IzinAntreanPoli, false}, // tidak membuka antrean poli Puskesmas
+		{"nakes_pustu", IzinLoket, false},
+		{"dokter", IzinIGD, true},
+		{"loket_kasir", IzinPustu, false},
 		{"peran_palsu", IzinPengaturan, false},
 		{"", IzinPengaturan, false},
 	}
