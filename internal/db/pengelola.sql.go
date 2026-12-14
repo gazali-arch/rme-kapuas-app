@@ -235,6 +235,20 @@ func (q *Queries) SetIdentitasMasuk(ctx context.Context, arg SetIdentitasMasukPa
 	return err
 }
 
+const setSandiSementara = `-- name: SetSandiSementara :exec
+UPDATE users SET password_hash = $1, wajib_ganti_sandi = true, updated_at = now() WHERE id = $2
+`
+
+type SetSandiSementaraParams struct {
+	PasswordHash string
+	ID           string
+}
+
+func (q *Queries) SetSandiSementara(ctx context.Context, arg SetSandiSementaraParams) error {
+	_, err := q.db.Exec(ctx, setSandiSementara, arg.PasswordHash, arg.ID)
+	return err
+}
+
 const tetapkanDesaPustu = `-- name: TetapkanDesaPustu :execrows
 UPDATE user_roles SET desa_kode = $1::text
  WHERE user_id = $2 AND role_kode = 'nakes_pustu' AND facility_id = $3::text AND revoked_at IS NULL
@@ -253,18 +267,4 @@ func (q *Queries) TetapkanDesaPustu(ctx context.Context, arg TetapkanDesaPustuPa
 		return 0, err
 	}
 	return result.RowsAffected(), nil
-}
-
-const setSandiSementara = `-- name: SetSandiSementara :exec
-UPDATE users SET password_hash = $1, wajib_ganti_sandi = true, updated_at = now() WHERE id = $2
-`
-
-type SetSandiSementaraParams struct {
-	PasswordHash string
-	ID           string
-}
-
-func (q *Queries) SetSandiSementara(ctx context.Context, arg SetSandiSementaraParams) error {
-	_, err := q.db.Exec(ctx, setSandiSementara, arg.PasswordHash, arg.ID)
-	return err
 }
