@@ -150,6 +150,38 @@ Ikuti urutannya **a → h**. Setiap langkah berisi **Aksi** (apa yang diklik/dii
 | h2 | Pilih **Bulan**. Pada **Lingkup**, pilih **Kabupaten Kapuas (semua Puskesmas)**. Klik **Tampilkan**. | Tabel: **Nama Puskesmas**, **Kunjungan**, **Pemeriksaan Selesai**, **Kasus Baru**, **Kasus Lama**, **Dirujuk**. Baris **JUMLAH** (total kabupaten). **Tanpa identitas pasien** (NIK, nama, alamat, diagnosis sensitif tidak tampil). |
 | h3 | Klik nama salah satu Puskesmas. | Membuka **Formulir 11** lingkup Puskesmas tersebut (agregat, tanpa identitas pasien). |
 
+
+---
+
+### i. Kapus1 — Uji laporan PMK 31/2019
+
+Bagian ini melengkapi langkah g di atas. Daftar formulir dan alamatnya mengikuti `data/laporan/katalog.csv`; bila tabel di g2 atau g8 berbeda dengan bagian ini, pakai bagian ini.
+
+**Langkah:**
+
+1. **Login:** `kapus1` / `demo` → peran `kapus`. Pilih **Laporan dan PWS** di sidebar (alamat langsung: `http://127.0.0.1:8080/rme/laporan/pmk`).
+2. Pastikan tab **Laporan PMK 31/2019** terpilih (tab lainnya: **Dasbor**, **Laporan Klaster**, **Data sarana**). Di bagian atas ada kotak **Tutup buku** untuk bulan lalu dan tabel formulir per subtema.
+3. Buka tiap formulir berstatus **Buka** (tabel di bawah). Formulir 12, 18, dan 19 bertanda **Direncanakan** dan tidak punya layar; Formulir 16 (LPLPO) bertanda **Di menu Apotek**, dibuka dari akun `apoteker1`.
+4. Untuk formulir isian (1, 2, 3, 4, 6, 7, 8, 9, 17, 20): klik judul bagian agar terbuka, ketik angka, tekan **Simpan isian Puskesmas** di bawah. Muncul pesan **Isian Puskesmas tersimpan.** Muat ulang halaman: angka yang tadi diisi harus tetap ada. Kolom abu-abu (rumus) dan baris **Otomatis** tidak bisa diketik. Isian hanya bisa diubah selama periodenya belum ditutup buku: formulir bulanan membuka **bulan lalu** lebih dulu, jadi setelah tanggal 5 pilih **Bulan** berjalan dari daftar (daftar bulan hanya memuat 3 bulan terakhir).
+
+| Formulir | Alamat | Apa yang dicek |
+|---|---|---|
+| Formulir 1 Data Dasar | `/rme/laporan/formulir-1` | Formulir **tahunan** (pilihan **Tahun**). Baris bertanda **Otomatis** terisi: nama, kode, alamat, kecamatan, kabupaten, provinsi, koordinat, kategori wilayah, kemampuan, jumlah desa, jumlah Pustu/Poskesdes/Polindes/SD/SLTP/SLTA. Bagian **III.B** disusun per klaster (Klaster 1 Manajemen, Klaster 2 Ibu dan Anak, Klaster 3 Dewasa dan Lanjut Usia, Klaster 4 Penanggulangan Penyakit Menular dan Kesehatan Lingkungan, Lintas Klaster), bukan UKM Esensial/UKM Pengembangan/UKP. Baris **Menyusul** (bagian F pegawai, G peralatan, serta isian teks dan tanggal) tidak bisa diisi. Jumlah penduduk **–** untuk tahun 2026 (lihat paragraf di bawah tabel). |
+| Formulir 2, 3, 20 | `/rme/laporan/formulir-2`, `/rme/laporan/formulir-3`, `/rme/laporan/formulir-20` | Isi angka → **Simpan isian Puskesmas** → muat ulang: angka tetap. Formulir 2 dan 3 bulanan (pilihan **Bulan**), Formulir 20 tahunan (pilihan **Tahun**). Pada Formulir 20, kolom rumus (mis. Total, Persentase) terhitung sendiri dan berwarna abu-abu. Tombol **?** di samping baris membuka definisi operasional. Formulir 2 dan 20 memuat tabel per sarana (Posyandu, Poskesdes dan Polindes, sekolah) dari master sarana. |
+| Formulir 4, 6, 7, 8, 9 | `/rme/laporan/formulir-4`, `-6`, `-7`, `-8`, `-9` | Formulir isian bulanan; cara uji sama dengan Formulir 2. |
+| Formulir 17 | `/rme/laporan/formulir-17` | Formulir isian **mingguan** (pilihan **Minggu**); cara uji sama. |
+| Formulir 5 Imunisasi | `/rme/laporan/formulir-5` | Hasil imunisasi dihitung dari Kunjungan Sehat yang selesai, per desa wilayah kerja. Kolom sasaran bernilai **–** untuk tahun 2026 dan baru terisi untuk bulan di tahun 2027 sampai 2030 (tabel sasaran KMK 920/2025); sasaran Baduta tetap **–** karena KMK tidak memuat kelompok itu. Ada tombol **Unduh Excel (.xlsx)**. |
+| Formulir 10 | `/rme/laporan/formulir-10` | Baris bertanda **Isian Puskesmas** bisa diketik (kapus1) lalu **Simpan isian Puskesmas**. Klik tanda **?** di samping baris untuk definisi operasional (Tabel 10 PMK 31/2019). Baris otomatis tetap ditulis 0 di Excel (**Unduh Excel (.xlsx)**). |
+| Formulir 11 | `/rme/laporan/formulir-11` | Pilih **Bulan** dan **Lingkup**, klik **Tampilkan**. Kasus baru dan lama per kelompok umur. Kotak **Sembunyikan baris nol (hanya di layar)** tidak memengaruhi Excel. |
+| Formulir 13 | `/rme/laporan/formulir-13` | Seperti Formulir 11, tetapi **hanya kunjungan Poli Gigi** dengan diagnosis gigi dan mulut; diagnosis yang sama dari poli lain tidak ikut. |
+| Formulir 14 | `/rme/laporan/formulir-14` | Peringkat sepuluh penyakit terbanyak (kolom No, Kode, Jenis penyakit, Baru, Lama, Total, %), diambil dari Formulir 11. |
+| Formulir 15 | `/rme/laporan/formulir-15` | Data kematian per orang dari cara keluar **Meninggal**. `kapus1` melihat NIK, nama, dan alamat lengkap karena peran `kapus` memegang izin identitas; `admin1` dan `dinkes1` (lingkup kabupaten) melihat identitas tersamar. |
+| Tutup buku | `/rme/laporan/pmk` (kotak **Tutup buku**) | Tanggal 1 sampai 5, `kapus1` melihat tombol **Sahkan laporan <bulan lalu>**; setelah disahkan statusnya **Disahkan** dan isian bulan itu tidak bisa diubah. Lewat tanggal 5 pukul 23.59 WIB statusnya **Dikunci sistem** tanpa tombol sahkan. Peran lain (mis. `admin1`) tidak melihat tombol sahkan. Dinkes melihat status per Puskesmas di Rekap wilayah. |
+
+5. Login `dinkes1` / `demo` dan buka Formulir 1 atau 2, pilih **Lingkup** **Kabupaten Kapuas (semua Puskesmas)**. Baris **Otomatis** tampil **–** (berlaku untuk satu Puskesmas), dan tidak ada kolom yang bisa diketik karena `dinkes1` tidak punya izin mengisi.
+
+**Tahun tanpa data:** data sasaran dan penduduk (`sasaran-desa.csv`, `penduduk-desa.csv`) hanya ada untuk tahun 2027 sampai 2030. Pada laporan tahun atau bulan sebelumnya, kolom sasaran dan baris jumlah penduduk tampil **–**. Itu bukan galat: artinya datanya belum ada.
+
 ---
 
 ## 4. Catatan Penting

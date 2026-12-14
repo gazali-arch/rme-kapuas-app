@@ -384,6 +384,23 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		}
 		return out
 	}
+	lap.DataKelahiran = func(unitID string, dari, sampai time.Time) []laporan.KelahiranF19 {
+		var out []laporan.KelahiranF19
+		for _, x := range inap.Daftar(unitID, nil) {
+			if x.Persalinan == nil {
+				continue
+			}
+			dirujuk := strings.HasPrefix(x.Persalinan.Isian["rujuk"], "Rujuk")
+			for _, b := range x.Persalinan.Bayi {
+				if !b.Hidup() || b.Lahir.Before(dari) || !b.Lahir.Before(sampai) {
+					continue
+				}
+				out = append(out, laporan.KelahiranF19{IbuID: x.PasienID, NamaBayi: b.Isian["nama_bayi"], NamaAyah: b.Isian["nama_ayah"], JK: b.JK,
+					Lahir: b.Lahir, Gestasi: b.Gestasi, BB: b.BB, PB: b.PB, Dirujuk: dirujuk})
+			}
+		}
+		return out
+	}
 	lap.Isian = laporan.NewStoreIsian()
 	lap.Isian.Catat = store.Catat
 	if pool != nil {

@@ -71,7 +71,7 @@ func TestRawatInapHTTP(t *testing.T) {
 	post(pr, "partograf", url.Values{"waktu": {waktu(-2)}, "djj": {"150"}, "pembukaan": {"6"}, "penurunan": {"3"}})
 	post(pr, "catatan", url.Values{"c_cara": {"Spontan"}, "c_penolong": {"Bidan"}, "c_keadaan_ibu": {"Sehat"}, "c_pendamping": {"Suami", "Keluarga"}})
 	post(pr, "kala4", url.Values{"jam_ke": {"1"}, "sistolik": {"110"}, "diastolik": {"70"}, "nadi": {"80"}, "kontraksi": {"BAIK"}, "perdarahan": {"60"}})
-	post(pr, "bayi", url.Values{"lahir": {waktu(-1)}, "jk": {"L"}, "jenis": {"TUNGGAL"}, "keadaan": {"HIDUP"}, "bb": {"3100"}, "pb": {"49"}, "gestasi": {"39"}})
+	post(pr, "bayi", url.Values{"lahir": {waktu(0)}, "jk": {"L"}, "jenis": {"TUNGGAL"}, "keadaan": {"HIDUP"}, "bb": {"3100"}, "pb": {"49"}, "gestasi": {"39"}})
 	post(pr, "apgar", url.Values{"idx": {"0"}, "menit": {"1"}, "j_appearance": {"3"}, "j_pulse": {"3"}, "j_grimace": {"3"}, "j_activity": {"3"}, "j_respiration": {"3"}})
 	post(pr, "bayi_isian", url.Values{"idx": {"0"}, "b_nama_ayah": {"Budi Contoh"}, "b_nama_bayi": {"Aisyah"}, "b_hb0": {"Diberikan"}})
 	post(pr, "shk", url.Values{"idx": {"0"}, "diambil": {waktu(0)}, "status": {"DIAMBIL"}, "p_transfusi": {"Tidak"}})
@@ -168,6 +168,21 @@ func TestRawatInapHTTP(t *testing.T) {
 
 	bulan := time.Now().In(loket.WIB).Format("2006-01")
 	kp := masuk(t, srv, "kapus1")
+	if code, page, _ := kp.get(t, "/rme/laporan/formulir-19?bulan="+bulan, nil); code != http.StatusOK || !strings.Contains(page, "Aisyah") || !strings.Contains(page, "Budi Contoh") || !strings.Contains(page, "3100 g / 49 cm") || !strings.Contains(page, "39 minggu") {
+		t.Errorf("Formulir 19 kapus = %d, harus memuat bayi Aisyah dengan identitas lengkap", code)
+	}
+	if code, body, _ := kp.get(t, "/rme/laporan/formulir-19.xlsx?bulan="+bulan, nil); code != http.StatusOK || !strings.Contains(body, "PK") {
+		t.Errorf("xlsx Formulir 19 = %d", code)
+	}
+	for user, kueri := range map[string]string{"admin1": "", "dinkes1": "&lingkup=kab"} {
+		_, page, _ := masuk(t, srv, user).get(t, "/rme/laporan/formulir-19?bulan="+bulan+kueri, nil)
+		if strings.Contains(page, "Aisyah") || strings.Contains(page, "Budi Contoh") || !strings.Contains(page, "A***") {
+			t.Errorf("%s harus melihat nama bayi dan orang tua tersamar", user)
+		}
+	}
+	if code, _, _ := masuk(t, srv, "loket1").get(t, "/rme/laporan/formulir-19", nil); code != http.StatusForbidden {
+		t.Errorf("loket1 membuka Formulir 19 = %d, want 403", code)
+	}
 	code, body, _ := kp.get(t, "/rme/laporan/formulir-10.xlsx?bulan="+bulan, nil)
 	wb, err := excelize.OpenReader(bytes.NewReader([]byte(body)))
 	if code != http.StatusOK || err != nil {
