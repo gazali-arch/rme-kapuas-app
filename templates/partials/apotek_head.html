@@ -18,6 +18,7 @@
   <a class="lk-tab" href="/rme/apotek" {{if eq .Tab "antrean"}}aria-current="page"{{end}}>{{icon "list-ordered"}} Antrean resep</a>
   <a class="lk-tab" href="/rme/apotek/stok" {{if eq .Tab "stok"}}aria-current="page"{{end}}>{{icon "package"}} Stok obat</a>
   <a class="lk-tab" href="/rme/apotek/terima" {{if eq .Tab "terima"}}aria-current="page"{{end}}>{{icon "truck"}} Terima obat</a>
+  <a class="lk-tab" href="/rme/apotek/distribusi" {{if eq .Tab "distribusi"}}aria-current="page"{{end}}>{{icon "house"}} Distribusi ke Pustu</a>
   <a class="lk-tab" href="/rme/apotek/lplpo" {{if eq .Tab "lplpo"}}aria-current="page"{{end}}>{{icon "file-text"}} LPLPO</a>
   <a class="lk-tab" href="/rme/apotek/peringatan" {{if eq .Tab "peringatan"}}aria-current="page"{{end}}>{{icon "info"}} Peringatan{{if .PeringatanGagal}} <span class="chip st-wait" title="Peringatan stok belum dapat dimuat">!</span>{{else if gt .BadgePeringatan 0}} <span class="chip st-no">{{.BadgePeringatan}}</span>{{end}}</a>
 </nav>

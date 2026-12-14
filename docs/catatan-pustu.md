@@ -37,16 +37,30 @@ Desember 2026). Tahap 1 berjalan daring (perlu sinyal internet).
 - **Bukti layanan petugas.** Jejak Layanan Saya kini memuat bagian "Tempat layanan" (gedung Puskesmas atau titik
   layanan desa), juga di unduhan Excel.
 
+## Sub-stok obat desa (tahap 2)
+
+- Stok obat dicatat per **lokasi** di dalam Puskesmas (migrasi 00023): Apotek (lokasi kosong, stok lama), sub-stok
+  Pustu satu desa (`desa:<kode desa>`), dan obat dalam perjalanan (`kirim:<kode desa>`).
+- **Distribusi dua langkah.** Apoteker mencatat kiriman di menu Apotek, Distribusi ke Pustu (per batch, tanpa batch
+  kedaluwarsa). Stok Apotek langsung berkurang dan obat berstatus "dalam perjalanan". Nakes Pustu menekan "Terima
+  kiriman"; obat masuk sub-stok desa. Tabel `distribusi_obat` hanya boleh berubah dari DIKIRIM ke DITERIMA.
+- **Mutasi PINDAH.** Setiap perpindahan dicatat sebagai pasangan mutasi keluar dan masuk pada saat yang sama, sehingga
+  LPLPO gabungan Puskesmas tidak berubah. Pemakaian resep di Pustu tercatat KELUAR_RESEP dan ikut LPLPO Puskesmas.
+- **Penyerahan di Pustu.** Setelah pemeriksaan selesai, nakes Pustu menyerahkan obat dari sub-stok desa (FEFO, aman
+  untuk penyerahan bersamaan). Telaah resep tidak diwajibkan karena kewenangan apoteker; penerima wajib diisi. Resep
+  kunjungan Pustu tidak dapat diserahkan dari Apotek.
+
 ## Perlu konfirmasi
 
 - Zali menyebut retribusi "sesuai SK Bupati". Yang ada di repo adalah Perda 1/2024; bila ada SK Bupati dengan tarif
   Pustu yang berbeda, mohon dikirim agar tarifnya dimasukkan ke data berversi.
-- Order lab dan resep dari Pustu: penyerahan obat dari sub-stok desa direncanakan pada tahap 2.
+- Telaah resep di Pustu: apakah Dinkes mewajibkan telaah sederhana oleh nakes Pustu, atau cukup dicek apoteker saat
+  supervisi.
+- Koreksi stok opname sub-stok desa belum ada di layar Pustu (sementara lewat apoteker).
 - **Akun contoh** `pustu1` (Bd. Pustu Contoh) ditugaskan di Puskesmas Mantangai, Desa Pulau Kaladan. Data contoh.
 
 ## Belum dibuat
 
-- Tahap 2: sub-stok obat desa (memotong stok Puskesmas induk), penyerahan obat di Pustu.
 - Tahap 3: mode tanpa sinyal (PWA IndexedDB atau agen Go dengan SQLite), sinkronisasi dengan `client_mutation_id`.
 - Layout khusus `mobile_offline.html` (tahap 1 memakai layout RME).
 - Kolom "Titik Layanan" pada laporan e-Pustu (AGENTS 2, kolom pertama adaptif).

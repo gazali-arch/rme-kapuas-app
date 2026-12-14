@@ -61,8 +61,53 @@ func TestPustuAlur(t *testing.T) {
 	if code, _ := pu.post(t, "/rme/poli/"+vid+"/dx", url.Values{"kode": {"J06.9"}}, nil); code >= 400 {
 		t.Fatalf("diagnosis dari Pustu = %d", code)
 	}
+	// Apoteker mengirim obat ke Pustu desa ini; resep Pustu memakai obat yang sama.
+	ap := masuk(t, srv, "apoteker1")
+	_, page, _ = ap.get(t, "/rme/apotek/distribusi", nil)
+	const kfa = "92001267" // Paracetamol 500 mg (paket resep contoh, ada di stok contoh)
+	mb := regexp.MustCompile(`(?s)KFA ` + kfa + `</span></td>\s*<td class="mono small">[^<]*</td>.*?name="j_(\d+)"`).FindStringSubmatch(page)
+	if mb == nil {
+		t.Fatal("halaman distribusi Apotek harus memuat batch Paracetamol yang dapat dikirim")
+	}
+	batchID := mb[1]
+	if code, body := ap.post(t, "/rme/apotek/distribusi", url.Values{"desa": {"62.03.09.2005"}, "j_" + batchID: {"12"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("kirim obat ke Pustu = %d: %.300s", code, body)
+	}
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/resep", url.Values{"kfa": {kfa}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("resep dari Pustu = %d", code)
+	}
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/resep/0/ubah", url.Values{"dosis": {"3 x 1"}, "aturan": {"sesudah makan"}, "jumlah": {"10"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("lengkapi resep Pustu = %d", code)
+	}
 	if code, _ := pu.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("selesaikan pemeriksaan Pustu = %d", code)
+	}
+	// Kiriman diterima ke sub-stok desa, lalu obat diserahkan dari sub-stok desa.
+	_, page, _ = pu.get(t, "/rme/pustu", nil)
+	kr := regexp.MustCompile(`/rme/pustu/kiriman/([^/"]+)/terima`).FindStringSubmatch(page)
+	if kr == nil {
+		t.Fatal("kiriman obat harus tampil di halaman Pustu")
+	}
+	if code, _ := pu.post(t, "/rme/pustu/kiriman/"+kr[1]+"/terima", nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("terima kiriman = %d", code)
+	}
+	if _, page, _ := pu.get(t, "/rme/pustu", nil); !strings.Contains(page, `href="/rme/pustu/obat/`+vid+`"`) || !strings.Contains(page, "Obat di Pustu Desa Pulau Kaladan") {
+		t.Fatal("halaman Pustu harus menawarkan Serahkan obat dan menampilkan sub-stok desa")
+	}
+	if code, page, _ := pu.get(t, "/rme/pustu/obat/"+vid, nil); code != http.StatusOK || !strings.Contains(page, "sub-stok desa") {
+		t.Fatalf("layar serahkan obat Pustu = %d", code)
+	}
+	if code, _ := pu.post(t, "/rme/pustu/obat/"+vid, url.Values{"penerima": {"Pasien sendiri"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("serahkan obat Pustu = %d", code)
+	}
+	if _, page, _ := pu.get(t, "/rme/pustu/obat/"+vid, nil); !strings.Contains(page, "Obat sudah diserahkan") {
+		t.Error("penyerahan obat Pustu harus tercatat")
+	}
+	if code, _, _ := ap.get(t, "/rme/apotek/resep/"+vid, nil); code != http.StatusNotFound {
+		t.Errorf("Apotek membuka resep Pustu = %d, want 404 (diserahkan dari sub-stok desa)", code)
+	}
+	if _, page, _ := ap.get(t, "/rme/apotek/distribusi", nil); !strings.Contains(page, "Diterima") {
+		t.Error("riwayat distribusi Apotek harus menunjukkan kiriman diterima")
 	}
 	if _, page, _ := pu.get(t, "/rme/kinerja", nil); !strings.Contains(page, "Kunjungan Sakit") || !strings.Contains(page, "Pustu Pulau Kaladan") {
 		t.Error("Jejak Layanan Saya nakes Pustu harus memuat kunjungan yang ditandatangani dan tempat layanannya")

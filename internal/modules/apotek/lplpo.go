@@ -202,6 +202,8 @@ func (s *Store) LPLPO(ctx context.Context, unit string, awal time.Time) (LPLPO, 
 				x.KeluarResep += m.Jumlah
 			case JenisKeluarED:
 				x.KeluarED += m.Jumlah
+			case JenisPindah:
+				// perpindahan antarlokasi: jumlahnya nol untuk Puskesmas
 			default:
 				x.Koreksi += m.Jumlah
 			}

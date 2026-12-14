@@ -1,19 +1,19 @@
 -- name: SemuaStokObat :many
-SELECT id, facility_id, kfa_kode, nama, batch, ed, jumlah FROM stok_obat ORDER BY facility_id, kfa_kode, ed, id;
+SELECT id, facility_id, kfa_kode, nama, batch, ed, jumlah, lokasi FROM stok_obat ORDER BY facility_id, kfa_kode, ed, id;
 
 -- name: AdaStokObat :one
 SELECT EXISTS (SELECT 1 FROM stok_obat)::bool;
 
 -- name: TambahStokObat :one
 -- Penerimaan stok (dan data contoh). Mutasi MASUK dicatat terpisah.
-INSERT INTO stok_obat (facility_id, kfa_kode, nama, batch, ed, jumlah)
-VALUES (@facility_id, @kfa_kode, @nama, @batch, @ed, @jumlah)
+INSERT INTO stok_obat (facility_id, kfa_kode, nama, batch, ed, jumlah, lokasi)
+VALUES (@facility_id, @kfa_kode, @nama, @batch, @ed, @jumlah, @lokasi)
 RETURNING id;
 
 -- name: KurangiStokObat :one
--- Memotong stok satu batch bila cukup; baris terkunci sampai transaksi selesai.
+-- Memotong stok satu batch di satu lokasi bila cukup; baris terkunci sampai transaksi selesai.
 UPDATE stok_obat SET jumlah = jumlah - @jumlah, updated_at = now()
- WHERE id = @id AND facility_id = @facility_id AND jumlah >= @jumlah
+ WHERE id = @id AND facility_id = @facility_id AND lokasi = @lokasi AND jumlah >= @jumlah
 RETURNING jumlah;
 
 -- name: CatatMutasiStok :exec
@@ -28,8 +28,9 @@ VALUES (@encounter_id, @visited_at, @facility_id, @isi, @diserahkan_oleh, @diser
 SELECT encounter_id, isi FROM penyerahan_obat WHERE visited_at >= @sejak;
 
 -- name: CariBatchObat :one
--- Mengunci batch yang sama (Puskesmas, obat, nomor batch) selama transaksi penerimaan.
-SELECT id, ed, jumlah FROM stok_obat WHERE facility_id = @facility_id AND kfa_kode = @kfa_kode AND batch = @batch FOR UPDATE;
+-- Mengunci batch yang sama (Puskesmas, lokasi, obat, nomor batch) selama transaksi penerimaan atau perpindahan.
+SELECT id, ed, jumlah FROM stok_obat
+ WHERE facility_id = @facility_id AND lokasi = @lokasi AND kfa_kode = @kfa_kode AND batch = @batch FOR UPDATE;
 
 -- name: TambahJumlahStok :one
 UPDATE stok_obat SET jumlah = jumlah + @tambah, updated_at = now() WHERE id = @id AND facility_id = @facility_id
@@ -69,3 +70,17 @@ SELECT s.kfa_kode, min(s.nama)::text AS nama, coalesce(sum(-m.jumlah), 0)::bigin
    AND m.jenis = 'KELUAR_RESEP' AND m.jumlah < 0
  GROUP BY s.kfa_kode
  ORDER BY s.kfa_kode;
+
+-- name: SimpanDistribusiObat :exec
+INSERT INTO distribusi_obat (id, facility_id, desa_kode, status, isi, dikirim_oleh, dikirim_at)
+VALUES (@id, @facility_id, @desa_kode, 'DIKIRIM', @isi, @dikirim_oleh, @dikirim_at);
+
+-- name: TerimaDistribusiObat :execrows
+-- Serah terima: hanya distribusi yang masih DIKIRIM.
+UPDATE distribusi_obat SET status = 'DITERIMA', diterima_oleh = @diterima_oleh, diterima_at = @diterima_at
+ WHERE id = @id AND facility_id = @facility_id AND status = 'DIKIRIM';
+
+-- name: DistribusiObatSejak :many
+SELECT id, facility_id, desa_kode, status, isi, dikirim_oleh, dikirim_at,
+       coalesce(diterima_oleh, '')::text AS diterima_oleh, diterima_at
+  FROM distribusi_obat WHERE dikirim_at >= @sejak ORDER BY dikirim_at, id;

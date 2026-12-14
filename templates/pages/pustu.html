@@ -62,10 +62,32 @@
         {{else if or (eq .K.Status "MENUNGGU") (eq .K.Status "DIPANGGIL")}}<form method="post" action="/rme/poli/{{.K.ID}}/mulai"><button class="btn btn-primary btn-sm" type="submit">Periksa</button></form>
         {{else if eq .K.Status "DIPERIKSA"}}<a class="btn btn-primary btn-sm" href="/rme/poli/periksa/{{.K.ID}}">Lanjutkan</a>
         {{else}}<a class="btn btn-ghost btn-sm" href="/rme/poli/periksa/{{.K.ID}}">Lihat</a>{{end}}
+        {{$k := .K.ID}}{{with index $.ObatKun $k}}{{if eq . "serahkan"}}<a class="btn btn-primary btn-sm" href="/rme/pustu/obat/{{$k}}">{{icon "pill"}} Serahkan obat</a>{{else}}<a class="chip st-ok" href="/rme/pustu/obat/{{$k}}">Obat diserahkan</a>{{end}}{{end}}
       </td>
     </tr>{{end}}</tbody>
   </table>
   {{else}}<div class="empty">{{icon "list-ordered"}}<p>Belum ada kunjungan di titik layanan desa ini hari ini. Cari pasien di atas lalu tekan Daftarkan.</p></div>{{end}}
+</section>
+<section class="card" aria-labelledby="h-obat">
+  <h2 id="h-obat">Obat di Pustu Desa {{.Desa.Nama}}</h2>
+  {{range .Kiriman}}{{if eq .Status "DIKIRIM"}}
+  <div class="form-note warn" role="status">
+    <p><strong>Kiriman obat dari Apotek</strong> <span class="mono small">{{.ID}}</span> · dikirim {{.DikirimOleh}}, {{tgl .Dikirim}} {{jam .Dikirim}} · <span class="num">{{.Total}}</span> satuan</p>
+    <ul class="small">{{range .Item}}<li>{{.Nama}} · batch <span class="mono">{{.Batch}}</span> · ED {{iso .ED}} · <span class="num">{{.Jumlah}}</span></li>{{end}}</ul>
+    <form method="post" action="/rme/pustu/kiriman/{{.ID}}/terima" class="inline-form"><button class="btn btn-primary btn-sm" type="submit">Terima kiriman</button>
+      <span class="muted small">Tekan setelah obat diperiksa dan jumlahnya sesuai.</span></form>
+  </div>
+  {{end}}{{end}}
+  {{if .Stok}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>Obat</th><th>Batch</th><th>Kedaluwarsa</th><th class="r">Jumlah</th></tr></thead>
+    <tbody>{{range .Stok}}{{$h := .SisaHari $.Now}}<tr>
+      <td>{{.Nama}}</td><td class="mono small">{{.Batch}}</td>
+      <td>{{iso .ED}} {{if lt $h 0}}<span class="chip st-no">Kedaluwarsa</span>{{else if le $h 90}}<span class="chip st-wait">{{$h}} hari lagi</span>{{end}}</td>
+      <td class="r num">{{.Jumlah}}{{if eq .Jumlah 0}} <span class="chip st-wait">habis</span>{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table>
+  {{else}}<p class="muted small">Sub-stok desa masih kosong. Obat dikirim oleh apoteker Puskesmas dari menu Apotek, Distribusi ke Pustu.</p>{{end}}
 </section>
 <section class="card" aria-labelledby="h-retribusi">
   <h2 id="h-retribusi">Retribusi dan setoran ke Puskesmas</h2>

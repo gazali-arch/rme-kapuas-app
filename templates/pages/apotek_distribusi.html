@@ -1,0 +1,42 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "apotek_head" .}}
+{{if .Berhasil}}<p class="form-note ok" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card" aria-labelledby="h-kirim">
+  <h2 id="h-kirim">Kirim obat ke Pustu</h2>
+  <p class="muted small">Obat keluar dari stok Apotek dan tercatat "dalam perjalanan". Obat masuk sub-stok desa setelah nakes Pustu menekan Terima. Perpindahan di dalam Puskesmas tidak mengubah LPLPO gabungan Puskesmas.</p>
+  {{if not .Desa}}<div class="empty">{{icon "house"}}<p>Wilayah kerja {{.Unit.Nama}} belum punya titik layanan Pustu di data UPKDK.</p></div>
+  {{else if not .Stok}}<div class="empty">{{icon "package"}}<p>Stok Apotek kosong.</p><a class="btn btn-primary" href="/rme/apotek/terima">Terima obat</a></div>
+  {{else}}
+  <form method="post" action="/rme/apotek/distribusi">
+    <label class="form-label" for="desa">Desa tujuan</label>
+    <select class="form-select" id="desa" name="desa" required>{{range .Desa}}<option value="{{.Kode}}" {{if eq .Kode $.Pilih}}selected{{end}}>{{.Nama}}</option>{{end}}</select>
+    <table class="lk-tbl compact">
+      <thead><tr><th>Obat</th><th>Batch</th><th>Kedaluwarsa</th><th class="r">Stok Apotek</th><th class="r">Jumlah kirim</th></tr></thead>
+      <tbody>{{range .Stok}}{{$h := .SisaHari $.Now}}{{if and (ge $h 0) (gt .Jumlah 0)}}<tr>
+        <td>{{.Nama}}<br><span class="mono small muted">KFA {{.KFA}}</span></td>
+        <td class="mono small">{{.Batch}}</td>
+        <td>{{iso .ED}} {{if le $h 90}}<span class="chip st-wait">{{$h}} hari lagi</span>{{end}}</td>
+        <td class="r num">{{.Jumlah}}</td>
+        <td class="r"><input class="form-input mono input-pendek" name="j_{{.ID}}" inputmode="numeric" placeholder="0" aria-label="Jumlah kirim {{.Nama}} batch {{.Batch}}"></td>
+      </tr>{{end}}{{end}}</tbody>
+    </table>
+    <div class="row-actions"><button class="btn btn-primary" type="submit">{{icon "truck"}} Catat kiriman</button></div>
+  </form>
+  {{end}}
+</section>
+<section class="card" aria-labelledby="h-riwayat">
+  <h2 id="h-riwayat">Riwayat kiriman</h2>
+  {{if .Riwayat}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>No.</th><th>Desa</th><th>Dikirim</th><th class="r">Satuan</th><th>Status</th></tr></thead>
+    <tbody>{{range .Riwayat}}<tr>
+      <td class="mono small">{{.ID}}</td><td>{{with index $.NamaDesa .Desa}}{{.}}{{else}}{{.Desa}}{{end}}</td>
+      <td class="small">{{.DikirimOleh}}<br>{{tgl .Dikirim}} {{jam .Dikirim}}</td><td class="r num">{{.Total}}</td>
+      <td>{{if eq .Status "DITERIMA"}}<span class="chip st-ok">Diterima</span> <span class="muted small">{{.DiterimaOleh}}, {{tgl .Diterima}}</span>{{else}}<span class="chip st-wait">Dalam perjalanan</span>{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table>
+  {{else}}<p class="muted small">Belum ada kiriman obat ke Pustu.</p>{{end}}
+</section>
+{{end}}

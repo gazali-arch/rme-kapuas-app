@@ -1,0 +1,12 @@
+{{define "apotek_baris"}}
+<table class="lk-tbl compact">
+  <thead><tr><th>Obat</th><th>Aturan pakai</th><th class="r">Diminta</th><th class="r">Diberi</th><th>Batch (ED)</th></tr></thead>
+  <tbody>{{range .}}<tr>
+    <td>{{.Nama}}<br><span class="mono small muted">KFA {{.KFA}}</span></td>
+    <td class="small">{{.Dosis}}{{with .Aturan}}<br>{{.}}{{end}}</td>
+    <td class="r num">{{.Diminta}}</td>
+    <td class="r num">{{.Diberi}}{{if gt .Kurang 0}}<br><span class="chip st-wait">kurang {{.Kurang}}</span>{{end}}</td>
+    <td class="small">{{if .TanpaJumlah}}<span class="chip st-wait">Jumlah belum diisi dokter</span><br><span class="muted">Konfirmasi ke penulis resep</span>{{else}}{{range .Alokasi}}<span class="mono">{{.Batch}}</span> · <span class="num">{{.Jumlah}}</span> · ED {{iso .ED}}<br>{{else}}<span class="chip st-no">Stok kosong</span>{{end}}{{end}}</td>
+  </tr>{{end}}</tbody>
+</table>
+{{end}}

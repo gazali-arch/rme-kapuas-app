@@ -51,6 +51,98 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/apotek/resep/{vid}", h.resep)
 	mux.HandleFunc("POST /rme/apotek/resep/{vid}/serahkan", h.serahkan)
 	mux.HandleFunc("GET /rme/apotek/resep/{vid}/etiket", h.etiket)
+	mux.HandleFunc("GET /rme/apotek/distribusi", h.distribusi)
+	mux.HandleFunc("POST /rme/apotek/distribusi", h.kirim)
+}
+
+// DesaPustu adalah desa wilayah kerja yang punya titik layanan, untuk tujuan distribusi.
+type DesaPustu struct{ Kode, Nama string }
+
+type distribusiPage struct {
+	pageBase
+	Stok     []Batch
+	Desa     []DesaPustu
+	NamaDesa map[string]string
+	Riwayat  []Distribusi
+	Berhasil string
+	Pilih    string
+}
+
+func (h *Handler) desaPustu(u loket.Unit) ([]DesaPustu, map[string]string) {
+	lk := h.s.rj.Lk
+	var out []DesaPustu
+	nama := map[string]string{}
+	for _, d := range lk.Desa {
+		if d.Puskesmas == u.Nama && len(lk.TitikDesa(d.Kode)) > 0 {
+			out = append(out, DesaPustu{Kode: d.Kode, Nama: d.Nama})
+			nama[d.Kode] = d.Nama
+		}
+	}
+	return out, nama
+}
+
+func (h *Handler) distribusiHalaman(w http.ResponseWriter, r *http.Request, status int, d distribusiPage) {
+	d.Stok = h.s.Stok(d.Unit.ID)
+	d.Desa, d.NamaDesa = h.desaPustu(d.Unit)
+	d.Riwayat = h.s.DistribusiUnit(d.Unit.ID, "")
+	h.render(w, status, "apotek_distribusi", d)
+}
+
+// distribusi menampilkan formulir kirim obat ke Pustu dan riwayat kiriman.
+func (h *Handler) distribusi(w http.ResponseWriter, r *http.Request) {
+	d := distribusiPage{pageBase: h.base(r, "Distribusi ke Pustu", "distribusi")}
+	if r.URL.Query().Get("ok") == "kirim" {
+		d.Berhasil = "Kiriman dicatat. Stok Apotek sudah berkurang; obat masuk sub-stok desa setelah nakes Pustu menekan Terima."
+	}
+	h.distribusiHalaman(w, r, http.StatusOK, d)
+}
+
+// kirim mencatat obat yang dikirim ke Pustu satu desa. Isian jumlah per batch: j_<ID batch>.
+func (h *Handler) kirim(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+	d := distribusiPage{pageBase: h.base(r, "Distribusi ke Pustu", "distribusi")}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca.", http.StatusBadRequest)
+		return
+	}
+	desa := r.PostFormValue("desa")
+	_, nama := h.desaPustu(d.Unit)
+	if _, ok := nama[desa]; !ok {
+		desa = ""
+	}
+	ambil := map[int64]int{}
+	for k, v := range r.PostForm {
+		if !strings.HasPrefix(k, "j_") || len(v) == 0 || strings.TrimSpace(v[0]) == "" {
+			continue
+		}
+		id, e1 := strconv.ParseInt(strings.TrimPrefix(k, "j_"), 10, 64)
+		n, e2 := strconv.Atoi(strings.TrimSpace(v[0]))
+		if e1 != nil || e2 != nil || n < 0 {
+			d.Pesan, d.Pilih = ErrDistribusiJumlah.Error()+".", desa
+			h.distribusiHalaman(w, r, http.StatusUnprocessableEntity, d)
+			return
+		}
+		ambil[id] = n
+	}
+	_, err := h.s.Kirim(r.Context(), d.Unit.ID, desa, ambil, h.olehNama(r), h.oleh(r))
+	if err != nil {
+		d.Pesan, d.Pilih = pesanDistribusi(err), desa
+		h.distribusiHalaman(w, r, http.StatusUnprocessableEntity, d)
+		return
+	}
+	http.Redirect(w, r, "/rme/apotek/distribusi?ok=kirim", http.StatusSeeOther)
+}
+
+// pesanDistribusi meneruskan galat yang aman ditampilkan; gangguan teknis diganti pesan umum.
+func pesanDistribusi(err error) string {
+	for _, aman := range []error{ErrDistribusiKosong, ErrDistribusiJumlah, ErrDesaTujuan, ErrDistribusiTidak, ErrStokBerubah} {
+		if errors.Is(err, aman) {
+			m := aman.Error()
+			return strings.ToUpper(m[:1]) + m[1:] + "."
+		}
+	}
+	log.Printf("distribusi obat: %v", err)
+	return "Perubahan belum tersimpan karena gangguan. Coba lagi."
 }
 
 type pageBase struct {
@@ -310,6 +402,11 @@ func (h *Handler) muat(w http.ResponseWriter, r *http.Request) (resepPage, bool)
 	b := h.base(r, "Telaah resep", "antrean")
 	vid := r.PathValue("vid")
 	row, ok := h.s.rj.Lk.KunjunganByID(vid)
+	if ok && row.K.TitikLayanan != "" {
+		b.Pesan = "Resep kunjungan Pustu diserahkan oleh nakes Pustu dari sub-stok desa, bukan dari Apotek."
+		h.render(w, http.StatusNotFound, "apotek", antreanPage{pageBase: b})
+		return resepPage{}, false
+	}
 	if !ok || h.s.rj.Lk.UnitKunjungan(vid) != b.Unit.ID {
 		b.Pesan = "Resep tidak ditemukan pada Puskesmas ini."
 		h.render(w, http.StatusNotFound, "apotek", antreanPage{pageBase: b})

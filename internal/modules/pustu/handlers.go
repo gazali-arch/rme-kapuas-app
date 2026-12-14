@@ -13,7 +13,9 @@ import (
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
@@ -24,6 +26,9 @@ type Handler struct {
 	cfg config.Config
 	r   *web.Renderer
 	lk  *loket.Store
+	// Rj dan Farmasi menyediakan resep dan sub-stok obat desa. nil: bagian obat tidak ditampilkan (uji unit).
+	Rj      *rajal.Store
+	Farmasi *apotek.Store
 }
 
 // New membuat Handler.
@@ -40,6 +45,9 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/pustu/bayar/{vid}", h.bayar)
 	mux.HandleFunc("GET /rme/pustu/kuitansi/{vid}", h.kuitansi)
 	mux.HandleFunc("POST /rme/pustu/setor", h.setor)
+	mux.HandleFunc("GET /rme/pustu/obat/{vid}", h.obat)
+	mux.HandleFunc("POST /rme/pustu/obat/{vid}", h.serahkan)
+	mux.HandleFunc("POST /rme/pustu/kiriman/{id}/terima", h.terimaKiriman)
 }
 
 type page struct {
@@ -68,6 +76,14 @@ type page struct {
 	// Retribusi dan setoran ke Puskesmas.
 	Retribusi loket.SetoranPustu
 	B         loket.Baris // kuitansi
+	// Obat: sub-stok desa, kiriman dari Apotek, dan status penyerahan obat per kunjungan.
+	Stok     []apotek.Batch
+	Kiriman  []apotek.Distribusi
+	ObatKun  map[string]string // vid: "serahkan" (resep siap diserahkan) atau "diserahkan"
+	Rencana  []apotek.BarisSerah
+	Serah    *apotek.Penyerahan
+	Selesai  bool
+	Penerima string
 }
 
 // konteks membaca sesi dan menyusun data dasar halaman. AdaDesa false bila akun belum dapat melayani di desa mana pun.
@@ -116,6 +132,18 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 	}
 	d.Baris = h.lk.JejaringHariIni(d.Unit, d.Desa.Kode)
 	d.Retribusi = h.lk.RetribusiPustu(d.Unit, d.Desa.Kode)
+	if h.Farmasi != nil && h.Rj != nil {
+		d.Stok = h.Farmasi.StokLokasi(d.Unit.ID, apotek.LokasiDesa(d.Desa.Kode))
+		d.Kiriman = h.Farmasi.DistribusiUnit(d.Unit.ID, d.Desa.Kode)
+		d.ObatKun = map[string]string{}
+		for _, b := range d.Baris {
+			if _, ok := h.Farmasi.Penyerahan(b.K.ID); ok {
+				d.ObatKun[b.K.ID] = "diserahkan"
+			} else if e := h.Rj.Get(b.K.ID); e.Selesai && len(e.Resep) > 0 {
+				d.ObatKun[b.K.ID] = "serahkan"
+			}
+		}
+	}
 	q := r.URL.Query()
 	d.Q = loket.Query{Q: strings.TrimSpace(q.Get("q")), Nama: strings.TrimSpace(q.Get("nama")), Tgl: q.Get("tgl"), Desa: d.Desa.Nama}
 	if d.Q.Q != "" || d.Q.Nama != "" || d.Q.Tgl != "" {
@@ -129,6 +157,10 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 		d.Berhasil = "Retribusi diterima. Cetak kuitansi untuk pasien."
 	case "setor":
 		d.Berhasil = "Setoran dicatat. Serahkan uang ke kasir Puskesmas; kasir akan menandai setoran diterima."
+	case "terima":
+		d.Berhasil = "Kiriman obat diterima dan masuk sub-stok desa."
+	case "obat":
+		d.Berhasil = "Obat diserahkan dan sub-stok desa sudah dipotong."
 	}
 	if g := q.Get("galat"); g != "" && len(g) < 200 {
 		d.Pesan = g
@@ -139,7 +171,8 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 // pesanAman adalah galat pendaftaran yang boleh ditampilkan apa adanya.
 var pesanAman = []error{loket.ErrTitikTidakAda, loket.ErrTitikLuarDesa, loket.ErrDesaLuarUnit, loket.ErrSudahTerdaftar,
 	loket.ErrNakesKosong, loket.ErrPenjaminTakSah, loket.ErrBPJSTidakAktif, loket.ErrPasienTidakAda, loket.ErrBukanPustu,
-	loket.ErrTanpaSetoran}
+	loket.ErrTanpaSetoran, apotek.ErrDistribusiTidak, apotek.ErrStokBerubah, apotek.ErrSudahDiserahkan, apotek.ErrBelumSelesai,
+	apotek.ErrTanpaResep, apotek.ErrPenerima}
 
 // kembali mengarahkan ke beranda Pustu dengan pesan galat yang aman, atau pesan umum (galat dicatat di log).
 func kembali(w http.ResponseWriter, r *http.Request, err error, konteks string) {
@@ -294,3 +327,95 @@ func (h *Handler) desaUnit(u loket.Unit) []loket.DesaOpsi {
 }
 
 func urlQuery(s string) string { return url.QueryEscape(s) }
+
+// kunjunganDesa memuat kunjungan Pustu di desa penugasan untuk layar obat.
+func (h *Handler) kunjunganDesa(r *http.Request, d *page) (loket.Baris, bool) {
+	b, ok := h.lk.KunjunganByID(r.PathValue("vid"))
+	if !ok || !d.AdaDesa || h.Farmasi == nil || h.Rj == nil || h.lk.UnitKunjungan(b.K.ID) != d.Unit.ID {
+		return loket.Baris{}, false
+	}
+	t, ada := h.lk.TitikByID(b.K.TitikLayanan)
+	return b, ada && t.KodeDesa == d.Desa.Kode
+}
+
+// obat menampilkan resep kunjungan Pustu dan rencana pengambilan dari sub-stok desa (FEFO).
+func (h *Handler) obat(w http.ResponseWriter, r *http.Request) {
+	d, _ := h.konteks(r, "Serahkan obat · Pustu")
+	b, ok := h.kunjunganDesa(r, &d)
+	if !ok {
+		kembali(w, r, loket.ErrBukanPustu, "obat Pustu")
+		return
+	}
+	h.isiObat(&d, b)
+	h.render(w, http.StatusOK, "pustu_obat", d)
+}
+
+func (h *Handler) isiObat(d *page, b loket.Baris) {
+	d.B = b
+	e := h.Rj.Get(b.K.ID)
+	d.Selesai = e.Selesai
+	if p, ok := h.Farmasi.Penyerahan(b.K.ID); ok {
+		d.Serah = &p
+		return
+	}
+	d.Rencana = h.Farmasi.RencanaLokasi(d.Unit.ID, apotek.LokasiDesa(d.Desa.Kode), e.Resep)
+}
+
+// serahkan memotong sub-stok desa untuk resep kunjungan Pustu. Telaah resep tidak diwajibkan (kewenangan apoteker).
+func (h *Handler) serahkan(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	d, sess := h.konteks(r, "Serahkan obat · Pustu")
+	b, ok := h.kunjunganDesa(r, &d)
+	if !ok || r.ParseForm() != nil {
+		kembali(w, r, loket.ErrBukanPustu, "obat Pustu")
+		return
+	}
+	e := h.Rj.Get(b.K.ID)
+	var err error
+	if !e.Selesai {
+		err = apotek.ErrBelumSelesai
+	} else {
+		_, err = h.Farmasi.Serahkan(r.Context(), apotek.Permintaan{Lokasi: apotek.LokasiDesa(d.Desa.Kode), Jejaring: true, Unit: d.Unit.ID,
+			VID: b.K.ID, VisitedAt: b.K.Daftar, Resep: e.Resep, Penerima: r.PostFormValue("penerima"),
+			Catatan: "Diserahkan di " + h.namaTitik(b.K.TitikLayanan), OlehID: sess.UserID, Nama: sess.Nama, Peran: sess.Aktif.Peran},
+			sess.Pelaku(d.Unit.ID))
+	}
+	if err != nil {
+		h.isiObat(&d, b)
+		d.Penerima = r.PostFormValue("penerima")
+		d.Pesan = ""
+		for _, aman := range pesanAman {
+			if errors.Is(err, aman) {
+				d.Pesan = strings.ToUpper(aman.Error()[:1]) + aman.Error()[1:] + "."
+			}
+		}
+		if d.Pesan == "" {
+			log.Printf("serahkan obat Pustu: %v", err)
+			d.Pesan = "Obat belum diserahkan karena gangguan. Coba lagi."
+		}
+		h.render(w, http.StatusUnprocessableEntity, "pustu_obat", d)
+		return
+	}
+	http.Redirect(w, r, "/rme/pustu?ok=obat", http.StatusSeeOther)
+}
+
+func (h *Handler) namaTitik(id string) string {
+	if t, ok := h.lk.TitikByID(id); ok {
+		return t.Nama
+	}
+	return "Pustu"
+}
+
+// terimaKiriman: nakes Pustu menerima obat kiriman Apotek ke sub-stok desa (serah terima).
+func (h *Handler) terimaKiriman(w http.ResponseWriter, r *http.Request) {
+	d, sess := h.konteks(r, "Pustu / UPKDK")
+	if !d.AdaDesa || h.Farmasi == nil {
+		http.Redirect(w, r, "/rme/pustu", http.StatusSeeOther)
+		return
+	}
+	if err := h.Farmasi.TerimaKiriman(r.Context(), d.Unit.ID, d.Desa.Kode, r.PathValue("id"), sess.Nama, sess.Pelaku(d.Unit.ID)); err != nil {
+		kembali(w, r, err, "terima kiriman obat")
+		return
+	}
+	http.Redirect(w, r, "/rme/pustu?ok=terima", http.StatusSeeOther)
+}
