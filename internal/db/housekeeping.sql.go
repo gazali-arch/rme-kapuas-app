@@ -62,20 +62,20 @@ func (q *Queries) PastikanPartisiAudit(ctx context.Context, bulanDepan int32) er
 	return err
 }
 
-const pastikanPartisiOutbox = `-- name: PastikanPartisiOutbox :exec
-SELECT ensure_outbox_partitions($1)::integer
-`
-
-func (q *Queries) PastikanPartisiOutbox(ctx context.Context, bulanDepan int32) error {
-	_, err := q.db.Exec(ctx, pastikanPartisiOutbox, bulanDepan)
-	return err
-}
-
 const pastikanPartisiEncounter = `-- name: PastikanPartisiEncounter :exec
 SELECT ensure_encounter_partitions($1)::integer
 `
 
 func (q *Queries) PastikanPartisiEncounter(ctx context.Context, bulanDepan int32) error {
 	_, err := q.db.Exec(ctx, pastikanPartisiEncounter, bulanDepan)
+	return err
+}
+
+const pastikanPartisiOutbox = `-- name: PastikanPartisiOutbox :exec
+SELECT ensure_outbox_partitions($1)::integer
+`
+
+func (q *Queries) PastikanPartisiOutbox(ctx context.Context, bulanDepan int32) error {
+	_, err := q.db.Exec(ctx, pastikanPartisiOutbox, bulanDepan)
 	return err
 }
