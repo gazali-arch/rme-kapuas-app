@@ -80,6 +80,54 @@ func (q *Queries) CatatMutasiStok(ctx context.Context, arg CatatMutasiStokParams
 	return err
 }
 
+const distribusiObatSejak = `-- name: DistribusiObatSejak :many
+SELECT id, facility_id, desa_kode, status, isi, dikirim_oleh, dikirim_at,
+       coalesce(diterima_oleh, '')::text AS diterima_oleh, diterima_at
+  FROM distribusi_obat WHERE dikirim_at >= $1 ORDER BY dikirim_at, id
+`
+
+type DistribusiObatSejakRow struct {
+	ID           string
+	FacilityID   string
+	DesaKode     string
+	Status       string
+	Isi          []byte
+	DikirimOleh  string
+	DikirimAt    time.Time
+	DiterimaOleh string
+	DiterimaAt   *time.Time
+}
+
+func (q *Queries) DistribusiObatSejak(ctx context.Context, sejak time.Time) ([]DistribusiObatSejakRow, error) {
+	rows, err := q.db.Query(ctx, distribusiObatSejak, sejak)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DistribusiObatSejakRow
+	for rows.Next() {
+		var i DistribusiObatSejakRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.FacilityID,
+			&i.DesaKode,
+			&i.Status,
+			&i.Isi,
+			&i.DikirimOleh,
+			&i.DikirimAt,
+			&i.DiterimaOleh,
+			&i.DiterimaAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const kurangiStokObat = `-- name: KurangiStokObat :one
 UPDATE stok_obat SET jumlah = jumlah - $1, updated_at = now()
  WHERE id = $2 AND facility_id = $3 AND lokasi = $4 AND jumlah >= $1
@@ -363,6 +411,32 @@ func (q *Queries) SetJumlahStok(ctx context.Context, arg SetJumlahStokParams) (i
 	return id, err
 }
 
+const simpanDistribusiObat = `-- name: SimpanDistribusiObat :exec
+INSERT INTO distribusi_obat (id, facility_id, desa_kode, status, isi, dikirim_oleh, dikirim_at)
+VALUES ($1, $2, $3, 'DIKIRIM', $4, $5, $6)
+`
+
+type SimpanDistribusiObatParams struct {
+	ID          string
+	FacilityID  string
+	DesaKode    string
+	Isi         []byte
+	DikirimOleh string
+	DikirimAt   time.Time
+}
+
+func (q *Queries) SimpanDistribusiObat(ctx context.Context, arg SimpanDistribusiObatParams) error {
+	_, err := q.db.Exec(ctx, simpanDistribusiObat,
+		arg.ID,
+		arg.FacilityID,
+		arg.DesaKode,
+		arg.Isi,
+		arg.DikirimOleh,
+		arg.DikirimAt,
+	)
+	return err
+}
+
 const simpanPenyerahanObat = `-- name: SimpanPenyerahanObat :exec
 INSERT INTO penyerahan_obat (encounter_id, visited_at, facility_id, isi, diserahkan_oleh, diserahkan_at)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -437,80 +511,6 @@ func (q *Queries) TambahStokObat(ctx context.Context, arg TambahStokObatParams) 
 	var id int64
 	err := row.Scan(&id)
 	return id, err
-}
-
-const distribusiObatSejak = `-- name: DistribusiObatSejak :many
-SELECT id, facility_id, desa_kode, status, isi, dikirim_oleh, dikirim_at,
-       coalesce(diterima_oleh, '')::text AS diterima_oleh, diterima_at
-  FROM distribusi_obat WHERE dikirim_at >= $1 ORDER BY dikirim_at, id
-`
-
-type DistribusiObatSejakRow struct {
-	ID           string
-	FacilityID   string
-	DesaKode     string
-	Status       string
-	Isi          []byte
-	DikirimOleh  string
-	DikirimAt    time.Time
-	DiterimaOleh string
-	DiterimaAt   *time.Time
-}
-
-func (q *Queries) DistribusiObatSejak(ctx context.Context, sejak time.Time) ([]DistribusiObatSejakRow, error) {
-	rows, err := q.db.Query(ctx, distribusiObatSejak, sejak)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []DistribusiObatSejakRow
-	for rows.Next() {
-		var i DistribusiObatSejakRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.FacilityID,
-			&i.DesaKode,
-			&i.Status,
-			&i.Isi,
-			&i.DikirimOleh,
-			&i.DikirimAt,
-			&i.DiterimaOleh,
-			&i.DiterimaAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const simpanDistribusiObat = `-- name: SimpanDistribusiObat :exec
-INSERT INTO distribusi_obat (id, facility_id, desa_kode, status, isi, dikirim_oleh, dikirim_at)
-VALUES ($1, $2, $3, 'DIKIRIM', $4, $5, $6)
-`
-
-type SimpanDistribusiObatParams struct {
-	ID          string
-	FacilityID  string
-	DesaKode    string
-	Isi         []byte
-	DikirimOleh string
-	DikirimAt   time.Time
-}
-
-func (q *Queries) SimpanDistribusiObat(ctx context.Context, arg SimpanDistribusiObatParams) error {
-	_, err := q.db.Exec(ctx, simpanDistribusiObat,
-		arg.ID,
-		arg.FacilityID,
-		arg.DesaKode,
-		arg.Isi,
-		arg.DikirimOleh,
-		arg.DikirimAt,
-	)
-	return err
 }
 
 const terimaDistribusiObat = `-- name: TerimaDistribusiObat :execrows
