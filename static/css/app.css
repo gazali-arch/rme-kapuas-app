@@ -827,3 +827,7 @@ html[data-theme="light"] #btn-tema[data-tema="dark"] .tema-bulat { border-color:
 .input-skor { width: 4.5rem; }
 .input-pendek { width: 7rem; }
 .input-sedang { width: 9rem; }
+
+/* ---------- Lonceng pemberitahuan ---------- */
+.notif-badge.tenang { background: var(--teal); }
+.dropdown-item.notif-penting { box-shadow: inset 3px 0 0 var(--red); }
