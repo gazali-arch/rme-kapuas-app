@@ -1,0 +1,31 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "pustu_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card pasien-bar" aria-label="Pasien">
+  <div><strong>{{.B.P.Nama}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · <span class="mono">{{.B.P.NoRM}}</span></span></div>
+  <div class="small">{{.B.K.Nomor}} · {{index .NamaTtk .B.K.TitikLayanan}}</div>
+  <div><a class="btn btn-ghost btn-sm" href="/rme/pustu">{{icon "arrow-left"}} Kembali ke Pustu</a></div>
+</section>
+{{if .Serah}}
+<section class="card" aria-labelledby="h-serah">
+  <h2 id="h-serah">{{icon "badge-check"}} Obat sudah diserahkan</h2>
+  <p class="small">Diserahkan oleh <strong>{{.Serah.OlehNama}}</strong> kepada <strong>{{.Serah.Penerima}}</strong> pada {{tgl .Serah.Waktu}} {{jam .Serah.Waktu}}.</p>
+  {{template "apotek_baris" .Serah.Baris}}
+</section>
+{{else}}
+<section class="card" aria-labelledby="h-resep">
+  <h2 id="h-resep">Resep dan pengambilan dari sub-stok desa</h2>
+  <p class="muted small">Batch dipilih otomatis dari sub-stok Desa {{.Desa.Nama}}: kedaluwarsa terdekat keluar lebih dulu (FEFO). Bila stok desa kurang, yang tersedia tetap diserahkan dan kekurangannya tercatat.</p>
+  {{if .Rencana}}{{template "apotek_baris" .Rencana}}{{else}}<p class="muted small">Kunjungan ini tidak memiliki resep.</p>{{end}}
+  {{if not .Selesai}}<p class="form-note warn small">Selesaikan dan tandatangani pemeriksaan lebih dulu.</p>
+  {{else if .Rencana}}
+  <form method="post" action="/rme/pustu/obat/{{.B.K.ID}}" class="form-stack">
+    <label class="form-label" for="penerima">Nama penerima obat</label>
+    <input class="form-input" id="penerima" name="penerima" value="{{.Penerima}}" maxlength="80" required placeholder="mis. pasien sendiri / Ibu ...">
+    <div class="row-actions"><button class="btn btn-primary" type="submit">{{icon "pill"}} Serahkan obat</button></div>
+  </form>
+  {{end}}
+</section>
+{{end}}
+{{end}}

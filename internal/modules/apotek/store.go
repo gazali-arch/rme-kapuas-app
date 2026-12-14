@@ -43,6 +43,7 @@ type Penyerahan struct {
 	Telaah    []string     `json:"telaah"`
 	Catatan   string       `json:"catatan,omitempty"`
 	Baris     []BarisSerah `json:"baris"`
+	Lokasi    string       `json:"lokasi,omitempty"` // kosong: Apotek; "desa:<kode>": diserahkan di Pustu
 }
 
 // Penyimpan menulis stok dan penyerahan ke database. Serahkan wajib atomik: semua potongan stok, mutasi, dan catatan
@@ -58,6 +59,9 @@ type Penyimpan interface {
 	MutasiTerbaru(ctx context.Context, unit string, sejak time.Time, batas int) ([]Mutasi, error)
 	RekapMutasi(ctx context.Context, unit string, awal, akhir time.Time) ([]RekapMutasi, error)
 	RekapPemakaian(ctx context.Context, unit string, sejak, sampai time.Time) ([]PemakaianObat, error)
+	Kirim(ctx context.Context, d Distribusi, langkah []Langkah) ([]int64, error)
+	TerimaKiriman(ctx context.Context, d Distribusi, langkah []Langkah) ([]int64, error)
+	MuatDistribusi(ctx context.Context, sejak time.Time) ([]Distribusi, error)
 }
 
 // Galat penyerahan yang boleh ditampilkan.
@@ -84,9 +88,11 @@ type Store struct {
 	stok   map[string][]*Batch // per Puskesmas
 	serah  map[string]Penyerahan
 	mutasi []Mutasi // mode tanpa database
-	simpan Penyimpan
-	nextID int64
-	Now    func() time.Time
+	// distribusi adalah kiriman obat ke Pustu (urut waktu kirim).
+	distribusi []*Distribusi
+	simpan     Penyimpan
+	nextID     int64
+	Now        func() time.Time
 	// Param adalah parameter LPLPO berversi (dimuat saat server mulai).
 	Param []ParameterLPLPO
 }
@@ -152,6 +158,10 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool)
 	if err != nil {
 		return fmt.Errorf("muat penyerahan: %w", err)
 	}
+	dist, err := p.MuatDistribusi(ctx, s.Now().Add(-loket.JendelaMuat))
+	if err != nil {
+		return fmt.Errorf("muat distribusi: %w", err)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.stok, s.serah, s.simpan = map[string][]*Batch{}, map[string]Penyerahan{}, p
@@ -162,21 +172,32 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool)
 	for _, x := range serah {
 		s.serah[x.VID] = x
 	}
+	s.distribusi = nil
+	for i := range dist {
+		d := dist[i]
+		s.distribusi = append(s.distribusi, &d)
+	}
 	return nil
 }
 
-func (s *Store) salinStok(unit string) []Batch {
+// salinStok mengembalikan salinan stok satu lokasi di Puskesmas (LokasiApotek untuk Apotek).
+func (s *Store) salinStok(unit, lokasi string) []Batch {
 	out := make([]Batch, 0, len(s.stok[unit]))
 	for _, b := range s.stok[unit] {
-		out = append(out, *b)
+		if b.Lokasi == lokasi {
+			out = append(out, *b)
+		}
 	}
 	return out
 }
 
-// Stok mengembalikan stok Puskesmas, urut nama obat lalu ED.
-func (s *Store) Stok(unit string) []Batch {
+// Stok mengembalikan stok Apotek Puskesmas, urut nama obat lalu ED.
+func (s *Store) Stok(unit string) []Batch { return s.StokLokasi(unit, LokasiApotek) }
+
+// StokLokasi mengembalikan stok satu lokasi, urut nama obat lalu ED.
+func (s *Store) StokLokasi(unit, lokasi string) []Batch {
 	s.mu.Lock()
-	out := s.salinStok(unit)
+	out := s.salinStok(unit, lokasi)
 	s.mu.Unlock()
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].Nama != out[j].Nama {
@@ -228,16 +249,25 @@ func rencana(stok []Batch, resep []rajal.Resep, now time.Time) []BarisSerah {
 	return out
 }
 
-// Rencana menghitung pengambilan stok FEFO untuk resep tanpa mengubah stok.
+// Rencana menghitung pengambilan stok FEFO dari Apotek untuk resep tanpa mengubah stok.
 func (s *Store) Rencana(unit string, resep []rajal.Resep) []BarisSerah {
+	return s.RencanaLokasi(unit, LokasiApotek, resep)
+}
+
+// RencanaLokasi menghitung pengambilan stok FEFO dari satu lokasi tanpa mengubah stok.
+func (s *Store) RencanaLokasi(unit, lokasi string, resep []rajal.Resep) []BarisSerah {
 	s.mu.Lock()
-	stok := s.salinStok(unit)
+	stok := s.salinStok(unit, lokasi)
 	s.mu.Unlock()
 	return rencana(stok, resep, s.Now())
 }
 
 // Permintaan adalah isian layar penyerahan.
 type Permintaan struct {
+	// Lokasi stok yang dipotong: LokasiApotek, atau sub-stok desa untuk penyerahan di Pustu.
+	Lokasi string
+	// Jejaring: penyerahan oleh nakes Pustu. Telaah resep adalah kewenangan apoteker sehingga tidak diwajibkan di sini.
+	Jejaring            bool
 	Unit, VID           string
 	VisitedAt           time.Time
 	Resep               []rajal.Resep
@@ -258,7 +288,7 @@ func (s *Store) Serahkan(ctx context.Context, q Permintaan, oleh audit.Pelaku) (
 		ada[t] = true
 	}
 	for _, t := range TelaahResep {
-		if !ada[t.Kode] {
+		if !ada[t.Kode] && !q.Jejaring {
 			return Penyerahan{}, ErrTelaah
 		}
 	}
@@ -273,7 +303,7 @@ func (s *Store) Serahkan(ctx context.Context, q Permintaan, oleh audit.Pelaku) (
 	}
 	p := Penyerahan{VID: q.VID, Unit: q.Unit, Waktu: s.Now().Truncate(time.Microsecond), OlehID: q.OlehID, OlehNama: q.Nama,
 		OlehPeran: q.Peran, Penerima: q.Penerima, Catatan: strings.TrimSpace(q.Catatan), Telaah: q.Telaah,
-		Baris: rencana(s.salinStok(q.Unit), q.Resep, s.Now())}
+		Baris: rencana(s.salinStok(q.Unit, q.Lokasi), q.Resep, s.Now()), Lokasi: q.Lokasi}
 	if s.simpan != nil {
 		if err := s.simpan.Serahkan(ctx, p, q.VisitedAt); err != nil {
 			return Penyerahan{}, fmt.Errorf("simpan penyerahan: %w", err)

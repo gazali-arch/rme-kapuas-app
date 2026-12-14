@@ -39,6 +39,18 @@ type Desa struct {
 	KecamatanKode string
 }
 
+type DistribusiObat struct {
+	ID           string
+	FacilityID   string
+	DesaKode     string
+	Status       string
+	Isi          []byte
+	DikirimOleh  string
+	DikirimAt    time.Time
+	DiterimaOleh *string
+	DiterimaAt   *time.Time
+}
+
 type Encounter struct {
 	ID           string
 	VisitedAt    time.Time
@@ -256,6 +268,7 @@ type StokObat struct {
 	Jumlah     int32
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+	Lokasi     string
 }
 
 type TarifLayanan struct {

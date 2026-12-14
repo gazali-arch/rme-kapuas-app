@@ -456,7 +456,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		return out
 	}
 	jejak.Routes(mux)
-	pustu.New(cfg, rend, store).Routes(mux)
+	ph := pustu.New(cfg, rend, store)
+	ph.Rj, ph.Farmasi = periksa, farmasi // resep dan sub-stok obat desa
+	ph.Routes(mux)
 	mMaster, err := manajemen.MuatMaster(rmekapuas.Assets)
 	if err != nil {
 		return nil, fmt.Errorf("data manajemen: %w", err)

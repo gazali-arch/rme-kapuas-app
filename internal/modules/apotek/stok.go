@@ -31,6 +31,7 @@ const (
 	JenisMasuk       = "MASUK"
 	JenisKoreksi     = "KOREKSI"
 	JenisKeluarED    = "KELUAR_ED"
+	JenisPindah      = "PINDAH" // perpindahan antarlokasi di dalam Puskesmas (pasangan keluar dan masuk)
 )
 
 // SumberPenerimaan adalah asal obat yang diterima.
@@ -113,7 +114,7 @@ func (s *Store) Terima(ctx context.Context, q PenerimaanStok, oleh audit.Pelaku)
 	defer s.mu.Unlock()
 	var ada *Batch
 	for _, b := range s.stok[q.Unit] {
-		if b.KFA == q.KFA && b.Batch == q.Batch {
+		if b.KFA == q.KFA && b.Batch == q.Batch && b.Lokasi == LokasiApotek {
 			ada = b
 		}
 	}
@@ -161,7 +162,7 @@ func (s *Store) Koreksi(ctx context.Context, unit string, id int64, fisik int, j
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	b := s.batch(unit, id)
-	if b == nil {
+	if b == nil || strings.HasPrefix(b.Lokasi, "kirim:") {
 		return ErrBatchTidak
 	}
 	if jenis == JenisKeluarED {

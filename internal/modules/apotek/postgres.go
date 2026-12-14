@@ -31,7 +31,7 @@ func (pg *Postgres) AdaStok(ctx context.Context) (bool, error) {
 // TambahStok menambah satu batch.
 func (pg *Postgres) TambahStok(ctx context.Context, b Batch) (int64, error) {
 	id, err := kueri.New(pg.Pool).TambahStokObat(ctx, kueri.TambahStokObatParams{FacilityID: b.Unit, KfaKode: b.KFA, Nama: b.Nama,
-		Batch: b.Batch, Ed: b.ED, Jumlah: jml(b.Jumlah)})
+		Batch: b.Batch, Ed: b.ED, Jumlah: jml(b.Jumlah), Lokasi: b.Lokasi})
 	if err != nil {
 		return 0, fmt.Errorf("tambah stok %s %s: %w", b.KFA, b.Batch, err)
 	}
@@ -46,7 +46,7 @@ func (pg *Postgres) MuatStok(ctx context.Context) ([]Batch, error) {
 	}
 	out := make([]Batch, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, Batch{ID: r.ID, Unit: r.FacilityID, KFA: r.KfaKode, Nama: r.Nama, Batch: r.Batch, ED: r.Ed, Jumlah: int(r.Jumlah)})
+		out = append(out, Batch{ID: r.ID, Unit: r.FacilityID, KFA: r.KfaKode, Nama: r.Nama, Batch: r.Batch, ED: r.Ed, Jumlah: int(r.Jumlah), Lokasi: r.Lokasi})
 	}
 	return out, nil
 }
@@ -85,7 +85,7 @@ func (pg *Postgres) Serahkan(ctx context.Context, p Penyerahan, visitedAt time.T
 	vid := p.VID
 	for _, b := range p.Baris {
 		for _, a := range b.Alokasi {
-			_, err := q.KurangiStokObat(ctx, kueri.KurangiStokObatParams{Jumlah: jml(a.Jumlah), ID: a.BatchID, FacilityID: p.Unit})
+			_, err := q.KurangiStokObat(ctx, kueri.KurangiStokObatParams{Jumlah: jml(a.Jumlah), ID: a.BatchID, FacilityID: p.Unit, Lokasi: p.Lokasi})
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrStokBerubah
 			}
@@ -116,7 +116,7 @@ func (pg *Postgres) Terima(ctx context.Context, b Batch, keterangan, oleh string
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := kueri.New(tx)
-	ada, err := q.CariBatchObat(ctx, kueri.CariBatchObatParams{FacilityID: b.Unit, KfaKode: b.KFA, Batch: b.Batch})
+	ada, err := q.CariBatchObat(ctx, kueri.CariBatchObatParams{FacilityID: b.Unit, Lokasi: b.Lokasi, KfaKode: b.KFA, Batch: b.Batch})
 	var id int64
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):

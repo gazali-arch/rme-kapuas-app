@@ -16,6 +16,8 @@ type Batch struct {
 	Batch  string
 	ED     time.Time // tanggal kedaluwarsa (tanggal saja)
 	Jumlah int
+	// Lokasi kosong adalah Apotek Puskesmas; "desa:<kode>" sub-stok Pustu satu desa; "kirim:<kode>" dalam perjalanan.
+	Lokasi string
 }
 
 // Kedaluwarsa menyatakan apakah batch sudah lewat tanggal kedaluwarsa pada hari now (WIB).
