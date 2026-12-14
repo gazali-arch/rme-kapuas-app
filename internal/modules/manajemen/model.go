@@ -45,6 +45,7 @@ type Master struct {
 	Klaster  []Pilihan
 	Upaya    []Pilihan
 	Sumber   []Pilihan
+	Lokmin   []JenisLokmin
 }
 
 // KriteriaMetode mengembalikan kriteria satu metode menurut urutan berkas.
@@ -111,6 +112,9 @@ func MuatMaster(fsys fs.FS) (*Master, error) {
 		default:
 			return nil, fmt.Errorf("pilihan.csv baris %d: daftar %q tidak dikenal", i+2, r["daftar"])
 		}
+	}
+	if m.Lokmin, err = muatLokmin(fsys); err != nil {
+		return nil, err
 	}
 	if len(m.KriteriaMetode(MetodeUSG)) == 0 || len(m.KriteriaMetode(Metode3H1P)) == 0 || len(m.Klaster) == 0 {
 		return nil, errors.New("data manajemen tidak lengkap")

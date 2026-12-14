@@ -474,8 +474,19 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan perencanaan ke database: %w", err)
 		}
 	}
+	lokmin := manajemen.NewStoreLokmin(mMaster, store.Now)
+	lokmin.Audit = store.Catat
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := lokmin.PakaiPenyimpan(ctx, &manajemen.PostgresLokmin{Pool: pool})
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan lokakarya mini ke database: %w", err)
+		}
+	}
 	mh := manajemen.New(cfg, rend, rencana, store)
-	mh.PIN = authSvc // penetapan dokumen perencanaan dengan PIN Kepala Puskesmas
+	mh.PIN = authSvc // penetapan dokumen perencanaan dan notulen dengan PIN Kepala Puskesmas
+	mh.Lokmin = lokmin
 	mh.Routes(mux)
 	lonceng := notifikasi.Baru()
 	sumberNotifikasi(lonceng, store, periksa, labor, farmasi, inap, antrean)

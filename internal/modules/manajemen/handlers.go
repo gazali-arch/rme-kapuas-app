@@ -31,6 +31,8 @@ type Handler struct {
 	lk  *loket.Store
 	// PIN memeriksa PIN Kepala Puskesmas saat menetapkan dokumen. nil: tanpa PIN (uji unit).
 	PIN PemeriksaPIN
+	// Lokmin menyimpan notulen P2 Lokakarya Mini. nil: menu P2 tidak dipasang.
+	Lokmin *StoreLokmin
 }
 
 // New membuat Handler.
@@ -46,6 +48,13 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/manajemen/p1", h.halaman)
 	mux.HandleFunc("GET /rme/manajemen/p1/{tahun}/ruk", h.cetakRUK)
 	mux.HandleFunc("POST /rme/manajemen/p1/{tahun}/{aksi}", h.aksi)
+	if h.Lokmin != nil {
+		mux.HandleFunc("GET /rme/manajemen/p2", h.p2Daftar)
+		mux.HandleFunc("POST /rme/manajemen/p2", h.p2Buat)
+		mux.HandleFunc("GET /rme/manajemen/p2/{id}", h.p2Detail)
+		mux.HandleFunc("GET /rme/manajemen/p2/{id}/notulen", h.p2Notulen)
+		mux.HandleFunc("POST /rme/manajemen/p2/{id}/{aksi}", h.p2Aksi)
+	}
 }
 
 type page struct {
@@ -65,6 +74,12 @@ type page struct {
 	BolehUbah bool
 	BolehSah  bool
 	Fokus     string // id masalah yang sedang dibuka
+
+	// P2 Lokakarya Mini.
+	Daftar []Lokmin
+	L      Lokmin
+	JenisL JenisLokmin
+	Status []Pilihan
 }
 
 func (h *Handler) base(r *http.Request, title string) page {

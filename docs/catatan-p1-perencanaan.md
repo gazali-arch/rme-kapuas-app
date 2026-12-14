@@ -41,7 +41,19 @@ identitas pasien (AGENTS 8.3).
 
 - Pengisian otomatis identifikasi masalah dari capaian laporan (Gap Analyzer, AGENTS 8.2).
 - SMD dan MMD, Musrenbang, RKA, RPK tahunan dan bulanan, KAK.
-- P2: Lokakarya Mini bulanan dan tribulanan.
 - P3: penilaian kinerja dilakukan di aplikasi e-PKP; RME hanya mengirim agregat (AGENTS 8.3, 12.2).
 - PDF resmi ber-QR (Typst) untuk RUK.
 - Pantauan Dinkes (`dinkes_bidang`) atas dokumen perencanaan seluruh Puskesmas.
+
+## P2 Lokakarya Mini
+
+Halaman `/rme/manajemen/p2` (izin manajemen; penetapan oleh Kapus dengan PIN). Empat jenis lokakarya mini dan agenda
+bakunya dari juknis bagian Penggerakan dan Pelaksanaan (`data/manajemen/lokmin.csv`): Bulanan Pertama, Bulanan Rutin,
+Triwulanan Pertama, Triwulanan Rutin. Notulen memuat isi wajib menurut juknis: tanggal dan waktu, tempat, pemimpin,
+peserta, agenda yang dibahas, permasalahan dan usulan pemecahan (per klaster), kesimpulan, RTL (kegiatan, penanggung
+jawab, tenggat), dan keterangan dokumentasi. RTL notulen yang ditetapkan otomatis masuk "Pemantauan RTL" pada
+lokakarya berikutnya; yang belum selesai terbawa lagi. Revisi append-only di tabel `lokmin_revisi` (migrasi 00024).
+Lembar notulen siap cetak (HTML).
+
+Belum ada: unggah foto dan daftar hadir (menunggu Brankas Arsip, AGENTS 8B.A), tautan otomatis ke data PWS, dan PDF
+ber-QR.

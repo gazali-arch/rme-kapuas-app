@@ -1,0 +1,102 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{$l := .L}}{{$ubah := and .BolehUbah (not $l.Terkunci)}}
+<header class="ws-head loket-head">
+  <div class="loket-title">
+    <h1>{{icon "clipboard-list"}} {{.JenisL.Nama}}</h1>
+    <p class="muted small">{{.Unit.Nama}} · <span class="mono">{{$l.ID}}</span> · {{tgl $l.Waktu}} {{jam $l.Waktu}} · {{if $l.Terkunci}}<span class="chip st-ok">Ditetapkan</span>{{else}}<span class="chip st-wait">Draf</span>{{end}} · revisi <span class="num">{{$l.Versi}}</span> oleh {{$l.Oleh}}</p>
+  </div>
+  <div class="row-actions"><a class="btn btn-ghost btn-sm" href="/rme/manajemen/p2">{{icon "arrow-left"}} Daftar notulen</a><a class="btn btn-outline btn-sm" href="/rme/manajemen/p2/{{$l.ID}}/notulen">{{icon "printer"}} Lembar notulen</a></div>
+</header>
+{{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
+{{with .Pesan}}<p class="form-note warn" role="alert">{{.}}</p>{{end}}
+
+<section class="card" aria-labelledby="h-umum" id="umum">
+  <h2 id="h-umum">1. Pelaksanaan dan agenda</h2>
+  <form method="post" action="/rme/manajemen/p2/{{$l.ID}}/umum" class="form-grid"><fieldset class="fs" {{if not $ubah}}disabled{{end}}>
+    <div class="field"><label class="form-label" for="tempat">Tempat</label><input class="form-input" id="tempat" name="tempat" value="{{$l.Tempat}}" maxlength="1000"></div>
+    <div class="field"><label class="form-label" for="pemimpin">Pemimpin lokakarya</label><input class="form-input" id="pemimpin" name="pemimpin" value="{{$l.Pemimpin}}" maxlength="1000"></div>
+    <div class="field wide"><label class="form-label" for="peserta">Peserta (satu nama atau jabatan per baris)</label>
+      <textarea class="form-input" id="peserta" name="peserta" rows="5">{{range $l.Peserta}}{{.}}
+{{end}}</textarea></div>
+    <fieldset class="field wide"><legend class="form-label">Agenda yang dibahas (Juknis Klaster 1)</legend>
+      {{range .JenisL.Agenda}}<label class="check"><input type="checkbox" name="agenda" value="{{.}}" {{if $l.Dibahas .}}checked{{end}}> {{.}}</label>{{end}}
+    </fieldset>
+    <div class="field wide"><label class="form-label" for="kesimpulan">Kesimpulan</label><textarea class="form-input" id="kesimpulan" name="kesimpulan" rows="3" maxlength="1000">{{$l.Kesimpulan}}</textarea></div>
+    <div class="field wide"><label class="form-label" for="dokumentasi">Dokumentasi (foto kegiatan, daftar hadir)</label><input class="form-input" id="dokumentasi" name="dokumentasi" value="{{$l.Dokumentasi}}" maxlength="1000" placeholder="mis. daftar hadir 24 orang, 3 foto; berkas disimpan di arsip Puskesmas"></div>
+    {{if $ubah}}<div class="row-actions wide"><button class="btn btn-primary btn-sm" type="submit">Simpan</button></div>{{end}}
+  </fieldset></form>
+</section>
+
+{{if $l.Pantau}}
+<section class="card" aria-labelledby="h-pantau" id="pantau">
+  <h2 id="h-pantau">2. Pemantauan RTL lokakarya sebelumnya</h2>
+  <table class="lk-tbl compact">
+    <thead><tr><th>Asal</th><th>Kegiatan</th><th>Penanggung jawab</th><th>Status</th><th>Catatan</th></tr></thead>
+    <tbody>{{range $l.Pantau}}<tr>
+      <td class="mono small">{{.Asal}} {{.RTLID}}</td><td>{{.Kegiatan}}</td><td class="small">{{.PJ}}</td>
+      {{if $ubah}}<td colspan="2"><form method="post" action="/rme/manajemen/p2/{{$l.ID}}/pantau" class="inline-form">
+        <input type="hidden" name="asal" value="{{.Asal}}"><input type="hidden" name="rtl" value="{{.RTLID}}">{{$st := .Status}}
+        <select class="form-select form-select-sm" name="status" aria-label="Status">{{range $.Status}}<option value="{{.Kode}}" {{if eq .Kode $st}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+        <input class="form-input" name="catatan" value="{{.Catatan}}" maxlength="1000" aria-label="Catatan" placeholder="catatan">
+        <button class="btn btn-outline btn-sm" type="submit">Simpan</button></form></td>
+      {{else}}<td>{{.Status}}</td><td class="small">{{.Catatan}}</td>{{end}}
+    </tr>{{end}}</tbody>
+  </table>
+</section>
+{{end}}
+
+<section class="card" aria-labelledby="h-bahas" id="pembahasan">
+  <h2 id="h-bahas">3. Permasalahan dan usulan pemecahan</h2>
+  {{if $l.Pembahasan}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>No.</th><th>Klaster</th><th>Permasalahan</th><th>Usulan pemecahan</th>{{if $ubah}}<th><span class="sr">Aksi</span></th>{{end}}</tr></thead>
+    <tbody>{{range $i, $p := $l.Pembahasan}}{{if not $p.Batal}}<tr>
+      <td class="num">{{add $i 1}}</td><td class="small">{{if $p.Klaster}}{{$.M.LabelKlaster $p.Klaster}}{{else}}Umum{{end}}</td><td>{{$p.Masalah}}</td><td>{{$p.Usulan}}</td>
+      {{if $ubah}}<td><form method="post" action="/rme/manajemen/p2/{{$l.ID}}/batal" class="inline-form"><input type="hidden" name="baris" value="P-{{add $i 1}}"><button class="btn btn-ghost btn-xs" type="submit">batalkan</button></form></td>{{end}}
+    </tr>{{end}}{{end}}</tbody>
+  </table>
+  {{else}}<p class="muted small">Belum ada permasalahan yang dicatat.</p>{{end}}
+  {{if $ubah}}
+  <form method="post" action="/rme/manajemen/p2/{{$l.ID}}/pembahasan" class="form-grid">
+    <div class="field"><label class="form-label" for="p-klaster">Klaster</label><select class="form-select" id="p-klaster" name="klaster"><option value="">Umum</option>{{range .M.Klaster}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select></div>
+    <div class="field wide"><label class="form-label" for="p-masalah">Permasalahan</label><input class="form-input" id="p-masalah" name="masalah" required maxlength="1000"></div>
+    <div class="field wide"><label class="form-label" for="p-usulan">Usulan pemecahan</label><input class="form-input" id="p-usulan" name="usulan" maxlength="1000"></div>
+    <div class="row-actions wide"><button class="btn btn-outline btn-sm" type="submit">Tambah permasalahan</button></div>
+  </form>
+  {{end}}
+</section>
+
+<section class="card" aria-labelledby="h-rtl" id="rtl">
+  <h2 id="h-rtl">4. Rencana tindak lanjut (RTL)</h2>
+  {{if $l.RTLAktif}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>No.</th><th>Kegiatan</th><th>Penanggung jawab</th><th>Tenggat</th>{{if $ubah}}<th><span class="sr">Aksi</span></th>{{end}}</tr></thead>
+    <tbody>{{range $l.RTLAktif}}<tr>
+      <td class="mono small">{{.ID}}</td><td>{{.Kegiatan}}</td><td class="small">{{.PJ}}</td><td class="small">{{tgl .Tenggat}}</td>
+      {{if $ubah}}<td><form method="post" action="/rme/manajemen/p2/{{$l.ID}}/batal" class="inline-form"><input type="hidden" name="baris" value="{{.ID}}"><button class="btn btn-ghost btn-xs" type="submit">batalkan</button></form></td>{{end}}
+    </tr>{{end}}</tbody>
+  </table>
+  {{else}}<p class="muted small">Belum ada RTL.</p>{{end}}
+  {{if $ubah}}
+  <form method="post" action="/rme/manajemen/p2/{{$l.ID}}/rtl" class="form-grid">
+    <div class="field wide"><label class="form-label" for="r-keg">Kegiatan</label><input class="form-input" id="r-keg" name="kegiatan" required maxlength="1000"></div>
+    <div class="field"><label class="form-label" for="r-pj">Penanggung jawab</label><input class="form-input" id="r-pj" name="pj" required maxlength="1000"></div>
+    <div class="field"><label class="form-label" for="r-tg">Tenggat</label><input class="form-input" id="r-tg" name="tenggat" type="date" required></div>
+    <div class="row-actions wide"><button class="btn btn-outline btn-sm" type="submit">Tambah RTL</button></div>
+  </form>
+  {{end}}
+</section>
+
+<section class="card" aria-labelledby="h-tetap" id="tetapkan">
+  <h2 id="h-tetap">5. Penetapan</h2>
+  {{if $l.Terkunci}}<p class="form-note ok">{{icon "badge-check"}} Ditetapkan oleh {{$l.Ditetapkan.Nama}}, {{tgl $l.Ditetapkan.Waktu}} {{jam $l.Ditetapkan.Waktu}}. Notulen tidak dapat diubah; RTL-nya dipantau pada lokakarya berikutnya.</p>
+  {{else if .BolehSah}}
+  <form method="post" action="/rme/manajemen/p2/{{$l.ID}}/tetapkan" class="inline-form">
+    <span class="small">Kepala Puskesmas menetapkan notulen. Pemimpin, peserta, dan kesimpulan wajib terisi.</span>
+    <input class="form-input mono input-sedang" name="pin" type="password" inputmode="numeric" autocomplete="off" required placeholder="PIN" aria-label="PIN tanda tangan">
+    <button class="btn btn-primary btn-sm" type="submit">{{icon "badge-check"}} Tetapkan</button>
+  </form>
+  {{else}}<p class="muted small">Penetapan dilakukan Kepala Puskesmas.</p>{{end}}
+</section>
+{{end}}

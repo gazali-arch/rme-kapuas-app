@@ -12,3 +12,10 @@ batas nilai; kolom `min`/`maks` diambil dari rentang nilai yang dipakai contoh d
 
 `klaster` (Klaster 1–4 dan Lintas Klaster), `upaya` (kolom 3 RUK: UKM/UKP dan jenis upaya), dan `sumber` (kolom 11
 RUK: sumber anggaran yang disebut juknis, termasuk sumber RKA: DAK, JKN, APBD, CSR, dan sumber lain yang sah).
+
+## `lokmin.csv`: agenda Lokakarya Mini (P2)
+
+Empat jenis lokakarya mini dan agendanya menurut juknis bagian Penggerakan dan Pelaksanaan: Bulanan Pertama (Januari,
+penggalangan tim), Bulanan Rutin, Triwulanan Pertama (lintas sektor), dan Triwulanan Rutin. Isi notulen wajib menurut
+juknis: tanggal dan waktu, pemimpin, peserta, permasalahan yang dibahas, usulan pemecahan, kesimpulan, rencana tindak
+lanjut (RTL), dan dokumentasi (foto, daftar hadir).

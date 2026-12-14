@@ -137,6 +137,17 @@ type KlaimRanap struct {
 	UpdatedAt  time.Time
 }
 
+type LokminRevisi struct {
+	FacilityID string
+	ID         string
+	Versi      int32
+	Status     string
+	Waktu      time.Time
+	Isi        []byte
+	Oleh       string
+	DibuatAt   time.Time
+}
+
 type MutasiStok struct {
 	ID          int64
 	StokID      int64

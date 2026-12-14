@@ -62,6 +62,8 @@ var daftarMenu = []butirMenu{
 
 	{grup: "manajemen", izin: auth.IzinManajemen,
 		ubin: Ubin{Nama: "P1 Perencanaan", Ikon: "clipboard-list", Href: "/rme/manajemen/p1", Ringkas: "Prioritas, akar penyebab, RUK"}},
+	{grup: "manajemen", izin: auth.IzinManajemen,
+		ubin: Ubin{Nama: "P2 Lokakarya Mini", Ikon: "users", Href: "/rme/manajemen/p2", Ringkas: "Notulen, RTL, pemantauan"}},
 
 	{grup: "admin", bagian: "Organisasi", izin: auth.IzinAdmin, ubin: Ubin{Nama: "Jadwal dan poli", Ikon: "clock", Href: "/rme/admin/jadwal", Ringkas: "Jam pelayanan dan poli aktif"}},
 	{grup: "admin", bagian: "Organisasi", izin: auth.IzinAdmin, ubin: Ubin{Nama: "Fitur Puskesmas", Ikon: "toggle-right", Href: "/rme/admin/fitur", Ringkas: "Saklar modul sesuai kemampuan"}},

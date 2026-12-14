@@ -77,3 +77,58 @@ func postLokasi(t *testing.T, k *klien, path string, form url.Values) (int, stri
 	code, _, h := k.do(t, k.tahan, http.MethodPost, path, form, nil)
 	return code, h.Get("Location")
 }
+
+// TestP2LokminHTTP: Admin membuat dan melengkapi notulen, Kapus menetapkan dengan PIN, RTL dipantau di lokakarya
+// berikutnya. Peran klinis tidak membuka P2.
+func TestP2LokminHTTP(t *testing.T) {
+	srv := testServer(t)
+	ad := masuk(t, srv, "admin1")
+	jan := time.Now().In(loket.WIB).Add(-48 * time.Hour).Format("2006-01-02T15:04")
+	code, _, h := ad.do(t, ad.tahan, http.MethodPost, "/rme/manajemen/p2", url.Values{"jenis": {"BULANAN_PERTAMA"}, "waktu": {jan}}, nil)
+	if code != http.StatusSeeOther || !strings.HasPrefix(h.Get("Location"), "/rme/manajemen/p2/LM-") {
+		t.Fatalf("buat notulen = %d %q", code, h.Get("Location"))
+	}
+	dasar := h.Get("Location")
+	langkah := []struct {
+		aksi string
+		form url.Values
+	}{
+		{"umum", url.Values{"tempat": {"Aula Puskesmas"}, "pemimpin": {"dr. Kepala Contoh"}, "peserta": {"PJ Klaster 1\nPJ Klaster 2\nBidan desa"},
+			"agenda": {"Pengenalan kebijakan baru", "Penyusunan RPK tahunan"}, "kesimpulan": {"RPK tahunan disepakati"}}},
+		{"pembahasan", url.Values{"klaster": {"2"}, "masalah": {"Cakupan K6 rendah"}, "usulan": {"Kelas ibu hamil per desa"}}},
+		{"rtl", url.Values{"kegiatan": {"Sweeping ibu hamil K6"}, "pj": {"Bidan koordinator"}, "tenggat": {"2027-02-28"}}},
+	}
+	for _, l := range langkah {
+		if _, loc := postLokasi(t, ad, dasar+"/"+l.aksi, l.form); strings.Contains(loc, "galat=") {
+			t.Fatalf("%s: %q", l.aksi, loc)
+		}
+	}
+	_, page, _ := ad.get(t, dasar+"/notulen", nil)
+	for _, want := range []string{"Notulen Lokakarya Mini Bulanan Pertama", "Aula Puskesmas", "Cakupan K6 rendah", "Sweeping ibu hamil K6", "3</span> orang"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("lembar notulen tanpa %q", want)
+		}
+	}
+	if _, loc := postLokasi(t, ad, dasar+"/tetapkan", url.Values{"pin": {auth.DemoPIN}}); !strings.Contains(loc, "galat=") {
+		t.Error("Admin tidak boleh menetapkan notulen")
+	}
+	kp := masuk(t, srv, "kapus1")
+	if _, loc := postLokasi(t, kp, dasar+"/tetapkan", url.Values{"pin": {auth.DemoPIN}}); strings.Contains(loc, "galat=") {
+		t.Fatalf("Kapus menetapkan: %q", loc)
+	}
+	if _, loc := postLokasi(t, ad, dasar+"/rtl", langkah[2].form); !strings.Contains(loc, "galat=") {
+		t.Error("notulen yang ditetapkan tidak boleh diubah")
+	}
+	code, _, h = ad.do(t, ad.tahan, http.MethodPost, "/rme/manajemen/p2", url.Values{"jenis": {"BULANAN_RUTIN"}, "waktu": {time.Now().In(loket.WIB).Format("2006-01-02T15:04")}}, nil)
+	if code != http.StatusSeeOther {
+		t.Fatalf("buat notulen kedua = %d", code)
+	}
+	if _, page, _ := ad.get(t, h.Get("Location"), nil); !strings.Contains(page, "Pemantauan RTL lokakarya sebelumnya") || !strings.Contains(page, "Sweeping ibu hamil K6") {
+		t.Error("RTL lokakarya sebelumnya harus dipantau di notulen berikutnya")
+	}
+	for _, user := range []string{"dokter1", "loket1", "pustu1"} {
+		if code, _, _ := masuk(t, srv, user).get(t, "/rme/manajemen/p2", nil); code != http.StatusForbidden {
+			t.Errorf("%s membuka P2 = %d, want 403", user, code)
+		}
+	}
+}

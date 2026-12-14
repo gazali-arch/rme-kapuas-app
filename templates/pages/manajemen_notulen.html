@@ -1,0 +1,31 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{$l := .L}}
+<div class="no-print row-actions">
+  <a class="btn btn-ghost btn-sm" href="/rme/manajemen/p2/{{$l.ID}}">{{icon "arrow-left"}} Kembali</a>
+  <button class="btn btn-primary btn-sm" type="button" data-print>{{icon "printer"}} Cetak</button>
+</div>
+<section class="card lembar-cetak" aria-labelledby="h-notulen">
+  <h1 id="h-notulen">Notulen {{.JenisL.Nama}}</h1>
+  <p class="small">{{.Unit.Nama}} · {{if $l.Terkunci}}Ditetapkan oleh {{$l.Ditetapkan.Nama}}, {{tgl $l.Ditetapkan.Waktu}}{{else}}<strong>DRAF</strong>{{end}} · {{$l.ID}} revisi {{$l.Versi}}</p>
+  <dl class="dl">
+    <dt>Tanggal dan waktu</dt><dd>{{tgl $l.Waktu}} {{jam $l.Waktu}}</dd>
+    <dt>Tempat</dt><dd>{{$l.Tempat}}</dd>
+    <dt>Pemimpin</dt><dd>{{$l.Pemimpin}}</dd>
+    <dt>Peserta</dt><dd>{{range $i, $p := $l.Peserta}}{{if $i}}; {{end}}{{$p}}{{end}} (<span class="num">{{len $l.Peserta}}</span> orang)</dd>
+    <dt>Agenda</dt><dd><ol class="small">{{range $l.Agenda}}<li>{{.}}</li>{{end}}</ol></dd>
+  </dl>
+  {{if $l.Pantau}}<h2>Pemantauan RTL sebelumnya</h2>
+  <table class="lk-tbl compact"><thead><tr><th>Kegiatan</th><th>Penanggung jawab</th><th>Status</th><th>Catatan</th></tr></thead>
+    <tbody>{{range $l.Pantau}}<tr class="small"><td>{{.Kegiatan}}</td><td>{{.PJ}}</td><td>{{.Status}}</td><td>{{.Catatan}}</td></tr>{{end}}</tbody></table>{{end}}
+  <h2>Permasalahan dan usulan pemecahan</h2>
+  <table class="lk-tbl compact"><thead><tr><th>Klaster</th><th>Permasalahan</th><th>Usulan pemecahan</th></tr></thead>
+    <tbody>{{range $l.PembahasanAktif}}<tr class="small"><td>{{if .Klaster}}{{$.M.LabelKlaster .Klaster}}{{else}}Umum{{end}}</td><td>{{.Masalah}}</td><td>{{.Usulan}}</td></tr>{{end}}</tbody></table>
+  <h2>Kesimpulan</h2><p>{{$l.Kesimpulan}}</p>
+  <h2>Rencana tindak lanjut</h2>
+  <table class="lk-tbl compact"><thead><tr><th>Kegiatan</th><th>Penanggung jawab</th><th>Tenggat</th></tr></thead>
+    <tbody>{{range $l.RTLAktif}}<tr class="small"><td>{{.Kegiatan}}</td><td>{{.PJ}}</td><td>{{tgl .Tenggat}}</td></tr>{{end}}</tbody></table>
+  <h2>Dokumentasi</h2><p class="small">{{$l.Dokumentasi}}</p>
+  <p class="muted small">Lembar HTML untuk dicetak. PDF resmi ber-QR (Typst) menyusul.</p>
+</section>
+{{end}}
