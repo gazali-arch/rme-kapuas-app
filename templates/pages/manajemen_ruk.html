@@ -1,0 +1,24 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<div class="no-print row-actions">
+  <a class="btn btn-ghost btn-sm" href="/rme/manajemen/p1?tahun={{.Tahun}}">{{icon "arrow-left"}} Kembali ke P1 Perencanaan</a>
+  <button class="btn btn-primary btn-sm" type="button" data-print>{{icon "printer"}} Cetak</button>
+</div>
+<section class="card lembar-cetak" aria-labelledby="h-ruk">
+  <h1 id="h-ruk">Rencana Usulan Kegiatan (RUK) {{.Unit.Nama}} Tahun {{.Tahun}}</h1>
+  <p class="small">{{if .R.Terkunci}}Ditetapkan oleh {{.R.Ditetapkan.Nama}}, {{tgl .R.Ditetapkan.Waktu}}{{else}}<strong>DRAF</strong> (belum ditetapkan Kepala Puskesmas){{end}} · revisi {{.R.Versi}} · format kolom mengikuti Juknis ILP Klaster 1 Manajemen</p>
+  {{if .R.RUKAktif}}
+  <table class="lk-tbl compact cetak-ruk">
+    <thead><tr><th>1. No.</th><th>2. Klaster</th><th>3. Upaya</th><th>4. Kegiatan</th><th>5. Tujuan</th><th class="r">6. Sasaran</th><th class="r">7. Target</th><th>8. Penanggung jawab</th><th>9. Kebutuhan sumber daya</th><th class="r">10. Kebutuhan anggaran</th><th>11. Sumber</th><th>12. Mitra</th><th>13. Indikator kinerja</th><th>14. Indikator klaster</th></tr></thead>
+    <tbody>{{range $i, $b := .R.RUKAktif}}<tr class="small">
+      <td class="num">{{add $i 1}}</td><td>{{$.M.LabelKlaster $b.Klaster}}</td><td>{{$b.Upaya}}</td><td>{{$b.Kegiatan}}</td><td>{{$b.Tujuan}}</td>
+      <td class="r mono">{{$b.Sasaran}}</td><td class="r mono">{{$b.Target}}</td><td>{{$b.PJ}}</td><td>{{$b.Kebutuhan}}</td>
+      <td class="r mono">{{range $b.Rincian}}{{.Uraian}}: {{.Volume}} {{.Satuan}} × {{rupiah .Harga}} = {{rupiah .Jumlah}}<br>{{end}}<strong>{{rupiah $b.Anggaran}}</strong></td>
+      <td>{{$b.Sumber}}</td><td>{{$b.Mitra}}</td><td>{{$b.Indikator}}</td><td>{{$b.IndKlaster}}</td>
+    </tr>{{end}}</tbody>
+    <tfoot><tr><th colspan="9" class="r">Total</th><th class="r mono">{{rupiah .R.TotalAnggaran}}</th><th colspan="4"></th></tr></tfoot>
+  </table>
+  {{else}}<div class="empty">{{icon "list-ordered"}}<p>Belum ada kegiatan RUK.</p></div>{{end}}
+  <p class="muted small">Lembar HTML untuk dicetak. PDF resmi ber-QR (Typst) menyusul.</p>
+</section>
+{{end}}

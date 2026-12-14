@@ -26,6 +26,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/manajemen"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pengaturan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pustu"
@@ -156,6 +157,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		funcs[k] = v
 	}
 	funcs["persen"] = laporan.TeksPersen
+	for k, v := range manajemen.Funcs() {
+		funcs[k] = v
+	}
 	funcs["menuAtas"] = workspace.MenuAtas
 	funcs["izin"] = workspace.Boleh
 	rend, err := web.NewRenderer(rmekapuas.Assets, funcs)
@@ -453,6 +457,23 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	}
 	jejak.Routes(mux)
 	pustu.New(cfg, rend, store).Routes(mux)
+	mMaster, err := manajemen.MuatMaster(rmekapuas.Assets)
+	if err != nil {
+		return nil, fmt.Errorf("data manajemen: %w", err)
+	}
+	rencana := manajemen.NewStore(mMaster, store.Now)
+	rencana.Audit = store.Catat
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := rencana.PakaiPenyimpan(ctx, &manajemen.Postgres{Pool: pool})
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan perencanaan ke database: %w", err)
+		}
+	}
+	mh := manajemen.New(cfg, rend, rencana, store)
+	mh.PIN = authSvc // penetapan dokumen perencanaan dengan PIN Kepala Puskesmas
+	mh.Routes(mux)
 	peng := pengaturan.New(cfg, rend, store, cat, wil)
 	peng.SetAuth(authSvc)
 	if pool != nil {
@@ -480,9 +501,10 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/poli/V-", Izin: auth.IzinPeriksa},
 		{Awalan: "/rme/apotek", Izin: auth.IzinApotek},
 		{Awalan: "/rme/lab", Izin: auth.IzinLab},
-		{Awalan: "/rme/ranap", Izin: auth.IzinIGD},   // rawat inap: dokter, perawat, bidan
-		{Awalan: "/rme/igd", Izin: auth.IzinIGD},     // UGD, Rawat Inap, dan PONED
-		{Awalan: "/rme/pustu", Izin: auth.IzinPustu}, // titik layanan jejaring desa: hanya nakes Pustu
+		{Awalan: "/rme/ranap", Izin: auth.IzinIGD},           // rawat inap: dokter, perawat, bidan
+		{Awalan: "/rme/igd", Izin: auth.IzinIGD},             // UGD, Rawat Inap, dan PONED
+		{Awalan: "/rme/pustu", Izin: auth.IzinPustu},         // titik layanan jejaring desa: hanya nakes Pustu
+		{Awalan: "/rme/manajemen", Izin: auth.IzinManajemen}, // P1–P2–P3 Klaster 1: Kapus, PJ Klaster, Admin (AGENTS 8.1)
 		{Awalan: "/rme/laporan", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/dasbor", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/kinerja", Izin: auth.IzinKinerja},

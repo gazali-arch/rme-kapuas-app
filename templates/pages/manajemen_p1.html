@@ -1,0 +1,179 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title">
+    <h1>{{icon "clipboard-list"}} P1 Perencanaan Puskesmas</h1>
+    <p class="muted small">{{.Unit.Nama}} · Tahun rencana <strong class="num">{{.Tahun}}</strong> · {{if .R.Terkunci}}<span class="chip st-ok">Ditetapkan</span>{{else}}<span class="chip st-wait">Draf</span>{{end}}{{if .R.Versi}} · revisi <span class="num">{{.R.Versi}}</span> oleh {{.R.Oleh}}, {{tgl .R.Waktu}} {{jam .R.Waktu}}{{end}}</p>
+  </div>
+  <form class="unit-form" method="get" action="/rme/manajemen/p1">
+    <label class="small muted" for="tahun">Tahun rencana</label>
+    <select class="form-select form-select-sm" id="tahun" name="tahun">{{range .Pilihan}}<option value="{{.}}" {{if eq . $.Tahun}}selected{{end}}>{{.}}</option>{{end}}</select>
+    <button class="btn btn-ghost btn-sm" type="submit">Buka</button>
+  </form>
+</header>
+<p class="demo-banner" role="note">{{icon "info"}} Mengikuti Juknis ILP Klaster 1 Manajemen (KMK HK.01.07/MENKES/2015/2023): identifikasi masalah, prioritas (USG atau 3H1P), akar penyebab (5 Why), pemecahan masalah, lalu RUK. Setiap simpan menjadi revisi baru; revisi lama tidak ditimpa. Hanya data agregat, tanpa identitas pasien.</p>
+{{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
+{{with .Pesan}}<p class="form-note warn" role="alert">{{.}}</p>{{end}}
+{{$ubah := and .BolehUbah (not .R.Terkunci)}}
+{{$r := .R}}
+
+<section class="card" aria-labelledby="h-masalah" id="masalah">
+  <h2 id="h-masalah">1. Identifikasi masalah</h2>
+  <p class="muted small">Daftar masalah menurut klaster: kesenjangan capaian indikator kinerja tahunan terhadap target (data 2 tahun sebelum tahun rencana, N-2). Sumber data: laporan klaster, PWS, SMD dan MMD, keluhan masyarakat.</p>
+  {{if .R.MasalahAktif}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>No.</th><th>Klaster</th><th>Indikator dan masalah</th><th class="r">Target</th><th class="r">Capaian</th><th class="r">Kesenjangan</th>{{if $ubah}}<th><span class="sr">Aksi</span></th>{{end}}</tr></thead>
+    <tbody>{{range .R.MasalahAktif}}<tr>
+      <td class="mono small">{{.ID}}</td>
+      <td class="small">{{$.M.LabelKlaster .Klaster}}</td>
+      <td><strong>{{.Indikator}}</strong><br><span class="small">{{.Uraian}}</span></td>
+      <td class="r mono">{{persenP1 .Target}}</td><td class="r mono">{{persenP1 .Capaian}}</td><td class="r mono">{{persenP1 .Kesenjangan}}</td>
+      {{if $ubah}}<td><form method="post" action="/rme/manajemen/p1/{{$.Tahun}}/batal" class="inline-form"><input type="hidden" name="id" value="{{.ID}}"><button class="btn btn-ghost btn-xs" type="submit" title="Tandai salah input">batalkan</button></form></td>{{end}}
+    </tr>{{end}}</tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "clipboard-list"}}<p>Belum ada masalah yang dicatat untuk tahun rencana ini.</p></div>{{end}}
+  {{if $ubah}}
+  <form method="post" action="/rme/manajemen/p1/{{.Tahun}}/masalah" class="form-grid">
+    <div class="field"><label class="form-label" for="m-klaster">Klaster</label>
+      <select class="form-select" id="m-klaster" name="klaster" required>{{range .M.Klaster}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select></div>
+    <div class="field wide"><label class="form-label" for="m-ind">Indikator kinerja</label>
+      <input class="form-input" id="m-ind" name="indikator" required maxlength="1000" placeholder="mis. Cakupan kunjungan ibu hamil K6"></div>
+    <div class="field"><label class="form-label" for="m-tgt">Target (%)</label><input class="form-input mono" id="m-tgt" name="target" required inputmode="decimal" placeholder="100"></div>
+    <div class="field"><label class="form-label" for="m-cap">Capaian (%)</label><input class="form-input mono" id="m-cap" name="capaian" required inputmode="decimal" placeholder="76,5"></div>
+    <div class="field wide"><label class="form-label" for="m-ur">Rumusan masalah</label>
+      <input class="form-input" id="m-ur" name="uraian" required maxlength="1000" placeholder="mis. Belum tercapainya cakupan K6 dari tahun 2022 s.d. 2023 dengan rata-rata 76%"></div>
+    <div class="row-actions wide"><button class="btn btn-primary btn-sm" type="submit">Tambah masalah</button></div>
+  </form>
+  {{end}}
+</section>
+
+<section class="card" aria-labelledby="h-prioritas" id="prioritas">
+  <h2 id="h-prioritas">2. Prioritas masalah per klaster</h2>
+  <p class="muted small">Total adalah penjumlahan nilai kriteria (contoh Tabel C1.2/C1.3 juknis). USG: Urgency, Seriousness, Growth. 3H1P: High Risk, High Volume, High Cost, Problem Prone. Rentang nilai: {{range .M.Kriteria}}{{.Kode}} {{.Min}}–{{.Maks}}; {{end}}<em>rentang perlu konfirmasi Dinkes</em>.</p>
+  {{range $k := .M.Klaster}}{{with $r.Prioritas $k.Kode}}
+  <h3 class="form-label">{{$k.Label}}</h3>
+  <table class="lk-tbl compact">
+    <thead><tr><th>Peringkat</th><th>Masalah</th><th>Metode</th><th>Nilai</th><th class="r">Total</th></tr></thead>
+    <tbody>{{range $i, $m := .}}<tr><td class="num">{{add $i 1}}</td><td>{{$m.Uraian}}</td><td class="small">{{$m.Metode}}</td>
+      <td class="small mono">{{range $.M.KriteriaMetode $m.Metode}}{{.Kode}} {{index $m.Skor .Kode}} {{end}}</td><td class="r mono"><strong>{{$m.Total}}</strong></td></tr>{{end}}</tbody>
+  </table>
+  {{end}}{{end}}
+  {{if .R.MasalahAktif}}
+  <p class="muted small">Pilih masalah di bawah untuk memberi nilai prioritas, mencari akar penyebab, dan menyusun pemecahannya.</p>
+  {{range .R.MasalahAktif}}
+  <details class="card sub" {{if eq .ID $.Fokus}}open{{end}} id="m-{{.ID}}">
+    <summary><strong>{{.ID}}</strong> · {{$.M.LabelKlaster .Klaster}} · {{.Uraian}} {{if .Dinilai}}<span class="chip st-ok">{{.Metode}} {{.Total}}</span>{{else}}<span class="chip st-wait">Belum dinilai</span>{{end}}</summary>
+    {{$m := .}}
+    {{if $ubah}}
+    <div class="form-grid">
+      {{range $metode := (list "USG" "3H1P")}}
+      <form method="post" action="/rme/manajemen/p1/{{$.Tahun}}/prioritas" class="inline-form field wide">
+        <input type="hidden" name="id" value="{{$m.ID}}"><input type="hidden" name="metode" value="{{$metode}}">
+        <span class="small"><strong>{{$metode}}</strong></span>
+        {{range $.M.KriteriaMetode $metode}}<label class="small">{{.Nama}} <input class="form-input mono input-skor" name="skor_{{.Kode}}" type="number" min="{{.Min}}" max="{{.Maks}}" required {{if eq $m.Metode $metode}}value="{{index $m.Skor .Kode}}"{{end}}></label>{{end}}
+        <button class="btn btn-outline btn-sm" type="submit">Simpan nilai {{$metode}}</button>
+      </form>
+      {{end}}
+    </div>
+    {{end}}
+    <h3 class="form-label" id="why">Akar penyebab (5 Why)</h3>
+    {{if $m.Why}}<ol class="small">{{range $m.Why}}<li>{{.}}</li>{{end}}</ol>{{else}}<p class="muted small">Belum diisi.</p>{{end}}
+    {{if $ubah}}
+    <form method="post" action="/rme/manajemen/p1/{{$.Tahun}}/why" class="form-grid">
+      <input type="hidden" name="id" value="{{$m.ID}}">
+      {{range $i, $x := (list "1" "2" "3" "4" "5")}}<div class="field wide"><label class="form-label">Why {{$x}}</label><input class="form-input" name="why" maxlength="1000" value="{{if lt $i (len $m.Why)}}{{index $m.Why $i}}{{end}}"></div>{{end}}
+      <div class="row-actions wide"><button class="btn btn-outline btn-sm" type="submit">Simpan akar penyebab</button></div>
+    </form>
+    {{end}}
+    <h3 class="form-label" id="solusi">Pemecahan masalah</h3>
+    {{if $m.Solusi}}
+    <table class="lk-tbl compact">
+      <thead><tr><th>Penyebab</th><th>Alternatif</th><th>Solusi terpilih</th><th>Inovasi</th><th>Kegiatan</th><th>Indikator output</th><th>Indikator outcome</th></tr></thead>
+      <tbody>{{range $m.Solusi}}<tr class="small"><td>{{.Penyebab}}</td><td>{{.Alternatif}}</td><td>{{.Terpilih}}</td><td>{{.Inovasi}}</td><td>{{.Kegiatan}}</td><td>{{.Output}}</td><td>{{.Outcome}}</td></tr>{{end}}</tbody>
+    </table>
+    {{else}}<p class="muted small">Belum ada pemecahan.</p>{{end}}
+    {{if $ubah}}
+    <form method="post" action="/rme/manajemen/p1/{{$.Tahun}}/solusi" class="form-grid">
+      <input type="hidden" name="id" value="{{$m.ID}}">
+      <div class="field wide"><label class="form-label">Penyebab</label><input class="form-input" name="penyebab" required maxlength="1000"></div>
+      <div class="field wide"><label class="form-label">Alternatif pemecahan</label><input class="form-input" name="alternatif" maxlength="1000"></div>
+      <div class="field wide"><label class="form-label">Pemecahan terpilih</label><input class="form-input" name="terpilih" required maxlength="1000"></div>
+      <div class="field wide"><label class="form-label">Inovasi (bila ada)</label><input class="form-input" name="inovasi" maxlength="1000"></div>
+      <div class="field wide"><label class="form-label">Kegiatan</label><input class="form-input" name="kegiatan" required maxlength="1000"></div>
+      <div class="field"><label class="form-label">Indikator output</label><input class="form-input" name="output" maxlength="1000"></div>
+      <div class="field"><label class="form-label">Indikator outcome</label><input class="form-input" name="outcome" maxlength="1000"></div>
+      <div class="row-actions wide"><button class="btn btn-outline btn-sm" type="submit">Tambah pemecahan</button></div>
+    </form>
+    {{end}}
+  </details>
+  {{end}}
+  {{end}}
+</section>
+
+<section class="card" aria-labelledby="h-ruk" id="ruk">
+  <h2 id="h-ruk">3. Rencana Usulan Kegiatan (RUK)</h2>
+  <p class="muted small">Disusun selesai akhir Januari tahun N-1 dan diserahkan ke Dinas Kesehatan untuk direviu. Harga satuan diisi menurut standar harga yang berlaku; jumlah dihitung otomatis. Total usulan: <strong class="mono">{{rupiah .R.TotalAnggaran}}</strong>.
+    {{if .R.RUKAktif}}<a class="btn btn-outline btn-sm" href="/rme/manajemen/p1/{{.Tahun}}/ruk">{{icon "printer"}} Lembar RUK</a>{{end}}</p>
+  {{if .R.RUKAktif}}
+  {{range .R.RUKAktif}}
+  <details class="card sub">
+    <summary><strong>{{.ID}}</strong> · {{$.M.LabelKlaster .Klaster}} · {{.Kegiatan}} · <span class="mono">{{rupiah .Anggaran}}</span> · {{.Sumber}}</summary>
+    <dl class="dl small">
+      <dt>Upaya</dt><dd>{{.Upaya}}</dd><dt>Tujuan</dt><dd>{{.Tujuan}}</dd>
+      <dt>Sasaran / target</dt><dd class="mono">{{.Sasaran}} / {{.Target}}</dd>
+      <dt>Penanggung jawab</dt><dd>{{.PJ}}</dd><dt>Kebutuhan sumber daya</dt><dd>{{.Kebutuhan}}</dd>
+      <dt>Mitra</dt><dd>{{.Mitra}}</dd><dt>Indikator kinerja</dt><dd>{{.Indikator}}</dd><dt>Indikator klaster</dt><dd>{{.IndKlaster}}</dd>
+      {{with .MasalahID}}<dt>Dari masalah</dt><dd class="mono">{{.}}</dd>{{end}}
+    </dl>
+    {{if .Rincian}}
+    <table class="lk-tbl compact"><thead><tr><th>Rincian</th><th class="r">Volume</th><th>Satuan</th><th class="r">Harga satuan</th><th class="r">Jumlah</th></tr></thead>
+      <tbody>{{range .Rincian}}<tr class="small"><td>{{.Uraian}}</td><td class="r mono">{{.Volume}}</td><td>{{.Satuan}}</td><td class="r mono">{{rupiah .Harga}}</td><td class="r mono">{{rupiah .Jumlah}}</td></tr>{{end}}</tbody></table>
+    {{end}}
+    {{if $ubah}}
+    <form method="post" action="/rme/manajemen/p1/{{$.Tahun}}/rincian" class="inline-form">
+      <input type="hidden" name="id" value="{{.ID}}">
+      <input class="form-input" name="uraian" required placeholder="Rincian, mis. transport petugas" maxlength="1000">
+      <input class="form-input mono input-pendek" name="volume" required inputmode="numeric" placeholder="volume">
+      <input class="form-input input-pendek" name="satuan" placeholder="satuan, mis. OK">
+      <input class="form-input mono input-sedang" name="harga" required inputmode="numeric" placeholder="harga satuan">
+      <button class="btn btn-outline btn-sm" type="submit">Tambah rincian</button>
+    </form>
+    <form method="post" action="/rme/manajemen/p1/{{$.Tahun}}/batal" class="inline-form"><input type="hidden" name="id" value="{{.ID}}"><button class="btn btn-ghost btn-xs" type="submit">Batalkan kegiatan ini (salah input)</button></form>
+    {{end}}
+  </details>
+  {{end}}
+  {{else}}<div class="empty">{{icon "list-ordered"}}<p>Belum ada kegiatan RUK.</p></div>{{end}}
+  {{if $ubah}}
+  <h3 class="form-label">Tambah kegiatan</h3>
+  <form method="post" action="/rme/manajemen/p1/{{.Tahun}}/ruk" class="form-grid">
+    <div class="field"><label class="form-label" for="r-klaster">Klaster</label><select class="form-select" id="r-klaster" name="klaster" required>{{range .M.Klaster}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select></div>
+    <div class="field"><label class="form-label" for="r-upaya">Upaya</label><select class="form-select" id="r-upaya" name="upaya" required>{{range .M.Upaya}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select></div>
+    <div class="field wide"><label class="form-label" for="r-keg">Kegiatan</label><input class="form-input" id="r-keg" name="kegiatan" required maxlength="1000"></div>
+    <div class="field wide"><label class="form-label" for="r-tuj">Tujuan</label><input class="form-input" id="r-tuj" name="tujuan" maxlength="1000"></div>
+    <div class="field"><label class="form-label" for="r-sas">Jumlah sasaran</label><input class="form-input mono" id="r-sas" name="sasaran" inputmode="numeric"></div>
+    <div class="field"><label class="form-label" for="r-tgt">Target (dari sasaran)</label><input class="form-input mono" id="r-tgt" name="target" inputmode="numeric"></div>
+    <div class="field"><label class="form-label" for="r-pj">Penanggung jawab</label><input class="form-input" id="r-pj" name="pj" maxlength="1000"></div>
+    <div class="field"><label class="form-label" for="r-sum">Sumber anggaran</label><select class="form-select" id="r-sum" name="sumber" required>{{range .M.Sumber}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select></div>
+    <div class="field wide"><label class="form-label" for="r-keb">Kebutuhan SDM, sarana prasarana, obat dan alkes</label><input class="form-input" id="r-keb" name="kebutuhan" maxlength="1000"></div>
+    <div class="field wide"><label class="form-label" for="r-mit">Mitra / pemangku kepentingan</label><input class="form-input" id="r-mit" name="mitra" maxlength="1000"></div>
+    <div class="field wide"><label class="form-label" for="r-ind">Indikator kinerja kegiatan</label><input class="form-input" id="r-ind" name="indikator" maxlength="1000"></div>
+    <div class="field wide"><label class="form-label" for="r-indk">Indikator klaster</label><input class="form-input" id="r-indk" name="ind_klaster" maxlength="1000"></div>
+    <div class="field"><label class="form-label" for="r-mas">Dari masalah (opsional)</label><select class="form-select" id="r-mas" name="masalah"><option value="">Kegiatan rutin</option>{{range .R.MasalahAktif}}<option value="{{.ID}}">{{.ID}} · {{.Indikator}}</option>{{end}}</select></div>
+    <div class="row-actions wide"><button class="btn btn-primary btn-sm" type="submit">Tambah kegiatan RUK</button></div>
+  </form>
+  {{end}}
+</section>
+
+<section class="card" aria-labelledby="h-tetap" id="tetapkan">
+  <h2 id="h-tetap">4. Penetapan</h2>
+  {{if .R.Terkunci}}<p class="form-note ok">{{icon "badge-check"}} Ditetapkan oleh {{.R.Ditetapkan.Nama}}, {{tgl .R.Ditetapkan.Waktu}} {{jam .R.Ditetapkan.Waktu}}. Dokumen tidak dapat diubah.</p>
+  {{else if .BolehSah}}
+  <form method="post" action="/rme/manajemen/p1/{{.Tahun}}/tetapkan" class="inline-form">
+    <span class="small">Kepala Puskesmas menetapkan dokumen perencanaan. Setelah ditetapkan, isi tidak dapat diubah.</span>
+    <input class="form-input mono input-sedang" name="pin" type="password" inputmode="numeric" autocomplete="off" required placeholder="PIN" aria-label="PIN tanda tangan">
+    <button class="btn btn-primary btn-sm" type="submit">{{icon "badge-check"}} Tetapkan</button>
+  </form>
+  {{else}}<p class="muted small">Penetapan dilakukan Kepala Puskesmas.</p>{{end}}
+  <p class="muted small">Belum ada di prototipe: SMD dan MMD (menunggu bank pertanyaan dari Dinkes), RPK tahunan dan bulanan, Lokakarya Mini (P2), dan penilaian kinerja (P3, di aplikasi e-PKP).</p>
+</section>
+{{end}}

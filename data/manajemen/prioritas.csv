@@ -1,0 +1,8 @@
+versi,metode,kode,nama,min,maks,keterangan
+2023-KMK2015,USG,U,Urgency,1,5,Contoh Tabel C1.2/C1.8 Juknis Klaster 1 memakai nilai 3 sampai 5; batas 1 sampai 5 perlu konfirmasi
+2023-KMK2015,USG,S,Seriousness,1,5,Contoh Tabel C1.2/C1.8 Juknis Klaster 1 memakai nilai 3 sampai 5; batas 1 sampai 5 perlu konfirmasi
+2023-KMK2015,USG,G,Growth,1,5,Contoh Tabel C1.2/C1.8 Juknis Klaster 1 memakai nilai 3 sampai 5; batas 1 sampai 5 perlu konfirmasi
+2023-KMK2015,3H1P,HR,High Risk,1,10,Contoh Tabel C1.3/C1.9 Juknis Klaster 1 memakai nilai 6 sampai 10; batas 1 sampai 10 perlu konfirmasi
+2023-KMK2015,3H1P,HV,High Volume,1,10,Contoh Tabel C1.3/C1.9 Juknis Klaster 1 memakai nilai 6 sampai 10; batas 1 sampai 10 perlu konfirmasi
+2023-KMK2015,3H1P,HC,High Cost,1,10,Contoh Tabel C1.3/C1.9 Juknis Klaster 1 memakai nilai 6 sampai 10; batas 1 sampai 10 perlu konfirmasi
+2023-KMK2015,3H1P,PP,Problem Prone,1,10,Contoh Tabel C1.3/C1.9 Juknis Klaster 1 memakai nilai 6 sampai 10; batas 1 sampai 10 perlu konfirmasi

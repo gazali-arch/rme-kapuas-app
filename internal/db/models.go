@@ -221,6 +221,16 @@ type RawatInap struct {
 	UpdatedAt       time.Time
 }
 
+type RencanaPuskesmasRevisi struct {
+	FacilityID string
+	Tahun      int32
+	Versi      int32
+	Status     string
+	Isi        []byte
+	Oleh       string
+	DibuatAt   time.Time
+}
+
 type Role struct {
 	Kode      string
 	Nama      string
