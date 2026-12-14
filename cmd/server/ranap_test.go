@@ -138,6 +138,15 @@ func TestRawatInapHTTP(t *testing.T) {
 	if code, _ := pr.post(t, "/rme/ranap/"+rid+"/observasi", url.Values{"rr": {"16"}}, nil); code != http.StatusUnprocessableEntity {
 		t.Errorf("observasi setelah pulang = %d, want 422", code)
 	}
+	ad := masuk(t, srv, "admin1")
+	if code, page, _ := ad.get(t, "/rme/admin/bridging", nil); code != http.StatusOK || !strings.Contains(page, "ENCOUNTER_RANAP") || !strings.Contains(page, rid) || !strings.Contains(page, "peringatan pra-kirim") {
+		t.Errorf("antrean SATUSEHAT admin1 = %d, harus memuat pekerjaan %s dari rawat inap yang dipulangkan", code, rid)
+	} else if strings.Contains(page, "9999000000000005") || strings.Contains(page, "Dewi Lestari") {
+		t.Error("layar sinkronisasi tidak boleh menampilkan identitas pasien")
+	}
+	if code, _, _ := pr.get(t, "/rme/admin/bridging", nil); code != http.StatusForbidden {
+		t.Errorf("perawat1 membuka antrean SATUSEHAT = %d, want 403", code)
+	}
 	if code, page, _ := pr.get(t, "/rme/ranap/"+rid+"/klaim", nil); code != http.StatusOK || !strings.Contains(page, "Lembar Ringkasan Klaim") || !strings.Contains(page, "Belum lengkap") || !strings.Contains(page, "Penjamin kunjungan asal adalah BPJS/JKN") {
 		t.Errorf("halaman klaim = %d", code)
 	}

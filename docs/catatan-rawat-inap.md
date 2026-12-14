@@ -185,6 +185,30 @@ aplikasi (salinan SEP, kartu peserta, hasil penunjang, kuitansi kolektif, SPTJM)
 - **Perlu konfirmasi:** peran yang menyusun klaim (sekarang peran berizin periksa: dokter, perawat, bidan), butir berkas
   wajib per jenis klaim, dan tarif klaim yang dipakai.
 
+## Antrean pengiriman SATUSEHAT (outbox)
+
+Paket `internal/integrations/satusehat` dan layar `/rme/admin/bridging` (Admin Puskesmas dan Kapus). Handler klinis hanya
+menaruh pekerjaan di antrean (tabel `outbox_jobs`, dipartisi bulanan menurut `created_at`); pekerja latar (satu tick per
+menit, dibungkus `recover()`) yang memprosesnya. Sekarang yang masuk antrean adalah **Encounter rawat inap** ketika pasien
+dipulangkan, dalam bentuk Bundle transaction (Encounter class IMP berstatus selesai, diagnosis pulang `DD` berurut,
+durasi hari, kelas perawatan, disposisi pulang, riwayat status) sesuai koleksi Postman "02 Pelayanan - Rawat Inap".
+
+- **Idempoten:** kunci `ranap:<id>:pulang`; kunci yang sama tidak membuat pekerjaan kedua. Payload deterministik.
+- **Status:** MENUNGGU, MENUNGGU_KONFIGURASI (kredensial belum dipasang; tidak dihitung gagal), GAGAL_SEMENTARA (coba ulang
+  dengan jeda 1, 2, 4, ... menit, maksimal 1 jam; tanpa mengganggu layar petugas), BERHASIL, dan DEAD_LETTER (setelah tiga
+  penolakan data 4xx; Admin Puskesmas memperbaiki data lalu menekan "Kirim ulang"). Setiap pekerjaan menyimpan versi
+  terminologi (`SATUSEHAT-terminologi-V12.0`).
+- **Peringatan pra-kirim** (lokal, tidak memblokir): ID Organization Puskesmas belum dikonfigurasi, ID IHS pasien dan
+  dokter belum tercatat, ID Location ruang/tempat tidur dan ServiceRequest Surat Perintah Rawat belum ada. Payload
+  memakai NIK sebagai pengenal pasien sampai ID IHS tersedia.
+- **Layar sinkronisasi tidak menampilkan isi payload** (identitas dan diagnosis pasien), hanya status, percobaan, galat,
+  dan peringatan.
+- **Belum dibuat:** pengirim HTTP ke SATUSEHAT (OAuth2, pencarian IHS lewat NIK, kredensial di A-Dinkes), pengiriman
+  resource lain (Observation TTV, Procedure, MedicationRequest, INC/PNC/Neonatus/SHK/Data Kelahiran), pembuatan partisi
+  outbox oleh housekeeping (sementara partisi dibuat saat migrasi dan partisi default menampung sisanya), badge
+  notifikasi real-time (SSE), dan pengarsipan pekerjaan berhasil lebih dari 90 hari.
+- **Perlu konfirmasi:** ID Organization dan ID IHS dikelola siapa, serta kapan kredensial SATUSEHAT tersedia untuk uji.
+
 ## Menyusul
 
 Tab 5 PONED/persalinan (INC/PNC, neonatus, SHK, Data Kelahiran SATUSEHAT, Formulir 19), surat keterangan dan resume dalam
