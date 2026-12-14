@@ -1,0 +1,45 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title">
+    <h1>{{icon "clipboard-list"}} P2 Lokakarya Mini</h1>
+    <p class="muted small">{{.Unit.Nama}} · tahun <span class="num">{{.Tahun}}</span></p>
+  </div>
+  <form class="unit-form" method="get" action="/rme/manajemen/p2">
+    <label class="small muted" for="tahun">Tahun</label>
+    <select class="form-select form-select-sm" id="tahun" name="tahun">{{range .Pilihan}}<option value="{{.}}" {{if eq . $.Tahun}}selected{{end}}>{{.}}</option>{{end}}</select>
+    <button class="btn btn-ghost btn-sm" type="submit">Buka</button>
+  </form>
+</header>
+<p class="demo-banner" role="note">{{icon "info"}} Mengikuti Juknis ILP Klaster 1 Manajemen, bagian Penggerakan dan Pelaksanaan: lokakarya mini bulanan (pertama pada Januari, lalu rutin setiap bulan) dan triwulanan lintas sektor. Notulen memuat waktu, pemimpin, peserta, permasalahan, usulan pemecahan, kesimpulan, RTL, dan dokumentasi. RTL yang belum selesai dibawa ke lokakarya berikutnya untuk dipantau.</p>
+{{with .Pesan}}<p class="form-note warn" role="alert">{{.}}</p>{{end}}
+<section class="card" aria-labelledby="h-daftar">
+  <h2 id="h-daftar">Notulen</h2>
+  {{if .Daftar}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>No.</th><th>Jenis</th><th>Waktu</th><th>Pemimpin</th><th class="r">RTL</th><th>Status</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Daftar}}<tr>
+      <td class="mono small">{{.ID}}</td>
+      <td>{{$.M.NamaJenisLokmin .Jenis}}</td>
+      <td class="small">{{tgl .Waktu}} {{jam .Waktu}}</td>
+      <td class="small">{{.Pemimpin}}</td>
+      <td class="r num">{{len .RTLAktif}}</td>
+      <td>{{if .Terkunci}}<span class="chip st-ok">Ditetapkan</span>{{else}}<span class="chip st-wait">Draf</span>{{end}}</td>
+      <td><a class="btn btn-outline btn-sm" href="/rme/manajemen/p2/{{.ID}}">Buka</a></td>
+    </tr>{{end}}</tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "clipboard-list"}}<p>Belum ada notulen lokakarya mini pada tahun ini.</p></div>{{end}}
+</section>
+{{if .BolehUbah}}
+<section class="card" aria-labelledby="h-baru">
+  <h2 id="h-baru">Notulen baru</h2>
+  <form method="post" action="/rme/manajemen/p2" class="form-grid">
+    <div class="field"><label class="form-label" for="jenis">Jenis</label>
+      <select class="form-select" id="jenis" name="jenis" required>{{range .M.Lokmin}}<option value="{{.Kode}}">{{.Nama}}</option>{{end}}</select></div>
+    <div class="field"><label class="form-label" for="waktu">Tanggal dan jam</label>
+      <input class="form-input" id="waktu" name="waktu" type="datetime-local" required></div>
+    <div class="row-actions wide"><button class="btn btn-primary btn-sm" type="submit">Buat notulen</button></div>
+  </form>
+</section>
+{{end}}
+{{end}}
