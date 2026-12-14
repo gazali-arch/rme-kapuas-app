@@ -99,3 +99,20 @@ func TestPustuPasienBaru(t *testing.T) {
 		t.Error("pasien baru harus langsung ditemukan untuk didaftarkan")
 	}
 }
+
+// TestPustuMasukLewatPortalPustu: menu "Masuk Petugas, Pustu/UPKDK" memakai akun sungguhan yang sama dengan RME,
+// lalu langsung ke halaman desa nakes Pustu (sebelumnya masih login simulasi).
+func TestPustuMasukLewatPortalPustu(t *testing.T) {
+	srv := testServer(t)
+	k := tamu(t, srv)
+	if code, page, _ := k.get(t, "/login/pustu", nil); code != http.StatusOK || !strings.Contains(page, "pustu1") {
+		t.Fatalf("halaman masuk Pustu = %d, harus menyebut akun contoh pustu1", code)
+	}
+	code, body, _ := k.do(t, k.tahan, http.MethodPost, "/login/pustu", url.Values{"username": {"pustu1"}, "password": {"demo"}, "unit": {"Puskesmas Mantangai"}}, nil)
+	if code != http.StatusOK || !strings.Contains(body, `"/rme/pustu"`) {
+		t.Fatalf("masuk lewat portal Pustu = %d %s", code, body)
+	}
+	if code, page, _ := k.get(t, "/rme/pustu", nil); code != http.StatusOK || !strings.Contains(page, "Desa Pulau Kaladan") {
+		t.Errorf("halaman Pustu setelah masuk = %d", code)
+	}
+}
