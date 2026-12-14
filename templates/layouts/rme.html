@@ -11,8 +11,8 @@
 <body data-timeout="{{.TimeoutMS}}" data-staging="{{.Staging}}" data-idle-ms="{{.IdleMS}}" class="app{{if .Fokus}} is-fokus{{end}}">
 {{if .Staging}}<div class="staging-banner" role="status">LINGKUNGAN UJI COBA — DATA DUMMY</div>{{end}}
 <a class="skip" href="#konten">Lewati ke konten</a>
+<div class="top-wrap" id="top-wrap">
 <header class="topbar">
-  <button type="button" class="icon-btn" id="rail-toggle" aria-label="Menu ruang kerja" aria-expanded="false">{{icon "panel-left-close"}}</button>
   <a class="brand" href="/" aria-label="Portal publik">
     <img class="brand-logo" src="/static/img/lambang-kabupaten-kapuas.png" width="32" height="36" alt="">
     <span class="brand-title">{{if .Fokus}}{{.Unit.Nama}}{{else}}SIKDA-RME{{end}}</span>
@@ -45,6 +45,7 @@
       </form>{{else}}<label class="dd-field small muted" for="peran-aktif">Peran (contoh)
         <select class="form-select form-select-sm" id="peran-aktif">{{range .WS.Peran}}<option>{{.}}</option>{{end}}</select>
       </label>{{end}}
+      {{if izin .PeranAktif "kinerja.mandiri"}}<a class="dropdown-item" href="/rme/kinerja"><span>{{icon "badge-check"}} e-Kinerja Mandiri</span></a>{{end}}
       <a class="dropdown-item" href="/rme/pengaturan/preferensi"><span>{{icon "settings"}} Pengaturan</span></a>
       <a class="dropdown-item" href="/rme/pengaturan/panduan"><span>{{icon "book-open"}} Panduan</span></a>
       {{if .Pengguna}}<a class="dropdown-item" href="/rme/sandi"><span>{{icon "key-round"}} Ganti kata sandi</span></a>{{end}}
@@ -54,20 +55,29 @@
     </div>
   </div>
 </header>
-
-<div class="shell{{if .Fokus}} fokus{{end}}" id="shell">
-  {{if .Fokus}}<button type="button" class="rail-edge" id="rail-edge" aria-label="Buka menu ruang kerja" aria-expanded="false" title="Klik untuk membuka menu"><span aria-hidden="true">›</span></button>
-  <div class="rail-scrim" id="rail-scrim" hidden></div>{{end}}
-  <nav class="rail" aria-label="Menu {{.WS.Nama}}">
-    <ul>
-      {{range .WS.Menu}}
-      <li><a class="rail-item" href="{{.Link $.WS.Slug}}" data-rail-tip="{{.Nama}}">{{icon .Ikon}}<span class="rail-label">{{.Nama}}</span>{{if .Badge}}<span class="rail-badge" title="Contoh jumlah (data dummy)">{{.Badge}}</span>{{end}}</a></li>
+<nav class="menubar" id="menubar" aria-label="Menu {{.WS.Nama}}">
+  <ul class="mb-list">
+    {{if eq .WS.Slug "rme"}}{{range menuAtas .PeranAktif}}<li><button type="button" class="mb-btn" data-grup="{{.Slug}}" aria-expanded="false" aria-controls="mb-panel-{{.Slug}}">{{icon .Ikon}}<span>{{.Nama}}</span>{{icon "chevron-down"}}</button></li>
+    {{end}}{{else}}<li><button type="button" class="mb-btn" data-grup="menu" aria-expanded="false" aria-controls="mb-panel-menu">{{icon .WS.Ikon}}<span>Menu</span>{{icon "chevron-down"}}</button></li>{{end}}
+  </ul>
+</nav>
+<div class="mb-panels" id="mb-panels">
+  {{if eq .WS.Slug "rme"}}{{range menuAtas .PeranAktif}}<section class="mb-panel" id="mb-panel-{{.Slug}}" aria-label="{{.Nama}}" hidden>
+    <ul class="mb-tiles">
+      {{range .Ubin}}<li><a class="mb-tile" href="{{.Href}}">{{icon .Ikon}}<strong>{{.Nama}}</strong><span class="mb-ket">{{.Ringkas}}</span></a></li>
       {{end}}
     </ul>
-    <a class="rail-item" href="/rme/pengaturan/preferensi" data-rail-tip="Pengaturan">{{icon "settings"}}<span class="rail-label">Pengaturan</span></a>
-    <a class="rail-item rail-exit" href="/" data-rail-tip="Kembali ke portal publik">{{icon "arrow-left"}}<span class="rail-label">Portal publik</span></a>
-    {{if .Pengguna}}<a class="rail-item rail-keluar" href="/rme/keluar" data-rail-tip="Keluar dari akun">{{icon "log-out"}}<span class="rail-label">Keluar</span></a>{{end}}
-  </nav>
+  </section>
+  {{end}}{{else}}<section class="mb-panel" id="mb-panel-menu" aria-label="Menu {{.WS.Nama}}" hidden>
+    <ul class="mb-tiles">
+      {{range .WS.Menu}}<li><a class="mb-tile" href="{{.Link $.WS.Slug}}">{{icon .Ikon}}<strong>{{.Nama}}</strong>{{if .Badge}}<span class="mb-badge" title="Contoh jumlah (data dummy)">{{.Badge}}</span>{{end}}</a></li>
+      {{end}}
+    </ul>
+  </section>{{end}}
+</div>
+</div>
+
+<div class="shell" id="shell">
   <main id="konten" class="workspace-main">
     {{template "content" .}}
     <p class="muted small version">Prototipe, bukan sistem produksi · versi {{.Version}}</p>
@@ -83,21 +93,10 @@
   <div class="palette-box" role="dialog" aria-modal="true" aria-label="Cari menu">
     <div class="palette-cari">{{icon "search"}}<input id="palette-input" type="search" placeholder="Cari menu, pengaturan, atau bantuan" autocomplete="off" aria-controls="palette-list"></div>
     <ul id="palette-list" class="palette-list">
-      {{range .WS.Menu}}<li><a class="palette-item" href="{{.Link $.WS.Slug}}" data-kata="{{.Nama}} {{.Ringkas}} menu">{{icon .Ikon}}<span>{{.Nama}}</span><span class="muted small">Menu</span></a></li>{{end}}
+      {{if eq .WS.Slug "rme"}}{{range menuAtas .PeranAktif}}{{$g := .}}{{range .Ubin}}<li><a class="palette-item" href="{{.Href}}" data-kata="{{.Nama}} {{.Ringkas}} {{$g.Nama}} menu">{{icon .Ikon}}<span>{{.Nama}}</span><span class="muted small">{{$g.Nama}}</span></a></li>{{end}}{{end}}{{else}}{{range .WS.Menu}}<li><a class="palette-item" href="{{.Link $.WS.Slug}}" data-kata="{{.Nama}} {{.Ringkas}} menu">{{icon .Ikon}}<span>{{.Nama}}</span><span class="muted small">Menu</span></a></li>{{end}}{{end}}
       <li><a class="palette-item" href="/rme/pengaturan/preferensi" data-kata="pengaturan preferensi tema kepadatan">{{icon "sliders-horizontal"}}<span>Preferensi</span><span class="muted small">Pengaturan</span></a></li>
       <li><a class="palette-item" href="/rme/pengaturan/panduan" data-kata="panduan pintasan bantuan alur">{{icon "book-open"}}<span>Panduan</span><span class="muted small">Pengaturan</span></a></li>
-      <li><a class="palette-item" href="/rme/admin/jadwal" data-kata="jadwal poli jam pelayanan administrasi">{{icon "clock"}}<span>Jadwal dan poli</span><span class="muted small">Administrasi</span></a></li>
-      <li><a class="palette-item" href="/rme/admin/fitur" data-kata="fitur modul saklar administrasi">{{icon "toggle-right"}}<span>Fitur Puskesmas</span><span class="muted small">Administrasi</span></a></li>
-      <li><a class="palette-item" href="/rme/admin/pegawai" data-kata="pegawai nip ihs administrasi">{{icon "users"}}<span>Data pegawai</span><span class="muted small">Administrasi</span></a></li>
-      <li><a class="palette-item" href="/rme/admin/akun" data-kata="akun peran pengguna buat reset sandi administrasi">{{icon "key-round"}}<span>Akun dan peran</span><span class="muted small">Administrasi</span></a></li>
-      <li><a class="palette-item" href="/rme/admin/bridging" data-kata="bridging gagal kirim satusehat bpjs monitoring">{{icon "activity"}}<span>Monitoring bridging</span><span class="muted small">Administrasi</span></a></li>
-      <li><a class="palette-item" href="/rme/admin/diagnosa" data-kata="master data diagnosa icd-10 144 diagnosis">{{icon "database"}}<span>Master diagnosa</span><span class="muted small">Master data</span></a></li>
-      <li><a class="palette-item" href="/rme/admin/obat" data-kata="master data obat fornas kfa">{{icon "pill"}}<span>Master obat</span><span class="muted small">Master data</span></a></li>
-      <li><a class="palette-item" href="/rme/admin/tindakan" data-kata="master data tindakan tarif retribusi perda">{{icon "receipt"}}<span>Tindakan dan tarif</span><span class="muted small">Master data</span></a></li>
-      <li><a class="palette-item" href="/rme/admin/wilayah" data-kata="master data wilayah kerja desa posyandu sekolah sarana">{{icon "map-pin"}}<span>Wilayah kerja dan sarana</span><span class="muted small">Master data</span></a></li>
-      <li><a class="palette-item" href="/rme/admin/jejak" data-kata="jejak aktivitas audit log">{{icon "history"}}<span>Jejak aktivitas</span><span class="muted small">Administrasi</span></a></li>
       <li><a class="palette-item" href="/rme/keluar" data-kata="keluar logout akun">{{icon "log-out"}}<span>Keluar</span><span class="muted small">Akun</span></a></li>
-      <li><a class="palette-item" href="/rme/admin/koneksi" data-kata="koneksi bpjs satusehat sisrute ckg dukcapil status">{{icon "plug"}}<span>Status koneksi</span><span class="muted small">Administrasi</span></a></li>
       {{range .All}}<li><a class="palette-item" href="/rencana/{{.Slug}}" data-kata="{{.Nama}} ruang kerja portal">{{icon .Ikon}}<span>{{.Nama}}</span><span class="muted small">Ruang kerja</span></a></li>{{end}}
       <li><button type="button" class="palette-item" data-set-theme="light" data-kata="tema terang">{{icon "sun"}}<span>Tema terang</span><span class="muted small">Tampilan</span></button></li>
       <li><button type="button" class="palette-item" data-set-theme="mixed" data-kata="tema campuran">{{icon "sun-moon"}}<span>Tema campuran</span><span class="muted small">Tampilan</span></button></li>

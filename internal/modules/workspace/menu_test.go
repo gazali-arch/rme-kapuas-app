@@ -1,0 +1,89 @@
+package workspace
+
+import "testing"
+
+func namaGrup(gs []Grup) map[string]bool {
+	m := map[string]bool{}
+	for _, g := range gs {
+		m[g.Slug] = true
+	}
+	return m
+}
+
+func adaUbin(gs []Grup, href string) bool {
+	for _, g := range gs {
+		for _, u := range g.Ubin {
+			if u.Href == href {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// Loket tidak boleh melihat grup klinis, penunjang, laporan, manajemen, atau admin.
+func TestMenuAtasLoketHanyaLoket(t *testing.T) {
+	g := namaGrup(MenuAtas("loket_kasir"))
+	if !g["loket"] {
+		t.Fatal("loket harus melihat grup Loket")
+	}
+	for _, dilarang := range []string{"pelayanan", "penunjang", "laporan", "manajemen", "admin"} {
+		if g[dilarang] {
+			t.Errorf("loket tidak boleh melihat grup %s", dilarang)
+		}
+	}
+}
+
+func TestMenuAtasPerPeran(t *testing.T) {
+	cases := []struct {
+		peran  string
+		ada    []string
+		tidak  []string
+		ubinOk []string
+	}{
+		{"dokter", []string{"pelayanan"}, []string{"loket", "penunjang", "admin", "laporan"}, []string{"/rme/poli", "/rme/igd"}},
+		{"apoteker_unit", []string{"penunjang"}, []string{"loket", "pelayanan", "admin"}, []string{"/rme/apotek"}},
+		{"lab_analyst", []string{"penunjang"}, []string{"loket", "pelayanan"}, []string{"/rme/lab"}},
+		{"kapus", []string{"laporan", "manajemen", "admin"}, []string{"loket", "pelayanan", "penunjang"}, []string{"/rme/dasbor"}},
+		{"admin_puskesmas", []string{"laporan", "manajemen", "admin"}, []string{"loket", "pelayanan"}, []string{"/rme/admin/akun"}},
+		{"dinkes_bidang", []string{"laporan"}, []string{"loket", "pelayanan", "admin", "manajemen"}, []string{"/rme/laporan/pmk"}},
+	}
+	for _, c := range cases {
+		gs := MenuAtas(c.peran)
+		g := namaGrup(gs)
+		for _, s := range c.ada {
+			if !g[s] {
+				t.Errorf("%s: grup %s seharusnya tampil", c.peran, s)
+			}
+		}
+		for _, s := range c.tidak {
+			if g[s] {
+				t.Errorf("%s: grup %s seharusnya tersembunyi", c.peran, s)
+			}
+		}
+		for _, h := range c.ubinOk {
+			if !adaUbin(gs, h) {
+				t.Errorf("%s: ubin %s seharusnya tampil", c.peran, h)
+			}
+		}
+	}
+}
+
+// Kasir hanya tampil bagi peran dengan izin kasir; semua peran loket_kasir memilikinya pada prototipe.
+func TestMenuAtasPeranTakDikenalKosong(t *testing.T) {
+	if gs := MenuAtas("peran_tak_dikenal"); len(gs) != 0 {
+		t.Errorf("peran tak dikenal tidak boleh melihat menu, dapat %d grup", len(gs))
+	}
+}
+
+func TestMenuAtasTanpaSesiPratinjauSemua(t *testing.T) {
+	if len(MenuAtas("")) != len(urutanGrup) {
+		t.Error("tanpa sesi harus menampilkan semua grup sebagai pratinjau")
+	}
+}
+
+func TestBolehIzin(t *testing.T) {
+	if !Boleh("dokter", "kinerja.mandiri") || Boleh("kapus", "kinerja.mandiri") || !Boleh("", "apa-saja") {
+		t.Error("Boleh tidak sesuai matriks izin")
+	}
+}

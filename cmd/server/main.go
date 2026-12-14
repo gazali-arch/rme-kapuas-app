@@ -31,6 +31,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/sinkron"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
@@ -154,6 +155,8 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		funcs[k] = v
 	}
 	funcs["persen"] = laporan.TeksPersen
+	funcs["menuAtas"] = workspace.MenuAtas
+	funcs["izin"] = workspace.Boleh
 	rend, err := web.NewRenderer(rmekapuas.Assets, funcs)
 	if err != nil {
 		return nil, fmt.Errorf("siapkan template: %w", err)

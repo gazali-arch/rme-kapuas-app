@@ -43,38 +43,44 @@
   });
   markPressed();
 
-  /* ---------- Rail menu: ciut (portal rencana) atau tersembunyi (layar kerja) ---------- */
-  var shell = $('#shell');
-  var railBtn = $('#rail-toggle');
-  if (shell && shell.classList.contains('fokus')) {
-    // Layar kerja: menu tersembunyi sepenuhnya, dibuka dengan klik di tepi kiri.
-    var edge = $('#rail-edge');
-    var scrimRail = $('#rail-scrim');
-    var setOpen = function (open) {
-      shell.classList.toggle('rail-open', open);
-      if (edge) { edge.setAttribute('aria-expanded', String(open)); }
-      if (railBtn) { railBtn.setAttribute('aria-expanded', String(open)); }
-      if (scrimRail) { scrimRail.hidden = !open; }
-    };
-    var toggleRail = function () { setOpen(!shell.classList.contains('rail-open')); };
-    if (edge) { edge.addEventListener('click', toggleRail); }
-    if (railBtn) { railBtn.addEventListener('click', toggleRail); railBtn.setAttribute('aria-expanded', 'false'); }
-    if (scrimRail) { scrimRail.addEventListener('click', function () { setOpen(false); }); }
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setOpen(false); } });
-  } else if (shell && railBtn) {
-    var applyRail = function (collapsed) {
-      shell.classList.toggle('rail-collapsed', collapsed);
-      railBtn.setAttribute('aria-expanded', String(!collapsed));
-    };
-    var saved = null;
-    try { saved = localStorage.getItem('rme-rail'); } catch (e) { /* abaikan */ }
-    applyRail(saved === '1');
-    railBtn.addEventListener('click', function () {
-      var collapsed = !shell.classList.contains('rail-collapsed');
-      applyRail(collapsed);
-      try { localStorage.setItem('rme-rail', collapsed ? '1' : '0'); } catch (e) { /* abaikan */ }
+  /* ---------- Bilah menu atas: klik grup membuka panel ubin ikon ---------- */
+  var mbBtns = $all('.mb-btn');
+  var mbPanels = $all('.mb-panel');
+  var tutupMenu = function () {
+    mbBtns.forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+    mbPanels.forEach(function (p) { p.hidden = true; });
+  };
+  mbBtns.forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var panel = document.getElementById(btn.getAttribute('aria-controls'));
+      var buka = btn.getAttribute('aria-expanded') !== 'true';
+      tutupMenu();
+      if (buka && panel) {
+        btn.setAttribute('aria-expanded', 'true');
+        panel.hidden = false;
+      }
     });
-  }
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && !e.target.closest('.mb-panel') && !e.target.closest('.mb-btn')) { tutupMenu(); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { tutupMenu(); } });
+  // Tandai grup yang memuat halaman saat ini (ubin dengan alamat terpanjang yang cocok dengan alamat sekarang).
+  (function () {
+    var path = window.location.pathname;
+    var terbaik = null;
+    var panjang = 0;
+    mbPanels.forEach(function (p) {
+      $all('a.mb-tile', p).forEach(function (a) {
+        var h = a.getAttribute('href').split('#')[0];
+        if (h && (path === h || path.indexOf(h + '/') === 0) && h.length > panjang) { panjang = h.length; terbaik = p; }
+      });
+    });
+    if (terbaik) {
+      mbBtns.forEach(function (b) { if (b.getAttribute('aria-controls') === terbaik.id) { b.classList.add('aktif'); b.setAttribute('aria-current', 'page'); } });
+    }
+  }());
 
   /* ---------- Menu tarik-turun: portal, pemberitahuan, akun ---------- */
   var dropdowns = [['btn-portal', 'portal-dropdown'], ['btn-notif', 'notif-panel'], ['btn-user', 'user-panel']]
@@ -157,14 +163,12 @@
     document.addEventListener('mouseover', function (e) {
       var el = e.target.closest ? e.target.closest('[data-tip]') : null;
       if (el) { tip.textContent = el.getAttribute('data-tip'); tip.hidden = false; return; }
-      var rail = e.target.closest ? e.target.closest('[data-rail-tip]') : null;
-      if (rail && $('.rail-collapsed')) { tip.textContent = rail.getAttribute('data-rail-tip'); tip.hidden = false; }
     });
     document.addEventListener('mousemove', function (e) {
       if (!tip.hidden) { tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }
     });
     document.addEventListener('mouseout', function (e) {
-      var el = e.target.closest ? e.target.closest('[data-tip],[data-rail-tip]') : null;
+      var el = e.target.closest ? e.target.closest('[data-tip]') : null;
       if (el) { tip.hidden = true; }
     });
   }
