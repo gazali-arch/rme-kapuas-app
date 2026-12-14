@@ -44,14 +44,16 @@ var daftarMenu = []butirMenu{
 	{grup: "loket", izin: auth.IzinLoket, ubin: Ubin{"Master pasien", "users", "/rme/loket/pasien", "Cari dan daftarkan pasien"}},
 	{grup: "loket", izin: auth.IzinKasir, ubin: Ubin{"Kasir", "receipt", "/rme/loket/kasir", "Retribusi dan kuitansi"}},
 
-	{grup: "pelayanan", izin: auth.IzinAntreanPoli, ubin: Ubin{"Rawat jalan", "stethoscope", "/rme/poli", "Antrean dan pemeriksaan poli"}},
-	{grup: "pelayanan", izin: auth.IzinPeriksa, ubin: Ubin{"UGD, Rawat Inap, PONED", "ambulance", "/rme/igd", "Layanan 24 jam"}},
+	{grup: "pelayanan", izin: auth.IzinAntreanPoli, ubin: Ubin{"Rawat jalan", "stethoscope", "/rme/poli", "Poli umum, gigi, KIA, dan lainnya"}},
+	{grup: "pelayanan", izin: auth.IzinPeriksa, ubin: Ubin{"UGD, Rawat Inap, PONED", "ambulance", "/rme/igd", "Layanan 24 jam, terpisah dari rawat jalan"}},
 
 	{grup: "penunjang", izin: auth.IzinApotek, ubin: Ubin{"Apotek", "pill", "/rme/apotek", "Resep, penyerahan, stok"}},
 	{grup: "penunjang", izin: auth.IzinLab, ubin: Ubin{"Laboratorium", "flask-conical", "/rme/lab", "Worklist dan hasil"}},
 
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{"Dasbor", "layout-dashboard", "/rme/dasbor", "Ringkasan unit"}},
-	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{"Laporan PMK 31/2019", "chart-column", "/rme/laporan/pmk", "Formulir laporan bulanan"}},
+	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{"Laporan PMK 31/2019", "chart-column", "/rme/laporan/pmk", "Formulir 1–20 dan tutup buku"}},
+	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{"Laporan Klaster", "heart-pulse", "/rme/laporan/klaster", "PWS KIA, KB, Lansia, SPM"}},
+	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{"Rekap wilayah", "map-pin", "/rme/laporan/wilayah", "Per desa dan per Puskesmas"}},
 
 	{grup: "manajemen", peran: []string{"kapus", "pj_klaster", "admin_puskesmas"},
 		ubin: Ubin{"P1–P2–P3", "clipboard-list", "/rencana/rme#m-manajemen", "Perencanaan, pelaksanaan, pengawasan"}},

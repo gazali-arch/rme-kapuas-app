@@ -145,12 +145,22 @@ func poliAwal(hariIni []loket.Baris, nakes string) string {
 
 func (h *Handler) antrean(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "Rawat Jalan")
-	polis := h.s.Lk.PoliUntuk(b.Unit)
+	// UGD dan PONED berdiri sendiri di hub /rme/igd: bukan lagi pilihan poli Rawat Jalan.
+	var polis []loket.Poli
+	for _, p := range h.s.Lk.PoliUntuk(b.Unit) {
+		if !p.HanyaRanap {
+			polis = append(polis, p)
+		}
+	}
 	sah := func(kode string) bool {
 		p, ok := loket.PoliByKode(kode)
-		return ok && (!p.HanyaRanap || b.Unit.Ranap())
+		return ok && !p.HanyaRanap
 	}
 	poli := r.URL.Query().Get("poli")
+	if p, ok := loket.PoliByKode(poli); ok && p.HanyaRanap {
+		http.Redirect(w, r, "/rme/igd?tab=ugd", http.StatusSeeOther)
+		return
+	}
 	switch {
 	case sah(poli):
 		http.SetCookie(w, &http.Cookie{Name: cookiePoli, Value: poli, Path: "/rme/poli", HttpOnly: true, SameSite: http.SameSiteStrictMode, // #nosec G124 -- Secure mengikuti HTTPS, lihat auth.Aman

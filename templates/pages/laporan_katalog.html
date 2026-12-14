@@ -15,7 +15,7 @@
       <button class="btn btn-primary btn-sm" type="submit">{{icon "badge-check"}} Sahkan laporan {{.PeriodeLalu}}</button></form>{{end}}
   </div>
   <p><a class="btn btn-outline btn-sm" href="/rme/laporan/wilayah">{{icon "list-ordered"}} Rekap wilayah (per desa / per Puskesmas)</a></p>
-  <p class="muted small">Formulir 1–20 sesuai Lampiran Permenkes 31/2019 tentang Sistem Informasi Puskesmas. Penanda klaster menunjukkan klaster ILP yang datanya masuk ke formulir.</p>
+  <p class="muted small">Formulir 1–20 sesuai Lampiran Permenkes 31/2019 tentang Sistem Informasi Puskesmas. "Data dari" menunjukkan klaster ILP yang datanya masuk ke formulir; laporan program per klaster ada di menu Laporan Klaster.</p>
   {{else}}<p class="muted small">Laporan program per klaster mengikuti format Dinkes Kab. Kapuas yang sudah tersedia. Format lain menyusul.</p>{{end}}
   <p class="muted small">Sumber data:
     <span class="chip st-ok">Otomatis dari RME</span> dihitung dari pelayanan yang tercatat;
@@ -31,7 +31,7 @@
     <tbody>{{range .Item}}<tr>
       <td class="small"><strong>{{.Kode}}</strong></td>
       <td>{{if .Tersedia}}<a href="{{.Rute}}"><strong>{{.Judul}}</strong></a>{{else}}{{.Judul}}{{end}}
-        <br>{{range .LabelKlaster}}<span class="chip">{{.}}</span> {{end}}
+        {{with .LabelKlaster}}<br><span class="muted small">Data dari:</span> {{range .}}<span class="chip">{{.}}</span> {{end}}{{end}}
         {{with .Keterangan}}<br><span class="muted small">{{.}}</span>{{end}}</td>
       <td class="small">{{.Periode}}</td>
       <td>{{if eq .Sumber "otomatis"}}<span class="chip st-ok">Otomatis dari RME</span>{{else if eq .Sumber "campuran"}}<span class="chip st-do">RME + isian</span>{{else if eq .Sumber "manual"}}<span class="chip st-wait">Isian Puskesmas</span>{{else}}<span class="chip st-call">Dari e-PKP</span>{{end}}</td>

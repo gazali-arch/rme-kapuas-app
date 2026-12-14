@@ -250,8 +250,11 @@ func TestUGDHTTP(t *testing.T) {
 		}
 	}
 	dok := masuk(t, srv, "dokter1")
-	if _, page, _ := dok.get(t, "/rme/poli?poli=UGD", nil); !strings.Contains(page, `href="/rme/igd?tab=ugd"`) {
-		t.Error("antrean Rawat Jalan poli UGD harus menautkan ke halaman UGD")
+	if code, _, hdr := dok.do(t, dok.tahan, http.MethodGet, "/rme/poli?poli=UGD", nil, nil); code != http.StatusSeeOther || hdr.Get("Location") != "/rme/igd?tab=ugd" {
+		t.Errorf("poli UGD di Rawat Jalan harus dialihkan ke hub UGD, dapat %d %q", code, hdr.Get("Location"))
+	}
+	if _, page, _ := dok.get(t, "/rme/poli", nil); strings.Contains(page, "poli=UGD") {
+		t.Error("Rawat Jalan tidak boleh lagi menampilkan pilihan poli UGD")
 	}
 	if code, _ := dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil); code != http.StatusSeeOther {
 		t.Fatalf("mulai periksa UGD = %d", code)
