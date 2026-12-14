@@ -154,7 +154,12 @@ func (s *Sessions) Create(u User) (Session, error) {
 
 // Get mengembalikan salinan sesi dan memperbarui waktu aktif. Sesi yang melewati batas diam dihapus. Setelah
 // aplikasi dinyalakan ulang, sesi dibaca kembali dari database.
-func (s *Sessions) Get(id string) (Session, bool) {
+func (s *Sessions) Get(id string) (Session, bool) { return s.get(id, true) }
+
+// Intip membaca sesi tanpa memperpanjang batas diamnya (untuk lonceng pemberitahuan yang memperbarui diri sendiri).
+func (s *Sessions) Intip(id string) (Session, bool) { return s.get(id, false) }
+
+func (s *Sessions) get(id string, sentuh bool) (Session, bool) {
 	if id == "" {
 		return Session{}, false
 	}
@@ -183,6 +188,9 @@ func (s *Sessions) Get(id string) (Session, bool) {
 	if now.Sub(ss.Terakhir) > s.idle {
 		s.buang(id)
 		return Session{}, false
+	}
+	if !sentuh {
+		return *ss, true
 	}
 	if s.simpan != nil && now.Sub(s.sentuh[id]) >= SelaSentuh {
 		ctx, cancel := ctxSesi()

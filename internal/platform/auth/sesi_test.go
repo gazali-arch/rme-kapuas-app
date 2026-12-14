@@ -117,3 +117,28 @@ func TestSesiBertahanSaatMulaiUlang(t *testing.T) {
 		t.Error("sesi b harus hilang juga dari database")
 	}
 }
+
+// Lonceng pemberitahuan memakai Intip: sesi tidak diperpanjang, sehingga batas diam 30 menit tetap berlaku walau
+// lonceng memperbarui diri terus (AGENTS 3.7).
+func TestIntipTidakMemperpanjangSesi(t *testing.T) {
+	now := time.Date(2027, 1, 4, 8, 0, 0, 0, time.UTC)
+	s := NewSessions(30 * time.Minute)
+	s.now = func() time.Time { return now }
+	sess, err := s.Create(User{ID: "u-1", Username: "dokter.uji", Nama: "Dokter", Penugasan: []Penugasan{{Peran: "dokter"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 5; i++ {
+		now = now.Add(5 * time.Minute)
+		if _, ok := s.Intip(sess.ID); !ok {
+			t.Fatalf("Intip menit ke-%d harus menemukan sesi", (i+1)*5)
+		}
+	}
+	now = now.Add(6 * time.Minute) // 31 menit tanpa aktivitas pengguna
+	if _, ok := s.Intip(sess.ID); ok {
+		t.Error("sesi harus berakhir setelah 30 menit walau lonceng terus memeriksa")
+	}
+	if _, ok := s.Get(sess.ID); ok {
+		t.Error("sesi yang berakhir tidak boleh hidup lagi")
+	}
+}

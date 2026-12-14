@@ -730,3 +730,58 @@ document.addEventListener('click', function (e) {
   var t = e.target.closest ? e.target.closest('[data-print]') : null;
   if (t) { e.preventDefault(); window.print(); }
 });
+
+/* ---------- Lonceng pemberitahuan: jumlah pekerjaan menunggu, diperbarui lewat SSE (AGENTS 8B.D) ---------- */
+(function () {
+  var wadah = document.getElementById('notif');
+  if (!wadah) { return; }
+  var jalur = wadah.getAttribute('data-notif');
+  var badge = document.getElementById('notif-badge');
+  var isi = document.getElementById('notif-isi');
+  var tombol = document.getElementById('btn-notif');
+  function tampil(data) {
+    var total = (data && data.total) || 0;
+    var penting = false;
+    while (isi.firstChild) { isi.removeChild(isi.firstChild); }
+    (data && data.butir || []).forEach(function (b) {
+      var a = document.createElement('a');
+      a.className = 'dropdown-item' + (b.penting ? ' notif-penting' : '');
+      a.href = b.href;
+      var s = document.createElement('span');
+      var n = document.createElement('strong');
+      n.className = 'num';
+      n.textContent = String(b.jumlah);
+      s.appendChild(n);
+      s.appendChild(document.createTextNode(' ' + b.teks));
+      a.appendChild(s);
+      isi.appendChild(a);
+      penting = penting || b.penting;
+    });
+    if (!isi.firstChild) {
+      var p = document.createElement('p');
+      p.className = 'dd-field muted small';
+      p.textContent = 'Tidak ada pekerjaan yang menunggu.';
+      isi.appendChild(p);
+    }
+    badge.hidden = total === 0;
+    badge.textContent = total > 99 ? '99+' : String(total);
+    badge.classList.toggle('tenang', !penting);
+    tombol.setAttribute('aria-label', total ? 'Pemberitahuan, ' + total + ' pekerjaan menunggu' : 'Pemberitahuan, tidak ada');
+  }
+  function muat() {
+    fetch(jalur, { headers: { 'X-Fragment': '1' }, credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d) { tampil(d); } })
+      .catch(function () { /* jaringan putus: biarkan isi terakhir */ });
+  }
+  muat();
+  if (window.EventSource) {
+    var es = new EventSource(jalur + '/sse');
+    es.addEventListener('ringkasan', function (e) {
+      try { tampil(JSON.parse(e.data)); } catch (err) { /* abaikan data rusak */ }
+    });
+    es.addEventListener('sesi', function () { es.close(); });
+  } else {
+    setInterval(muat, 60000);
+  }
+}());

@@ -38,6 +38,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/housekeeping"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/notifikasi"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 	"github.com/gazali-arch/rme-kapuas-app/internal/reporting"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -476,6 +477,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	mh := manajemen.New(cfg, rend, rencana, store)
 	mh.PIN = authSvc // penetapan dokumen perencanaan dengan PIN Kepala Puskesmas
 	mh.Routes(mux)
+	lonceng := notifikasi.Baru()
+	sumberNotifikasi(lonceng, store, periksa, labor, farmasi, inap, antrean)
+	lonceng.Routes(mux)
 	peng := pengaturan.New(cfg, rend, store, cat, wil)
 	peng.SetAuth(authSvc)
 	if pool != nil {
@@ -489,6 +493,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: auth.JalurSandi, Izin: ""}, // setiap akun yang masuk boleh mengganti kata sandinya
 		{Awalan: auth.JalurTOTP, Izin: ""},
 		{Awalan: auth.JalurSesi, Izin: ""},
+		{Awalan: auth.JalurNotifikasi, Izin: ""}, // lonceng: setiap akun yang masuk; isi disaring menurut peran aktif
 		{Awalan: "/rme/peran", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/pengaturan", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/admin", Izin: auth.IzinAdmin},

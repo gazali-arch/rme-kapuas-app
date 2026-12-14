@@ -57,8 +57,13 @@ func (s *Service) Wajib(next http.Handler, awalan string, aturan []Aturan) http.
 		}
 		var sess Session
 		var ok bool
+		intip := strings.HasPrefix(r.URL.Path, JalurNotifikasi)
 		if c, err := r.Cookie(CookieSesi); err == nil {
-			sess, ok = s.Sessions.Get(c.Value)
+			if intip {
+				sess, ok = s.Sessions.Intip(c.Value)
+			} else {
+				sess, ok = s.Sessions.Get(c.Value)
+			}
 		}
 		if !ok {
 			if r.Header.Get("X-Autosave") == "1" {
@@ -106,8 +111,23 @@ func (s *Service) Wajib(next http.Handler, awalan string, aturan []Aturan) http.
 			tolak(w, sess)
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(WithSession(r.Context(), sess)))
+		ctx := WithSession(r.Context(), sess)
+		if intip {
+			ctx = context.WithValue(ctx, kunciCek{}, func(id string) bool { _, ada := s.Sessions.Intip(id); return ada })
+		}
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// JalurNotifikasi adalah awalan lonceng pemberitahuan. Permintaan di bawahnya tidak memperpanjang batas diam sesi.
+const JalurNotifikasi = "/rme/notifikasi"
+
+type kunciCek struct{}
+
+// CekSesi mengembalikan pemeriksa sesi tanpa memperpanjang batas diam (hanya pada jalur pemberitahuan), atau nil.
+func CekSesi(r *http.Request) func(id string) bool {
+	f, _ := r.Context().Value(kunciCek{}).(func(id string) bool)
+	return f
 }
 
 func tulisJSON(w http.ResponseWriter, status int, v any) {

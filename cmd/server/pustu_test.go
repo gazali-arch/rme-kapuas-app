@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
@@ -212,5 +214,47 @@ func TestPustuKunjunganSehatDanRekap(t *testing.T) {
 	}
 	if code, _, _ := pu.get(t, "/rme/laporan/jejaring", nil); code != http.StatusForbidden {
 		t.Errorf("nakes Pustu membuka rekap Puskesmas = %d, want 403", code)
+	}
+}
+
+// TestLoncengPemberitahuan: isi lonceng menurut peran aktif (tanpa nama pasien), dan aliran SSE mengirim ringkasan.
+func TestLoncengPemberitahuan(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	dok := masuk(t, srv, "dokter1")
+	code, body, _ := dok.get(t, "/rme/notifikasi", nil)
+	if code != http.StatusOK || !strings.Contains(body, "pasien menunggu di Rawat Jalan") || strings.Contains(body, "Paulus") {
+		t.Fatalf("lonceng dokter = %d %s", code, body)
+	}
+	if _, body, _ := lk.get(t, "/rme/notifikasi", nil); strings.Contains(body, "Rawat Jalan") || !strings.Contains(body, "tagihan belum dibayar") {
+		t.Errorf("lonceng loket harus memuat tagihan, bukan antrean klinis: %s", body)
+	}
+	if _, page, _ := dok.get(t, "/rme/poli", nil); !strings.Contains(page, `data-notif="/rme/notifikasi"`) || strings.Contains(page, "(contoh)\" aria-expanded") {
+		t.Error("lonceng di header harus memakai data sungguhan")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/rme/notifikasi/sse", nil)
+	req.Header.Set("Accept", "text/event-stream")
+	resp, err := dok.ikuti.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if ct := resp.Header.Get("Content-Type"); ct != "text/event-stream" {
+		t.Fatalf("Content-Type SSE = %q", ct)
+	}
+	buf := make([]byte, 0, 4096)
+	tmp := make([]byte, 1024)
+	for !strings.Contains(string(buf), "event: ringkasan") {
+		n, err := resp.Body.Read(tmp)
+		buf = append(buf, tmp[:n]...)
+		if err != nil {
+			t.Fatalf("aliran SSE berhenti sebelum ringkasan: %v (%s)", err, buf)
+		}
+	}
+	if !strings.Contains(string(buf), "pasien menunggu") {
+		t.Errorf("ringkasan SSE = %s", buf)
 	}
 }

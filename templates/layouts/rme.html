@@ -32,15 +32,13 @@
   <div class="topbar-spacer"></div>
   <button type="button" class="icon-btn" id="btn-search" aria-label="Cari menu (Ctrl+K)" title="Cari menu (Ctrl+K)">{{icon "search"}}</button>
   <button type="button" class="icon-btn" id="btn-tema" aria-label="Ganti tema tampilan" title="Ganti tema tampilan"><span class="tema-bulat" aria-hidden="true"></span></button>
-  <div class="menu-wrap">
-    <button type="button" class="icon-btn" id="btn-notif" aria-label="Pemberitahuan, 3 belum dibaca (contoh)" aria-expanded="false" aria-controls="notif-panel">{{icon "bell"}}<span class="notif-badge" aria-hidden="true">3</span></button>
+  {{if .Pengguna}}<div class="menu-wrap" id="notif" data-notif="/rme/notifikasi">
+    <button type="button" class="icon-btn" id="btn-notif" aria-label="Pemberitahuan" aria-expanded="false" aria-controls="notif-panel">{{icon "bell"}}<span class="notif-badge" id="notif-badge" aria-hidden="true" hidden></span></button>
     <div id="notif-panel" class="dropdown dd-right" hidden>
-      <p class="dd-judul">Pemberitahuan <span class="chip contoh">contoh</span></p>
-      <a class="dropdown-item" href="/rme/admin/bridging"><span>{{icon "activity"}} 3 pengiriman gagal perlu diperbaiki</span></a>
-      <a class="dropdown-item" href="/rme/loket/antrean"><span>{{icon "list-ordered"}} Antrean hari ini</span></a>
-      <a class="dropdown-item" href="/rencana/rme"><span>{{icon "info"}} Stok kritis dan laporan: menyusul</span></a>
+      <p class="dd-judul">Pemberitahuan</p>
+      <div id="notif-isi" aria-live="polite"><p class="dd-field muted small">Memuat…</p></div>
     </div>
-  </div>
+  </div>{{end}}
   <div class="menu-wrap">
     <button type="button" class="icon-btn" id="btn-user" aria-label="Akun dan pengaturan" aria-expanded="false" aria-controls="user-panel">{{icon "user-round"}}</button>
     <div id="user-panel" class="dropdown dd-right" hidden>
