@@ -30,8 +30,8 @@
     </div>
   </div>{{end}}
   <div class="topbar-spacer"></div>
-  <button type="button" class="icon-btn" id="btn-tema" aria-label="Ganti tema tampilan" title="Ganti tema tampilan"><span class="tema-bulat" aria-hidden="true"></span></button>
   <button type="button" class="icon-btn" id="btn-search" aria-label="Cari menu (Ctrl+K)" title="Cari menu (Ctrl+K)">{{icon "search"}}</button>
+  <button type="button" class="icon-btn" id="btn-tema" aria-label="Ganti tema tampilan" title="Ganti tema tampilan"><span class="tema-bulat" aria-hidden="true"></span></button>
   <div class="menu-wrap">
     <button type="button" class="icon-btn" id="btn-notif" aria-label="Pemberitahuan, 3 belum dibaca (contoh)" aria-expanded="false" aria-controls="notif-panel">{{icon "bell"}}<span class="notif-badge" aria-hidden="true">3</span></button>
     <div id="notif-panel" class="dropdown dd-right" hidden>
@@ -54,6 +54,7 @@
       </label>{{end}}
       {{if izin .PeranAktif "kinerja.mandiri"}}<a class="dropdown-item" href="/rme/kinerja"><span>{{icon "badge-check"}} e-Kinerja Mandiri</span></a>{{end}}
       <a class="dropdown-item" href="/rme/pengaturan/preferensi"><span>{{icon "settings"}} Pengaturan</span></a>
+      {{if .Pengguna}}<a class="dropdown-item" href="/rme/pengaturan/pin"><span>{{icon "key-round"}} PIN tanda tangan</span></a>{{end}}
       <a class="dropdown-item" href="/rme/pengaturan/panduan"><span>{{icon "book-open"}} Panduan</span></a>
       {{if .Pengguna}}<a class="dropdown-item" href="/rme/sandi"><span>{{icon "key-round"}} Ganti kata sandi</span></a>{{end}}
       <a class="dropdown-item" href="/rencana/{{.WS.Slug}}/bantuan" data-drawer><span>{{icon "circle-question-mark"}} Bantuan halaman ini</span></a>
@@ -65,7 +66,7 @@
 <div class="mb-panels" id="mb-panels">
   {{if eq .WS.Slug "rme"}}{{range menuAtas .PeranAktif}}<section class="mb-panel" id="mb-panel-{{.Slug}}" aria-label="{{.Nama}}" hidden>
     <ul class="mb-tiles">
-      {{range .Ubin}}<li><a class="mb-tile" href="{{.Href}}">{{icon .Ikon}}<strong>{{.Nama}}</strong><span class="mb-ket">{{.Ringkas}}</span></a></li>
+      {{$b := ""}}{{range .Ubin}}{{if and .Bagian (ne .Bagian $b)}}<li class="mb-bagian">{{.Bagian}}</li>{{$b = .Bagian}}{{end}}<li><a class="mb-tile" href="{{.Href}}">{{icon .Ikon}}<strong>{{.Nama}}</strong><span class="mb-ket">{{.Ringkas}}</span></a></li>
       {{end}}
     </ul>
   </section>
