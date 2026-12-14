@@ -86,3 +86,51 @@ func TestAgregasiMemisahkanPemeriksaDanRentangBulan(t *testing.T) {
 		t.Errorf("pemeriksaan belum selesai ikut dihitung: %+v", gotA.Harian)
 	}
 }
+
+// Layanan UGD, Rawat Inap, dan PONED masuk ke rekap; butir di luar bulan atau tanpa jenis diabaikan.
+func TestAgregasiLengkapTambahanRanap(t *testing.T) {
+	lk, err := loket.NewStore(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rj := rajal.NewStore(lk, cat)
+	unit := lk.UnitByID("pkm-mantangai")
+	awal := time.Date(2026, time.December, 1, 0, 0, 0, 0, loket.WIB)
+	akhir := awal.AddDate(0, 1, 0)
+	tambahan := []Butir{
+		{Waktu: awal.Add(10 * time.Hour), Jenis: "Triase UGD"},
+		{Waktu: awal.Add(11 * time.Hour), Jenis: "Triase UGD"},
+		{Waktu: awal.Add(30 * time.Hour), Jenis: "Surat Keterangan Lahir"},
+		{Waktu: awal.Add(-time.Hour), Jenis: "Triase UGD"},
+		{Waktu: akhir, Jenis: "Triase UGD"},
+		{Waktu: awal.Add(time.Hour), Jenis: ""},
+	}
+	got := AgregasiLengkap(rj, nil, nil, unit, "bidan-a", awal, akhir, tambahan)
+	jumlah := map[string]int{}
+	for _, b := range got.Ringkas {
+		jumlah[b.Jenis] = b.Jumlah
+	}
+	if jumlah["Triase UGD"] != 2 || jumlah["Surat Keterangan Lahir"] != 1 || len(jumlah) != 2 {
+		t.Errorf("ringkasan = %+v", got.Ringkas)
+	}
+	if len(got.Harian) != 2 || got.Harian[0].Ranap != 2 || got.Harian[1].Ranap != 1 {
+		t.Errorf("harian = %+v", got.Harian)
+	}
+}
+
+func TestValidAwalBulanDuaBelasBulan(t *testing.T) {
+	now := time.Date(2026, time.December, 15, 10, 0, 0, 0, loket.WIB)
+	if _, ok := ValidAwalBulan(now, "2026-01"); !ok {
+		t.Error("bulan ke-12 ke belakang harus boleh")
+	}
+	if _, ok := ValidAwalBulan(now, "2025-12"); ok {
+		t.Error("bulan ke-13 ke belakang tidak boleh")
+	}
+	if _, ok := ValidAwalBulan(now, "2027-01"); ok {
+		t.Error("bulan depan tidak boleh")
+	}
+}

@@ -1276,7 +1276,7 @@ func TestEKinerjaMandiriPrivasiIdentitasDanIzin(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("e-Kinerja dokter = %d", code)
 	}
-	if !strings.Contains(page, "Kunjungan Sakit") || !strings.Contains(page, "Rekap per hari") {
+	if !strings.Contains(page, "Kunjungan Sakit") || !strings.Contains(page, "Rekap per hari") || !strings.Contains(page, "Jejak Layanan Saya") {
 		t.Fatal("halaman e-Kinerja tidak menampilkan ringkasan layanan")
 	}
 	for _, dilarang := range []string{"Paulus Dummy", "RM-", "J06.9", "620301"} {

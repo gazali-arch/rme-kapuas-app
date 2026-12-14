@@ -1,4 +1,5 @@
-// Package kinerja menyusun rekap layanan mandiri per pegawai tanpa identitas pasien.
+// Package kinerja menyusun "Jejak Layanan Saya": rekap layanan yang ditandatangani atau dicatat oleh akun
+// sendiri, untuk bukti e-Kinerja dan perpanjangan SIP, tanpa identitas pasien.
 package kinerja
 
 import (
@@ -27,7 +28,20 @@ type BarisHarian struct {
 	Tindakan    int
 	Penyerahan  int
 	LabValidasi int
+	// Ranap menghitung layanan UGD, Rawat Inap, dan PONED (triase, CPPT, resume pulang, SKL, verifikasi instruksi).
+	Ranap int
 }
+
+// Butir adalah satu layanan tambahan milik akun dari modul lain (UGD, Rawat Inap, PONED). Hanya waktu dan jenis
+// layanan; tidak membawa identitas pasien.
+type Butir struct {
+	Waktu time.Time
+	Jenis string
+}
+
+// JendelaBulan adalah jumlah bulan terakhir (termasuk bulan berjalan) yang dapat dipilih. Dua belas bulan agar
+// rekap dapat dipakai untuk bukti praktik saat perpanjangan SIP. Masa yang diminta dinas perizinan perlu dikonfirmasi.
+const JendelaBulan = 12
 
 // Rekap adalah hasil agregasi bulanan milik satu akun pada satu unit.
 type Rekap struct {
@@ -35,12 +49,12 @@ type Rekap struct {
 	Harian  []BarisHarian
 }
 
-// ValidAwalBulan mengembalikan awal bulan WIB dan memastikan bulan ada dalam jendela tiga bulan.
+// ValidAwalBulan mengembalikan awal bulan WIB dan memastikan bulan ada dalam jendela JendelaBulan.
 func ValidAwalBulan(now time.Time, bulan string) (time.Time, bool) {
 	now = now.In(loket.WIB)
 	awalSekarang := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loket.WIB)
 	allowed := map[string]bool{}
-	for i := 0; i < 3; i++ {
+	for i := 0; i < JendelaBulan; i++ {
 		x := awalSekarang.AddDate(0, -i, 0)
 		allowed[x.Format("2006-01")] = true
 	}
@@ -56,6 +70,12 @@ func ValidAwalBulan(now time.Time, bulan string) (time.Time, bool) {
 
 // Agregasi menghitung rekap milik userID pada unit dalam rentang [awal, akhir).
 func Agregasi(rj *rajal.Store, farmasi *apotek.Store, labor *lab.Store, unit loket.Unit, userID string, awal, akhir time.Time) Rekap {
+	return AgregasiLengkap(rj, farmasi, labor, unit, userID, awal, akhir, nil)
+}
+
+// AgregasiLengkap seperti Agregasi, ditambah layanan UGD, Rawat Inap, dan PONED milik akun. Butir di luar rentang
+// diabaikan di sini juga, sehingga penyedia yang longgar tidak membocorkan bulan lain.
+func AgregasiLengkap(rj *rajal.Store, farmasi *apotek.Store, labor *lab.Store, unit loket.Unit, userID string, awal, akhir time.Time, tambahan []Butir) Rekap {
 	rekap := Rekap{}
 	ringkas := map[string]int{}
 	hari := map[string]*BarisHarian{}
@@ -120,6 +140,14 @@ func Agregasi(rj *rajal.Store, farmasi *apotek.Store, labor *lab.Store, unit lok
 				ringkas["Validasi laboratorium"]++
 			}
 		}
+	}
+
+	for _, x := range tambahan {
+		if x.Waktu.Before(awal) || !x.Waktu.Before(akhir) || x.Jenis == "" {
+			continue
+		}
+		dapatHari(x.Waktu).Ranap++
+		ringkas[x.Jenis]++
 	}
 
 	for nama, jumlah := range ringkas {
