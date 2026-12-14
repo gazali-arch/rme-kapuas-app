@@ -809,7 +809,11 @@ html[data-theme="mixed"] .topbar .mb-btn.aktif, html[data-theme="dark"] .topbar 
 #btn-tema[data-tema="mixed"] .tema-bulat { background: linear-gradient(90deg, #0f172a 50%, #fff 50%); }
 #btn-tema[data-tema="dark"] .tema-bulat { background: #0f172a; border-color: #f8fafc; }
 html[data-theme="light"] #btn-tema[data-tema="dark"] .tema-bulat { border-color: currentColor; }
-@media (max-width: 1100px) {
-  .topbar .menubar { order: 10; flex: 1 1 100%; margin-left: 0; overflow-x: auto; }
-  .topbar .mb-list { flex-wrap: nowrap; }
+/* Menu tetap sebaris dengan nama Puskesmas; bila sempit, daftar grup bisa digeser menyamping (tanpa batang gulir). */
+.topbar .menubar { overflow-x: auto; scrollbar-width: none; }
+.topbar .menubar::-webkit-scrollbar { display: none; }
+.topbar .mb-list { flex-wrap: nowrap; }
+.topbar .mb-btn { white-space: nowrap; }
+@media (max-width: 760px) {
+  .topbar .menubar { order: 10; flex: 1 1 100%; margin-left: 0; }
 }
