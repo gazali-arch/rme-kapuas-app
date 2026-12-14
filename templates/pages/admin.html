@@ -1,7 +1,6 @@
 {{define "layout"}}{{template "rme" .}}{{end}}
 {{define "content"}}
-<div class="pengaturan-grid">
-  {{template "sub_menu" .}}
+<div class="pengaturan-satu">
   <section class="card pengaturan-isi" aria-labelledby="h-sub">
   <p class="demo-banner" role="note">{{icon "info"}} Untuk peran <strong>admin_puskesmas</strong> dan <strong>kapus</strong>. Prototipe: halaman ini baru hanya-baca. Kredensial koneksi BPJS, SATUSEHAT, SISRUTE, dan CKG tidak diatur di sini, tetapi di A-Dinkes.</p>
   {{if eq .Sub "jadwal"}}

@@ -87,3 +87,23 @@ func TestBolehIzin(t *testing.T) {
 		t.Error("Boleh tidak sesuai matriks izin")
 	}
 }
+
+// Seluruh submenu Administrasi (dahulu sidebar) harus ada pada panel grup Admin, dikelompokkan per bagian.
+func TestMenuAdminMemuatSemuaSubmenu(t *testing.T) {
+	gs := MenuAtas("admin_puskesmas")
+	for _, h := range []string{"jadwal", "fitur", "pegawai", "akun", "ruang", "diagnosa", "tindakan", "obat", "wilayah", "puskesmas", "lainnya", "bridging", "koneksi", "jejak"} {
+		if !adaUbin(gs, "/rme/admin/"+h) {
+			t.Errorf("ubin /rme/admin/%s hilang dari grup Admin", h)
+		}
+	}
+	for _, g := range gs {
+		if g.Slug != "admin" {
+			continue
+		}
+		for _, u := range g.Ubin {
+			if u.Bagian == "" {
+				t.Errorf("ubin %s tanpa bagian", u.Nama)
+			}
+		}
+	}
+}
