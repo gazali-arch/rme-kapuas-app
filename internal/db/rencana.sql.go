@@ -10,6 +10,39 @@ import (
 	"time"
 )
 
+const revisiLokminTerakhir = `-- name: RevisiLokminTerakhir :many
+SELECT DISTINCT ON (facility_id, id) facility_id, id, isi
+  FROM lokmin_revisi
+ ORDER BY facility_id, id, versi DESC
+`
+
+type RevisiLokminTerakhirRow struct {
+	FacilityID string
+	ID         string
+	Isi        []byte
+}
+
+// Revisi terakhir setiap notulen.
+func (q *Queries) RevisiLokminTerakhir(ctx context.Context) ([]RevisiLokminTerakhirRow, error) {
+	rows, err := q.db.Query(ctx, revisiLokminTerakhir)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RevisiLokminTerakhirRow
+	for rows.Next() {
+		var i RevisiLokminTerakhirRow
+		if err := rows.Scan(&i.FacilityID, &i.ID, &i.Isi); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const revisiRencanaTerakhir = `-- name: RevisiRencanaTerakhir :many
 SELECT DISTINCT ON (facility_id, tahun) facility_id, tahun, versi, isi
   FROM rencana_puskesmas_revisi
@@ -49,68 +82,6 @@ func (q *Queries) RevisiRencanaTerakhir(ctx context.Context) ([]RevisiRencanaTer
 	return items, nil
 }
 
-const simpanRevisiRencana = `-- name: SimpanRevisiRencana :exec
-INSERT INTO rencana_puskesmas_revisi (facility_id, tahun, versi, status, isi, oleh, dibuat_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-`
-
-type SimpanRevisiRencanaParams struct {
-	FacilityID string
-	Tahun      int32
-	Versi      int32
-	Status     string
-	Isi        []byte
-	Oleh       string
-	DibuatAt   time.Time
-}
-
-// Revisi baru saja; revisi yang sudah ada ditolak oleh kunci utama dan trigger (append-only).
-func (q *Queries) SimpanRevisiRencana(ctx context.Context, arg SimpanRevisiRencanaParams) error {
-	_, err := q.db.Exec(ctx, simpanRevisiRencana,
-		arg.FacilityID,
-		arg.Tahun,
-		arg.Versi,
-		arg.Status,
-		arg.Isi,
-		arg.Oleh,
-		arg.DibuatAt,
-	)
-	return err
-}
-
-const revisiLokminTerakhir = `-- name: RevisiLokminTerakhir :many
-SELECT DISTINCT ON (facility_id, id) facility_id, id, isi
-  FROM lokmin_revisi
- ORDER BY facility_id, id, versi DESC
-`
-
-type RevisiLokminTerakhirRow struct {
-	FacilityID string
-	ID         string
-	Isi        []byte
-}
-
-// Revisi terakhir setiap notulen.
-func (q *Queries) RevisiLokminTerakhir(ctx context.Context) ([]RevisiLokminTerakhirRow, error) {
-	rows, err := q.db.Query(ctx, revisiLokminTerakhir)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []RevisiLokminTerakhirRow
-	for rows.Next() {
-		var i RevisiLokminTerakhirRow
-		if err := rows.Scan(&i.FacilityID, &i.ID, &i.Isi); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const simpanRevisiLokmin = `-- name: SimpanRevisiLokmin :exec
 INSERT INTO lokmin_revisi (facility_id, id, versi, status, waktu, isi, oleh, dibuat_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -135,6 +106,35 @@ func (q *Queries) SimpanRevisiLokmin(ctx context.Context, arg SimpanRevisiLokmin
 		arg.Versi,
 		arg.Status,
 		arg.Waktu,
+		arg.Isi,
+		arg.Oleh,
+		arg.DibuatAt,
+	)
+	return err
+}
+
+const simpanRevisiRencana = `-- name: SimpanRevisiRencana :exec
+INSERT INTO rencana_puskesmas_revisi (facility_id, tahun, versi, status, isi, oleh, dibuat_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type SimpanRevisiRencanaParams struct {
+	FacilityID string
+	Tahun      int32
+	Versi      int32
+	Status     string
+	Isi        []byte
+	Oleh       string
+	DibuatAt   time.Time
+}
+
+// Revisi baru saja; revisi yang sudah ada ditolak oleh kunci utama dan trigger (append-only).
+func (q *Queries) SimpanRevisiRencana(ctx context.Context, arg SimpanRevisiRencanaParams) error {
+	_, err := q.db.Exec(ctx, simpanRevisiRencana,
+		arg.FacilityID,
+		arg.Tahun,
+		arg.Versi,
+		arg.Status,
 		arg.Isi,
 		arg.Oleh,
 		arg.DibuatAt,
