@@ -59,8 +59,8 @@ var daftarMenu = []butirMenu{
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Laporan Klaster", Ikon: "heart-pulse", Href: "/rme/laporan/klaster", Ringkas: "PWS KIA, KB, Lansia, SPM"}},
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Rekap wilayah", Ikon: "map-pin", Href: "/rme/laporan/wilayah", Ringkas: "Per desa dan per Puskesmas"}},
 
-	{grup: "manajemen", peran: []string{"kapus", "pj_klaster", "admin_puskesmas"},
-		ubin: Ubin{Nama: "P1–P2–P3", Ikon: "clipboard-list", Href: "/rencana/rme#m-manajemen", Ringkas: "Perencanaan, pelaksanaan, pengawasan"}},
+	{grup: "manajemen", izin: auth.IzinManajemen,
+		ubin: Ubin{Nama: "P1 Perencanaan", Ikon: "clipboard-list", Href: "/rme/manajemen/p1", Ringkas: "Masalah, prioritas, RUK"}},
 
 	{grup: "admin", bagian: "Organisasi", izin: auth.IzinAdmin, ubin: Ubin{Nama: "Jadwal dan poli", Ikon: "clock", Href: "/rme/admin/jadwal", Ringkas: "Jam pelayanan dan poli aktif"}},
 	{grup: "admin", bagian: "Organisasi", izin: auth.IzinAdmin, ubin: Ubin{Nama: "Fitur Puskesmas", Ikon: "toggle-right", Href: "/rme/admin/fitur", Ringkas: "Saklar modul sesuai kemampuan"}},

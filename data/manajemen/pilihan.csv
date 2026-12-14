@@ -1,0 +1,19 @@
+versi,daftar,kode,label
+2023-KMK2015,klaster,1,Klaster 1 Manajemen
+2023-KMK2015,klaster,2,Klaster 2 Ibu dan Anak
+2023-KMK2015,klaster,3,Klaster 3 Usia Dewasa dan Lansia
+2023-KMK2015,klaster,4,Klaster 4 Penanggulangan Penyakit Menular
+2023-KMK2015,klaster,5,Lintas Klaster
+2023-KMK2015,upaya,UKM-Promotif,UKM-Promotif
+2023-KMK2015,upaya,UKM-Preventif,UKM-Preventif
+2023-KMK2015,upaya,UKP-Promotif,UKP-Promotif
+2023-KMK2015,upaya,UKP-Preventif,UKP-Preventif
+2023-KMK2015,upaya,UKP-Kuratif,UKP-Kuratif
+2023-KMK2015,upaya,UKP-Rehabilitatif,UKP-Rehabilitatif
+2023-KMK2015,sumber,BOK,BOK
+2023-KMK2015,sumber,APBD,APBD
+2023-KMK2015,sumber,JKN,JKN
+2023-KMK2015,sumber,BLUD,BLUD
+2023-KMK2015,sumber,DAK,DAK
+2023-KMK2015,sumber,CSR,CSR
+2023-KMK2015,sumber,LAIN,Sumber lain yang sah

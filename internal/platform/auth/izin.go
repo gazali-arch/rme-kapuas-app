@@ -22,6 +22,7 @@ const (
 	IzinKinerja       Izin = "kinerja.mandiri"   // melihat dan mengunduh rekap kinerja milik akun sendiri
 	IzinIGD           Izin = "igd"               // UGD, Rawat Inap, dan PONED (layanan 24 jam di gedung Puskesmas)
 	IzinPustu         Izin = "pustu"             // layanan titik jejaring desa (Pustu/UPKDK), terbatas pada desa penugasan
+	IzinManajemen     Izin = "manajemen"         // P1–P2–P3 Klaster 1 Manajemen (AGENTS 8.1): Kapus, PJ Klaster, Admin
 )
 
 // matriks memetakan kode peran (katalog AGENTS 3.6) ke izin. Loket dan Kasir sengaja tidak memegang IzinPeriksa:
@@ -35,11 +36,11 @@ var matriks = map[string][]Izin{
 	// nakes_pustu memeriksa pasien di titik layanan desanya. Isi pemeriksaan dibuka lewat layar Rawat Jalan yang
 	// sama, tetapi hanya untuk kunjungan di desa penugasannya (dicek di modul rajal). Tanpa antrean poli dan UGD.
 	"nakes_pustu":         {IzinPustu, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
-	"kapus":               {IzinAdmin, IzinLaporan, IzinIsiLaporan, IzinSahkanLaporan, IzinIdentitas, IzinPengaturan},
-	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinLaporan, IzinIsiLaporan, IzinPengaturan},
+	"kapus":               {IzinAdmin, IzinLaporan, IzinIsiLaporan, IzinSahkanLaporan, IzinManajemen, IzinIdentitas, IzinPengaturan},
+	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinLaporan, IzinIsiLaporan, IzinManajemen, IzinPengaturan},
 	"apoteker_unit":       {IzinApotek, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"lab_analyst":         {IzinLab, IzinIdentitas, IzinPengaturan, IzinKinerja},
-	"pj_klaster":          {IzinLaporan, IzinIsiLaporan, IzinPengaturan},
+	"pj_klaster":          {IzinLaporan, IzinIsiLaporan, IzinManajemen, IzinPengaturan},
 	"koordinator_program": {IzinPengaturan},
 	"dinkes_bidang":       {IzinLaporan, IzinLaporanKab, IzinPengaturan},
 }
