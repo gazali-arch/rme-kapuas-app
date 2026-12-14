@@ -14,9 +14,15 @@
 <div class="top-wrap" id="top-wrap">
 <header class="topbar">
   <a class="brand" href="/" aria-label="Portal publik">
-    <img class="brand-logo" src="/static/img/lambang-kabupaten-kapuas.png" width="32" height="36" alt="">
+    <img class="brand-logo" src="/static/img/logo-puskesmas.svg" width="32" height="36" alt="">
     <span class="brand-title">{{if .Fokus}}{{.Unit.Nama}}{{else}}SIKDA-RME{{end}}</span>
   </a>
+<nav class="menubar" id="menubar" aria-label="Menu {{.WS.Nama}}">
+  <ul class="mb-list">
+    {{if eq .WS.Slug "rme"}}{{range menuAtas .PeranAktif}}<li><button type="button" class="mb-btn" data-grup="{{.Slug}}" aria-expanded="false" aria-controls="mb-panel-{{.Slug}}">{{icon .Ikon}}<span>{{.Nama}}</span>{{icon "chevron-down"}}</button></li>
+    {{end}}{{else}}<li><button type="button" class="mb-btn" data-grup="menu" aria-expanded="false" aria-controls="mb-panel-menu">{{icon .WS.Ikon}}<span>Menu</span>{{icon "chevron-down"}}</button></li>{{end}}
+  </ul>
+</nav>
   {{if not .Fokus}}<div class="portal-menu">
     <button type="button" class="btn btn-ghost" id="btn-portal" aria-expanded="false" aria-controls="portal-dropdown">{{icon .WS.Ikon}} {{.WS.Nama}} {{icon "chevron-down"}}</button>
     <div id="portal-dropdown" class="dropdown" hidden>
@@ -24,6 +30,7 @@
     </div>
   </div>{{end}}
   <div class="topbar-spacer"></div>
+  <button type="button" class="icon-btn" id="btn-tema" aria-label="Ganti tema tampilan" title="Ganti tema tampilan"><span class="tema-bulat" aria-hidden="true"></span></button>
   <button type="button" class="icon-btn" id="btn-search" aria-label="Cari menu (Ctrl+K)" title="Cari menu (Ctrl+K)">{{icon "search"}}</button>
   <div class="menu-wrap">
     <button type="button" class="icon-btn" id="btn-notif" aria-label="Pemberitahuan, 3 belum dibaca (contoh)" aria-expanded="false" aria-controls="notif-panel">{{icon "bell"}}<span class="notif-badge" aria-hidden="true">3</span></button>
@@ -55,12 +62,6 @@
     </div>
   </div>
 </header>
-<nav class="menubar" id="menubar" aria-label="Menu {{.WS.Nama}}">
-  <ul class="mb-list">
-    {{if eq .WS.Slug "rme"}}{{range menuAtas .PeranAktif}}<li><button type="button" class="mb-btn" data-grup="{{.Slug}}" aria-expanded="false" aria-controls="mb-panel-{{.Slug}}">{{icon .Ikon}}<span>{{.Nama}}</span>{{icon "chevron-down"}}</button></li>
-    {{end}}{{else}}<li><button type="button" class="mb-btn" data-grup="menu" aria-expanded="false" aria-controls="mb-panel-menu">{{icon .WS.Ikon}}<span>Menu</span>{{icon "chevron-down"}}</button></li>{{end}}
-  </ul>
-</nav>
 <div class="mb-panels" id="mb-panels">
   {{if eq .WS.Slug "rme"}}{{range menuAtas .PeranAktif}}<section class="mb-panel" id="mb-panel-{{.Slug}}" aria-label="{{.Nama}}" hidden>
     <ul class="mb-tiles">
