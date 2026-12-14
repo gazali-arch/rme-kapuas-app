@@ -23,24 +23,24 @@ func TestDaftarKunjunganJejaring(t *testing.T) {
 	}
 	oleh := audit.Pelaku{UserID: "pustu-1", Peran: "nakes_pustu", FacilityID: u.ID}
 
-	k, err := s.DaftarKunjunganJejaring(u, desa, "P-0002", titik[0].ID, "Bd. Pustu Contoh", "UMUM", oleh)
+	k, err := s.DaftarKunjunganJejaring(u, desa, "P-0002", titik[0].ID, "Bd. Pustu Contoh", "UMUM", "Sakit", oleh)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if k.TitikLayanan != titik[0].ID || k.PoliKode != "PUSTU" || k.Nakes != "Bd. Pustu Contoh" || k.Bayar.Status != "BELUM" || k.Bayar.Total != 10000 {
 		t.Errorf("kunjungan = %+v", k)
 	}
-	if _, err := s.DaftarKunjunganJejaring(u, desa, "P-0002", titik[0].ID, "Bd. Pustu Contoh", "UMUM", oleh); !errors.Is(err, loket.ErrSudahTerdaftar) {
+	if _, err := s.DaftarKunjunganJejaring(u, desa, "P-0002", titik[0].ID, "Bd. Pustu Contoh", "UMUM", "Sakit", oleh); !errors.Is(err, loket.ErrSudahTerdaftar) {
 		t.Errorf("daftar ganda = %v, want ErrSudahTerdaftar", err)
 	}
-	if _, err := s.DaftarKunjunganJejaring(u, desa, "P-0003", titik[0].ID, "Bd. Pustu Contoh", "BPJS", oleh); !errors.Is(err, loket.ErrBPJSTidakAktif) {
+	if _, err := s.DaftarKunjunganJejaring(u, desa, "P-0003", titik[0].ID, "Bd. Pustu Contoh", "BPJS", "Sakit", oleh); !errors.Is(err, loket.ErrBPJSTidakAktif) {
 		t.Errorf("BPJS nonaktif = %v", err)
 	}
-	if _, err := s.DaftarKunjunganJejaring(u, desa, "P-0001", "upk-6203011006-01", "Bd. Pustu Contoh", "UMUM", oleh); !errors.Is(err, loket.ErrTitikLuarDesa) {
+	if _, err := s.DaftarKunjunganJejaring(u, desa, "P-0001", "upk-6203011006-01", "Bd. Pustu Contoh", "UMUM", "Sakit", oleh); !errors.Is(err, loket.ErrTitikLuarDesa) {
 		t.Errorf("titik desa lain = %v, want ErrTitikLuarDesa", err)
 	}
 	lain := s.UnitByID("pkm-palingkau")
-	if _, err := s.DaftarKunjunganJejaring(lain, desa, "P-0001", titik[0].ID, "Bd. Pustu Contoh", "UMUM", oleh); !errors.Is(err, loket.ErrDesaLuarUnit) {
+	if _, err := s.DaftarKunjunganJejaring(lain, desa, "P-0001", titik[0].ID, "Bd. Pustu Contoh", "UMUM", "Sakit", oleh); !errors.Is(err, loket.ErrDesaLuarUnit) {
 		t.Errorf("desa di luar wilayah kerja = %v, want ErrDesaLuarUnit", err)
 	}
 
@@ -81,7 +81,7 @@ func TestRetribusiDanSetoranPustu(t *testing.T) {
 	const desa = "62.03.09.2005"
 	titik := s.TitikDesa(desa)
 	oleh := audit.Pelaku{UserID: "pustu-1", Peran: "nakes_pustu", FacilityID: u.ID}
-	k, err := s.DaftarKunjunganJejaring(u, desa, "P-0002", titik[0].ID, "Bd. Pustu Contoh", "UMUM", oleh)
+	k, err := s.DaftarKunjunganJejaring(u, desa, "P-0002", titik[0].ID, "Bd. Pustu Contoh", "UMUM", "Sakit", oleh)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,5 +125,69 @@ func TestRetribusiDanSetoranPustu(t *testing.T) {
 	}
 	if r := s.RetribusiPustu(u, desa); r.Menunggu[0].DiterimaOleh != "Petugas Kasir" {
 		t.Errorf("setoran belum tercatat diterima: %+v", r.Menunggu)
+	}
+}
+
+// Kunjungan sehat dan CKG di Pustu: tanpa retribusi; jenis lain ditolak; satu pasien boleh sakit dan sehat di hari sama.
+func TestKunjunganSehatPustu(t *testing.T) {
+	s := newStore(t)
+	now := hari(0, 9, 0)
+	s.Now = func() time.Time { return now }
+	u := s.UnitByID("pkm-mantangai")
+	const desa = "62.03.09.2005"
+	titik := s.TitikDesa(desa)
+	oleh := audit.Pelaku{UserID: "pustu-1", Peran: "nakes_pustu", FacilityID: u.ID}
+	k, err := s.DaftarKunjunganJejaring(u, desa, "P-0001", titik[0].ID, "Bd. Pustu", "UMUM", "Sehat", oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k.Jenis != "Sehat" || k.Bayar.Status != "TANPA_RETRIBUSI" || k.Bayar.Total != 0 {
+		t.Errorf("kunjungan sehat = %+v", k)
+	}
+	if _, err := s.DaftarKunjunganJejaring(u, desa, "P-0001", titik[0].ID, "Bd. Pustu", "UMUM", "Sakit", oleh); err != nil {
+		t.Errorf("pasien yang sama boleh berkunjung sakit di hari yang sama: %v", err)
+	}
+	if _, err := s.DaftarKunjunganJejaring(u, desa, "P-0001", titik[0].ID, "Bd. Pustu", "UMUM", "Lainnya", oleh); !errors.Is(err, loket.ErrJenisJejaring) {
+		t.Errorf("jenis Lainnya = %v, want ErrJenisJejaring", err)
+	}
+}
+
+// Rekap per titik layanan: titik tanpa kunjungan tetap tercantum (nol), kunjungan batal tidak dihitung.
+func TestRekapJejaring(t *testing.T) {
+	s := newStore(t)
+	now := hari(0, 9, 0)
+	s.Now = func() time.Time { return now }
+	u := s.UnitByID("pkm-mantangai")
+	const desa = "62.03.09.2005"
+	titik := s.TitikDesa(desa)
+	oleh := audit.Pelaku{UserID: "pustu-1", Peran: "nakes_pustu", FacilityID: u.ID}
+	k, err := s.DaftarKunjunganJejaring(u, desa, "P-0002", titik[0].ID, "Bd. Pustu", "UMUM", "Sakit", oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.DaftarKunjunganJejaring(u, desa, "P-0001", titik[0].ID, "Bd. Pustu", "BPJS", "Sehat", oleh); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.BayarJejaring(u, desa, k.ID, "Bd. Pustu", oleh); err != nil {
+		t.Fatal(err)
+	}
+	r := s.RekapJejaring(u, desa, now.Add(-time.Hour), now.Add(time.Hour))
+	if len(r) != len(titik) {
+		t.Fatalf("rekap %d baris, want %d (semua titik desa, termasuk yang nol)", len(r), len(titik))
+	}
+	var x loket.BarisJejaring
+	for _, b := range r {
+		if b.Titik.ID == titik[0].ID {
+			x = b
+		} else if b.Total() != 0 {
+			t.Errorf("titik %s seharusnya nol", b.Titik.Nama)
+		}
+	}
+	if x.Sakit != 1 || x.Sehat != 1 || x.Umum != 1 || x.BPJS != 1 || x.Retribusi != 10000 || x.Disetorkan != 0 {
+		t.Errorf("rekap titik = %+v", x)
+	}
+	semua := s.RekapJejaring(u, "", now.Add(-time.Hour), now.Add(time.Hour))
+	if len(semua) <= len(titik) {
+		t.Errorf("rekap seluruh wilayah kerja harus memuat titik desa lain, dapat %d", len(semua))
 	}
 }

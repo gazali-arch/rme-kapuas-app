@@ -1,0 +1,10 @@
+{{define "pustu_rekap_tabel"}}
+<table class="lk-tbl compact">
+  <thead><tr><th>Titik Layanan (Pustu/Polindes/Poskesdes)</th><th>Desa</th><th class="r">Sakit</th><th class="r">Sehat</th><th class="r">CKG</th><th class="r">Jumlah</th><th class="r">Umum</th><th class="r">BPJS</th><th class="r">Retribusi</th><th class="r">Diterima kasir</th></tr></thead>
+  <tbody>{{range .}}<tr>
+    <td><span class="chip">{{.Titik.Kategori}}</span> {{.Titik.Nama}}</td><td class="small">{{.Desa}}</td>
+    <td class="r num">{{.Sakit}}</td><td class="r num">{{.Sehat}}</td><td class="r num">{{.CKG}}</td><td class="r num"><strong>{{.Total}}</strong></td>
+    <td class="r num">{{.Umum}}</td><td class="r num">{{.BPJS}}</td><td class="r mono">{{rupiah .Retribusi}}</td><td class="r mono">{{rupiah .Disetorkan}}</td>
+  </tr>{{end}}</tbody>
+</table>
+{{end}}
