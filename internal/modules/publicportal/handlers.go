@@ -64,6 +64,10 @@ var portals = []Portal{
 	{"dinkes", "A-Dinkes", "shield-check", "Admin dan pimpinan Dinas", false, "Hanya dari jaringan kantor/VPN dan wajib TOTP.", "Dinas Kesehatan Kab. Kapuas"},
 }
 
+// akunNyata menyatakan portal yang masuk dengan akun dan sesi sungguhan (layanan auth). RME Puskesmas dan Pustu/UPKDK
+// memakai akun yang sama; nakes Pustu langsung diarahkan ke halaman desanya. Portal lain masih simulasi.
+func akunNyata(slug string) bool { return slug == "rme" || slug == "pustu" }
+
 func portalBySlug(slug string) (Portal, bool) {
 	for _, p := range portals {
 		if p.Slug == slug {
@@ -81,7 +85,7 @@ type Handler struct {
 	pkm  []*Puskesmas
 	lim  *limiter
 	demo struct{ user, pass string }
-	auth *auth.Service // bila terisi, portal "rme" memakai akun dan sesi sungguhan
+	auth *auth.Service // bila terisi, portal "rme" dan "pustu" memakai akun dan sesi sungguhan
 	// sandiDemo ditampilkan pada layar masuk lingkungan uji.
 	sandiDemo string
 }
@@ -627,8 +631,11 @@ func (h *Handler) loginPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := loginData{page: h.base("Masuk " + p.Nama), Portal: p, Next: auth.TujuanAman(r.URL.Query().Get("next"), "")}
-	if p.Slug == "rme" && h.auth != nil && h.cfg.Staging() {
+	if akunNyata(p.Slug) && h.auth != nil && h.cfg.Staging() {
 		d.AkunDemo, d.SandiDemo, d.PINDemo = []string{"loket1", "dokter1", "perawat1", "bidan1", "pustu1", "apoteker1", "lab1", "kapus1", "admin1", "dinkes1"}, h.sandiDemo, auth.DemoPIN
+		if p.Slug == "pustu" {
+			d.AkunDemo = []string{"pustu1"}
+		}
 	}
 	if p.PerluUnit {
 		for _, x := range h.pkm {
@@ -675,7 +682,7 @@ func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, loginResp{Msg: "Portal tidak ditemukan"})
 		return
 	}
-	if p.Slug == "rme" && h.auth != nil {
+	if akunNyata(p.Slug) && h.auth != nil {
 		h.loginRME(w, r)
 		return
 	}
