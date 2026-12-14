@@ -54,6 +54,14 @@ Desember 2026). Tahap 1 berjalan daring (perlu sinyal internet).
   untuk penyerahan bersamaan). Telaah resep tidak diwajibkan karena kewenangan apoteker; penerima wajib diisi. Resep
   kunjungan Pustu tidak dapat diserahkan dari Apotek.
 
+## Tampilan HP dan tablet
+
+Halaman Pustu memakai layout `templates/layouts/mobile_offline.html` (AGENTS 2): kepala ringkas dengan nama desa,
+indikator koneksi permanen (Daring / Tanpa sinyal, PRD 3.2), lonceng, dan menu akun; menu bawah empat tombol besar
+(Kunjungan, Daftar, Obat, Setoran); tombol dan isian minimal 48px dan huruf 16px agar tidak diperbesar otomatis di HP.
+Saat sinyal hilang muncul pita peringatan; penyimpanan tanpa sinyal yang sesungguhnya adalah tahap 3. Layar
+pemeriksaan (Rawat Jalan, Kunjungan Sehat, CKG) masih memakai layout RME.
+
 ## Perlu konfirmasi
 
 - Zali menyebut retribusi "sesuai SK Bupati". Yang ada di repo adalah Perda 1/2024; bila ada SK Bupati dengan tarif
@@ -66,5 +74,4 @@ Desember 2026). Tahap 1 berjalan daring (perlu sinyal internet).
 ## Belum dibuat
 
 - Tahap 3: mode tanpa sinyal (PWA IndexedDB atau agen Go dengan SQLite), sinkronisasi dengan `client_mutation_id`.
-- Layout khusus `mobile_offline.html` (tahap 1 memakai layout RME).
 - Unduhan Excel rekap per titik layanan, dan penyaringan Formulir PMK 31 per titik layanan.

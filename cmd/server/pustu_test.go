@@ -186,8 +186,18 @@ func TestPustuMasukLewatPortalPustu(t *testing.T) {
 	if code != http.StatusOK || !strings.Contains(body, `"/rme/pustu"`) {
 		t.Fatalf("masuk lewat portal Pustu = %d %s", code, body)
 	}
-	if code, page, _ := k.get(t, "/rme/pustu", nil); code != http.StatusOK || !strings.Contains(page, "Desa Pulau Kaladan") {
+	code, page, _ := k.get(t, "/rme/pustu", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Desa Pulau Kaladan") {
 		t.Errorf("halaman Pustu setelah masuk = %d", code)
+	}
+	// Layout e-Pustu khusus HP/tablet (AGENTS 2: mobile_offline.html) dengan indikator koneksi dan menu bawah.
+	for _, want := range []string{`class="app m-app"`, `id="koneksi"`, `class="m-nav"`, `href="/login/pustu"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("halaman Pustu tanpa %q", want)
+		}
+	}
+	if strings.Contains(page, `id="menubar"`) {
+		t.Error("halaman Pustu tidak memakai bilah menu RME")
 	}
 }
 
