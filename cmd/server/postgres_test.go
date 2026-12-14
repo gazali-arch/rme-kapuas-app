@@ -68,13 +68,20 @@ func TestPostgresAlurMasuk(t *testing.T) {
 		t.Errorf("data contoh di database: %d pasien, %d kunjungan; want 11 dan 4 (tanpa ganda walau server mulai 3 kali)", nPasien, nKunjungan)
 	}
 
-	var nAkun, nPeranKapus int
+	var nAkun, nPeranKapus, nPeranPustu int
+	var desaPustu string
 	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM users WHERE status = 'active'),
-		(SELECT count(*) FROM user_roles r JOIN users u ON u.id = r.user_id WHERE u.username = 'kapus1' AND r.revoked_at IS NULL)`).Scan(&nAkun, &nPeranKapus); err != nil {
+		(SELECT count(*) FROM user_roles r JOIN users u ON u.id = r.user_id WHERE u.username = 'kapus1' AND r.revoked_at IS NULL),
+		(SELECT count(*) FROM user_roles r JOIN users u ON u.id = r.user_id WHERE u.username = 'pustu1' AND r.revoked_at IS NULL),
+		(SELECT coalesce(max(r.desa_kode), '') FROM user_roles r JOIN users u ON u.id = r.user_id WHERE u.username = 'pustu1' AND r.facility_id = 'pkm-mantangai')`).Scan(&nAkun, &nPeranKapus, &nPeranPustu, &desaPustu); err != nil {
 		t.Fatal(err)
 	}
-	if nAkun != 9 || nPeranKapus != 2*26 {
-		t.Errorf("akun aktif %d (want 9: termasuk apoteker1, lab1, dinkes1), penugasan kapus1 %d (want 52)", nAkun, nPeranKapus)
+	if nAkun != 10 || nPeranKapus != 2*26 {
+		t.Errorf("akun aktif %d (want 10: termasuk apoteker1, lab1, dinkes1, pustu1), penugasan kapus1 %d (want 52)", nAkun, nPeranKapus)
+	}
+	// Nakes Pustu contoh hanya ditugaskan di satu Puskesmas dan satu desa, tanpa ganda walau server mulai 3 kali.
+	if nPeranPustu != 1 || desaPustu != "62.03.09.2005" {
+		t.Errorf("penugasan pustu1 = %d, desa %q; want 1 di Pulau Kaladan", nPeranPustu, desaPustu)
 	}
 
 	k := tamu(t, srv)
