@@ -22,14 +22,30 @@
     try { localStorage.setItem('rme-density', d); } catch (e) { /* abaikan */ }
     markPressed();
   }
+  var URUTAN_TEMA = ['light', 'mixed', 'dark'];
+  var NAMA_TEMA = { light: 'Terang', mixed: 'Campuran', dark: 'Gelap' };
   function markPressed() {
     var t = root.getAttribute('data-theme') || 'light';
+    var bt = document.getElementById('btn-tema');
+    if (bt) {
+      var next = URUTAN_TEMA[(URUTAN_TEMA.indexOf(t) + 1) % URUTAN_TEMA.length];
+      bt.setAttribute('data-tema', t);
+      bt.setAttribute('aria-label', 'Tema: ' + NAMA_TEMA[t] + '. Klik untuk ' + NAMA_TEMA[next]);
+      bt.setAttribute('title', 'Tema: ' + NAMA_TEMA[t] + '. Klik untuk ' + NAMA_TEMA[next]);
+    }
     var d = root.getAttribute('data-density') || 'nyaman';
     $all('[data-set-theme]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-set-theme') === t)); });
     $all('[data-set-density]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-set-density') === d)); });
     var m = 'satu';
     try { m = localStorage.getItem('rme-sec-mode') === 'semua' ? 'semua' : 'satu'; } catch (e) { /* abaikan */ }
     $all('[data-pref-bagian]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pref-bagian') === m)); });
+  }
+  var btnTema = document.getElementById('btn-tema');
+  if (btnTema) {
+    btnTema.addEventListener('click', function () {
+      var t = root.getAttribute('data-theme') || 'light';
+      setTheme(URUTAN_TEMA[(URUTAN_TEMA.indexOf(t) + 1) % URUTAN_TEMA.length]);
+    });
   }
   document.addEventListener('click', function (e) {
     var el = e.target.closest ? e.target.closest('[data-set-theme],[data-set-density],[data-pref-bagian]') : null;
