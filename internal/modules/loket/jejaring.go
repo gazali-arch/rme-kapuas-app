@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
@@ -90,8 +91,9 @@ func (s *Store) JejaringHariIni(u Unit, kodeDesa string) []Baris {
 }
 
 // DaftarKunjunganJejaring mendaftarkan kunjungan sakit di titik jejaring desa oleh nakes Pustu sendiri (tanpa
-// Loket). Titik harus berada di desa penugasan, dan desa harus wilayah kerja unit. Retribusi tidak dipungut di
-// sini karena tarif titik jejaring tidak ada di data Perda (perlu konfirmasi); kunjungan BPJS ditanggung JKN.
+// Loket). Titik harus berada di desa penugasan, dan desa harus wilayah kerja unit. Pasien umum dikenai retribusi
+// pemeriksaan rawat jalan (tarif A.1 Perda 1/2024) yang dipungut nakes Pustu lalu disetorkan ke Puskesmas;
+// kunjungan BPJS ditanggung JKN.
 func (s *Store) DaftarKunjunganJejaring(u Unit, desa, pasienID, titikID, nakes, penjamin string, oleh audit.Pelaku) (Kunjungan, error) {
 	t, ok := s.TitikByID(titikID)
 	switch {
@@ -134,10 +136,14 @@ func (s *Store) DaftarKunjunganJejaring(u Unit, desa, pasienID, titikID, nakes, 
 		ID: fmt.Sprintf("V-%04d", s.seqKun), PasienID: pasienID, PoliKode: poli.Kode, Nakes: nakes,
 		Penjamin: penjamin, Jenis: "Sakit", Tanggal: tgl, Daftar: now, Status: "MENUNGGU",
 		Nomor: fmt.Sprintf("%s-%03d", poli.Prefix, s.seqNomor[kunci]), TitikLayanan: t.ID,
-		Bayar: Pembayaran{Status: "TANPA_RETRIBUSI"},
+		Bayar: Pembayaran{Status: "BELUM"},
 	}
 	if penjamin == "BPJS" {
 		k.Bayar = Pembayaran{Status: "DITANGGUNG_JKN"}
+	} else if t, ok := s.tarif("A.1"); ok {
+		// Perda Kab. Kapuas 1/2024 Pasal 67: retribusi pelayanan kesehatan juga berlaku di puskesmas pembantu.
+		k.Bayar.Items = []Item{{Kode: t.Kode, Uraian: t.Uraian, Satuan: t.Satuan, Tarif: t.Tarif, Qty: 1, Jumlah: t.Tarif}}
+		k.Bayar.Total = t.Tarif
 	}
 	s.unitOf[k.ID] = u.ID
 	if err := s.simpanKunjungan(*k); err != nil {
@@ -150,4 +156,151 @@ func (s *Store) DaftarKunjunganJejaring(u Unit, desa, pasienID, titikID, nakes, 
 	s.urutan = append(s.urutan, k.ID)
 	s.catat(oleh, "CREATE kunjungan Pustu", k.ID+" "+t.Nama)
 	return *k, nil
+}
+
+// ErrBukanPustu: kunjungan bukan di titik layanan desa penugasan.
+var ErrBukanPustu = errors.New("kunjungan ini bukan di titik layanan desa Anda")
+
+// jejaringDesa memastikan kunjungan id adalah kunjungan Pustu unit u di desa. s.mu dipegang.
+func (s *Store) jejaringDesa(u Unit, desa, id string) (*Kunjungan, TitikLayanan, error) {
+	k, ok := s.kunjungan[id]
+	if !ok || s.unitOf[id] != u.ID || k.TitikLayanan == "" {
+		return nil, TitikLayanan{}, ErrBukanPustu
+	}
+	t, ok := s.TitikByID(k.TitikLayanan)
+	if !ok || t.KodeDesa != desa {
+		return nil, TitikLayanan{}, ErrBukanPustu
+	}
+	return k, t, nil
+}
+
+// BayarJejaring mencatat retribusi tunai yang diterima nakes Pustu. Kuitansi bernomor sama dengan kuitansi Puskesmas
+// (pendapatan Puskesmas) dan ditandai dipungut di titik layanan itu sampai disetorkan.
+func (s *Store) BayarJejaring(u Unit, desa, id, nakes string, oleh audit.Pelaku) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, t, err := s.jejaringDesa(u, desa, id)
+	if err != nil {
+		return err
+	}
+	return s.bayar(u, id, "Tunai", []string{t.ID, nakes}, oleh)
+}
+
+// SetoranPustu adalah ringkasan retribusi Pustu satu desa: yang belum disetor dan yang menunggu diterima kasir.
+type SetoranPustu struct {
+	BelumDisetor []Baris
+	TotalBelum   int
+	Menunggu     []RingkasSetor // sudah disetor, belum diterima kasir Puskesmas
+}
+
+// RingkasSetor adalah satu setoran retribusi Pustu.
+type RingkasSetor struct {
+	No, Titik, DisetorOleh, DiterimaOleh string
+	Disetor, Diterima                    time.Time
+	Jumlah, Total                        int
+}
+
+// RetribusiPustu meringkas retribusi Pustu desa (kodeDesa kosong: seluruh Pustu unit) dalam jendela memori.
+func (s *Store) RetribusiPustu(u Unit, kodeDesa string) SetoranPustu {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out SetoranPustu
+	grup := map[string]*RingkasSetor{}
+	var urut []string
+	for _, id := range s.urutan {
+		k := s.kunjungan[id]
+		if s.unitOf[id] != u.ID || k.Bayar.DipungutDi == "" || k.Bayar.Status != "LUNAS" {
+			continue
+		}
+		t, ok := s.TitikByID(k.Bayar.DipungutDi)
+		if !ok || (kodeDesa != "" && t.KodeDesa != kodeDesa) {
+			continue
+		}
+		if k.Bayar.Setoran == nil {
+			if b, ok := s.baris(id); ok {
+				out.BelumDisetor = append(out.BelumDisetor, b)
+				out.TotalBelum += k.Bayar.Total
+			}
+			continue
+		}
+		st := k.Bayar.Setoran
+		g, ada := grup[st.No]
+		if !ada {
+			g = &RingkasSetor{No: st.No, Titik: t.Nama, DisetorOleh: st.DisetorOleh, Disetor: st.Disetor, DiterimaOleh: st.DiterimaOleh, Diterima: st.Diterima}
+			grup[st.No] = g
+			urut = append(urut, st.No)
+		}
+		g.Jumlah++
+		g.Total += k.Bayar.Total
+	}
+	for _, no := range urut {
+		out.Menunggu = append(out.Menunggu, *grup[no])
+	}
+	return out
+}
+
+// Galat setoran.
+var (
+	ErrTanpaSetoran  = errors.New("tidak ada retribusi yang belum disetor")
+	ErrSetoranTakAda = errors.New("setoran tidak ditemukan atau sudah diterima")
+)
+
+// SetorPustu menandai seluruh retribusi desa yang belum disetor sebagai satu setoran ke Puskesmas.
+func (s *Store) SetorPustu(u Unit, kodeDesa, nakes string, oleh audit.Pelaku) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.Now().Truncate(time.Microsecond)
+	no := fmt.Sprintf("ST/%s/%s/%s", strings.ToUpper(strings.TrimPrefix(u.ID, "pkm-")), strings.ReplaceAll(kodeDesa, ".", ""), now.In(WIB).Format("20060102-150405"))
+	var ubah []*Kunjungan
+	for _, id := range s.urutan {
+		k := s.kunjungan[id]
+		if s.unitOf[id] != u.ID || k.Bayar.DipungutDi == "" || k.Bayar.Status != "LUNAS" || k.Bayar.Setoran != nil {
+			continue
+		}
+		if t, ok := s.TitikByID(k.Bayar.DipungutDi); ok && t.KodeDesa == kodeDesa {
+			ubah = append(ubah, k)
+		}
+	}
+	if len(ubah) == 0 {
+		return "", ErrTanpaSetoran
+	}
+	total := 0
+	for _, k := range ubah {
+		baru := salin(k)
+		baru.Bayar.Setoran = &Setor{No: no, Disetor: now, DisetorOleh: nakes}
+		if err := s.simpanKunjungan(baru); err != nil {
+			return "", err
+		}
+		*k = baru
+		total += k.Bayar.Total
+	}
+	s.catat(oleh, "SETOR retribusi Pustu", fmt.Sprintf("%s %d kuitansi Rp%d", no, len(ubah), total))
+	return no, nil
+}
+
+// TerimaSetoranPustu dicatat kasir Puskesmas saat uang setoran Pustu diterima.
+func (s *Store) TerimaSetoranPustu(u Unit, no, kasir string, oleh audit.Pelaku) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.Now().Truncate(time.Microsecond)
+	n, total := 0, 0
+	for _, id := range s.urutan {
+		k := s.kunjungan[id]
+		if s.unitOf[id] != u.ID || k.Bayar.Setoran == nil || k.Bayar.Setoran.No != no || !k.Bayar.Setoran.Diterima.IsZero() {
+			continue
+		}
+		baru := salin(k)
+		baru.Bayar.Setoran.Diterima, baru.Bayar.Setoran.DiterimaOleh = now, kasir
+		if err := s.simpanKunjungan(baru); err != nil {
+			return err
+		}
+		*k = baru
+		n++
+		total += k.Bayar.Total
+	}
+	if n == 0 {
+		return ErrSetoranTakAda
+	}
+	s.catat(oleh, "TERIMA setoran Pustu", fmt.Sprintf("%s %d kuitansi Rp%d", no, n, total))
+	return nil
 }

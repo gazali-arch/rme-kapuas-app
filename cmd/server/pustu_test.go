@@ -39,8 +39,24 @@ func TestPustuAlur(t *testing.T) {
 	if code, _ := pu.post(t, "/rme/poli/"+vid+"/mulai", nil, nil); code != http.StatusSeeOther {
 		t.Fatalf("mulai periksa Pustu = %d", code)
 	}
-	if code, page, _ := pu.get(t, "/rme/poli/periksa/"+vid, nil); code != http.StatusOK || !strings.Contains(page, "Kembali ke Pustu") {
-		t.Fatalf("layar periksa Pustu = %d", code)
+	if code, page, _ := pu.get(t, "/rme/poli/periksa/"+vid, nil); code != http.StatusOK || !strings.Contains(page, "Kembali ke Pustu") ||
+		!strings.Contains(page, "Pustu tidak melayani pemeriksaan laboratorium") || strings.Contains(page, `name="lab"`) {
+		t.Fatalf("layar periksa Pustu = %d, harus tanpa order laboratorium", code)
+	}
+	pu.post(t, "/rme/poli/"+vid+"/simpan/penunjang", url.Values{"lab": {"GDS"}}, nil)
+
+	// Retribusi pasien umum diterima di Pustu, lalu disetor ke Puskesmas.
+	if code, _ := pu.post(t, "/rme/pustu/bayar/"+vid, nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("terima retribusi = %d", code)
+	}
+	if code, page, _ := pu.get(t, "/rme/pustu/kuitansi/"+vid, nil); code != http.StatusOK || !strings.Contains(page, "KW/") || !strings.Contains(page, "Bd. Pustu Contoh") {
+		t.Errorf("kuitansi Pustu = %d", code)
+	}
+	if code, _ := pu.post(t, "/rme/pustu/setor", nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("setor = %d", code)
+	}
+	if _, page, _ := pu.get(t, "/rme/pustu", nil); !strings.Contains(page, "Menunggu diterima kasir") {
+		t.Error("setoran harus tampil menunggu diterima kasir")
 	}
 	if code, _ := pu.post(t, "/rme/poli/"+vid+"/dx", url.Values{"kode": {"J06.9"}}, nil); code >= 400 {
 		t.Fatalf("diagnosis dari Pustu = %d", code)
@@ -48,8 +64,8 @@ func TestPustuAlur(t *testing.T) {
 	if code, _ := pu.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("selesaikan pemeriksaan Pustu = %d", code)
 	}
-	if _, page, _ := pu.get(t, "/rme/kinerja", nil); !strings.Contains(page, "Kunjungan Sakit") {
-		t.Error("Jejak Layanan Saya nakes Pustu harus memuat kunjungan yang ditandatangani")
+	if _, page, _ := pu.get(t, "/rme/kinerja", nil); !strings.Contains(page, "Kunjungan Sakit") || !strings.Contains(page, "Pustu Pulau Kaladan") {
+		t.Error("Jejak Layanan Saya nakes Pustu harus memuat kunjungan yang ditandatangani dan tempat layanannya")
 	}
 
 	// Kunjungan gedung Puskesmas tidak dapat dibuka nakes Pustu.
@@ -72,6 +88,17 @@ func TestPustuAlur(t *testing.T) {
 	}
 	if _, page, _ := lk.get(t, "/rme/loket/antrean", nil); strings.Contains(page, vid) {
 		t.Error("kunjungan Pustu tidak boleh tampil di antrean Loket Puskesmas")
+	}
+	_, page, _ = lk.get(t, "/rme/loket/kasir", nil)
+	st := regexp.MustCompile(`name="no" value="(ST/[^"]+)"`).FindStringSubmatch(page)
+	if st == nil {
+		t.Fatal("kasir Puskesmas harus melihat setoran retribusi Pustu")
+	}
+	if code, _ := lk.post(t, "/rme/loket/kasir/setoran-pustu", url.Values{"no": {st[1]}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("kasir menerima setoran = %d", code)
+	}
+	if _, page, _ := pu.get(t, "/rme/pustu", nil); !strings.Contains(page, "Diterima kasir") {
+		t.Error("nakes Pustu harus melihat setoran sudah diterima kasir")
 	}
 	// Dokter Puskesmas induk tetap boleh membuka kunjungan Pustu (pembinaan jejaring), tetapi tidak membuka halaman Pustu.
 	dok := masuk(t, srv, "dokter1")

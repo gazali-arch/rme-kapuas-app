@@ -113,8 +113,7 @@ func (s *Store) baris(id string) (Baris, bool) {
 		return Baris{}, false
 	}
 	poli, _ := PoliByKode(k.PoliKode)
-	cp := *k
-	cp.Bayar.Items = append([]Item(nil), k.Bayar.Items...)
+	cp := salin(k)
 	return Baris{K: cp, P: *p, Poli: poli}, true
 }
 
@@ -339,6 +338,11 @@ func (s *Store) hitung(k *Kunjungan) {
 func (s *Store) Bayar(u Unit, id, metode string, oleh audit.Pelaku) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.bayar(u, id, metode, nil, oleh)
+}
+
+// bayar menutup rincian; dipungut berisi titik dan nama nakes bila retribusi dipungut di Pustu. s.mu dipegang.
+func (s *Store) bayar(u Unit, id, metode string, dipungut []string, oleh audit.Pelaku) error {
 	k, ok := s.kunjungan[id]
 	if !ok {
 		return errors.New("kunjungan tidak ditemukan")
@@ -368,6 +372,9 @@ func (s *Store) Bayar(u Unit, id, metode string, oleh audit.Pelaku) error {
 	baru.Bayar.Status = "LUNAS"
 	baru.Bayar.Metode = metode
 	baru.Bayar.Dibayar = now
+	if len(dipungut) == 2 {
+		baru.Bayar.DipungutDi, baru.Bayar.DipungutOl = dipungut[0], dipungut[1]
+	}
 	if err := s.simpanKunjungan(baru); err != nil {
 		s.seqKw[kunci]--
 		return err
@@ -387,6 +394,9 @@ func (s *Store) BatalkanKuitansi(u Unit, id, alasan string, oleh audit.Pelaku) e
 	}
 	if k.Bayar.Status != "LUNAS" || k.Bayar.NoKuitansi == "" {
 		return errors.New("hanya kuitansi yang lunas yang dapat dibatalkan")
+	}
+	if k.Bayar.Setoran != nil {
+		return errors.New("retribusi Pustu ini sudah disetorkan; kuitansi tidak dapat dibatalkan")
 	}
 	now := s.Now()
 	if k.Bayar.Dibayar.IsZero() || k.Bayar.Dibayar.In(WIB).Format("2006-01-02") != now.In(WIB).Format("2006-01-02") {
@@ -414,6 +424,7 @@ func (s *Store) BatalkanKuitansi(u Unit, id, alasan string, oleh audit.Pelaku) e
 	baru.Bayar.NoKuitansi = ""
 	baru.Bayar.Metode = ""
 	baru.Bayar.Dibayar = time.Time{}
+	baru.Bayar.DipungutDi, baru.Bayar.DipungutOl = "", ""
 	if err := s.simpanKunjungan(baru); err != nil {
 		return err
 	}

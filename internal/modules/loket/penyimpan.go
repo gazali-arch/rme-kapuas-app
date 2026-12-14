@@ -67,6 +67,10 @@ func salin(k *Kunjungan) Kunjungan {
 	for i := range cp.Bayar.Batal {
 		cp.Bayar.Batal[i].Items = append([]Item(nil), k.Bayar.Batal[i].Items...)
 	}
+	if k.Bayar.Setoran != nil {
+		st := *k.Bayar.Setoran
+		cp.Bayar.Setoran = &st
+	}
 	return cp
 }
 

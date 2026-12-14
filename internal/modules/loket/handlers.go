@@ -58,6 +58,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/loket/kasir/{vid}/bayar", h.bayar)
 	mux.HandleFunc("POST /rme/loket/kasir/{vid}/batal", h.batalKuitansi)
 	mux.HandleFunc("POST /rme/loket/kasir/{vid}/usulan", h.terapkanUsulan)
+	mux.HandleFunc("POST /rme/loket/kasir/setoran-pustu", h.terimaSetoranPustu)
 	mux.HandleFunc("GET /rme/loket/kuitansi/{vid}", h.kuitansi)
 }
 
@@ -547,12 +548,46 @@ func (h *Handler) ubahStatus(w http.ResponseWriter, r *http.Request) {
 
 type kasirPage struct {
 	pageBase
-	Baris []Baris
+	Baris    []Baris
+	Setoran  []RingkasSetor // setoran retribusi Pustu
+	Berhasil string
 }
 
 func (h *Handler) kasir(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "Kasir", "kasir")
-	h.render(w, http.StatusOK, "loket_kasir", kasirPage{pageBase: b, Baris: h.store.HariIni(b.Unit, "")})
+	d := kasirPage{pageBase: b, Baris: h.store.HariIni(b.Unit, ""), Setoran: h.store.RetribusiPustu(b.Unit, "").Menunggu}
+	if r.URL.Query().Get("ok") == "setoran" {
+		d.Berhasil = "Setoran retribusi Pustu diterima dan tercatat."
+	}
+	if g := r.URL.Query().Get("galat"); g != "" && len(g) < 200 {
+		d.Pesan = g
+	}
+	h.render(w, http.StatusOK, "loket_kasir", d)
+}
+
+// terimaSetoranPustu: kasir Puskesmas mencatat uang setoran retribusi Pustu sudah diterima (serah terima).
+func (h *Handler) terimaSetoranPustu(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "Kasir", "kasir")
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := r.ParseForm(); err != nil {
+		h.redirect(w, r, "/rme/loket/kasir")
+		return
+	}
+	nama := ""
+	if sess, ok := auth.FromContext(r.Context()); ok {
+		nama = sess.Nama
+	}
+	if err := h.store.TerimaSetoranPustu(b.Unit, r.PostFormValue("no"), nama, h.oleh(r)); err != nil {
+		pesan := "Setoran belum tercatat karena gangguan. Coba lagi."
+		if errors.Is(err, ErrSetoranTakAda) {
+			pesan = "Setoran tidak ditemukan atau sudah diterima."
+		} else {
+			log.Printf("terima setoran Pustu: %v", err)
+		}
+		h.redirect(w, r, "/rme/loket/kasir?galat="+url.QueryEscape(pesan))
+		return
+	}
+	h.redirect(w, r, "/rme/loket/kasir?ok=setoran")
 }
 
 type rekapPage struct {

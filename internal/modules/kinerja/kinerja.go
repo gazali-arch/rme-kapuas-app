@@ -47,6 +47,9 @@ const JendelaBulan = 12
 type Rekap struct {
 	Ringkas []BarisRingkas
 	Harian  []BarisHarian
+	// Tempat adalah jumlah kunjungan yang ditandatangani menurut tempat layanan: gedung Puskesmas atau titik
+	// jejaring desa (Pustu, Polindes, Poskesdes). Berguna sebagai bukti praktik di jejaring untuk perpanjangan SIP.
+	Tempat []BarisRingkas
 }
 
 // ValidAwalBulan mengembalikan awal bulan WIB dan memastikan bulan ada dalam jendela JendelaBulan.
@@ -78,6 +81,7 @@ func Agregasi(rj *rajal.Store, farmasi *apotek.Store, labor *lab.Store, unit lok
 func AgregasiLengkap(rj *rajal.Store, farmasi *apotek.Store, labor *lab.Store, unit loket.Unit, userID string, awal, akhir time.Time, tambahan []Butir) Rekap {
 	rekap := Rekap{}
 	ringkas := map[string]int{}
+	tempat := map[string]int{}
 	hari := map[string]*BarisHarian{}
 
 	dapatHari := func(t time.Time) *BarisHarian {
@@ -98,6 +102,11 @@ func AgregasiLengkap(rj *rajal.Store, farmasi *apotek.Store, labor *lab.Store, u
 		}
 		waktu := kun.K.Daftar.In(loket.WIB)
 		b := dapatHari(waktu)
+		lokasi := unit.Nama
+		if t, ok := rj.Lk.TitikByID(kun.K.TitikLayanan); ok {
+			lokasi = t.Nama
+		}
+		tempat[lokasi]++
 		switch kun.K.Jenis {
 		case "Sakit":
 			b.Sakit++
@@ -159,6 +168,10 @@ func AgregasiLengkap(rj *rajal.Store, farmasi *apotek.Store, labor *lab.Store, u
 		}
 		return rekap.Ringkas[i].Jenis < rekap.Ringkas[j].Jenis
 	})
+	for nama, jumlah := range tempat {
+		rekap.Tempat = append(rekap.Tempat, BarisRingkas{Jenis: nama, Jumlah: jumlah})
+	}
+	sort.Slice(rekap.Tempat, func(i, j int) bool { return rekap.Tempat[i].Jenis < rekap.Tempat[j].Jenis })
 	kunci := make([]string, 0, len(hari))
 	for k := range hari {
 		kunci = append(kunci, k)

@@ -27,7 +27,7 @@ func TestDaftarKunjunganJejaring(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if k.TitikLayanan != titik[0].ID || k.PoliKode != "PUSTU" || k.Nakes != "Bd. Pustu Contoh" || k.Bayar.Status != "TANPA_RETRIBUSI" {
+	if k.TitikLayanan != titik[0].ID || k.PoliKode != "PUSTU" || k.Nakes != "Bd. Pustu Contoh" || k.Bayar.Status != "BELUM" || k.Bayar.Total != 10000 {
 		t.Errorf("kunjungan = %+v", k)
 	}
 	if _, err := s.DaftarKunjunganJejaring(u, desa, "P-0002", titik[0].ID, "Bd. Pustu Contoh", "UMUM", oleh); !errors.Is(err, loket.ErrSudahTerdaftar) {
@@ -69,5 +69,61 @@ func TestDaftarKunjunganJejaring(t *testing.T) {
 		if p.Jejaring {
 			t.Error("poli Pustu tidak boleh muncul di pilihan poli Loket")
 		}
+	}
+}
+
+// Retribusi Pustu: dipungut nakes Pustu, disetor ke Puskesmas, lalu diterima kasir (serah terima dua langkah).
+func TestRetribusiDanSetoranPustu(t *testing.T) {
+	s := newStore(t)
+	now := hari(0, 9, 0)
+	s.Now = func() time.Time { return now }
+	u := s.UnitByID("pkm-mantangai")
+	const desa = "62.03.09.2005"
+	titik := s.TitikDesa(desa)
+	oleh := audit.Pelaku{UserID: "pustu-1", Peran: "nakes_pustu", FacilityID: u.ID}
+	k, err := s.DaftarKunjunganJejaring(u, desa, "P-0002", titik[0].ID, "Bd. Pustu Contoh", "UMUM", oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.BayarJejaring(u, "62.03.09.2001", k.ID, "Bd. Pustu Contoh", oleh); !errors.Is(err, loket.ErrBukanPustu) {
+		t.Errorf("bayar dari desa lain = %v, want ErrBukanPustu", err)
+	}
+	if _, err := s.SetorPustu(u, desa, "Bd. Pustu Contoh", oleh); !errors.Is(err, loket.ErrTanpaSetoran) {
+		t.Errorf("setor tanpa retribusi = %v", err)
+	}
+	if err := s.BayarJejaring(u, desa, k.ID, "Bd. Pustu Contoh", oleh); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := s.KunjunganByID(k.ID)
+	if b.K.Bayar.Status != "LUNAS" || b.K.Bayar.NoKuitansi == "" || b.K.Bayar.DipungutDi != titik[0].ID {
+		t.Fatalf("pembayaran = %+v", b.K.Bayar)
+	}
+	r := s.RetribusiPustu(u, desa)
+	if len(r.BelumDisetor) != 1 || r.TotalBelum != 10000 {
+		t.Errorf("belum disetor = %d Rp%d", len(r.BelumDisetor), r.TotalBelum)
+	}
+	if got := s.Rekap(u, now).TotalLunas; got != 10000 {
+		t.Errorf("rekap harian Puskesmas harus memuat retribusi Pustu, dapat %d", got)
+	}
+	no, err := s.SetorPustu(u, desa, "Bd. Pustu Contoh", oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.BatalkanKuitansi(u, k.ID, "salah input pembayaran", oleh); err == nil {
+		t.Error("kuitansi yang sudah disetor tidak boleh dibatalkan")
+	}
+	r = s.RetribusiPustu(u, "")
+	if len(r.BelumDisetor) != 0 || len(r.Menunggu) != 1 || r.Menunggu[0].No != no || r.Menunggu[0].Total != 10000 || r.Menunggu[0].DiterimaOleh != "" {
+		t.Errorf("setoran = %+v", r.Menunggu)
+	}
+	kasir := audit.Pelaku{UserID: "kasir", Peran: "loket_kasir", FacilityID: u.ID}
+	if err := s.TerimaSetoranPustu(u, no, "Petugas Kasir", kasir); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.TerimaSetoranPustu(u, no, "Petugas Kasir", kasir); !errors.Is(err, loket.ErrSetoranTakAda) {
+		t.Errorf("terima dua kali = %v", err)
+	}
+	if r := s.RetribusiPustu(u, desa); r.Menunggu[0].DiterimaOleh != "Petugas Kasir" {
+		t.Errorf("setoran belum tercatat diterima: %+v", r.Menunggu)
 	}
 }

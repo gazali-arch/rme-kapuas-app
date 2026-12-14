@@ -37,6 +37,9 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/pustu/daftar", h.daftar)
 	mux.HandleFunc("GET /rme/pustu/baru", h.baruForm)
 	mux.HandleFunc("POST /rme/pustu/baru", h.baruSimpan)
+	mux.HandleFunc("POST /rme/pustu/bayar/{vid}", h.bayar)
+	mux.HandleFunc("GET /rme/pustu/kuitansi/{vid}", h.kuitansi)
+	mux.HandleFunc("POST /rme/pustu/setor", h.setor)
 }
 
 type page struct {
@@ -62,6 +65,9 @@ type page struct {
 	F       map[string]string
 	Err     map[string]string
 	DesaPil []loket.DesaOpsi
+	// Retribusi dan setoran ke Puskesmas.
+	Retribusi loket.SetoranPustu
+	B         loket.Baris // kuitansi
 }
 
 // konteks membaca sesi dan menyusun data dasar halaman. AdaDesa false bila akun belum dapat melayani di desa mana pun.
@@ -109,14 +115,20 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.Baris = h.lk.JejaringHariIni(d.Unit, d.Desa.Kode)
+	d.Retribusi = h.lk.RetribusiPustu(d.Unit, d.Desa.Kode)
 	q := r.URL.Query()
 	d.Q = loket.Query{Q: strings.TrimSpace(q.Get("q")), Nama: strings.TrimSpace(q.Get("nama")), Tgl: q.Get("tgl"), Desa: d.Desa.Nama}
 	if d.Q.Q != "" || d.Q.Nama != "" || d.Q.Tgl != "" {
 		d.Dicari = true
 		d.Hasil, d.Pesan = h.lk.Cari(d.Q)
 	}
-	if q.Get("ok") == "daftar" {
+	switch q.Get("ok") {
+	case "daftar":
 		d.Berhasil = "Pasien didaftarkan. Tekan Periksa pada daftar di bawah untuk mulai memeriksa."
+	case "bayar":
+		d.Berhasil = "Retribusi diterima. Cetak kuitansi untuk pasien."
+	case "setor":
+		d.Berhasil = "Setoran dicatat. Serahkan uang ke kasir Puskesmas; kasir akan menandai setoran diterima."
 	}
 	if g := q.Get("galat"); g != "" && len(g) < 200 {
 		d.Pesan = g
@@ -126,7 +138,65 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 
 // pesanAman adalah galat pendaftaran yang boleh ditampilkan apa adanya.
 var pesanAman = []error{loket.ErrTitikTidakAda, loket.ErrTitikLuarDesa, loket.ErrDesaLuarUnit, loket.ErrSudahTerdaftar,
-	loket.ErrNakesKosong, loket.ErrPenjaminTakSah, loket.ErrBPJSTidakAktif, loket.ErrPasienTidakAda}
+	loket.ErrNakesKosong, loket.ErrPenjaminTakSah, loket.ErrBPJSTidakAktif, loket.ErrPasienTidakAda, loket.ErrBukanPustu,
+	loket.ErrTanpaSetoran}
+
+// kembali mengarahkan ke beranda Pustu dengan pesan galat yang aman, atau pesan umum (galat dicatat di log).
+func kembali(w http.ResponseWriter, r *http.Request, err error, konteks string) {
+	pesan := ""
+	for _, aman := range pesanAman {
+		if errors.Is(err, aman) {
+			m := aman.Error()
+			pesan = strings.ToUpper(m[:1]) + m[1:] + "."
+		}
+	}
+	if pesan == "" {
+		log.Printf("%s: %v", konteks, err)
+		pesan = "Perubahan belum tersimpan karena gangguan. Coba lagi."
+	}
+	http.Redirect(w, r, "/rme/pustu?galat="+urlQuery(pesan), http.StatusSeeOther) // #nosec G710 -- jalur lokal, pesan disandikan
+}
+
+// bayar: nakes Pustu menerima retribusi tunai pasien umum.
+func (h *Handler) bayar(w http.ResponseWriter, r *http.Request) {
+	d, sess := h.konteks(r, "Pustu / UPKDK")
+	if !d.AdaDesa {
+		http.Redirect(w, r, "/rme/pustu", http.StatusSeeOther)
+		return
+	}
+	if err := h.lk.BayarJejaring(d.Unit, d.Desa.Kode, r.PathValue("vid"), sess.Nama, sess.Pelaku(d.Unit.ID)); err != nil {
+		kembali(w, r, err, "retribusi Pustu")
+		return
+	}
+	http.Redirect(w, r, "/rme/pustu?ok=bayar", http.StatusSeeOther)
+}
+
+// kuitansi menampilkan kuitansi retribusi kunjungan Pustu di desa sendiri.
+func (h *Handler) kuitansi(w http.ResponseWriter, r *http.Request) {
+	d, _ := h.konteks(r, "Kuitansi · Pustu")
+	b, ok := h.lk.KunjunganByID(r.PathValue("vid"))
+	t, ada := h.lk.TitikByID(b.K.TitikLayanan)
+	if !d.AdaDesa || !ok || !ada || t.KodeDesa != d.Desa.Kode || h.lk.UnitKunjungan(b.K.ID) != d.Unit.ID || b.K.Bayar.NoKuitansi == "" {
+		http.Redirect(w, r, "/rme/pustu?galat="+urlQuery("Kuitansi belum tersedia untuk kunjungan ini."), http.StatusSeeOther)
+		return
+	}
+	d.B = b
+	h.render(w, http.StatusOK, "pustu_kuitansi", d)
+}
+
+// setor mencatat penyetoran seluruh retribusi desa yang belum disetor ke Puskesmas.
+func (h *Handler) setor(w http.ResponseWriter, r *http.Request) {
+	d, sess := h.konteks(r, "Pustu / UPKDK")
+	if !d.AdaDesa {
+		http.Redirect(w, r, "/rme/pustu", http.StatusSeeOther)
+		return
+	}
+	if _, err := h.lk.SetorPustu(d.Unit, d.Desa.Kode, sess.Nama, sess.Pelaku(d.Unit.ID)); err != nil {
+		kembali(w, r, err, "setoran Pustu")
+		return
+	}
+	http.Redirect(w, r, "/rme/pustu?ok=setor", http.StatusSeeOther)
+}
 
 func (h *Handler) daftar(w http.ResponseWriter, r *http.Request) {
 	d, sess := h.konteks(r, "Pustu / UPKDK")

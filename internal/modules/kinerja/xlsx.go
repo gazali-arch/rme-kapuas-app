@@ -74,6 +74,21 @@ func BuatXLSX(unit, nama, role string, awal time.Time, rekap Rekap) ([]byte, err
 			return nil, fmt.Errorf("tulis jumlah Ringkasan: %w", err)
 		}
 	}
+	if len(rekap.Tempat) > 0 {
+		row := len(rekap.Ringkas) + 6
+		if err := f.SetCellStr(ringkas, fmt.Sprintf("A%d", row), "Tempat layanan"); err != nil {
+			return nil, fmt.Errorf("tulis judul tempat: %w", err)
+		}
+		for i, b := range rekap.Tempat {
+			r := row + 1 + i
+			if err := f.SetCellStr(ringkas, fmt.Sprintf("A%d", r), aman(b.Jenis)); err != nil {
+				return nil, fmt.Errorf("tulis tempat: %w", err)
+			}
+			if err := f.SetCellInt(ringkas, fmt.Sprintf("B%d", r), int64(b.Jumlah)); err != nil {
+				return nil, fmt.Errorf("tulis jumlah tempat: %w", err)
+			}
+		}
+	}
 	if err := f.SetPanes(ringkas, &excelize.Panes{Freeze: true, YSplit: 4, TopLeftCell: "A5", ActivePane: "bottomLeft"}); err != nil {
 		return nil, fmt.Errorf("bekukan header Ringkasan: %w", err)
 	}
