@@ -91,7 +91,7 @@ Sistem mengadopsi prinsip **"Satu Layar Satu Fokus, Maksimal 4–5 Menu Utama pe
    - **Jenjang Labkesmas (KMK 1801/2024):** Lab Puskesmas = Labkesmas tingkat 1 (fungsi 1–5: spesimen klinik dasar, skrining sampel lingkungan/pangan/vektor dengan Sanitarian Kit, surveilans berbasis lab, data, komunikasi). Labkesda = tingkat 2 (fungsi 1–8: pemeriksaan lanjutan seperti elektrolit, bilirubin, NAPZA, uji lingkungan metode SNI/APHA, plus pelatihan SDM, logistik reagen, dan penjaminan mutu/PME bagi Puskesmas). Rincian: `docs/catatan-labkesmas.md`.
 
 6. **Workspace 6 — `A-Dinkes` (Admin & Pimpinan Dinas Kesehatan — Lintas Bidang Yankes, P2P, Kesmas, SDK, Sekretariat):**
-   - Akses VPN/IP Kantor + wajib TOTP Offline. **Dashboard Peringatan Dini & GIS Kab. Kapuas** (SKDR/KLB, 12 Indikator SPM, Stunting), Radar Kritis/ED GFK+26 Puskesmas, pemantauan Bumil Risti/TB, kesehatan operasional 26 Puskesmas, **Dashboard *Sync Monitoring* SATUSEHAT/P-Care + tombol Kirim Ulang**, status **Tutup Buku Bulanan 26 Puskesmas (`VERIFIED_ON_TIME` vs `AUTO_LOCKED_SYSTEM`)**, **Konfigurasi Bridging & API (BPJS/SATUSEHAT/Dukcapil)** yang terisolasi dari Puskesmas, ringkasan BLUD, & **Panel Kesehatan Sistem**.
+   - Akses VPN/IP Kantor + wajib TOTP Offline. **Dashboard Peringatan Dini & GIS Kab. Kapuas** (SKDR/KLB, 12 Indikator SPM, Stunting), Radar Kritis/ED GFK+26 Puskesmas, pemantauan Bumil Risti/TB, kesehatan operasional 26 Puskesmas, **Dashboard *Sync Monitoring* SATUSEHAT/P-Care + tombol Kirim Ulang**, status **Tutup Buku Bulanan 26 Puskesmas (`VERIFIED_ON_TIME` vs `AUTO_LOCKED_SYSTEM`)**, **Konfigurasi Bridging & API (BPJS/SATUSEHAT/Dukcapil)** yang terisolasi dari Puskesmas *(diperbarui Bagian 14: kredensial PCare/SATUSEHAT/SISRUTE diisi Admin Puskesmas masing-masing; `A-Dinkes` hanya memantau statusnya dan tetap mengelola kredensial tingkat kabupaten seperti Dukcapil)*, ringkasan BLUD, & **Panel Kesehatan Sistem**.
    - **Pemisahan Akses Bidang:** Agregat anonim untuk manajemen/Sekretariat/`SatuData`, sedangkan BNBA sensitif (HIV/TB/ODGJ) terkunci SK bidang terkait + tercatat di `audit_logs`.
 
 *Catatan Fleksibilitas Unit:* Tersedia **Saklar Modul per Puskesmas (*Progressive Feature Toggle*)** agar Puskesmas non-Ranap atau yang bermigrasi bertahap tidak terbebani menu yang belum mereka jalankan.
@@ -517,3 +517,11 @@ Sistem mengadopsi prinsip **"Satu Layar Satu Fokus, Maksimal 4–5 Menu Utama pe
    - Laporan kasir RME harus dapat ditelusuri per hari untuk rekonsiliasi pendapatan bulanan dengan Dinas.
 
 5. **Penempatan Layanan Terkait:** Tempat `e-PKP` dan `e-BLUD` berjalan (layanan gratis sementara atau server kantor) diputuskan terpisah. Batasan layanan gratis (mis. Vercel Hobby untuk pemakaian non-komersial, proyek Supabase gratis yang dijeda bila tidak aktif) dicatat sebagai risiko, dan Internal API mengasumsikan layanan tersebut terjangkau dari server Diskominfosantik.
+
+---
+
+## 14. Addendum Kredensial Bridging per Puskesmas (Tambahan v3.10)
+
+1. Akun bridging **PCare/Antrol/VCLAIM, SATUSEHAT, dan SISRUTE** dimiliki dan diisi oleh **Admin Puskesmas** masing-masing di halaman Admin Puskesmas (wajib TOTP), karena terkait akun admin Puskesmas di aplikasi tersebut. Rincian keamanan: AGENTS Bagian 14.
+2. `A-Dinkes` memantau status kredensial 26 Puskesmas (terisi, uji koneksi, kedaluwarsa) tanpa membaca isinya, dan tetap mengelola kredensial tingkat kabupaten (PKS Dukcapil).
+3. Daftar FKRTL tujuan rujukan, nomor rujukan PCare, dan status peserta (Utama/Tanggungan) diambil dari bridging Puskesmas tersebut.

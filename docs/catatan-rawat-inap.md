@@ -203,7 +203,7 @@ durasi hari, kelas perawatan, disposisi pulang, riwayat status) sesuai koleksi P
   memakai NIK sebagai pengenal pasien sampai ID IHS tersedia.
 - **Layar sinkronisasi tidak menampilkan isi payload** (identitas dan diagnosis pasien), hanya status, percobaan, galat,
   dan peringatan.
-- **Belum dibuat:** pengirim HTTP ke SATUSEHAT (OAuth2, pencarian IHS lewat NIK, kredensial di A-Dinkes), pengiriman
+- **Belum dibuat:** pengirim HTTP ke SATUSEHAT (OAuth2, pencarian IHS lewat NIK, kredensial diisi Admin Puskesmas, AGENTS 14), pengiriman
   resource lain (Observation TTV, Procedure, MedicationRequest, INC/PNC/Neonatus/SHK/Data Kelahiran), badge
   notifikasi real-time (SSE), dan pengarsipan pekerjaan berhasil lebih dari 90 hari.
 - **Partisi outbox:** pekerja housekeeping membuat partisi `outbox_jobs` bulan berjalan sampai 3 bulan ke depan bersama
