@@ -3,9 +3,10 @@ package auth
 import (
 	"strings"
 
-	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"testing"
 	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
 
 func TestArgon2idHashDanVerify(t *testing.T) {
@@ -88,6 +89,11 @@ func TestBolehMemisahkanPeran(t *testing.T) {
 		{"dokter", IzinDinkes, false},
 		{"superadmin_it", IzinDinkes, false},
 		// GFK: Zero Patient Data. Hanya izin gfk dan pengaturan pribadi.
+		{"lab_analyst", IzinLabkesda, true}, // izin saja; petugas wajib bertugas di Labkesda (dicek di handler)
+		{"dokter", IzinLabkesda, false},
+		{"kapus", IzinLabkesda, false},
+		{"gfk", IzinLabkesda, false},
+		{"dinkes_bidang", IzinLabkesda, false},
 		{"gfk", IzinGFK, true},
 		{"gfk", IzinIdentitas, false},
 		{"gfk", IzinPeriksa, false},

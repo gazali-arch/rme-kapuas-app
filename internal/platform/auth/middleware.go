@@ -95,6 +95,17 @@ func (s *Service) Wajib(next http.Handler, awalan string, aturan []Aturan) http.
 			http.Redirect(w, r, JalurSandi, http.StatusSeeOther)
 			return
 		}
+		// Petugas fasilitas kabupaten (mis. Labkesda) bukan petugas Puskesmas: layar RME Puskesmas tidak untuk mereka,
+		// walau perannya (lab_analyst) juga dipakai di Puskesmas. Mereka diarahkan ke ruang kerjanya.
+		if rumah, ok := FasilitasRuang[sess.Aktif.FacilityID]; ok && strings.HasPrefix(r.URL.Path, "/rme/") && !jalurUmum(r.URL.Path) {
+			if r.Header.Get("X-Autosave") == "1" || r.Header.Get("X-Fragment") == "1" || r.Method != http.MethodGet {
+				s.audit(sess.Pelaku(sess.Aktif.FacilityID), "DENIED", r.Method+" "+r.URL.Path)
+				tulisJSON(w, http.StatusForbidden, map[string]any{"ok": false, "pesan": "Peran aktif tidak berhak melakukan ini."})
+				return
+			}
+			http.Redirect(w, r, rumah, http.StatusSeeOther)
+			return
+		}
 		var butuh Izin
 		panjang := -1
 		for _, a := range aturan {
@@ -167,7 +178,22 @@ const JalurSesi = "/rme/sesi"
 const JalurSandi = "/rme/sandi"
 
 // ruangKerja memetakan awalan alamat ruang kerja di luar /rme/ ke portal masuknya.
-var ruangKerja = map[string]string{"/dinkes": "/login/dinkes", "/gfk": "/login/gfk"}
+var ruangKerja = map[string]string{"/dinkes": "/login/dinkes", "/gfk": "/login/gfk", "/labkesda": "/login/labkesda"}
+
+// FasilitasRuang memetakan ID fasilitas kabupaten ke halaman ruang kerjanya. Sesi dengan peran aktif yang bertugas di
+// fasilitas ini tidak boleh membuka layar RME Puskesmas (/rme/...) selain jalur akun bersama.
+var FasilitasRuang = map[string]string{"labkesda-kapuas": "/labkesda"}
+
+// jalurUmum adalah jalur /rme/ yang dipakai setiap akun: ganti kata sandi, TOTP, sesi, pemberitahuan, ganti peran,
+// pengaturan pribadi, dan keluar.
+func jalurUmum(path string) bool {
+	for _, a := range []string{JalurSandi, JalurTOTP, JalurSesi, JalurNotifikasi, "/rme/peran", "/rme/pengaturan", "/rme/keluar"} {
+		if path == a || strings.HasPrefix(path, a+"/") {
+			return true
+		}
+	}
+	return false
+}
 
 // DiRuangKerja menyatakan apakah jalur berada di bawah awalan salah satu ruang kerja di luar /rme/.
 func DiRuangKerja(path string) bool {

@@ -47,4 +47,16 @@
   </form>
   {{end}}
 </section>
-{{end}}
+{{if not .H.Valid}}
+<section class="card" aria-labelledby="h-rujuk">
+  <h2 id="h-rujuk">Rujuk ke Labkesda</h2>
+  <p class="muted small">Pilih pemeriksaan yang tidak dapat dikerjakan di Puskesmas. Sistem membuat kode spesimen untuk ditempel pada tabung. Hasil dari Labkesda masuk ke kunjungan ini setelah divalidasi PJ Laboratorium.</p>
+  <form method="post" action="/rme/lab/{{.B.K.ID}}/rujuk" class="form-stack">
+    <fieldset class="field"><legend>Pemeriksaan yang dirujuk</legend>
+      {{range .Isian}}<label class="check"><input type="checkbox" name="tes" value="{{.D.Kode}}"> {{.D.Nama}}</label>
+      {{end}}
+    </fieldset>
+    <div class="row-actions"><button class="btn btn-outline" type="submit">{{icon "truck"}} Buat rujukan spesimen</button></div>
+  </form>
+</section>
+{{end}}{{end}}

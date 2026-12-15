@@ -206,6 +206,64 @@ func (s *Store) Validasi(ctx context.Context, b loket.Baris, olehNama string, ol
 	return h, nil
 }
 
+// ErrRujukanTidakSesuai menandai hasil rujukan yang tidak cocok dengan kunjungan atau permintaan laboratoriumnya.
+var ErrRujukanTidakSesuai = errors.New("hasil rujukan tidak sesuai dengan permintaan laboratorium kunjungan")
+
+// TerimaHasilRujukan menyimpan hasil pemeriksaan yang dikerjakan Labkesda (spesimen kode) ke RME Puskesmas pengirim
+// sebagai hasil tervalidasi, atas nama PJ Labkesda. Hasil tidak ditimpa bila sudah divalidasi Puskesmas; pemanggilan
+// ulang untuk spesimen yang sama aman (idempoten).
+func (s *Store) TerimaHasilRujukan(ctx context.Context, vid, kode string, nilai map[string]string, validOleh string) error {
+	b, ok := s.rj.Lk.KunjunganByID(vid)
+	if !ok {
+		return ErrRujukanTidakSesuai
+	}
+	unit := s.rj.Lk.UnitKunjungan(vid)
+	ket := "Dikerjakan Labkesda, spesimen " + kode
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	h := s.hasil[vid]
+	if h.Valid {
+		if strings.Contains(h.Catatan, ket) {
+			return nil
+		}
+		return ErrTervalidasi
+	}
+	h.VID, h.Unit = vid, unit
+	h.Catatan = strings.TrimSpace(strings.TrimSpace(h.Catatan) + " " + ket)
+	for _, d := range s.Order(vid) {
+		v := strings.TrimSpace(nilai[d.Kode])
+		if v == "" {
+			continue
+		}
+		t, ok := d.TandaiHasil(v, b.P.JK)
+		if !ok {
+			return ErrNilai{d.Nama}
+		}
+		it := Item{Kode: d.Kode, Nilai: d.NilaiBaku(v), Tanda: t}
+		sudah := false
+		for i := range h.Item {
+			if h.Item[i].Kode == d.Kode {
+				h.Item[i], sudah = it, true
+			}
+		}
+		if !sudah {
+			h.Item = append(h.Item, it)
+		}
+	}
+	if len(h.Item) == 0 {
+		return ErrRujukanTidakSesuai
+	}
+	now := s.rj.Lk.Now().Truncate(time.Microsecond)
+	h.DiisiOleh, h.DiisiAt = "Labkesda Kabupaten Kapuas", now
+	h.Valid, h.ValidOleh, h.ValidAt = true, validOleh, now
+	if err := s.tulis(ctx, h, b.K.Daftar); err != nil {
+		return err
+	}
+	s.hasil[vid] = h
+	s.rj.Lk.Catat(audit.Sebagai("labkesda"), "SIGN hasil lab rujukan", vid+" "+kode)
+	return nil
+}
+
 // HasilTervalidasi memenuhi rajal.PembacaLab: ringkasan hasil yang sudah divalidasi untuk layar dokter dan rekam medis.
 func (s *Store) HasilTervalidasi(vid string) ([]rajal.HasilLabRingkas, string, bool) {
 	h, ok := s.Hasil(vid)

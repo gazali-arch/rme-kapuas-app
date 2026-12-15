@@ -1,0 +1,436 @@
+// Package labkesda melayani ruang kerja Labkesda Kabupaten (PRD 3.5, tahap 1): menerima rujukan spesimen dari
+// laboratorium 26 Puskesmas, melacak status DIKIRIM, DITERIMA, DIPERIKSA, SELESAI (atau DITOLAK) dengan kode spesimen,
+// mengisi hasil per parameter (LOINC), memvalidasi dengan PIN PJ Laboratorium, lalu mengirim hasil ke RME Puskesmas pengirim.
+// Spesimen hanya memuat data minimum pasien: nama tersamar, jenis kelamin, dan umur.
+package labkesda
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+)
+
+// UnitLabkesda adalah ID fasilitas Labkesda Kabupaten.
+const UnitLabkesda = "labkesda-kapuas"
+
+// Status spesimen.
+const (
+	StatusDikirim   = "DIKIRIM"
+	StatusDiterima  = "DITERIMA"
+	StatusDiperiksa = "DIPERIKSA" // semua parameter terisi, menunggu validasi PJ
+	StatusSelesai   = "SELESAI"
+	StatusDitolak   = "DITOLAK"
+)
+
+// Galat yang boleh ditampilkan.
+var (
+	ErrTidakAda     = errors.New("spesimen tidak ditemukan")
+	ErrStatus       = errors.New("langkah ini tidak dapat dilakukan pada status spesimen sekarang")
+	ErrBerubah      = errors.New("spesimen berubah saat diproses; muat ulang halaman lalu ulangi")
+	ErrTesKosong    = errors.New("pilih minimal satu pemeriksaan yang dirujuk")
+	ErrTesTidak     = errors.New("pemeriksaan yang dirujuk tidak ada pada permintaan laboratorium kunjungan ini")
+	ErrKunjungan    = errors.New("kunjungan tidak ditemukan pada Puskesmas ini")
+	ErrSudahDirujuk = errors.New("sebagian pemeriksaan ini sudah dirujuk dan masih berjalan")
+	ErrAlasan       = errors.New("tulis alasan penolakan minimal 5 huruf")
+	ErrBelumLengkap = errors.New("isi semua hasil pemeriksaan sebelum diserahkan ke PJ Laboratorium")
+)
+
+// ErrNilai menandai nilai yang tidak sah untuk satu pemeriksaan.
+type ErrNilai struct{ Nama string }
+
+func (e ErrNilai) Error() string {
+	return "nilai " + e.Nama + " tidak sah (angka dengan paling banyak satu desimal, atau salah satu pilihan)"
+}
+
+// Langkah adalah satu perubahan status (jejak spesimen).
+type Langkah struct {
+	Status  string    `json:"status"`
+	Waktu   time.Time `json:"waktu"`
+	Oleh    string    `json:"oleh"`
+	Catatan string    `json:"catatan,omitempty"`
+}
+
+// Spesimen adalah satu spesimen rujukan.
+type Spesimen struct {
+	Kode      string            `json:"kode"`
+	VID       string            `json:"vid"`
+	UnitAsal  string            `json:"unit_asal"`
+	NamaSamar string            `json:"nama_samar"`
+	JK        string            `json:"jk"`
+	Umur      string            `json:"umur"`
+	Tes       []string          `json:"tes"`
+	Status    string            `json:"status"`
+	Hasil     map[string]string `json:"hasil,omitempty"`
+	Catatan   string            `json:"catatan,omitempty"`
+	Riwayat   []Langkah         `json:"riwayat"`
+	Dibuat    time.Time         `json:"dibuat"`
+}
+
+// Final menyatakan spesimen sudah selesai atau ditolak (tidak berubah lagi).
+func (s Spesimen) Final() bool { return s.Status == StatusSelesai || s.Status == StatusDitolak }
+
+func (s Spesimen) salin() Spesimen {
+	c := s
+	c.Tes = append([]string(nil), s.Tes...)
+	c.Riwayat = append([]Langkah(nil), s.Riwayat...)
+	c.Hasil = make(map[string]string, len(s.Hasil))
+	for k, v := range s.Hasil {
+		c.Hasil[k] = v
+	}
+	return c
+}
+
+// PenerimaHasil memasukkan hasil Labkesda ke RME Puskesmas pengirim (dipenuhi *lab.Store).
+type PenerimaHasil interface {
+	TerimaHasilRujukan(ctx context.Context, vid, kode string, nilai map[string]string, validOleh string) error
+}
+
+// Penyimpan menulis spesimen ke database. Baru memberi kode urut per tahun dalam satu transaksi.
+type Penyimpan interface {
+	Baru(ctx context.Context, s Spesimen) (string, error)
+	Ubah(ctx context.Context, s Spesimen, statusLama string) error
+	Muat(ctx context.Context, sejak time.Time) ([]Spesimen, error)
+}
+
+// Store menyimpan spesimen di memori, ditulis lebih dulu ke Penyimpan bila dipasang.
+type Store struct {
+	mu     sync.Mutex
+	rj     *rajal.Store
+	data   map[string]*Spesimen
+	urut   map[int]int
+	simpan Penyimpan
+	// Lab menerima hasil yang sudah divalidasi. nil: hasil tidak dikirim (uji unit).
+	Lab PenerimaHasil
+}
+
+// NewStore membuat Store.
+func NewStore(rj *rajal.Store) *Store {
+	return &Store{rj: rj, data: map[string]*Spesimen{}, urut: map[int]int{}}
+}
+
+func (s *Store) now() time.Time { return s.rj.Lk.Now().Truncate(time.Microsecond) }
+
+// PakaiPenyimpan memuat spesimen 90 hari terakhir dan menulis ke database berikutnya.
+func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
+	daftar, err := p.Muat(ctx, s.now().Add(-loket.JendelaMuat))
+	if err != nil {
+		return fmt.Errorf("muat spesimen: %w", err)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.simpan = p
+	for i := range daftar {
+		x := daftar[i]
+		s.data[x.Kode] = &x
+	}
+	return nil
+}
+
+func kodeSpesimen(tahun, urut int) string { return fmt.Sprintf("LAB-%d-%04d", tahun, urut) }
+
+// Rujuk membuat spesimen dari kunjungan unit asal untuk pemeriksaan tes (kode parameter) yang ada pada permintaan
+// laboratoriumnya. Pemeriksaan yang sedang dirujuk dan belum final tidak boleh dirujuk lagi.
+func (s *Store) Rujuk(ctx context.Context, unit, vid string, tes []string, olehNama string, oleh audit.Pelaku) (Spesimen, error) {
+	b, ok := s.rj.Lk.KunjunganByID(vid)
+	if !ok || s.rj.Lk.UnitKunjungan(vid) != unit {
+		return Spesimen{}, ErrKunjungan
+	}
+	if len(tes) == 0 {
+		return Spesimen{}, ErrTesKosong
+	}
+	diminta := map[string]bool{}
+	for _, k := range s.rj.Get(vid).Multi["lab"] {
+		diminta[k] = true
+	}
+	pilih := map[string]bool{}
+	var urut []string
+	for _, k := range tes {
+		if !diminta[k] {
+			return Spesimen{}, ErrTesTidak
+		}
+		if !pilih[k] {
+			pilih[k] = true
+			urut = append(urut, k)
+		}
+	}
+	sort.Strings(urut)
+	now := s.now()
+	sp := Spesimen{VID: vid, UnitAsal: unit, NamaSamar: b.P.NamaSamar(), JK: b.P.JK, Umur: b.P.Umur(now), Tes: urut, Status: StatusDikirim, Dibuat: now,
+		Riwayat: []Langkah{{Status: StatusDikirim, Waktu: now, Oleh: olehNama}}}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, x := range s.data {
+		if x.VID != vid || x.Status == StatusDitolak {
+			continue
+		}
+		for _, k := range x.Tes {
+			if pilih[k] {
+				return Spesimen{}, ErrSudahDirujuk
+			}
+		}
+	}
+	if s.simpan != nil {
+		kode, err := s.simpan.Baru(ctx, sp)
+		if err != nil {
+			return Spesimen{}, fmt.Errorf("simpan spesimen: %w", err)
+		}
+		sp.Kode = kode
+	} else {
+		tahun := now.In(loket.WIB).Year()
+		s.urut[tahun]++
+		sp.Kode = kodeSpesimen(tahun, s.urut[tahun])
+	}
+	cp := sp.salin()
+	s.data[sp.Kode] = &cp
+	s.rj.Lk.Catat(oleh, "CREATE rujukan spesimen", sp.Kode+" "+unit)
+	return sp.salin(), nil
+}
+
+// Daftar mengembalikan spesimen (terbaru lebih dulu). asal kosong: semua Puskesmas.
+func (s *Store) Daftar(asal string) []Spesimen {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]Spesimen, 0, len(s.data))
+	for _, x := range s.data {
+		if asal == "" || x.UnitAsal == asal {
+			out = append(out, x.salin())
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if !out[i].Dibuat.Equal(out[j].Dibuat) {
+			return out[i].Dibuat.After(out[j].Dibuat)
+		}
+		return out[i].Kode > out[j].Kode
+	})
+	return out
+}
+
+// Ambil mengembalikan satu spesimen menurut kodenya.
+func (s *Store) Ambil(kode string) (Spesimen, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	x, ok := s.data[strings.ToUpper(strings.TrimSpace(kode))]
+	if !ok {
+		return Spesimen{}, false
+	}
+	return x.salin(), true
+}
+
+// ubah menerapkan perubahan f pada salinan spesimen, menyimpannya, lalu mengganti data di memori.
+func (s *Store) ubah(ctx context.Context, kode string, f func(x *Spesimen) error) (Spesimen, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	asli, ok := s.data[kode]
+	if !ok {
+		return Spesimen{}, ErrTidakAda
+	}
+	x := asli.salin()
+	lama := x.Status
+	if err := f(&x); err != nil {
+		return Spesimen{}, err
+	}
+	if s.simpan != nil {
+		if err := s.simpan.Ubah(ctx, x, lama); err != nil {
+			return Spesimen{}, fmt.Errorf("simpan spesimen: %w", err)
+		}
+	}
+	cp := x.salin()
+	s.data[kode] = &cp
+	return x.salin(), nil
+}
+
+func (s *Store) langkah(x *Spesimen, status, oleh, catatan string) {
+	x.Status = status
+	x.Riwayat = append(x.Riwayat, Langkah{Status: status, Waktu: s.now(), Oleh: oleh, Catatan: catatan})
+}
+
+// Terima mencatat spesimen diterima di Labkesda (pemindaian barcode).
+func (s *Store) Terima(ctx context.Context, kode, olehNama string, oleh audit.Pelaku) (Spesimen, error) {
+	x, err := s.ubah(ctx, kode, func(x *Spesimen) error {
+		if x.Status != StatusDikirim {
+			return ErrStatus
+		}
+		s.langkah(x, StatusDiterima, olehNama, "")
+		return nil
+	})
+	if err == nil {
+		s.rj.Lk.Catat(oleh, "UPDATE spesimen diterima", kode)
+	}
+	return x, err
+}
+
+// Tolak menolak spesimen (mis. volume kurang, hemolisis) dengan alasan. Spesimen ditolak tidak berubah lagi dan dapat
+// dirujuk ulang oleh Puskesmas.
+func (s *Store) Tolak(ctx context.Context, kode, alasan, olehNama string, oleh audit.Pelaku) (Spesimen, error) {
+	alasan = strings.TrimSpace(alasan)
+	if len([]rune(alasan)) < 5 {
+		return Spesimen{}, ErrAlasan
+	}
+	if r := []rune(alasan); len(r) > 200 {
+		alasan = string(r[:200])
+	}
+	x, err := s.ubah(ctx, kode, func(x *Spesimen) error {
+		if x.Status != StatusDikirim && x.Status != StatusDiterima {
+			return ErrStatus
+		}
+		s.langkah(x, StatusDitolak, olehNama, alasan)
+		return nil
+	})
+	if err == nil {
+		s.rj.Lk.Catat(oleh, "UPDATE spesimen ditolak", kode)
+	}
+	return x, err
+}
+
+// IsiHasil menyimpan hasil per parameter (boleh sebagian). Bila semua parameter terisi, status menjadi DIPERIKSA
+// (menunggu validasi PJ); bila ada yang dikosongkan lagi, kembali ke DITERIMA.
+func (s *Store) IsiHasil(ctx context.Context, kode string, nilai map[string]string, catatan, olehNama string, oleh audit.Pelaku) (Spesimen, error) {
+	x, err := s.ubah(ctx, kode, func(x *Spesimen) error {
+		if x.Status != StatusDiterima && x.Status != StatusDiperiksa {
+			return ErrStatus
+		}
+		hasil := map[string]string{}
+		for _, k := range x.Tes {
+			v := strings.TrimSpace(nilai[k])
+			if v == "" {
+				continue
+			}
+			d, ok := s.rj.Cat.LabByKode(k)
+			if !ok {
+				return ErrTesTidak
+			}
+			if _, ok := d.TandaiHasil(v, x.JK); !ok {
+				return ErrNilai{d.Nama}
+			}
+			hasil[k] = d.NilaiBaku(v)
+		}
+		x.Hasil = hasil
+		if r := []rune(strings.TrimSpace(catatan)); len(r) > 500 {
+			x.Catatan = string(r[:500])
+		} else {
+			x.Catatan = strings.TrimSpace(catatan)
+		}
+		lengkap := len(hasil) == len(x.Tes)
+		switch {
+		case lengkap && x.Status == StatusDiterima:
+			s.langkah(x, StatusDiperiksa, olehNama, "")
+		case !lengkap && x.Status == StatusDiperiksa:
+			s.langkah(x, StatusDiterima, olehNama, "hasil dibuka kembali")
+		}
+		return nil
+	})
+	if err == nil {
+		s.rj.Lk.Catat(oleh, "UPDATE hasil spesimen", kode)
+	}
+	return x, err
+}
+
+// Validasi menyelesaikan spesimen oleh PJ Laboratorium (PIN diperiksa pemanggil): hasil dikirim ke RME Puskesmas
+// pengirim sebagai hasil tervalidasi, lalu status menjadi SELESAI.
+func (s *Store) Validasi(ctx context.Context, kode, olehNama string, oleh audit.Pelaku) (Spesimen, error) {
+	cur, ok := s.Ambil(kode)
+	if !ok {
+		return Spesimen{}, ErrTidakAda
+	}
+	if cur.Status != StatusDiperiksa {
+		if cur.Status == StatusDiterima {
+			return Spesimen{}, ErrBelumLengkap
+		}
+		return Spesimen{}, ErrStatus
+	}
+	if s.Lab != nil {
+		if err := s.Lab.TerimaHasilRujukan(ctx, cur.VID, cur.Kode, cur.Hasil, "PJ Labkesda: "+olehNama); err != nil {
+			return Spesimen{}, fmt.Errorf("kirim hasil ke Puskesmas: %w", err)
+		}
+	}
+	x, err := s.ubah(ctx, cur.Kode, func(x *Spesimen) error {
+		if x.Status != StatusDiperiksa {
+			return ErrStatus
+		}
+		s.langkah(x, StatusSelesai, olehNama, "hasil dikirim ke RME "+x.UnitAsal)
+		return nil
+	})
+	if err == nil {
+		s.rj.Lk.Catat(oleh, "SIGN hasil spesimen", cur.Kode)
+	}
+	return x, err
+}
+
+// Postgres menyimpan spesimen di PostgreSQL.
+type Postgres struct{ Pool *pgxpool.Pool }
+
+// Baru menyimpan spesimen baru dengan kode urut per tahun dalam satu transaksi.
+func (pg *Postgres) Baru(ctx context.Context, s Spesimen) (string, error) {
+	tx, err := pg.Pool.Begin(ctx)
+	if err != nil {
+		return "", fmt.Errorf("mulai transaksi: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := kueri.New(tx)
+	if err := q.KunciNomorSpesimen(ctx); err != nil {
+		return "", fmt.Errorf("kunci nomor spesimen: %w", err)
+	}
+	tahun := s.Dibuat.In(loket.WIB).Year()
+	urut, err := q.NomorSpesimenBerikut(ctx, int32(tahun)) // #nosec G115 -- tahun kalender
+	if err != nil {
+		return "", fmt.Errorf("nomor spesimen: %w", err)
+	}
+	s.Kode = kodeSpesimen(tahun, int(urut))
+	isi, err := json.Marshal(s)
+	if err != nil {
+		return "", fmt.Errorf("kodekan spesimen: %w", err)
+	}
+	if err := q.SimpanSpesimen(ctx, kueri.SimpanSpesimenParams{Kode: s.Kode, Tahun: int32(tahun), Urut: urut, UnitAsal: s.UnitAsal, EncounterID: s.VID, // #nosec G115 -- tahun kalender
+		DibuatAt: s.Dibuat, Status: s.Status, Isi: isi, DiubahAt: s.Dibuat}); err != nil {
+		return "", fmt.Errorf("simpan spesimen: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return "", fmt.Errorf("simpan spesimen: %w", err)
+	}
+	return s.Kode, nil
+}
+
+// Ubah menyimpan perubahan dengan penguncian optimis pada status lama.
+func (pg *Postgres) Ubah(ctx context.Context, s Spesimen, statusLama string) error {
+	isi, err := json.Marshal(s)
+	if err != nil {
+		return fmt.Errorf("kodekan spesimen: %w", err)
+	}
+	n, err := kueri.New(pg.Pool).UbahSpesimen(ctx, kueri.UbahSpesimenParams{Status: s.Status, Isi: isi, DiubahAt: s.Riwayat[len(s.Riwayat)-1].Waktu, Kode: s.Kode, StatusLama: statusLama})
+	if err != nil {
+		return fmt.Errorf("ubah spesimen %s: %w", s.Kode, err)
+	}
+	if n == 0 {
+		return ErrBerubah
+	}
+	return nil
+}
+
+// Muat memuat spesimen sejak waktu tertentu.
+func (pg *Postgres) Muat(ctx context.Context, sejak time.Time) ([]Spesimen, error) {
+	rows, err := kueri.New(pg.Pool).SpesimenSejak(ctx, sejak)
+	if err != nil {
+		return nil, fmt.Errorf("muat spesimen: %w", err)
+	}
+	out := make([]Spesimen, 0, len(rows))
+	for _, r := range rows {
+		var x Spesimen
+		if err := json.Unmarshal(r.Isi, &x); err != nil {
+			return nil, fmt.Errorf("baca spesimen %s: %w", r.Kode, err)
+		}
+		out = append(out, x)
+	}
+	return out, nil
+}
