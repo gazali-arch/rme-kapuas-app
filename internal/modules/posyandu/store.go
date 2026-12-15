@@ -73,11 +73,14 @@ type Store struct {
 	mutasi map[string]*Catatan
 	byID   map[string]*Catatan
 	simpan Penyimpan
+	// Hasil kunjungan rumah kader (kunjungan.go).
+	kr       []*KunjunganRumah
+	krMutasi map[string]*KunjunganRumah
 }
 
 // NewStore membuat Store.
 func NewStore(m *Master, now func() time.Time) *Store {
-	return &Store{M: m, Now: now, mutasi: map[string]*Catatan{}, byID: map[string]*Catatan{}}
+	return &Store{M: m, Now: now, mutasi: map[string]*Catatan{}, byID: map[string]*Catatan{}, krMutasi: map[string]*KunjunganRumah{}}
 }
 
 // JangkaMuat adalah rentang catatan yang dimuat saat server mulai (riwayat penimbangan dan rekap 12 bulan).
@@ -91,6 +94,9 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if err := s.muatKunjungan(ctx, p); err != nil {
+		return err
+	}
 	sort.SliceStable(cs, func(i, j int) bool { return cs[i].Waktu.Before(cs[j].Waktu) })
 	for i := range cs {
 		s.tambah(cs[i])

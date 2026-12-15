@@ -43,6 +43,20 @@ Rujukan: PRD 3.3, AGENTS 3.2 (batas pandang `kader_posyandu`), 7.3 (`client_muta
 - Peringatan batas diam sesi tidak dipasang di halaman tanpa sinyal; sesi server tetap berakhir 30 menit tanpa
   aktivitas, dan pengiriman antrean meminta masuk kembali bila perlu (antrean tidak hilang).
 
+## Tahap 3: daftar kunjungan rumah
+
+- Halaman **Kunjungan rumah** (`/rme/posyandu/kunjungan`), juga ikut di daftar yang diunduh untuk mode tanpa sinyal
+  (hanya dibaca). Isinya **nama, alamat (jalan dan desa), dan tindakan generik** saja (AGENTS 11.7):
+  - `KR-RUJUK` "Ingatkan datang ke Pustu atau Puskesmas": catatan terakhir sasaran di Posyandu ini perlu dirujuk
+    (dalam 60 hari) dan sasaran belum tercatat mendaftar di Puskesmas induk atau jejaringnya sejak itu. Yang dipakai
+    hanya ada/tidaknya pendaftaran, bukan isi pemeriksaan.
+  - `KR-AJAK` "Ajak datang ke Posyandu bulan ini": catatan terakhir sasaran ada di bulan lalu, belum ada bulan ini.
+- Daftar disusun dari catatan e-Posyandu saja, bukan dari rekam medis, sehingga tidak ada diagnosis atau program
+  sensitif yang dapat tersimpulkan. Setiap pembukaan daftar tercatat di audit log.
+- Kader mencatat hasil kunjungan (data/posyandu/kunjungan.csv): "Ditemui, sudah disampaikan" dan "Pindah" menutup
+  tindak lanjut; "Tidak ditemui" tetap di daftar dengan tanggal kunjungan terakhir. Tabel baru
+  `posyandu_kunjungan_rumah` (migrasi 00026), insert-only, `client_mutation_id` unik.
+
 ## Perlu konfirmasi
 
 1. **Naik/tidak naik berat badan (N/T)** belum dinilai karena tabel kenaikan berat badan minimal (KBM) belum ada di
@@ -59,6 +73,9 @@ Rujukan: PRD 3.3, AGENTS 3.2 (batas pandang `kader_posyandu`), 7.3 (`client_muta
 7. **Sasaran dari luar wilayah kerja** (mis. tamu dari desa Puskesmas lain) belum dapat dicatat kader.
 8. **Batas mode tanpa sinyal**: daftar sasaran berlaku 7 hari, dan catatan paling lama 31 hari sebelum dikirim
    (lebih lama ditolak dan diserahkan ke nakes). Sasaran baru belum dapat didaftarkan tanpa sinyal.
+9. **Daftar kunjungan rumah**: hasil perlu dirujuk dipantau 60 hari; ajakan datang hanya untuk yang datang bulan lalu.
+   Daftar tindak lanjut dari PWS/Lokmin (sasaran belum terlayani menurut indikator) belum digabungkan karena mesin PWS
+   tingkat Posyandu belum ada (AGENTS 11.1).
 
 ## Belum dikerjakan (tahap berikutnya)
 

@@ -52,6 +52,12 @@
   </li>{{end}}</ul>
   {{else}}<div class="empty">{{icon "list-ordered"}}<p>Belum ada catatan hari ini. Pilih kelompok di atas lalu cari sasaran.</p><a class="btn btn-outline" href="#h-aksi">Mulai mencatat</a></div>{{end}}
 </section>
+<section class="card" aria-labelledby="h-kr">
+  <h2 id="h-kr">Kunjungan rumah</h2>
+  {{if .JumlahTL}}<p class="small"><strong class="num">{{.JumlahTL}}</strong> sasaran perlu diingatkan atau diajak datang.</p>
+  <a class="btn btn-primary" href="/rme/posyandu/kunjungan">{{icon "users"}} Buka daftar kunjungan rumah</a>
+  {{else}}<p class="muted small">Tidak ada sasaran yang perlu dikunjungi saat ini.</p>{{end}}
+</section>
 <section class="card" aria-labelledby="h-luring">
   <h2 id="h-luring">Posyandu tanpa sinyal?</h2>
   <p class="muted small">Buka halaman ini saat masih ada sinyal dan unduh daftar sasaran. Di Posyandu, catatan disimpan di HP lalu dikirim otomatis saat sinyal kembali.</p>

@@ -67,6 +67,15 @@ type DataLuring struct {
 	Kedaluwarsa time.Time        `json:"kedaluwarsa"`
 	Kelompok    []KelompokLuring `json:"kelompok"`
 	Sasaran     []SasaranLuring  `json:"sasaran"`
+	// Daftar kunjungan rumah untuk dibawa tanpa sinyal: nama, alamat, dan tindakan generik saja (AGENTS 11.7–11.8).
+	Kunjungan []KunjunganLuring `json:"kunjungan"`
+}
+
+// KunjunganLuring adalah satu baris daftar kunjungan rumah di HP kader.
+type KunjunganLuring struct {
+	Nama     string `json:"nama"`
+	Alamat   string `json:"alamat"`
+	Tindakan string `json:"tindakan"`
 }
 
 func (h *Handler) luring(w http.ResponseWriter, r *http.Request) {
@@ -85,7 +94,7 @@ func (h *Handler) dataLuring(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := DataLuring{Posyandu: d.Pos.Nama, PosyanduID: d.Pos.ID, Pengguna: sess.UserID, Dibuat: d.Now, Kedaluwarsa: d.Now.Add(MasaDaftar),
-		Kelompok: []KelompokLuring{}, Sasaran: []SasaranLuring{}}
+		Kelompok: []KelompokLuring{}, Sasaran: []SasaranLuring{}, Kunjungan: []KunjunganLuring{}}
 	for _, k := range h.s.M.Kelompok {
 		kl := KelompokLuring{Kode: k.Kode, Nama: k.Nama, Isian: []IsianLuring{}}
 		for _, x := range h.s.M.Isian[k.Kode] {
@@ -120,6 +129,11 @@ func (h *Handler) dataLuring(w http.ResponseWriter, r *http.Request) {
 	for _, c := range h.s.Antara(d.Unit.ID, d.Pos.ID, d.Now.Add(-JangkaMuat), d.Now.Add(time.Minute)) {
 		if p, ok := h.lk.PasienByID(c.PasienID); ok {
 			tambah(p)
+		}
+	}
+	for _, t := range h.s.DaftarTindakLanjut(d.Unit.ID, d.Pos.ID, d.Now, h.terlayani(d.Unit)) {
+		if p, ok := h.lk.PasienByID(t.PasienID); ok {
+			out.Kunjungan = append(out.Kunjungan, KunjunganLuring{Nama: p.Nama, Alamat: alamatSingkat(p), Tindakan: h.s.M.TeksTindakan(t.Kode)})
 		}
 	}
 	if h.s.Audit != nil {

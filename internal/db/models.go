@@ -243,6 +243,19 @@ type PosyanduCatatan struct {
 	Oleh             string
 }
 
+type PosyanduKunjunganRumah struct {
+	ID               string
+	ClientMutationID string
+	FacilityID       string
+	PosyanduID       string
+	PatientID        string
+	Kode             string
+	Hasil            string
+	VisitedAt        time.Time
+	Isi              []byte
+	Oleh             string
+}
+
 type RawatInap struct {
 	ID              string
 	Nomor           int32

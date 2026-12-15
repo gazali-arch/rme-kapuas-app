@@ -44,11 +44,19 @@ type AmbangPos struct {
 	Rujuk                        bool
 }
 
+// Pilihan adalah satu kode tindak lanjut atau hasil kunjungan rumah (data/posyandu/kunjungan.csv).
+type Pilihan struct {
+	Kode, Teks string
+	Tutup      bool // hasil kunjungan yang menutup tindak lanjut
+}
+
 // Master memuat data berversi e-Posyandu dan katalog klinis bersama.
 type Master struct {
 	Kelompok []Kelompok
 	Isian    map[string][]Isian
 	Ambang   []AmbangPos
+	Tindakan []Pilihan // kode tindakan generik daftar kunjungan rumah (AGENTS 11.7)
+	HasilKR  []Pilihan // hasil kunjungan rumah
 	Klinis   *rajal.Catalog
 }
 
@@ -139,7 +147,54 @@ func MuatMaster(fsys fs.FS, klinis *rajal.Catalog) (*Master, error) {
 		m.Ambang = append(m.Ambang, AmbangPos{Versi: r["versi"], Pemeriksaan: r["pemeriksaan"], Kelompok: r["kelompok"],
 			UmurMin: n[0], UmurMaks: n[1], Min: n[2], Max: n[3], Rujuk: r["rujuk"] == "ya"})
 	}
+	rows, err = bacaCSV(fsys, "data/posyandu/kunjungan.csv")
+	if err != nil {
+		return nil, err
+	}
+	for i, r := range rows {
+		x := Pilihan{Kode: r["kode"], Teks: r["teks"], Tutup: r["tutup"] == "ya"}
+		switch {
+		case x.Kode == "" || x.Teks == "":
+			return nil, fmt.Errorf("kunjungan.csv baris %d tidak lengkap", i+2)
+		case r["jenis"] == "tindakan":
+			m.Tindakan = append(m.Tindakan, x)
+		case r["jenis"] == "hasil":
+			m.HasilKR = append(m.HasilKR, x)
+		default:
+			return nil, fmt.Errorf("kunjungan.csv baris %d: jenis %q tidak dikenal", i+2, r["jenis"])
+		}
+	}
+	for _, k := range []string{TindakRujukKR, TindakAjakKR} {
+		if _, ok := cariPilihan(m.Tindakan, k); !ok {
+			return nil, fmt.Errorf("kunjungan.csv: tindakan %s belum ada", k)
+		}
+	}
 	return m, nil
+}
+
+func cariPilihan(ps []Pilihan, kode string) (Pilihan, bool) {
+	for _, p := range ps {
+		if p.Kode == kode {
+			return p, true
+		}
+	}
+	return Pilihan{}, false
+}
+
+// TeksTindakan mengembalikan teks kode tindakan kunjungan rumah (untuk template).
+func (m *Master) TeksTindakan(kode string) string {
+	if p, ok := cariPilihan(m.Tindakan, kode); ok {
+		return p.Teks
+	}
+	return kode
+}
+
+// TeksHasilKR mengembalikan teks hasil kunjungan rumah (untuk template).
+func (m *Master) TeksHasilKR(kode string) string {
+	if p, ok := cariPilihan(m.HasilKR, kode); ok {
+		return p.Teks
+	}
+	return kode
 }
 
 // KelompokByKode mengembalikan kelompok sasaran.

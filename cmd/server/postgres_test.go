@@ -85,6 +85,44 @@ func TestPostgresAlurMasuk(t *testing.T) {
 	if nPeranKader != 1 || posKader != "pos-6203092005-01" {
 		t.Errorf("penugasan kader1 = %d, Posyandu %q; want 1 di pos-6203092005-01", nPeranKader, posKader)
 	}
+	// e-Posyandu: catatan dan hasil kunjungan rumah tersimpan di database dan dimuat ulang saat server mulai lagi.
+	kk := masuk(t, srv, "kader1")
+	_, page, _ := kk.get(t, "/rme/posyandu/catat/BALITA/P-0011", nil)
+	mc := reMutasiForm.FindStringSubmatch(page)
+	if mc == nil {
+		t.Fatal("formulir catat e-Posyandu tanpa client_mutation_id")
+	}
+	formPos := url.Values{"client_mutation_id": {mc[1]}, "bb": {"8,0"}, "tb": {"78"}, "cara_ukur": {"Berdiri"}}
+	for i := 0; i < 2; i++ {
+		if code, _ := kk.post(t, "/rme/posyandu/catat/BALITA/P-0011", formPos, nil); code != http.StatusSeeOther {
+			t.Fatalf("simpan catatan Posyandu ke-%d = %d", i+1, code)
+		}
+	}
+	_, page, _ = kk.get(t, "/rme/posyandu/kunjungan", nil)
+	mk := reMutasiForm.FindStringSubmatch(page)
+	if mk == nil {
+		t.Fatal("daftar kunjungan rumah kosong setelah catatan perlu dirujuk")
+	}
+	if code, _ := kk.post(t, "/rme/posyandu/kunjungan/P-0011", url.Values{"client_mutation_id": {mk[1]}, "kode": {"KR-RUJUK"}, "hasil": {"TIDAK_DITEMUI"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan kunjungan rumah = %d", code)
+	}
+	var nCatPos, nKR int
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM posyandu_catatan WHERE visited_at >= now() - interval '1 day'),
+		(SELECT count(*) FROM posyandu_kunjungan_rumah WHERE visited_at >= now() - interval '1 day')`).Scan(&nCatPos, &nKR); err != nil {
+		t.Fatal(err)
+	}
+	if nCatPos != 1 || nKR != 1 {
+		t.Errorf("e-Posyandu di database: %d catatan, %d kunjungan rumah; want 1 dan 1 (tanpa ganda)", nCatPos, nKR)
+	}
+	h2, err := newHandler(cfg, hasherUji{}, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv2 := httptest.NewServer(h2)
+	defer srv2.Close()
+	if _, page, _ = masuk(t, srv2, "kader1").get(t, "/rme/posyandu/kunjungan", nil); !strings.Contains(page, "Aisyah Balita Dummy") || !strings.Contains(page, "Tidak ditemui di rumah") {
+		t.Error("setelah server mulai ulang, daftar kunjungan rumah harus dimuat dari database")
+	}
 	// Nakes Pustu contoh hanya ditugaskan di satu Puskesmas dan satu desa, tanpa ganda walau server mulai 3 kali.
 	if nPeranPustu != 1 || desaPustu != "62.03.09.2005" {
 		t.Errorf("penugasan pustu1 = %d, desa %q; want 1 di Pulau Kaladan", nPeranPustu, desaPustu)

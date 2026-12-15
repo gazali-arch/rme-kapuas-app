@@ -35,6 +35,31 @@ func (q *Queries) CatatanPosyanduSejak(ctx context.Context, sejak time.Time) ([]
 	return items, nil
 }
 
+const kunjunganRumahSejak = `-- name: KunjunganRumahSejak :many
+SELECT isi FROM posyandu_kunjungan_rumah WHERE visited_at >= $1 ORDER BY visited_at, id
+`
+
+// Filter tanggal wajib.
+func (q *Queries) KunjunganRumahSejak(ctx context.Context, sejak time.Time) ([][]byte, error) {
+	rows, err := q.db.Query(ctx, kunjunganRumahSejak, sejak)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items [][]byte
+	for rows.Next() {
+		var isi []byte
+		if err := rows.Scan(&isi); err != nil {
+			return nil, err
+		}
+		items = append(items, isi)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const simpanCatatanPosyandu = `-- name: SimpanCatatanPosyandu :execrows
 INSERT INTO posyandu_catatan (id, client_mutation_id, facility_id, posyandu_id, patient_id, kelompok, visited_at, isi, oleh)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -62,6 +87,45 @@ func (q *Queries) SimpanCatatanPosyandu(ctx context.Context, arg SimpanCatatanPo
 		arg.PosyanduID,
 		arg.PatientID,
 		arg.Kelompok,
+		arg.VisitedAt,
+		arg.Isi,
+		arg.Oleh,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const simpanKunjunganRumah = `-- name: SimpanKunjunganRumah :execrows
+INSERT INTO posyandu_kunjungan_rumah (id, client_mutation_id, facility_id, posyandu_id, patient_id, kode, hasil, visited_at, isi, oleh)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+ON CONFLICT (client_mutation_id) DO NOTHING
+`
+
+type SimpanKunjunganRumahParams struct {
+	ID               string
+	ClientMutationID string
+	FacilityID       string
+	PosyanduID       string
+	PatientID        string
+	Kode             string
+	Hasil            string
+	VisitedAt        time.Time
+	Isi              []byte
+	Oleh             string
+}
+
+// Sekali saja per client_mutation_id (AGENTS 7.3).
+func (q *Queries) SimpanKunjunganRumah(ctx context.Context, arg SimpanKunjunganRumahParams) (int64, error) {
+	result, err := q.db.Exec(ctx, simpanKunjunganRumah,
+		arg.ID,
+		arg.ClientMutationID,
+		arg.FacilityID,
+		arg.PosyanduID,
+		arg.PatientID,
+		arg.Kode,
+		arg.Hasil,
 		arg.VisitedAt,
 		arg.Isi,
 		arg.Oleh,
