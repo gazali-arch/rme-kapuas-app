@@ -18,7 +18,7 @@
   <h3>Hasil penapisan</h3>
   <ul class="pos-hasil">{{range .C.Temuan}}<li>
     <p>{{.Pemeriksaan}}{{with .Nilai}}<br><span class="muted small mono">{{.}}</span>{{end}}</p>
-    {{if .Rujuk}}<span class="chip st-wait">{{.Hasil}}</span>{{else}}<span class="chip st-ok">{{.Hasil}}</span>{{end}}
+    <span>{{if .Rujuk}}<span class="chip st-wait">{{.Hasil}}</span>{{if ne .Hasil "Perlu dirujuk ke nakes"}}<br><span class="small">Perlu dirujuk ke nakes</span>{{end}}{{else}}<span class="chip st-ok">{{.Hasil}}</span>{{end}}</span>
   </li>{{end}}</ul>
   {{if .C.Rujuk}}<p class="form-note warn" role="alert">{{icon "info"}} Rujuk ke nakes (Pustu/Puskesmas). Sampaikan kepada sasaran atau keluarganya untuk datang ke Pustu atau Puskesmas.</p>{{end}}
   {{else}}<p class="muted small">Belum ada hasil penapisan dari isian ini.</p>{{end}}

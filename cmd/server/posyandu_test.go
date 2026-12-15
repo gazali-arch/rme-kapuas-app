@@ -52,7 +52,7 @@ func TestPosyanduAlurKader(t *testing.T) {
 	if m == nil {
 		t.Fatal("formulir catat tanpa client_mutation_id")
 	}
-	form := url.Values{"client_mutation_id": {m[1]}, "bb": {"9,0"}, "tb": {"80"}, "cara_ukur": {"Berdiri"}}
+	form := url.Values{"client_mutation_id": {m[1]}, "bb": {"8,0"}, "tb": {"78"}, "cara_ukur": {"Berdiri"}}
 	code, _, h := k.do(t, k.tahan, http.MethodPost, "/rme/posyandu/catat/BALITA/P-0011", form, nil)
 	lok := h.Get("Location")
 	if code != http.StatusSeeOther || !strings.HasPrefix(lok, "/rme/posyandu/hasil/PSY-") {
