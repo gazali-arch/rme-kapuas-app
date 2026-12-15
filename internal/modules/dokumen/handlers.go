@@ -25,6 +25,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/ranap/{rid}/skl/{idx}/pdf", h.sklPDF)
 	// Hasil laboratorium tervalidasi berada di bawah /rme/lab (izin laboratorium).
 	mux.HandleFunc("GET /rme/lab/{vid}/pdf", h.labPDF)
+	// Surat Keterangan Sehat dari CKG berada di bawah /rme/poli/periksa (izin pemeriksaan).
+	mux.HandleFunc("GET /rme/poli/periksa/{vid}/surat-sehat", h.sksPDF)
 }
 
 // AlamatVerifikasi menyusun alamat publik verifikasi QR dari permintaan.
@@ -109,4 +111,25 @@ func (h *Handler) labPDF(w http.ResponseWriter, r *http.Request) {
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisLab, d.No)), h.Pem.Pen.PIN(JenisLab, d.No)
 	h.kirimPDF(w, r, "/rme/lab/"+url.PathEscape(vid), "hasil_lab", "hasil-laboratorium.pdf", d.VerifikasiURL, d,
 		"PRINT_CERT PDF Hasil Laboratorium "+d.No, vid)
+}
+
+func (h *Handler) sksPDF(w http.ResponseWriter, r *http.Request) {
+	vid := r.PathValue("vid")
+	unit := auth.UnitID(r)
+	b, ok := h.Pem.Lk.KunjunganByID(vid)
+	if h.Pem.Rj == nil || !ok || h.Pem.Lk.UnitKunjungan(vid) != unit {
+		http.NotFound(w, r)
+		return
+	}
+	kembali := "/rme/poli/periksa/" + url.PathEscape(vid)
+	e := h.Pem.Rj.Get(vid)
+	if AlasanTanpaSKS(h.Pem.Rj, b, e) != "" {
+		http.Redirect(w, r, kembali+"?pdf=syarat", http.StatusSeeOther) // #nosec G710 -- jalur lokal dari ID yang disandikan
+		return
+	}
+	u := h.Pem.Lk.UnitByID(unit)
+	d := DataSKS(u, b, e, h.Pem.Now())
+	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisSKS, d.No)), h.Pem.Pen.PIN(JenisSKS, d.No)
+	h.kirimPDF(w, r, kembali, "keterangan_sehat", "surat-keterangan-sehat.pdf", d.VerifikasiURL, d,
+		"PRINT_CERT PDF Surat Keterangan Sehat "+d.No, vid)
 }

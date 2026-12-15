@@ -31,6 +31,19 @@ pada setiap PDF resmi), 8B.E (QR publik dua lapis, nama tersamar, rincian dengan
 - Verifikasi publik memakai alamat yang sama: lapis pertama tanpa nama asli dan tanpa nilai hasil; lapis kedua (PIN)
   menampilkan nama, tanggal, validator, dan hasil per pemeriksaan.
 
+## Tahap 3: Surat Keterangan Sehat
+
+- Dasar: KMK HK.01.07/MENKES/84/2026 (Juknis CKG): "Untuk mendapatkan Surat Keterangan Sehat, pemohon diberikan paket
+  pelayanan CKG". Surat diterbitkan dari kunjungan CKG yang sudah selesai dan ditandatangani **dokter**, dengan
+  tanda tangan sah dan **tanpa hasil tidak normal** (termasuk skrining geriatri lansia). Selain itu tombol tidak tampil
+  dan unduhan menolak dengan pesan.
+- `templates/typst/keterangan_sehat.typ` (versi `keterangan_sehat 2026.1`): identitas (NIK tersamar), tanggal CKG,
+  tinggi badan, berat badan, tekanan darah, kesimpulan SEHAT, dokter pemeriksa, QR + PIN, sidik tanda tangan CKG.
+  Tidak memuat diagnosis atau hasil laboratorium.
+- Unduhan `/rme/poli/periksa/{vid}/surat-sehat` (izin pemeriksaan; audit `PRINT_CERT`). Nomor
+  `SKS/<kode Puskesmas>/<no. kunjungan>/<tahun>` tampil di layar CKG. Isi surat berasal dari pemeriksaan yang
+  terkunci, sehingga sidik tanda tangan pemeriksaan sekaligus membuktikan isi surat; tidak ada tabel baru.
+
 ## Menjalankan di laptop/PC
 
 PDF resmi memerlukan Typst (±40 MB). Tanpa Typst, tombol PDF kembali ke versi cetak HTML. Pemasangan (opsional):
@@ -40,7 +53,11 @@ PDF resmi memerlukan Typst (±40 MB). Tanpa Typst, tombol PDF kembali ke versi c
 
 1. Font surat: AGENTS menyebut Liberation Sans/Carlito untuk surat dinas, tetapi font itu belum ada di
    `static/fonts`; sementara memakai Roboto.
-2. Dokumen berikutnya yang dibuat PDF-nya (surat keterangan sehat, rujukan, laporan PMK) dan format resminya.
+2. Dokumen berikutnya yang dibuat PDF-nya (rujukan, laporan PMK) dan format resminya.
+5. Surat Keterangan Sehat: (a) penanda tangan dibatasi dokter (kewenangan surat keterangan dokter; ketentuan rinci
+   tidak ada di referensi); (b) kolom keperluan surat (melamar kerja, sekolah) belum ada karena tidak ada di juknis;
+   (c) format resmi surat dan tarif retribusinya tidak ada di referensi (Perda 1/2024 lampiran tarif tidak memuat
+   surat keterangan sehat).
 4. Format resmi lembar hasil laboratorium Puskesmas tidak ada di referensi; susunan memakai unsur umum (identitas,
    pemeriksaan, hasil, satuan, nilai rujukan, validator). Katalog pemeriksaan saat ini tidak memuat pemeriksaan
    sensitif (HIV, sifilis); bila ditambahkan, hasilnya perlu ditahan dari verifikasi publik lapis kedua.

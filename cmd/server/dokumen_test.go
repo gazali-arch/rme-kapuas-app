@@ -11,6 +11,7 @@ import (
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/dokumen"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
 // ujiPDFdanVerifikasiSKL: Keterangan Lahir yang sudah terbit dapat diunduh sebagai PDF ber-QR (bila Typst terpasang),
@@ -105,5 +106,63 @@ func ujiPDFdanVerifikasiLab(t *testing.T, srv *httptest.Server, l *klien, vid st
 	}
 	if code, _, _ := masuk(t, srv, "loket1").get(t, "/rme/lab/"+vid+"/pdf", nil); code != http.StatusForbidden {
 		t.Errorf("loket mengunduh PDF hasil lab = %d, want 403", code)
+	}
+}
+
+// TestSuratKeteranganSehat: CKG dewasa normal yang diselesaikan dan ditandatangani dokter dapat diunduh sebagai Surat
+// Keterangan Sehat ber-QR (KMK 84/2026), dan QR membuka verifikasi dua lapis.
+func TestSuratKeteranganSehat(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0005", url.Values{
+		"poli": {"SEHAT|Ns. Contoh E"}, "penjamin": {"UMUM"}, "jenis": {"CKG"}, "lanjut": {"1"}}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar CKG gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	dok := masuk(t, srv, "dokter1")
+	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	isian := url.Values{"tb": {"158"}, "bb": {"52"}, "lp": {"72"}, "td_sis": {"115"}, "td_dia": {"75"}, "gds": {"100"}, "hb": {"13,1"},
+		"mata": {"Normal"}, "telinga": {"Normal"}, "gigi": {"Normal"}, "kulit": {"Normal"}}
+	if code, body := dok.post(t, "/rme/poli/"+vid+"/simpan/ckg", isian, map[string]string{"X-Autosave": "1"}); code != http.StatusOK {
+		t.Fatalf("simpan CKG = %d: %s", code, body)
+	}
+	if code, _, h := dok.do(t, dok.tahan, http.MethodGet, "/rme/poli/periksa/"+vid+"/surat-sehat", nil, nil); code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "pdf=syarat") {
+		t.Errorf("surat sehat sebelum CKG selesai = %d %q", code, h.Get("Location"))
+	}
+	if code, page := dok.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("selesai CKG = %d: %.300s", code, page)
+	}
+	_, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil)
+	if !strings.Contains(page, "/rme/poli/periksa/"+vid+"/surat-sehat") {
+		t.Fatal("CKG normal yang ditandatangani dokter harus menawarkan Surat Keterangan Sehat")
+	}
+	code, pdf, hh := dok.do(t, dok.tahan, http.MethodGet, "/rme/poli/periksa/"+vid+"/surat-sehat", nil, nil)
+	if _, err := exec.LookPath("typst"); err == nil {
+		if code != http.StatusOK || hh.Get("Content-Type") != "application/pdf" || !strings.HasPrefix(pdf, "%PDF") {
+			t.Errorf("PDF surat sehat = %d %q", code, hh.Get("Content-Type"))
+		}
+	} else if code != http.StatusSeeOther || !strings.Contains(hh.Get("Location"), "pdf=tidak") {
+		t.Errorf("surat sehat tanpa Typst = %d %q", code, hh.Get("Location"))
+	}
+	no := regexp.MustCompile(`SKS/[A-Za-z0-9.\-]+/V-\d+/\d{4}`).FindString(page)
+	if no == "" {
+		t.Fatal("layar CKG tanpa nomor Surat Keterangan Sehat")
+	}
+	cfg := config.Load()
+	cfg.Env = "staging"
+	pen := dokumen.NewPenanda(dokumen.Kunci(cfg, nil))
+	kode, pin := pen.Kode(dokumen.JenisSKS, no), pen.PIN(dokumen.JenisSKS, no)
+	tm := tamu(t, srv)
+	_, page, _ = tm.get(t, "/public/verify-qr/"+kode, nil)
+	if !strings.Contains(page, "Surat Keterangan Sehat") || !strings.Contains(page, "Dokumen sah") || strings.Contains(page, "Dewi") {
+		t.Error("lapis pertama surat sehat harus sah dan tanpa nama asli")
+	}
+	if _, page := tm.post(t, "/public/verify-qr/"+kode, url.Values{"pin": {pin}}, nil); !strings.Contains(page, "Dewi Lestari Dummy") || !strings.Contains(page, "Sehat") {
+		t.Error("PIN benar harus membuka isi surat sehat")
+	}
+	if code, _, _ := masuk(t, srv, "loket1").get(t, "/rme/poli/periksa/"+vid+"/surat-sehat", nil); code != http.StatusForbidden {
+		t.Errorf("loket mengunduh surat sehat = %d, want 403", code)
 	}
 }
