@@ -26,5 +26,14 @@
     <p class="muted small">{{if .Pengirim}}Pengirim ke SATUSEHAT terpasang.{{else}}Pengirim ke SATUSEHAT belum terpasang: pekerjaan menunggu konfigurasi, bukan gagal.{{end}}</p>
     <a class="btn btn-outline btn-sm" href="/dinkes/sinkron">{{icon "refresh-cw"}} Lihat per Puskesmas</a>
   </section>
+  <section class="card" aria-labelledby="h-ks">
+    <h2 id="h-ks">Kesehatan sistem</h2>
+    <dl class="dk-ringkas">
+      <div><dt>Baik</dt><dd>{{.Baik}}</dd></div>
+      <div><dt>Perlu perhatian</dt><dd>{{.Perhatian}}</dd></div>
+      <div><dt>Kritis</dt><dd>{{.Kritis}}</dd></div>
+    </dl>
+    <a class="btn btn-outline btn-sm" href="/dinkes/sistem">{{icon "server"}} Buka panel</a>
+  </section>
 </div>
 {{end}}

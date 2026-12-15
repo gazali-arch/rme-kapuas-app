@@ -15,6 +15,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/housekeeping"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
@@ -42,6 +43,12 @@ type Handler struct {
 	Antrean SumberAntrean
 	// PengirimTerpasang menyatakan apakah pengirim HTTP SATUSEHAT sudah dipasang (hanya untuk keterangan di layar).
 	PengirimTerpasang func() bool
+	// Sistem menyediakan catatan uji restore dan query lambat; Housekeeping menyediakan status pekerja latar (nil bila
+	// database belum tersambung). Disk dan DiskPath dapat diganti untuk uji; bawaan membaca volume "/".
+	Sistem       SumberSistem
+	Housekeeping func() housekeeping.StatusSnapshot
+	Disk         func(path string) (DiskInfo, error)
+	DiskPath     string
 }
 
 // New membuat Handler.
@@ -54,6 +61,16 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+Awalan, h.beranda)
 	mux.HandleFunc("GET "+Awalan+"/tutup-buku", h.tutupBuku)
 	mux.HandleFunc("GET "+Awalan+"/sinkron", h.sinkron)
+	mux.HandleFunc("GET "+Awalan+"/sistem", h.sistem)
+	mux.HandleFunc("POST "+Awalan+"/sistem/uji-restore", h.ujiRestore)
+}
+
+// render422 menampilkan halaman dengan status 422 (isian tidak sah).
+func (h *Handler) render422(w http.ResponseWriter, nama string, p page) {
+	if err := h.r.Render(w, http.StatusUnprocessableEntity, nama, "layout", p); err != nil {
+		log.Printf("render %s: %v", nama, err)
+		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+	}
 }
 
 type page struct {
@@ -73,6 +90,18 @@ type page struct {
 	Jumlah    BarisSinkron
 	Pengirim  bool
 	TotalUnit int
+
+	// Kesehatan sistem.
+	Pesan, Berhasil         string
+	Temuan                  []Temuan
+	Baik, Perhatian, Kritis int
+	Disk                    *DiskInfo
+	Uji                     []UjiRestore
+	Lambat                  []QueryLambat
+	HK                      housekeeping.StatusSnapshot
+	DB                      bool
+	AmbangLambat            float64
+	Hari                    string
 }
 
 func (h *Handler) base(r *http.Request, judul, tab string) page {
@@ -103,6 +132,8 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 	p.Tutup, p.RingkasTb = h.susunTutup(r.Context(), awal, p.Now)
 	p.Sinkron, p.Jumlah = h.susunSinkron()
 	p.Pengirim = h.PengirimTerpasang != nil && h.PengirimTerpasang()
+	_, p.Temuan = h.kumpulkan(r.Context())
+	p.Baik, p.Perhatian, p.Kritis = Ringkasan(p.Temuan)
 	h.catat(r, "VIEW A-Dinkes beranda", "")
 	h.render(w, "dinkes_beranda", p)
 }

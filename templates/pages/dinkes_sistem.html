@@ -1,0 +1,72 @@
+{{define "layout"}}{{template "dinkes" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "server"}} Kesehatan Sistem</h1><p class="muted small">Antrean, partisi, disk, query lambat, dan uji restore · {{tgl .Now}} · {{jam .Now}}</p></div>
+  <a class="btn btn-ghost btn-sm" href="/dinkes">Kembali ke beranda</a>
+</header>
+{{if .Berhasil}}<p class="form-note ok" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<dl class="dk-ringkas">
+  <div><dt>Baik</dt><dd>{{.Baik}}</dd></div>
+  <div><dt>Perlu perhatian</dt><dd>{{.Perhatian}}</dd></div>
+  <div><dt>Kritis</dt><dd>{{.Kritis}}</dd></div>
+</dl>
+<section class="card" aria-labelledby="h-temuan">
+  <h2 id="h-temuan">Ringkasan penilaian</h2>
+  <table class="lk-tbl compact">
+    <thead><tr><th>Bagian</th><th>Tingkat</th><th>Keterangan</th></tr></thead>
+    <tbody>{{range .Temuan}}<tr><td>{{.Bagian}}</td>
+      <td>{{if eq .Tingkat "kritis"}}<span class="chip st-no">{{icon "triangle-alert"}} Kritis</span>{{else if eq .Tingkat "perhatian"}}<span class="chip st-wait">Perlu perhatian</span>{{else}}<span class="chip st-ok">{{icon "badge-check"}} Baik</span>{{end}}</td>
+      <td class="small">{{.Pesan}}</td></tr>{{end}}</tbody>
+  </table>
+</section>
+<div class="dk-dua">
+  <section class="card" aria-labelledby="h-hk">
+    <h2 id="h-hk">Pekerja latar dan partisi</h2>
+    {{if .DB}}
+    <dl class="rincian">
+      <dt>Partisi bulan depan belum ada</dt><dd class="mono">{{.HK.MonthlyPartitions.MissingNextMonthPartitions}} tabel</dd>
+      <dt>Pekerja partisi, putaran terakhir</dt><dd class="small">{{if .HK.MonthlyPartitions.LastRun.IsZero}}belum berjalan{{else}}{{tgl .HK.MonthlyPartitions.LastRun}} {{jam .HK.MonthlyPartitions.LastRun}}{{end}}</dd>
+      <dt>Pembersih sesi, putaran terakhir</dt><dd class="small">{{if .HK.ExpiredSessions.LastRun.IsZero}}belum berjalan{{else}}{{tgl .HK.ExpiredSessions.LastRun}} {{jam .HK.ExpiredSessions.LastRun}}{{end}}</dd>
+      {{if .HK.MonthlyPartitions.LastError}}<dt>Galat partisi</dt><dd class="small">{{.HK.MonthlyPartitions.LastError}}</dd>{{end}}
+      {{if .HK.ExpiredSessions.LastError}}<dt>Galat sesi</dt><dd class="small">{{.HK.ExpiredSessions.LastError}}</dd>{{end}}
+    </dl>
+    {{else}}<div class="empty">{{icon "server"}}<p>Database belum tersambung (mode coba).</p></div>{{end}}
+  </section>
+  <section class="card" aria-labelledby="h-disk">
+    <h2 id="h-disk">Kapasitas disk</h2>
+    {{if .Disk}}<dl class="rincian"><dt>Ruang bebas</dt><dd class="mono">{{printf "%.1f" .Disk.PersenBebas}}%</dd></dl>
+    {{else}}<div class="empty">{{icon "server"}}<p>Kapasitas disk hanya dapat dibaca di server Linux.</p></div>{{end}}
+  </section>
+</div>
+<section class="card" aria-labelledby="h-dlq">
+  <h2 id="h-dlq">Antrean gagal</h2>
+  <p class="small">Perlu perbaikan: <strong class="mono">{{.Jumlah.DeadLetter}}</strong> · gagal sementara: <strong class="mono">{{.Jumlah.GagalSementara}}</strong>. Rincian per Puskesmas di <a href="/dinkes/sinkron">Sync Monitoring</a>.</p>
+</section>
+<section class="card" aria-labelledby="h-q">
+  <h2 id="h-q">Query paling lambat</h2>
+  {{if .Lambat}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Query (cuplikan)</th><th class="r">Panggilan</th><th class="r">Rata-rata (ms)</th><th class="r">Total (ms)</th></tr></thead>
+    <tbody>{{range .Lambat}}<tr><td class="mono small">{{.Cuplikan}}</td><td class="r mono">{{.Panggilan}}</td><td class="r mono">{{printf "%.1f" .RataMS}}</td><td class="r mono">{{printf "%.0f" .TotalMS}}</td></tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<div class="empty">{{icon "database"}}<p>Data pg_stat_statements tidak tersedia. Minta Tim IT mengaktifkan ekstensi itu di server database.</p></div>{{end}}
+</section>
+<section class="card" aria-labelledby="h-uji">
+  <h2 id="h-uji">Uji restore backup bulanan</h2>
+  <p class="muted small">Catat hasil uji pemulihan backup ke server uji. Catatan tidak dapat diubah atau dihapus; koreksi dicatat sebagai uji baru.</p>
+  <form method="post" action="/dinkes/sistem/uji-restore" class="form-grid">
+    <div class="field"><label class="form-label" for="u-tgl">Tanggal uji</label><input class="form-input" id="u-tgl" name="diuji_pada" type="date" max="{{.Hari}}" value="{{.Hari}}" required></div>
+    <div class="field"><label class="form-label" for="u-hasil">Hasil</label>
+      <select class="form-select" id="u-hasil" name="hasil" required><option value="">Pilih</option><option value="BERHASIL">Berhasil</option><option value="GAGAL">Gagal</option></select></div>
+    <div class="field wide"><label class="form-label" for="u-cat">Catatan</label><input class="form-input" id="u-cat" name="catatan" maxlength="300" placeholder="mis. backup 1 Desember dipulihkan di server uji, 26 Puskesmas lengkap" required></div>
+    <div class="row-actions wide"><button class="btn btn-primary" type="submit">{{icon "badge-check"}} Catat hasil uji</button></div>
+  </form>
+  {{if .Uji}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>Tanggal uji</th><th>Hasil</th><th>Catatan</th><th>Dicatat oleh</th></tr></thead>
+    <tbody>{{range .Uji}}<tr><td class="small">{{iso .DiujiPada}}</td><td>{{if eq .Hasil "BERHASIL"}}<span class="chip st-ok">Berhasil</span>{{else}}<span class="chip st-no">Gagal</span>{{end}}</td><td class="small">{{.Catatan}}</td><td class="small">{{.Oleh}}</td></tr>{{end}}</tbody>
+  </table>
+  {{else}}<p class="muted small">Belum ada catatan uji restore.</p>{{end}}
+</section>
+{{end}}

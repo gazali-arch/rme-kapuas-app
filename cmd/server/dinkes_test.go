@@ -11,7 +11,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 )
 
-var layarDinkes = []string{"/dinkes", "/dinkes/tutup-buku", "/dinkes/sinkron"}
+var layarDinkes = []string{"/dinkes", "/dinkes/tutup-buku", "/dinkes/sinkron", "/dinkes/sistem"}
 
 // masukDinkes masuk lewat portal A-Dinkes (/login/dinkes) dan mengembalikan jawaban masuk.
 func masukDinkes(t *testing.T, k *klien, user, sandi string, tambah url.Values) (int, jawabMasuk) {
@@ -147,5 +147,33 @@ func TestDinkesSinkronTanpaPasien(t *testing.T) {
 	_, page, _ := dk.get(t, "/dinkes/sinkron", nil)
 	if !strings.Contains(page, "Jumlah kabupaten") || !strings.Contains(page, "Puskesmas Mantangai") {
 		t.Error("layar sinkron harus memuat baris jumlah kabupaten dan daftar Puskesmas")
+	}
+}
+
+// TestDinkesKesehatanSistem: panel dapat dibuka dinkes_bidang, uji restore dapat dicatat, dan peran lain ditolak (juga POST).
+func TestDinkesKesehatanSistem(t *testing.T) {
+	srv := testServer(t)
+	dk := masuk(t, srv, "dinkes1")
+	_, page, _ := dk.get(t, "/dinkes/sistem", nil)
+	for _, want := range []string{"Kesehatan Sistem", "Antrean pengiriman", "Uji restore backup", "Query lambat"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("panel tidak memuat %q", want)
+		}
+	}
+	hari := time.Now().In(loket.WIB).Format("2006-01-02")
+	if code, _ := dk.post(t, "/dinkes/sistem/uji-restore", url.Values{"diuji_pada": {hari}, "hasil": {"BERHASIL"}, "catatan": {"backup dipulihkan di server uji"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("catat uji restore = %d", code)
+	}
+	if _, page, _ := dk.get(t, "/dinkes/sistem", nil); !strings.Contains(page, "backup dipulihkan di server uji") {
+		t.Error("catatan uji restore harus tampil")
+	}
+	if code, _ := dk.post(t, "/dinkes/sistem/uji-restore", url.Values{"diuji_pada": {hari}, "hasil": {"BERHASIL"}, "catatan": {"x"}}, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("catatan pendek = %d, want 422", code)
+	}
+	for _, user := range []string{"kapus1", "admin1", "gfk1", "labkesda1", "apoteker1"} {
+		k := masuk(t, srv, user)
+		if code, _ := k.post(t, "/dinkes/sistem/uji-restore", url.Values{"diuji_pada": {hari}, "hasil": {"BERHASIL"}, "catatan": {"backup dipulihkan"}}, nil); code != http.StatusForbidden {
+			t.Errorf("%s mencatat uji restore = %d, want 403", user, code)
+		}
 	}
 }
