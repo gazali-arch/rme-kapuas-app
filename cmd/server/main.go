@@ -22,6 +22,7 @@ import (
 
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/integrations/kredensial"
 	"github.com/gazali-arch/rme-kapuas-app/internal/integrations/satusehat"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/brankas"
@@ -483,8 +484,27 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	lkd := labkesda.New(cfg, rend, spesimen, store)
 	lkd.PIN = authSvc // validasi hasil dengan PIN tanda tangan PJ Laboratorium
 	lkd.Routes(mux)
+	// Kredensial bridging milik tiap Puskesmas (AGENTS 14): diisi Admin Puskesmas, A-Dinkes hanya membaca status.
+	kunciKred, kunciKredUji, err := kredensial.KunciDari(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("kunci kredensial bridging: %w", err)
+	}
+	if kunciKred == nil {
+		log.Printf("PERINGATAN: APP_BRIDGING_KEY dan APP_TOTP_KEY kosong; kredensial bridging tidak dapat disimpan")
+	}
+	kred := kredensial.NewStore(kunciKred)
+	kred.KunciUji = kunciKredUji
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := kred.PakaiPenyimpan(ctx, &kredensial.Postgres{Pool: pool})
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan kredensial bridging ke database: %w", err)
+		}
+	}
 	dk := dinkes.New(cfg, rend, store)
 	dk.Tutup, dk.Antrean = lap, antrean
+	dk.Kredensial = kred
 	dk.PengirimTerpasang = func() bool { return antrean.Pengirim != nil }
 	konf := konfigurasi.NewStore(store.Now)
 	if pool != nil {
@@ -595,6 +615,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	lonceng.Routes(mux)
 	peng := pengaturan.New(cfg, rend, store, cat, wil)
 	peng.SetAuth(authSvc)
+	peng.SetKredensial(kred)
 	if pool != nil {
 		peng.SetPengelola(&auth.Pengelola{Pool: pool, Hasher: hasher, Audit: store.Catat, Sesi: authSvc.Sessions})
 	}
@@ -610,7 +631,8 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/peran", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/pengaturan", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/admin", Izin: auth.IzinAdmin},
-		{Awalan: "/rme/admin/akun/", Izin: auth.IzinKelolaAkun}, // tindakan ubah akun: hanya admin_puskesmas
+		{Awalan: "/rme/admin/akun/", Izin: auth.IzinKelolaAkun},      // tindakan ubah akun: hanya admin_puskesmas
+		{Awalan: "/rme/admin/kredensial", Izin: auth.IzinKredensial}, // kredensial bridging: hanya admin_puskesmas (AGENTS 14)
 		{Awalan: "/rme/loket", Izin: auth.IzinLoket},
 		{Awalan: "/rme/loket/kasir", Izin: auth.IzinKasir},
 		{Awalan: "/rme/loket/kuitansi", Izin: auth.IzinKasir},

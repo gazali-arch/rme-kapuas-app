@@ -170,6 +170,15 @@ type KonfigurasiBerversi struct {
 	DibuatAt     time.Time
 }
 
+type KredensialBridging struct {
+	FacilityID    string
+	Jenis         string
+	Sandi         []byte
+	DiubahAt      time.Time
+	DiubahOleh    string
+	BerlakuSampai *time.Time
+}
+
 type LokminRevisi struct {
 	FacilityID string
 	ID         string

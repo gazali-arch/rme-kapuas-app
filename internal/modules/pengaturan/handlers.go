@@ -1,6 +1,7 @@
 // Package pengaturan berisi halaman Pengaturan pribadi (tema, kepadatan, panduan) dan Administrasi Puskesmas
-// (jadwal, fitur, pegawai, status koneksi). Pada prototipe seluruhnya hanya-baca atau tersimpan di perambah.
-// Kredensial koneksi BPJS, SATUSEHAT, SISRUTE, dan CKG TIDAK dikelola di sini (AGENTS Bagian 7.1): hanya di A-Dinkes.
+// (jadwal, fitur, pegawai, status koneksi). Akun bridging PCare, SATUSEHAT, dan SISRUTE milik Puskesmas diisi Admin
+// Puskesmas di sini (AGENTS 14): terenkripsi, wajib konfirmasi ulang, tidak ditampilkan ulang. Kredensial tingkat
+// kabupaten (Dukcapil) tetap di A-Dinkes.
 package pengaturan
 
 import (
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/integrations/kredensial"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
@@ -30,7 +32,11 @@ type Handler struct {
 	wil   *publicportal.Wilayah
 	auth  *auth.Service
 	akun  *auth.Pengelola
+	kred  *kredensial.Store
 }
+
+// SetKredensial menyambungkan penyimpanan kredensial bridging Puskesmas (AGENTS 14).
+func (h *Handler) SetKredensial(k *kredensial.Store) { h.kred = k }
 
 // SetPengelola mengaktifkan pengelolaan akun (butuh database).
 func (h *Handler) SetPengelola(p *auth.Pengelola) { h.akun = p }
@@ -58,6 +64,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+auth.JalurSandi, h.sandiForm)
 	mux.HandleFunc("POST "+auth.JalurSandi, h.sandiSimpan)
 	mux.HandleFunc("POST /rme/admin/akun/{aksi}", h.akunAksi)
+	mux.HandleFunc("POST /rme/admin/kredensial/{jenis}", h.kredensialSimpan)
 	mux.HandleFunc("GET "+auth.JalurTOTP, h.totpForm)
 	mux.HandleFunc("POST "+auth.JalurTOTP, h.totpKirim)
 }
@@ -85,6 +92,7 @@ var subAdmin = []Sub{
 	{"puskesmas", "Profil Puskesmas", "hospital", "Profil Puskesmas ini (lihat saja)", ""},
 	{"lainnya", "Master lain", "archive", "Laboratorium, imunisasi, asuransi, dan lainnya", ""},
 	{"bridging", "Monitoring bridging", "activity", "Pengiriman yang gagal dan perlu perbaikan", "Monitoring"},
+	{"kredensial", "Akun bridging", "key-round", "PCare, SATUSEHAT, dan SISRUTE milik Puskesmas ini", ""},
 	{"koneksi", "Status koneksi", "plug", "Status SATUSEHAT, BPJS, SISRUTE, CKG (hanya lihat)", ""},
 	{"jejak", "Jejak aktivitas", "history", "Cuplikan audit log masuk, keluar, dan akses ditolak", ""},
 }
@@ -154,6 +162,16 @@ type page struct {
 	Kelompok  []string
 	FStatus   string
 	FKelompok string
+
+	Kred     []kredBaris // jenis kredensial bridging beserta statusnya (tanpa isi rahasia)
+	KredSiap bool        // kunci enkripsi tersedia
+	KredUji  bool        // kunci uji tetap (lingkungan uji): jangan isi kredensial asli
+	KonfTOTP bool        // konfirmasi ulang memakai kode TOTP (bukan kata sandi)
+}
+
+type kredBaris struct {
+	Def    kredensial.Definisi
+	Status kredensial.Status
 }
 
 type tarifGrup struct {
@@ -264,7 +282,11 @@ func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := h.base(r, "Administrasi Puskesmas")
-	d.Judul, d.Sub, d.Menu, d.Dasar = "Administrasi Puskesmas", s.Slug, subAdmin, "/rme/admin/"
+	d.Judul, d.Sub, d.Menu, d.Dasar = "Administrasi Puskesmas", s.Slug, menuAdmin(d.PeranAktif), "/rme/admin/"
+	if s.Slug == "kredensial" && !auth.Boleh(d.PeranAktif, auth.IzinKredensial) {
+		http.Error(w, "Akun bridging hanya untuk Admin Puskesmas.", http.StatusForbidden)
+		return
+	}
 	switch s.Slug {
 	case "jadwal":
 		d.Jam = loket.JamPerHari()
@@ -358,12 +380,14 @@ func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
 		}
 	case "koneksi":
 		d.Koneksi = []Koneksi{
-			{"SATUSEHAT", "Rawat jalan, UGD, farmasi, lab, imunisasi, CKG", "Fase 1A", "Dikelola A-Dinkes"},
-			{"BPJS P-Care dan Antrol", "Kunjungan, antrean, rujuk balik", "Fase 1A", "Dikelola A-Dinkes"},
-			{"CKG (ASIK/SSI)", "Cek Kesehatan Gratis, entri tunggal", "Fase 1A", "Dikelola A-Dinkes"},
-			{"SISRUTE", "Rujukan antar fasilitas", "Belum disebut di PRD", "Perlu dibahas"},
+			{"SATUSEHAT", "Rawat jalan, UGD, farmasi, lab, imunisasi, CKG", "Fase 1A", "Akun Puskesmas, diisi Admin Puskesmas"},
+			{"BPJS P-Care dan Antrol", "Kunjungan, antrean, rujukan", "Fase 1A", "Akun Puskesmas, diisi Admin Puskesmas"},
+			{"SISRUTE", "Rujukan antar fasilitas", "Fase 1A", "Akun Puskesmas, diisi Admin Puskesmas"},
+			{"CKG (ASIK/SSI)", "Cek Kesehatan Gratis, entri tunggal", "Fase 1A", "Perlu dibahas"},
 			{"Dukcapil", "Verifikasi NIK saat pendaftaran", "Fase 1A", "Dikelola A-Dinkes"},
 		}
+	case "kredensial":
+		h.isiKredensial(&d)
 	}
 	h.render(w, http.StatusOK, "admin", d)
 }
@@ -628,4 +652,90 @@ func pesanAkun(err error) string {
 	}
 	log.Printf("kelola akun: %v", err)
 	return "Perubahan belum tersimpan karena gangguan. Coba lagi."
+}
+
+// menuAdmin menyembunyikan submenu yang tidak boleh dibuka peran aktif (Akun bridging hanya Admin Puskesmas).
+func menuAdmin(peran string) []Sub {
+	out := make([]Sub, 0, len(subAdmin))
+	for _, s := range subAdmin {
+		if s.Slug == "kredensial" && !auth.Boleh(peran, auth.IzinKredensial) {
+			continue
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+func (h *Handler) isiKredensial(d *page) {
+	if h.kred == nil {
+		return
+	}
+	d.KredSiap, d.KredUji = h.kred.SiapEnkripsi(), h.kred.KunciUji
+	d.KonfTOTP = h.auth != nil && h.auth.KonfirmasiPakaiTOTP()
+	d.Kred = d.Kred[:0]
+	st := h.kred.Status(d.Unit.ID, h.store.Now())
+	for i, def := range kredensial.Daftar {
+		d.Kred = append(d.Kred, kredBaris{Def: def, Status: st[i]})
+	}
+}
+
+// kredensialSimpan menyimpan kredensial bridging Puskesmas sesi (bukan dari isian formulir) setelah konfirmasi ulang.
+// Isi rahasia tidak pernah dikembalikan ke halaman maupun dicatat; jejak aktivitas hanya memuat jenis dan Puskesmas.
+func (h *Handler) kredensialSimpan(w http.ResponseWriter, r *http.Request) {
+	d := h.base(r, "Administrasi Puskesmas")
+	d.Judul, d.Sub, d.Menu, d.Dasar = "Administrasi Puskesmas", "kredensial", menuAdmin(d.PeranAktif), "/rme/admin/"
+	def, ok := kredensial.Cari(r.PathValue("jenis"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	sess, ok := auth.FromContext(r.Context())
+	if !ok || h.kred == nil || h.auth == nil {
+		http.Error(w, "Akun bridging belum tersedia di server ini.", http.StatusServiceUnavailable)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca", http.StatusBadRequest)
+		return
+	}
+	oleh := auth.PelakuDari(r, "admin_puskesmas")
+	target := def.Jenis + " " + d.Unit.ID
+	err := h.auth.KonfirmasiUlang(sess, oleh, r.PostFormValue("konfirmasi"), "kredensial_bridging")
+	if err == nil {
+		var berlaku *time.Time
+		if berlaku, err = kredensial.ParseBerlaku(r.PostFormValue("berlaku_sampai")); err == nil {
+			isian := make(map[string]string, len(def.Isian))
+			for _, f := range def.Isian {
+				isian[f.Nama] = r.PostFormValue(f.Nama)
+			}
+			err = h.kred.Simpan(r.Context(), d.Unit.ID, def.Jenis, isian, sess.Nama, berlaku, h.store.Now())
+		}
+	}
+	status := http.StatusOK
+	if err != nil {
+		d.Pesan, status = pesanKredensial(err), http.StatusUnprocessableEntity
+	} else {
+		h.store.Catat(oleh, "UPDATE kredensial_bridging", target)
+		d.Berhasil = def.Nama + " tersimpan. Demi keamanan, isinya tidak ditampilkan ulang."
+	}
+	h.isiKredensial(&d)
+	w.Header().Set("Cache-Control", "no-store")
+	h.render(w, status, "admin", d)
+}
+
+// pesanKredensial meneruskan pesan validasi; gangguan teknis diganti pesan umum (tanpa isi kredensial).
+func pesanKredensial(err error) string {
+	var ie kredensial.IsianError
+	if errors.As(err, &ie) {
+		return ie.Error() + "."
+	}
+	for _, aman := range []error{auth.ErrKonfirmasi, auth.ErrKonfirmasiDiblokir, kredensial.ErrTanpaKunci, kredensial.ErrBerlaku, kredensial.ErrJenis} {
+		if errors.Is(err, aman) {
+			m := aman.Error()
+			return strings.ToUpper(m[:1]) + m[1:] + "."
+		}
+	}
+	log.Printf("simpan kredensial bridging: %v", err)
+	return "Kredensial belum tersimpan karena gangguan server. Coba lagi; bila tetap gagal, laporkan ke Tim IT Dinkes."
 }

@@ -34,6 +34,9 @@ type Config struct {
 	// DokumenKey adalah kunci HMAC untuk kode verifikasi QR dan PIN dokumen resmi (AGENTS 8B.E). Terpisah dari kunci
 	// lain. Kosong: diturunkan dari APP_TOTP_KEY dengan label terpisah, atau kunci uji tetap di lingkungan uji.
 	DokumenKey string
+	// BridgingKey adalah kunci AES-256 (32 byte, base64) untuk mengenkripsi kredensial bridging Puskesmas (AGENTS 14).
+	// Kosong: diturunkan dari APP_TOTP_KEY dengan label terpisah, atau kunci uji tetap di lingkungan uji.
+	BridgingKey string
 	// TypstBin adalah lokasi program Typst CLI untuk PDF resmi (AGENTS 1, 5). Kosong: dicari di PATH.
 	TypstBin string
 	// TypstMaks adalah jumlah proses Typst serentak paling banyak (AGENTS 1: 4–8).
@@ -63,6 +66,7 @@ func Load() Config {
 		URLSatuData:         os.Getenv("APP_URL_SATUDATA"),
 		BrankasDir:          os.Getenv("APP_BRANKAS_DIR"),
 		DokumenKey:          os.Getenv("APP_DOKUMEN_KEY"),
+		BridgingKey:         os.Getenv("APP_BRIDGING_KEY"),
 		TypstBin:            os.Getenv("APP_TYPST_BIN"),
 		TypstMaks:           batas(getInt("APP_TYPST_MAKS", 4), 1, 8),
 	}

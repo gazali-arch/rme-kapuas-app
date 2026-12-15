@@ -29,6 +29,7 @@ services:
       APP_ENV: ${APP_ENV:-production}
       APP_TRUST_PROXY: "true"
       APP_TOTP_KEY: ${APP_TOTP_KEY:?isi APP_TOTP_KEY di .env}
+      APP_BRIDGING_KEY: ${APP_BRIDGING_KEY:-}
       APP_BRANKAS_DIR: /data/brankas
       APP_URL_EPKP: ${APP_URL_EPKP:-https://pkp-puskesmas.vercel.app/login}
       APP_URL_EBLUD: ${APP_URL_EBLUD:-https://blud-kapuas-uji.onrender.com/}
