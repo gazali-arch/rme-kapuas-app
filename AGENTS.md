@@ -299,3 +299,14 @@ Dokumen ini adalah aturan teknis mengikat bagi seluruh developer dan agen AI (Ki
 3. **Sampel Lingkungan & Vektor:** Pengujian Sanitarian Kit (air minum, udara dalam ruang, pangan, vektor) dicatat di modul kegiatan lapangan Klaster 4 tanpa data pasien (identitas = lokasi + petugas). Hasil skrining yang tidak memenuhi syarat menampilkan saran rujuk uji ke Labkesda.
 4. **Hasil Sensitif:** Anti-HIV, HIV-sifilis, TPHA, VDRL/RPR, HBsAg, anti-HCV, dan NAPZA wajib ditahan dari verifikasi QR publik, Portal Pasien (Pasal 33 UU PDP), dan pemilahan level Posyandu.
 5. **Validasi:** Hasil klinik divalidasi penanggung jawab lab yang kompeten dengan PIN; hasil lingkungan oleh tenaga kesling/vektor yang kompeten.
+
+---
+
+## 14. Addendum Kredensial Bridging Milik Puskesmas (v3.10)
+
+> Bagian ini ditambahkan tanpa menghapus Bagian 1–13. Butir 1 di bawah **menggantikan** ketentuan Bagian 7 butir 1 kalimat pertama untuk kredensial BPJS (PCare/Antrol/VCLAIM), SATUSEHAT, dan SISRUTE (keputusan Zali, Desember 2026).
+
+1. **Pemilik & Pengisi:** Akun bridging PCare/Antrol/VCLAIM, SATUSEHAT (Organization ID, client ID/secret), dan SISRUTE adalah milik **masing-masing Puskesmas**, karena terkait akun admin Puskesmas di aplikasi tersebut. Kredensial diisi dan diperbarui oleh **`admin_puskesmas`** di halaman Admin Puskesmas, hanya untuk `facility_id` dari session. Kredensial yang berlaku satu kabupaten (mis. PKS Dukcapil) tetap di `A-Dinkes`.
+2. **Pengamanan:** Halaman kredensial mewajibkan TOTP (AGENTS 3.7). Rahasia disimpan terenkripsi `AES-256-GCM` (Bagian 7 butir 3), tidak pernah ditampilkan ulang setelah disimpan (hanya "tersimpan, diubah <tanggal> oleh <nama>"), tidak masuk log, dan setiap simpan/ubah/uji koneksi dicatat ke `audit_logs`. Peran klinis (`dokter`, `perawat`, `bidan`, dll.) tidak melihat menu ini.
+3. **Batas Pandang Dinkes:** `A-Dinkes` hanya melihat **status** per Puskesmas (terisi/kosong, uji koneksi terakhir berhasil/gagal, kedaluwarsa) di Panel Sync Monitoring, tanpa membaca atau mengubah isi rahasia. `superadmin_it` boleh menonaktifkan kredensial yang bocor (darurat, wajib TOTP + alasan + audit), bukan menggantinya.
+4. **Zero Config Nakes tetap berlaku:** nakes tidak mengisi kredensial dan tidak menjalankan sinkronisasi manual; pengiriman tetap lewat Outbox (Bagian 2).
