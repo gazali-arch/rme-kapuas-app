@@ -11,7 +11,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 )
 
-var layarDinkes = []string{"/dinkes", "/dinkes/tutup-buku", "/dinkes/sinkron", "/dinkes/sistem"}
+var layarDinkes = []string{"/dinkes", "/dinkes/tutup-buku", "/dinkes/sinkron", "/dinkes/sistem", "/dinkes/konfigurasi"}
 
 // masukDinkes masuk lewat portal A-Dinkes (/login/dinkes) dan mengembalikan jawaban masuk.
 func masukDinkes(t *testing.T, k *klien, user, sandi string, tambah url.Values) (int, jawabMasuk) {
@@ -174,6 +174,48 @@ func TestDinkesKesehatanSistem(t *testing.T) {
 		k := masuk(t, srv, user)
 		if code, _ := k.post(t, "/dinkes/sistem/uji-restore", url.Values{"diuji_pada": {hari}, "hasil": {"BERHASIL"}, "catatan": {"backup dipulihkan"}}, nil); code != http.StatusForbidden {
 			t.Errorf("%s mencatat uji restore = %d, want 403", user, code)
+		}
+	}
+}
+
+// TestDinkesKonfigurasiBerversi: pratinjau tidak menyimpan, simpan membuat versi baru, riwayat tetap, dan peran lain ditolak.
+func TestDinkesKonfigurasiBerversi(t *testing.T) {
+	srv := testServer(t)
+	dk := masuk(t, srv, "dinkes1")
+	_, page, _ := dk.get(t, "/dinkes/konfigurasi?jenis=sasaran", nil)
+	if !strings.Contains(page, "Rasio sasaran dan CBR") || !strings.Contains(page, "persen_bumil_risti") {
+		t.Error("layar konfigurasi harus memuat jenis sasaran dan nilai bawaan Bumil Risti")
+	}
+	mulai := time.Now().In(loket.WIB).AddDate(0, 0, 1).Format("2006-01-02")
+	form := func(aksi, nilai string) url.Values {
+		return url.Values{"jenis": {"sasaran"}, "kunci": {"cbr"}, "mulai": {mulai}, "n_nilai": {nilai}, "n_satuan": {"per 1.000"}, "alasan": {"SK Bupati contoh nomor 1"}, "aksi": {aksi}}
+	}
+	code, body := dk.post(t, "/dinkes/konfigurasi", form("pratinjau", "17.5"), nil)
+	if code != http.StatusOK || !strings.Contains(body, "Pratinjau perubahan") || !strings.Contains(body, "17.5") {
+		t.Fatalf("pratinjau = %d", code)
+	}
+	if _, p, _ := dk.get(t, "/dinkes/konfigurasi?jenis=sasaran&kunci=cbr", nil); strings.Contains(p, "SK Bupati contoh") {
+		t.Error("pratinjau tidak boleh menyimpan")
+	}
+	if code, _ := dk.post(t, "/dinkes/konfigurasi", form("simpan", "17.5"), nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan = %d", code)
+	}
+	_, p, _ := dk.get(t, "/dinkes/konfigurasi?jenis=sasaran&kunci=cbr", nil)
+	if !strings.Contains(p, "SK Bupati contoh nomor 1") || !strings.Contains(p, "Riwayat") {
+		t.Error("riwayat versi harus tampil")
+	}
+	for nama, f := range map[string]url.Values{"nilai sama": form("simpan", "17.5"), "nilai bukan angka": form("pratinjau", "abc"), "nilai di atas batas": form("simpan", "100001")} {
+		if code, _ := dk.post(t, "/dinkes/konfigurasi", f, nil); code != http.StatusUnprocessableEntity {
+			t.Errorf("%s = %d, want 422", nama, code)
+		}
+	}
+	for _, user := range []string{"kapus1", "admin1", "gfk1", "labkesda1"} {
+		k := masuk(t, srv, user)
+		if code, _ := k.post(t, "/dinkes/konfigurasi", form("simpan", "20"), nil); code != http.StatusForbidden {
+			t.Errorf("%s mengubah konfigurasi = %d, want 403", user, code)
+		}
+		if code, _, _ := k.get(t, "/dinkes/konfigurasi", nil); code != http.StatusForbidden {
+			t.Errorf("%s membuka konfigurasi = %d, want 403", user, code)
 		}
 	}
 }

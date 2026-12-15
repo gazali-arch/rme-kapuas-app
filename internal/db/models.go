@@ -144,6 +144,17 @@ type KlaimRanap struct {
 	UpdatedAt  time.Time
 }
 
+type KonfigurasiBerversi struct {
+	Jenis        string
+	Kunci        string
+	Versi        int32
+	BerlakuMulai time.Time
+	Nilai        []byte
+	Alasan       string
+	DibuatOleh   string
+	DibuatAt     time.Time
+}
+
 type LokminRevisi struct {
 	FacilityID string
 	ID         string

@@ -43,6 +43,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/db"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/housekeeping"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/konfigurasi"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/notifikasi"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 	"github.com/gazali-arch/rme-kapuas-app/internal/reporting"
@@ -467,6 +468,18 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	dk := dinkes.New(cfg, rend, store)
 	dk.Tutup, dk.Antrean = lap, antrean
 	dk.PengirimTerpasang = func() bool { return antrean.Pengirim != nil }
+	konf := konfigurasi.NewStore(store.Now)
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := konf.PakaiPenyimpan(ctx, &konfigurasi.Postgres{Pool: pool})
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan konfigurasi berversi ke database: %w", err)
+		}
+	} else if err := konf.IsiBawaan(context.Background()); err != nil {
+		return nil, fmt.Errorf("konfigurasi bawaan: %w", err)
+	}
+	dk.Konfig = konf
 	dk.Sistem = &dinkes.SistemMemori{}
 	if pool != nil {
 		// Pekerja housekeeping (sesi kedaluwarsa dan partisi bulanan) dijalankan bersama pekerja latar lain; statusnya

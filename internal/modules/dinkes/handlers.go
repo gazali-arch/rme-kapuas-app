@@ -16,6 +16,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/housekeeping"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/konfigurasi"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
@@ -45,6 +46,8 @@ type Handler struct {
 	PengirimTerpasang func() bool
 	// Sistem menyediakan catatan uji restore dan query lambat; Housekeeping menyediakan status pekerja latar (nil bila
 	// database belum tersambung). Disk dan DiskPath dapat diganti untuk uji; bawaan membaca volume "/".
+	// Konfig menyimpan konfigurasi berversi (nil: layar konfigurasi hanya menampilkan katalog jenis).
+	Konfig       *konfigurasi.Store
 	Sistem       SumberSistem
 	Housekeeping func() housekeeping.StatusSnapshot
 	Disk         func(path string) (DiskInfo, error)
@@ -61,6 +64,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+Awalan, h.beranda)
 	mux.HandleFunc("GET "+Awalan+"/tutup-buku", h.tutupBuku)
 	mux.HandleFunc("GET "+Awalan+"/sinkron", h.sinkron)
+	mux.HandleFunc("GET "+Awalan+"/konfigurasi", h.konfigurasi)
+	mux.HandleFunc("POST "+Awalan+"/konfigurasi", h.konfigurasiUbah)
 	mux.HandleFunc("GET "+Awalan+"/sistem", h.sistem)
 	mux.HandleFunc("POST "+Awalan+"/sistem/uji-restore", h.ujiRestore)
 }
@@ -102,6 +107,9 @@ type page struct {
 	DB                      bool
 	AmbangLambat            float64
 	Hari                    string
+
+	// Konfigurasi berversi.
+	Konf *halamanKonfigurasi
 }
 
 func (h *Handler) base(r *http.Request, judul, tab string) page {

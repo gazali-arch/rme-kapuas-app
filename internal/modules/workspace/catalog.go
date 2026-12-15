@@ -141,7 +141,7 @@ var Catalog = []*Workspace{
 			{"tutupbuku", "Tutup Buku 26 Puskesmas", "calendar-days", "Status VERIFIED_ON_TIME atau AUTO_LOCKED_SYSTEM.", "1A", "prototipe", "PRD 4.D.7", []string{"Tahap 1: status per Puskesmas, hanya baca", "Buka kunci hanya oleh Admin A-Dinkes dan tercatat (menyusul)"}, "", "/dinkes/tutup-buku"},
 			{"bridging", "Konfigurasi Bridging dan API", "key-round", "Kredensial BPJS, SATUSEHAT, dan Dukcapil, terisolasi dari Puskesmas.", "1A", "rencana", "PRD 3.6, AGENTS 7", []string{"Token dienkripsi AES-256-GCM"}, "", ""},
 			{"brankas", "Brankas Arsip Terpadu", "archive", "Laporan terkunci, rekap absen, KAK/TOR/RAB BOK, dengan batas pandang per bidang.", "-", "rencana", "PRD 8B.B", []string{"Tanpa akun bersama", "Akun peninjau sementara untuk Inspektorat/BPK"}, "", ""},
-			{"konfigurasi", "Konfigurasi Berversi", "settings", "Terminologi, rasio sasaran dan CBR, indikator dan target PWS, bank pertanyaan SMD.", "-", "rencana", "PRD 11, 12", []string{"Tidak ditulis tetap di kode"}, "", ""},
+			{"konfigurasi", "Konfigurasi Berversi", "settings", "Terminologi, rasio sasaran dan CBR, indikator dan target PWS, bank pertanyaan SMD.", "1A", "prototipe", "PRD 11, 12", []string{"Tidak ditulis tetap di kode", "Modul laporan dan manajemen membacanya bertahap"}, "", "/dinkes/konfigurasi"},
 			{"sistem", "Panel Kesehatan Sistem", "server", "Query lambat, antrean gagal (DLQ), kapasitas disk, uji restore backup.", "1A", "prototipe", "PRD 6.6", []string{"Peringatan partisi bulan depan belum ada", "Kapasitas disk hanya terbaca di server Linux"}, "", "/dinkes/sistem"},
 		},
 	},
