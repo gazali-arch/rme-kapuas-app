@@ -315,7 +315,7 @@ func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, apotek.ErrParameterLPLPO):
 			b.Galat = "Parameter LPLPO belum berlaku untuk bulan ini"
 		case err != nil:
-			log.Printf("gfk: LPLPO %s: %v", u.ID, err)
+			log.Printf("gfk: LPLPO %q: %v", u.ID, err) // #nosec G706 -- nilai dikutip (%q), ID dari daftar tetap
 			b.Galat = "Belum dapat dimuat"
 		default:
 			b.Item = len(l.Baris)
@@ -351,7 +351,7 @@ func (h *Handler) lplpoUnit(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, apotek.ErrParameterLPLPO):
 		p.Pesan = "Parameter LPLPO belum berlaku untuk bulan ini."
 	case err != nil:
-		log.Printf("gfk: LPLPO %s: %v", id, err)
+		log.Printf("gfk: LPLPO %q: %v", id, err) // #nosec G706 -- nilai dikutip (%q) sehingga baris baru tidak dapat disisipkan
 		p.Pesan = "LPLPO belum dapat dimuat. Coba lagi."
 	default:
 		p.Detail, p.Tersedia = l, true
