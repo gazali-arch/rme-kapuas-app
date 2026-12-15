@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
@@ -118,3 +120,26 @@ func pesanTTD(err error) string {
 
 // TandaTanganSah dipakai template: tanda tangan ada dan isi tidak berubah sejak ditandatangani.
 func (e Encounter) TandaTanganSah() bool { return TTDSah(e) }
+
+// PeranPerujuk adalah peran penanda tangan pemeriksaan yang boleh menerbitkan Surat Rujukan ke FKRTL.
+var PeranPerujuk = map[string]bool{"dokter": true, "dokter_gigi": true}
+
+// RTLRujukFKRTL adalah rencana tindak lanjut yang menerbitkan Surat Rujukan.
+const RTLRujukFKRTL = "Rujuk ke FKRTL"
+
+// NomorRujukan menyusun nomor Surat Rujukan internal: kode Puskesmas, nomor kunjungan, tahun. Nomor rujukan PCare
+// menggantikannya setelah bridging BPJS tersambung.
+func NomorRujukan(u loket.Unit, b loket.Baris) string {
+	kode := u.Kode
+	if kode == "" {
+		kode = u.ID
+	}
+	return fmt.Sprintf("RJK/%s/%s/%d", kode, b.K.ID, b.K.Daftar.In(loket.WIB).Year())
+}
+
+// BolehRujukan menyatakan Surat Rujukan dapat diterbitkan: pemeriksaan selesai dan ditandatangani dokter dengan sah,
+// rencana tindak lanjut Rujuk ke FKRTL, dan tujuan rujukan terisi.
+func (e Encounter) BolehRujukan() bool {
+	return e.Selesai && e.TTD != nil && PeranPerujuk[e.TTD.Peran] && TTDSah(e) && e.Fields["rtl"] == RTLRujukFKRTL &&
+		strings.TrimSpace(e.Fields["tujuan_rujuk"]) != ""
+}

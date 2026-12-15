@@ -27,6 +27,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/lab/{vid}/pdf", h.labPDF)
 	// Surat Keterangan Sehat dari CKG berada di bawah /rme/poli/periksa (izin pemeriksaan).
 	mux.HandleFunc("GET /rme/poli/periksa/{vid}/surat-sehat", h.sksPDF)
+	mux.HandleFunc("GET /rme/poli/periksa/{vid}/surat-rujukan", h.rujukanPDF)
 }
 
 // AlamatVerifikasi menyusun alamat publik verifikasi QR dari permintaan.
@@ -132,4 +133,23 @@ func (h *Handler) sksPDF(w http.ResponseWriter, r *http.Request) {
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisSKS, d.No)), h.Pem.Pen.PIN(JenisSKS, d.No)
 	h.kirimPDF(w, r, kembali, "keterangan_sehat", "surat-keterangan-sehat.pdf", d.VerifikasiURL, d,
 		"PRINT_CERT PDF Surat Keterangan Sehat "+d.No, vid)
+}
+
+func (h *Handler) rujukanPDF(w http.ResponseWriter, r *http.Request) {
+	vid := r.PathValue("vid")
+	unit := auth.UnitID(r)
+	b, ok := h.Pem.Lk.KunjunganByID(vid)
+	if h.Pem.Rj == nil || !ok || h.Pem.Lk.UnitKunjungan(vid) != unit {
+		http.NotFound(w, r)
+		return
+	}
+	kembali := "/rme/poli/periksa/" + url.PathEscape(vid)
+	e := h.Pem.Rj.Get(vid)
+	if !e.BolehRujukan() {
+		http.Redirect(w, r, kembali+"?pdf=syarat", http.StatusSeeOther) // #nosec G710 -- jalur lokal dari ID yang disandikan
+		return
+	}
+	d := DataRujukan(h.Pem.Lk.UnitByID(unit), b, e, h.Pem.Now())
+	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisRujukan, d.No)), h.Pem.Pen.PIN(JenisRujukan, d.No)
+	h.kirimPDF(w, r, kembali, "surat_rujukan", "surat-rujukan.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF Surat Rujukan "+d.No, vid)
 }

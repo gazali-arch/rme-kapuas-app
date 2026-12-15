@@ -92,41 +92,46 @@ func infoSKL(t temuanSKL, kode string) Info {
 	return in
 }
 
-// Cari mengembalikan ringkasan publik dokumen: status, nomor, faskes, penandatangan, dan nama tersamar.
-func (p *Pemeriksa) Cari(kode string) (Info, bool) {
+// temuan adalah satu dokumen yang cocok dengan kode verifikasi.
+type temuan struct {
+	jenis, no string
+	info      Info
+	rincian   func(now time.Time) []Pasangan
+}
+
+// temukan mencari dokumen dari semua jenis menurut kode verifikasi.
+func (p *Pemeriksa) temukan(kode string) (temuan, bool) {
 	if t, ok := p.cariSKL(kode); ok {
-		return infoSKL(t, kode), true
+		return temuan{jenis: JenisSKL, no: t.B.SKL.No, info: infoSKL(t, kode), rincian: func(now time.Time) []Pasangan {
+			d := DataSKL(t.R, t.B, t.Ibu, t.U, p.Inap.M, now)
+			return []Pasangan{{"Nama bayi", d.NamaBayi}, {"Lahir", d.Hari + ", " + d.Tanggal + " pukul " + d.Jam + " WIB"}, {"Jenis kelamin", d.JK},
+				{"Berat lahir", d.BB}, {"Panjang badan", d.PB}, {"Tempat lahir", d.Unit.Nama}, {"Nama ibu", d.Ibu.Nama}, {"Nama ayah", d.Ayah.Nama}}
+		}}, true
 	}
 	if t, ok := p.cariLab(kode); ok {
-		return infoLab(t, kode), true
+		return temuan{jenis: JenisLab, no: NomorLab(t.U, t.B), info: infoLab(t, kode), rincian: func(time.Time) []Pasangan { return p.rincianLab(t) }}, true
 	}
 	if t, ok := p.cariSKS(kode); ok {
-		return infoSKS(t, kode), true
+		return temuan{jenis: JenisSKS, no: NomorSKS(t.U, t.B), info: infoSKS(t, kode), rincian: func(now time.Time) []Pasangan { return rincianSKS(t, now) }}, true
 	}
-	return Info{}, false
+	if t, ok := p.cariRujukan(kode); ok {
+		return temuan{jenis: JenisRujukan, no: NomorRujukan(t.U, t.B), info: infoRujukan(t, kode), rincian: func(now time.Time) []Pasangan { return rincianRujukan(t, now) }}, true
+	}
+	return temuan{}, false
+}
+
+// Cari mengembalikan ringkasan publik dokumen: status, nomor, faskes, penandatangan, dan nama tersamar.
+func (p *Pemeriksa) Cari(kode string) (Info, bool) {
+	t, ok := p.temukan(kode)
+	return t.info, ok
 }
 
 // BukaRincian membuka isi dokumen bila PIN verifikasi fisik cocok. Paling banyak 5 percobaan salah per dokumen dalam
 // 15 menit.
 func (p *Pemeriksa) BukaRincian(kode, pin string) (Info, error) {
-	t, okSKL := p.cariSKL(kode)
-	tl, okLab := p.cariLab(kode)
-	var tsk temuanSKS
-	okSKS := false
-	if !okSKL && !okLab {
-		tsk, okSKS = p.cariSKS(kode)
-	}
-	if !okSKL && !okLab && !okSKS {
+	t, ok := p.temukan(kode)
+	if !ok {
 		return Info{}, ErrPIN
-	}
-	jenis, no := JenisSKL, ""
-	switch {
-	case okSKL:
-		no = t.B.SKL.No
-	case okLab:
-		jenis, no = JenisLab, NomorLab(tl.U, tl.B)
-	default:
-		jenis, no = JenisSKS, NomorSKS(tsk.U, tsk.B)
 	}
 	now := p.Now()
 	p.mu.Lock()
@@ -144,30 +149,15 @@ func (p *Pemeriksa) BukaRincian(kode, pin string) (Info, error) {
 		p.mu.Unlock()
 		return Info{}, ErrTerblokir
 	}
-	if pin != p.Pen.PIN(jenis, no) {
+	if pin != p.Pen.PIN(t.jenis, t.no) {
 		p.gagal[kode] = append(baru, now)
 		p.mu.Unlock()
 		return Info{}, ErrPIN
 	}
 	delete(p.gagal, kode)
 	p.mu.Unlock()
-	if okSKS {
-		in := infoSKS(tsk, kode)
-		in.NamaSamar, in.Rincian = "", rincianSKS(tsk, now)
-		return in, nil
-	}
-	if okLab {
-		in := infoLab(tl, kode)
-		in.NamaSamar, in.Rincian = "", p.rincianLab(tl)
-		return in, nil
-	}
-	in := infoSKL(t, kode)
-	d := DataSKL(t.R, t.B, t.Ibu, t.U, p.Inap.M, now)
-	in.NamaSamar = ""
-	in.Rincian = []Pasangan{
-		{"Nama bayi", d.NamaBayi}, {"Lahir", d.Hari + ", " + d.Tanggal + " pukul " + d.Jam + " WIB"}, {"Jenis kelamin", d.JK},
-		{"Berat lahir", d.BB}, {"Panjang badan", d.PB}, {"Tempat lahir", d.Unit.Nama}, {"Nama ibu", d.Ibu.Nama}, {"Nama ayah", d.Ayah.Nama},
-	}
+	in := t.info
+	in.NamaSamar, in.Rincian = "", t.rincian(now)
 	return in, nil
 }
 

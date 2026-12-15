@@ -298,6 +298,9 @@ type periksaPage struct {
 	Normal    map[string]string  // teks normal per temuan fisik
 
 	AlergiOpsi, KesadaranOpsi, PsikoOpsi, PrognosisOpsi, RTLOpsi, CaraOpsi, KondisiOpsi []string
+
+	NoRujukan string // nomor Surat Rujukan bila dapat diterbitkan
+	PDF       string // hasil unduh Surat Rujukan: "tidak", "gagal", atau "syarat"
 }
 
 func pilihan(daftar []string, terpilih []string) []Pilihan {
@@ -362,6 +365,12 @@ func (h *Handler) periksa(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := h.halaman(r, row, b)
+	if d.E.BolehRujukan() {
+		d.NoRujukan = NomorRujukan(b.Unit, row)
+	}
+	if v := r.URL.Query().Get("pdf"); v == "tidak" || v == "gagal" || v == "syarat" {
+		d.PDF = v
+	}
 	h.render(w, http.StatusOK, "rajal_periksa", "layout", d)
 }
 
