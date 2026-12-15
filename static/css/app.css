@@ -852,6 +852,14 @@ html[data-theme="dark"] .m-koneksi[data-online="0"], html[data-theme="mixed"] .m
 .m-isi .btn, .m-isi .form-input, .m-isi .form-select, .m-isi .form-control { min-height: 48px; font-size: 1rem; }
 .m-isi .btn-sm, .m-isi .form-select-sm { min-height: 44px; }
 .m-isi .cari-form { flex-direction: column; align-items: stretch; }
+/* Dalam kolom, flex-basis 14rem dari .cari-form menjadi tinggi kotak; kembalikan ke tinggi biasa. */
+.m-isi .cari-form .form-control { flex: 0 0 auto; max-width: none; }
+/* Kotak cari dengan tombol kaca pembesar di dalamnya (satu isian saja, mis. NIK/No. RM). */
+.cari-baris { display: flex; align-items: stretch; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--card-bg); overflow: hidden; }
+.cari-baris:focus-within { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.2); }
+.cari-baris .form-control { flex: 1 1 auto; min-width: 0; border: 0; border-radius: 0; box-shadow: none; }
+.cari-baris .form-control:focus { outline: none; }
+.cari-baris .btn { flex: 0 0 48px; width: 48px; padding: 0; justify-content: center; border-radius: 0; }
 .m-isi .inline-form { flex-wrap: wrap; gap: 0.4rem; }
 .m-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom); background: var(--nav-bg); border-top: 1px solid var(--nav-border); }
 .m-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; min-height: 56px; font-size: 0.74rem; font-weight: 600; color: var(--nav-text); text-decoration: none; }
