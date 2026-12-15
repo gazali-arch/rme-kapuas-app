@@ -49,6 +49,7 @@ Mohon pemeriksaan dan penanganan lebih lanjut penderita:
   ("Jenis kelamin", d.jk + "  (L/P)"),
   ("Diagnosa", if d.diagnosa.len() == 0 [—] else [#d.diagnosa.join(linebreak())]),
   ("Telah diberikan", d.diberikan),
+  ("Berlaku sampai", strong(d.berlaku_sampai) + "  (90 hari sejak tanggal rujukan)"),
 )
 #v(10pt)
 Demikian surat ini dibuat untuk dapat dipergunakan sebagaimana mestinya.

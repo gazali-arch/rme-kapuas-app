@@ -46,13 +46,18 @@ pada setiap PDF resmi), 8B.E (QR publik dua lapis, nama tersamar, rincian dengan
 
 ## Tahap 4: Surat Rujukan (susunan PCare)
 
-- Dasar susunan: lembar cetak rujukan PCare BPJS Kesehatan di repo referensi (`Data Kunjungan BPJS.pdf`). Urutan isi
+- Dasar susunan: contoh lembar cetak rujukan PCare BPJS Kesehatan dari Zali (Desember 2026; berkasnya dihapus dari repo
+  referensi karena lapisan teksnya masih memuat data pasien walau sudah dicoret). Urutan isi
   sama: nama FKTP dan kabupaten, "Kepada Yth." tujuan rujukan, nama, umur dan tanggal lahir, No. Kartu BPJS, status
   (Utama/Tanggungan), jenis kelamin, diagnosa, "Telah diberikan", kalimat penutup, "Salam sejawat", dan dokter.
 - Barcode BPJS pada lembar PCare **tidak dipakai**; tempatnya diganti QR verifikasi RME + PIN. Barcode PCare berisi
   nomor rujukan BPJS, yang baru ada setelah bridging PCare tersambung.
 - Syarat terbit: pemeriksaan selesai, ditandatangani **dokter atau dokter gigi** dengan tanda tangan sah, rencana tindak
   lanjut `Rujuk ke FKRTL`, dan tujuan rujukan terisi. Selain itu tombol tidak tampil dan unduhan menolak dengan pesan.
+- **Masa berlaku 90 hari (3 bulan)** sejak tanggal rujukan (ditetapkan Zali). Tanggal "Berlaku sampai" tercetak di
+  surat dan tampil di verifikasi publik lapis kedua.
+- Daftar FKRTL tujuan disediakan BPJS dan baru tersambung lewat bridging. Bridging BPJS (PCare), SISRUTE, dan
+  SATUSEHAT memakai akun **masing-masing Puskesmas**, bukan akun Dinkes. Sebelum bridging, tujuan rujukan diketik bebas.
 - Nomor internal `RJK/<kode Puskesmas>/<no. kunjungan>/<tahun>`. Unduhan `/rme/poli/periksa/{vid}/surat-rujukan`
   (izin pemeriksaan; audit `PRINT_CERT`). Template `templates/typst/surat_rujukan.typ` (versi `surat_rujukan 2026.1`).
 - Verifikasi publik lapis kedua (setelah PIN) hanya memuat nama, tanggal lahir, tanggal rujukan, tujuan, dan dokter
@@ -84,7 +89,6 @@ PDF resmi memerlukan Typst (±40 MB). Tanpa Typst, tombol PDF kembali ke versi c
    pemeriksaan, hasil, satuan, nilai rujukan, validator). Katalog pemeriksaan saat ini tidak memuat pemeriksaan
    sensitif (HIV, sifilis); bila ditambahkan, hasilnya perlu ditahan dari verifikasi publik lapis kedua.
 3. Tanda tangan elektronik tersertifikasi (BSrE) belum ada; PDF menyebut tanda tangan PIN internal.
-6. Surat Rujukan: (a) masa berlaku rujukan dan rujukan balik belum dicetak (ketentuan BPJS tidak ada di referensi);
-   (b) status peserta Utama/Tanggungan belum disimpan di data pasien, sementara tercetak "—"; (c) nomor rujukan PCare
-   dan pilihan strata/kelompok layanan/kriteria rujukan menunggu bridging PCare/VCLAIM; (d) pilihan RS tujuan masih
-   teks bebas, belum daftar FKRTL resmi.
+6. Surat Rujukan: (a) status peserta Utama/Tanggungan belum disimpan di data pasien, sementara tercetak "—" (akan
+   terisi dari data peserta PCare setelah bridging); (b) nomor rujukan PCare, daftar FKRTL, dan pilihan
+   strata/kelompok layanan/kriteria rujukan menunggu bridging PCare/VCLAIM dan SISRUTE per Puskesmas.

@@ -129,6 +129,9 @@ func TestPDFSuratRujukan(t *testing.T) {
 		Dx:    []rajal.Dx{{Kode: "E11.8", Display: "Non-insulin-dependent diabetes mellitus with unspecified complications"}},
 		Resep: []rajal.Resep{{Nama: "Metformin 500 mg"}}}
 	d := DataRujukan(loket.Unit{ID: "pkm-mantangai", Nama: "Puskesmas Mantangai", Kode: "P6203"}, b, e, now)
+	if d.BerlakuSampai != tglPanjang(time.Date(2027, 3, 15, 9, 0, 0, 0, loket.WIB)) {
+		t.Errorf("berlaku sampai = %q, want 90 hari sejak 15 Desember 2026", d.BerlakuSampai)
+	}
 	if d.No != "RJK/P6203/V-0010/2026" || d.TglLahir != "14-03-1990" || d.Diberikan != "Metformin 500 mg" || d.NoKartu != "0009990000001" {
 		t.Fatalf("data rujukan = %+v", d)
 	}

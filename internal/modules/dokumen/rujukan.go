@@ -8,8 +8,8 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 )
 
-// Surat Rujukan FKTP ke FKRTL dengan susunan lembar cetak PCare BPJS Kesehatan (contoh di repo referensi: "Data
-// Kunjungan BPJS.pdf"): identitas FKTP, identitas peserta (nama, umur dan tanggal lahir, No. Kartu BPJS, status,
+// Surat Rujukan FKTP ke FKRTL dengan susunan lembar cetak PCare BPJS Kesehatan (docs/catatan-dokumen.md, Tahap 4):
+// identitas FKTP, identitas peserta (nama, umur dan tanggal lahir, No. Kartu BPJS, status,
 // jenis kelamin), diagnosa, terapi yang telah diberikan, salam sejawat, dan dokter. Barcode BPJS diganti QR verifikasi
 // RME; nomor rujukan PCare menggantikan nomor internal setelah bridging BPJS tersambung.
 
@@ -18,6 +18,10 @@ const JenisRujukan = "RJK"
 
 // VersiTemplatRujukan adalah versi template templates/typst/surat_rujukan.typ.
 const VersiTemplatRujukan = "surat_rujukan 2026.1"
+
+// MasaBerlakuRujukan adalah masa berlaku Surat Rujukan FKTP ke FKRTL: 90 hari (3 bulan) sejak tanggal rujukan,
+// sesuai ketentuan rujukan BPJS yang dipakai Puskesmas (ditetapkan Zali, Desember 2026).
+const MasaBerlakuRujukan = 90
 
 // NomorRujukan menyusun nomor surat (rajal.NomorRujukan).
 func NomorRujukan(u loket.Unit, b loket.Baris) string { return rajal.NomorRujukan(u, b) }
@@ -39,6 +43,7 @@ type DataSuratRujukan struct {
 	Diagnosa       []string `json:"diagnosa"`
 	Diberikan      string   `json:"diberikan"`
 	Tanggal        string   `json:"tanggal"`
+	BerlakuSampai  string   `json:"berlaku_sampai"`
 	Dokter         string   `json:"dokter"`
 	Ditandatangani string   `json:"ditandatangani"`
 	Sidik          string   `json:"sidik"`
@@ -55,7 +60,8 @@ func DataRujukan(u loket.Unit, b loket.Baris, e rajal.Encounter, now time.Time) 
 		Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, Kabupaten: "Kabupaten Kapuas",
 		No: NomorRujukan(u, b), Tujuan: atauStrip(strings.TrimSpace(e.Fields["tujuan_rujuk"])),
 		Nama: b.P.Nama, Umur: b.P.Umur(b.K.Daftar), JK: b.P.JK, NoKartu: atauStrip(b.P.NoBPJS), Status: "—",
-		Tanggal: tglPanjang(b.K.Daftar), Dokter: "................", Sidik: "—", TglLahir: "—",
+		Tanggal: tglPanjang(b.K.Daftar), BerlakuSampai: tglPanjang(b.K.Daftar.In(loket.WIB).AddDate(0, 0, MasaBerlakuRujukan)),
+		Dokter: "................", Sidik: "—", TglLahir: "—",
 	}
 	if !b.P.TglLahir.IsZero() {
 		d.TglLahir = tglAngka(b.P.TglLahir)
@@ -119,6 +125,7 @@ func infoRujukan(t temuanRujukan, kode string) Info {
 // rincianRujukan: isi yang dibuka dengan PIN, tanpa diagnosis dan terapi (verifikasi publik tidak memuat diagnosis).
 func rincianRujukan(t temuanRujukan, now time.Time) []Pasangan {
 	d := DataRujukan(t.U, t.B, t.E, now)
-	return []Pasangan{{"Nama pasien", d.Nama}, {"Tanggal lahir", d.TglLahir}, {"Tanggal rujukan", d.Tanggal}, {"Dirujuk ke", d.Tujuan},
+	return []Pasangan{{"Nama pasien", d.Nama}, {"Tanggal lahir", d.TglLahir}, {"Tanggal rujukan", d.Tanggal},
+		{"Berlaku sampai", d.BerlakuSampai}, {"Dirujuk ke", d.Tujuan},
 		{"Dokter perujuk", d.Dokter}}
 }
