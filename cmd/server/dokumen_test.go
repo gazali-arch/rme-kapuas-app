@@ -172,7 +172,7 @@ func TestSuratKeteranganSehat(t *testing.T) {
 func TestSuratRujukan(t *testing.T) {
 	srv := testServer(t)
 	lk := masuk(t, srv, "loket1")
-	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0001", url.Values{
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0009", url.Values{
 		"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"BPJS"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
 	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
 	if m == nil {
@@ -220,11 +220,11 @@ func TestSuratRujukan(t *testing.T) {
 	kode, pin := pen.Kode(dokumen.JenisRujukan, no), pen.PIN(dokumen.JenisRujukan, no)
 	tm := tamu(t, srv)
 	_, page, _ = tm.get(t, "/public/verify-qr/"+kode, nil)
-	if !strings.Contains(page, "Surat Rujukan") || !strings.Contains(page, "Dokumen sah") || strings.Contains(page, "Siti Aminah") {
+	if !strings.Contains(page, "Surat Rujukan") || !strings.Contains(page, "Dokumen sah") || strings.Contains(page, "Marlina Dummy") {
 		t.Error("lapis pertama surat rujukan harus sah dan tanpa nama asli")
 	}
 	_, page = tm.post(t, "/public/verify-qr/"+kode, url.Values{"pin": {pin}}, nil)
-	if !strings.Contains(page, "Siti Aminah Dummy") || !strings.Contains(page, "Poli Penyakit Dalam") {
+	if !strings.Contains(page, "Marlina Dummy") || !strings.Contains(page, "Poli Penyakit Dalam") {
 		t.Error("PIN benar harus membuka isi surat rujukan")
 	}
 	for _, larang := range []string{"E11", "diabetes", "Diabetes"} {
