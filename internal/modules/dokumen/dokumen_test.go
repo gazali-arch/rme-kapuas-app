@@ -116,3 +116,32 @@ func TestPDFHasilLab(t *testing.T) {
 		t.Error("hasil bukan PDF")
 	}
 }
+
+func TestPDFSuratRujukan(t *testing.T) {
+	m := typst.Baru(rmekapuas.Assets, "", 2)
+	if !m.Tersedia() {
+		t.Skip("Typst belum terpasang; uji PDF dilewati")
+	}
+	now := time.Date(2026, 12, 15, 2, 0, 0, 0, time.UTC)
+	b := loket.Baris{K: loket.Kunjungan{ID: "V-0010", Daftar: now, Penjamin: "BPJS"},
+		P: loket.Pasien{Nama: "Siti Aminah Dummy", JK: "P", NoBPJS: "0009990000001", TglLahir: time.Date(1990, 3, 14, 0, 0, 0, 0, time.UTC)}}
+	e := rajal.Encounter{Fields: map[string]string{"rtl": "Rujuk ke FKRTL", "tujuan_rujuk": "Poli Penyakit Dalam RSUD #1"},
+		Dx:    []rajal.Dx{{Kode: "E11.8", Display: "Non-insulin-dependent diabetes mellitus with unspecified complications"}},
+		Resep: []rajal.Resep{{Nama: "Metformin 500 mg"}}}
+	d := DataRujukan(loket.Unit{ID: "pkm-mantangai", Nama: "Puskesmas Mantangai", Kode: "P6203"}, b, e, now)
+	if d.No != "RJK/P6203/V-0010/2026" || d.TglLahir != "14-03-1990" || d.Diberikan != "Metformin 500 mg" || d.NoKartu != "0009990000001" {
+		t.Fatalf("data rujukan = %+v", d)
+	}
+	d.VerifikasiURL, d.PIN = "https://contoh.id/public/verify-qr/AAAA", "1234"
+	svg, err := qrsvg.SVG(d.VerifikasiURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pdf, err := m.Cetak(context.Background(), "surat_rujukan", d, map[string][]byte{"qr.svg": []byte(svg)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.HasPrefix(pdf, []byte("%PDF")) {
+		t.Error("hasil bukan PDF")
+	}
+}

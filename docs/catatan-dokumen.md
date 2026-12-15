@@ -44,6 +44,28 @@ pada setiap PDF resmi), 8B.E (QR publik dua lapis, nama tersamar, rincian dengan
   `SKS/<kode Puskesmas>/<no. kunjungan>/<tahun>` tampil di layar CKG. Isi surat berasal dari pemeriksaan yang
   terkunci, sehingga sidik tanda tangan pemeriksaan sekaligus membuktikan isi surat; tidak ada tabel baru.
 
+## Tahap 4: Surat Rujukan (susunan PCare)
+
+- Dasar susunan: lembar cetak rujukan PCare BPJS Kesehatan di repo referensi (`Data Kunjungan BPJS.pdf`). Urutan isi
+  sama: nama FKTP dan kabupaten, "Kepada Yth." tujuan rujukan, nama, umur dan tanggal lahir, No. Kartu BPJS, status
+  (Utama/Tanggungan), jenis kelamin, diagnosa, "Telah diberikan", kalimat penutup, "Salam sejawat", dan dokter.
+- Barcode BPJS pada lembar PCare **tidak dipakai**; tempatnya diganti QR verifikasi RME + PIN. Barcode PCare berisi
+  nomor rujukan BPJS, yang baru ada setelah bridging PCare tersambung.
+- Syarat terbit: pemeriksaan selesai, ditandatangani **dokter atau dokter gigi** dengan tanda tangan sah, rencana tindak
+  lanjut `Rujuk ke FKRTL`, dan tujuan rujukan terisi. Selain itu tombol tidak tampil dan unduhan menolak dengan pesan.
+- Nomor internal `RJK/<kode Puskesmas>/<no. kunjungan>/<tahun>`. Unduhan `/rme/poli/periksa/{vid}/surat-rujukan`
+  (izin pemeriksaan; audit `PRINT_CERT`). Template `templates/typst/surat_rujukan.typ` (versi `surat_rujukan 2026.1`).
+- Verifikasi publik lapis kedua (setelah PIN) hanya memuat nama, tanggal lahir, tanggal rujukan, tujuan, dan dokter
+  perujuk. **Diagnosis dan terapi tidak pernah tampil** di verifikasi publik.
+- Pemetaan ke SATUSEHAT (Postman `30. Use Case - Rujukan Pasien`, belum dikirim; menunggu server uji):
+  Task `request-referral-candidate` dengan QuestionnaireResponse kriteria rujukan (Q100) dan wilayah (Q101), lalu
+  Bundle `ServiceRequest` (identifier `http://sys-ids.kemkes.go.id/referral-number-pcare`, category SNOMED 3457005
+  "Patient referral", code 737492002 rawat jalan, `performerType`, `performer` Organization tujuan) dan `CarePlan`.
+  Koleksi VCLAIM memakai strata faskes, kelompok layanan, dan kriteria rujukan; kolom ini belum ada di form.
+- Tanda tangan: kode `urn:iso-astm:E1762-95:2013` / `1.2.840.10065.1.12.1.1` (Author's Signature) sudah sama dengan
+  Postman `51. Use Case - TTE`. Alur TTE SATUSEHAT (Provenance "Create Signature Request" + Task `electronic-sign-doc`)
+  belum dibuat; tanda tangan PIN tetap berstatus pra-TTE.
+
 ## Menjalankan di laptop/PC
 
 PDF resmi memerlukan Typst (±40 MB). Tanpa Typst, tombol PDF kembali ke versi cetak HTML. Pemasangan (opsional):
@@ -62,3 +84,7 @@ PDF resmi memerlukan Typst (±40 MB). Tanpa Typst, tombol PDF kembali ke versi c
    pemeriksaan, hasil, satuan, nilai rujukan, validator). Katalog pemeriksaan saat ini tidak memuat pemeriksaan
    sensitif (HIV, sifilis); bila ditambahkan, hasilnya perlu ditahan dari verifikasi publik lapis kedua.
 3. Tanda tangan elektronik tersertifikasi (BSrE) belum ada; PDF menyebut tanda tangan PIN internal.
+6. Surat Rujukan: (a) masa berlaku rujukan dan rujukan balik belum dicetak (ketentuan BPJS tidak ada di referensi);
+   (b) status peserta Utama/Tanggungan belum disimpan di data pasien, sementara tercetak "—"; (c) nomor rujukan PCare
+   dan pilihan strata/kelompok layanan/kriteria rujukan menunggu bridging PCare/VCLAIM; (d) pilihan RS tujuan masih
+   teks bebas, belum daftar FKRTL resmi.

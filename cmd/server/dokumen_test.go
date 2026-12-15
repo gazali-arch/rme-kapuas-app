@@ -166,3 +166,70 @@ func TestSuratKeteranganSehat(t *testing.T) {
 		t.Errorf("loket mengunduh surat sehat = %d, want 403", code)
 	}
 }
+
+// TestSuratRujukan: pemeriksaan Poli Umum dengan tindak lanjut Rujuk ke FKRTL yang ditandatangani dokter dapat diunduh
+// sebagai Surat Rujukan ber-QR (susunan lembar PCare); verifikasi publik tidak memuat diagnosis.
+func TestSuratRujukan(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0001", url.Values{
+		"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"BPJS"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	dok := masuk(t, srv, "dokter1")
+	auto := map[string]string{"X-Autosave": "1"}
+	for _, l := range []struct {
+		path string
+		form url.Values
+		hdr  map[string]string
+	}{
+		{"/rme/poli/" + vid + "/mulai", nil, nil},
+		{"/rme/poli/" + vid + "/simpan/anamnesis", url.Values{"keluhan_utama": {"Nyeri dada kiri sejak pagi"}}, auto},
+		{"/rme/poli/" + vid + "/dx", url.Values{"kode": {"E11.8"}}, nil},
+		{"/rme/poli/" + vid + "/simpan/akhir", url.Values{"rtl": {"Rujuk ke FKRTL"}, "tujuan_rujuk": {"Poli Penyakit Dalam RSUD dr. H. Soemarno Sosroatmodjo"}, "prognosis": {"Baik"}}, auto},
+	} {
+		if code, body := dok.post(t, l.path, l.form, l.hdr); code >= 400 {
+			t.Fatalf("POST %s = %d: %.300s", l.path, code, body)
+		}
+	}
+	if code, _, h := dok.do(t, dok.tahan, http.MethodGet, "/rme/poli/periksa/"+vid+"/surat-rujukan", nil, nil); code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "pdf=syarat") {
+		t.Errorf("surat rujukan sebelum selesai = %d %q", code, h.Get("Location"))
+	}
+	if code, body := dok.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("selesai = %d: %.300s", code, body)
+	}
+	_, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil)
+	no := regexp.MustCompile(`RJK/[A-Za-z0-9.\-]+/V-\d+/\d{4}`).FindString(page)
+	if no == "" || !strings.Contains(page, "/rme/poli/periksa/"+vid+"/surat-rujukan") {
+		t.Fatal("pemeriksaan rujuk ke FKRTL yang ditandatangani dokter harus menawarkan Surat Rujukan")
+	}
+	code, pdf, hh := dok.do(t, dok.tahan, http.MethodGet, "/rme/poli/periksa/"+vid+"/surat-rujukan", nil, nil)
+	if _, err := exec.LookPath("typst"); err == nil {
+		if code != http.StatusOK || hh.Get("Content-Type") != "application/pdf" || !strings.HasPrefix(pdf, "%PDF") {
+			t.Errorf("PDF surat rujukan = %d %q", code, hh.Get("Content-Type"))
+		}
+	} else if code != http.StatusSeeOther || !strings.Contains(hh.Get("Location"), "pdf=tidak") {
+		t.Errorf("surat rujukan tanpa Typst = %d %q", code, hh.Get("Location"))
+	}
+	cfg := config.Load()
+	cfg.Env = "staging"
+	pen := dokumen.NewPenanda(dokumen.Kunci(cfg, nil))
+	kode, pin := pen.Kode(dokumen.JenisRujukan, no), pen.PIN(dokumen.JenisRujukan, no)
+	tm := tamu(t, srv)
+	_, page, _ = tm.get(t, "/public/verify-qr/"+kode, nil)
+	if !strings.Contains(page, "Surat Rujukan") || !strings.Contains(page, "Dokumen sah") || strings.Contains(page, "Siti Aminah") {
+		t.Error("lapis pertama surat rujukan harus sah dan tanpa nama asli")
+	}
+	_, page = tm.post(t, "/public/verify-qr/"+kode, url.Values{"pin": {pin}}, nil)
+	if !strings.Contains(page, "Siti Aminah Dummy") || !strings.Contains(page, "Poli Penyakit Dalam") {
+		t.Error("PIN benar harus membuka isi surat rujukan")
+	}
+	for _, larang := range []string{"E11", "diabetes", "Diabetes"} {
+		if strings.Contains(page, larang) {
+			t.Errorf("verifikasi publik surat rujukan memuat diagnosis %q", larang)
+		}
+	}
+}
