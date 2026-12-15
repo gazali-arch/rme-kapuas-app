@@ -78,6 +78,30 @@ func TestPosyanduAlurKader(t *testing.T) {
 	if n := strings.Count(page, "/rme/posyandu/hasil/PSY-"); n != 1 {
 		t.Errorf("daftar hari ini memuat %d catatan, want 1 (tanpa catatan ganda)", n)
 	}
+	// Daftar kunjungan rumah: nama, alamat, dan tindakan generik saja; hasil "ditemui" menutup tindak lanjut.
+	if !strings.Contains(page, "/rme/posyandu/kunjungan") {
+		t.Error("beranda harus menautkan daftar kunjungan rumah")
+	}
+	_, page, _ = k.get(t, "/rme/posyandu/kunjungan", nil)
+	if !strings.Contains(page, "Aisyah Balita Dummy") || !strings.Contains(page, "Ingatkan datang ke Pustu atau Puskesmas") {
+		t.Fatal("balita yang perlu dirujuk harus ada di daftar kunjungan rumah")
+	}
+	for _, larang := range []string{"Berat badan kurang", "Pendek", "Gizi", "9999000000000011", "0009990000011"} {
+		if strings.Contains(page, larang) {
+			t.Errorf("daftar kunjungan rumah memuat %q", larang)
+		}
+	}
+	mk := reMutasiForm.FindStringSubmatch(page)
+	if mk == nil {
+		t.Fatal("formulir kunjungan rumah tanpa client_mutation_id")
+	}
+	code, _, h = k.do(t, k.tahan, http.MethodPost, "/rme/posyandu/kunjungan/P-0011", url.Values{"client_mutation_id": {mk[1]}, "kode": {"KR-RUJUK"}, "hasil": {"DITEMUI"}}, nil)
+	if code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "ok=1") {
+		t.Errorf("simpan kunjungan rumah = %d %q", code, h.Get("Location"))
+	}
+	if _, page, _ = k.get(t, "/rme/posyandu/kunjungan", nil); strings.Contains(page, "Aisyah Balita Dummy") {
+		t.Error("sasaran yang sudah ditemui seharusnya keluar dari daftar kunjungan rumah")
+	}
 	// Kelompok tidak cocok umur ditolak.
 	code, _, h = k.do(t, k.tahan, http.MethodGet, "/rme/posyandu/catat/LANSIA/P-0011", nil, nil)
 	if code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "galat=") {
@@ -216,10 +240,28 @@ func TestPosyanduTanpaSinyal(t *testing.T) {
 	if code != http.StatusOK || !strings.Contains(body, `"P-0011"`) || !strings.Contains(body, `"kedaluwarsa"`) {
 		t.Fatalf("daftar sasaran = %d", code)
 	}
-	for _, larang := range []string{"9999000000000011", "Jl. Contoh", "0812", "0009990000011"} {
+	for _, larang := range []string{"9999000000000011", "0812", "0009990000011", "Perlu dirujuk", "kurang"} {
 		if strings.Contains(body, larang) {
 			t.Errorf("daftar sasaran HP memuat %q", larang)
 		}
+	}
+	var dl struct {
+		Sasaran   []map[string]any
+		Kunjungan []struct{ Nama, Alamat, Tindakan string }
+	}
+	if err := json.Unmarshal([]byte(body), &dl); err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range dl.Sasaran {
+		for kolom := range s {
+			if kolom != "id" && kolom != "nama" && kolom != "jk" && kolom != "umur" && kolom != "kelompok" {
+				t.Errorf("daftar sasaran HP memuat kolom %q", kolom)
+			}
+		}
+	}
+	// Sasaran yang perlu dirujuk ikut di daftar kunjungan rumah dengan tindakan generik.
+	if len(dl.Kunjungan) != 1 || dl.Kunjungan[0].Nama != "Aisyah Balita Dummy" || dl.Kunjungan[0].Tindakan != "Ingatkan datang ke Pustu atau Puskesmas" {
+		t.Errorf("kunjungan rumah di daftar HP = %+v", dl.Kunjungan)
 	}
 	if code, _ := kirimLuring(t, tamu(t, srv), isi); code != http.StatusUnauthorized {
 		t.Errorf("sinkron tanpa sesi = %d, want 401", code)

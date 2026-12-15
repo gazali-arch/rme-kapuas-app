@@ -46,6 +46,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/posyandu/baru", h.baruForm)
 	mux.HandleFunc("POST /rme/posyandu/baru", h.baruSimpan)
 	mux.HandleFunc("GET /rme/posyandu/cadangan.json", h.cadangan)
+	mux.HandleFunc("GET /rme/posyandu/kunjungan", h.kunjungan)
+	mux.HandleFunc("POST /rme/posyandu/kunjungan/{pid}", h.kunjunganSimpan)
 	mux.HandleFunc("GET /rme/posyandu/luring", h.luring)
 	mux.HandleFunc("GET /rme/posyandu/luring/data.json", h.dataLuring)
 	mux.HandleFunc("POST /rme/posyandu/sinkron", h.sinkron)
@@ -98,6 +100,10 @@ type page struct {
 	Ulang   bool // formulir yang sama terkirim ulang; catatan lama ditampilkan
 
 	PenggunaID string // akun yang masuk: antrean luring hanya dikirim atas nama pemiliknya
+
+	// Daftar kunjungan rumah.
+	TL       []BarisTL
+	JumlahTL int
 
 	DesaPil []loket.DesaOpsi
 
@@ -217,6 +223,7 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	d.HariIni = h.hariIni(d)
+	d.JumlahTL = len(h.s.DaftarTindakLanjut(d.Unit.ID, d.Pos.ID, d.Now, h.terlayani(d.Unit)))
 	if g := q.Get("galat"); g != "" && len(g) < 200 {
 		d.Pesan = g
 	}

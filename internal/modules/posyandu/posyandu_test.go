@@ -265,3 +265,67 @@ func TestCatatanLuringBertanggalLebihAwal(t *testing.T) {
 		t.Errorf("selisih setelah catatan luring = %q (%s)", x.Selisih, x.Sumber)
 	}
 }
+
+// Daftar kunjungan rumah: perlu dirujuk dan belum tercatat berkunjung, atau datang bulan lalu tetapi belum bulan ini.
+// Hasil "tidak ditemui" tidak menutup; "ditemui" menutup. Kiriman ulang tidak menggandakan.
+func TestDaftarKunjunganRumah(t *testing.T) {
+	s, _, now := baru(t)
+	ctx := context.Background()
+	rujuk := map[string]string{"bb": "5,5", "tb": "65", "cara_ukur": "Telentang"}
+	normal := map[string]string{"bb": "9,6", "tb": "75,7", "cara_ukur": "Telentang"}
+	n := 0
+	catat := func(pid string, waktu time.Time, isi map[string]string) {
+		t.Helper()
+		c := Catatan{MutasiID: mutasi(n), Unit: "pkm-mantangai", Posyandu: "pos-1", PasienID: pid, Kelompok: Balita, Waktu: waktu, Isian: isi}
+		n++
+		if _, _, err := s.Simpan(ctx, c, "L", 12, oleh); err != nil {
+			t.Fatal(err)
+		}
+	}
+	catat("P-A", *now, rujuk)                                           // perlu dirujuk, belum berkunjung
+	catat("P-B", time.Date(2026, 11, 20, 2, 0, 0, 0, time.UTC), normal) // datang bulan lalu saja
+	catat("P-C", time.Date(2026, 10, 10, 2, 0, 0, 0, time.UTC), normal) // terakhir dua bulan lalu: di luar daftar
+	catat("P-D", now.Add(-24*time.Hour), rujuk)                         // perlu dirujuk, sudah berkunjung
+	catat("P-E", time.Date(2026, 11, 20, 2, 0, 0, 0, time.UTC), normal) // bulan lalu
+	catat("P-E", time.Date(2026, 12, 2, 2, 0, 0, 0, time.UTC), normal)  // dan sudah datang bulan ini
+	sudah := func(pid string, sejak time.Time) bool { return pid == "P-D" }
+	daftar := func() map[string]TindakLanjut {
+		out := map[string]TindakLanjut{}
+		for _, x := range s.DaftarTindakLanjut("pkm-mantangai", "pos-1", *now, sudah) {
+			out[x.PasienID] = x
+		}
+		return out
+	}
+	d := daftar()
+	if len(d) != 2 || d["P-A"].Kode != TindakRujukKR || d["P-B"].Kode != TindakAjakKR {
+		t.Fatalf("daftar kunjungan rumah = %+v", d)
+	}
+	if len(s.DaftarTindakLanjut("pkm-lain", "pos-1", *now, sudah)) != 0 {
+		t.Error("daftar memuat catatan Puskesmas lain")
+	}
+	k := KunjunganRumah{MutasiID: "1f8fad5b-d9cb-469f-a165-70867728950e", Unit: "pkm-mantangai", Posyandu: "pos-1", PasienID: "P-A", Kode: TindakRujukKR, Hasil: "TIDAK_DITEMUI"}
+	if baru1, err := s.SimpanKunjunganRumah(ctx, k, sudah, oleh); err != nil || !baru1 {
+		t.Fatalf("kunjungan tidak ditemui: %v %v", baru1, err)
+	}
+	if baru2, err := s.SimpanKunjunganRumah(ctx, k, sudah, oleh); err != nil || baru2 {
+		t.Errorf("kiriman ulang kunjungan rumah: %v %v", baru2, err)
+	}
+	if x := daftar()["P-A"]; x.Terakhir == nil || x.Terakhir.Hasil != "TIDAK_DITEMUI" {
+		t.Errorf("tidak ditemui seharusnya tetap di daftar dengan catatan kunjungan: %+v", x)
+	}
+	k.MutasiID, k.Hasil = "2f8fad5b-d9cb-469f-a165-70867728950e", "DITEMUI"
+	if _, err := s.SimpanKunjunganRumah(ctx, k, sudah, oleh); err != nil {
+		t.Fatal(err)
+	}
+	if _, ada := daftar()["P-A"]; ada {
+		t.Error("sasaran yang sudah ditemui seharusnya keluar dari daftar")
+	}
+	k.MutasiID, k.PasienID = "3f8fad5b-d9cb-469f-a165-70867728950e", "P-C"
+	if _, err := s.SimpanKunjunganRumah(ctx, k, sudah, oleh); !errors.Is(err, ErrBukanDaftar) {
+		t.Errorf("sasaran di luar daftar = %v", err)
+	}
+	k.PasienID, k.Kode, k.Hasil = "P-B", TindakAjakKR, "DIAGNOSIS"
+	if _, err := s.SimpanKunjunganRumah(ctx, k, sudah, oleh); !errors.Is(err, ErrHasilKR) {
+		t.Errorf("hasil di luar daftar = %v", err)
+	}
+}

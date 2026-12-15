@@ -118,6 +118,24 @@
     }
     $('l-catat').hidden = !berlaku(data);
     if (berlaku(data)) { tampilKelompok(); }
+    tampilKunjungan();
+  }
+  function tampilKunjungan() {
+    var ul = $('l-kr-isi');
+    kosongkan(ul);
+    var xs = berlaku(data) && data.kunjungan ? data.kunjungan : [];
+    xs.forEach(function (k) {
+      var li = el('li');
+      var p = el('p');
+      p.appendChild(el('strong', '', k.nama));
+      p.appendChild(el('br'));
+      p.appendChild(el('span', 'muted small', k.alamat));
+      p.appendChild(el('br'));
+      p.appendChild(el('span', 'chip', k.tindakan));
+      li.appendChild(p);
+      ul.appendChild(li);
+    });
+    $('l-kr').hidden = xs.length === 0;
   }
   function unduh() {
     tampilPesan(''); tampilOk('');

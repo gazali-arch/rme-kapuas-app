@@ -107,7 +107,7 @@ var Catalog = []*Workspace{
 			{"offline", "Penyimpanan Offline dan Cadangan", "wifi-off", "PWA dengan IndexedDB dan tombol Unduh Cadangan Data Offline.", "1A", "prototipe", "PRD 3.3", []string{"Unduhan .json/.xlsx", "Pengguna iOS memakai input manual cepat atau impor Excel"}, "", "/rme/posyandu/luring"},
 			{"impor", "Impor BNBA dan Template Excel", "file-text", "Impor BNBA ASIK/SSI agar kader tidak kerja ganda.", "1A", "rencana", "PRD 3.3", []string{"Template Excel resmi aplikasi"}, "", ""},
 			{"timbangan", "Timbangan Bluetooth", "scan-line", "Pembacaan timbangan standar pada Chrome Android/desktop.", "1B", "rencana", "PRD 3.3, 4.D.2", []string{"Hanya mengisi form (human-in-the-loop)", "Safari iOS tidak mendukung Web Bluetooth"}, "", ""},
-			{"kunjungan", "Daftar Kunjungan Rumah", "users", "Daftar tindak lanjut generik (nama, alamat, tindakan) tanpa kondisi sensitif.", "1A–1B", "rencana", "PRD 12.6", []string{"Daftar offline dibatasi dan kedaluwarsa", "Akses dan unduhan tercatat di audit log"}, "", ""},
+			{"kunjungan", "Daftar Kunjungan Rumah", "users", "Daftar tindak lanjut generik (nama, alamat, tindakan) tanpa kondisi sensitif.", "1A–1B", "prototipe", "PRD 12.6", []string{"Daftar offline dibatasi dan kedaluwarsa", "Akses dan unduhan tercatat di audit log"}, "", "/rme/posyandu/kunjungan"},
 		},
 	},
 	{

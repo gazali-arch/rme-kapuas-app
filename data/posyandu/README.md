@@ -36,3 +36,8 @@ Hanya ambang yang belum ada di `data/klinis/`. Kader hanya melihat "Normal" atau
   melihat nama kategori (mis. "Berat badan kurang"); saran tindak lanjut klinis diganti "Rujuk ke nakes".
 - Tekanan darah dewasa, IMT dewasa, lingkar perut: `ambang-ckg.csv`. Tekanan darah remaja 7–17 tahun:
   `ckg-sekolah-ambang.csv`. **Perlu konfirmasi** ambang tekanan darah ibu hamil (sementara memakai ambang dewasa CKG).
+
+## `kunjungan.csv`: kode tindakan dan hasil kunjungan rumah
+
+`jenis` `tindakan`: kode tindakan generik yang tampil ke kader (tanpa diagnosis). `KR-RUJUK` dan `KR-AJAK` wajib ada
+karena dihitung aplikasi. `jenis` `hasil`: pilihan hasil kunjungan; `tutup` `ya` berarti tindak lanjut selesai.
