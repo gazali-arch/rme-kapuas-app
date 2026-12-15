@@ -28,8 +28,10 @@
   <form method="get" action="/rme/posyandu#h-cari" class="cari-form">
     {{if .Pilih}}<input type="hidden" name="kelompok" value="{{.Pilih}}">{{end}}
     <label class="small muted" for="q">Atau NIK / No. RM</label>
-    <input class="form-control mono" id="q" name="q" value="{{.Q.Q}}" autocomplete="off" inputmode="numeric">
-    <button class="btn btn-outline" type="submit">Cari</button>
+    <div class="cari-baris">
+      <input class="form-control mono" id="q" name="q" value="{{.Q.Q}}" autocomplete="off" inputmode="numeric" placeholder="Ketik lalu tekan kaca pembesar">
+      <button class="btn btn-primary" type="submit" aria-label="Cari dengan NIK atau No. RM" title="Cari">{{icon "search"}}</button>
+    </div>
   </form>
   {{if .Dicari}}
     {{if .Hasil}}
