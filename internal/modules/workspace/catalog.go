@@ -115,9 +115,9 @@ var Catalog = []*Workspace{
 		Ringkas: "Gudang Farmasi Kabupaten. Tanpa data pasien sama sekali.",
 		Peran:   []string{"gfk"},
 		Menu: []Modul{
-			{"stok", "Stok Pusat", "warehouse", "Batch, ED, dan FEFO.", "1A", "rencana", "PRD 3.4", []string{"Radar obat kritis dan ED GFK dan 26 Puskesmas"}, "", ""},
-			{"lplpo", "LPLPO 26 Puskesmas", "clipboard-list", "Permintaan dan pelaporan obat dari Puskesmas.", "1A", "rencana", "PRD 3.4", []string{"Terhubung dengan stok unit"}, "", ""},
-			{"sbbk", "SBBK dan Distribusi", "truck", "SBBK PDF otomatis yang langsung menambah stok Puskesmas dan Pustu.", "1A", "rencana", "PRD 3.4", []string{"PDF ber-QR via Typst"}, "", ""},
+			{"stok", "Stok Pusat", "warehouse", "Batch, ED, dan FEFO.", "1A", "prototipe", "PRD 3.4", []string{"Radar ED dan stok kritis GFK", "Radar 26 Puskesmas menyusul"}, "", "/gfk/stok"},
+			{"lplpo", "LPLPO 26 Puskesmas", "clipboard-list", "Permintaan dan pelaporan obat dari Puskesmas.", "1A", "prototipe", "PRD 3.4", []string{"Rekap permintaan 26 Puskesmas dari stok unit"}, "", "/gfk/lplpo"},
+			{"sbbk", "SBBK dan Distribusi", "truck", "SBBK PDF otomatis yang langsung menambah stok Puskesmas dan Pustu.", "1A", "prototipe", "PRD 3.4", []string{"Cetak HTML; PDF ber-QR via Typst menyusul"}, "", "/gfk/sbbk"},
 			{"smile", "Integrasi SSL-SMILE", "refresh-cw", "Pertukaran data logistik obat nasional.", "2", "rencana", "PRD 3.4, 7", []string{}, "", ""},
 		},
 	},

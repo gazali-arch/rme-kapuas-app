@@ -1,0 +1,50 @@
+{{define "layout"}}{{template "logistics" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "warehouse"}} Stok pusat</h1><p class="muted small">Gudang Farmasi Kabupaten Kapuas · {{tgl .Now}}</p></div>
+  <a class="btn btn-primary btn-sm" href="/gfk/stok/terima">{{icon "truck"}} Terima obat</a>
+</header>
+{{if .Berhasil}}<p class="form-note ok" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card" aria-labelledby="h-stok">
+  <h2 id="h-stok">Stok per batch</h2>
+  <p class="muted small">Kuning: kedaluwarsa dalam 90 hari. Merah: sudah kedaluwarsa (tidak dikirim lewat SBBK; keluarkan dari stok). Stok opname: isi jumlah fisik dan alasan; selisih tercatat di riwayat mutasi.</p>
+  {{if .Stok}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Obat</th><th>Batch</th><th>Kedaluwarsa</th><th class="r">Jumlah</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Stok}}{{$h := .SisaHari $.Now}}<tr>
+      <td>{{.Nama}}<br><span class="mono small muted">KFA {{.KFA}}</span></td>
+      <td class="mono small">{{.Batch}}</td>
+      <td>{{iso .ED}} {{if lt $h 0}}<span class="chip st-no">Kedaluwarsa</span>{{else if le $h 90}}<span class="chip st-wait">{{$h}} hari lagi</span>{{end}}</td>
+      <td class="r num">{{.Jumlah}}</td>
+      <td class="small"><details class="stok-aksi" {{if eq .ID $.ErrID}}open{{end}}><summary>{{if and (lt $h 0) (gt .Jumlah 0)}}Keluarkan / koreksi{{else}}Koreksi{{end}}</summary>
+        {{if and (lt $h 0) (gt .Jumlah 0)}}<form method="post" action="/gfk/stok/{{.ID}}/koreksi" class="form-stack">
+          <input type="hidden" name="jenis" value="KELUAR_ED">
+          <input class="form-input" name="alasan" value="Kedaluwarsa, dimusnahkan sesuai berita acara" maxlength="200" aria-label="Alasan" required>
+          <button class="btn btn-outline btn-sm" type="submit">Keluarkan semua ({{.Jumlah}})</button></form>{{end}}
+        <form method="post" action="/gfk/stok/{{.ID}}/koreksi" class="form-stack">
+          <input type="hidden" name="jenis" value="KOREKSI">
+          <input class="form-input mono" name="fisik" inputmode="numeric" placeholder="jumlah fisik" aria-label="Jumlah fisik" required>
+          <input class="form-input" name="alasan" maxlength="200" placeholder="alasan, mis. hasil stok opname" aria-label="Alasan" required>
+          <button class="btn btn-ghost btn-sm" type="submit">Simpan koreksi</button></form>
+      </details></td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<div class="empty">{{icon "package"}}<p>Belum ada stok tercatat di GFK.</p><a class="btn btn-primary" href="/gfk/stok/terima">Terima obat</a></div>{{end}}
+</section>
+<section class="card" aria-labelledby="h-mutasi">
+  <h2 id="h-mutasi">Riwayat mutasi terbaru</h2>
+  {{if .Mutasi}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Waktu</th><th>Obat · batch</th><th>Jenis</th><th class="r">Jumlah</th><th>Oleh · keterangan</th></tr></thead>
+    <tbody>{{range .Mutasi}}<tr>
+      <td class="small">{{tgl .Waktu}} {{jam .Waktu}}</td>
+      <td class="small">{{.Nama}}<br><span class="mono muted">{{.Batch}}</span></td>
+      <td><span class="chip">{{if eq .Jenis "MASUK"}}Masuk{{else if eq .Jenis "KELUAR_SBBK"}}SBBK{{else if eq .Jenis "KELUAR_ED"}}Keluar kedaluwarsa{{else}}Koreksi{{end}}</span></td>
+      <td class="r num">{{if gt .Jumlah 0}}+{{end}}{{.Jumlah}}</td>
+      <td class="small">{{.Oleh}}{{with .Keterangan}}<br><span class="muted">{{.}}</span>{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<p class="muted small">Belum ada mutasi tercatat.</p>{{end}}
+</section>
+{{end}}

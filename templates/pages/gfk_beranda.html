@@ -1,0 +1,35 @@
+{{define "layout"}}{{template "logistics" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "warehouse"}} GFK Kabupaten</h1><p class="muted small">Gudang Farmasi Kabupaten Kapuas · {{tgl .Now}} · {{jam .Now}}</p></div>
+  <a class="btn btn-primary btn-sm" href="/gfk/sbbk">{{icon "truck"}} Buat SBBK</a>
+</header>
+<p class="demo-banner" role="note">{{icon "info"}} Layar logistik obat. Tidak ada data pasien di ruang kerja ini.</p>
+{{if .PeringatanGagal}}<p class="form-note warn" role="alert">Radar kedaluwarsa belum dapat dimuat. Coba lagi.</p>{{end}}
+<dl class="dk-ringkas">
+  <div><dt>Obat berstok</dt><dd>{{.JmlObat}}</dd></div>
+  <div><dt>Batch berstok</dt><dd>{{.JmlBatch}}</dd></div>
+  <div><dt>Sudah kedaluwarsa</dt><dd>{{len .Peringatan.Kedaluwarsa}}</dd></div>
+  <div><dt>ED kritis</dt><dd>{{len .Peringatan.Kritis}}</dd></div>
+  <div><dt>Stok menipis</dt><dd>{{len .Peringatan.StokMenipis}}</dd></div>
+</dl>
+<div class="dk-dua">
+  <section class="card" aria-labelledby="h-ed">
+    <h2 id="h-ed">Radar kedaluwarsa</h2>
+    {{if or .Peringatan.Kedaluwarsa .Peringatan.Kritis}}
+    <ul class="plain">
+      {{range .Peringatan.Kedaluwarsa}}<li><span class="chip st-no">Kedaluwarsa</span> {{.Nama}} · batch <span class="mono">{{.Batch}}</span> · {{.Jumlah}} satuan</li>{{end}}
+      {{range .Peringatan.Kritis}}<li><span class="chip st-wait">{{.SisaHari}} hari lagi</span> {{.Nama}} · batch <span class="mono">{{.Batch}}</span> · {{.Jumlah}} satuan</li>{{end}}
+    </ul>
+    {{else}}<div class="empty">{{icon "badge-check"}}<p>Tidak ada batch yang kedaluwarsa atau mendekati batas kritis.</p></div>{{end}}
+    <a class="btn btn-outline btn-sm" href="/gfk/stok">{{icon "warehouse"}} Lihat stok pusat</a>
+  </section>
+  <section class="card" aria-labelledby="h-sb">
+    <h2 id="h-sb">SBBK terbaru</h2>
+    {{if .Daftar}}
+    <table class="lk-tbl compact"><thead><tr><th>Nomor</th><th>Tujuan</th><th class="r">Satuan</th></tr></thead>
+      <tbody>{{range .Daftar}}<tr><td class="mono small"><a href="/gfk/sbbk/cetak?nomor={{.Nomor}}">{{.Nomor}}</a></td><td class="small">{{.Tujuan}}</td><td class="r num">{{.Total}}</td></tr>{{end}}</tbody></table>
+    {{else}}<div class="empty">{{icon "truck"}}<p>Belum ada SBBK.</p><a class="btn btn-primary" href="/gfk/sbbk">Buat SBBK</a></div>{{end}}
+  </section>
+</div>
+{{end}}

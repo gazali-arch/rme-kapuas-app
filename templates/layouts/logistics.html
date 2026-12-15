@@ -1,0 +1,65 @@
+{{define "logistics"}}<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · GFK Kabupaten · SIKDA-RME Kab. Kapuas</title>
+  <link rel="icon" href="data:,">
+  <script src="/static/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body data-timeout="{{.TimeoutMS}}" data-staging="{{.Staging}}" data-idle-ms="{{.IdleMS}}" class="app">
+{{if .Staging}}<div class="staging-banner" role="status">LINGKUNGAN UJI COBA — DATA DUMMY</div>{{end}}
+<a class="skip" href="#konten">Lewati ke konten</a>
+<header class="topbar no-print">
+  <a class="brand" href="/gfk" aria-label="Beranda GFK">
+    <img class="brand-logo" src="/static/img/logo-puskesmas.svg" width="32" height="36" alt="">
+    <span class="brand-title">GFK Kabupaten</span>
+  </a>
+  <nav class="dk-nav" aria-label="Menu GFK">
+    <a class="btn btn-ghost btn-sm" href="/gfk" {{if eq .Tab "beranda"}}aria-current="page"{{end}}>{{icon "layout-dashboard"}} Beranda</a>
+    <a class="btn btn-ghost btn-sm" href="/gfk/stok" {{if eq .Tab "stok"}}aria-current="page"{{end}}>{{icon "warehouse"}} Stok pusat</a>
+    <a class="btn btn-ghost btn-sm" href="/gfk/lplpo" {{if eq .Tab "lplpo"}}aria-current="page"{{end}}>{{icon "clipboard-list"}} LPLPO</a>
+    <a class="btn btn-ghost btn-sm" href="/gfk/sbbk" {{if eq .Tab "sbbk"}}aria-current="page"{{end}}>{{icon "truck"}} SBBK</a>
+  </nav>
+  <div class="topbar-spacer"></div>
+  <button type="button" class="icon-btn" id="btn-tema" aria-label="Ganti tema tampilan" title="Ganti tema tampilan"><span class="tema-bulat" aria-hidden="true"></span></button>
+  <div class="menu-wrap">
+    <button type="button" class="icon-btn" id="btn-user" aria-label="Akun dan pengaturan" aria-expanded="false" aria-controls="user-panel">{{icon "user-round"}}</button>
+    <div id="user-panel" class="dropdown dd-right" hidden>
+      <p class="dd-judul">{{icon "user-round"}} {{.Pengguna}}</p>
+      <form method="post" action="/rme/peran" class="dd-field">
+        <label class="small muted" for="peran-aktif">Peran aktif</label>
+        <select class="form-select form-select-sm" id="peran-aktif" name="peran">{{range .PeranTersedia}}<option value="{{.}}" {{if eq . $.PeranAktif}}selected{{end}}>{{.}}</option>{{end}}</select>
+        <button class="btn btn-outline btn-sm" type="submit">Pakai peran ini</button>
+      </form>
+      <a class="dropdown-item" href="/rme/pengaturan/preferensi"><span>{{icon "settings"}} Pengaturan</span></a>
+      <a class="dropdown-item" href="/rme/sandi"><span>{{icon "key-round"}} Ganti kata sandi</span></a>
+      <a class="dropdown-item" href="/"><span>{{icon "arrow-left"}} Portal publik</span></a>
+      <a class="dropdown-item" href="/rme/keluar"><span>{{icon "log-out"}} Keluar</span></a>
+    </div>
+  </div>
+</header>
+<div class="shell" id="shell">
+  <main id="konten" class="workspace-main">
+    {{template "content" .}}
+    <p class="muted small version no-print">Prototipe, bukan sistem produksi · versi {{.Version}}</p>
+  </main>
+</div>
+<div id="sesi-peringatan" class="sesi-peringatan" role="alertdialog" aria-labelledby="sesi-judul" aria-describedby="sesi-isi" hidden>
+  <div class="sesi-kotak">
+    <h2 id="sesi-judul">Sesi akan berakhir</h2>
+    <p id="sesi-isi">Tidak ada aktivitas hampir 30 menit. Sesi berakhir dalam <strong id="sesi-hitung" class="mono">2:00</strong>.</p>
+    <div class="keluar-aksi"><button type="button" class="btn btn-primary" id="sesi-lanjut">Tetap masuk</button><a class="btn btn-outline" href="/rme/keluar">Keluar</a></div>
+  </div>
+</div>
+<div id="sesi-habis" class="sesi-peringatan" role="alertdialog" aria-labelledby="sesi-habis-judul" hidden>
+  <div class="sesi-kotak">
+    <h2 id="sesi-habis-judul">Sesi sudah berakhir</h2>
+    <p>Demi keamanan data, sesi diakhiri setelah 30 menit tanpa aktivitas. Masuk kembali untuk melanjutkan.</p>
+    <div class="keluar-aksi"><a class="btn btn-primary" id="sesi-masuk" href="/login/gfk">Masuk kembali</a></div>
+  </div>
+</div>
+<script src="/static/js/app.js"></script>
+</body>
+</html>{{end}}

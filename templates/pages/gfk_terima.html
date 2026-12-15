@@ -1,0 +1,37 @@
+{{define "layout"}}{{template "logistics" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "truck"}} Terima obat di GFK</h1></div>
+  <a class="btn btn-ghost btn-sm" href="/gfk/stok">Kembali ke stok</a>
+</header>
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card" aria-labelledby="h-terima">
+  <h2 id="h-terima">Penerimaan dari pemasok atau program</h2>
+  <p class="muted small">Catat obat yang datang sesuai faktur atau berita acara. Batch yang sama ditambahkan ke stok yang ada. Obat kedaluwarsa tidak dapat diterima.</p>
+  {{if .Obat}}
+  <p><strong>{{.Obat.Nama}}</strong> <span class="mono small muted">KFA {{.Obat.Kode}}</span> · <a href="/gfk/stok/terima">ganti obat</a></p>
+  <form method="post" action="/gfk/stok/terima" class="form-grid">
+    <input type="hidden" name="kfa" value="{{.Obat.Kode}}">
+    <div class="field"><label class="form-label" for="t-batch">Nomor batch</label>
+      <input class="form-input mono" id="t-batch" name="batch" value="{{index .F "batch"}}" required maxlength="30" autocomplete="off"></div>
+    <div class="field"><label class="form-label" for="t-ed">Tanggal kedaluwarsa</label>
+      <input class="form-input" id="t-ed" name="ed" type="date" min="{{.MinED}}" value="{{index .F "ed"}}" required></div>
+    <div class="field"><label class="form-label" for="t-jml">Jumlah ({{.Obat.Satuan}})</label>
+      <input class="form-input mono" id="t-jml" name="jumlah" inputmode="numeric" value="{{index .F "jumlah"}}" required></div>
+    <div class="field"><label class="form-label" for="t-sumber">Sumber</label>
+      <select class="form-select" id="t-sumber" name="sumber" required><option value="">Pilih</option>{{range .Sumber}}<option {{if eq . (index $.F "sumber")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    <div class="field wide"><label class="form-label" for="t-dok">Nomor dokumen (opsional)</label>
+      <input class="form-input" id="t-dok" name="dokumen" value="{{index .F "dokumen"}}" maxlength="40" placeholder="mis. nomor faktur atau berita acara"></div>
+    <div class="row-actions wide"><button class="btn btn-primary" type="submit">{{icon "truck"}} Simpan penerimaan</button><a class="btn btn-ghost" href="/gfk/stok">Batal</a></div>
+  </form>
+  {{else}}
+  <form method="get" action="/gfk/stok/terima" class="inline-form">
+    <label class="form-label" for="t-q">Cari obat di katalog Fornas</label>
+    <input class="form-input" id="t-q" name="q" value="{{.Q}}" minlength="2" placeholder="mis. paracetamol 500" autocomplete="off" required>
+    <button class="btn btn-outline" type="submit">{{icon "search"}} Cari</button>
+  </form>
+  {{if .Hasil}}<ul class="plain terima-hasil">{{range .Hasil}}<li><a href="/gfk/stok/terima?kfa={{.Kode}}">{{.Nama}}</a> <span class="mono small muted">KFA {{.Kode}}</span></li>{{end}}</ul>
+  {{else if .Q}}<p class="muted small">Obat tidak ditemukan. Coba kata lain.</p>{{end}}
+  {{end}}
+</section>
+{{end}}

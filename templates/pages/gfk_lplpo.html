@@ -1,0 +1,23 @@
+{{define "layout"}}{{template "logistics" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "clipboard-list"}} LPLPO {{len .Rekap}} Puskesmas</h1><p class="muted small">Permintaan obat menurut laporan pemakaian dan lembar permintaan tiap Puskesmas</p></div>
+</header>
+<form class="inline-form" method="get" action="/gfk/lplpo">
+  <label class="small muted" for="bulan">Bulan</label>
+  <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+  <button class="btn btn-outline" type="submit">Tampilkan</button>
+</form>
+<section class="card" aria-labelledby="h-lp">
+  <h2 id="h-lp">Rekap permintaan <span class="muted small">· permintaan terbesar di atas</span></h2>
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Nama Puskesmas</th><th class="r">Jenis obat</th><th class="r">Jenis diminta</th><th class="r">Satuan diminta</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Rekap}}<tr>
+      <td>{{.Unit.Nama}}</td>
+      {{if .Galat}}<td colspan="3" class="small muted">{{.Galat}}</td>{{else}}<td class="r mono">{{.Item}}</td><td class="r mono">{{.Diminta}}</td><td class="r mono">{{.Permintaan}}</td>{{end}}
+      <td class="r"><a class="btn btn-ghost btn-sm" href="/gfk/lplpo/{{.Unit.ID}}?bulan={{$.Bulan}}">Rincian</a> <a class="btn btn-outline btn-sm" href="/gfk/sbbk?tujuan={{.Unit.ID}}">Buat SBBK</a></td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  <p class="muted small">Permintaan dihitung dari stok optimum dikurangi sisa stok Puskesmas (parameter LPLPO berversi). Bulan berjalan masih sementara.</p>
+</section>
+{{end}}
