@@ -18,7 +18,7 @@ hasil, PJ Laboratorium memvalidasi dengan PIN, lalu hasil masuk ke kunjungan pen
   ditimpa. Spesimen SELESAI atau DITOLAK terkunci di aplikasi dan di database (trigger).
 - **Data minimum**: spesimen hanya memuat nama tersamar (`B*** S***`), jenis kelamin, dan umur. Tanpa NIK, alamat, dan No. RM.
 - **Akses**: peran `lab_analyst` dipakai di Puskesmas dan Labkesda. Karena itu `/labkesda` mewajibkan peran aktif bertugas di
-  fasilitas `labkesda-kapuas` (migrasi 00028), dan petugas Labkesda diarahkan keluar dari seluruh layar `/rme/` Puskesmas
+  fasilitas `labkesda-kapuas` (migrasi 00029), dan petugas Labkesda diarahkan keluar dari seluruh layar `/rme/` Puskesmas
   (kecuali ganti sandi, TOTP, peran, pengaturan, dan keluar). Akun contoh `labkesda1`.
 
 ## Perlu konfirmasi
