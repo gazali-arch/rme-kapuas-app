@@ -489,6 +489,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		return nil, fmt.Errorf("konfigurasi bawaan: %w", err)
 	}
 	dk.Konfig = konf
+	dk.Pantauan, dk.Peta = lap, wil
 	// Brankas Arsip: isi berkas di luar static/. Di lingkungan uji tanpa APP_BRANKAS_DIR dipakai folder sementara; di produksi
 	// unggah ditolak sampai direktori dikonfigurasi.
 	var disk brankas.Berkas

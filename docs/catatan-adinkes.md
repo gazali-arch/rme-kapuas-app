@@ -43,3 +43,17 @@ izin (AGENTS 3.2). Daftar IP kantor/VPN belum ada; pengamanan sementara hanya TO
 
 **Perlu konfirmasi:** pemetaan kategori ke bidang (terutama logistik dan MMD), apakah Admin A-Dinkes perlu melihat semua kategori
 (sementara tidak ada peran yang melihat semuanya), dan akun peninjau sementara untuk Inspektorat/BPK (belum dibuat; AGENTS 8B.A melarang akun bersama).
+## Peringatan Dini dan GIS (`/dinkes/peringatan`)
+
+- **W2/SKDR**: kasus dan kematian mingguan 24 penyakit potensial KLB dari isian Formulir 17 tiap Puskesmas (`laporan.KasusW2`, mesin formulir
+  isian yang sama dengan layar laporan). Ringkasan kabupaten per penyakit, jumlah Puskesmas yang melapor, dan daftar Puskesmas yang mencapai ambang.
+- **Ambang berversi**: jenis Konfigurasi Berversi baru `ambang_skdr` (kunci `skdr_<kode SMS huruf kecil>`, mis. `skdr_a`), berisi ambang kasus dan
+  (opsional) kematian per minggu per Puskesmas. Peringatan muncul bila kasus >= ambang kasus, atau meninggal >= ambang meninggal. Penyakit tanpa ambang
+  tidak memicu peringatan dan ditandai "Ambang belum ditetapkan". **Perlu konfirmasi:** nilai ambang tiap penyakit. Lampiran 2 Buku Pedoman SKDR belum
+  ditranskripsi (teks PDF dua kolom), jadi tidak ada angka yang ditebak.
+- **Peta sebaran**: 17 kecamatan, warna lima tingkat menurut jumlah kasus (0 sampai nilai tertinggi), per penyakit atau semua penyakit, dengan daftar teks
+  sebagai pendamping (tidak hanya warna). Hanya di layar petugas Dinkes; tidak ada di portal publik. Kasus dipetakan menurut kecamatan Puskesmas pelapor,
+  bukan kecamatan tempat tinggal pasien (RME belum memetakan kasus ke desa pasien untuk W2).
+- **SPM Usia Produktif**: sasaran 15 sampai 64 tahun (KMK 920/2025) dan capaian skrining per Puskesmas dari Laporan Klaster, persentase dengan bilangan bulat.
+- **Belum ada sumber data**: 11 indikator SPM lain dan stunting. Daftar 12 indikator PMK 6/2024 dan sumber datanya (modul gizi, e-PPGBM/ASIK) perlu ditetapkan
+  sebelum ditambahkan; tidak ada angka contoh.

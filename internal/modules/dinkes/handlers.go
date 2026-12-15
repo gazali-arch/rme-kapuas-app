@@ -14,6 +14,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/brankas"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/housekeeping"
@@ -50,7 +51,10 @@ type Handler struct {
 	// Konfig menyimpan konfigurasi berversi (nil: layar konfigurasi hanya menampilkan katalog jenis).
 	Konfig *konfigurasi.Store
 	// Brankas menyimpan arsip administrasi (nil: layar brankas tidak tersedia).
-	Brankas      *brankas.Store
+	Brankas *brankas.Store
+	// Pantauan menyediakan agregat W2 dan SPM per Puskesmas; Peta menyediakan bentuk 17 kecamatan (nil: tanpa peta).
+	Pantauan     PantauanLaporan
+	Peta         *publicportal.Wilayah
 	Sistem       SumberSistem
 	Housekeeping func() housekeeping.StatusSnapshot
 	Disk         func(path string) (DiskInfo, error)
@@ -67,6 +71,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+Awalan, h.beranda)
 	mux.HandleFunc("GET "+Awalan+"/tutup-buku", h.tutupBuku)
 	mux.HandleFunc("GET "+Awalan+"/sinkron", h.sinkron)
+	mux.HandleFunc("GET "+Awalan+"/peringatan", h.peringatanDini)
 	mux.HandleFunc("GET "+Awalan+"/brankas", h.brankasDaftar)
 	mux.HandleFunc("POST "+Awalan+"/brankas", h.brankasUnggah)
 	mux.HandleFunc("GET "+Awalan+"/brankas/{id}/unduh", h.brankasUnduh)
@@ -118,6 +123,7 @@ type page struct {
 	// Konfigurasi berversi.
 	Konf *halamanKonfigurasi
 	Brk  *halamanBrankas
+	Dini *halamanDini
 }
 
 func (h *Handler) base(r *http.Request, judul, tab string) page {

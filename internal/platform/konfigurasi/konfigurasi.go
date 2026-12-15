@@ -68,6 +68,10 @@ var Katalog = []Jenis{
 		Bidang: []Bidang{
 			{Kode: "bulan_mulai", Label: "Bulan mulai (1-12)", Tipe: TipeBulat, Wajib: true, Min: "1", Max: "12"},
 			{Kode: "bulan_selesai", Label: "Bulan selesai (1-12)", Tipe: TipeBulat, Wajib: true, Min: "1", Max: "12"}}},
+	{Kode: "ambang_skdr", Nama: "Ambang peringatan SKDR", Keterangan: "Ambang jumlah kasus (dan kematian, opsional) per minggu per Puskesmas yang memicu peringatan dini. Kode kunci = skdr_ diikuti kode SMS SKDR huruf kecil, mis. skdr_a untuk Diare Akut (Lampiran 2 Buku Pedoman SKDR atau penetapan Dinkes).",
+		Bidang: []Bidang{
+			{Kode: "kasus", Label: "Ambang kasus per minggu", Tipe: TipeBulat, Wajib: true, Min: "1", Max: "100000"},
+			{Kode: "meninggal", Label: "Ambang meninggal per minggu (opsional)", Tipe: TipeBulat, Min: "1", Max: "100000"}}},
 }
 
 // JenisByKode mengembalikan jenis menurut kodenya.

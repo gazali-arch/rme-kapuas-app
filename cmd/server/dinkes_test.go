@@ -2,16 +2,19 @@ package main
 
 import (
 	"encoding/json"
+	"html"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 )
 
-var layarDinkes = []string{"/dinkes", "/dinkes/tutup-buku", "/dinkes/sinkron", "/dinkes/sistem", "/dinkes/konfigurasi"}
+var layarDinkes = []string{"/dinkes", "/dinkes/tutup-buku", "/dinkes/sinkron", "/dinkes/sistem", "/dinkes/konfigurasi", "/dinkes/peringatan"}
 
 // masukDinkes masuk lewat portal A-Dinkes (/login/dinkes) dan mengembalikan jawaban masuk.
 func masukDinkes(t *testing.T, k *klien, user, sandi string, tambah url.Values) (int, jawabMasuk) {
@@ -216,6 +219,55 @@ func TestDinkesKonfigurasiBerversi(t *testing.T) {
 		}
 		if code, _, _ := k.get(t, "/dinkes/konfigurasi", nil); code != http.StatusForbidden {
 			t.Errorf("%s membuka konfigurasi = %d, want 403", user, code)
+		}
+	}
+}
+
+// TestDinkesPeringatanDini: isian W2 Puskesmas (Formulir 17) tampil di pantauan kabupaten; ambang berversi memicu
+// peringatan; tanpa ambang hanya dicatat belum ditetapkan; peran lain ditolak.
+func TestDinkesPeringatanDini(t *testing.T) {
+	srv := testServer(t)
+	now := time.Now().In(loket.WIB)
+	per := laporan.KunciMinggu(laporan.MingguLaporan("", now))
+	kp := masuk(t, srv, "kapus1")
+	_, hal, _ := kp.get(t, "/rme/laporan/formulir-17?periode="+per, nil)
+	m := regexp.MustCompile(`name="(v_A\.1#1@[^"]+)"`).FindStringSubmatch(hal)
+	if m == nil {
+		t.Fatal("kolom isian kasus diare Formulir 17 tidak ditemukan")
+	}
+	nama := html.UnescapeString(m[1])
+	if code, _ := kp.post(t, "/rme/laporan/formulir-17", url.Values{"periode": {per}, nama: {"9"}}, nil); code != http.StatusSeeOther && code != http.StatusOK {
+		t.Fatalf("isi Formulir 17 = %d", code)
+	}
+	dk := masuk(t, srv, "dinkes1")
+	_, p, _ := dk.get(t, "/dinkes/peringatan?minggu="+per, nil)
+	for _, want := range []string{"Diare Akut", "Ambang belum ditetapkan", "Peta sebaran kasus", "<svg"} {
+		if !strings.Contains(p, want) {
+			t.Errorf("pantauan tidak memuat %q", want)
+		}
+	}
+	if strings.Contains(p, "kasus mencapai ambang") {
+		t.Error("tanpa ambang tidak boleh ada peringatan")
+	}
+	form := url.Values{"jenis": {"ambang_skdr"}, "kunci": {"skdr_a"}, "mulai": {"2026-01-01"}, "n_kasus": {"9"}, "alasan": {"Ambang uji dari SK contoh"}, "aksi": {"simpan"}}
+	if code, _ := dk.post(t, "/dinkes/konfigurasi", form, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan ambang = %d", code)
+	}
+	_, p, _ = dk.get(t, "/dinkes/peringatan?minggu="+per+"&penyakit=A", nil)
+	if !strings.Contains(p, "kasus mencapai ambang") || !strings.Contains(p, "Puskesmas Mantangai") || !strings.Contains(p, "gl4") {
+		t.Error("kasus 9 pada ambang 9 harus memicu peringatan dan mewarnai kecamatannya")
+	}
+	form["n_kasus"] = []string{"10"}
+	form["mulai"] = []string{time.Now().In(loket.WIB).AddDate(0, 0, 1).Format("2006-01-02")}
+	if code, _ := dk.post(t, "/dinkes/konfigurasi", form, nil); code != http.StatusSeeOther {
+		t.Fatalf("ambang versi 2 = %d", code)
+	}
+	if _, p, _ = dk.get(t, "/dinkes/peringatan?minggu="+per, nil); !strings.Contains(p, "kasus mencapai ambang") {
+		t.Error("versi ambang yang baru berlaku besok tidak boleh dipakai untuk minggu lalu")
+	}
+	for _, user := range []string{"kapus1", "admin1", "gfk1", "labkesda1"} {
+		if code, _, _ := masuk(t, srv, user).get(t, "/dinkes/peringatan", nil); code != http.StatusForbidden {
+			t.Errorf("%s membuka peringatan dini = %d, want 403", user, code)
 		}
 	}
 }
