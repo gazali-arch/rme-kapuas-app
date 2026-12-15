@@ -74,6 +74,15 @@ func TestBolehMemisahkanPeran(t *testing.T) {
 		{"nakes_pustu", IzinLoket, false},
 		{"dokter", IzinIGD, true},
 		{"loket_kasir", IzinPustu, false},
+		// A-Dinkes (/dinkes): hanya dinkes_bidang. Peran Puskesmas dan superadmin_it tidak (AGENTS 3.2).
+		{"dinkes_bidang", IzinDinkes, true},
+		{"dinkes_bidang", IzinLaporanKab, true},
+		{"dinkes_bidang", IzinPeriksa, false},
+		{"kapus", IzinDinkes, false},
+		{"admin_puskesmas", IzinDinkes, false},
+		{"dokter", IzinDinkes, false},
+		{"superadmin_it", IzinDinkes, false},
+		{"peran_palsu", IzinDinkes, false},
 		{"peran_palsu", IzinPengaturan, false},
 		{"", IzinPengaturan, false},
 	}
@@ -88,6 +97,27 @@ func TestBolehMemisahkanPeran(t *testing.T) {
 		}
 		if Landing(peran) == "" {
 			t.Errorf("peran %s tanpa halaman awal", peran)
+		}
+	}
+}
+
+func TestLandingDanTujuanAmanDinkes(t *testing.T) {
+	if got := Landing("dinkes_bidang"); got != "/dinkes" {
+		t.Errorf("Landing(dinkes_bidang) = %q, want /dinkes", got)
+	}
+	tests := []struct{ ke, want string }{
+		{"/dinkes", "/dinkes"},
+		{"/dinkes/tutup-buku?bulan=2027-01", "/dinkes/tutup-buku?bulan=2027-01"},
+		{"/rme/poli", "/rme/poli"},
+		{"/dinkesx", "/awal"},         // bukan jalur A-Dinkes
+		{"//dinkes/x", "/awal"},       // protokol-relatif
+		{"/dinkes/../login", "/awal"}, // naik direktori
+		{"/dinkes/\\evil", "/awal"},   // garis miring terbalik
+		{"https://evil.test/dinkes", "/awal"},
+	}
+	for _, tc := range tests {
+		if got := TujuanAman(tc.ke, "/awal"); got != tc.want {
+			t.Errorf("TujuanAman(%q) = %q, want %q", tc.ke, got, tc.want)
 		}
 	}
 }

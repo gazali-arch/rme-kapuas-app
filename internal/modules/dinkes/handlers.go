@@ -1,0 +1,126 @@
+// Package dinkes melayani ruang kerja A-Dinkes (PRD Workspace 6, AGENTS 7.1 dan 9.3) di alamat /dinkes.
+// Tahap 1 hanya membaca: pantauan tutup buku 26 Puskesmas dan pantauan antrean sinkronisasi SATUSEHAT. Layar ini tidak
+// memuat identitas pasien dan tidak mengubah data apa pun. Izin (IzinDinkes) diperiksa middleware auth menurut awalan
+// /dinkes; hanya peran dinkes_bidang yang memegangnya.
+package dinkes
+
+import (
+	"context"
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
+)
+
+// Awalan adalah awalan alamat seluruh layar A-Dinkes. main.go memasangnya pada middleware auth.
+const Awalan = "/dinkes"
+
+// SumberTutup menyediakan status tutup buku satu Puskesmas pada satu periode (dipenuhi *laporan.Handler).
+type SumberTutup interface {
+	StatusPeriode(ctx context.Context, u loket.Unit, awal, now time.Time) laporan.Kunci
+}
+
+// SumberAntrean menyediakan jumlah pekerjaan antrean SATUSEHAT per status untuk satu Puskesmas (dipenuhi
+// *satusehat.Store). Hanya jumlah; isi payload tidak pernah diminta.
+type SumberAntrean interface {
+	Ringkas(unit string) map[string]int
+}
+
+// Handler melayani layar A-Dinkes.
+type Handler struct {
+	cfg config.Config
+	r   *web.Renderer
+	lk  *loket.Store
+	// Tutup dan Antrean boleh nil (uji unit): bagian terkait tampil kosong.
+	Tutup   SumberTutup
+	Antrean SumberAntrean
+	// PengirimTerpasang menyatakan apakah pengirim HTTP SATUSEHAT sudah dipasang (hanya untuk keterangan di layar).
+	PengirimTerpasang func() bool
+}
+
+// New membuat Handler.
+func New(cfg config.Config, r *web.Renderer, lk *loket.Store) *Handler {
+	return &Handler{cfg: cfg, r: r, lk: lk}
+}
+
+// Routes mendaftarkan rute A-Dinkes.
+func (h *Handler) Routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET "+Awalan, h.beranda)
+	mux.HandleFunc("GET "+Awalan+"/tutup-buku", h.tutupBuku)
+	mux.HandleFunc("GET "+Awalan+"/sinkron", h.sinkron)
+}
+
+type page struct {
+	web.Base
+	WS  *workspace.Workspace
+	Tab string
+	Now time.Time
+
+	// Tutup buku.
+	Bulan     string
+	BulanNama string
+	Pilihan   []PilihanBulan
+	Tutup     []BarisTutup
+	RingkasTb RingkasTutup
+	// Sinkronisasi.
+	Sinkron   []BarisSinkron
+	Jumlah    BarisSinkron
+	Pengirim  bool
+	TotalUnit int
+}
+
+func (h *Handler) base(r *http.Request, judul, tab string) page {
+	p := page{
+		Base: web.Base{Version: h.cfg.Version, Title: judul, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS},
+		WS:   workspace.BySlug("dinkes"), Tab: tab, Now: h.lk.Now(), TotalUnit: len(h.lk.Units),
+	}
+	auth.IsiBase(r.Context(), &p.Base)
+	return p
+}
+
+func (h *Handler) render(w http.ResponseWriter, nama string, p page) {
+	if err := h.r.Render(w, http.StatusOK, nama, "layout", p); err != nil {
+		log.Printf("render %s: %v", nama, err)
+		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+	}
+}
+
+// catat mencatat pembukaan layar ke jejak aktivitas dengan peran aktif (AGENTS 3.5).
+func (h *Handler) catat(r *http.Request, aksi, target string) {
+	h.lk.Catat(auth.PelakuDari(r, "dinkes_bidang"), aksi, target)
+}
+
+func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
+	p := h.base(r, "Beranda A-Dinkes", "beranda")
+	awal := bulanDipilih("", p.Now)
+	p.Bulan, p.BulanNama = awal.Format("2006-01"), namaPeriode(awal)
+	p.Tutup, p.RingkasTb = h.susunTutup(r.Context(), awal, p.Now)
+	p.Sinkron, p.Jumlah = h.susunSinkron()
+	p.Pengirim = h.PengirimTerpasang != nil && h.PengirimTerpasang()
+	h.catat(r, "VIEW A-Dinkes beranda", "")
+	h.render(w, "dinkes_beranda", p)
+}
+
+func (h *Handler) tutupBuku(w http.ResponseWriter, r *http.Request) {
+	p := h.base(r, "Tutup Buku 26 Puskesmas", "tutup-buku")
+	awal := bulanDipilih(r.URL.Query().Get("bulan"), p.Now)
+	p.Bulan, p.BulanNama = awal.Format("2006-01"), namaPeriode(awal)
+	p.Pilihan = pilihanBulan(p.Now)
+	p.Tutup, p.RingkasTb = h.susunTutup(r.Context(), awal, p.Now)
+	h.catat(r, "VIEW A-Dinkes tutup buku", p.Bulan)
+	h.render(w, "dinkes_tutupbuku", p)
+}
+
+func (h *Handler) sinkron(w http.ResponseWriter, r *http.Request) {
+	p := h.base(r, "Sync Monitoring", "sinkron")
+	p.Sinkron, p.Jumlah = h.susunSinkron()
+	p.Pengirim = h.PengirimTerpasang != nil && h.PengirimTerpasang()
+	h.catat(r, "VIEW A-Dinkes sinkronisasi", "")
+	h.render(w, "dinkes_sinkron", p)
+}

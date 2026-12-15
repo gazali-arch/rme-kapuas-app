@@ -74,7 +74,11 @@ func (s *Service) Wajib(next http.Handler, awalan string, aturan []Aturan) http.
 				http.Error(w, "Sesi berakhir. Muat ulang halaman dan masuk kembali.", http.StatusUnauthorized)
 				return
 			}
-			http.Redirect(w, r, "/login/rme?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
+			masuk := "/login/rme"
+			if r.URL.Path == "/dinkes" || strings.HasPrefix(r.URL.Path, "/dinkes/") {
+				masuk = "/login/dinkes" // petugas Dinkes masuk lewat portal A-Dinkes
+			}
+			http.Redirect(w, r, masuk+"?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
 			return
 		}
 		// TOTP belum dipasang atau kodenya belum dimasukkan: hanya halaman TOTP dan keluar.
@@ -166,9 +170,9 @@ const JalurSesi = "/rme/sesi"
 // JalurSandi adalah halaman ganti kata sandi petugas.
 const JalurSandi = "/rme/sandi"
 
-// TujuanAman hanya menerima jalur internal di bawah /rme/ agar tidak menjadi open redirect.
+// TujuanAman hanya menerima jalur internal di bawah /rme/ atau /dinkes agar tidak menjadi open redirect.
 func TujuanAman(ke, cadangan string) string {
-	if strings.HasPrefix(ke, "/rme/") && !strings.ContainsAny(ke, "\\\r\n") && !strings.HasPrefix(ke, "//") && !strings.Contains(ke, "..") {
+	if (strings.HasPrefix(ke, "/rme/") || ke == "/dinkes" || strings.HasPrefix(ke, "/dinkes/")) && !strings.ContainsAny(ke, "\\\r\n") && !strings.HasPrefix(ke, "//") && !strings.Contains(ke, "..") {
 		return ke
 	}
 	return cadangan

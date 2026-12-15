@@ -8,6 +8,7 @@ Tiga agen bekerja paralel di repo ini. Semua wajib mematuhi `AGENTS.md`.
 | Agy (Antigravity) | CKG Sekolah 7–17 tahun (KMK HK.01.07/MENKES/770/2025) | `internal/modules/rajal/ckg_sekolah*.go`, `data/klinis/*sekolah*`, bagian sekolah di `templates/pages/rajal_ckg.html` |
 | GitHub Copilot | Housekeeping worker: hapus sesi kedaluwarsa, partisi bulanan otomatis (AGENTS 6 dan 7.3) | `internal/platform/housekeeping/`, `db/queries/housekeeping.sql` |
 | GitHub Copilot (Impor Excel) | Kerangka API impor Excel dengan validasi dan pratinjau dry-run | `internal/platform/impor/`, `go.mod`, `go.sum` |
+| Kiro (A-Dinkes) | Ruang kerja A-Dinkes (PRD Workspace 6, AGENTS 7.1 dan 9.3). Tahap 1: pantauan tutup buku 26 Puskesmas dan pantauan antrean sinkronisasi, hanya baca, di alamat `/dinkes`. | `internal/modules/dinkes/`, `templates/layouts/dinkes.html`, `templates/pages/dinkes_*.html`, `cmd/server/dinkes_test.go` |
 
 ## Aturan bersama
 1. Satu tugas = satu branch = satu PR ke `main`. Nama branch: `feat/<tugas>` atau `fix/<tugas>`.

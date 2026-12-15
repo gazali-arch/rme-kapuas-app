@@ -1,0 +1,151 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+)
+
+var layarDinkes = []string{"/dinkes", "/dinkes/tutup-buku", "/dinkes/sinkron"}
+
+// masukDinkes masuk lewat portal A-Dinkes (/login/dinkes) dan mengembalikan jawaban masuk.
+func masukDinkes(t *testing.T, k *klien, user, sandi string, tambah url.Values) (int, jawabMasuk) {
+	t.Helper()
+	form := url.Values{"username": {user}, "password": {sandi}}
+	for key, v := range tambah {
+		form[key] = v
+	}
+	code, body, _ := k.do(t, k.tahan, http.MethodPost, "/login/dinkes", form, nil)
+	var j jawabMasuk
+	if err := json.Unmarshal([]byte(body), &j); err != nil {
+		t.Fatalf("jawaban masuk bukan JSON: %v (%s)", err, body)
+	}
+	return code, j
+}
+
+// TestDinkesLoginDanLanding: portal A-Dinkes memakai akun dan sesi sungguhan; dinkes_bidang mendarat di /dinkes;
+// tujuan ?next hanya jalur internal.
+func TestDinkesLoginDanLanding(t *testing.T) {
+	srv := testServer(t)
+	if code, j := masukDinkes(t, tamu(t, srv), "dinkes1", "salah", nil); code != http.StatusUnauthorized || j.OK {
+		t.Errorf("kata sandi salah = %d %+v, want 401", code, j)
+	}
+	k := tamu(t, srv)
+	code, j := masukDinkes(t, k, "dinkes1", "demo", nil)
+	if code != http.StatusOK || !j.OK || j.Next != "/dinkes" {
+		t.Fatalf("masuk dinkes1 = %d %+v, want OK dan Next /dinkes", code, j)
+	}
+	for next, want := range map[string]string{
+		"/dinkes/sinkron":         "/dinkes/sinkron",
+		"/dinkes/tutup-buku?a=b":  "/dinkes/tutup-buku?a=b",
+		"//evil.test/dinkes":      "/dinkes",
+		"https://evil.test":       "/dinkes",
+		"/dinkes/../login/rme":    "/dinkes",
+		"/dinkesx":                "/dinkes",
+		"/dinkes/\\evil.test/abc": "/dinkes",
+	} {
+		_, j := masukDinkes(t, tamu(t, srv), "dinkes1", "demo", url.Values{"next": {next}})
+		if j.Next != want {
+			t.Errorf("next=%q menghasilkan %q, want %q", next, j.Next, want)
+		}
+	}
+	_, page, _ := tamu(t, srv).get(t, "/login/dinkes", nil)
+	if !strings.Contains(page, "<code>dinkes1</code>") || strings.Contains(page, "<code>loket1</code>") || strings.Contains(page, "<code>admin1</code>") {
+		t.Error("layar masuk A-Dinkes hanya boleh menyebut akun contoh dinkes1")
+	}
+}
+
+// TestDinkesAkses: hanya dinkes_bidang yang membuka /dinkes; peran Puskesmas ditolak (403); tanpa sesi diarahkan ke
+// portal A-Dinkes; dinkes_bidang tetap tidak boleh membuka layar klinis.
+func TestDinkesAkses(t *testing.T) {
+	srv := testServer(t)
+	for _, path := range layarDinkes {
+		code, _, h := tamu(t, srv).getTahan(t, path)
+		if code != http.StatusSeeOther || !strings.HasPrefix(h.Get("Location"), "/login/dinkes?next="+url.QueryEscape(path)) {
+			t.Errorf("tanpa sesi GET %s = %d %q, want 303 ke /login/dinkes", path, code, h.Get("Location"))
+		}
+	}
+	for _, user := range []string{"kapus1", "admin1", "dokter1", "perawat1", "loket1", "apoteker1", "lab1", "pustu1"} {
+		k := masuk(t, srv, user)
+		for _, path := range layarDinkes {
+			if code, _, _ := k.get(t, path, nil); code != http.StatusForbidden {
+				t.Errorf("%s membuka %s = %d, want 403", user, path, code)
+			}
+		}
+	}
+	dk := masuk(t, srv, "dinkes1")
+	for _, path := range layarDinkes {
+		if code, page, _ := dk.get(t, path, nil); code != http.StatusOK || !strings.Contains(page, "A-Dinkes") || strings.Contains(page, "Terjadi gangguan") {
+			t.Errorf("dinkes1 membuka %s = %d", path, code)
+		}
+	}
+	for _, path := range []string{"/rme/poli", "/rme/loket", "/rme/apotek", "/rme/lab", "/rme/igd", "/rme/pustu", "/rme/admin/jadwal"} {
+		if code, _, _ := dk.get(t, path, nil); code != http.StatusForbidden {
+			t.Errorf("dinkes1 membuka %s = %d, want 403", path, code)
+		}
+	}
+	// Awalan mirip tidak membuka apa pun dan tidak melewati pemeriksaan sesi.
+	if code, _, _ := tamu(t, srv).getTahan(t, "/dinkesx"); code != http.StatusSeeOther {
+		t.Errorf("/dinkesx tanpa sesi = %d, want 303", code)
+	}
+}
+
+// TestDinkesTutupBuku: bulan lalu pada layar kabupaten. Setelah tanggal 5 semua Puskesmas dikunci sistem; sampai
+// tanggal 5 masih draf berjalan. Bulan di luar jendela diganti bulan lalu; layar tidak memuat identitas pasien.
+func TestDinkesTutupBuku(t *testing.T) {
+	srv := testServer(t)
+	dk := masuk(t, srv, "dinkes1")
+	now := time.Now().In(loket.WIB)
+	lalu := time.Date(now.Year(), now.Month()-1, 1, 0, 0, 0, 0, loket.WIB)
+	code, page, _ := dk.get(t, "/dinkes/tutup-buku?bulan="+lalu.Format("2006-01"), nil)
+	if code != http.StatusOK {
+		t.Fatalf("tutup buku = %d", code)
+	}
+	if now.Day() > 5 {
+		if !strings.Contains(page, "Dikunci sistem") || strings.Contains(page, "Draf berjalan</span>") {
+			t.Error("setelah tanggal 5 semua Puskesmas harus tampil Dikunci sistem")
+		}
+	} else if now.Day() < 5 && !strings.Contains(page, "Draf berjalan") {
+		t.Error("sampai tanggal 5 bulan lalu masih Draf berjalan")
+	}
+	if !strings.Contains(page, "Puskesmas Mantangai") {
+		t.Error("daftar harus memuat Puskesmas Mantangai")
+	}
+	// Bulan jauh di masa lalu dan bulan depan diganti bulan lalu.
+	for _, q := range []string{"2000-01", lalu.AddDate(0, 2, 0).Format("2006-01"), "ngawur"} {
+		_, p, _ := dk.get(t, "/dinkes/tutup-buku?bulan="+url.QueryEscape(q), nil)
+		if !strings.Contains(p, `value="`+lalu.Format("2006-01")+`" selected`) {
+			t.Errorf("bulan %q harus diganti bulan lalu %s", q, lalu.Format("2006-01"))
+		}
+	}
+	// Catatan menu A-Dinkes menunjuk layar yang sudah ada.
+	_, rencana, _ := tamu(t, srv).get(t, "/rencana/dinkes", nil)
+	for _, href := range []string{"/dinkes/tutup-buku", "/dinkes/sinkron"} {
+		if !strings.Contains(rencana, `href="`+href+`"`) {
+			t.Errorf("/rencana/dinkes tidak menautkan %s", href)
+		}
+	}
+}
+
+// TestDinkesSinkronTanpaPasien: layar sinkron dan beranda hanya memuat jumlah.
+func TestDinkesSinkronTanpaPasien(t *testing.T) {
+	srv := testServer(t)
+	dk := masuk(t, srv, "dinkes1")
+	for _, path := range []string{"/dinkes", "/dinkes/sinkron"} {
+		_, page, _ := dk.get(t, path, nil)
+		for _, terlarang := range []string{"payload", "resourceType", "NIK"} {
+			if strings.Contains(page, terlarang) {
+				t.Errorf("%s memuat %q", path, terlarang)
+			}
+		}
+	}
+	_, page, _ := dk.get(t, "/dinkes/sinkron", nil)
+	if !strings.Contains(page, "Jumlah kabupaten") || !strings.Contains(page, "Puskesmas Mantangai") {
+		t.Error("layar sinkron harus memuat baris jumlah kabupaten dan daftar Puskesmas")
+	}
+}
