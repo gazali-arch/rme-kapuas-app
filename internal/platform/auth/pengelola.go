@@ -46,6 +46,7 @@ type AkunUnit struct {
 	Peran              []string // peran aktif di Puskesmas ini
 	TempatLain         bool     // juga punya peran aktif di Puskesmas lain atau tingkat kabupaten
 	DesaPustu          string   // kode desa penugasan nakes_pustu di Puskesmas ini (kosong bila belum ditetapkan)
+	PosyanduKader      string   // ID Posyandu tempat kader_posyandu bertugas di Puskesmas ini
 }
 
 // Pengelola menjalankan pengelolaan akun oleh Admin Puskesmas. Setiap aksi tercatat di jejak.
@@ -78,7 +79,7 @@ func (p *Pengelola) Daftar(ctx context.Context, facilityID string) ([]AkunUnit, 
 	out := make([]AkunUnit, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, AkunUnit{ID: r.ID, Username: r.Username, Nama: r.NamaLengkap, NIP: r.Nip, Email: r.Email, Aktif: r.Aktif, PunyaTOTP: r.PunyaTotp,
-			WajibGantiSandi: r.WajibGantiSandi, Peran: r.Peran, TempatLain: r.TempatLain, DesaPustu: r.DesaPustu})
+			WajibGantiSandi: r.WajibGantiSandi, Peran: r.Peran, TempatLain: r.TempatLain, DesaPustu: r.DesaPustu, PosyanduKader: r.PosyanduKader})
 	}
 	return out, nil
 }
@@ -197,6 +198,38 @@ func (p *Pengelola) TetapkanDesaPustu(ctx context.Context, oleh audit.Pelaku, fa
 		}
 		sasaran = id
 		p.catat(oleh, "ASSIGN desa nakes_pustu "+desa, username)
+		return nil
+	})
+	if err == nil {
+		p.akhiriSesi(sasaran)
+	}
+	return err
+}
+
+// ErrBukanKader: Posyandu hanya ditetapkan untuk akun dengan peran kader_posyandu di Puskesmas ini.
+var ErrBukanKader = errors.New("akun ini belum punya peran kader_posyandu di Puskesmas ini; tambahkan perannya dahulu")
+
+// TetapkanPosyanduKader menetapkan Posyandu tempat kader bertugas. Posyandu harus sudah diperiksa sebagai bagian
+// wilayah kerja Puskesmas oleh pemanggil. Sesi akun diakhiri agar penugasan baru langsung berlaku.
+func (p *Pengelola) TetapkanPosyanduKader(ctx context.Context, oleh audit.Pelaku, facilityID, username, posyandu string) error {
+	var sasaran string
+	err := p.tx(ctx, func(tx pgx.Tx) error {
+		id, diUnit, _, err := akunDiUnit(ctx, tx, oleh, username, facilityID)
+		if err != nil {
+			return err
+		}
+		if !diUnit {
+			return ErrAkunTidakAda
+		}
+		n, err := kueri.New(tx).TetapkanPosyanduKader(ctx, kueri.TetapkanPosyanduKaderParams{PosyanduID: posyandu, UserID: id, FacilityID: facilityID})
+		if err != nil {
+			return fmt.Errorf("tetapkan Posyandu kader: %w", err)
+		}
+		if n == 0 {
+			return ErrBukanKader
+		}
+		sasaran = id
+		p.catat(oleh, "ASSIGN posyandu kader_posyandu "+posyandu, username)
 		return nil
 	})
 	if err == nil {

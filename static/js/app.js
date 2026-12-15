@@ -702,7 +702,8 @@
       if (sisa <= 0) {
         habis = true;
         tampil(dlgSesi, false);
-        $('#sesi-masuk').href = '/login/rme?next=' + encodeURIComponent(location.pathname + location.search);
+        var masuk = $('#sesi-masuk');
+        masuk.href = (masuk.getAttribute('href') || '/login/rme').split('?')[0] + '?next=' + encodeURIComponent(location.pathname + location.search);
         tampil(dlgHabis, true);
         return;
       }

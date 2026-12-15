@@ -101,6 +101,21 @@ func loadTitik(fsys fs.FS) ([]TitikLayanan, error) {
 	return out, nil
 }
 
+// PosyanduOpsi adalah satu Posyandu (data/wilayah/posyandu.csv).
+type PosyanduOpsi struct{ ID, Nama, KodeDesa string }
+
+func loadPosyandu(fsys fs.FS) ([]PosyanduOpsi, error) {
+	rows, err := readCSV(fsys, "data/wilayah/posyandu.csv")
+	if err != nil {
+		return nil, err
+	}
+	out := make([]PosyanduOpsi, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, PosyanduOpsi{ID: r["id"], Nama: r["nama"], KodeDesa: r["kode_desa"]})
+	}
+	return out, nil
+}
+
 func loadDesa(fsys fs.FS) ([]DesaOpsi, error) {
 	rows, err := readCSV(fsys, "data/wilayah/wilayah-kerja.csv")
 	if err != nil {

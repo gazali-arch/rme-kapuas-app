@@ -1,0 +1,6 @@
+versi,jenis,kode,teks,tutup
+2026.1,tindakan,KR-RUJUK,Ingatkan datang ke Pustu atau Puskesmas,
+2026.1,tindakan,KR-AJAK,Ajak datang ke Posyandu bulan ini,
+2026.1,hasil,DITEMUI,"Ditemui, sudah disampaikan",ya
+2026.1,hasil,TIDAK_DITEMUI,Tidak ditemui di rumah,tidak
+2026.1,hasil,PINDAH,Pindah atau tidak tinggal di alamat ini,ya

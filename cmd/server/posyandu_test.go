@@ -1,0 +1,281 @@
+package main
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+)
+
+func masukKader(t *testing.T, k *klien) {
+	t.Helper()
+	if code, page, _ := k.get(t, "/login/posyandu", nil); code != http.StatusOK || !strings.Contains(page, "kader1") {
+		t.Fatalf("halaman masuk e-Posyandu = %d, harus menyebut akun contoh kader1", code)
+	}
+	code, body, _ := k.do(t, k.tahan, http.MethodPost, "/login/posyandu", url.Values{"username": {"kader1"}, "password": {"demo"}, "unit": {"Puskesmas Mantangai"}}, nil)
+	if code != http.StatusOK || !strings.Contains(body, `"/rme/posyandu"`) {
+		t.Fatalf("masuk lewat portal e-Posyandu = %d %s", code, body)
+	}
+}
+
+var reMutasiForm = regexp.MustCompile(`name="client_mutation_id" value="([0-9a-f]{32})"`)
+
+// TestPosyanduAlurKader: kader masuk lewat portal e-Posyandu, mencari sasaran, mencatat penimbangan balita satu kali
+// walau formulir terkirim ulang, melihat hasil sederhana tanpa nama program sensitif, dan mengunduh cadangan.
+func TestPosyanduAlurKader(t *testing.T) {
+	srv := testServer(t)
+	k := tamu(t, srv)
+	masukKader(t, k)
+	code, page, _ := k.get(t, "/rme/posyandu", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Posyandu Anggrek") || !strings.Contains(page, "Desa Pulau Kaladan") {
+		t.Fatalf("beranda e-Posyandu = %d", code)
+	}
+	for _, want := range []string{`class="app m-app"`, `aria-label="Menu e-Posyandu"`, `href="/login/posyandu"`, "Ibu hamil", "Remaja", "Pra-lansia dan lansia"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("beranda e-Posyandu tanpa %q", want)
+		}
+	}
+	if strings.Contains(page, `href="/rme/pustu"`) || strings.Contains(page, `id="menubar"`) {
+		t.Error("beranda e-Posyandu tidak memakai menu Pustu atau bilah menu RME")
+	}
+	_, page, _ = k.get(t, "/rme/posyandu?kelompok=BALITA&q=9999000000000011", nil)
+	if !strings.Contains(page, "Aisyah Balita Dummy") || !strings.Contains(page, "/rme/posyandu/catat/BALITA/P-0011") {
+		t.Fatal("balita contoh harus ditemukan dengan tombol Catat Balita")
+	}
+	if strings.Contains(page, "/rme/posyandu/catat/BUMIL/P-0011") {
+		t.Error("balita tidak boleh ditawarkan kelompok ibu hamil")
+	}
+	_, page, _ = k.get(t, "/rme/posyandu/catat/BALITA/P-0011", nil)
+	m := reMutasiForm.FindStringSubmatch(page)
+	if m == nil {
+		t.Fatal("formulir catat tanpa client_mutation_id")
+	}
+	form := url.Values{"client_mutation_id": {m[1]}, "bb": {"8,0"}, "tb": {"78"}, "cara_ukur": {"Berdiri"}}
+	code, _, h := k.do(t, k.tahan, http.MethodPost, "/rme/posyandu/catat/BALITA/P-0011", form, nil)
+	lok := h.Get("Location")
+	if code != http.StatusSeeOther || !strings.HasPrefix(lok, "/rme/posyandu/hasil/PSY-") {
+		t.Fatalf("simpan catatan = %d %q", code, lok)
+	}
+	// Kiriman ulang (tombol Simpan ditekan dua kali, atau sinyal putus lalu dikirim lagi).
+	code, _, h = k.do(t, k.tahan, http.MethodPost, "/rme/posyandu/catat/BALITA/P-0011", form, nil)
+	if code != http.StatusSeeOther || h.Get("Location") != lok+"?ulang=1" {
+		t.Errorf("kiriman ulang = %d %q, want catatan yang sama", code, h.Get("Location"))
+	}
+	_, page, _ = k.get(t, lok, nil)
+	if !strings.Contains(page, "Catatan tersimpan") || !strings.Contains(page, "Perlu dirujuk ke nakes") || !strings.Contains(page, "Rujuk ke nakes (Pustu/Puskesmas)") {
+		t.Error("hasil balita berat badan kurang harus menyarankan rujuk ke nakes")
+	}
+	for _, larang := range []string{"Tuberkulosis", "mantoux", "PMT lokal", "9999000000000011"} {
+		if strings.Contains(page, larang) {
+			t.Errorf("halaman hasil kader memuat %q", larang)
+		}
+	}
+	_, page, _ = k.get(t, "/rme/posyandu", nil)
+	if n := strings.Count(page, "/rme/posyandu/hasil/PSY-"); n != 1 {
+		t.Errorf("daftar hari ini memuat %d catatan, want 1 (tanpa catatan ganda)", n)
+	}
+	// Daftar kunjungan rumah: nama, alamat, dan tindakan generik saja; hasil "ditemui" menutup tindak lanjut.
+	if !strings.Contains(page, "/rme/posyandu/kunjungan") {
+		t.Error("beranda harus menautkan daftar kunjungan rumah")
+	}
+	_, page, _ = k.get(t, "/rme/posyandu/kunjungan", nil)
+	if !strings.Contains(page, "Aisyah Balita Dummy") || !strings.Contains(page, "Ingatkan datang ke Pustu atau Puskesmas") {
+		t.Fatal("balita yang perlu dirujuk harus ada di daftar kunjungan rumah")
+	}
+	for _, larang := range []string{"Berat badan kurang", "Pendek", "Gizi", "9999000000000011", "0009990000011"} {
+		if strings.Contains(page, larang) {
+			t.Errorf("daftar kunjungan rumah memuat %q", larang)
+		}
+	}
+	mk := reMutasiForm.FindStringSubmatch(page)
+	if mk == nil {
+		t.Fatal("formulir kunjungan rumah tanpa client_mutation_id")
+	}
+	code, _, h = k.do(t, k.tahan, http.MethodPost, "/rme/posyandu/kunjungan/P-0011", url.Values{"client_mutation_id": {mk[1]}, "kode": {"KR-RUJUK"}, "hasil": {"DITEMUI"}}, nil)
+	if code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "ok=1") {
+		t.Errorf("simpan kunjungan rumah = %d %q", code, h.Get("Location"))
+	}
+	if _, page, _ = k.get(t, "/rme/posyandu/kunjungan", nil); strings.Contains(page, "Aisyah Balita Dummy") {
+		t.Error("sasaran yang sudah ditemui seharusnya keluar dari daftar kunjungan rumah")
+	}
+	// Kelompok tidak cocok umur ditolak.
+	code, _, h = k.do(t, k.tahan, http.MethodGet, "/rme/posyandu/catat/LANSIA/P-0011", nil, nil)
+	if code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "galat=") {
+		t.Errorf("balita di kelompok lansia = %d %q", code, h.Get("Location"))
+	}
+	code, body, hh := k.get(t, "/rme/posyandu/cadangan.json", nil)
+	if code != http.StatusOK || !strings.Contains(hh.Get("Content-Disposition"), "attachment") {
+		t.Fatalf("cadangan = %d", code)
+	}
+	var cad struct {
+		Posyandu string
+		Catatan  []struct{ Nama, Kelompok string }
+	}
+	if err := json.Unmarshal([]byte(body), &cad); err != nil || cad.Posyandu != "Posyandu Anggrek" || len(cad.Catatan) != 1 || cad.Catatan[0].Nama != "Aisyah Balita Dummy" {
+		t.Errorf("isi cadangan = %+v (%v)", cad, err)
+	}
+	if strings.Contains(body, "9999000000000011") {
+		t.Error("cadangan kader tidak boleh memuat NIK")
+	}
+	// Sasaran baru langsung dapat dicari.
+	code, _, h = k.do(t, k.tahan, http.MethodPost, "/rme/posyandu/baru", url.Values{"nama": {"Bayi Posyandu Dummy"}, "jk": {"L"}, "tempat_lahir": {"Mantangai"},
+		"tgl_lahir": {"2026-06-01"}, "alamat": {"RT 01"}, "desa": {"Pulau Kaladan"}}, nil)
+	if code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "ok=baru") {
+		t.Fatalf("sasaran baru = %d %q", code, h.Get("Location"))
+	}
+	if _, page, _ = k.get(t, h.Get("Location"), nil); !strings.Contains(page, "Bayi Posyandu Dummy") {
+		t.Error("sasaran baru harus langsung ditemukan")
+	}
+}
+
+// TestPosyanduBatasPeran: kader tidak membuka layar klinis, loket, Pustu, atau laporan; peran lain tidak membuka
+// e-Posyandu; Puskesmas induk melihat rekap per Posyandu dengan baris nol.
+func TestPosyanduBatasPeran(t *testing.T) {
+	srv := testServer(t)
+	k := tamu(t, srv)
+	masukKader(t, k)
+	for _, p := range []string{"/rme/poli", "/rme/poli/periksa/V-0001", "/rme/loket", "/rme/loket/pasien/P-0001", "/rme/pustu", "/rme/laporan/posyandu", "/rme/apotek", "/rme/lab", "/rme/igd"} {
+		if code, _, _ := k.get(t, p, nil); code != http.StatusForbidden {
+			t.Errorf("kader membuka %s = %d, want 403", p, code)
+		}
+	}
+	for _, u := range []string{"bidan1", "pustu1", "loket1"} {
+		if code, _, _ := masuk(t, srv, u).get(t, "/rme/posyandu", nil); code != http.StatusForbidden {
+			t.Errorf("%s membuka e-Posyandu = %d, want 403", u, code)
+		}
+	}
+	_, page, _ := k.get(t, "/rme/posyandu/catat/BALITA/P-0011", nil)
+	m := reMutasiForm.FindStringSubmatch(page)
+	if m == nil {
+		t.Fatal("formulir catat tanpa client_mutation_id")
+	}
+	k.post(t, "/rme/posyandu/catat/BALITA/P-0011", url.Values{"client_mutation_id": {m[1]}, "bb": {"12,5"}, "tb": {"90"}, "cara_ukur": {"Berdiri"}}, nil)
+	kp := masuk(t, srv, "kapus1")
+	code, page, _ := kp.get(t, "/rme/laporan/posyandu", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Posyandu Anggrek") || !strings.Contains(page, "Rekap Posyandu") {
+		t.Fatalf("rekap Posyandu untuk Kapus = %d", code)
+	}
+	if strings.Count(page, "<tr>") < 3 {
+		t.Error("rekap harus mencantumkan Posyandu tanpa catatan (zero reporting)")
+	}
+	if strings.Contains(page, "Aisyah") {
+		t.Error("rekap Posyandu hanya agregat, tanpa nama sasaran")
+	}
+}
+
+func kirimLuring(t *testing.T, k *klien, isi string) (int, string) {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodPost, k.srv.URL+"/rme/posyandu/sinkron", strings.NewReader(isi))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Autosave", "1")
+	resp, err := k.tahan.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	b, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, string(b)
+}
+
+type jawabSinkron struct {
+	Hasil []struct {
+		ID, Status, Pesan, Hasil string
+		Rujuk                    bool
+	}
+}
+
+// TestPosyanduTanpaSinyal: halaman tanpa sinyal dan service worker tersedia untuk kader; antrean dari HP diterima
+// sekali saja (client_mutation_id), catatan bertanggal mundur ditandai BACKDATE_ENTRY, dan isian tidak sah ditolak
+// per catatan tanpa menggagalkan catatan lain. Daftar sasaran untuk HP berkolom minimum.
+func TestPosyanduTanpaSinyal(t *testing.T) {
+	srv := testServer(t)
+	k := tamu(t, srv)
+	masukKader(t, k)
+	code, page, _ := k.get(t, "/rme/posyandu/luring", nil)
+	if code != http.StatusOK || !strings.Contains(page, `id="luring"`) || !strings.Contains(page, `data-pengguna="demo-kader1"`) || !strings.Contains(page, `data-idle-ms="0"`) {
+		t.Fatalf("halaman tanpa sinyal = %d", code)
+	}
+	code, sw, h := k.get(t, "/rme/posyandu/sw.js", nil)
+	if code != http.StatusOK || !strings.Contains(h.Get("Content-Type"), "javascript") || !strings.Contains(sw, "e-posyandu-v1") {
+		t.Errorf("service worker = %d %q", code, h.Get("Content-Type"))
+	}
+	kemarin := time.Now().Add(-48 * time.Hour).UTC().Format(time.RFC3339)
+	lama := time.Now().Add(-40 * 24 * time.Hour).UTC().Format(time.RFC3339)
+	isi := `{"catatan":[
+		{"id":"6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b","pasien":"P-0011","kelompok":"BALITA","waktu":"` + kemarin + `","isian":{"bb":"8,0","tb":"78","cara_ukur":"Berdiri"}},
+		{"id":"7f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b","pasien":"P-0011","kelompok":"BALITA","waktu":"` + kemarin + `","isian":{"tb":"78"}},
+		{"id":"8f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b","pasien":"P-0011","kelompok":"LANSIA","waktu":"` + kemarin + `","isian":{"bb":"50"}},
+		{"id":"9f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b","pasien":"P-0011","kelompok":"BALITA","waktu":"` + lama + `","isian":{"bb":"8,0"}}]}`
+	code, body := kirimLuring(t, k, isi)
+	var j jawabSinkron
+	if err := json.Unmarshal([]byte(body), &j); err != nil || code != http.StatusOK || len(j.Hasil) != 4 {
+		t.Fatalf("sinkron = %d %s", code, body)
+	}
+	if j.Hasil[0].Status != "tersimpan" || !j.Hasil[0].Rujuk || !strings.HasPrefix(j.Hasil[0].Hasil, "/rme/posyandu/hasil/PSY-") {
+		t.Errorf("catatan sah = %+v", j.Hasil[0])
+	}
+	for i, alasan := range []string{"wajib", "kelompok", "31 hari"} {
+		if x := j.Hasil[i+1]; x.Status != "ditolak" || !strings.Contains(x.Pesan, alasan) {
+			t.Errorf("catatan %d = %+v, want ditolak (%s)", i+2, x, alasan)
+		}
+	}
+	// Kiriman ulang (sinyal putus sebelum jawaban diterima HP).
+	code, body = kirimLuring(t, k, isi)
+	j = jawabSinkron{}
+	if err := json.Unmarshal([]byte(body), &j); err != nil || code != http.StatusOK || j.Hasil[0].Status != "sudah" {
+		t.Errorf("kiriman ulang = %d %s", code, body)
+	}
+	if _, page, _ = k.get(t, j.Hasil[0].Hasil, nil); !strings.Contains(page, "Aisyah Balita Dummy") {
+		t.Error("hasil catatan luring harus dapat dibuka kader")
+	}
+	// Daftar sasaran untuk HP: termasuk sasaran yang pernah dicatat di Posyandu ini, tanpa NIK atau alamat.
+	code, body, _ = k.get(t, "/rme/posyandu/luring/data.json", nil)
+	if code != http.StatusOK || !strings.Contains(body, `"P-0011"`) || !strings.Contains(body, `"kedaluwarsa"`) {
+		t.Fatalf("daftar sasaran = %d", code)
+	}
+	for _, larang := range []string{"9999000000000011", "0812", "0009990000011", "Perlu dirujuk", "kurang"} {
+		if strings.Contains(body, larang) {
+			t.Errorf("daftar sasaran HP memuat %q", larang)
+		}
+	}
+	var dl struct {
+		Sasaran   []map[string]any
+		Kunjungan []struct{ Nama, Alamat, Tindakan string }
+	}
+	if err := json.Unmarshal([]byte(body), &dl); err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range dl.Sasaran {
+		for kolom := range s {
+			if kolom != "id" && kolom != "nama" && kolom != "jk" && kolom != "umur" && kolom != "kelompok" {
+				t.Errorf("daftar sasaran HP memuat kolom %q", kolom)
+			}
+		}
+	}
+	// Sasaran yang perlu dirujuk ikut di daftar kunjungan rumah dengan tindakan generik.
+	if len(dl.Kunjungan) != 1 || dl.Kunjungan[0].Nama != "Aisyah Balita Dummy" || dl.Kunjungan[0].Tindakan != "Ingatkan datang ke Pustu atau Puskesmas" {
+		t.Errorf("kunjungan rumah di daftar HP = %+v", dl.Kunjungan)
+	}
+	if code, _ := kirimLuring(t, tamu(t, srv), isi); code != http.StatusUnauthorized {
+		t.Errorf("sinkron tanpa sesi = %d, want 401", code)
+	}
+	if code, _, _ := k.do(t, k.tahan, http.MethodPost, "/rme/posyandu/sinkron", url.Values{"catatan": {"x"}}, nil); code != http.StatusUnsupportedMediaType {
+		t.Errorf("sinkron berformat formulir = %d, want 415", code)
+	}
+	if code, _ := kirimLuring(t, masuk(t, srv, "bidan1"), isi); code != http.StatusForbidden {
+		t.Errorf("bidan mengirim antrean Posyandu = %d, want 403", code)
+	}
+	_, jejak, _ := masuk(t, srv, "admin1").get(t, "/rme/admin/jejak", nil)
+	for _, want := range []string{"BACKDATE_ENTRY", "EXPORT_DATA"} {
+		if !strings.Contains(jejak, want) {
+			t.Errorf("jejak aktivitas tanpa %s", want)
+		}
+	}
+}

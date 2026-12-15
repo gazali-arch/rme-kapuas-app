@@ -47,6 +47,7 @@ func TestMenuAtasPerPeran(t *testing.T) {
 		{"kapus", []string{"laporan", "manajemen", "admin"}, []string{"loket", "pelayanan", "penunjang"}, []string{"/rme/dasbor"}},
 		{"admin_puskesmas", []string{"laporan", "manajemen", "admin"}, []string{"loket", "pelayanan"}, []string{"/rme/admin/akun"}},
 		{"nakes_pustu", []string{"pelayanan"}, []string{"loket", "penunjang", "admin", "laporan", "manajemen"}, []string{"/rme/pustu"}},
+		{"kader_posyandu", []string{"pelayanan"}, []string{"loket", "penunjang", "admin", "laporan", "manajemen"}, []string{"/rme/posyandu"}},
 		{"dinkes_bidang", []string{"laporan"}, []string{"loket", "pelayanan", "admin", "manajemen"}, []string{"/rme/laporan/pmk", "/rme/laporan/klaster"}},
 	}
 	for _, c := range cases {

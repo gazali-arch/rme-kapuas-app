@@ -1,0 +1,331 @@
+package posyandu
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+)
+
+type memSimpan struct{ isi []Catatan }
+
+func (m *memSimpan) Simpan(_ context.Context, c Catatan) (bool, error) {
+	for _, x := range m.isi {
+		if x.MutasiID == c.MutasiID {
+			return false, nil
+		}
+	}
+	m.isi = append(m.isi, c)
+	return true, nil
+}
+func (m *memSimpan) MuatSejak(context.Context, time.Time) ([]Catatan, error) { return nil, nil }
+
+var oleh = audit.Pelaku{UserID: "demo-kader1", Peran: "kader_posyandu", FacilityID: "pkm-mantangai"}
+
+func master(t *testing.T) *Master {
+	t.Helper()
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := MuatMaster(rmekapuas.Assets, cat)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+func baru(t *testing.T) (*Store, *memSimpan, *time.Time) {
+	t.Helper()
+	now := time.Date(2026, 12, 14, 2, 0, 0, 0, time.UTC)
+	s := NewStore(master(t), func() time.Time { return now })
+	p := &memSimpan{}
+	if err := s.PakaiPenyimpan(context.Background(), p); err != nil {
+		t.Fatal(err)
+	}
+	return s, p, &now
+}
+
+func mutasi(n int) string { return strings.Repeat("0", 31) + string(rune('a'+n)) }
+
+func TestMasterEmpatKelompok(t *testing.T) {
+	m := master(t)
+	var kode []string
+	for _, k := range m.Kelompok {
+		kode = append(kode, k.Kode)
+		if len(m.Isian[k.Kode]) == 0 {
+			t.Errorf("kelompok %s tanpa isian", k.Kode)
+		}
+	}
+	if strings.Join(kode, ",") != "BALITA,BUMIL,REMAJA,LANSIA" {
+		t.Errorf("kelompok = %v", kode)
+	}
+}
+
+func TestValidasiIsian(t *testing.T) {
+	m := master(t)
+	_, errs := m.Validasi(Balita, "L", map[string]string{})
+	if errs["bb"] == "" {
+		t.Error("berat badan balita wajib")
+	}
+	bersih, errs := m.Validasi(Balita, "L", map[string]string{"bb": "8.4", "tb": "72", "cara_ukur": "Telentang"})
+	if len(errs) > 0 || bersih["bb"] != "8,4" || bersih["tb"] != "72" {
+		t.Errorf("isian sah ditolak: %v %v", bersih, errs)
+	}
+	if _, errs = m.Validasi(Balita, "L", map[string]string{"bb": "84"}); errs["bb"] == "" {
+		t.Error("berat badan balita 84 kg seharusnya ditolak (pagar salah ketik)")
+	}
+	if _, errs = m.Validasi(Bumil, "P", map[string]string{"bb": "55", "lila": "24", "td_sis": "120"}); errs["td_dia"] == "" {
+		t.Error("tekanan darah harus sistolik dan diastolik sekaligus")
+	}
+	if _, errs = m.Validasi(Bumil, "P", map[string]string{"bb": "55", "lila": "24", "td_sis": "120,5", "td_dia": "80"}); errs["td_sis"] == "" {
+		t.Error("tekanan darah harus bilangan bulat")
+	}
+	if _, errs = m.Validasi(Balita, "L", map[string]string{"bb": "8", "vit_a": "Mungkin"}); errs["vit_a"] == "" {
+		t.Error("pilihan di luar daftar seharusnya ditolak")
+	}
+	for _, x := range m.IsianUntuk(Remaja, "L") {
+		if x.Kode == "ttd" {
+			t.Error("tablet tambah darah remaja hanya untuk remaja putri")
+		}
+	}
+}
+
+// Kader tidak menerima diagnosis, nama program sensitif, atau saran tata laksana klinis (AGENTS 3.2, 11.7).
+func TestNilaiKaderTanpaDiagnosisSensitif(t *testing.T) {
+	m := master(t)
+	f := map[string]string{"bb": "5,5", "tb": "65", "cara_ukur": "Telentang"}
+	// Penilaian CKG asli memuat lanjutan pemeriksaan program sensitif untuk anak dengan status malnutrisi.
+	adaSensitif := false
+	for _, h := range m.Klinis.PertumbuhanAnak(f, "L", 12) {
+		adaSensitif = adaSensitif || strings.Contains(h.Pemeriksaan, "Tuberkulosis")
+	}
+	if !adaSensitif {
+		t.Fatal("kasus uji tidak memicu butir sensitif; ganti angka uji")
+	}
+	ts := m.Nilai(Balita, "L", 12, f)
+	if len(ts) == 0 || !AdaRujuk(ts) {
+		t.Fatalf("balita gizi kurang seharusnya dirujuk: %+v", ts)
+	}
+	kasus := append(ts, m.Nilai(Bumil, "P", 300, map[string]string{"lila": "22", "td_sis": "165", "td_dia": "105"})...)
+	kasus = append(kasus, m.Nilai(Lansia, "L", 800, map[string]string{"bb": "95", "tb": "160", "lp": "110", "td_sis": "185", "td_dia": "115"})...)
+	for _, x := range kasus {
+		teks := strings.ToLower(x.Pemeriksaan + " " + x.Nilai + " " + x.Hasil)
+		for _, larang := range []string{"tuberkulosis", " tb", "hiv", "jiwa", "hipertensi", "obesitas", "diabetes", "kek", "mantoux", "obat"} {
+			if strings.Contains(teks, larang) {
+				t.Errorf("teks untuk kader memuat %q: %+v", larang, x)
+			}
+		}
+	}
+}
+
+func TestNilaiBumilDanLansia(t *testing.T) {
+	m := master(t)
+	cari := func(ts []Temuan, nama string) Temuan {
+		for _, x := range ts {
+			if strings.HasPrefix(x.Pemeriksaan, nama) {
+				return x
+			}
+		}
+		t.Fatalf("temuan %s tidak ada di %+v", nama, ts)
+		return Temuan{}
+	}
+	ts := m.Nilai(Bumil, "P", 300, map[string]string{"lila": "23,4", "td_sis": "110", "td_dia": "70"})
+	if x := cari(ts, "Lingkar lengan"); !x.Rujuk || x.Hasil != HasilRujuk {
+		t.Errorf("LILA 23,4 cm = %+v, want perlu dirujuk", x)
+	}
+	if x := cari(ts, "Tekanan darah"); x.Rujuk || x.Hasil != HasilNormal || x.Nilai != "110/70 mmHg" {
+		t.Errorf("TD 110/70 = %+v, want normal", x)
+	}
+	ts = m.Nilai(Bumil, "P", 300, map[string]string{"lila": "23,5", "td_sis": "150", "td_dia": "80"})
+	if x := cari(ts, "Lingkar lengan"); x.Rujuk {
+		t.Errorf("LILA 23,5 cm tepat di ambang seharusnya normal: %+v", x)
+	}
+	if x := cari(ts, "Tekanan darah"); !x.Rujuk {
+		t.Errorf("TD 150/80 seharusnya dirujuk: %+v", x)
+	}
+	ts = m.Nilai(Lansia, "P", 800, map[string]string{"bb": "50", "tb": "160", "lp": "70"})
+	if x := cari(ts, "Indeks massa"); x.Rujuk || x.Nilai != "19,5 kg/m²" {
+		t.Errorf("IMT 19,5 = %+v, want normal", x)
+	}
+	if x := cari(ts, "Lingkar perut"); x.Rujuk {
+		t.Errorf("LP perempuan 70 cm = %+v, want normal", x)
+	}
+	// Remaja tidak memakai IMT dewasa.
+	for _, x := range m.Nilai(Remaja, "L", 180, map[string]string{"bb": "50", "tb": "165"}) {
+		if strings.HasPrefix(x.Pemeriksaan, "Indeks massa tubuh (IMT)") {
+			t.Errorf("remaja dinilai dengan IMT dewasa: %+v", x)
+		}
+	}
+}
+
+// Kiriman ulang formulir dengan client_mutation_id yang sama tidak menggandakan catatan (AGENTS 7.3).
+func TestSimpanIdempoten(t *testing.T) {
+	s, p, _ := baru(t)
+	ctx := context.Background()
+	c := Catatan{MutasiID: mutasi(0), Unit: "pkm-mantangai", Posyandu: "pos-1", PasienID: "P-0009", Kelompok: Balita, Isian: map[string]string{"bb": "8,4"}}
+	a, baru1, err := s.Simpan(ctx, c, "L", 10, oleh)
+	if err != nil || !baru1 {
+		t.Fatalf("simpan pertama: %v %v", baru1, err)
+	}
+	b, baru2, err := s.Simpan(ctx, c, "L", 10, oleh)
+	if err != nil || baru2 || b.ID != a.ID {
+		t.Fatalf("simpan ulang: baru=%v id=%s/%s err=%v", baru2, a.ID, b.ID, err)
+	}
+	if len(p.isi) != 1 || len(s.Riwayat("P-0009", Balita, 10)) != 1 {
+		t.Errorf("catatan ganda: penyimpan %d", len(p.isi))
+	}
+	c.MutasiID = "bukan-uuid"
+	if _, _, err := s.Simpan(ctx, c, "L", 10, oleh); !errors.Is(err, ErrMutasi) {
+		t.Errorf("client_mutation_id tidak sah = %v", err)
+	}
+}
+
+func TestSimpanMenolakKelompokTidakCocok(t *testing.T) {
+	s, _, _ := baru(t)
+	ctx := context.Background()
+	c := Catatan{MutasiID: mutasi(1), Unit: "pkm-mantangai", Posyandu: "pos-1", PasienID: "P-0001", Kelompok: Balita, Isian: map[string]string{"bb": "30"}}
+	if _, _, err := s.Simpan(ctx, c, "P", 120, oleh); !errors.Is(err, ErrTidakCocok) {
+		t.Errorf("anak 10 tahun di kelompok balita = %v", err)
+	}
+	c.Kelompok = Bumil
+	if _, _, err := s.Simpan(ctx, c, "L", 300, oleh); !errors.Is(err, ErrTidakCocok) {
+		t.Errorf("laki-laki di kelompok ibu hamil = %v", err)
+	}
+	if _, _, err := s.Simpan(ctx, c, "P", -1, oleh); !errors.Is(err, ErrTanpaTglLhr) {
+		t.Errorf("tanpa tanggal lahir = %v", err)
+	}
+}
+
+func TestSelisihDanRekap(t *testing.T) {
+	s, _, now := baru(t)
+	ctx := context.Background()
+	c := Catatan{Unit: "pkm-mantangai", Posyandu: "pos-1", PasienID: "P-0009", Kelompok: Balita}
+	c.MutasiID, c.Isian = mutasi(2), map[string]string{"bb": "8,4"}
+	a, _, _ := s.Simpan(ctx, c, "L", 10, oleh)
+	if a.Selisih != "Penimbangan pertama yang tercatat" {
+		t.Errorf("selisih pertama = %q", a.Selisih)
+	}
+	*now = now.AddDate(0, 0, 30)
+	c.MutasiID, c.Isian = mutasi(3), map[string]string{"bb": "8,9"}
+	b, _, _ := s.Simpan(ctx, c, "L", 11, oleh)
+	if b.Selisih != "Naik 0,5 kg dibanding penimbangan 14 Des 2026" {
+		t.Errorf("selisih kedua = %q", b.Selisih)
+	}
+	c.Posyandu, c.PasienID, c.Kelompok, c.MutasiID, c.Isian = "pos-2", "P-0001", Bumil, mutasi(4), map[string]string{"bb": "55", "lila": "22"}
+	if _, _, err := s.Simpan(ctx, c, "P", 300, oleh); err != nil {
+		t.Fatal(err)
+	}
+	c.Unit, c.MutasiID = "pkm-lain", mutasi(5)
+	if _, _, err := s.Simpan(ctx, c, "P", 300, oleh); err != nil {
+		t.Fatal(err)
+	}
+	r := s.Rekap("pkm-mantangai", now.AddDate(0, -2, 0), now.AddDate(0, 0, 1))
+	if x := r["pos-1"]; x == nil || x.Total != 2 || x.Sasaran != 1 || x.Jumlah[Balita] != 2 || x.Rujuk != 0 {
+		t.Errorf("rekap pos-1 = %+v", x)
+	}
+	if x := r["pos-2"]; x == nil || x.Total != 1 || x.Rujuk != 1 {
+		t.Errorf("rekap pos-2 = %+v (LILA 22 cm seharusnya dirujuk)", x)
+	}
+	if len(r) != 2 {
+		t.Errorf("rekap memuat Puskesmas lain: %v", r)
+	}
+}
+
+// Catatan luring dapat bertanggal lebih awal dari catatan yang sudah ada: urutan waktu dan selisih berat badan tetap
+// dihitung menurut waktu pencatatan.
+func TestCatatanLuringBertanggalLebihAwal(t *testing.T) {
+	s, _, now := baru(t)
+	ctx := context.Background()
+	c := Catatan{Unit: "pkm-mantangai", Posyandu: "pos-1", PasienID: "P-0009", Kelompok: Balita}
+	c.MutasiID, c.Isian = mutasi(0), map[string]string{"bb": "9,0"}
+	if _, _, err := s.Simpan(ctx, c, "L", 10, oleh); err != nil {
+		t.Fatal(err)
+	}
+	c.MutasiID, c.Isian, c.Waktu, c.Sumber = "0f8fad5b-d9cb-469f-a165-70867728950e", map[string]string{"bb": "8,5"}, now.AddDate(0, 0, -10), SumberLuring
+	lama, baru1, err := s.Simpan(ctx, c, "L", 10, oleh)
+	if err != nil || !baru1 {
+		t.Fatalf("simpan luring: %v %v", baru1, err)
+	}
+	if !lama.Waktu.Equal(now.AddDate(0, 0, -10)) || lama.Sumber != SumberLuring || lama.Selisih != "Penimbangan pertama yang tercatat" {
+		t.Errorf("catatan luring = %+v", lama)
+	}
+	r := s.Riwayat("P-0009", Balita, 5)
+	if len(r) != 2 || r[0].Isian["bb"] != "9,0" || r[1].Isian["bb"] != "8,5" {
+		t.Errorf("riwayat tidak urut waktu: %+v", r)
+	}
+	*now = now.Add(time.Hour)
+	c.MutasiID, c.Isian, c.Waktu, c.Sumber = mutasi(1), map[string]string{"bb": "9,4"}, time.Time{}, ""
+	if x, _, _ := s.Simpan(ctx, c, "L", 10, oleh); x.Selisih != "Naik 0,4 kg dibanding penimbangan 14 Des 2026" || x.Sumber != SumberDaring {
+		t.Errorf("selisih setelah catatan luring = %q (%s)", x.Selisih, x.Sumber)
+	}
+}
+
+// Daftar kunjungan rumah: perlu dirujuk dan belum tercatat berkunjung, atau datang bulan lalu tetapi belum bulan ini.
+// Hasil "tidak ditemui" tidak menutup; "ditemui" menutup. Kiriman ulang tidak menggandakan.
+func TestDaftarKunjunganRumah(t *testing.T) {
+	s, _, now := baru(t)
+	ctx := context.Background()
+	rujuk := map[string]string{"bb": "5,5", "tb": "65", "cara_ukur": "Telentang"}
+	normal := map[string]string{"bb": "9,6", "tb": "75,7", "cara_ukur": "Telentang"}
+	n := 0
+	catat := func(pid string, waktu time.Time, isi map[string]string) {
+		t.Helper()
+		c := Catatan{MutasiID: mutasi(n), Unit: "pkm-mantangai", Posyandu: "pos-1", PasienID: pid, Kelompok: Balita, Waktu: waktu, Isian: isi}
+		n++
+		if _, _, err := s.Simpan(ctx, c, "L", 12, oleh); err != nil {
+			t.Fatal(err)
+		}
+	}
+	catat("P-A", *now, rujuk)                                           // perlu dirujuk, belum berkunjung
+	catat("P-B", time.Date(2026, 11, 20, 2, 0, 0, 0, time.UTC), normal) // datang bulan lalu saja
+	catat("P-C", time.Date(2026, 10, 10, 2, 0, 0, 0, time.UTC), normal) // terakhir dua bulan lalu: di luar daftar
+	catat("P-D", now.Add(-24*time.Hour), rujuk)                         // perlu dirujuk, sudah berkunjung
+	catat("P-E", time.Date(2026, 11, 20, 2, 0, 0, 0, time.UTC), normal) // bulan lalu
+	catat("P-E", time.Date(2026, 12, 2, 2, 0, 0, 0, time.UTC), normal)  // dan sudah datang bulan ini
+	sudah := func(pid string, sejak time.Time) bool { return pid == "P-D" }
+	daftar := func() map[string]TindakLanjut {
+		out := map[string]TindakLanjut{}
+		for _, x := range s.DaftarTindakLanjut("pkm-mantangai", "pos-1", *now, sudah) {
+			out[x.PasienID] = x
+		}
+		return out
+	}
+	d := daftar()
+	if len(d) != 2 || d["P-A"].Kode != TindakRujukKR || d["P-B"].Kode != TindakAjakKR {
+		t.Fatalf("daftar kunjungan rumah = %+v", d)
+	}
+	if len(s.DaftarTindakLanjut("pkm-lain", "pos-1", *now, sudah)) != 0 {
+		t.Error("daftar memuat catatan Puskesmas lain")
+	}
+	k := KunjunganRumah{MutasiID: "1f8fad5b-d9cb-469f-a165-70867728950e", Unit: "pkm-mantangai", Posyandu: "pos-1", PasienID: "P-A", Kode: TindakRujukKR, Hasil: "TIDAK_DITEMUI"}
+	if baru1, err := s.SimpanKunjunganRumah(ctx, k, sudah, oleh); err != nil || !baru1 {
+		t.Fatalf("kunjungan tidak ditemui: %v %v", baru1, err)
+	}
+	if baru2, err := s.SimpanKunjunganRumah(ctx, k, sudah, oleh); err != nil || baru2 {
+		t.Errorf("kiriman ulang kunjungan rumah: %v %v", baru2, err)
+	}
+	if x := daftar()["P-A"]; x.Terakhir == nil || x.Terakhir.Hasil != "TIDAK_DITEMUI" {
+		t.Errorf("tidak ditemui seharusnya tetap di daftar dengan catatan kunjungan: %+v", x)
+	}
+	k.MutasiID, k.Hasil = "2f8fad5b-d9cb-469f-a165-70867728950e", "DITEMUI"
+	if _, err := s.SimpanKunjunganRumah(ctx, k, sudah, oleh); err != nil {
+		t.Fatal(err)
+	}
+	if _, ada := daftar()["P-A"]; ada {
+		t.Error("sasaran yang sudah ditemui seharusnya keluar dari daftar")
+	}
+	k.MutasiID, k.PasienID = "3f8fad5b-d9cb-469f-a165-70867728950e", "P-C"
+	if _, err := s.SimpanKunjunganRumah(ctx, k, sudah, oleh); !errors.Is(err, ErrBukanDaftar) {
+		t.Errorf("sasaran di luar daftar = %v", err)
+	}
+	k.PasienID, k.Kode, k.Hasil = "P-B", TindakAjakKR, "DIAGNOSIS"
+	if _, err := s.SimpanKunjunganRumah(ctx, k, sudah, oleh); !errors.Is(err, ErrHasilKR) {
+		t.Errorf("hasil di luar daftar = %v", err)
+	}
+}

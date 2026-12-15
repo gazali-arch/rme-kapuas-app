@@ -1,0 +1,23 @@
+versi,kelompok,urut,kode,label,satuan,jenis,min,maks,wajib,jk,pilihan
+2026.1,BALITA,1,bb,Berat badan,kg,desimal,1,40,ya,semua,
+2026.1,BALITA,2,tb,Panjang/tinggi badan,cm,desimal,30,130,tidak,semua,
+2026.1,BALITA,3,cara_ukur,Cara ukur panjang/tinggi,,pilihan,,,tidak,semua,Telentang|Berdiri
+2026.1,BALITA,4,lk,Lingkar kepala,cm,desimal,25,60,tidak,semua,
+2026.1,BALITA,5,lila,Lingkar lengan atas (LILA),cm,desimal,5,30,tidak,semua,
+2026.1,BALITA,6,vit_a,Kapsul vitamin A diberikan hari ini,,pilihan,,,tidak,semua,Ya|Tidak
+2026.1,BUMIL,1,usia_hamil,Usia kehamilan,minggu,bulat,1,42,tidak,semua,
+2026.1,BUMIL,2,bb,Berat badan,kg,desimal,25,200,ya,semua,
+2026.1,BUMIL,3,lila,Lingkar lengan atas (LILA),cm,desimal,10,60,ya,semua,
+2026.1,BUMIL,4,td_sis,Tekanan darah sistolik,mmHg,bulat,50,260,tidak,semua,
+2026.1,BUMIL,5,td_dia,Tekanan darah diastolik,mmHg,bulat,30,160,tidak,semua,
+2026.1,BUMIL,6,ttd,Minum tablet tambah darah bulan ini,,pilihan,,,tidak,semua,Ya|Tidak
+2026.1,REMAJA,1,bb,Berat badan,kg,desimal,10,200,ya,semua,
+2026.1,REMAJA,2,tb,Tinggi badan,cm,desimal,90,220,ya,semua,
+2026.1,REMAJA,3,td_sis,Tekanan darah sistolik,mmHg,bulat,50,260,tidak,semua,
+2026.1,REMAJA,4,td_dia,Tekanan darah diastolik,mmHg,bulat,30,160,tidak,semua,
+2026.1,REMAJA,5,ttd,Minum tablet tambah darah minggu ini,,pilihan,,,tidak,P,Ya|Tidak
+2026.1,LANSIA,1,bb,Berat badan,kg,desimal,20,250,ya,semua,
+2026.1,LANSIA,2,tb,Tinggi badan,cm,desimal,100,220,tidak,semua,
+2026.1,LANSIA,3,lp,Lingkar perut,cm,desimal,40,200,tidak,semua,
+2026.1,LANSIA,4,td_sis,Tekanan darah sistolik,mmHg,bulat,50,260,tidak,semua,
+2026.1,LANSIA,5,td_dia,Tekanan darah diastolik,mmHg,bulat,30,160,tidak,semua,

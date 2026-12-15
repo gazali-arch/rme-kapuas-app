@@ -274,6 +274,7 @@ func Hapus(w http.ResponseWriter, r *http.Request) {
 const (
 	DemoPustuUnit = "pkm-mantangai"
 	DemoPustuDesa = "62.03.09.2005"
+	DemoPosyandu  = "pos-6203092005-01"
 )
 
 // DemoPIN adalah PIN tanda tangan akun contoh (hanya lingkungan uji, ditampilkan di layar masuk uji).
@@ -310,6 +311,9 @@ func DemoUsers(h Hasher, password string) (*MemUsers, error) {
 		// Nakes Pustu contoh: satu akun per nakes, ditugaskan ke satu desa (Pulau Kaladan, wilayah Puskesmas Mantangai).
 		User{ID: "demo-pustu1", Username: "pustu1", Nama: "Bd. Pustu Contoh", PasswordHash: hash, PINHash: pinHash, Aktif: true,
 			Penugasan: []Penugasan{{Peran: "nakes_pustu", FacilityID: DemoPustuUnit, Desa: DemoPustuDesa}}},
+		// Kader Posyandu contoh: ditugaskan di satu Posyandu (Posyandu Anggrek, Desa Pulau Kaladan).
+		User{ID: "demo-kader1", Username: "kader1", Nama: "Kader Posyandu Contoh", PasswordHash: hash, PINHash: pinHash, Aktif: true,
+			Penugasan: []Penugasan{{Peran: "kader_posyandu", FacilityID: DemoPustuUnit, Posyandu: DemoPosyandu}}},
 		User{ID: "demo-nonaktif1", Username: "nonaktif1", Nama: "Pegawai Mutasi Contoh", PasswordHash: hash, Aktif: false, Penugasan: []Penugasan{{Peran: "dokter"}}},
 	), nil
 }

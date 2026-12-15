@@ -1,0 +1,32 @@
+{{define "layout"}}{{template "mobile_offline" .}}{{end}}
+{{define "m_app"}}e-Posyandu{{end}}
+{{define "m_brand"}}{{template "posyandu_brand" .}}{{end}}
+{{define "m_nav"}}{{template "posyandu_nav" .}}{{end}}
+{{define "m_masuk"}}/login/posyandu{{end}}
+{{define "content"}}
+{{template "posyandu_head" .}}
+<section class="card form-card" aria-labelledby="h-catat">
+  <h2 id="h-catat">{{icon .K.Ikon}} {{.K.Nama}} · {{.P.Nama}}</h2>
+  <p class="muted small">{{.P.JKLabel}} · {{.P.Umur .Now}} · {{.P.Desa}}</p>
+  {{with .Pesan}}<p class="form-note warn" role="alert">{{.}}</p>{{end}}
+  {{if .Riwayat}}<div class="pos-riwayat">
+    <p class="small"><strong>Catatan sebelumnya</strong></p>
+    <ul class="plain small">{{range .Riwayat}}<li>{{tgl .Waktu}}{{with index .Isian "bb"}} · BB {{.}} kg{{end}}{{with index .Isian "tb"}} · TB {{.}} cm{{end}}{{with index .Isian "lila"}} · LILA {{.}} cm{{end}}{{if .Rujuk}} · <span class="chip st-wait">Perlu dirujuk</span>{{end}}</li>{{end}}</ul>
+  </div>{{end}}
+  <form method="post" action="/rme/posyandu/catat/{{.K.Kode}}/{{.P.ID}}" class="form-grid" novalidate>
+    <input type="hidden" name="client_mutation_id" value="{{.Mutasi}}">
+    {{range .Isian}}{{$kode := .Kode}}{{$v := index $.F $kode}}{{$e := index $.Err $kode}}
+    <div class="field">
+      <label class="form-label" for="i-{{$kode}}">{{.Label}}{{with .Satuan}} ({{.}}){{end}}{{if .Wajib}} *{{end}}</label>
+      {{if eq .Jenis "pilihan"}}
+      <select class="form-select" id="i-{{$kode}}" name="{{$kode}}" {{if $e}}aria-invalid="true"{{end}}><option value="">Tidak diisi</option>{{range .Pilihan}}<option value="{{.}}" {{if eq . $v}}selected{{end}}>{{.}}</option>{{end}}</select>
+      {{else}}
+      <input class="form-input mono input-sedang" id="i-{{$kode}}" name="{{$kode}}" value="{{$v}}" inputmode="{{if eq .Jenis "bulat"}}numeric{{else}}decimal{{end}}" autocomplete="off" {{if $e}}aria-invalid="true"{{end}}>
+      {{end}}
+      {{with $e}}<p class="field-err">{{.}}</p>{{end}}
+    </div>{{end}}
+    <p class="muted small wide">Kolom bertanda * wajib. Pakai koma untuk angka desimal, mis. 8,4.</p>
+    <div class="row-actions wide"><button class="btn btn-primary" type="submit">Simpan</button><a class="btn btn-ghost" href="/rme/posyandu">Batal</a></div>
+  </form>
+</section>
+{{end}}

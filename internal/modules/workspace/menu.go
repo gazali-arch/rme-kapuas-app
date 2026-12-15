@@ -49,6 +49,7 @@ var daftarMenu = []butirMenu{
 
 	{grup: "pelayanan", izin: auth.IzinAntreanPoli, ubin: Ubin{Nama: "Rawat jalan", Ikon: "stethoscope", Href: "/rme/poli", Ringkas: "Poli umum, gigi, KIA, dan lainnya"}},
 	{grup: "pelayanan", izin: auth.IzinPustu, ubin: Ubin{Nama: "Pustu / UPKDK", Ikon: "house", Href: "/rme/pustu", Ringkas: "Layanan di titik layanan desa"}},
+	{grup: "pelayanan", izin: auth.IzinPosyandu, ubin: Ubin{Nama: "e-Posyandu", Ikon: "baby", Href: "/rme/posyandu", Ringkas: "Timbang dan ukur sasaran Posyandu"}},
 	{grup: "pelayanan", izin: auth.IzinIGD, ubin: Ubin{Nama: "UGD, Rawat Inap, PONED", Ikon: "ambulance", Href: "/rme/igd", Ringkas: "Layanan 24 jam, terpisah dari rawat jalan"}},
 
 	{grup: "penunjang", izin: auth.IzinApotek, ubin: Ubin{Nama: "Apotek", Ikon: "pill", Href: "/rme/apotek", Ringkas: "Resep, penyerahan, stok"}},
@@ -58,6 +59,7 @@ var daftarMenu = []butirMenu{
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Laporan PMK 31/2019", Ikon: "chart-column", Href: "/rme/laporan/pmk", Ringkas: "Formulir 1–20 dan tutup buku"}},
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Laporan Klaster", Ikon: "heart-pulse", Href: "/rme/laporan/klaster", Ringkas: "PWS KIA, KB, Lansia, SPM"}},
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Rekap Pustu / UPKDK", Ikon: "house", Href: "/rme/laporan/jejaring", Ringkas: "Per titik layanan desa"}},
+	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Rekap Posyandu", Ikon: "baby", Href: "/rme/laporan/posyandu", Ringkas: "Catatan kader per Posyandu"}},
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Rekap wilayah", Ikon: "map-pin", Href: "/rme/laporan/wilayah", Ringkas: "Per desa dan per Puskesmas"}},
 
 	{grup: "manajemen", izin: auth.IzinManajemen,

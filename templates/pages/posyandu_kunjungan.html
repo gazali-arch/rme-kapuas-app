@@ -1,0 +1,29 @@
+{{define "layout"}}{{template "mobile_offline" .}}{{end}}
+{{define "m_app"}}e-Posyandu{{end}}
+{{define "m_brand"}}{{template "posyandu_brand" .}}{{end}}
+{{define "m_nav"}}{{template "posyandu_nav" .}}{{end}}
+{{define "m_masuk"}}/login/posyandu{{end}}
+{{define "content"}}
+{{template "posyandu_head" .}}
+{{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
+{{with .Pesan}}<p class="form-note warn" role="alert">{{.}}</p>{{end}}
+<section class="card" aria-labelledby="h-kr">
+  <h2 id="h-kr">{{icon "users"}} Kunjungan rumah</h2>
+  <p class="muted small">Sasaran yang perlu diingatkan: hasil penapisan perlu dirujuk tetapi belum tercatat datang ke Pustu atau Puskesmas, atau datang bulan lalu tetapi belum datang bulan ini. Daftar ini rahasia; jangan difoto atau dibagikan. Setiap pembukaan tercatat.</p>
+  {{if .TL}}
+  <ul class="pos-hasil">{{range .TL}}<li>
+    <p><strong>{{.Nama}}</strong><br><span class="muted small">{{.Alamat}}</span><br>
+      <span class="chip {{if eq .T.Kode "KR-RUJUK"}}st-wait{{end}}">{{$.M.TeksTindakan .T.Kode}}</span>
+      {{with .T.Terakhir}}<br><span class="muted small">Dikunjungi {{tgl .Waktu}}: {{$.M.TeksHasilKR .Hasil}}</span>{{end}}</p>
+    <form method="post" action="/rme/posyandu/kunjungan/{{.T.PasienID}}" class="inline-form">
+      <input type="hidden" name="client_mutation_id" value="{{.Mutasi}}">
+      <input type="hidden" name="kode" value="{{.T.Kode}}">
+      <select class="form-select form-select-sm" name="hasil" aria-label="Hasil kunjungan {{.Nama}}" required>
+        <option value="">Hasil kunjungan…</option>{{range $.M.HasilKR}}<option value="{{.Kode}}">{{.Teks}}</option>{{end}}
+      </select>
+      <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
+    </form>
+  </li>{{end}}</ul>
+  {{else}}<div class="empty">{{icon "badge-check"}}<p>Tidak ada sasaran yang perlu dikunjungi saat ini.</p><a class="btn btn-outline" href="/rme/posyandu">Kembali ke beranda</a></div>{{end}}
+</section>
+{{end}}

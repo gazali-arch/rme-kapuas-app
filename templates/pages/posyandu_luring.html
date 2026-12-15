@@ -1,0 +1,70 @@
+{{define "layout"}}{{template "mobile_offline" .}}{{end}}
+{{define "m_app"}}e-Posyandu{{end}}
+{{define "m_brand"}}{{template "posyandu_brand" .}}{{end}}
+{{define "m_nav"}}<nav class="m-nav" aria-label="Menu e-Posyandu tanpa sinyal">
+  <a href="#l-h-catat">{{icon "hand-heart"}}<span>Catat</span></a>
+  <a href="#l-h-antrean">{{icon "list-ordered"}}<span>Antrean</span></a>
+  <a href="#l-h-daftar">{{icon "wifi-off"}}<span>Daftar</span></a>
+  <a href="/rme/posyandu">{{icon "house"}}<span>Beranda</span></a>
+</nav>{{end}}
+{{define "m_masuk"}}/login/posyandu{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title">
+    <h1>{{icon "wifi-off"}} Catat tanpa sinyal</h1>
+    <p class="muted small">{{if .Ada}}{{.Pos.Nama}} · Desa {{.Desa.Nama}} · {{end}}{{.Unit.Nama}}{{if .Pengguna}} · {{.Pengguna}}{{end}}</p>
+  </div>
+</header>
+{{if not .Ada}}
+<section class="card"><div class="empty">{{icon "map-pin"}}<p>{{.Alasan}}</p><a class="btn btn-outline" href="/rme/posyandu">Kembali</a></div></section>
+{{else}}
+<div id="luring" data-pengguna="{{.PenggunaID}}" data-posyandu="{{.Pos.ID}}">
+<p class="demo-banner" role="note">{{icon "info"}} Catatan disimpan di HP ini lalu dikirim ke {{.Unit.Nama}} saat ada sinyal. Hasil penapisan (Normal atau Perlu dirujuk) muncul setelah catatan terkirim. Jangan hapus data peramban sebelum antrean kosong.</p>
+<p class="form-note warn" id="l-pesan" role="alert" hidden></p>
+<p class="form-note ok" id="l-ok" role="status" hidden></p>
+<noscript><p class="form-note warn">Mode tanpa sinyal memerlukan JavaScript. Pakai <a href="/rme/posyandu">halaman biasa</a>.</p></noscript>
+
+<section class="card" aria-labelledby="l-h-daftar">
+  <h2 id="l-h-daftar">Daftar sasaran di HP ini</h2>
+  <p class="small" id="l-status-daftar">Memeriksa…</p>
+  <p class="muted small">Daftar hanya berisi nama, jenis kelamin, umur, dan kelompok sasaran Posyandu ini. Berlaku 7 hari; unduh ulang sebelum berangkat ke Posyandu. Setiap unduhan tercatat.</p>
+  <div class="row-actions"><button type="button" class="btn btn-outline" id="l-unduh">{{icon "refresh-cw"}} Unduh daftar sasaran</button></div>
+</section>
+
+<section class="card" aria-labelledby="l-h-catat" id="l-catat" hidden>
+  <h2 id="l-h-catat">Mau mencatat siapa?</h2>
+  <div class="pos-aksi" id="l-kelompok"></div>
+  <div id="l-pilih" hidden>
+    <label class="small muted" for="l-cari">Cari nama sasaran</label>
+    <input class="form-control" id="l-cari" type="search" autocomplete="off" placeholder="Ketik sebagian nama">
+    <ul class="pos-hasil" id="l-sasaran"></ul>
+    <p class="muted small" id="l-kosong" hidden>Tidak ada sasaran yang cocok. Sasaran baru didaftarkan saat ada sinyal di <a href="/rme/posyandu/baru">halaman biasa</a>.</p>
+  </div>
+</section>
+
+<section class="card form-card" aria-labelledby="l-h-form" id="l-form" hidden>
+  <h2 id="l-h-form"></h2>
+  <p class="muted small" id="l-form-sub"></p>
+  <form id="l-isian" class="form-grid" novalidate>
+    <div id="l-kolom" class="form-grid wide"></div>
+    <p class="muted small wide">Kolom bertanda * wajib. Pakai koma untuk angka desimal, mis. 8,4.</p>
+    <div class="row-actions wide"><button class="btn btn-primary" type="submit">Simpan di HP</button><button class="btn btn-ghost" type="button" id="l-batal">Batal</button></div>
+  </form>
+</section>
+
+<section class="card" aria-labelledby="l-h-kr" id="l-kr" hidden>
+  <h2 id="l-h-kr">Kunjungan rumah</h2>
+  <p class="muted small">Dari daftar yang diunduh. Hasil kunjungan dicatat di halaman <a href="/rme/posyandu/kunjungan">Kunjungan rumah</a> saat ada sinyal.</p>
+  <ul class="pos-hasil" id="l-kr-isi"></ul>
+</section>
+<section class="card" aria-labelledby="l-h-antrean">
+  <h2 id="l-h-antrean">Antrean belum terkirim</h2>
+  <p class="small" id="l-status-antrean">Memeriksa…</p>
+  <ul class="pos-hasil" id="l-antrean"></ul>
+  <div class="row-actions"><button type="button" class="btn btn-primary" id="l-kirim">{{icon "refresh-cw"}} Kirim sekarang</button></div>
+  <p class="muted small">Antrean dikirim otomatis saat sinyal kembali dan halaman ini terbuka. Bila sesi berakhir, masuk kembali lalu buka halaman ini; antrean tetap tersimpan.</p>
+</section>
+</div>
+{{end}}
+<script src="/static/js/posyandu-luring.js" defer></script>
+{{end}}

@@ -1,0 +1,5 @@
+versi,kode,nama,ikon,umur_min_bulan,umur_maks_bulan,jk,keterangan
+2026.1,BALITA,Balita,baby,0,59,semua,Penimbangan dan pengukuran anak 0-59 bulan
+2026.1,BUMIL,Ibu hamil,hand-heart,120,659,P,"Penimbangan, LILA, dan tekanan darah ibu hamil"
+2026.1,REMAJA,Remaja,user-round,120,227,semua,Remaja 10-18 tahun
+2026.1,LANSIA,Pra-lansia dan lansia,users,540,1800,semua,Usia 45 tahun ke atas
