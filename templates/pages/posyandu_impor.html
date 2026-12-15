@@ -1,0 +1,47 @@
+{{define "layout"}}{{template "mobile_offline" .}}{{end}}
+{{define "m_app"}}e-Posyandu{{end}}
+{{define "m_brand"}}{{template "posyandu_brand" .}}{{end}}
+{{define "m_nav"}}{{template "posyandu_nav" .}}{{end}}
+{{define "m_masuk"}}/login/posyandu{{end}}
+{{define "content"}}
+{{template "posyandu_head" .}}
+{{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
+{{with .Pesan}}<p class="form-note warn" role="alert">{{.}}</p>{{end}}
+{{if .Pratinjau}}
+<section class="card" aria-labelledby="h-pratinjau">
+  <h2 id="h-pratinjau">Pratinjau impor · {{.ImpKelompok.Nama}}</h2>
+  <p class="muted small">Berkas {{.NamaBerkas}} sudah dibaca lalu dihapus dari server. Belum ada data yang disimpan.</p>
+  <p><span class="chip st-ok">Hijau {{.JmlHijau}}</span> <span class="chip st-wait">Kuning {{.JmlKuning}}</span> <span class="chip st-no">Merah {{.JmlMerah}}</span></p>
+  <table class="lk-tbl compact">
+    <thead><tr><th>Baris</th><th>Sasaran</th><th>Tanggal</th><th>Status</th></tr></thead>
+    <tbody>{{range .Pratinjau}}<tr>
+      <td class="mono">{{.Nomor}}</td>
+      <td>{{if .Nama}}{{.Nama}}{{else}}<span class="muted">–</span>{{end}}</td>
+      <td class="mono">{{.Tanggal}}</td>
+      <td>{{if eq .Status "hijau"}}<span class="chip st-ok">Siap</span>{{else if eq .Status "kuning"}}<span class="chip st-wait">Periksa</span>{{else}}<span class="chip st-no">Ditolak</span>{{end}}
+        {{range .Pesan}}<br><span class="small">{{.}}</span>{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table>
+  {{if .Token}}
+  <form method="post" action="/rme/posyandu/impor/simpan" class="row-actions">
+    <input type="hidden" name="token" value="{{.Token}}">
+    <button class="btn btn-primary" type="submit">Simpan {{.JmlSiap}} baris hijau dan kuning</button>
+    <a class="btn btn-ghost" href="/rme/posyandu/impor">Batal</a>
+  </form>
+  <p class="muted small">Baris merah tidak disimpan; perbaiki di Excel lalu unggah ulang. Pratinjau berlaku 30 menit.</p>
+  {{else}}<p class="form-note warn" role="alert">Tidak ada baris yang dapat disimpan. Perbaiki berkas lalu unggah ulang.</p>{{end}}
+</section>
+{{end}}
+<section class="card" aria-labelledby="h-impor">
+  <h2 id="h-impor">{{icon "file-text"}} Impor dari Excel</h2>
+  <p class="muted small">Untuk kegiatan yang dicatat di kertas atau Excel. Pakai template resmi per kelompok; jangan mengubah judul kolom. Sasaran harus sudah terdaftar. Berkas paling besar 5 MB.</p>
+  <ul class="plain">{{range .M.Kelompok}}<li><a href="/rme/posyandu/impor/templat/{{.Kode}}.xlsx" download>{{icon "file-text"}} Unduh template {{.Nama}}</a></li>{{end}}</ul>
+  <form method="post" action="/rme/posyandu/impor" enctype="multipart/form-data" class="form-grid">
+    <div class="field"><label class="form-label" for="kelompok">Kelompok</label>
+      <select class="form-select" id="kelompok" name="kelompok" required>{{range .M.Kelompok}}<option value="{{.Kode}}" {{if eq .Kode $.ImpKelompok.Kode}}selected{{end}}>{{.Nama}}</option>{{end}}</select></div>
+    <div class="field"><label class="form-label" for="berkas">Berkas Excel (.xlsx)</label>
+      <input class="form-input" id="berkas" name="berkas" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></div>
+    <div class="row-actions wide"><button class="btn btn-primary" type="submit">Periksa berkas</button></div>
+  </form>
+</section>
+{{end}}

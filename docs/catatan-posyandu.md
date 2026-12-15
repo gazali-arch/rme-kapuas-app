@@ -57,6 +57,22 @@ Rujukan: PRD 3.3, AGENTS 3.2 (batas pandang `kader_posyandu`), 7.3 (`client_muta
   tindak lanjut; "Tidak ditemui" tetap di daftar dengan tanggal kunjungan terakhir. Tabel baru
   `posyandu_kunjungan_rumah` (migrasi 00026), insert-only, `client_mutation_id` unik.
 
+## Tahap 4: impor Excel hasil kegiatan
+
+- Halaman **Impor dari Excel** (`/rme/posyandu/impor`). Template resmi aplikasi per kelompok
+  (`/rme/posyandu/impor/templat/{KELOMPOK}.xlsx`): lembar Data (judul kolom, kolom bertipe teks) dan lembar Petunjuk.
+  Kolom: NIK atau No. RM, Nama (untuk pengecekan), Tanggal kegiatan, lalu isian kelompok dari `data/posyandu/isian.csv`.
+- Memakai `internal/platform/impor`: batas 5 MB, cek magic bytes OOXML, berkas sementara dihapus setelah dibaca,
+  pratinjau dry-run **Hijau/Kuning/Merah** sebelum menyimpan, audit `IMPORT_EXCEL` dengan nama berkas dan sumber
+  `excel_import` (AGENTS 3.10).
+- Merah: sasaran tidak ditemukan di wilayah kerja, tanggal tidak sah/di masa depan/lebih dari 92 hari, kelompok tidak
+  cocok umur, isian tidak sah, baris ganda dalam berkas, atau sudah ada catatan sasaran itu pada tanggal dan kelompok
+  yang sama (anti-duplikasi `(sasaran, tanggal, Puskesmas, kegiatan)`). Kuning: nama di berkas berbeda dengan data
+  Puskesmas, atau sasaran tinggal di desa lain.
+- Simpan: hanya baris hijau dan kuning, dengan `client_mutation_id` tetap per (Puskesmas, sasaran, kelompok,
+  tanggal), sehingga unggah ulang tidak menggandakan. Catatan bertanggal mundur dicatat `BACKDATE_ENTRY`. Pratinjau
+  berlaku 30 menit dan hanya dapat disimpan sekali oleh akun yang mengunggah.
+
 ## Perlu konfirmasi
 
 1. **Naik/tidak naik berat badan (N/T)** belum dinilai karena tabel kenaikan berat badan minimal (KBM) belum ada di
@@ -76,6 +92,9 @@ Rujukan: PRD 3.3, AGENTS 3.2 (batas pandang `kader_posyandu`), 7.3 (`client_muta
 9. **Daftar kunjungan rumah**: hasil perlu dirujuk dipantau 60 hari; ajakan datang hanya untuk yang datang bulan lalu.
    Daftar tindak lanjut dari PWS/Lokmin (sasaran belum terlayani menurut indikator) belum digabungkan karena mesin PWS
    tingkat Posyandu belum ada (AGENTS 11.1).
+10. **Impor BNBA ASIK/SSI**: format berkas ekspor ASIK/SSI belum ada di referensi, sehingga yang dibuat adalah
+    template resmi aplikasi. Impor kegiatan paling lama 92 hari ke belakang. Sasaran belum terdaftar tidak dibuat
+    otomatis dari Excel (mencegah data ganda); didaftarkan lewat Sasaran baru.
 
 ## Belum dikerjakan (tahap berikutnya)
 

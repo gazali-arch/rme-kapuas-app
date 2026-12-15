@@ -1,6 +1,7 @@
 package posyandu
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+	"github.com/xuri/excelize/v2"
 )
 
 type memSimpan struct{ isi []Catatan }
@@ -327,5 +329,38 @@ func TestDaftarKunjunganRumah(t *testing.T) {
 	k.PasienID, k.Kode, k.Hasil = "P-B", TindakAjakKR, "DIAGNOSIS"
 	if _, err := s.SimpanKunjunganRumah(ctx, k, sudah, oleh); !errors.Is(err, ErrHasilKR) {
 		t.Errorf("hasil di luar daftar = %v", err)
+	}
+}
+
+func TestTemplatImporDanKunciTetap(t *testing.T) {
+	m := master(t)
+	b, err := m.BuatTemplat(Balita)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := excelize.OpenReader(bytes.NewReader(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	rows, err := f.GetRows("Data")
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("lembar Data = %v %v", rows, err)
+	}
+	semua, wajib := m.KolomTemplat(Balita)
+	if strings.Join(rows[0], "|") != strings.Join(semua, "|") || len(wajib) != 3 || wajib[2] != "Berat badan (kg)" {
+		t.Errorf("judul template = %v, wajib %v", rows[0], wajib)
+	}
+	a := MutasiImpor("pkm-mantangai", "P-0011", Balita, "2026-12-10")
+	if !MutasiSah(a) || a != MutasiImpor("pkm-mantangai", "P-0011", Balita, "2026-12-10") || a == MutasiImpor("pkm-mantangai", "P-0011", Balita, "2026-12-11") {
+		t.Errorf("kunci impor tidak tetap atau tidak sah: %s", a)
+	}
+	for _, s := range []string{"2026-12-10", "10/12/2026", "10-12-2026"} {
+		if tg, ok := BacaTanggal(s); !ok || tg.Format("2006-01-02") != "2026-12-10" {
+			t.Errorf("BacaTanggal(%q) = %v %v", s, tg, ok)
+		}
+	}
+	if _, ok := BacaTanggal("12/14/2026"); ok {
+		t.Error("format bulan/hari Amerika seharusnya ditolak")
 	}
 }

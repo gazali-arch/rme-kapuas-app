@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
@@ -48,6 +49,10 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/posyandu/cadangan.json", h.cadangan)
 	mux.HandleFunc("GET /rme/posyandu/kunjungan", h.kunjungan)
 	mux.HandleFunc("POST /rme/posyandu/kunjungan/{pid}", h.kunjunganSimpan)
+	mux.HandleFunc("GET /rme/posyandu/impor", h.imporHalaman)
+	mux.HandleFunc("GET /rme/posyandu/impor/templat/{berkas}", h.imporTemplat)
+	mux.HandleFunc("POST /rme/posyandu/impor", h.imporPratinjau)
+	mux.HandleFunc("POST /rme/posyandu/impor/simpan", h.imporSimpan)
 	mux.HandleFunc("GET /rme/posyandu/luring", h.luring)
 	mux.HandleFunc("GET /rme/posyandu/luring/data.json", h.dataLuring)
 	mux.HandleFunc("POST /rme/posyandu/sinkron", h.sinkron)
@@ -104,6 +109,12 @@ type page struct {
 	// Daftar kunjungan rumah.
 	TL       []BarisTL
 	JumlahTL int
+
+	// Impor Excel: pratinjau dry-run.
+	ImpKelompok                            Kelompok
+	NamaBerkas, Token                      string
+	Pratinjau                              []BarisPratinjau
+	JmlHijau, JmlKuning, JmlMerah, JmlSiap int
 
 	DesaPil []loket.DesaOpsi
 
