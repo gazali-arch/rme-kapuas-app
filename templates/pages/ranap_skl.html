@@ -1,6 +1,7 @@
 {{define "layout"}}{{template "rme" .}}{{end}}
 {{define "content"}}
 <div class="no-print">{{template "ranap_head" .}}</div>
+{{if eq .PDF "tidak"}}<p class="form-note warn no-print" role="alert">PDF resmi belum dapat dibuat di server ini (program Typst belum terpasang). Sementara gunakan Cetak halaman ini.</p>{{else if eq .PDF "gagal"}}<p class="form-note warn no-print" role="alert">PDF resmi belum berhasil dibuat. Coba lagi; bila tetap gagal, gunakan Cetak halaman ini dan laporkan ke Admin.</p>{{end}}
 <div class="tiket-wrap">
   <article class="skl print-area" aria-label="Keterangan Lahir">
     <h2 class="skl-judul">KETERANGAN LAHIR</h2>
@@ -38,7 +39,8 @@
   </article>
   <div class="row-actions no-print">
     <a class="btn btn-ghost" href="/rme/ranap/{{.R.ID}}?tab=persalinan">Kembali</a>
-    {{if .B.SKL}}<button class="btn btn-primary" type="button" data-print>{{icon "printer"}} Cetak</button>{{else}}<span class="form-note warn">Pratinjau. Terbitkan di tab Persalinan setelah data lengkap.</span>{{end}}
+    {{if .B.SKL}}<a class="btn btn-primary" href="/rme/ranap/{{.R.ID}}/skl/{{.Idx}}/pdf">{{icon "file-text"}} Unduh PDF resmi (ber-QR)</a>
+    <button class="btn btn-outline" type="button" data-print>{{icon "printer"}} Cetak halaman ini</button>{{else}}<span class="form-note warn">Pratinjau. Terbitkan di tab Persalinan setelah data lengkap.</span>{{end}}
   </div>
 </div>
 {{end}}

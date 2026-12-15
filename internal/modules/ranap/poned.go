@@ -636,3 +636,6 @@ func (b Bayi) JKLabel() string {
 	}
 	return "Perempuan"
 }
+
+// SidikSKL menghitung sidik isi Keterangan Lahir (untuk dokumen PDF dan verifikasi QR).
+func SidikSKL(no string, b Bayi) string { return sidikSKL(no, b) }

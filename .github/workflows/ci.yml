@@ -11,6 +11,12 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Pasang Typst (uji PDF resmi)
+        run: |
+          curl -fsSL -o /tmp/typst.tar.xz https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz
+          tar -xJf /tmp/typst.tar.xz -C /tmp
+          sudo install /tmp/typst-x86_64-unknown-linux-musl/typst /usr/local/bin/typst
+          typst --version
       - name: sqlc generate (memastikan kode bertipe terbaru diuji)
         run: go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 && .github/ci-ringkas.sh sqlc generate
       - name: gofmt
@@ -125,6 +131,7 @@ jobs:
           docker run -d --name app --network uji -p 8080:8080 -e DATABASE_URL="$URL" -e APP_TOTP_KEY="$KUNCI" rme-kapuas:uji
           ok=""; for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8080/healthz; then ok=1; break; fi; sleep 2; done
           [ -n "$ok" ] || gagal "server tidak menjawab /healthz"
+          docker run --rm --entrypoint /usr/local/bin/typst rme-kapuas:uji --version || gagal "Typst di image tidak dapat dijalankan"
           out=$(docker run --rm --network uji -e DATABASE_URL="$URL" -e APP_TOTP_KEY="$KUNCI" --entrypoint /app/akun rme-kapuas:uji tambah -u perawat.uji -nama "Perawat Uji" -peran perawat -puskesmas pkm-mantangai) || gagal "perintah akun gagal"
           echo "$out" | grep -q "Kata sandi sementara" || gagal "perintah akun tanpa kata sandi sementara"
           sandi=$(echo "$out" | sed 's/.*sementara: //')

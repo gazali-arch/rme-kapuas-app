@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -25,6 +26,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/brankas"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/dinkes"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/dokumen"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/gfk"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kinerja"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kualitas"
@@ -47,6 +49,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/housekeeping"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/konfigurasi"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/notifikasi"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/typst"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 	"github.com/gazali-arch/rme-kapuas-app/internal/reporting"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -308,6 +311,10 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan Rawat Inap ke database: %w", err)
 		}
 	}
+	// PDF resmi ber-QR (Typst) dan verifikasi QR publik dua lapis (AGENTS 5, 8B.E).
+	pemDok := &dokumen.Pemeriksa{Pen: dokumen.NewPenanda(dokumen.Kunci(cfg, kunciAcak)), Lk: store, Inap: inap, Now: store.Now}
+	pub.SetDokumen(pemDok)
+	(&dokumen.Handler{Mesin: typst.Baru(rmekapuas.Assets, cfg.TypstBin, cfg.TypstMaks), Pem: pemDok, TrustProxy: cfg.TrustProxy}).Routes(mux)
 	antrean := satusehat.NewStore(store.Now)
 	if pool != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -667,4 +674,13 @@ func assetFingerprint(fsys fs.FS) string {
 		return "?"
 	}
 	return hex.EncodeToString(h.Sum(nil))[:6]
+}
+
+// kunciAcak membuat kunci dokumen sementara (produksi tanpa APP_DOKUMEN_KEY dan APP_TOTP_KEY).
+func kunciAcak() []byte {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		log.Printf("kunci dokumen acak: %v", err)
+	}
+	return b
 }
