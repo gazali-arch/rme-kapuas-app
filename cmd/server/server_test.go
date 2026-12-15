@@ -183,11 +183,11 @@ func TestAdministrasiUntukAdmin(t *testing.T) {
 	_, body, _ := k.get(t, "/rme/admin/koneksi", nil)
 	for _, terlarang := range []string{"password", "token", "secret", "client_id", "api key"} {
 		if strings.Contains(strings.ToLower(body), terlarang) {
-			t.Errorf("status koneksi memuat %q; kredensial hanya di A-Dinkes", terlarang)
+			t.Errorf("status koneksi memuat %q; kredensial hanya diisi di halaman Akun bridging", terlarang)
 		}
 	}
 	if !strings.Contains(body, "Dikelola A-Dinkes") {
-		t.Error("harus menyatakan koneksi dikelola A-Dinkes")
+		t.Error("harus menyatakan kredensial Dukcapil dikelola A-Dinkes")
 	}
 }
 

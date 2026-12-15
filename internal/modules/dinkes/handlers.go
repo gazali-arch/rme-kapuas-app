@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/integrations/kredensial"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/brankas"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
@@ -37,6 +38,12 @@ type SumberAntrean interface {
 }
 
 // Handler melayani layar A-Dinkes.
+// SumberKredensial memberi status kredensial bridging per Puskesmas tanpa isi rahasia (AGENTS 14). A-Dinkes tidak
+// membaca dan tidak mengubah isi kredensial; pengisian oleh Admin Puskesmas masing-masing.
+type SumberKredensial interface {
+	Status(unit string, now time.Time) []kredensial.Status
+}
+
 type Handler struct {
 	cfg config.Config
 	r   *web.Renderer
@@ -44,6 +51,8 @@ type Handler struct {
 	// Tutup dan Antrean boleh nil (uji unit): bagian terkait tampil kosong.
 	Tutup   SumberTutup
 	Antrean SumberAntrean
+	// Kredensial nil: tabel status kredensial tidak ditampilkan.
+	Kredensial SumberKredensial
 	// PengirimTerpasang menyatakan apakah pengirim HTTP SATUSEHAT sudah dipasang (hanya untuk keterangan di layar).
 	PengirimTerpasang func() bool
 	// Sistem menyediakan catatan uji restore dan query lambat; Housekeeping menyediakan status pekerja latar (nil bila
@@ -111,6 +120,7 @@ type page struct {
 	Jumlah    BarisSinkron
 	Pengirim  bool
 	TotalUnit int
+	Kred      []BarisKredensial
 
 	// Kesehatan sistem.
 	Pesan, Berhasil         string
@@ -181,6 +191,24 @@ func (h *Handler) sinkron(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "Sync Monitoring", "sinkron")
 	p.Sinkron, p.Jumlah = h.susunSinkron()
 	p.Pengirim = h.PengirimTerpasang != nil && h.PengirimTerpasang()
+	p.Kred = h.susunKredensial(p.Now)
 	h.catat(r, "VIEW A-Dinkes sinkronisasi", "")
 	h.render(w, "dinkes_sinkron", p)
+}
+
+// BarisKredensial adalah status kredensial bridging satu Puskesmas, tanpa isi rahasia.
+type BarisKredensial struct {
+	Unit   loket.Unit
+	Status []kredensial.Status
+}
+
+func (h *Handler) susunKredensial(now time.Time) []BarisKredensial {
+	if h.Kredensial == nil {
+		return nil
+	}
+	out := make([]BarisKredensial, 0, len(h.lk.Units))
+	for _, u := range h.lk.Units {
+		out = append(out, BarisKredensial{Unit: u, Status: h.Kredensial.Status(u.ID, now)})
+	}
+	return out
 }

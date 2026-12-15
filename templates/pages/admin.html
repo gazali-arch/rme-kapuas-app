@@ -2,7 +2,7 @@
 {{define "content"}}
 <div class="pengaturan-satu">
   <section class="card pengaturan-isi" aria-labelledby="h-sub">
-  <p class="demo-banner" role="note">{{icon "info"}} Untuk peran <strong>admin_puskesmas</strong> dan <strong>kapus</strong>. Prototipe: halaman ini baru hanya-baca. Kredensial koneksi BPJS, SATUSEHAT, SISRUTE, dan CKG tidak diatur di sini, tetapi di A-Dinkes.</p>
+  <p class="demo-banner" role="note">{{icon "info"}} Untuk peran <strong>admin_puskesmas</strong> dan <strong>kapus</strong>. Prototipe: sebagian besar halaman ini masih hanya-baca. Akun bridging PCare, SATUSEHAT, dan SISRUTE milik Puskesmas diisi Admin Puskesmas di <a href="/rme/admin/kredensial">Akun bridging</a>.</p>
   {{if eq .Sub "jadwal"}}
     <h1 id="h-sub">Jadwal dan poli</h1>
     <h2>Jam pelayanan rawat jalan</h2>
@@ -183,9 +183,33 @@
     <p class="muted small">Contoh tampilan. Kegagalan sementara dicoba ulang otomatis; yang ditolak data (4xx) muncul di sini untuk diperbaiki lalu dikirim ulang.</p>
     <table class="lk-tbl"><thead><tr><th>Waktu</th><th>Jenis</th><th>Penyebab</th><th>Tindakan</th></tr></thead>
       <tbody>{{range .Gagal}}<tr><td class="mono">{{.Waktu}}</td><td>{{.Jenis}}</td><td>{{.Penyebab}}</td><td class="small">{{.Tindakan}}</td></tr>{{end}}</tbody></table>
+  {{else if eq .Sub "kredensial"}}
+    <h1 id="h-sub">Akun bridging {{.Unit.Nama}}</h1>
+    <p class="muted small">Akun PCare, SATUSEHAT, dan SISRUTE adalah milik Puskesmas ini, sama dengan akun admin yang Anda pakai di aplikasi tersebut. Isinya disimpan terenkripsi dan <strong>tidak pernah ditampilkan ulang</strong>, juga tidak dapat dibaca Dinkes. Dinkes hanya melihat apakah sudah terisi. Untuk mengganti satu isian, cukup isi kolom itu; kolom yang dikosongkan memakai isi lama.</p>
+    {{if .KredUji}}<p class="demo-banner" role="note">{{icon "triangle-alert"}} Lingkungan uji coba: kunci enkripsi adalah kunci uji. <strong>Jangan isi akun asli</strong> di sini; pakai akun sandbox atau isian contoh.</p>{{end}}
+    {{if .Berhasil}}<p class="demo-banner" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
+    {{if .Pesan}}<p class="field-err" role="alert">{{.Pesan}}</p>{{end}}
+    {{if not .KredSiap}}<div class="empty">{{icon "key-round"}}<p>Kunci enkripsi kredensial belum dipasang di server (APP_BRIDGING_KEY). Hubungi Tim IT Dinkes sebelum mengisi akun bridging.</p></div>
+    {{else}}{{range $k := .Kred}}
+    <section class="card" aria-labelledby="h-kr-{{$k.Def.Jenis}}">
+      <h2 id="h-kr-{{$k.Def.Jenis}}">{{$k.Def.Nama}} <span class="muted small">· {{$k.Def.Fungsi}}</span></h2>
+      <p class="small">{{if not $k.Status.Terisi}}<span class="chip fx">Belum diisi</span>{{else}}{{if $k.Status.Kedaluwarsa}}<span class="chip st-no">{{icon "triangle-alert"}} Kedaluwarsa</span>{{else if $k.Status.SegeraHabis}}<span class="chip st-wait">Segera habis</span>{{else}}<span class="chip st-ok">{{icon "check"}} Tersimpan</span>{{end}} <span class="muted">diubah {{tgl $k.Status.Diubah}} {{jam $k.Status.Diubah}} oleh {{$k.Status.Oleh}}{{with $k.Status.BerlakuSampai}} · berlaku sampai {{tgl .}}{{end}}</span>{{end}}</p>
+      <form method="post" action="/rme/admin/kredensial/{{$k.Def.Jenis}}" class="form-grid" autocomplete="off">
+        {{range $f := $k.Def.Isian}}<div class="field"><label class="form-label" for="kr-{{$k.Def.Jenis}}-{{$f.Nama}}">{{$f.Label}}{{if and $f.Wajib (not $k.Status.Terisi)}} <span aria-hidden="true">*</span>{{end}}</label>
+          {{if $f.Pilihan}}<select class="form-select" id="kr-{{$k.Def.Jenis}}-{{$f.Nama}}" name="{{$f.Nama}}">{{if $k.Status.Terisi}}<option value="">Tetap seperti tersimpan</option>{{end}}{{range $f.Pilihan}}<option value="{{.}}">{{.}}</option>{{end}}</select>
+          {{else}}<input class="form-input{{if not $f.Rahasia}} mono{{end}}" id="kr-{{$k.Def.Jenis}}-{{$f.Nama}}" name="{{$f.Nama}}" type="{{if $f.Rahasia}}password{{else}}text{{end}}" maxlength="512" autocomplete="off" spellcheck="false"{{if and $f.Wajib (not $k.Status.Terisi)}} required{{end}}{{if $k.Status.Terisi}} placeholder="tersimpan; kosongkan bila tidak diganti"{{end}}>{{end}}
+          {{if $f.Petunjuk}}<span class="muted small">{{$f.Petunjuk}}</span>{{end}}</div>{{end}}
+        <div class="field"><label class="form-label" for="kr-{{$k.Def.Jenis}}-berlaku">Berlaku sampai (opsional)</label><input class="form-input" id="kr-{{$k.Def.Jenis}}-berlaku" name="berlaku_sampai" type="date"><span class="muted small">Isi bila kata sandi atau kunci punya masa berlaku</span></div>
+        <div class="field"><label class="form-label" for="kr-{{$k.Def.Jenis}}-konf">{{if $.KonfTOTP}}Kode TOTP (6 digit){{else}}Kata sandi akun Anda{{end}}</label><input class="form-input mono" id="kr-{{$k.Def.Jenis}}-konf" name="konfirmasi" type="{{if $.KonfTOTP}}text{{else}}password{{end}}"{{if $.KonfTOTP}} inputmode="numeric" pattern="[0-9 ]{6,7}"{{end}} autocomplete="off" required><span class="muted small">Konfirmasi ulang sebelum menyimpan</span></div>
+        <div class="row-actions wide"><button class="btn btn-primary" type="submit">{{icon "key-round"}} Simpan {{$k.Def.Nama}}</button></div>
+      </form>
+    </section>
+    {{end}}
+    <p class="muted small">Kredensial tingkat kabupaten (Dukcapil) dikelola Tim IT Dinkes. Pengiriman ke PCare, SATUSEHAT, dan SISRUTE berjalan otomatis lewat antrean setelah pengirim terpasang; nakes tidak perlu mengisi apa pun.</p>
+    {{end}}
   {{else}}
     <h1 id="h-sub">Status koneksi</h1>
-    <p class="muted small">Hanya menampilkan status. Mengubah kredensial atau alamat layanan hanya dapat dilakukan Admin A-Dinkes dengan TOTP.</p>
+    <p class="muted small">Hanya menampilkan status. Akun PCare, SATUSEHAT, dan SISRUTE diisi Admin Puskesmas di <a href="/rme/admin/kredensial">Akun bridging</a>; kredensial Dukcapil dikelola Tim IT Dinkes.</p>
     <table class="lk-tbl"><thead><tr><th>Layanan</th><th>Dipakai untuk</th><th>Jadwal</th><th>Pengelola</th></tr></thead>
       <tbody>{{range .Koneksi}}<tr><td><strong>{{.Nama}}</strong></td><td class="small">{{.Fungsi}}</td><td class="small">{{.Fase}}</td><td><span class="chip fx">{{.Status}}</span></td></tr>{{end}}</tbody></table>
   {{end}}
