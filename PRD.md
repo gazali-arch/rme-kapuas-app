@@ -88,6 +88,7 @@ Sistem mengadopsi prinsip **"Satu Layar Satu Fokus, Maksimal 4–5 Menu Utama pe
 
 5. **Workspace 5 — `e-Labkesmas` / Labkesda Kabupaten:**
    - Alur pelacakan spesimen barcode (*Diterima -> Diperiksa -> Validasi PJ -> Selesai*), parameter **LOINC**, terima rujukan sampel dari 26 Puskesmas, cetak PDF ber-QR via Typst, kirim hasil otomatis ke RME pengirim, serta siap dikembangkan ke **LIS (alat lab otomatis)**.
+   - **Jenjang Labkesmas (KMK 1801/2024):** Lab Puskesmas = Labkesmas tingkat 1 (fungsi 1–5: spesimen klinik dasar, skrining sampel lingkungan/pangan/vektor dengan Sanitarian Kit, surveilans berbasis lab, data, komunikasi). Labkesda = tingkat 2 (fungsi 1–8: pemeriksaan lanjutan seperti elektrolit, bilirubin, NAPZA, uji lingkungan metode SNI/APHA, plus pelatihan SDM, logistik reagen, dan penjaminan mutu/PME bagi Puskesmas). Rincian: `docs/catatan-labkesmas.md`.
 
 6. **Workspace 6 — `A-Dinkes` (Admin & Pimpinan Dinas Kesehatan — Lintas Bidang Yankes, P2P, Kesmas, SDK, Sekretariat):**
    - Akses VPN/IP Kantor + wajib TOTP Offline. **Dashboard Peringatan Dini & GIS Kab. Kapuas** (SKDR/KLB, 12 Indikator SPM, Stunting), Radar Kritis/ED GFK+26 Puskesmas, pemantauan Bumil Risti/TB, kesehatan operasional 26 Puskesmas, **Dashboard *Sync Monitoring* SATUSEHAT/P-Care + tombol Kirim Ulang**, status **Tutup Buku Bulanan 26 Puskesmas (`VERIFIED_ON_TIME` vs `AUTO_LOCKED_SYSTEM`)**, **Konfigurasi Bridging & API (BPJS/SATUSEHAT/Dukcapil)** yang terisolasi dari Puskesmas, ringkasan BLUD, & **Panel Kesehatan Sistem**.

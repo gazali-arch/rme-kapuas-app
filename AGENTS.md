@@ -287,3 +287,15 @@ Dokumen ini adalah aturan teknis mengikat bagi seluruh developer dan agen AI (Ki
 4. **Batas `e-BLUD`:** Endpoint Internal API ke `e-BLUD` hanya mengembalikan agregat finansial (jumlah per Puskesmas, tanggal, shift, jenis penerimaan). Dilarang menyertakan `patient_id`, nama, NIK, diagnosis, atau pemakaian obat.
 5. **Berkas Basis Data di Git:** Dilarang meng-*commit* berkas basis data (`*.db`, `*.sqlite`, `*.sqlite3`, dump `*.sql.gz`/`*.dump`) walau berisi data uji. Pastikan pola tersebut ada di `.gitignore`.
 6. **Pengujian Tambahan Wajib (`go test -race ./...`):** batas tiap instrumen lansia (nilai di bawah, tepat di, dan di atas ambang) dengan *golden test* terhadap nilai acuan web lansia; payload `e-BLUD` tanpa identitas pasien; pemetaan wilayah kerja satu desa tepat satu Puskesmas pada tanggal tertentu; dan impor katalog indikator `e-PKP` menolak kode ganda.
+
+---
+
+## 13. Addendum Labkesmas Tingkat 1 (Puskesmas) & Tingkat 2 (Labkesda) (v3.9)
+
+> Bagian ini ditambahkan tanpa mengubah aturan Bagian 1–12. Rincian dan daftar pemeriksaan: `docs/catatan-labkesmas.md`.
+
+1. **Dasar:** KMK HK.01.07/MENKES/1801/2024 (Standar Labkesmas). Tingkat 1 = lab Puskesmas, menjalankan fungsi 1–5 (spesimen klinik, pengujian sampel, surveilans berbasis lab, pengelolaan data lab, komunikasi). Tingkat 2 = Labkesda kabupaten, fungsi 1–8 (ditambah penguatan SDM, logistik khusus lab, penjaminan mutu).
+2. **Katalog Berjenjang:** Katalog pemeriksaan berversi wajib memuat kolom tingkat. Di RME Puskesmas, pemeriksaan tingkat 2 hanya dapat dirujuk ke Labkesda, tidak diisi hasilnya. Ketersediaan pemeriksaan per Puskesmas dikonfigurasi di `A-Dinkes`, bukan *hardcode*.
+3. **Sampel Lingkungan & Vektor:** Pengujian Sanitarian Kit (air minum, udara dalam ruang, pangan, vektor) dicatat di modul kegiatan lapangan Klaster 4 tanpa data pasien (identitas = lokasi + petugas). Hasil skrining yang tidak memenuhi syarat menampilkan saran rujuk uji ke Labkesda.
+4. **Hasil Sensitif:** Anti-HIV, HIV-sifilis, TPHA, VDRL/RPR, HBsAg, anti-HCV, dan NAPZA wajib ditahan dari verifikasi QR publik, Portal Pasien (Pasal 33 UU PDP), dan pemilahan level Posyandu.
+5. **Validasi:** Hasil klinik divalidasi penanggung jawab lab yang kompeten dengan PIN; hasil lingkungan oleh tenaga kesling/vektor yang kompeten.
