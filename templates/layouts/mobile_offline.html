@@ -17,6 +17,12 @@
     <img src="/static/img/logo-puskesmas.svg" width="28" height="31" alt="">
     <span><strong>{{if .AdaDesa}}Desa {{.Desa.Nama}}{{else}}e-Pustu{{end}}</strong><small>{{.Unit.Nama}}</small></span>
   </a>{{end}}
+  {{block "m_nav" .}}<nav class="m-nav" aria-label="Menu Pustu">
+  <a href="/rme/pustu#h-hariini">{{icon "list-ordered"}}<span>Kunjungan</span></a>
+  <a href="/rme/pustu#h-cari">{{icon "search"}}<span>Daftar</span></a>
+  <a href="/rme/pustu#h-obat">{{icon "pill"}}<span>Obat</span></a>
+  <a href="/rme/pustu#h-retribusi">{{icon "receipt"}}<span>Setoran</span></a>
+</nav>{{end}}
   <span class="m-koneksi" id="koneksi" role="status" aria-live="polite" data-online="1"><span class="m-titik" aria-hidden="true"></span><span class="m-koneksi-teks">Daring</span></span>
   <button type="button" class="icon-btn" id="btn-tema" aria-label="Ganti tema tampilan" title="Ganti tema tampilan"><span class="tema-bulat" aria-hidden="true"></span></button>
   {{if .Pengguna}}<div class="menu-wrap" id="notif" data-notif="/rme/notifikasi">
@@ -48,12 +54,6 @@
   {{template "content" .}}
   <p class="muted small version">Prototipe, bukan sistem produksi · versi {{.Version}}</p>
 </main>
-{{block "m_nav" .}}<nav class="m-nav" aria-label="Menu Pustu">
-  <a href="/rme/pustu#h-hariini">{{icon "list-ordered"}}<span>Kunjungan</span></a>
-  <a href="/rme/pustu#h-cari">{{icon "search"}}<span>Daftar</span></a>
-  <a href="/rme/pustu#h-obat">{{icon "pill"}}<span>Obat</span></a>
-  <a href="/rme/pustu#h-retribusi">{{icon "receipt"}}<span>Setoran</span></a>
-</nav>{{end}}
 <div id="drawer-scrim" class="scrim" hidden></div>
 <aside id="drawer" class="drawer" hidden role="dialog" aria-modal="true" aria-label="Detail">
   <div class="drawer-head"><button type="button" class="btn btn-ghost" id="drawer-close">Tutup {{icon "x"}}</button></div>

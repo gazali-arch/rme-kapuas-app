@@ -806,3 +806,76 @@ document.addEventListener('click', function (e) {
     if (navigator.vibrate) { navigator.vibrate(10); }
   });
 }());
+
+/* ---------- Keluar: konfirmasi di tempat (AGENTS 4, tanpa pindah halaman) ----------
+   Tautan /rme/keluar membuka kotak konfirmasi di atas halaman; latar dikaburkan. Klik di luar kotak, Esc, atau Batal
+   menutupnya. Halaman /rme/keluar tetap ada untuk peramban tanpa JavaScript. */
+(function () {
+  var asal = null;
+  function tutup() {
+    var d = document.getElementById('keluar-dialog');
+    if (!d) { return; }
+    d.parentNode.removeChild(d);
+    document.removeEventListener('keydown', esc);
+    if (asal && asal.focus) { asal.focus(); }
+  }
+  function esc(e) { if (e.key === 'Escape') { tutup(); } }
+  function el(tag, kelas, teks) {
+    var x = document.createElement(tag);
+    if (kelas) { x.className = kelas; }
+    if (teks) { x.textContent = teks; }
+    return x;
+  }
+  function buka() {
+    if (document.getElementById('keluar-dialog')) { return; }
+    asal = document.activeElement;
+    var panel = document.getElementById('user-panel');
+    if (panel) {
+      panel.hidden = true;
+      var tb = document.getElementById('btn-user');
+      if (tb) { tb.setAttribute('aria-expanded', 'false'); }
+    }
+    var judul = panel ? panel.querySelector('.dd-judul') : null;
+    var nama = judul ? judul.textContent.trim() : '';
+    var w = el('div', 'sesi-peringatan kabur');
+    w.id = 'keluar-dialog';
+    w.setAttribute('role', 'alertdialog');
+    w.setAttribute('aria-modal', 'true');
+    w.setAttribute('aria-labelledby', 'keluar-judul');
+    var k = el('div', 'sesi-kotak');
+    var h = el('h2', '', 'Keluar dari akun?');
+    h.id = 'keluar-judul';
+    k.appendChild(h);
+    if (nama) {
+      var p = el('p', '', 'Akun ');
+      p.appendChild(el('strong', '', nama));
+      p.appendChild(document.createTextNode('.'));
+      k.appendChild(p);
+    }
+    k.appendChild(el('p', 'muted small', 'Isian yang sedang dikerjakan sudah tersimpan otomatis. Setelah keluar, Anda perlu masuk lagi untuk melanjutkan.'));
+    var aksi = el('div', 'keluar-aksi');
+    var f = el('form');
+    f.method = 'post';
+    f.action = '/keluar';
+    var ya = el('button', 'btn btn-primary', 'Ya, keluar');
+    ya.type = 'submit';
+    f.appendChild(ya);
+    var batal = el('button', 'btn btn-outline', 'Batal');
+    batal.type = 'button';
+    batal.addEventListener('click', tutup);
+    aksi.appendChild(f);
+    aksi.appendChild(batal);
+    k.appendChild(aksi);
+    w.appendChild(k);
+    w.addEventListener('click', function (e) { if (e.target === w) { tutup(); } });
+    document.addEventListener('keydown', esc);
+    document.body.appendChild(w);
+    ya.focus();
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href="/rme/keluar"]') : null;
+    if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) { return; }
+    e.preventDefault();
+    buka();
+  });
+}());
