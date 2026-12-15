@@ -21,6 +21,16 @@ pada setiap PDF resmi), 8B.E (QR publik dua lapis, nama tersamar, rincian dengan
   Bila kosong: diturunkan dari `APP_TOTP_KEY` dengan label terpisah; di lingkungan uji kunci uji tetap.
 - Image Docker memuat Typst 0.15.1 (image resmi dipatok digest); CI memasang Typst untuk menguji PDF sungguhan.
 
+## Tahap 2: Hasil Laboratorium
+
+- `templates/typst/hasil_lab.typ` (versi `hasil_lab 2026.1`): kop Puskesmas, identitas pasien (NIK tersamar), dokter
+  peminta, tabel pemeriksaan (hasil, satuan, nilai rujukan menurut jenis kelamin, keterangan Rendah/Tinggi/Kritis,
+  kode LOINC), penanda nilai kritis, catatan, validator dan waktu validasi, QR dan PIN verifikasi, sidik SHA-256.
+- Unduhan **PDF resmi (ber-QR)** di layar hasil yang sudah divalidasi (`/rme/lab/{vid}/pdf`, izin laboratorium);
+  audit `PRINT_CERT`. Nomor dokumen `LAB/<kode Puskesmas>/<no. kunjungan>/<tahun>` tampil di layar hasil.
+- Verifikasi publik memakai alamat yang sama: lapis pertama tanpa nama asli dan tanpa nilai hasil; lapis kedua (PIN)
+  menampilkan nama, tanggal, validator, dan hasil per pemeriksaan.
+
 ## Menjalankan di laptop/PC
 
 PDF resmi memerlukan Typst (±40 MB). Tanpa Typst, tombol PDF kembali ke versi cetak HTML. Pemasangan (opsional):
@@ -30,5 +40,8 @@ PDF resmi memerlukan Typst (±40 MB). Tanpa Typst, tombol PDF kembali ke versi c
 
 1. Font surat: AGENTS menyebut Liberation Sans/Carlito untuk surat dinas, tetapi font itu belum ada di
    `static/fonts`; sementara memakai Roboto.
-2. Dokumen berikutnya yang dibuat PDF-nya (surat keterangan sehat, hasil lab, rujukan, laporan PMK) dan format resminya.
+2. Dokumen berikutnya yang dibuat PDF-nya (surat keterangan sehat, rujukan, laporan PMK) dan format resminya.
+4. Format resmi lembar hasil laboratorium Puskesmas tidak ada di referensi; susunan memakai unsur umum (identitas,
+   pemeriksaan, hasil, satuan, nilai rujukan, validator). Katalog pemeriksaan saat ini tidak memuat pemeriksaan
+   sensitif (HIV, sifilis); bila ditambahkan, hasilnya perlu ditahan dari verifikasi publik lapis kedua.
 3. Tanda tangan elektronik tersertifikasi (BSrE) belum ada; PDF menyebut tanda tangan PIN internal.

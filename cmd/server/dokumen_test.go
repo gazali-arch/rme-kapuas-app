@@ -68,3 +68,42 @@ func ujiPDFdanVerifikasiSKL(t *testing.T, srv *httptest.Server, pr *klien, rid s
 		t.Error("form Cek Keaslian Dokumen harus mengenali kode dokumen resmi")
 	}
 }
+
+// ujiPDFdanVerifikasiLab: hasil laboratorium tervalidasi dapat diunduh sebagai PDF ber-QR, dan verifikasi QR publik
+// lapis pertama tidak memuat nama asli maupun nilai hasil; lapis kedua (PIN) memuat hasil.
+func ujiPDFdanVerifikasiLab(t *testing.T, srv *httptest.Server, l *klien, vid string) {
+	t.Helper()
+	_, page, _ := l.get(t, "/rme/lab/"+vid, nil)
+	no := regexp.MustCompile(`LAB/[A-Za-z0-9.\-]+/V-\d+/\d{4}`).FindString(page)
+	if no == "" || !strings.Contains(page, "/rme/lab/"+vid+"/pdf") {
+		t.Fatal("halaman hasil lab tervalidasi tanpa nomor dokumen atau tombol PDF")
+	}
+	code, pdf, h := l.do(t, l.tahan, http.MethodGet, "/rme/lab/"+vid+"/pdf", nil, nil)
+	if _, err := exec.LookPath("typst"); err == nil {
+		if code != http.StatusOK || h.Get("Content-Type") != "application/pdf" || !strings.HasPrefix(pdf, "%PDF") {
+			t.Errorf("PDF hasil lab = %d %q (%d byte)", code, h.Get("Content-Type"), len(pdf))
+		}
+	} else if code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "pdf=tidak") {
+		t.Errorf("PDF hasil lab tanpa Typst = %d %q", code, h.Get("Location"))
+	}
+	cfg := config.Load()
+	cfg.Env = "staging"
+	pen := dokumen.NewPenanda(dokumen.Kunci(cfg, nil))
+	kode, pin := pen.Kode(dokumen.JenisLab, no), pen.PIN(dokumen.JenisLab, no)
+	tm := tamu(t, srv)
+	code, page, _ = tm.get(t, "/public/verify-qr/"+kode, nil)
+	if code != http.StatusOK || !strings.Contains(page, "Hasil Laboratorium") || !strings.Contains(page, no) || !strings.Contains(page, "P***** D****") {
+		t.Fatalf("verifikasi hasil lab lapis pertama = %d", code)
+	}
+	for _, larang := range []string{"Paulus", "Glukosa sewaktu", "Kritis"} {
+		if strings.Contains(page, larang) {
+			t.Errorf("lapis pertama verifikasi hasil lab memuat %q", larang)
+		}
+	}
+	if _, page := tm.post(t, "/public/verify-qr/"+kode, url.Values{"pin": {pin}}, nil); !strings.Contains(page, "Paulus Dummy") || !strings.Contains(page, "Glukosa sewaktu") || !strings.Contains(page, "Kritis rendah") {
+		t.Error("PIN benar harus membuka hasil laboratorium")
+	}
+	if code, _, _ := masuk(t, srv, "loket1").get(t, "/rme/lab/"+vid+"/pdf", nil); code != http.StatusForbidden {
+		t.Errorf("loket mengunduh PDF hasil lab = %d, want 403", code)
+	}
+}

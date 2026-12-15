@@ -9,7 +9,9 @@ import (
 
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/qrsvg"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/typst"
@@ -82,5 +84,35 @@ func TestPDFKeteranganLahir(t *testing.T) {
 	}
 	if _, err := m.Cetak(context.Background(), "../rahasia", d, nil); err == nil {
 		t.Error("nama template dengan jalur harus ditolak")
+	}
+}
+
+// TestPDFHasilLab menyusun PDF hasil laboratorium sungguhan bila Typst terpasang.
+func TestPDFHasilLab(t *testing.T) {
+	m := typst.Baru(rmekapuas.Assets, "", 2)
+	if !m.Tersedia() {
+		t.Skip("Typst belum terpasang; uji PDF dilewati")
+	}
+	now := time.Date(2026, 12, 15, 2, 0, 0, 0, time.UTC)
+	b := loket.Baris{K: loket.Kunjungan{ID: "V-0009", Daftar: now, Nakes: "dr. Contoh A"},
+		P: loket.Pasien{Nama: "Paulus Dummy", NoRM: "RM-100008", NIK: "9999000000000008", JK: "L", TglLahir: time.Date(1999, 4, 25, 0, 0, 0, 0, time.UTC)}}
+	h := lab.Hasil{VID: "V-0009", Valid: true, ValidOleh: "ATLM Contoh", ValidAt: now, Catatan: "sampel #1 [uji] $x$",
+		Item: []lab.Item{{Kode: "GDS", Nilai: "45", Tanda: "LL"}, {Kode: "HB", Nilai: "14", Tanda: "N"}}}
+	order := []rajal.LabDef{{Kode: "GDS", Nama: "Glukosa sewaktu", LOINC: "2345-7", Satuan: "mg/dL"}, {Kode: "HB", Nama: "Hemoglobin", LOINC: "718-7", Satuan: "g/dL"}}
+	d := DataLab(loket.Unit{ID: "pkm-mantangai", Nama: "Puskesmas Mantangai", Kode: "P6203"}, b, h, order, now)
+	if d.No != "LAB/P6203/V-0009/2026" || !d.Kritis || d.Baris[0].Tanda != "Kritis rendah" || d.Baris[1].Tanda != "" || d.Pasien.NIK == b.P.NIK {
+		t.Fatalf("data hasil lab = %+v", d)
+	}
+	d.VerifikasiURL, d.PIN = "https://contoh.id/public/verify-qr/AAAA", "1234"
+	svg, err := qrsvg.SVG(d.VerifikasiURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pdf, err := m.Cetak(context.Background(), "hasil_lab", d, map[string][]byte{"qr.svg": []byte(svg)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.HasPrefix(pdf, []byte("%PDF")) {
+		t.Error("hasil bukan PDF")
 	}
 }
