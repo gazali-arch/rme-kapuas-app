@@ -1,0 +1,30 @@
+{{define "layout"}}{{template "dinkes" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "shield-check"}} A-Dinkes</h1><p class="muted small">Dinas Kesehatan Kab. Kapuas · {{tgl .Now}} · {{jam .Now}}</p></div>
+</header>
+<p class="demo-banner" role="note">{{icon "info"}} Tahap 1: layar pantauan, hanya baca. Layar ini hanya memuat angka agregat per Puskesmas, tanpa data pasien.</p>
+<div class="dk-dua">
+  <section class="card" aria-labelledby="h-tb">
+    <h2 id="h-tb">Tutup buku {{.BulanNama}}</h2>
+    <dl class="dk-ringkas">
+      <div><dt>Disahkan tepat waktu</dt><dd>{{.RingkasTb.Disahkan}}</dd></div>
+      <div><dt>Dikunci sistem</dt><dd>{{.RingkasTb.Otomatis}}</dd></div>
+      <div><dt>Draf berjalan</dt><dd>{{.RingkasTb.Draf}}</dd></div>
+    </dl>
+    <p class="muted small">Dari {{.TotalUnit}} Puskesmas. Batas pengesahan tanggal 5 pukul 23.59 WIB bulan berikutnya.</p>
+    <a class="btn btn-outline btn-sm" href="/dinkes/tutup-buku?bulan={{.Bulan}}">{{icon "calendar-days"}} Lihat per Puskesmas</a>
+  </section>
+  <section class="card" aria-labelledby="h-sk">
+    <h2 id="h-sk">Sinkronisasi SATUSEHAT</h2>
+    <dl class="dk-ringkas">
+      <div><dt>Perlu perbaikan</dt><dd>{{.Jumlah.DeadLetter}}</dd></div>
+      <div><dt>Gagal sementara</dt><dd>{{.Jumlah.GagalSementara}}</dd></div>
+      <div><dt>Menunggu</dt><dd>{{add .Jumlah.Menunggu .Jumlah.MenungguKonfigurasi}}</dd></div>
+      <div><dt>Berhasil</dt><dd>{{.Jumlah.Berhasil}}</dd></div>
+    </dl>
+    <p class="muted small">{{if .Pengirim}}Pengirim ke SATUSEHAT terpasang.{{else}}Pengirim ke SATUSEHAT belum terpasang: pekerjaan menunggu konfigurasi, bukan gagal.{{end}}</p>
+    <a class="btn btn-outline btn-sm" href="/dinkes/sinkron">{{icon "refresh-cw"}} Lihat per Puskesmas</a>
+  </section>
+</div>
+{{end}}

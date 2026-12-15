@@ -1,0 +1,32 @@
+{{define "layout"}}{{template "dinkes" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "calendar-days"}} Tutup Buku {{.TotalUnit}} Puskesmas</h1><p class="muted small">Periode {{.BulanNama}} · {{tgl .Now}} · {{jam .Now}}</p></div>
+  <a class="btn btn-ghost btn-sm" href="/dinkes">Kembali ke beranda</a>
+</header>
+<form class="inline-form" method="get" action="/dinkes/tutup-buku">
+  <label class="small muted" for="bulan">Bulan laporan</label>
+  <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+  <button class="btn btn-outline" type="submit">Tampilkan</button>
+</form>
+<dl class="dk-ringkas">
+  <div><dt>Disahkan tepat waktu</dt><dd>{{.RingkasTb.Disahkan}}</dd></div>
+  <div><dt>Dikunci sistem</dt><dd>{{.RingkasTb.Otomatis}}</dd></div>
+  <div><dt>Draf berjalan</dt><dd>{{.RingkasTb.Draf}}</dd></div>
+</dl>
+<section class="card" aria-labelledby="h-tb">
+  <h2 id="h-tb">Status per Puskesmas</h2>
+  {{if .Tutup}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Nama Puskesmas</th><th>Kecamatan</th><th>Status</th><th>Oleh</th><th>Waktu dikunci</th></tr></thead>
+    <tbody>{{range .Tutup}}<tr>
+      <td>{{.Unit.Nama}}</td><td class="small">{{.Unit.Kecamatan}}</td>
+      <td>{{template "status_tutup" .}}</td>
+      <td class="small">{{if .Oleh}}{{.Oleh}}{{else}}<span class="muted">-</span>{{end}}</td>
+      <td class="small mono">{{if .Waktu.IsZero}}<span class="muted">-</span>{{else}}{{tgl .Waktu}} {{jam .Waktu}}{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  <p class="muted small">Draf berjalan berarti belum disahkan Kepala Puskesmas dan belum lewat batas. Pengesahan dilakukan Kepala Puskesmas tanggal 1 sampai 5; setelah itu sistem mengunci laporan. Membuka kunci belum tersedia di tahap ini.</p>
+  {{else}}<div class="empty">{{icon "calendar-days"}}<p>Daftar Puskesmas belum termuat.</p></div>{{end}}
+</section>
+{{end}}
