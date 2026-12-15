@@ -1,11 +1,12 @@
 -- +goose Up
+-- Idempoten (IF NOT EXISTS) karena migrasi ini sempat bernomor 00028 sebelum dipindah ke 00029.
 -- Labkesda tahap 1 (PRD 3.5): rujukan spesimen dari laboratorium Puskesmas ke Labkesda Kabupaten dengan pelacakan status
 -- DIKIRIM, DITERIMA, DIPERIKSA, SELESAI (atau DITOLAK). Spesimen memuat data minimum pasien (nama tersamar, jenis kelamin, umur).
 INSERT INTO facilities (id, nama, jenis, kecamatan, alamat)
 VALUES ('labkesda-kapuas', 'Labkesda Kabupaten Kapuas', 'LABKESDA', 'Selat', 'Kabupaten Kapuas, Kalimantan Tengah')
 ON CONFLICT (id) DO NOTHING;
 
-CREATE TABLE spesimen (
+CREATE TABLE IF NOT EXISTS spesimen (
     kode         text        PRIMARY KEY,
     tahun        integer     NOT NULL,
     urut         integer     NOT NULL CHECK (urut >= 1),
@@ -17,11 +18,11 @@ CREATE TABLE spesimen (
     diubah_at    timestamptz NOT NULL,
     UNIQUE (tahun, urut)
 );
-CREATE INDEX spesimen_dibuat ON spesimen (dibuat_at);
-CREATE INDEX spesimen_asal ON spesimen (unit_asal, dibuat_at);
+CREATE INDEX IF NOT EXISTS spesimen_dibuat ON spesimen (dibuat_at);
+CREATE INDEX IF NOT EXISTS spesimen_asal ON spesimen (unit_asal, dibuat_at);
 
 -- +goose StatementBegin
-CREATE FUNCTION spesimen_tolak_ubah() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION spesimen_tolak_ubah() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF OLD.status IN ('SELESAI', 'DITOLAK') THEN
         RAISE EXCEPTION 'spesimen % sudah % dan terkunci', OLD.kode, OLD.status USING ERRCODE = 'insufficient_privilege';
@@ -31,8 +32,11 @@ END;
 $$;
 -- +goose StatementEnd
 
+DROP TRIGGER IF EXISTS spesimen_kunci ON spesimen;
 CREATE TRIGGER spesimen_kunci BEFORE UPDATE ON spesimen FOR EACH ROW EXECUTE FUNCTION spesimen_tolak_ubah();
+DROP TRIGGER IF EXISTS spesimen_tanpa_hapus ON spesimen;
 CREATE TRIGGER spesimen_tanpa_hapus BEFORE DELETE ON spesimen FOR EACH ROW EXECUTE FUNCTION tolak_hapus();
+DROP TRIGGER IF EXISTS spesimen_tanpa_truncate ON spesimen;
 CREATE TRIGGER spesimen_tanpa_truncate BEFORE TRUNCATE ON spesimen FOR EACH STATEMENT EXECUTE FUNCTION tolak_hapus();
 
 -- +goose Down
