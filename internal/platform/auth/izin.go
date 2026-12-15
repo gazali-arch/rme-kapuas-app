@@ -23,6 +23,7 @@ const (
 	IzinIGD           Izin = "igd"               // UGD, Rawat Inap, dan PONED (layanan 24 jam di gedung Puskesmas)
 	IzinPustu         Izin = "pustu"             // layanan titik jejaring desa (Pustu/UPKDK), terbatas pada desa penugasan
 	IzinManajemen     Izin = "manajemen"         // P1–P2–P3 Klaster 1 Manajemen (AGENTS 8.1): Kapus, PJ Klaster, Admin
+	IzinPosyandu      Izin = "posyandu"          // e-Posyandu: pencatatan kader di Posyandu penugasan (PRD 3.3)
 	IzinDinkes        Izin = "dinkes"            // ruang kerja A-Dinkes (/dinkes): pantauan lintas Puskesmas, hanya peran Dinkes
 )
 
@@ -43,7 +44,9 @@ var matriks = map[string][]Izin{
 	"lab_analyst":         {IzinLab, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"pj_klaster":          {IzinLaporan, IzinIsiLaporan, IzinManajemen, IzinPengaturan},
 	"koordinator_program": {IzinPengaturan},
-	"dinkes_bidang":       {IzinLaporan, IzinLaporanKab, IzinDinkes, IzinPengaturan},
+	// Kader hanya mencatat kegiatan Posyandunya. Tanpa izin periksa, identitas lengkap, atau laporan (AGENTS 3.2, 11.7).
+	"kader_posyandu": {IzinPosyandu, IzinPengaturan},
+	"dinkes_bidang":  {IzinLaporan, IzinLaporanKab, IzinDinkes, IzinPengaturan},
 }
 
 // Boleh menyatakan apakah peran memegang izin. Peran tidak dikenal tidak memegang izin apa pun.
@@ -67,6 +70,8 @@ func Landing(peran string) string {
 	switch {
 	case Boleh(peran, IzinPustu):
 		return "/rme/pustu"
+	case Boleh(peran, IzinPosyandu):
+		return "/rme/posyandu"
 	case Boleh(peran, IzinLoket):
 		return "/rme/loket"
 	case Boleh(peran, IzinApotek):

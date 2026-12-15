@@ -1,0 +1,5 @@
+versi,pemeriksaan,kelompok,umur_min_bulan,umur_maks_bulan,min,max,rujuk,sumber
+2026.1,lila,BUMIL,0,9999,0,234,ya,Definisi operasional e-PKP Klaster 2: ibu hamil risiko KEK bila LILA kurang dari 23.5 cm
+2026.1,lila,BUMIL,0,9999,235,9999,tidak,Definisi operasional e-PKP Klaster 2
+2026.1,lila,BALITA,6,59,0,114,ya,Definisi operasional e-PKP Klaster 2: LILA kurang dari 11.5 cm pada balita 6-59 bulan
+2026.1,lila,BALITA,6,59,115,9999,tidak,Definisi operasional e-PKP Klaster 2

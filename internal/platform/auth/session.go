@@ -16,6 +16,8 @@ type Penugasan struct {
 	Peran, FacilityID string
 	// Desa adalah kode desa penugasan nakes_pustu (satu akun per nakes, ditugaskan ke satu desa); kosong untuk peran lain.
 	Desa string
+	// Posyandu adalah ID Posyandu tempat kader_posyandu bertugas; kosong untuk peran lain.
+	Posyandu string
 }
 
 // User adalah akun petugas.

@@ -1,0 +1,59 @@
+{{define "layout"}}{{template "mobile_offline" .}}{{end}}
+{{define "m_app"}}e-Posyandu{{end}}
+{{define "m_brand"}}{{template "posyandu_brand" .}}{{end}}
+{{define "m_nav"}}{{template "posyandu_nav" .}}{{end}}
+{{define "m_masuk"}}/login/posyandu{{end}}
+{{define "content"}}
+{{template "posyandu_head" .}}
+{{if not .Ada}}
+<section class="card"><div class="empty">{{icon "map-pin"}}<p>{{.Alasan}}</p><a class="btn btn-outline" href="/rme/pengaturan/panduan">Lihat panduan</a></div></section>
+{{else}}
+{{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
+{{with .Pesan}}<p class="form-note warn" role="alert">{{.}}</p>{{end}}
+<section class="card" aria-labelledby="h-aksi">
+  <h2 id="h-aksi">Mau mencatat siapa?</h2>
+  <div class="pos-aksi">
+    {{range .M.Kelompok}}<a class="pos-tombol{{if eq .Kode $.Pilih}} aktif{{end}}" href="/rme/posyandu?kelompok={{.Kode}}#h-cari" {{if eq .Kode $.Pilih}}aria-current="true"{{end}}>{{icon .Ikon}}<strong>{{.Nama}}</strong><small>{{.Keterangan}}</small></a>{{end}}
+  </div>
+</section>
+<section class="card" aria-labelledby="h-cari">
+  <h2 id="h-cari">Cari sasaran{{if .Pilih}} · {{$.M.NamaKelompok .Pilih}}{{end}}</h2>
+  <form method="get" action="/rme/posyandu#h-cari" class="cari-form">
+    {{if .Pilih}}<input type="hidden" name="kelompok" value="{{.Pilih}}">{{end}}
+    <label class="small muted" for="nama">Nama lengkap dan tanggal lahir (warga Desa {{.Desa.Nama}})</label>
+    <input class="form-control" id="nama" name="nama" value="{{.Q.Nama}}" placeholder="Nama lengkap" autocomplete="off">
+    <input class="form-control" name="tgl" type="date" value="{{.Q.Tgl}}" aria-label="Tanggal lahir">
+    <button class="btn btn-primary" type="submit">{{icon "search"}} Cari</button>
+  </form>
+  <form method="get" action="/rme/posyandu#h-cari" class="cari-form">
+    {{if .Pilih}}<input type="hidden" name="kelompok" value="{{.Pilih}}">{{end}}
+    <label class="small muted" for="q">Atau NIK / No. RM</label>
+    <input class="form-control mono" id="q" name="q" value="{{.Q.Q}}" autocomplete="off" inputmode="numeric">
+    <button class="btn btn-outline" type="submit">Cari</button>
+  </form>
+  {{if .Dicari}}
+    {{if .Hasil}}
+    <ul class="pos-hasil">{{range $s := .Hasil}}<li>
+      <p><strong>{{$s.P.Nama}}</strong><br><span class="muted small">{{$s.P.JKLabel}} · {{$s.P.Umur $.Now}} · {{$s.P.Desa}}</span></p>
+      <div class="inline-form">{{range $s.Kelompok}}{{if or (not $.Pilih) (eq .Kode $.Pilih)}}<a class="btn btn-primary btn-sm" href="/rme/posyandu/catat/{{.Kode}}/{{$s.P.ID}}">Catat {{.Nama}}</a>{{end}}{{else}}<span class="muted small">Tidak termasuk kelompok sasaran Posyandu (periksa umur dan tanggal lahir).</span>{{end}}</div>
+    </li>{{end}}</ul>
+    {{else if not .Pesan}}<div class="empty">{{icon "user-plus"}}<p>Sasaran tidak ditemukan. Periksa ejaan nama dan tanggal lahir, atau daftarkan sebagai sasaran baru.</p><a class="btn btn-primary" href="/rme/posyandu/baru?nama={{.Q.Nama}}&amp;tgl_lahir={{.Q.Tgl}}&amp;nik={{.Q.Q}}">Sasaran baru</a></div>{{end}}
+  {{else}}<p class="muted small">Belum terdaftar? <a href="/rme/posyandu/baru">Daftarkan sasaran baru</a>.</p>{{end}}
+</section>
+<section class="card" aria-labelledby="h-hariini">
+  <h2 id="h-hariini">Tercatat hari ini</h2>
+  {{if .HariIni}}
+  <ul class="pos-hasil">{{range .HariIni}}<li>
+    <p><strong>{{.Nama}}</strong> <span class="chip">{{$.M.NamaKelompok .C.Kelompok}}</span>{{if .C.Rujuk}} <span class="chip st-wait">Perlu dirujuk</span>{{end}}<br>
+      <span class="muted small">{{jam .C.Waktu}}{{with index .C.Isian "bb"}} · BB {{.}} kg{{end}}{{with .C.Selisih}} · {{.}}{{end}}</span></p>
+    <a class="btn btn-ghost btn-sm" href="/rme/posyandu/hasil/{{.C.ID}}">Lihat</a>
+  </li>{{end}}</ul>
+  {{else}}<div class="empty">{{icon "list-ordered"}}<p>Belum ada catatan hari ini. Pilih kelompok di atas lalu cari sasaran.</p><a class="btn btn-outline" href="#h-aksi">Mulai mencatat</a></div>{{end}}
+</section>
+<section class="card" aria-labelledby="h-cadangan">
+  <h2 id="h-cadangan">Cadangan data</h2>
+  <p class="muted small">Unduh salinan catatan hari ini (berkas .json) sebelum Posyandu ditutup. Simpan di HP sendiri dan jangan dibagikan; berisi nama sasaran. Setiap unduhan tercatat.</p>
+  <a class="btn btn-outline" href="/rme/posyandu/cadangan.json" download>{{icon "archive"}} Unduh cadangan hari ini</a>
+</section>
+{{end}}
+{{end}}

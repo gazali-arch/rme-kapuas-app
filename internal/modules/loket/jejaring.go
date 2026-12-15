@@ -398,3 +398,42 @@ func (s *Store) RekapJejaring(u Unit, kodeDesa string, dari, sampai time.Time) [
 	})
 	return out
 }
+
+// PosyanduByID mengembalikan Posyandu menurut ID.
+func (s *Store) PosyanduByID(id string) (PosyanduOpsi, bool) {
+	for _, p := range s.Posyandu {
+		if p.ID == id {
+			return p, true
+		}
+	}
+	return PosyanduOpsi{}, false
+}
+
+// PosyanduUnit mengembalikan Posyandu di desa wilayah kerja unit, urut desa lalu nama.
+func (s *Store) PosyanduUnit(u Unit) []PosyanduOpsi {
+	desa := map[string]string{}
+	for _, d := range s.Desa {
+		if d.Puskesmas == u.Nama {
+			desa[d.Kode] = d.Nama
+		}
+	}
+	var out []PosyanduOpsi
+	for _, p := range s.Posyandu {
+		if _, ok := desa[p.KodeDesa]; ok {
+			out = append(out, p)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if desa[out[i].KodeDesa] != desa[out[j].KodeDesa] {
+			return desa[out[i].KodeDesa] < desa[out[j].KodeDesa]
+		}
+		return out[i].Nama < out[j].Nama
+	})
+	return out
+}
+
+// PosyanduDiUnit menyatakan Posyandu berada di wilayah kerja unit.
+func (s *Store) PosyanduDiUnit(id string, u Unit) bool {
+	p, ok := s.PosyanduByID(id)
+	return ok && s.DesaDiUnit(p.KodeDesa, u)
+}

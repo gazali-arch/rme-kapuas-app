@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f766e">
-  <title>{{.Title}} · e-Pustu Kab. Kapuas</title>
+  <title>{{.Title}} · {{block "m_app" .}}e-Pustu{{end}} Kab. Kapuas</title>
   <link rel="icon" href="data:,">
   <script src="/static/js/theme-init.js"></script>
   <link rel="stylesheet" href="/static/css/app.css">
@@ -13,10 +13,10 @@
 {{if .Staging}}<div class="staging-banner" role="status">LINGKUNGAN UJI COBA — DATA DUMMY</div>{{end}}
 <a class="skip" href="#konten">Lewati ke konten</a>
 <header class="m-top">
-  <a class="m-brand" href="/rme/pustu" aria-label="Beranda Pustu">
+  {{block "m_brand" .}}<a class="m-brand" href="/rme/pustu" aria-label="Beranda Pustu">
     <img src="/static/img/logo-puskesmas.svg" width="28" height="31" alt="">
     <span><strong>{{if .AdaDesa}}Desa {{.Desa.Nama}}{{else}}e-Pustu{{end}}</strong><small>{{.Unit.Nama}}</small></span>
-  </a>
+  </a>{{end}}
   <span class="m-koneksi" id="koneksi" role="status" aria-live="polite" data-online="1"><span class="m-titik" aria-hidden="true"></span><span class="m-koneksi-teks">Daring</span></span>
   <button type="button" class="icon-btn" id="btn-tema" aria-label="Ganti tema tampilan" title="Ganti tema tampilan"><span class="tema-bulat" aria-hidden="true"></span></button>
   {{if .Pengguna}}<div class="menu-wrap" id="notif" data-notif="/rme/notifikasi">
@@ -48,12 +48,12 @@
   {{template "content" .}}
   <p class="muted small version">Prototipe, bukan sistem produksi · versi {{.Version}}</p>
 </main>
-<nav class="m-nav" aria-label="Menu Pustu">
+{{block "m_nav" .}}<nav class="m-nav" aria-label="Menu Pustu">
   <a href="/rme/pustu#h-hariini">{{icon "list-ordered"}}<span>Kunjungan</span></a>
   <a href="/rme/pustu#h-cari">{{icon "search"}}<span>Daftar</span></a>
   <a href="/rme/pustu#h-obat">{{icon "pill"}}<span>Obat</span></a>
   <a href="/rme/pustu#h-retribusi">{{icon "receipt"}}<span>Setoran</span></a>
-</nav>
+</nav>{{end}}
 <div id="drawer-scrim" class="scrim" hidden></div>
 <aside id="drawer" class="drawer" hidden role="dialog" aria-modal="true" aria-label="Detail">
   <div class="drawer-head"><button type="button" class="btn btn-ghost" id="drawer-close">Tutup {{icon "x"}}</button></div>
@@ -70,7 +70,7 @@
   <div class="sesi-kotak">
     <h2 id="sesi-habis-judul">Sesi sudah berakhir</h2>
     <p>Demi keamanan data pasien, sesi diakhiri setelah 30 menit tanpa aktivitas. Isian yang belum tersimpan masih ada di layar; salin bila perlu, lalu masuk kembali.</p>
-    <div class="keluar-aksi"><a class="btn btn-primary" id="sesi-masuk" href="/login/pustu">Masuk kembali</a></div>
+    <div class="keluar-aksi"><a class="btn btn-primary" id="sesi-masuk" href="{{block "m_masuk" .}}/login/pustu{{end}}">Masuk kembali</a></div>
   </div>
 </div>
 <script src="/static/js/app.js"></script>

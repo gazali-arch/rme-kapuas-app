@@ -29,6 +29,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/manajemen"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pengaturan"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/posyandu"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pustu"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
@@ -465,6 +466,21 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	ph := pustu.New(cfg, rend, store)
 	ph.Rj, ph.Farmasi = periksa, farmasi // resep dan sub-stok obat desa
 	ph.Routes(mux)
+	posMaster, err := posyandu.MuatMaster(rmekapuas.Assets, cat)
+	if err != nil {
+		return nil, fmt.Errorf("data e-Posyandu: %w", err)
+	}
+	posCatat := posyandu.NewStore(posMaster, store.Now)
+	posCatat.Audit = store.Catat
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := posCatat.PakaiPenyimpan(ctx, &posyandu.Postgres{Pool: pool})
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan e-Posyandu ke database: %w", err)
+		}
+	}
+	posyandu.New(cfg, rend, store, posCatat).Routes(mux)
 	mMaster, err := manajemen.MuatMaster(rmekapuas.Assets)
 	if err != nil {
 		return nil, fmt.Errorf("data manajemen: %w", err)
@@ -527,6 +543,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/ranap", Izin: auth.IzinIGD},           // rawat inap: dokter, perawat, bidan
 		{Awalan: "/rme/igd", Izin: auth.IzinIGD},             // UGD, Rawat Inap, dan PONED
 		{Awalan: "/rme/pustu", Izin: auth.IzinPustu},         // titik layanan jejaring desa: hanya nakes Pustu
+		{Awalan: "/rme/posyandu", Izin: auth.IzinPosyandu},   // e-Posyandu: hanya kader di Posyandu penugasannya
 		{Awalan: "/rme/manajemen", Izin: auth.IzinManajemen}, // P1–P2–P3 Klaster 1: Kapus, PJ Klaster, Admin (AGENTS 8.1)
 		{Awalan: "/rme/laporan", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/dasbor", Izin: auth.IzinLaporan},
