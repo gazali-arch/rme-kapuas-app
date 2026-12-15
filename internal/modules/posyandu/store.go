@@ -29,9 +29,16 @@ type Catatan struct {
 	Isian    map[string]string
 	Temuan   []Temuan
 	Selisih  string // perubahan berat badan dibanding penimbangan sebelumnya di kelompok yang sama
+	Sumber   string // "daring" (formulir) atau "luring" (dicatat tanpa sinyal, dikirim kemudian)
 	Oleh     string
 	OlehID   string
 }
+
+// Sumber catatan.
+const (
+	SumberDaring = "daring"
+	SumberLuring = "luring"
+)
 
 // Rujuk menyatakan catatan memuat temuan yang perlu dirujuk ke nakes.
 func (c Catatan) Rujuk() bool { return AdaRujuk(c.Temuan) }
@@ -84,17 +91,24 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	sort.SliceStable(cs, func(i, j int) bool { return cs[i].Waktu.Before(cs[j].Waktu) })
 	for i := range cs {
 		s.tambah(cs[i])
 	}
-	sort.SliceStable(s.urut, func(i, j int) bool { return s.urut[i].Waktu.Before(s.urut[j].Waktu) })
 	s.simpan = p
 	return nil
 }
 
 func (s *Store) tambah(c Catatan) *Catatan {
 	x := &c
-	s.urut = append(s.urut, x) // catatan baru selalu paling akhir; muat awal diurutkan sekali di PakaiPenyimpan
+	// Catatan luring dapat bertanggal lebih awal: sisipkan pada urutan waktunya (biasanya di akhir).
+	i := len(s.urut)
+	for i > 0 && s.urut[i-1].Waktu.After(c.Waktu) {
+		i--
+	}
+	s.urut = append(s.urut, nil)
+	copy(s.urut[i+1:], s.urut[i:])
+	s.urut[i] = x
 	s.mutasi[c.MutasiID], s.byID[c.ID] = x, x
 	return x
 }
@@ -111,6 +125,7 @@ func salin(c *Catatan) Catatan {
 
 // Simpan menyimpan satu catatan. Isian sudah divalidasi; temuan dan selisih berat badan dihitung di sini. Bila
 // client_mutation_id sudah tersimpan, catatan lama dikembalikan dengan baru=false (tidak ada catatan ganda).
+// c.Waktu kosong berarti sekarang; catatan luring membawa waktu pencatatan yang sudah diperiksa pemanggil.
 func (s *Store) Simpan(ctx context.Context, c Catatan, jk string, bulan int, oleh audit.Pelaku) (Catatan, bool, error) {
 	if !MutasiSah(c.MutasiID) {
 		return Catatan{}, false, ErrMutasi
@@ -130,7 +145,13 @@ func (s *Store) Simpan(ctx context.Context, c Catatan, jk string, bulan int, ole
 		return salin(lama), false, nil
 	}
 	c.ID = "PSY-" + c.MutasiID
-	c.Waktu = s.Now().Truncate(time.Microsecond)
+	if c.Waktu.IsZero() {
+		c.Waktu = s.Now()
+	}
+	c.Waktu = c.Waktu.Truncate(time.Microsecond)
+	if c.Sumber == "" {
+		c.Sumber = SumberDaring
+	}
 	c.Temuan = s.M.Nilai(c.Kelompok, jk, bulan, c.Isian)
 	c.Selisih = s.selisih(c)
 	if s.simpan != nil {
@@ -159,7 +180,7 @@ func (s *Store) selisih(c Catatan) string {
 	}
 	for i := len(s.urut) - 1; i >= 0; i-- {
 		x := s.urut[i]
-		if x.PasienID != c.PasienID || x.Kelompok != c.Kelompok {
+		if x.PasienID != c.PasienID || x.Kelompok != c.Kelompok || !x.Waktu.Before(c.Waktu) {
 			continue
 		}
 		lama, ok := rajal.Persepuluhan(x.Isian["bb"])

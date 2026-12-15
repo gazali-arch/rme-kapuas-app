@@ -480,7 +480,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan e-Posyandu ke database: %w", err)
 		}
 	}
-	posyandu.New(cfg, rend, store, posCatat).Routes(mux)
+	posH := posyandu.New(cfg, rend, store, posCatat)
+	posH.Aset = rmekapuas.Assets // service worker mode tanpa sinyal
+	posH.Routes(mux)
 	mMaster, err := manajemen.MuatMaster(rmekapuas.Assets)
 	if err != nil {
 		return nil, fmt.Errorf("data manajemen: %w", err)
