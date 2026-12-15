@@ -166,6 +166,8 @@ type hasilPage struct {
 	Kritis  bool
 	Status  string
 	Sukses  string
+	PDF     string // hasil percobaan unduh PDF: "tidak" (Typst belum terpasang) atau "gagal"
+	NoDok   string // nomor dokumen hasil (tercetak pada PDF)
 }
 
 func (h *Handler) muat(w http.ResponseWriter, r *http.Request) (hasilPage, bool) {
@@ -179,6 +181,7 @@ func (h *Handler) muat(w http.ResponseWriter, r *http.Request) (hasilPage, bool)
 		return hasilPage{}, false
 	}
 	d := hasilPage{pageBase: b, B: row}
+	d.NoDok = NomorDokumen(b.Unit, row)
 	d.H, d.Ada = h.s.Hasil(vid)
 	d.Catatan = d.H.Catatan
 	d.Status, _, d.Kritis = h.s.status(vid, order)
@@ -193,6 +196,9 @@ func (h *Handler) hasil(w http.ResponseWriter, r *http.Request) {
 	d, ok := h.muat(w, r)
 	if !ok {
 		return
+	}
+	if v := r.URL.Query().Get("pdf"); v == "tidak" || v == "gagal" {
+		d.PDF = v
 	}
 	switch r.URL.Query().Get("ok") {
 	case "simpan":

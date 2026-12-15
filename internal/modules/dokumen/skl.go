@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
 )
@@ -46,6 +47,7 @@ type Pemeriksa struct {
 	Pen  Penanda
 	Lk   *loket.Store
 	Inap *ranap.Store
+	Lab  *lab.Store // nil: hasil laboratorium tidak diverifikasi
 	Now  func() time.Time
 
 	mu    sync.Mutex
@@ -90,19 +92,28 @@ func infoSKL(t temuanSKL, kode string) Info {
 
 // Cari mengembalikan ringkasan publik dokumen: status, nomor, faskes, penandatangan, dan nama tersamar.
 func (p *Pemeriksa) Cari(kode string) (Info, bool) {
-	t, ok := p.cariSKL(kode)
-	if !ok {
-		return Info{}, false
+	if t, ok := p.cariSKL(kode); ok {
+		return infoSKL(t, kode), true
 	}
-	return infoSKL(t, kode), true
+	if t, ok := p.cariLab(kode); ok {
+		return infoLab(t, kode), true
+	}
+	return Info{}, false
 }
 
 // BukaRincian membuka isi dokumen bila PIN verifikasi fisik cocok. Paling banyak 5 percobaan salah per dokumen dalam
 // 15 menit.
 func (p *Pemeriksa) BukaRincian(kode, pin string) (Info, error) {
-	t, ok := p.cariSKL(kode)
-	if !ok {
+	t, okSKL := p.cariSKL(kode)
+	tl, okLab := p.cariLab(kode)
+	if !okSKL && !okLab {
 		return Info{}, ErrPIN
+	}
+	jenis, no := JenisSKL, ""
+	if okSKL {
+		no = t.B.SKL.No
+	} else {
+		jenis, no = JenisLab, NomorLab(tl.U, tl.B)
 	}
 	now := p.Now()
 	p.mu.Lock()
@@ -120,13 +131,18 @@ func (p *Pemeriksa) BukaRincian(kode, pin string) (Info, error) {
 		p.mu.Unlock()
 		return Info{}, ErrTerblokir
 	}
-	if pin != p.Pen.PIN(JenisSKL, t.B.SKL.No) {
+	if pin != p.Pen.PIN(jenis, no) {
 		p.gagal[kode] = append(baru, now)
 		p.mu.Unlock()
 		return Info{}, ErrPIN
 	}
 	delete(p.gagal, kode)
 	p.mu.Unlock()
+	if okLab {
+		in := infoLab(tl, kode)
+		in.NamaSamar, in.Rincian = "", p.rincianLab(tl)
+		return in, nil
+	}
 	in := infoSKL(t, kode)
 	d := DataSKL(t.R, t.B, t.Ibu, t.U, p.Inap.M, now)
 	in.NamaSamar = ""

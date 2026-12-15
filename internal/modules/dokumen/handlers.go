@@ -23,6 +23,8 @@ type Handler struct {
 // Routes mendaftarkan rute. Keterangan Lahir berada di bawah /rme/ranap (izin UGD, Rawat Inap, PONED).
 func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/ranap/{rid}/skl/{idx}/pdf", h.sklPDF)
+	// Hasil laboratorium tervalidasi berada di bawah /rme/lab (izin laboratorium).
+	mux.HandleFunc("GET /rme/lab/{vid}/pdf", h.labPDF)
 }
 
 // AlamatVerifikasi menyusun alamat publik verifikasi QR dari permintaan.
@@ -58,30 +60,53 @@ func (h *Handler) sklPDF(w http.ResponseWriter, r *http.Request) {
 	d := DataSKL(x, b, ibu, u, h.Pem.Inap.M, h.Pem.Now())
 	kode := h.Pem.Pen.Kode(JenisSKL, b.SKL.No)
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, kode), h.Pem.Pen.PIN(JenisSKL, b.SKL.No)
-	svg, err := qrsvg.SVG(d.VerifikasiURL)
-	if err != nil {
-		log.Printf("QR Keterangan Lahir: %v", err)
-		http.Redirect(w, r, kembali+"?pdf=gagal", http.StatusSeeOther) // #nosec G710 -- jalur lokal dari ID yang disandikan
-		return
+	h.kirimPDF(w, r, kembali, "keterangan_lahir", "keterangan-lahir.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF Keterangan Lahir "+b.SKL.No, x.ID)
+}
+
+// kirimPDF menyusun PDF dari template; galat mengarahkan kembali dengan ?pdf=tidak|gagal.
+func (h *Handler) kirimPDF(w http.ResponseWriter, r *http.Request, kembali, templat, nama, alamat string, data any, auditAksi, target string) {
+	svg, err := qrsvg.SVG(alamat)
+	var pdf []byte
+	if err == nil {
+		pdf, err = h.Mesin.Cetak(r.Context(), templat, data, map[string][]byte{"qr.svg": []byte(svg)})
 	}
-	pdf, err := h.Mesin.Cetak(r.Context(), "keterangan_lahir", d, map[string][]byte{"qr.svg": []byte(svg)})
 	if err != nil {
 		alasan := "gagal"
 		if errors.Is(err, typst.ErrTidakTersedia) {
 			alasan = "tidak"
 		} else {
-			log.Printf("PDF Keterangan Lahir %s: %v", b.SKL.No, err)
+			log.Printf("PDF %s: %v", templat, err)
 		}
 		http.Redirect(w, r, kembali+"?pdf="+alasan, http.StatusSeeOther) // #nosec G710 -- jalur lokal dari ID yang disandikan
 		return
 	}
 	if sess, ok := auth.FromContext(r.Context()); ok {
-		h.Pem.Lk.Catat(sess.Pelaku(unit), "PRINT_CERT PDF Keterangan Lahir "+b.SKL.No, x.ID)
+		h.Pem.Lk.Catat(sess.Pelaku(auth.UnitID(r)), auditAksi, target)
 	}
 	w.Header().Set("Content-Type", "application/pdf")
-	w.Header().Set("Content-Disposition", `inline; filename="keterangan-lahir.pdf"`)
+	w.Header().Set("Content-Disposition", `inline; filename="`+nama+`"`)
 	w.Header().Set("Cache-Control", "no-store")
-	if _, err := w.Write(pdf); err != nil {
+	if _, err := w.Write(pdf); err != nil { // #nosec G705 -- berkas PDF dari Typst (Content-Type application/pdf, nosniff), bukan HTML
 		log.Printf("tulis PDF: %v", err)
 	}
+}
+
+func (h *Handler) labPDF(w http.ResponseWriter, r *http.Request) {
+	vid := r.PathValue("vid")
+	unit := auth.UnitID(r)
+	b, ok := h.Pem.Lk.KunjunganByID(vid)
+	if h.Pem.Lab == nil || !ok || h.Pem.Lk.UnitKunjungan(vid) != unit {
+		http.NotFound(w, r)
+		return
+	}
+	hs, ada := h.Pem.Lab.Hasil(vid)
+	if !ada || !hs.Valid {
+		http.NotFound(w, r)
+		return
+	}
+	u := h.Pem.Lk.UnitByID(unit)
+	d := DataLab(u, b, hs, h.Pem.Lab.Order(vid), h.Pem.Now())
+	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisLab, d.No)), h.Pem.Pen.PIN(JenisLab, d.No)
+	h.kirimPDF(w, r, "/rme/lab/"+url.PathEscape(vid), "hasil_lab", "hasil-laboratorium.pdf", d.VerifikasiURL, d,
+		"PRINT_CERT PDF Hasil Laboratorium "+d.No, vid)
 }

@@ -1076,6 +1076,7 @@ func TestLaboratoriumAlurOrderHasil(t *testing.T) {
 	if _, page, _ := l.get(t, "/rme/lab/"+vid, nil); !strings.Contains(page, "Divalidasi oleh") || !strings.Contains(page, "ATLM Contoh I") {
 		t.Error("layar hasil harus menampilkan status tervalidasi")
 	}
+	ujiPDFdanVerifikasiLab(t, srv, l, vid)
 	if code, _ := l.post(t, "/rme/lab/"+vid+"/simpan", url.Values{"aksi": {"simpan"}, "n_GDS": {"100"}, "n_HB": {"14"}}, nil); code != http.StatusUnprocessableEntity {
 		t.Errorf("ubah setelah validasi = %d, want 422", code)
 	}

@@ -2,6 +2,7 @@
 {{define "content"}}
 {{template "lab_head" .}}
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{if eq .PDF "tidak"}}<p class="form-note warn" role="alert">PDF resmi belum dapat dibuat di server ini (program Typst belum terpasang).</p>{{else if eq .PDF "gagal"}}<p class="form-note warn" role="alert">PDF resmi belum berhasil dibuat. Coba lagi; bila tetap gagal, laporkan ke Admin.</p>{{end}}
 {{with .Sukses}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
 <section class="card pasien-bar" aria-label="Pasien">
   <div><strong>{{.B.P.Nama}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · <span class="mono">{{.B.P.NoRM}}</span></span></div>
@@ -18,8 +19,9 @@
     <tbody>{{range .Isian}}<tr><td>{{.D.Nama}}</td><td class="r mono"><strong>{{.Nilai}}</strong></td><td class="small">{{.D.Satuan}}</td><td class="small mono">{{.Rujukan}}</td><td>{{template "lab_tanda" .Tanda}}</td></tr>{{end}}</tbody>
   </table>
   {{with .H.Catatan}}<p class="small">Catatan: {{.}}</p>{{end}}
+  <p class="small muted">No. dokumen <span class="mono">{{.NoDok}}</span></p>
   <p class="small muted">Diisi oleh {{.H.DiisiOleh}} pada {{tgl .H.DiisiAt}} {{jam .H.DiisiAt}}.</p>
-  <p><a class="btn btn-ghost" href="/rme/lab">Kembali ke daftar</a></p>
+  <p class="row-actions"><a class="btn btn-primary" href="/rme/lab/{{.B.K.ID}}/pdf">{{icon "file-text"}} Unduh PDF resmi (ber-QR)</a><a class="btn btn-ghost" href="/rme/lab">Kembali ke daftar</a></p>
   {{else}}
   <p class="muted small">Isi angka dengan titik atau koma untuk desimal (paling banyak satu angka di belakang koma). Tanda normal, rendah, tinggi, atau kritis dihitung otomatis menurut jenis kelamin pasien setelah disimpan.</p>
   <form method="post" action="/rme/lab/{{.B.K.ID}}/simpan" class="form-stack">

@@ -319,3 +319,25 @@ func (pg *Postgres) Muat(ctx context.Context, sejak time.Time) ([]Hasil, error) 
 	}
 	return out, nil
 }
+
+// Tervalidasi mengembalikan seluruh hasil tervalidasi yang termuat di memori (untuk verifikasi QR dokumen).
+func (s *Store) Tervalidasi() []Hasil {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]Hasil, 0, len(s.hasil))
+	for _, h := range s.hasil {
+		if h.Valid {
+			out = append(out, h)
+		}
+	}
+	return out
+}
+
+// NomorDokumen menyusun nomor dokumen hasil laboratorium: kode Puskesmas, nomor kunjungan, tahun kunjungan.
+func NomorDokumen(u loket.Unit, b loket.Baris) string {
+	kode := u.Kode
+	if kode == "" {
+		kode = u.ID
+	}
+	return fmt.Sprintf("LAB/%s/%s/%d", kode, b.K.ID, b.K.Daftar.In(loket.WIB).Year())
+}
