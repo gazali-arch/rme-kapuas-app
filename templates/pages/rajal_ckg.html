@@ -12,6 +12,9 @@
 </section>
 
 {{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} CKG selesai {{jam .E.SelesaiAt}} dan terkunci.</p>{{template "ttd_info" .E}}{{end}}
+{{if eq .PDF "tidak"}}<p class="form-note warn" role="alert">PDF resmi belum dapat dibuat di server ini (program Typst belum terpasang).</p>{{else if eq .PDF "gagal"}}<p class="form-note warn" role="alert">PDF resmi belum berhasil dibuat. Coba lagi; bila tetap gagal, laporkan ke Admin.</p>{{else if eq .PDF "syarat"}}<p class="form-note warn" role="alert">Surat Keterangan Sehat diterbitkan dari CKG yang ditandatangani dokter tanpa hasil tidak normal.</p>{{end}}
+{{if .BolehSKS}}<p class="row-actions"><a class="btn btn-primary" href="/rme/poli/periksa/{{.B.K.ID}}/surat-sehat">{{icon "file-text"}} Unduh Surat Keterangan Sehat (PDF ber-QR)</a> <span class="muted small">No. <span class="mono">{{.NoSKS}}</span></span></p>
+{{else if .Kunci}}{{if not .Abnormal}}{{with .E.TTD}}{{if ne .Peran "dokter"}}<p class="muted small">Surat Keterangan Sehat ditandatangani dokter; CKG ini ditandatangani {{.Peran}}.</p>{{end}}{{end}}{{end}}{{end}}
 {{if .BukanPaket}}<p class="form-note warn" role="alert">Peserta berusia {{.Umur}} tahun. Paket CKG di RME tersedia untuk balita dan anak prasekolah (1–6 tahun), usia sekolah dan remaja (7–17 tahun), dewasa, dan lansia. Bayi baru lahir belum tersedia.</p>{{end}}
 
 {{if .Syarat}}

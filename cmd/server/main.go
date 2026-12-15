@@ -310,7 +310,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		}
 	}
 	// PDF resmi ber-QR (Typst) dan verifikasi QR publik dua lapis (AGENTS 5, 8B.E).
-	pemDok := &dokumen.Pemeriksa{Pen: dokumen.NewPenanda(dokumen.Kunci(cfg, kunciAcak)), Lk: store, Inap: inap, Lab: labor, Now: store.Now}
+	pemDok := &dokumen.Pemeriksa{Pen: dokumen.NewPenanda(dokumen.Kunci(cfg, kunciAcak)), Lk: store, Inap: inap, Lab: labor, Rj: periksa, Now: store.Now}
 	pub.SetDokumen(pemDok)
 	(&dokumen.Handler{Mesin: typst.Baru(rmekapuas.Assets, cfg.TypstBin, cfg.TypstMaks), Pem: pemDok, TrustProxy: cfg.TrustProxy}).Routes(mux)
 	antrean := satusehat.NewStore(store.Now)

@@ -9,6 +9,7 @@ import (
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
 )
 
@@ -47,7 +48,8 @@ type Pemeriksa struct {
 	Pen  Penanda
 	Lk   *loket.Store
 	Inap *ranap.Store
-	Lab  *lab.Store // nil: hasil laboratorium tidak diverifikasi
+	Lab  *lab.Store   // nil: hasil laboratorium tidak diverifikasi
+	Rj   *rajal.Store // nil: Surat Keterangan Sehat tidak diverifikasi
 	Now  func() time.Time
 
 	mu    sync.Mutex
@@ -98,6 +100,9 @@ func (p *Pemeriksa) Cari(kode string) (Info, bool) {
 	if t, ok := p.cariLab(kode); ok {
 		return infoLab(t, kode), true
 	}
+	if t, ok := p.cariSKS(kode); ok {
+		return infoSKS(t, kode), true
+	}
 	return Info{}, false
 }
 
@@ -106,14 +111,22 @@ func (p *Pemeriksa) Cari(kode string) (Info, bool) {
 func (p *Pemeriksa) BukaRincian(kode, pin string) (Info, error) {
 	t, okSKL := p.cariSKL(kode)
 	tl, okLab := p.cariLab(kode)
+	var tsk temuanSKS
+	okSKS := false
 	if !okSKL && !okLab {
+		tsk, okSKS = p.cariSKS(kode)
+	}
+	if !okSKL && !okLab && !okSKS {
 		return Info{}, ErrPIN
 	}
 	jenis, no := JenisSKL, ""
-	if okSKL {
+	switch {
+	case okSKL:
 		no = t.B.SKL.No
-	} else {
+	case okLab:
 		jenis, no = JenisLab, NomorLab(tl.U, tl.B)
+	default:
+		jenis, no = JenisSKS, NomorSKS(tsk.U, tsk.B)
 	}
 	now := p.Now()
 	p.mu.Lock()
@@ -138,6 +151,11 @@ func (p *Pemeriksa) BukaRincian(kode, pin string) (Info, error) {
 	}
 	delete(p.gagal, kode)
 	p.mu.Unlock()
+	if okSKS {
+		in := infoSKS(tsk, kode)
+		in.NamaSamar, in.Rincian = "", rincianSKS(tsk, now)
+		return in, nil
+	}
 	if okLab {
 		in := infoLab(tl, kode)
 		in.NamaSamar, in.Rincian = "", p.rincianLab(tl)

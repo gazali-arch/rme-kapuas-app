@@ -354,7 +354,11 @@ func (h *Handler) periksa(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if ModeCKG(row.K) {
-		h.render(w, http.StatusOK, "rajal_ckg", "layout", h.halamanCKG(row, b))
+		d := h.halamanCKG(row, b)
+		if v := r.URL.Query().Get("pdf"); v == "tidak" || v == "gagal" || v == "syarat" {
+			d.PDF = v
+		}
+		h.render(w, http.StatusOK, "rajal_ckg", "layout", d)
 		return
 	}
 	d := h.halaman(r, row, b)
@@ -805,6 +809,9 @@ func statusBagian(e Encounter, errs map[string]string, porISPA bool) map[string]
 // ckgPage adalah data layar Kunjungan CKG.
 type ckgPage struct {
 	pageBase
+	PDF            string // hasil unduh Surat Keterangan Sehat: "tidak", "gagal", atau "syarat"
+	BolehSKS       bool   // CKG ditandatangani dokter tanpa hasil tidak normal: Surat Keterangan Sehat dapat diunduh
+	NoSKS          string // nomor Surat Keterangan Sehat
 	B              loket.Baris
 	E              Encounter
 	F              map[string]string
@@ -842,6 +849,10 @@ func (h *Handler) halamanCKG(row loket.Baris, b pageBase) ckgPage {
 	d.BukanPaket = d.Umur >= 0 && d.Umur < UsiaMinCKGDewasa && !d.Balita && !d.Sekolah
 	d.Lansia = d.Umur >= 60
 	d.Hasil, d.Abnormal = h.hasilCKG(row, b.Now, e)
+	d.BolehSKS = e.Selesai && e.TTD != nil && e.TTD.Peran == "dokter" && !d.Abnormal && !d.BukanPaket
+	if d.BolehSKS {
+		d.NoSKS = NomorSKS(b.Unit, row)
+	}
 	if d.Balita {
 		d.Bulan = UmurBulan(row.P, b.Now)
 		d.ItemBalita = h.s.Cat.ItemBalitaUmur(d.Umur)
