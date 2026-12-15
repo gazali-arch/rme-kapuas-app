@@ -30,6 +30,9 @@ type Handler struct {
 	r    *web.Renderer
 	lk   *loket.Store
 	s    *Store
+	// Pratinjau impor Excel yang menunggu disimpan (excel_handlers.go).
+	impMu sync.Mutex
+	imp   map[string]*sesiImpor
 }
 
 // New membuat Handler.
