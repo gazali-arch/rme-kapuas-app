@@ -1,5 +1,16 @@
 {{define "qr_result"}}
 {{if .Kosong}}<p class="muted small">Masukkan kode verifikasi yang tertera di bawah QR pada dokumen.</p>
+{{else if .Doc}}
+<div class="qr-ok" role="status">
+  <strong>{{if .Doc.SidikSah}}Dokumen sah{{else if .Doc.Ditandatangani}}Tanda tangan tidak sah{{else}}Dokumen terdaftar, belum ditandatangani{{end}}</strong>
+  <dl class="dl small">
+    <dt>Jenis</dt><dd>{{.Doc.Jenis}}</dd>
+    <dt>Nomor</dt><dd class="mono">{{.Doc.Nomor}}</dd>
+    <dt>Faskes</dt><dd>{{.Doc.Faskes}}</dd>
+    <dt>Atas nama</dt><dd>{{.Doc.NamaSamar}}</dd>
+  </dl>
+  <a class="btn btn-outline btn-sm" href="/public/verify-qr/{{.Kode}}">Lihat verifikasi lengkap</a>
+</div>
 {{else if .Valid}}
 <div class="qr-ok" role="status">
   <strong>Dokumen sah (contoh)</strong>

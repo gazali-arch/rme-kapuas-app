@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/dokumen"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
@@ -90,6 +91,8 @@ type Handler struct {
 	auth *auth.Service // bila terisi, portal "rme" dan "pustu" memakai akun dan sesi sungguhan
 	// sandiDemo ditampilkan pada layar masuk lingkungan uji.
 	sandiDemo string
+	// dok memeriksa kode QR dokumen resmi; nil: hanya kode contoh.
+	dok *dokumen.Pemeriksa
 }
 
 // New membuat Handler.
@@ -106,6 +109,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /public/wilker/{id}", h.wilayahKerja)
 	mux.HandleFunc("GET /public/puskesmas/{id}", h.puskesmas)
 	mux.HandleFunc("GET /public/cek-qr", h.cekQR)
+	mux.HandleFunc("GET /public/verify-qr/{kode}", h.verifikasi)
+	mux.HandleFunc("POST /public/verify-qr/{kode}", h.verifikasiPIN)
 	mux.HandleFunc("GET /public/peta/pulau", h.petaPulau)
 	mux.HandleFunc("GET /login/{portal}", h.loginPage)
 	mux.HandleFunc("GET /login/{portal}/lupa-sandi", h.lupaSandi)
@@ -529,6 +534,60 @@ type qrData struct {
 	Kode   string
 	Valid  bool
 	Kosong bool
+	Doc    *dokumen.Info // dokumen resmi yang ditemukan (selain kode contoh)
+}
+
+type verifikasiData struct {
+	page
+	Kode    string
+	Ada     bool
+	I       dokumen.Info
+	Terbuka bool   // PIN cocok: rincian tampil
+	Pesan   string // galat PIN
+}
+
+// SetDokumen mengaktifkan verifikasi QR dokumen resmi (AGENTS 8B.E.3).
+func (h *Handler) SetDokumen(p *dokumen.Pemeriksa) { h.dok = p }
+
+// verifikasi menampilkan lapis pertama: status, nomor, faskes, penandatangan, dan nama tersamar.
+func (h *Handler) verifikasi(w http.ResponseWriter, r *http.Request) {
+	d := verifikasiData{page: h.base("Verifikasi dokumen"), Kode: r.PathValue("kode")}
+	if h.dok != nil {
+		d.I, d.Ada = h.dok.Cari(d.Kode)
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	status := http.StatusOK
+	if !d.Ada {
+		status = http.StatusNotFound
+	}
+	h.render(w, status, "verifikasi", "layout", d)
+}
+
+// verifikasiPIN membuka lapis kedua (rincian isi) bila PIN verifikasi fisik pada surat cocok.
+func (h *Handler) verifikasiPIN(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<10)
+	d := verifikasiData{page: h.base("Verifikasi dokumen"), Kode: r.PathValue("kode")}
+	if h.dok == nil {
+		h.render(w, http.StatusNotFound, "verifikasi", "layout", d)
+		return
+	}
+	d.I, d.Ada = h.dok.Cari(d.Kode)
+	if !d.Ada {
+		h.render(w, http.StatusNotFound, "verifikasi", "layout", d)
+		return
+	}
+	pin := strings.TrimSpace(r.PostFormValue("pin"))
+	in, err := h.dok.BukaRincian(d.Kode, pin)
+	switch {
+	case errors.Is(err, dokumen.ErrTerblokir):
+		d.Pesan = "Terlalu banyak percobaan PIN untuk dokumen ini. Coba lagi 15 menit lagi."
+	case err != nil:
+		d.Pesan = "PIN tidak sesuai. Periksa PIN verifikasi yang tercetak pada surat."
+	default:
+		d.I, d.Terbuka = in, true
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	h.render(w, http.StatusOK, "verifikasi", "layout", d)
 }
 
 func (h *Handler) cekQR(w http.ResponseWriter, r *http.Request) {
@@ -537,6 +596,11 @@ func (h *Handler) cekQR(w http.ResponseWriter, r *http.Request) {
 		kode = kode[:40]
 	}
 	d := qrData{Kode: kode, Kosong: kode == "", Valid: strings.EqualFold(kode, "DEMO-123456")}
+	if h.dok != nil && !d.Kosong && !d.Valid {
+		if in, ok := h.dok.Cari(kode); ok {
+			d.Doc = &in
+		}
+	}
 	h.render(w, http.StatusOK, "home", "qr_result", d)
 }
 

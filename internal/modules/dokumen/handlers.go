@@ -1,0 +1,87 @@
+package dokumen
+
+import (
+	"errors"
+	"log"
+	"net/http"
+	"net/url"
+	"strconv"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/qrsvg"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/typst"
+)
+
+// Handler melayani unduhan PDF resmi (di bawah /rme/, izin menurut awalan jalurnya).
+type Handler struct {
+	Mesin *typst.Mesin
+	Pem   *Pemeriksa
+	// TrustProxy: alamat QR mengikuti X-Forwarded-Proto/Host dari reverse proxy tepercaya.
+	TrustProxy bool
+}
+
+// Routes mendaftarkan rute. Keterangan Lahir berada di bawah /rme/ranap (izin UGD, Rawat Inap, PONED).
+func (h *Handler) Routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /rme/ranap/{rid}/skl/{idx}/pdf", h.sklPDF)
+}
+
+// AlamatVerifikasi menyusun alamat publik verifikasi QR dari permintaan.
+func (h *Handler) AlamatVerifikasi(r *http.Request, kode string) string {
+	skema, host := "http", r.Host
+	if r.TLS != nil {
+		skema = "https"
+	}
+	if h.TrustProxy {
+		if p := r.Header.Get("X-Forwarded-Proto"); p == "https" || p == "http" {
+			skema = p
+		}
+		if x := r.Header.Get("X-Forwarded-Host"); x != "" {
+			host = x
+		}
+	}
+	u := url.URL{Scheme: skema, Host: host, Path: "/public/verify-qr/" + kode}
+	return u.String()
+}
+
+func (h *Handler) sklPDF(w http.ResponseWriter, r *http.Request) {
+	kembali := "/rme/ranap/" + url.PathEscape(r.PathValue("rid")) + "/skl/" + url.PathEscape(r.PathValue("idx"))
+	x, ok := h.Pem.Inap.Get(r.PathValue("rid"))
+	idx, err := strconv.Atoi(r.PathValue("idx"))
+	unit := auth.UnitID(r)
+	if !ok || x.Unit != unit || x.Persalinan == nil || err != nil || idx < 0 || idx >= len(x.Persalinan.Bayi) || x.Persalinan.Bayi[idx].SKL == nil {
+		http.NotFound(w, r)
+		return
+	}
+	b := x.Persalinan.Bayi[idx]
+	ibu, _ := h.Pem.Lk.PasienByID(x.PasienID)
+	u := h.Pem.Lk.UnitByID(unit)
+	d := DataSKL(x, b, ibu, u, h.Pem.Inap.M, h.Pem.Now())
+	kode := h.Pem.Pen.Kode(JenisSKL, b.SKL.No)
+	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, kode), h.Pem.Pen.PIN(JenisSKL, b.SKL.No)
+	svg, err := qrsvg.SVG(d.VerifikasiURL)
+	if err != nil {
+		log.Printf("QR Keterangan Lahir: %v", err)
+		http.Redirect(w, r, kembali+"?pdf=gagal", http.StatusSeeOther) // #nosec G710 -- jalur lokal dari ID yang disandikan
+		return
+	}
+	pdf, err := h.Mesin.Cetak(r.Context(), "keterangan_lahir", d, map[string][]byte{"qr.svg": []byte(svg)})
+	if err != nil {
+		alasan := "gagal"
+		if errors.Is(err, typst.ErrTidakTersedia) {
+			alasan = "tidak"
+		} else {
+			log.Printf("PDF Keterangan Lahir %s: %v", b.SKL.No, err)
+		}
+		http.Redirect(w, r, kembali+"?pdf="+alasan, http.StatusSeeOther) // #nosec G710 -- jalur lokal dari ID yang disandikan
+		return
+	}
+	if sess, ok := auth.FromContext(r.Context()); ok {
+		h.Pem.Lk.Catat(sess.Pelaku(unit), "PRINT_CERT PDF Keterangan Lahir "+b.SKL.No, x.ID)
+	}
+	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set("Content-Disposition", `inline; filename="keterangan-lahir.pdf"`)
+	w.Header().Set("Cache-Control", "no-store")
+	if _, err := w.Write(pdf); err != nil {
+		log.Printf("tulis PDF: %v", err)
+	}
+}

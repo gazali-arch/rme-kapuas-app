@@ -28,6 +28,13 @@ type Config struct {
 	// Alamat aplikasi ekosistem Dinkes untuk dock portal publik. Kosong berarti tombolnya tampil "belum tersambung".
 	// Bawaan e-PKP dan e-BLUD dari Tim IT Dinkes (Desember 2026); SIMUTU dan SatuData menunggu alamat.
 	URLEPKP, URLEBLUD, URLSIMUTU, URLSatuData string
+	// DokumenKey adalah kunci HMAC untuk kode verifikasi QR dan PIN dokumen resmi (AGENTS 8B.E). Terpisah dari kunci
+	// lain. Kosong: diturunkan dari APP_TOTP_KEY dengan label terpisah, atau kunci uji tetap di lingkungan uji.
+	DokumenKey string
+	// TypstBin adalah lokasi program Typst CLI untuk PDF resmi (AGENTS 1, 5). Kosong: dicari di PATH.
+	TypstBin string
+	// TypstMaks adalah jumlah proses Typst serentak paling banyak (AGENTS 1: 4–8).
+	TypstMaks int
 }
 
 // Load membaca konfigurasi. Nilai bawaan cocok untuk prototipe lokal.
@@ -51,6 +58,9 @@ func Load() Config {
 		URLEBLUD:            get("APP_URL_EBLUD", "https://blud-kapuas-uji.onrender.com/"),
 		URLSIMUTU:           os.Getenv("APP_URL_SIMUTU"),
 		URLSatuData:         os.Getenv("APP_URL_SATUDATA"),
+		DokumenKey:          os.Getenv("APP_DOKUMEN_KEY"),
+		TypstBin:            os.Getenv("APP_TYPST_BIN"),
+		TypstMaks:           batas(getInt("APP_TYPST_MAKS", 4), 1, 8),
 	}
 }
 
@@ -62,6 +72,16 @@ func get(key, def string) string {
 		return v
 	}
 	return def
+}
+
+func batas(n, lo, hi int) int {
+	if n < lo {
+		return lo
+	}
+	if n > hi {
+		return hi
+	}
+	return n
 }
 
 func getInt(key string, def int) int {
