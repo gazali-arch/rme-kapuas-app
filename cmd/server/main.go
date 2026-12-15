@@ -109,9 +109,6 @@ func run() error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if pool != nil {
-		go housekeeping.New(pool).Run(ctx)
-	}
 	pekerjaMu.Lock()
 	for _, f := range pekerjaLatar {
 		go f(ctx)
@@ -470,6 +467,15 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	dk := dinkes.New(cfg, rend, store)
 	dk.Tutup, dk.Antrean = lap, antrean
 	dk.PengirimTerpasang = func() bool { return antrean.Pengirim != nil }
+	dk.Sistem = &dinkes.SistemMemori{}
+	if pool != nil {
+		// Pekerja housekeeping (sesi kedaluwarsa dan partisi bulanan) dijalankan bersama pekerja latar lain; statusnya
+		// dibaca Panel Kesehatan Sistem A-Dinkes.
+		hk := housekeeping.New(pool)
+		daftarkanPekerja(hk.Run)
+		dk.Housekeeping = hk.Status
+		dk.Sistem = &dinkes.SistemPostgres{Pool: pool}
+	}
 	dk.Routes(mux)
 	jejak := kinerja.New(cfg, rend, periksa, farmasi, labor)
 	jejak.Tambahan = func(unitID, userID string, dari, sampai time.Time) []kinerja.Butir {

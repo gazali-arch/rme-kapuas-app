@@ -142,7 +142,7 @@ var Catalog = []*Workspace{
 			{"bridging", "Konfigurasi Bridging dan API", "key-round", "Kredensial BPJS, SATUSEHAT, dan Dukcapil, terisolasi dari Puskesmas.", "1A", "rencana", "PRD 3.6, AGENTS 7", []string{"Token dienkripsi AES-256-GCM"}, "", ""},
 			{"brankas", "Brankas Arsip Terpadu", "archive", "Laporan terkunci, rekap absen, KAK/TOR/RAB BOK, dengan batas pandang per bidang.", "-", "rencana", "PRD 8B.B", []string{"Tanpa akun bersama", "Akun peninjau sementara untuk Inspektorat/BPK"}, "", ""},
 			{"konfigurasi", "Konfigurasi Berversi", "settings", "Terminologi, rasio sasaran dan CBR, indikator dan target PWS, bank pertanyaan SMD.", "-", "rencana", "PRD 11, 12", []string{"Tidak ditulis tetap di kode"}, "", ""},
-			{"sistem", "Panel Kesehatan Sistem", "server", "Query lambat, antrean gagal (DLQ), kapasitas disk, uji restore backup.", "-", "rencana", "PRD 6.6", []string{"Peringatan partisi bulan depan belum ada"}, "", ""},
+			{"sistem", "Panel Kesehatan Sistem", "server", "Query lambat, antrean gagal (DLQ), kapasitas disk, uji restore backup.", "1A", "prototipe", "PRD 6.6", []string{"Peringatan partisi bulan depan belum ada", "Kapasitas disk hanya terbaca di server Linux"}, "", "/dinkes/sistem"},
 		},
 	},
 	{

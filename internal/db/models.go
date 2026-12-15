@@ -128,6 +128,13 @@ type Kecamatan struct {
 	Nama string
 }
 
+type KesehatanQueryBari struct {
+	Cuplikan  string
+	Panggilan int64
+	RataMs    float64
+	TotalMs   float64
+}
+
 type KlaimRanap struct {
 	RawatID    string
 	FacilityID string
@@ -361,6 +368,15 @@ type TutupBuku struct {
 	Oleh       string
 	DikunciAt  time.Time
 	Isi        []byte
+}
+
+type UjiRestoreBackup struct {
+	ID          int64
+	DiujiPada   time.Time
+	Hasil       string
+	Catatan     string
+	DicatatOleh string
+	DicatatAt   time.Time
 }
 
 type User struct {
