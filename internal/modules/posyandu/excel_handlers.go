@@ -129,7 +129,7 @@ func (h *Handler) imporPratinjau(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, impor.BatasUkuranBerkas+(64<<10))
-	if err := r.ParseMultipartForm(1 << 20); err != nil {
+	if err := r.ParseMultipartForm(1 << 20); err != nil { // #nosec G120 -- badan dibatasi MaxBytesReader (5 MB + 64 KB) di atas
 		h.imporGalat(w, r, "Berkas lebih dari 5 MB atau tidak terbaca.")
 		return
 	}
