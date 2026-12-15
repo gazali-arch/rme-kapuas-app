@@ -86,7 +86,7 @@ func (h *Handler) kirimPDF(w http.ResponseWriter, r *http.Request, kembali, temp
 	w.Header().Set("Content-Type", "application/pdf")
 	w.Header().Set("Content-Disposition", `inline; filename="`+nama+`"`)
 	w.Header().Set("Cache-Control", "no-store")
-	if _, err := w.Write(pdf); err != nil {
+	if _, err := w.Write(pdf); err != nil { // #nosec G705 -- berkas PDF dari Typst (Content-Type application/pdf, nosniff), bukan HTML
 		log.Printf("tulis PDF: %v", err)
 	}
 }
