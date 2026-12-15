@@ -227,7 +227,12 @@ func (q *Queries) PenugasanAktif(ctx context.Context, userID string) ([]Penugasa
 	var items []PenugasanAktifRow
 	for rows.Next() {
 		var i PenugasanAktifRow
-		if err := rows.Scan(&i.RoleKode, &i.FacilityID, &i.DesaKode, &i.PosyanduID); err != nil {
+		if err := rows.Scan(
+			&i.RoleKode,
+			&i.FacilityID,
+			&i.DesaKode,
+			&i.PosyanduID,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -353,6 +358,24 @@ func (q *Queries) TugaskanContohDiUnit(ctx context.Context, arg TugaskanContohDi
 		arg.PosyanduID,
 		arg.AssignedBy,
 	)
+	return err
+}
+
+const tugaskanDiSemuaPuskesmas = `-- name: TugaskanDiSemuaPuskesmas :exec
+INSERT INTO user_roles (user_id, role_kode, facility_id, assigned_by)
+SELECT $1::uuid, $2::text, f.id, $3::uuid FROM facilities f
+ WHERE f.jenis = 'PUSKESMAS' AND f.id <> 'pkm-uji'
+ON CONFLICT (user_id, role_kode, COALESCE(facility_id, '')) WHERE revoked_at IS NULL DO NOTHING
+`
+
+type TugaskanDiSemuaPuskesmasParams struct {
+	UserID     string
+	RoleKode   string
+	AssignedBy string
+}
+
+func (q *Queries) TugaskanDiSemuaPuskesmas(ctx context.Context, arg TugaskanDiSemuaPuskesmasParams) error {
+	_, err := q.db.Exec(ctx, tugaskanDiSemuaPuskesmas, arg.UserID, arg.RoleKode, arg.AssignedBy)
 	return err
 }
 
