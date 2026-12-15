@@ -53,7 +53,9 @@ type Handler struct {
 	// Brankas menyimpan arsip administrasi (nil: layar brankas tidak tersedia).
 	Brankas *brankas.Store
 	// Pantauan menyediakan agregat W2 dan SPM per Puskesmas; Peta menyediakan bentuk 17 kecamatan (nil: tanpa peta).
-	Pantauan     PantauanLaporan
+	Pantauan PantauanLaporan
+	// Buka menyimpan pembukaan sementara laporan terkunci oleh Admin A-Dinkes (nil: tanpa fitur buka kunci).
+	Buka         SumberPembukaan
 	Peta         *publicportal.Wilayah
 	Sistem       SumberSistem
 	Housekeeping func() housekeeping.StatusSnapshot
@@ -71,6 +73,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+Awalan, h.beranda)
 	mux.HandleFunc("GET "+Awalan+"/tutup-buku", h.tutupBuku)
 	mux.HandleFunc("GET "+Awalan+"/sinkron", h.sinkron)
+	mux.HandleFunc("POST "+Awalan+"/tutup-buku/buka", h.bukaKunci)
+	mux.HandleFunc("POST "+Awalan+"/tutup-buku/tutup-kembali", h.tutupKembali)
 	mux.HandleFunc("GET "+Awalan+"/peringatan", h.peringatanDini)
 	mux.HandleFunc("GET "+Awalan+"/brankas", h.brankasDaftar)
 	mux.HandleFunc("POST "+Awalan+"/brankas", h.brankasUnggah)
@@ -124,6 +128,10 @@ type page struct {
 	Konf *halamanKonfigurasi
 	Brk  *halamanBrankas
 	Dini *halamanDini
+
+	// Buka kunci.
+	AdminBuka bool
+	Pembukaan []laporan.Pembukaan
 }
 
 func (h *Handler) base(r *http.Request, judul, tab string) page {
@@ -161,11 +169,10 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) tutupBuku(w http.ResponseWriter, r *http.Request) {
-	p := h.base(r, "Tutup Buku 26 Puskesmas", "tutup-buku")
-	awal := bulanDipilih(r.URL.Query().Get("bulan"), p.Now)
-	p.Bulan, p.BulanNama = awal.Format("2006-01"), namaPeriode(awal)
-	p.Pilihan = pilihanBulan(p.Now)
-	p.Tutup, p.RingkasTb = h.susunTutup(r.Context(), awal, p.Now)
+	p := h.halamanTutup(r, bulanDipilih(r.URL.Query().Get("bulan"), h.lk.Now()))
+	if r.URL.Query().Get("ok") != "" {
+		p.Berhasil = "Perubahan kunci laporan tersimpan dan tercatat di jejak aktivitas."
+	}
 	h.catat(r, "VIEW A-Dinkes tutup buku", p.Bulan)
 	h.render(w, "dinkes_tutupbuku", p)
 }

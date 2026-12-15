@@ -309,6 +309,9 @@ func DemoUsers(h Hasher, password string) (*MemUsers, error) {
 		// Petugas Dinkes contoh dengan ruang lingkup berbeda (Brankas Arsip): perencanaan/BOK dan kepegawaian.
 		User{ID: "demo-dinkes1", Username: "dinkes1", Nama: "Pengelola Data Dinkes Contoh", PasswordHash: hash, PINHash: pinHash, Aktif: true,
 			Penugasan: []Penugasan{{Peran: "dinkes_bidang", Bidang: "perencanaan"}}},
+		// Admin A-Dinkes contoh: satu-satunya yang dapat membuka kunci laporan terkunci (bidang admin); tanpa akses berkas bidang lain.
+		User{ID: "demo-admindinkes1", Username: "admindinkes1", Nama: "Admin A-Dinkes Contoh", PasswordHash: hash, PINHash: pinHash, Aktif: true,
+			Penugasan: []Penugasan{{Peran: "dinkes_bidang", Bidang: "admin"}}},
 		User{ID: "demo-dinkes2", Username: "dinkes2", Nama: "Petugas Kepegawaian Dinkes Contoh", PasswordHash: hash, PINHash: pinHash, Aktif: true,
 			Penugasan: []Penugasan{{Peran: "dinkes_bidang", Bidang: "kepegawaian"}}},
 		mk("gfk1", "Petugas GFK Contoh", "gfk"),

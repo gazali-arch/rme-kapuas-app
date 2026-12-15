@@ -53,6 +53,8 @@ type Handler struct {
 	Isian *StoreIsian
 	// Tutup menyimpan tutup buku bulanan. nil: tanpa tutup buku (semua LIVE_DRAFT).
 	Tutup *StoreTutup
+	// Buka menyimpan pembukaan sementara laporan terkunci oleh Admin A-Dinkes (nil: tidak ada pembukaan).
+	Buka *StorePembukaan
 	// FormIsian adalah formulir yang seluruhnya diisi Puskesmas (Formulir 1, 2, 3, 4, 6, 7, 8, 9, 20).
 	FormIsian []FormIsian
 	// Katalog adalah daftar laporan per tema dari data/laporan/katalog.csv.

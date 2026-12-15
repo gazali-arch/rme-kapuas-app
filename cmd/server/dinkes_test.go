@@ -271,3 +271,70 @@ func TestDinkesPeringatanDini(t *testing.T) {
 		}
 	}
 }
+
+// TestDinkesBukaKunci: hanya Admin A-Dinkes (bidang admin) yang membuka kunci bulan terkunci, dengan alasan dan batas
+// 1-7 hari; selama dibuka isian Puskesmas boleh diubah; tutup kembali mengunci lagi; semuanya tercatat di jejak.
+func TestDinkesBukaKunci(t *testing.T) {
+	srv := testServer(t)
+	now := time.Now().In(loket.WIB)
+	if now.Day() <= 5 {
+		t.Skip("bulan lalu belum terkunci sistem sampai tanggal 5")
+	}
+	lalu := time.Date(now.Year(), now.Month()-1, 1, 0, 0, 0, 0, loket.WIB).Format("2006-01")
+	buka := func(unit, bulan, alasan, hari string) url.Values {
+		return url.Values{"unit": {unit}, "bulan": {bulan}, "alasan": {alasan}, "hari": {hari}}
+	}
+	sah := buka("pkm-mantangai", lalu, "Koreksi angka kunjungan atas permintaan Kapus", "3")
+	isian := url.Values{"bulan": {lalu}, "b_I.7": {"3"}}
+	kp := masuk(t, srv, "kapus1")
+	if code, _ := kp.post(t, "/rme/laporan/formulir-10/isian", isian, nil); code != http.StatusConflict {
+		t.Fatalf("isian bulan terkunci = %d, want 409", code)
+	}
+	for _, user := range []string{"dinkes1", "dinkes2", "kapus1", "admin1", "gfk1"} {
+		if code, _ := masuk(t, srv, user).post(t, "/dinkes/tutup-buku/buka", sah, nil); code != http.StatusForbidden {
+			t.Errorf("%s membuka kunci = %d, want 403", user, code)
+		}
+	}
+	ad := masuk(t, srv, "admindinkes1")
+	for nama, f := range map[string]url.Values{
+		"alasan pendek":    buka("pkm-mantangai", lalu, "singkat", "3"),
+		"hari nol":         buka("pkm-mantangai", lalu, sah.Get("alasan"), "0"),
+		"hari delapan":     buka("pkm-mantangai", lalu, sah.Get("alasan"), "8"),
+		"hari bukan angka": buka("pkm-mantangai", lalu, sah.Get("alasan"), "abc"),
+		"unit asing":       buka("pkm-asing", lalu, sah.Get("alasan"), "3"),
+		"bulan jauh":       buka("pkm-mantangai", "2000-01", sah.Get("alasan"), "3"),
+	} {
+		if code, _ := ad.post(t, "/dinkes/tutup-buku/buka", f, nil); code != http.StatusUnprocessableEntity {
+			t.Errorf("%s = %d, want 422", nama, code)
+		}
+	}
+	if code, _ := ad.post(t, "/dinkes/tutup-buku/buka", sah, nil); code != http.StatusSeeOther {
+		t.Fatalf("buka kunci = %d, want 303", code)
+	}
+	if code, _ := ad.post(t, "/dinkes/tutup-buku/buka", sah, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("buka ganda = %d, want 422", code)
+	}
+	if code, _ := kp.post(t, "/rme/laporan/formulir-10/isian", isian, nil); code == http.StatusConflict {
+		t.Error("selama dibuka, isian tidak boleh ditolak 409")
+	}
+	_, page, _ := ad.get(t, "/dinkes/tutup-buku?bulan="+lalu, nil)
+	if !strings.Contains(page, "Dibuka sementara") || !strings.Contains(page, "Dikunci sistem") {
+		t.Error("layar harus menampilkan Dibuka sementara dan status Dikunci sistem")
+	}
+	tutup := url.Values{"unit": {"pkm-mantangai"}, "bulan": {lalu}}
+	if code, _ := ad.post(t, "/dinkes/tutup-buku/tutup-kembali", tutup, nil); code != http.StatusSeeOther {
+		t.Fatalf("tutup kembali = %d, want 303", code)
+	}
+	if code, _ := kp.post(t, "/rme/laporan/formulir-10/isian", isian, nil); code != http.StatusConflict {
+		t.Errorf("isian setelah ditutup kembali = %d, want 409", code)
+	}
+	if code, _ := ad.post(t, "/dinkes/tutup-buku/tutup-kembali", tutup, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("tutup kembali dua kali = %d, want 422", code)
+	}
+	_, jejak, _ := masuk(t, srv, "admin1").get(t, "/rme/admin/jejak", nil)
+	for _, aksi := range []string{"UNLOCK_REPORT_PERIOD", "DENIED UNLOCK_REPORT_PERIOD", "RELOCK_REPORT_PERIOD"} {
+		if !strings.Contains(jejak, aksi) {
+			t.Errorf("jejak harus memuat %s", aksi)
+		}
+	}
+}

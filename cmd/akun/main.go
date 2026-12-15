@@ -5,6 +5,7 @@
 //	akun nonaktif -u <nama.pengguna>
 //	akun sandi    -u <nama.pengguna>
 //	akun reset-totp -u <nama.pengguna>   (HP hilang: cabut aplikasi autentikator)
+//	akun bidang   -u <nama.pengguna> -bidang <kepegawaian|perencanaan|logistik|admin>   (ruang lingkup petugas Dinkes; kosong = cabut)
 //	akun daftar-peran
 //
 // Kata sandi sementara dibuat acak dan ditampilkan sekali; serahkan langsung kepada petugas. Butuh DATABASE_URL.
@@ -40,6 +41,7 @@ func jalan(args []string) error {
 	nama := fs.String("nama", "", "nama lengkap")
 	peran := fs.String("peran", "", "kode peran, mis. dokter, perawat, bidan, loket_kasir, admin_puskesmas, kapus")
 	pkm := fs.String("puskesmas", "", "ID Puskesmas, mis. pkm-mantangai")
+	bidang := fs.String("bidang", "", "ruang lingkup bidang petugas Dinkes: kepegawaian, perencanaan, logistik, atau admin")
 	if err := fs.Parse(args[1:]); err != nil {
 		return fmt.Errorf("argumen: %w", err)
 	}
@@ -80,6 +82,12 @@ func jalan(args []string) error {
 		}
 		catat("ASSIGN peran " + *peran + " " + *pkm)
 		fmt.Printf("Peran %s di %s ditambahkan untuk %s.\n", *peran, *pkm, *user)
+	case "bidang":
+		if err := auth.TetapkanBidang(ctx, pool, *user, *bidang); err != nil {
+			return fmt.Errorf("%s: %w", args[0], err)
+		}
+		catat("ASSIGN bidang dinkes_bidang " + *bidang)
+		fmt.Printf("Bidang %q ditetapkan untuk %s.\n", *bidang, *user)
 	case "nonaktif":
 		if err := auth.Nonaktifkan(ctx, pool, *user); err != nil {
 			return fmt.Errorf("%s: %w", args[0], err)

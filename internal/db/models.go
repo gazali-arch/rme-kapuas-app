@@ -241,6 +241,18 @@ type Patient struct {
 	NamaWali      *string
 }
 
+type PembukaanTutupBuku struct {
+	ID            int64
+	FacilityID    string
+	Periode       string
+	Alasan        string
+	DibukaOleh    string
+	DibukaAt      time.Time
+	BerlakuSampai time.Time
+	DitutupAt     *time.Time
+	DitutupOleh   *string
+}
+
 type Pemeriksaan struct {
 	EncounterID string
 	VisitedAt   time.Time

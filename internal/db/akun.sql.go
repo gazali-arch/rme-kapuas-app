@@ -346,7 +346,7 @@ type TetapkanBidangDinkesParams struct {
 	Sistem   string
 }
 
-// Ruang lingkup bidang petugas Dinkes (kepegawaian, perencanaan, atau logistik) menentukan berkas Brankas Arsip yang dapat dibuka.
+// Ruang lingkup bidang petugas Dinkes (kepegawaian, perencanaan, logistik, atau admin) menentukan berkas Brankas Arsip yang dapat dibuka.
 func (q *Queries) TetapkanBidangDinkes(ctx context.Context, arg TetapkanBidangDinkesParams) (int64, error) {
 	result, err := q.db.Exec(ctx, tetapkanBidangDinkes, arg.Bidang, arg.Username, arg.Sistem)
 	if err != nil {
