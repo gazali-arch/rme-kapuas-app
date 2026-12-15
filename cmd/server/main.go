@@ -445,6 +445,15 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan tutup buku ke database: %w", err)
 		}
 	}
+	lap.Buka = laporan.NewStorePembukaan()
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := lap.Buka.PakaiPenyimpan(ctx, &laporan.PostgresPembukaan{Pool: pool}, store.Now())
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan pembukaan tutup buku ke database: %w", err)
+		}
+	}
 	if lap.Katalog, err = laporan.MuatKatalog(rmekapuas.Assets); err != nil {
 		return nil, fmt.Errorf("katalog laporan: %w", err)
 	}
@@ -489,7 +498,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		return nil, fmt.Errorf("konfigurasi bawaan: %w", err)
 	}
 	dk.Konfig = konf
-	dk.Pantauan, dk.Peta = lap, wil
+	dk.Pantauan, dk.Peta, dk.Buka = lap, wil, lap.Buka
 	// Brankas Arsip: isi berkas di luar static/. Di lingkungan uji tanpa APP_BRANKAS_DIR dipakai folder sementara; di produksi
 	// unggah ditolak sampai direktori dikonfigurasi.
 	var disk brankas.Berkas

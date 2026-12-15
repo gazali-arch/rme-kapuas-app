@@ -4,6 +4,8 @@
   <div class="loket-title"><h1>{{icon "calendar-days"}} Tutup Buku {{.TotalUnit}} Puskesmas</h1><p class="muted small">Periode {{.BulanNama}} · {{tgl .Now}} · {{jam .Now}}</p></div>
   <a class="btn btn-ghost btn-sm" href="/dinkes">Kembali ke beranda</a>
 </header>
+{{if .Berhasil}}<p class="form-note ok" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
 <form class="inline-form" method="get" action="/dinkes/tutup-buku">
   <label class="small muted" for="bulan">Bulan laporan</label>
   <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
@@ -18,15 +20,39 @@
   <h2 id="h-tb">Status per Puskesmas</h2>
   {{if .Tutup}}
   <div class="tabel-geser"><table class="lk-tbl compact">
-    <thead><tr><th>Nama Puskesmas</th><th>Kecamatan</th><th>Status</th><th>Oleh</th><th>Waktu dikunci</th></tr></thead>
+    <thead><tr><th>Nama Puskesmas</th><th>Kecamatan</th><th>Status</th><th>Oleh</th><th>Waktu dikunci</th>{{if .AdminBuka}}<th><span class="sr">Aksi</span></th>{{end}}</tr></thead>
     <tbody>{{range .Tutup}}<tr>
       <td>{{.Unit.Nama}}</td><td class="small">{{.Unit.Kecamatan}}</td>
-      <td>{{template "status_tutup" .}}</td>
+      <td>{{template "status_tutup" .}}{{with .Dibuka}}<br><span class="chip st-wait">{{icon "lock-open"}} Dibuka sementara sampai {{tgl .Sampai}} {{jam .Sampai}}</span>{{end}}</td>
       <td class="small">{{if .Oleh}}{{.Oleh}}{{else}}<span class="muted">-</span>{{end}}</td>
       <td class="small mono">{{if .Waktu.IsZero}}<span class="muted">-</span>{{else}}{{tgl .Waktu}} {{jam .Waktu}}{{end}}</td>
+      {{if $.AdminBuka}}<td class="small">
+        {{if .Dibuka}}
+        <form method="post" action="/dinkes/tutup-buku/tutup-kembali" class="form-stack"><input type="hidden" name="unit" value="{{.Unit.ID}}"><input type="hidden" name="bulan" value="{{$.Bulan}}"><button class="btn btn-outline btn-sm" type="submit">{{icon "lock"}} Tutup kembali</button></form>
+        {{else if ne .Status "LIVE_DRAFT"}}
+        <details class="stok-aksi"><summary>Buka kunci</summary>
+          <form method="post" action="/dinkes/tutup-buku/buka" class="form-stack">
+            <input type="hidden" name="unit" value="{{.Unit.ID}}"><input type="hidden" name="bulan" value="{{$.Bulan}}">
+            <input class="form-input" name="alasan" maxlength="300" placeholder="alasan (minimal 10 huruf), mis. nomor surat permohonan" aria-label="Alasan buka kunci" required>
+            <label class="small muted" for="h-{{.Unit.ID}}">Lama dibuka (hari)</label>
+            <input class="form-input mono narrow" id="h-{{.Unit.ID}}" name="hari" inputmode="numeric" value="3" required>
+            <button class="btn btn-ghost btn-sm" type="submit">Buka kunci</button>
+          </form>
+        </details>
+        {{end}}</td>{{end}}
     </tr>{{end}}</tbody>
   </table></div>
-  <p class="muted small">Draf berjalan berarti belum disahkan Kepala Puskesmas dan belum lewat batas. Pengesahan dilakukan Kepala Puskesmas tanggal 1 sampai 5; setelah itu sistem mengunci laporan. Membuka kunci belum tersedia di tahap ini.</p>
+  <p class="muted small">Draf berjalan berarti belum disahkan Kepala Puskesmas dan belum lewat batas. Pengesahan dilakukan Kepala Puskesmas tanggal 1 sampai 5; setelah itu sistem mengunci laporan. Buka kunci hanya oleh Admin A-Dinkes, paling lama 7 hari, dengan alasan; snapshot resmi tidak berubah dan setiap pembukaan tercatat di jejak aktivitas.</p>
   {{else}}<div class="empty">{{icon "calendar-days"}}<p>Daftar Puskesmas belum termuat.</p></div>{{end}}
+</section>
+<section class="card" aria-labelledby="h-riw">
+  <h2 id="h-riw">Riwayat buka kunci</h2>
+  {{if .Pembukaan}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Puskesmas</th><th>Periode</th><th>Dibuka</th><th>Sampai</th><th>Alasan</th><th>Status</th></tr></thead>
+    <tbody>{{range .Pembukaan}}<tr><td class="small">{{.Unit}}</td><td class="mono small">{{.Periode}}</td><td class="small">{{.Oleh}}<br>{{tgl .Dibuka}} {{jam .Dibuka}}</td><td class="small">{{tgl .Sampai}} {{jam .Sampai}}</td><td class="small">{{.Alasan}}</td>
+      <td class="small">{{if not .Ditutup.IsZero}}<span class="chip">Ditutup kembali oleh {{.DitutupOleh}}</span>{{else if .Aktif $.Now}}<span class="chip st-wait">Sedang dibuka</span>{{else}}<span class="chip">Berakhir</span>{{end}}</td></tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<p class="muted small">Belum pernah ada pembukaan kunci.</p>{{end}}
 </section>
 {{end}}

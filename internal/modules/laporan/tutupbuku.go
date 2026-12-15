@@ -191,7 +191,12 @@ func (h *Handler) Sahkan(ctx context.Context, u loket.Unit, awal, now time.Time,
 
 // Terkunci menyatakan apakah isian laporan unit untuk periode tidak boleh diubah lagi.
 func (h *Handler) Terkunci(ctx context.Context, u loket.Unit, awal time.Time) bool {
-	return h.StatusPeriode(ctx, u, awal, h.rj.Lk.Now()).Status != StatusDraft
+	now := h.rj.Lk.Now()
+	if h.StatusPeriode(ctx, u, awal, now).Status == StatusDraft {
+		return false
+	}
+	// Dibuka sementara oleh Admin A-Dinkes: pengisian boleh lagi sampai batas waktu; snapshot resmi tidak berubah.
+	return h.Buka == nil || !h.Buka.Terbuka(u.ID, awal.Format("2006-01"), now)
 }
 
 // sahkan menangani POST /rme/laporan/sahkan.

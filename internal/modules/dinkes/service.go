@@ -49,6 +49,8 @@ type BarisTutup struct {
 	Oleh   string
 	Waktu  time.Time
 	Batas  time.Time
+	// Dibuka berisi pembukaan sementara yang sedang berlaku (nil bila tidak ada). Snapshot resmi tidak berubah.
+	Dibuka *laporan.Pembukaan
 }
 
 // RingkasTutup menghitung Puskesmas menurut status tutup buku.
@@ -63,6 +65,11 @@ func (h *Handler) susunTutup(ctx context.Context, awal, now time.Time) ([]BarisT
 		if h.Tutup != nil {
 			k := h.Tutup.StatusPeriode(ctx, u, awal, now)
 			b.Status, b.Oleh, b.Waktu = k.Status, k.Oleh, k.Waktu
+		}
+		if h.Buka != nil {
+			if pb, ada := h.Buka.Aktif(u.ID, awal.Format("2006-01"), now); ada {
+				b.Dibuka = &pb
+			}
 		}
 		switch b.Status {
 		case laporan.StatusDisahkan:

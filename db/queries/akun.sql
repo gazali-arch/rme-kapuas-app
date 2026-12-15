@@ -94,7 +94,7 @@ ON CONFLICT (user_id, role_kode, COALESCE(facility_id, '')) WHERE revoked_at IS 
 DO UPDATE SET desa_kode = EXCLUDED.desa_kode, posyandu_id = EXCLUDED.posyandu_id;
 
 -- name: TetapkanBidangDinkes :execrows
--- Ruang lingkup bidang petugas Dinkes (kepegawaian, perencanaan, atau logistik) menentukan berkas Brankas Arsip yang dapat dibuka.
+-- Ruang lingkup bidang petugas Dinkes (kepegawaian, perencanaan, logistik, atau admin) menentukan berkas Brankas Arsip yang dapat dibuka.
 UPDATE user_roles SET bidang = NULLIF(@bidang::text, '')
  WHERE user_id = (SELECT id FROM users WHERE lower(username) = lower(@username) AND username <> @sistem)
    AND role_kode = 'dinkes_bidang' AND revoked_at IS NULL;

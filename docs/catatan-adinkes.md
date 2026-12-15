@@ -35,7 +35,7 @@ izin (AGENTS 3.2). Daftar IP kantor/VPN belum ada; pengamanan sementara hanya TO
 - Hanya PDF, XLSX, DOCX sampai 5 MB. Jenis ditentukan dari isi (magic bytes `%PDF-`, atau arsip ZIP berisi `xl/workbook.xml` atau
   `word/document.xml`) dan harus sesuai ekstensi; batas jumlah entri dan ukuran terurai ZIP mencegah zip bomb.
 - **Batas pandang per bidang**: kolom `user_roles.bidang` (kepegawaian, perencanaan, logistik) pada peran `dinkes_bidang`, ditetapkan Tim IT
-  dengan `akun bidang -u <pengguna> -bidang <kepegawaian|perencanaan|logistik>`. Absensi hanya kepegawaian; KAK/TOR/RAB BOK dan MMD
+  dengan `akun bidang -u <pengguna> -bidang <kepegawaian|perencanaan|logistik|admin>`. Absensi hanya kepegawaian; KAK/TOR/RAB BOK dan MMD
   hanya perencanaan; berita acara stok opname hanya logistik; laporan terkunci untuk semua bidang. Petugas tanpa bidang tidak punya akses.
   Berkas di luar lingkup tidak muncul di daftar dan unduhan langsung ditolak 403 serta dicatat `DENIED DOWNLOAD_VAULT_DOC`.
 - Tercatat di jejak aktivitas dengan peran aktif: `UPLOAD_VAULT_DOC`, `DOWNLOAD_VAULT_DOC`, `CANCEL_VAULT_DOC`. Berkas tidak dihapus,
@@ -57,3 +57,12 @@ izin (AGENTS 3.2). Daftar IP kantor/VPN belum ada; pengamanan sementara hanya TO
 - **SPM Usia Produktif**: sasaran 15 sampai 64 tahun (KMK 920/2025) dan capaian skrining per Puskesmas dari Laporan Klaster, persentase dengan bilangan bulat.
 - **Belum ada sumber data**: 11 indikator SPM lain dan stunting. Daftar 12 indikator PMK 6/2024 dan sumber datanya (modul gizi, e-PPGBM/ASIK) perlu ditetapkan
   sebelum ditambahkan; tidak ada angka contoh.
+
+## Buka kunci tutup buku (/dinkes/tutup-buku, PRD 4.D.7)
+
+- Hanya Admin A-Dinkes: peran dinkes_bidang dengan bidang dmin (kun bidang -u <pengguna> -bidang admin; akun contoh dmindinkes1). Bidang lain, Kapus, dan Admin Puskesmas mendapat 403 dan percobaannya tercatat.
+- Yang berubah hanya status kunci: Puskesmas boleh mengubah isian bulan itu selama 1 sampai 7 hari. Snapshot resmi tutup buku tidak diubah. Alasan wajib (minimal 10 huruf). Tabel pembukaan_tutup_buku hanya bisa ditambah dan ditutup kembali satu kali.
+- Jejak: UNLOCK_REPORT_PERIOD, RELOCK_REPORT_PERIOD, DENIED ....
+
+**Perlu konfirmasi:** siapa persisnya yang disebut Admin A-Dinkes, dan apakah koreksi setelah dibuka harus tercatat sebagai addendum terhadap snapshot (sementara: tidak, snapshot tetap).
+

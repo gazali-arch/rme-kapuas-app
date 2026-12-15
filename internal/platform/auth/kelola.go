@@ -198,10 +198,10 @@ func hapusSesiNama(ctx context.Context, pool *pgxpool.Pool, username string) err
 }
 
 // BidangDinkes adalah ruang lingkup bidang petugas Dinkes (menentukan berkas Brankas Arsip yang dapat dibuka).
-var BidangDinkes = []string{"kepegawaian", "perencanaan", "logistik"}
+var BidangDinkes = []string{"kepegawaian", "perencanaan", "logistik", "admin"}
 
 // ErrBidang menandai ruang lingkup bidang yang tidak dikenal.
-var ErrBidang = errors.New("bidang tidak dikenal; pilih kepegawaian, perencanaan, atau logistik (kosongkan untuk mencabut)")
+var ErrBidang = errors.New("bidang tidak dikenal; pilih kepegawaian, perencanaan, logistik, atau admin (kosongkan untuk mencabut)")
 
 // TetapkanBidang menetapkan ruang lingkup bidang pada peran dinkes_bidang akun. Bidang kosong mencabutnya (tanpa akses
 // Brankas Arsip). Hanya Tim IT lewat perintah akun; Admin Puskesmas tidak dapat melakukannya.
