@@ -906,3 +906,31 @@ html[data-theme="dark"] .m-koneksi[data-online="0"], html[data-theme="mixed"] .m
 .sbbk-ttd { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2.5rem; text-align: center; }
 .sbbk-garis { margin-top: 3.5rem; border-top: 1px solid var(--text-main); padding-top: 0.25rem; }
 @media print { .sbbk { border: none; box-shadow: none; max-width: none; } }
+/* Portal publik: daftar kecamatan setinggi kartu peta (tanpa ruang kosong di bawah daftar). Tinggi daftar 0 agar baris
+   grid mengikuti kartu peta, lalu daftar mengisi sisa tinggi kartu dan dapat digulir. */
+@media (min-width: 901px) {
+  .map-section { align-items: stretch; }
+  .map-section > section:has(> .kec-list) { display: flex; flex-direction: column; }
+  .map-section > section:has(> .kec-list) > .kec-list { flex: 1 1 auto; height: 0; max-height: none; }
+}
+/* Pustu dan e-Posyandu di laptop/PC: menu pindah dari bawah layar ke bilah atas, isi lebih lebar, dan ukuran kontrol
+   kembali ukuran desktop (target sentuh >= 40px; AGENTS 4). Di HP tetap menu bawah dan kontrol 48px. */
+@media (min-width: 1024px) {
+  .m-app { padding-bottom: 0; }
+  .m-top { gap: 0.6rem; padding: 0.4rem 1rem; }
+  .m-top .m-brand { flex: 0 1 auto; }
+  .m-top .m-nav { position: static; display: flex; gap: 0.15rem; max-width: none; margin: 0 auto 0 0.5rem; padding: 0; background: none; border: 0; border-radius: 0; }
+  .m-top .m-nav a { flex-direction: row; gap: 0.4rem; min-height: 40px; padding: 0 0.7rem; border-radius: 0.5rem; font-size: 0.86rem; }
+  .m-top .m-nav a .icon { width: 1.1rem; height: 1.1rem; }
+  .m-top .m-nav a:hover { background: rgba(20, 184, 166, 0.14); }
+  .m-isi { max-width: 1080px; padding: 1rem 1.25rem; }
+  .m-isi .btn, .m-isi .form-input, .m-isi .form-select, .m-isi .form-control { min-height: 40px; font-size: 0.95rem; }
+  .m-isi .btn-sm, .m-isi .form-select-sm { min-height: 36px; }
+  .m-isi .cari-form { flex-direction: row; align-items: end; }
+  .m-isi .cari-form .form-control { flex: 1 1 14rem; max-width: 24rem; }
+  .m-isi .cari-baris { max-width: 30rem; }
+  .pos-aksi { grid-template-columns: repeat(4, 1fr); }
+}
+/* Konfirmasi keluar di tempat: latar dikaburkan, klik di luar kotak atau Esc untuk batal. */
+.sesi-peringatan.kabur { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+@media (prefers-reduced-motion: reduce) { .sesi-peringatan.kabur { backdrop-filter: none; -webkit-backdrop-filter: none; } }

@@ -26,10 +26,4 @@
   </ul>
 </details>
 <p class="demo-banner" role="note">{{icon "info"}} Prototipe dengan data dummy. Angka agregat tanpa identitas pasien. Hanya kunjungan yang pemeriksaannya sudah selesai yang dihitung.</p>
-<nav class="lk-tabs" aria-label="Bagian laporan">
-  <a class="lk-tab" href="/rme/dasbor" {{if eq .Tab "dasbor"}}aria-current="page"{{end}}>{{icon "layout-dashboard"}} Dasbor</a>
-  <a class="lk-tab" href="/rme/laporan/pmk" {{if eq .Tab "pmk"}}aria-current="page"{{end}}>{{icon "file-text"}} Laporan PMK 31/2019</a>
-  <a class="lk-tab" href="/rme/laporan/klaster" {{if eq .Tab "klaster"}}aria-current="page"{{end}}>{{icon "list-ordered"}} Laporan Klaster</a>
-  <a class="lk-tab" href="/rme/laporan/sarana" {{if eq .Tab "sarana"}}aria-current="page"{{end}}>{{icon "building"}} Data sarana</a>
-</nav>
 {{end}}

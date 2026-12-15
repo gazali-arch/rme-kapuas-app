@@ -9,11 +9,13 @@
     navigator.serviceWorker.register('/rme/posyandu/sw.js', { scope: '/rme/posyandu/' }).catch(function () { /* sesi berakhir atau peramban lama */ });
   }
   // Keluar: daftar sasaran dihapus dari HP; antrean catatan tetap disimpan sampai terkirim oleh akun pemiliknya.
-  document.addEventListener('click', function (e) {
-    var a = e.target.closest ? e.target.closest('a[href="/rme/keluar"]') : null;
-    if (!a || !window.indexedDB) { return; }
+  // Dijalankan saat formulir keluar dikirim (kotak konfirmasi di tempat atau halaman /rme/keluar).
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!f || !f.getAttribute || f.getAttribute('action') !== '/keluar' || !window.indexedDB || f.dataset.bersih === '1') { return; }
     e.preventDefault();
-    var pergi = function () { location.href = a.href; };
+    var sudah = false;
+    var lanjut = function () { if (sudah) { return; } sudah = true; f.dataset.bersih = '1'; f.submit(); };
     var req = indexedDB.open('e-posyandu', 1);
     req.onupgradeneeded = function () {
       req.result.createObjectStore('daftar');
@@ -23,11 +25,11 @@
       try {
         var t = req.result.transaction('daftar', 'readwrite');
         t.objectStore('daftar').clear();
-        t.oncomplete = pergi; t.onerror = pergi;
-      } catch (err) { pergi(); }
+        t.oncomplete = lanjut; t.onerror = lanjut;
+      } catch (err) { lanjut(); }
     };
-    req.onerror = pergi;
-    setTimeout(pergi, 1500);
+    req.onerror = lanjut;
+    setTimeout(lanjut, 1500);
   });
   var akar = document.getElementById('luring');
   if (!akar || !window.indexedDB) {

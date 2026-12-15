@@ -58,6 +58,7 @@ var daftarMenu = []butirMenu{
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Dasbor", Ikon: "layout-dashboard", Href: "/rme/dasbor", Ringkas: "Ringkasan unit"}},
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Laporan PMK 31/2019", Ikon: "chart-column", Href: "/rme/laporan/pmk", Ringkas: "Formulir 1–20 dan tutup buku"}},
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Laporan Klaster", Ikon: "heart-pulse", Href: "/rme/laporan/klaster", Ringkas: "PWS KIA, KB, Lansia, SPM"}},
+	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Data sarana", Ikon: "building", Href: "/rme/laporan/sarana", Ringkas: "Sarana dan tenaga Puskesmas"}},
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Rekap Pustu / UPKDK", Ikon: "house", Href: "/rme/laporan/jejaring", Ringkas: "Per titik layanan desa"}},
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Rekap Posyandu", Ikon: "baby", Href: "/rme/laporan/posyandu", Ringkas: "Catatan kader per Posyandu"}},
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Kualitas data", Ikon: "badge-check", Href: "/rme/laporan/kualitas-data", Ringkas: "Keunikan, kelengkapan, akurasi, validitas"}},
