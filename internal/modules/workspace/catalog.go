@@ -126,8 +126,8 @@ var Catalog = []*Workspace{
 		Ringkas: "Laboratorium kesehatan daerah menerima rujukan sampel dari 26 Puskesmas.",
 		Peran:   []string{"lab_analyst"},
 		Menu: []Modul{
-			{"spesimen", "Pelacakan Spesimen", "scan-line", "Diterima, Diperiksa, Validasi PJ, Selesai dengan barcode.", "1A", "rencana", "PRD 3.5", []string{"Parameter LOINC"}, "", ""},
-			{"hasil", "Hasil dan Cetak", "file-text", "PDF ber-QR via Typst dan kirim otomatis ke RME pengirim.", "1A", "rencana", "PRD 3.5", []string{"Cek keaslian QR di portal publik"}, "", ""},
+			{"spesimen", "Pelacakan Spesimen", "scan-line", "Diterima, Diperiksa, Validasi PJ, Selesai dengan kode spesimen.", "1A", "prototipe", "PRD 3.5", []string{"Parameter LOINC", "Pemindai barcode perangkat keras menyusul"}, "", "/labkesda"},
+			{"hasil", "Hasil dan Cetak", "file-text", "PDF ber-QR via Typst dan kirim otomatis ke RME pengirim.", "1A", "prototipe", "PRD 3.5", []string{"Hasil terkirim otomatis ke RME pengirim", "PDF ber-QR via Typst dan cek keaslian QR menyusul"}, "", "/labkesda"},
 			{"lis", "Integrasi Alat (LIS)", "server", "Disiapkan untuk pengembangan lanjutan.", "-", "rencana", "PRD 3.5", []string{}, "", ""},
 		},
 	},

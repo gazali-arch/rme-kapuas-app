@@ -1,0 +1,46 @@
+{{define "layout"}}{{template "labkesda" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "flask-conical"}} Labkesda Kabupaten</h1><p class="muted small">Rujukan spesimen dari laboratorium Puskesmas · {{tgl .Now}} · {{jam .Now}}</p></div>
+</header>
+<p class="demo-banner" role="note">{{icon "info"}} Spesimen hanya memuat nama tersamar, jenis kelamin, dan umur. Identitas lengkap tetap di RME Puskesmas pengirim.</p>
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card" aria-labelledby="h-scan">
+  <h2 id="h-scan">Terima spesimen</h2>
+  <form class="inline-form" method="get" action="/labkesda/cari">
+    <label class="small muted" for="kode">Kode spesimen (pindai barcode)</label>
+    <input class="form-input mono" id="kode" name="kode" placeholder="LAB-2026-0001" autocomplete="off" required>
+    <button class="btn btn-primary" type="submit">{{icon "scan-line"}} Buka</button>
+  </form>
+</section>
+<dl class="dk-ringkas">
+  <div><dt>Dikirim</dt><dd>{{index .Hitung "DIKIRIM"}}</dd></div>
+  <div><dt>Diterima</dt><dd>{{index .Hitung "DITERIMA"}}</dd></div>
+  <div><dt>Menunggu validasi PJ</dt><dd>{{index .Hitung "DIPERIKSA"}}</dd></div>
+  <div><dt>Selesai</dt><dd>{{index .Hitung "SELESAI"}}</dd></div>
+  <div><dt>Ditolak</dt><dd>{{index .Hitung "DITOLAK"}}</dd></div>
+</dl>
+<section class="card" aria-labelledby="h-daftar">
+  <h2 id="h-daftar">Daftar spesimen</h2>
+  <nav class="row-actions" aria-label="Saring status">
+    <a class="btn btn-ghost btn-sm" href="/labkesda" {{if eq .Status ""}}aria-current="page"{{end}}>Semua</a>
+    <a class="btn btn-ghost btn-sm" href="/labkesda?status=DIKIRIM" {{if eq .Status "DIKIRIM"}}aria-current="page"{{end}}>Dikirim</a>
+    <a class="btn btn-ghost btn-sm" href="/labkesda?status=DITERIMA" {{if eq .Status "DITERIMA"}}aria-current="page"{{end}}>Diterima</a>
+    <a class="btn btn-ghost btn-sm" href="/labkesda?status=DIPERIKSA" {{if eq .Status "DIPERIKSA"}}aria-current="page"{{end}}>Menunggu validasi</a>
+    <a class="btn btn-ghost btn-sm" href="/labkesda?status=SELESAI" {{if eq .Status "SELESAI"}}aria-current="page"{{end}}>Selesai</a>
+  </nav>
+  {{if .Daftar}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Kode</th><th>Asal</th><th>Pasien</th><th class="r">Pemeriksaan</th><th>Status</th><th>Dikirim</th></tr></thead>
+    <tbody>{{range .Daftar}}<tr>
+      <td class="mono small"><a href="/labkesda/spesimen/{{.S.Kode}}">{{.S.Kode}}</a></td>
+      <td class="small">{{.AsalNm}}</td>
+      <td class="small">{{.S.NamaSamar}} · {{.S.JK}} · {{.S.Umur}}</td>
+      <td class="r num">{{len .S.Tes}}</td>
+      <td>{{template "status_spesimen" .S.Status}}</td>
+      <td class="small">{{tgl .S.Dibuat}} {{jam .S.Dibuat}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<div class="empty">{{icon "flask-conical"}}<p>Belum ada spesimen pada saring ini.</p></div>{{end}}
+</section>
+{{end}}

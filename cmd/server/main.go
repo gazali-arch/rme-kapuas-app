@@ -26,6 +26,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/gfk"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kinerja"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/labkesda"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/manajemen"
@@ -452,6 +453,19 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	}
 	lap.Routes(mux)
 	gfk.New(cfg, rend, farmasi, store).Routes(mux)
+	spesimen := labkesda.NewStore(periksa)
+	spesimen.Lab = labor // hasil yang divalidasi PJ Labkesda masuk ke RME Puskesmas pengirim
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := spesimen.PakaiPenyimpan(ctx, &labkesda.Postgres{Pool: pool})
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan Labkesda ke database: %w", err)
+		}
+	}
+	lkd := labkesda.New(cfg, rend, spesimen, store)
+	lkd.PIN = authSvc // validasi hasil dengan PIN tanda tangan PJ Laboratorium
+	lkd.Routes(mux)
 	dk := dinkes.New(cfg, rend, store)
 	dk.Tutup, dk.Antrean = lap, antrean
 	dk.PengirimTerpasang = func() bool { return antrean.Pengirim != nil }
@@ -556,6 +570,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	})
 	// Ruang kerja A-Dinkes memakai awalan sendiri (/dinkes) dan izin sendiri; hanya peran Dinkes yang memegangnya.
 	handler = authSvc.Wajib(handler, dinkes.Awalan, []auth.Aturan{{Awalan: dinkes.Awalan, Izin: auth.IzinDinkes}})
+	handler = authSvc.Wajib(handler, labkesda.Awalan, []auth.Aturan{{Awalan: labkesda.Awalan, Izin: auth.IzinLabkesda}})
 	// GFK Kabupaten (logistik obat, tanpa data pasien) juga memakai awalan sendiri.
 	handler = authSvc.Wajib(handler, gfk.Awalan, []auth.Aturan{{Awalan: gfk.Awalan, Izin: auth.IzinGFK}})
 	if cfg.Staging() {

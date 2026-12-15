@@ -1,0 +1,54 @@
+{{define "layout"}}{{template "labkesda" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "scan-line"}} Spesimen <span class="mono">{{.S.Kode}}</span></h1><p class="muted small">{{.AsalNm}} · {{.S.NamaSamar}} · {{.S.JK}} · {{.S.Umur}}</p></div>
+  <a class="btn btn-ghost btn-sm" href="/labkesda">Kembali ke daftar</a>
+</header>
+{{if .Berhasil}}<p class="form-note ok" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card" aria-labelledby="h-st">
+  <h2 id="h-st">Status {{template "status_spesimen" .S.Status}}</h2>
+  <ol class="plain">{{range .S.Riwayat}}<li class="small"><strong>{{.Status}}</strong> · {{tgl .Waktu}} {{jam .Waktu}} · {{.Oleh}}{{with .Catatan}} · <span class="muted">{{.}}</span>{{end}}</li>{{end}}</ol>
+  {{if eq .S.Status "DIKIRIM"}}
+  <form method="post" action="/labkesda/spesimen/{{.S.Kode}}/terima" class="inline-form"><button class="btn btn-primary" type="submit">{{icon "badge-check"}} Terima spesimen</button></form>
+  {{end}}
+  {{if or (eq .S.Status "DIKIRIM") (eq .S.Status "DITERIMA")}}
+  <details class="stok-aksi"><summary>Tolak spesimen</summary>
+    <form method="post" action="/labkesda/spesimen/{{.S.Kode}}/tolak" class="form-stack">
+      <input class="form-input" name="alasan" maxlength="200" placeholder="alasan, mis. volume kurang atau sampel hemolisis" aria-label="Alasan penolakan" required>
+      <button class="btn btn-outline btn-sm" type="submit">Tolak</button></form>
+  </details>
+  {{end}}
+</section>
+<section class="card" aria-labelledby="h-hasil">
+  <h2 id="h-hasil">Pemeriksaan</h2>
+  {{if or (eq .S.Status "DITERIMA") (eq .S.Status "DIPERIKSA")}}
+  <form method="post" action="/labkesda/spesimen/{{.S.Kode}}/hasil" class="form-stack">
+    <div class="tabel-geser"><table class="lk-tbl compact">
+      <thead><tr><th>Parameter</th><th>LOINC</th><th>Hasil</th><th>Satuan</th></tr></thead>
+      <tbody>{{range .Tes}}<tr><td>{{.Nama}}</td><td class="mono small">{{.LOINC}}</td><td><input class="form-input mono narrow" name="n_{{.Kode}}" value="{{index $.Isi .Kode}}" autocomplete="off" aria-label="Hasil {{.Nama}}"></td><td class="small">{{.Satuan}}</td></tr>{{end}}</tbody>
+    </table></div>
+    <div class="field"><label class="form-label" for="catatan">Catatan</label><input class="form-input" id="catatan" name="catatan" maxlength="500" value="{{.S.Catatan}}"></div>
+    <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan hasil</button></div>
+    <p class="muted small">Bila semua parameter terisi, spesimen menunggu validasi PJ Laboratorium.</p>
+  </form>
+  {{else}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Parameter</th><th>LOINC</th><th>Hasil</th><th>Satuan</th></tr></thead>
+    <tbody>{{range .Tes}}<tr><td>{{.Nama}}</td><td class="mono small">{{.LOINC}}</td><td class="mono">{{with index $.S.Hasil .Kode}}{{.}}{{else}}<span class="muted">-</span>{{end}}</td><td class="small">{{.Satuan}}</td></tr>{{end}}</tbody>
+  </table></div>
+  {{end}}
+</section>
+{{if eq .S.Status "DIPERIKSA"}}
+<section class="card" aria-labelledby="h-val">
+  <h2 id="h-val">Validasi PJ Laboratorium</h2>
+  <p class="muted small">Setelah divalidasi, hasil dikirim ke RME {{.AsalNm}} sebagai hasil tervalidasi dan spesimen terkunci.</p>
+  <form method="post" action="/labkesda/spesimen/{{.S.Kode}}/validasi" class="form-stack">
+    <label class="pin-ttd"><span class="small">PIN tanda tangan</span>
+      <input class="form-input mono pin-input" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
+    <span class="muted small">Belum punya PIN? <a href="/rme/pengaturan/pin">Atur PIN</a>.</span>
+    <div class="row-actions"><button class="btn btn-primary" type="submit">{{icon "badge-check"}} Validasi dan kirim hasil</button></div>
+  </form>
+</section>
+{{end}}
+{{end}}

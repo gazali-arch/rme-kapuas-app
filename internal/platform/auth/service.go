@@ -308,6 +308,9 @@ func DemoUsers(h Hasher, password string) (*MemUsers, error) {
 		mk("admin1", "Admin Puskesmas Contoh", "admin_puskesmas"),
 		mk("dinkes1", "Pengelola Data Dinkes Contoh", "dinkes_bidang"),
 		mk("gfk1", "Petugas GFK Contoh", "gfk"),
+		// Analis Labkesda contoh: peran lab_analyst yang ditugaskan di Labkesda Kabupaten, bukan di Puskesmas.
+		User{ID: "demo-labkesda1", Username: "labkesda1", Nama: "ATLM Labkesda Contoh", PasswordHash: hash, PINHash: pinHash, Aktif: true,
+			Penugasan: []Penugasan{{Peran: "lab_analyst", FacilityID: "labkesda-kapuas"}}},
 		// Nakes Pustu contoh: satu akun per nakes, ditugaskan ke satu desa (Pulau Kaladan, wilayah Puskesmas Mantangai).
 		User{ID: "demo-pustu1", Username: "pustu1", Nama: "Bd. Pustu Contoh", PasswordHash: hash, PINHash: pinHash, Aktif: true,
 			Penugasan: []Penugasan{{Peran: "nakes_pustu", FacilityID: DemoPustuUnit, Desa: DemoPustuDesa}}},

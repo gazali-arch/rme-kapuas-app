@@ -309,6 +309,18 @@ type Sesi struct {
 	Terakhir time.Time
 }
 
+type Spesiman struct {
+	Kode        string
+	Tahun       int32
+	Urut        int32
+	UnitAsal    string
+	EncounterID string
+	DibuatAt    time.Time
+	Status      string
+	Isi         []byte
+	DiubahAt    time.Time
+}
+
 type StokObat struct {
 	ID         int64
 	FacilityID string

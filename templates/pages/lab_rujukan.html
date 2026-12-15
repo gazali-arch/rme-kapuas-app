@@ -1,0 +1,23 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "truck"}} Rujukan ke Labkesda</h1><p class="muted small">{{.Unit.Nama}} · {{tgl .Now}} · {{jam .Now}}</p></div>
+  <a class="btn btn-ghost btn-sm" href="/rme/lab">Kembali ke laboratorium</a>
+</header>
+{{if .Berhasil}}<p class="form-note ok" role="status">{{icon "badge-check"}} {{.Berhasil}} Kode: <strong class="mono">{{.Kode}}</strong></p>{{end}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card" aria-labelledby="h-rj">
+  <h2 id="h-rj">Spesimen yang dirujuk</h2>
+  <p class="muted small">Rujukan dibuat dari halaman hasil tiap permintaan laboratorium. Hasil dari Labkesda masuk otomatis ke kunjungan setelah divalidasi PJ Labkesda.</p>
+  {{if .Rujukan}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Kode</th><th>Pasien</th><th class="r">Pemeriksaan</th><th>Status</th><th>Dikirim</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Rujukan}}<tr>
+      <td class="mono small">{{.S.Kode}}</td><td class="small">{{.S.NamaSamar}} · {{.S.JK}} · {{.S.Umur}}</td><td class="r num">{{len .S.Tes}}</td>
+      <td>{{template "status_spesimen" .S.Status}}</td><td class="small">{{tgl .S.Dibuat}} {{jam .S.Dibuat}}</td>
+      <td class="small"><a href="/rme/lab/{{.S.VID}}">Buka permintaan</a></td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<div class="empty">{{icon "truck"}}<p>Belum ada spesimen yang dirujuk dari Puskesmas ini.</p><a class="btn btn-outline" href="/rme/lab">Ke worklist laboratorium</a></div>{{end}}
+</section>
+{{end}}
