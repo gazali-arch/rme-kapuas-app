@@ -897,3 +897,12 @@ html[data-theme="dark"] .m-koneksi[data-online="0"], html[data-theme="mixed"] .m
 .dk-ringkas dt { font-size: 0.78rem; color: var(--text-muted); }
 .dk-ringkas dd { margin: 0.15rem 0 0; font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .dk-dua { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; }
+
+/* ---------- GFK (/gfk): SBBK ---------- */
+.sbbk { max-width: 52rem; }
+.sbbk-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.5rem 1.5rem; margin: 0.75rem 0 1rem; }
+.sbbk-meta dt { font-size: 0.78rem; color: var(--text-muted); }
+.sbbk-meta dd { margin: 0; font-weight: 600; }
+.sbbk-ttd { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2.5rem; text-align: center; }
+.sbbk-garis { margin-top: 3.5rem; border-top: 1px solid var(--text-main); padding-top: 0.25rem; }
+@media print { .sbbk { border: none; box-shadow: none; max-width: none; } }

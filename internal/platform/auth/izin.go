@@ -25,6 +25,7 @@ const (
 	IzinManajemen     Izin = "manajemen"         // P1–P2–P3 Klaster 1 Manajemen (AGENTS 8.1): Kapus, PJ Klaster, Admin
 	IzinPosyandu      Izin = "posyandu"          // e-Posyandu: pencatatan kader di Posyandu penugasan (PRD 3.3)
 	IzinDinkes        Izin = "dinkes"            // ruang kerja A-Dinkes (/dinkes): pantauan lintas Puskesmas, hanya peran Dinkes
+	IzinGFK           Izin = "gfk"               // ruang kerja GFK Kabupaten (/gfk): stok pusat, LPLPO, SBBK. Tanpa data pasien
 )
 
 // matriks memetakan kode peran (katalog AGENTS 3.6) ke izin. Loket dan Kasir sengaja tidak memegang IzinPeriksa:
@@ -47,6 +48,8 @@ var matriks = map[string][]Izin{
 	// Kader hanya mencatat kegiatan Posyandunya. Tanpa izin periksa, identitas lengkap, atau laporan (AGENTS 3.2, 11.7).
 	"kader_posyandu": {IzinPosyandu, IzinPengaturan},
 	"dinkes_bidang":  {IzinLaporan, IzinLaporanKab, IzinDinkes, IzinPengaturan},
+	// gfk: Zero Patient Data (AGENTS 3.2). Tanpa izin identitas, periksa, laporan klinis, maupun layar Puskesmas.
+	"gfk": {IzinGFK, IzinPengaturan},
 }
 
 // Boleh menyatakan apakah peran memegang izin. Peran tidak dikenal tidak memegang izin apa pun.
@@ -60,7 +63,7 @@ func Boleh(peran string, izin Izin) bool {
 }
 
 // landingPeran menimpa halaman awal untuk peran tertentu (Kepala Puskesmas langsung ke dasbor unit).
-var landingPeran = map[string]string{"kapus": "/rme/dasbor", "dinkes_bidang": "/dinkes"}
+var landingPeran = map[string]string{"kapus": "/rme/dasbor", "dinkes_bidang": "/dinkes", "gfk": "/gfk"}
 
 // Landing mengembalikan halaman awal setelah masuk atau berganti peran.
 func Landing(peran string) string {

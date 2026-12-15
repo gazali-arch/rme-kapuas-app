@@ -87,6 +87,16 @@ func TestBolehMemisahkanPeran(t *testing.T) {
 		{"admin_puskesmas", IzinDinkes, false},
 		{"dokter", IzinDinkes, false},
 		{"superadmin_it", IzinDinkes, false},
+		// GFK: Zero Patient Data. Hanya izin gfk dan pengaturan pribadi.
+		{"gfk", IzinGFK, true},
+		{"gfk", IzinIdentitas, false},
+		{"gfk", IzinPeriksa, false},
+		{"gfk", IzinApotek, false},
+		{"gfk", IzinLaporan, false},
+		{"gfk", IzinDinkes, false},
+		{"apoteker_unit", IzinGFK, false},
+		{"dinkes_bidang", IzinGFK, false},
+		{"kapus", IzinGFK, false},
 		{"peran_palsu", IzinDinkes, false},
 		{"peran_palsu", IzinPengaturan, false},
 		{"", IzinPengaturan, false},
@@ -110,8 +120,19 @@ func TestLandingDanTujuanAmanDinkes(t *testing.T) {
 	if got := Landing("dinkes_bidang"); got != "/dinkes" {
 		t.Errorf("Landing(dinkes_bidang) = %q, want /dinkes", got)
 	}
+	if got := Landing("gfk"); got != "/gfk" {
+		t.Errorf("Landing(gfk) = %q, want /gfk", got)
+	}
+	for path, want := range map[string]string{"/dinkes/x": "/login/dinkes", "/gfk": "/login/gfk", "/gfk/sbbk": "/login/gfk", "/gfkx": "/login/rme", "/rme/poli": "/login/rme"} {
+		if got := MasukRuang(path); got != want {
+			t.Errorf("MasukRuang(%q) = %q, want %q", path, got, want)
+		}
+	}
 	tests := []struct{ ke, want string }{
 		{"/dinkes", "/dinkes"},
+		{"/gfk", "/gfk"},
+		{"/gfk/sbbk/cetak?nomor=SBBK%2FGFK%2F2026%2F0001", "/gfk/sbbk/cetak?nomor=SBBK%2FGFK%2F2026%2F0001"},
+		{"/gfkx", "/awal"},
 		{"/dinkes/tutup-buku?bulan=2027-01", "/dinkes/tutup-buku?bulan=2027-01"},
 		{"/rme/poli", "/rme/poli"},
 		{"/dinkesx", "/awal"},         // bukan jalur A-Dinkes

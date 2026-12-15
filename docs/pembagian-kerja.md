@@ -10,6 +10,7 @@ Tiga agen bekerja paralel di repo ini. Semua wajib mematuhi `AGENTS.md`.
 | Kiro (sesi cloud) | e-Posyandu tahap 1: pencatatan kader, rekap per Posyandu | `internal/modules/posyandu/`, `data/posyandu/`, `templates/pages/posyandu*.html`, `templates/partials/posyandu_head.html`, `db/queries/posyandu.sql` |
 | GitHub Copilot (Impor Excel) | Kerangka API impor Excel dengan validasi dan pratinjau dry-run | `internal/platform/impor/`, `go.mod`, `go.sum` |
 | Kiro (A-Dinkes) | Ruang kerja A-Dinkes (PRD Workspace 6, AGENTS 7.1 dan 9.3). Tahap 1: pantauan tutup buku 26 Puskesmas dan pantauan antrean sinkronisasi, hanya baca, di alamat `/dinkes`. | `internal/modules/dinkes/`, `templates/layouts/dinkes.html`, `templates/pages/dinkes_*.html`, `cmd/server/dinkes_test.go` |
+| Kiro (GFK) | Ruang kerja GFK Kabupaten (PRD 3.4): stok pusat, LPLPO 26 Puskesmas, SBBK. Zero Patient Data. Di alamat `/gfk`. | `internal/modules/gfk/`, `internal/modules/apotek/sbbk*.go`, `templates/layouts/logistics.html`, `templates/pages/gfk_*.html`, `db/queries/gfk.sql`, `cmd/server/gfk_test.go` |
 
 ## Aturan bersama
 1. Satu tugas = satu branch = satu PR ke `main`. Nama branch: `feat/<tugas>` atau `fix/<tugas>`.

@@ -1,0 +1,464 @@
+// Package gfk melayani ruang kerja GFK Kabupaten (PRD 3.4, tahap 1): stok pusat per batch dengan radar kedaluwarsa
+// dan stok kritis, penerimaan dan koreksi stok opname, rekap LPLPO 26 Puskesmas, dan SBBK yang langsung menambah stok
+// Apotek Puskesmas. ZERO PATIENT DATA (AGENTS 3.2): tidak ada layar, kueri, atau berkas di paket ini yang membaca data
+// pasien, kunjungan, atau resep. Izin IzinGFK diperiksa middleware auth menurut awalan /gfk.
+package gfk
+
+import (
+	"context"
+	"errors"
+	"log"
+	"net/http"
+	"net/url"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
+)
+
+// Awalan adalah awalan alamat seluruh layar GFK. main.go memasangnya pada middleware auth.
+const Awalan = "/gfk"
+
+// PeranGFK adalah kode peran pencatat jejak bila tidak ada sesi (uji unit).
+const PeranGFK = "gfk"
+
+// Handler melayani layar GFK.
+type Handler struct {
+	cfg config.Config
+	r   *web.Renderer
+	s   *apotek.Store
+	lk  *loket.Store
+}
+
+// New membuat Handler.
+func New(cfg config.Config, r *web.Renderer, s *apotek.Store, lk *loket.Store) *Handler {
+	return &Handler{cfg: cfg, r: r, s: s, lk: lk}
+}
+
+// Routes mendaftarkan rute GFK.
+func (h *Handler) Routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET "+Awalan, h.beranda)
+	mux.HandleFunc("GET "+Awalan+"/stok", h.stok)
+	mux.HandleFunc("GET "+Awalan+"/stok/terima", h.terimaForm)
+	mux.HandleFunc("POST "+Awalan+"/stok/terima", h.terima)
+	mux.HandleFunc("POST "+Awalan+"/stok/{id}/koreksi", h.koreksi)
+	mux.HandleFunc("GET "+Awalan+"/lplpo", h.lplpo)
+	mux.HandleFunc("GET "+Awalan+"/lplpo/{unit}", h.lplpoUnit)
+	mux.HandleFunc("GET "+Awalan+"/sbbk", h.sbbkDaftar)
+	mux.HandleFunc("POST "+Awalan+"/sbbk", h.sbbkBuat)
+	mux.HandleFunc("GET "+Awalan+"/sbbk/cetak", h.sbbkCetak)
+}
+
+type page struct {
+	web.Base
+	WS  *workspace.Workspace
+	Tab string
+	Now time.Time
+
+	Pesan, Berhasil string
+	Peringatan      apotek.Peringatan
+	PeringatanGagal bool
+	JmlBatch        int
+	JmlObat         int
+
+	Stok   []apotek.Batch
+	Mutasi []apotek.Mutasi
+	ErrID  int64
+
+	// Penerimaan.
+	Q      string
+	Hasil  []rajal.Obat
+	Obat   *rajal.Obat
+	Sumber []string
+	F      map[string]string
+	MinED  string
+
+	// LPLPO.
+	Bulan    string
+	Pilihan  []pilihan
+	Rekap    []BarisRekap
+	Detail   apotek.LPLPO
+	Unit     loket.Unit
+	Tersedia bool
+
+	// SBBK.
+	Obatan []ObatGFK
+	Units  []loket.Unit
+	Tujuan string
+	Jumlah map[string]string
+	Daftar []apotek.SBBK
+	Surat  apotek.SBBK
+	NamaTj string
+}
+
+type pilihan struct{ Nilai, Label string }
+
+// ObatGFK adalah ringkasan stok satu obat di GFK (batch yang belum kedaluwarsa).
+type ObatGFK struct {
+	KFA, Nama  string
+	Total      int
+	EDTerdekat time.Time
+}
+
+// BarisRekap adalah ringkasan LPLPO satu Puskesmas.
+type BarisRekap struct {
+	Unit       loket.Unit
+	Item       int // obat yang tercatat
+	Diminta    int // obat dengan permintaan lebih dari 0
+	Permintaan int // jumlah satuan permintaan
+	Galat      string
+}
+
+var namaBulan = [...]string{"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
+
+func (h *Handler) base(r *http.Request, judul, tab string) page {
+	p := page{
+		Base: web.Base{Version: h.cfg.Version, Title: judul, Staging: h.cfg.Staging(), TimeoutMS: h.cfg.FragmentTimeoutMS},
+		WS:   workspace.BySlug("gfk"), Tab: tab, Now: h.lk.Now(),
+	}
+	auth.IsiBase(r.Context(), &p.Base)
+	return p
+}
+
+func (h *Handler) render(w http.ResponseWriter, status int, nama string, p page) {
+	if err := h.r.Render(w, status, nama, "layout", p); err != nil {
+		log.Printf("render %s: %v", nama, err)
+		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+	}
+}
+
+func (h *Handler) oleh(r *http.Request) audit.Pelaku { return auth.PelakuDari(r, PeranGFK) }
+
+func (h *Handler) olehNama(r *http.Request) string {
+	if sess, ok := auth.FromContext(r.Context()); ok {
+		return sess.Nama
+	}
+	return PeranGFK
+}
+
+// pesan mengubah galat stok menjadi kalimat aman untuk layar; galat lain dicatat dan diganti kalimat umum.
+func pesan(err error) string {
+	for _, aman := range []error{apotek.ErrBatchFormat, apotek.ErrEDLewat, apotek.ErrEDBeda, apotek.ErrJumlahTerima, apotek.ErrSumber, apotek.ErrObat,
+		apotek.ErrAlasan, apotek.ErrJumlahFisik, apotek.ErrTanpaUbah, apotek.ErrBatchTidak, apotek.ErrBelumED, apotek.ErrStokBerubah,
+		apotek.ErrSBBKTujuan, apotek.ErrSBBKKosong, apotek.ErrSBBKJumlah} {
+		if errors.Is(err, aman) {
+			return kapital(aman.Error()) + "."
+		}
+	}
+	if errors.Is(err, apotek.ErrSBBKStok) {
+		return kapital(err.Error()) + "."
+	}
+	log.Printf("gfk: %v", err)
+	return "Perubahan belum tersimpan karena gangguan. Coba lagi."
+}
+
+func kapital(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
+// ringkasStok mengisi ringkasan stok GFK: jumlah batch dan obat berstok, serta radar kedaluwarsa dan stok kritis.
+func (h *Handler) ringkasStok(ctx context.Context, p *page) {
+	stok := h.s.Stok(apotek.UnitGFK)
+	obat := map[string]bool{}
+	for _, b := range stok {
+		if b.Jumlah > 0 {
+			p.JmlBatch++
+			obat[b.KFA] = true
+		}
+	}
+	p.JmlObat = len(obat)
+	pr, err := h.s.RingkasanPeringatan(ctx, apotek.UnitGFK, p.Now)
+	if err != nil {
+		log.Printf("gfk: ringkasan peringatan: %v", err)
+		p.PeringatanGagal = true
+		return
+	}
+	p.Peringatan = pr
+}
+
+func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
+	p := h.base(r, "Beranda GFK", "beranda")
+	h.ringkasStok(r.Context(), &p)
+	p.Daftar = h.s.SBBKTerbaru("", 5)
+	h.render(w, http.StatusOK, "gfk_beranda", p)
+}
+
+func (h *Handler) stokHalaman(w http.ResponseWriter, r *http.Request, status int, p page) {
+	h.ringkasStok(r.Context(), &p)
+	p.Stok = h.s.Stok(apotek.UnitGFK)
+	m, err := h.s.Mutasi(r.Context(), apotek.UnitGFK, 30)
+	if err != nil {
+		log.Printf("gfk: mutasi stok: %v", err)
+	}
+	p.Mutasi = m
+	h.render(w, status, "gfk_stok", p)
+}
+
+func (h *Handler) stok(w http.ResponseWriter, r *http.Request) {
+	p := h.base(r, "Stok pusat", "stok")
+	switch r.URL.Query().Get("ok") {
+	case "terima":
+		p.Berhasil = "Penerimaan obat tersimpan."
+	case "koreksi":
+		p.Berhasil = "Koreksi stok tersimpan."
+	}
+	h.stokHalaman(w, r, http.StatusOK, p)
+}
+
+func (h *Handler) koreksi(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca.", http.StatusBadRequest)
+		return
+	}
+	p := h.base(r, "Stok pusat", "stok")
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	jenis := r.PostFormValue("jenis")
+	fisik, err := strconv.Atoi(strings.TrimSpace(r.PostFormValue("fisik")))
+	if jenis == apotek.JenisKeluarED {
+		fisik, err = 0, nil
+	}
+	if err != nil {
+		err = apotek.ErrJumlahFisik
+	} else {
+		err = h.s.Koreksi(r.Context(), apotek.UnitGFK, id, fisik, jenis, r.PostFormValue("alasan"), h.olehNama(r), h.oleh(r))
+	}
+	if err != nil {
+		p.Pesan, p.ErrID = pesan(err), id
+		h.stokHalaman(w, r, http.StatusUnprocessableEntity, p)
+		return
+	}
+	http.Redirect(w, r, Awalan+"/stok?ok=koreksi", http.StatusSeeOther)
+}
+
+func (h *Handler) terimaHalaman(w http.ResponseWriter, r *http.Request, status int, f map[string]string, msg string) {
+	p := h.base(r, "Terima obat", "stok")
+	p.Q, p.Sumber, p.F, p.Pesan = strings.TrimSpace(r.URL.Query().Get("q")), apotek.SumberPenerimaan, f, msg
+	p.MinED = p.Now.Format("2006-01-02")
+	cat := h.s.Katalog()
+	if o, ok := cat.Obat(f["kfa"]); ok {
+		p.Obat = &o
+	} else if p.Q != "" {
+		p.Hasil = cat.CariObat(p.Q, 15)
+	}
+	h.render(w, status, "gfk_terima", p)
+}
+
+func (h *Handler) terimaForm(w http.ResponseWriter, r *http.Request) {
+	h.terimaHalaman(w, r, http.StatusOK, map[string]string{"kfa": r.URL.Query().Get("kfa")}, "")
+}
+
+func (h *Handler) terima(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca.", http.StatusBadRequest)
+		return
+	}
+	f := map[string]string{}
+	for _, k := range []string{"kfa", "batch", "ed", "jumlah", "sumber", "dokumen"} {
+		f[k] = strings.TrimSpace(r.PostFormValue(k))
+	}
+	q := apotek.PenerimaanStok{Unit: apotek.UnitGFK, KFA: f["kfa"], Batch: f["batch"], Sumber: f["sumber"], Dokumen: f["dokumen"], OlehNama: h.olehNama(r)}
+	if o, ok := h.s.Katalog().Obat(f["kfa"]); ok {
+		q.Nama = o.Nama
+	}
+	var err error
+	if q.ED, err = time.Parse("2006-01-02", f["ed"]); err != nil {
+		err = apotek.ErrEDLewat
+	} else if q.Jumlah, err = strconv.Atoi(f["jumlah"]); err != nil {
+		err = apotek.ErrJumlahTerima
+	} else {
+		_, err = h.s.Terima(r.Context(), q, h.oleh(r))
+	}
+	if err != nil {
+		h.terimaHalaman(w, r, http.StatusUnprocessableEntity, f, pesan(err))
+		return
+	}
+	http.Redirect(w, r, Awalan+"/stok?ok=terima", http.StatusSeeOther)
+}
+
+// bulanDipilih membaca ?bulan=YYYY-MM dalam 6 bulan terakhir (bawaan: bulan berjalan).
+func bulanDipilih(q string, now time.Time) (time.Time, []pilihan) {
+	ini := apotek.AwalBulan(now)
+	pil := make([]pilihan, 0, 6)
+	pilih := ini
+	for i := 0; i < 6; i++ {
+		t := ini.AddDate(0, -i, 0)
+		pil = append(pil, pilihan{Nilai: t.Format("2006-01"), Label: namaBulan[t.Month()] + " " + strconv.Itoa(t.Year())})
+		if t.Format("2006-01") == q {
+			pilih = t
+		}
+	}
+	return pilih, pil
+}
+
+func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
+	p := h.base(r, "LPLPO 26 Puskesmas", "lplpo")
+	awal, pil := bulanDipilih(r.URL.Query().Get("bulan"), p.Now)
+	p.Bulan, p.Pilihan = awal.Format("2006-01"), pil
+	for _, u := range h.lk.Units {
+		b := BarisRekap{Unit: u}
+		l, err := h.s.LPLPO(r.Context(), u.ID, awal)
+		switch {
+		case errors.Is(err, apotek.ErrParameterLPLPO):
+			b.Galat = "Parameter LPLPO belum berlaku untuk bulan ini"
+		case err != nil:
+			log.Printf("gfk: LPLPO %q: %v", u.ID, err) // #nosec G706 -- nilai dikutip (%q), ID dari daftar tetap
+			b.Galat = "Belum dapat dimuat"
+		default:
+			b.Item = len(l.Baris)
+			for _, x := range l.Baris {
+				if x.Permintaan > 0 {
+					b.Diminta++
+					b.Permintaan += x.Permintaan
+				}
+			}
+		}
+		p.Rekap = append(p.Rekap, b)
+	}
+	sort.SliceStable(p.Rekap, func(i, j int) bool { return p.Rekap[i].Permintaan > p.Rekap[j].Permintaan })
+	h.render(w, http.StatusOK, "gfk_lplpo", p)
+}
+
+func (h *Handler) lplpoUnit(w http.ResponseWriter, r *http.Request) {
+	p := h.base(r, "LPLPO Puskesmas", "lplpo")
+	id := r.PathValue("unit")
+	for _, u := range h.lk.Units {
+		if u.ID == id {
+			p.Unit = u
+		}
+	}
+	if p.Unit.ID == "" {
+		http.NotFound(w, r)
+		return
+	}
+	awal, pil := bulanDipilih(r.URL.Query().Get("bulan"), p.Now)
+	p.Bulan, p.Pilihan = awal.Format("2006-01"), pil
+	l, err := h.s.LPLPO(r.Context(), id, awal)
+	switch {
+	case errors.Is(err, apotek.ErrParameterLPLPO):
+		p.Pesan = "Parameter LPLPO belum berlaku untuk bulan ini."
+	case err != nil:
+		log.Printf("gfk: LPLPO %q: %v", id, err) // #nosec G706 -- nilai dikutip (%q) sehingga baris baru tidak dapat disisipkan
+		p.Pesan = "LPLPO belum dapat dimuat. Coba lagi."
+	default:
+		p.Detail, p.Tersedia = l, true
+	}
+	h.render(w, http.StatusOK, "gfk_lplpo_unit", p)
+}
+
+// obatGFK merangkum stok GFK per obat dari batch yang belum kedaluwarsa.
+func (h *Handler) obatGFK(now time.Time) []ObatGFK {
+	per := map[string]*ObatGFK{}
+	for _, b := range h.s.Stok(apotek.UnitGFK) {
+		if b.Jumlah <= 0 || b.Kedaluwarsa(now) {
+			continue
+		}
+		o := per[b.KFA]
+		if o == nil {
+			o = &ObatGFK{KFA: b.KFA, Nama: b.Nama, EDTerdekat: b.ED}
+			per[b.KFA] = o
+		}
+		o.Total += b.Jumlah
+		if b.ED.Before(o.EDTerdekat) {
+			o.EDTerdekat = b.ED
+		}
+	}
+	out := make([]ObatGFK, 0, len(per))
+	for _, o := range per {
+		out = append(out, *o)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Nama != out[j].Nama {
+			return out[i].Nama < out[j].Nama
+		}
+		return out[i].KFA < out[j].KFA
+	})
+	return out
+}
+
+func (h *Handler) sbbkHalaman(w http.ResponseWriter, r *http.Request, status int, p page) {
+	p.Obatan, p.Units = h.obatGFK(p.Now), h.lk.Units
+	p.Daftar = h.s.SBBKTerbaru("", 20)
+	h.render(w, status, "gfk_sbbk", p)
+}
+
+func (h *Handler) sbbkDaftar(w http.ResponseWriter, r *http.Request) {
+	p := h.base(r, "SBBK dan distribusi", "sbbk")
+	if n := r.URL.Query().Get("nomor"); n != "" && r.URL.Query().Get("ok") == "1" {
+		p.Berhasil = "SBBK " + n + " tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
+	}
+	p.Tujuan = r.URL.Query().Get("tujuan")
+	h.sbbkHalaman(w, r, http.StatusOK, p)
+}
+
+func (h *Handler) sbbkBuat(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca.", http.StatusBadRequest)
+		return
+	}
+	p := h.base(r, "SBBK dan distribusi", "sbbk")
+	p.Tujuan, p.Jumlah = r.PostFormValue("tujuan"), map[string]string{}
+	q := apotek.PermintaanSBBK{Asal: apotek.UnitGFK, Tujuan: p.Tujuan, Jumlah: map[string]int{}, OlehNama: h.olehNama(r)}
+	var err error
+	for k, v := range r.PostForm {
+		kfa, ok := strings.CutPrefix(k, "j_")
+		if !ok || len(v) == 0 || strings.TrimSpace(v[0]) == "" {
+			continue
+		}
+		p.Jumlah[kfa] = strings.TrimSpace(v[0])
+		n, aerr := strconv.Atoi(p.Jumlah[kfa])
+		if aerr != nil {
+			err = apotek.ErrSBBKJumlah
+			continue
+		}
+		q.Jumlah[kfa] = n
+	}
+	var sb apotek.SBBK
+	if err == nil {
+		sb, err = h.s.KirimSBBK(r.Context(), q, h.oleh(r))
+	}
+	if err != nil {
+		p.Pesan = pesan(err)
+		h.sbbkHalaman(w, r, http.StatusUnprocessableEntity, p)
+		return
+	}
+	http.Redirect(w, r, Awalan+"/sbbk/cetak?nomor="+url.QueryEscape(sb.Nomor)+"&baru=1", http.StatusSeeOther)
+}
+
+func (h *Handler) sbbkCetak(w http.ResponseWriter, r *http.Request) {
+	p := h.base(r, "SBBK", "sbbk")
+	sb, ok := h.s.SBBKByNomor(r.URL.Query().Get("nomor"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	p.Surat = sb
+	for _, u := range h.lk.Units {
+		if u.ID == sb.Tujuan {
+			p.NamaTj = u.Nama
+		}
+	}
+	if p.NamaTj == "" {
+		p.NamaTj = sb.Tujuan
+	}
+	h.lk.Catat(h.oleh(r), "PRINT SBBK", sb.Nomor)
+	p.Berhasil = ""
+	if r.URL.Query().Get("baru") == "1" {
+		p.Berhasil = "SBBK tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
+	}
+	h.render(w, http.StatusOK, "gfk_sbbk_cetak", p)
+}

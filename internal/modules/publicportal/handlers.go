@@ -67,7 +67,7 @@ var portals = []Portal{
 // akunNyata menyatakan portal yang masuk dengan akun dan sesi sungguhan (layanan auth). RME Puskesmas dan Pustu/UPKDK
 // memakai akun yang sama; nakes Pustu langsung diarahkan ke halaman desanya. Portal lain masih simulasi.
 func akunNyata(slug string) bool {
-	return slug == "rme" || slug == "pustu" || slug == "posyandu" || slug == "dinkes"
+	return slug == "rme" || slug == "pustu" || slug == "posyandu" || slug == "dinkes" || slug == "gfk"
 }
 
 func portalBySlug(slug string) (Portal, bool) {
@@ -643,6 +643,9 @@ func (h *Handler) loginPage(w http.ResponseWriter, r *http.Request) {
 		}
 		if p.Slug == "dinkes" {
 			d.AkunDemo = []string{"dinkes1"}
+		}
+		if p.Slug == "gfk" {
+			d.AkunDemo = []string{"gfk1"}
 		}
 	}
 	if p.PerluUnit {

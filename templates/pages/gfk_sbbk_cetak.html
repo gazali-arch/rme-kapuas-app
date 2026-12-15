@@ -1,0 +1,21 @@
+{{define "layout"}}{{template "logistics" .}}{{end}}
+{{define "content"}}
+<div class="row-actions no-print"><a class="btn btn-ghost btn-sm" href="/gfk/sbbk">{{icon "arrow-left"}} Kembali</a><button class="btn btn-primary btn-sm" type="button" data-print>{{icon "printer"}} Cetak</button></div>
+{{if .Berhasil}}<p class="form-note ok no-print" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
+<article class="card sbbk" aria-labelledby="h-sbbk">
+  <h1 id="h-sbbk">Surat Bukti Barang Keluar (SBBK)</h1>
+  <p>Nomor <strong class="mono">{{.Surat.Nomor}}</strong> · {{tgl .Surat.Waktu}} {{jam .Surat.Waktu}}</p>
+  <dl class="sbbk-meta">
+    <div><dt>Dari</dt><dd>Gudang Farmasi Kabupaten Kapuas</dd></div>
+    <div><dt>Kepada</dt><dd>{{.NamaTj}}</dd></div>
+    <div><dt>Dikeluarkan oleh</dt><dd>{{.Surat.Oleh}}</dd></div>
+  </dl>
+  <table class="lk-tbl compact">
+    <thead><tr><th>No</th><th>Nama obat</th><th>KFA</th><th>Batch</th><th>Kedaluwarsa</th><th class="r">Jumlah</th></tr></thead>
+    <tbody>{{range $i, $it := .Surat.Item}}<tr><td>{{add $i 1}}</td><td>{{$it.Nama}}</td><td class="mono small">{{$it.KFA}}</td><td class="mono small">{{$it.Batch}}</td><td>{{iso $it.ED}}</td><td class="r num">{{$it.Jumlah}}</td></tr>{{end}}</tbody>
+    <tfoot><tr><th colspan="5">Jumlah satuan</th><th class="r num">{{.Surat.Total}}</th></tr></tfoot>
+  </table>
+  <div class="sbbk-ttd"><div><p>Yang menyerahkan</p><p class="sbbk-garis">{{.Surat.Oleh}}</p></div><div><p>Yang menerima</p><p class="sbbk-garis">&nbsp;</p></div></div>
+  <p class="muted small">Stok Apotek Puskesmas tujuan bertambah saat SBBK ini disimpan. Salinan PDF ber-QR menyusul bersama modul cetak terpusat.</p>
+</article>
+{{end}}

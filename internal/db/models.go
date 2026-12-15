@@ -286,6 +286,18 @@ type Role struct {
 	Sensitif  bool
 }
 
+type Sbbk struct {
+	ID       int64
+	Nomor    string
+	Tahun    int32
+	Urut     int32
+	Asal     string
+	Tujuan   string
+	DibuatAt time.Time
+	Oleh     string
+	Item     []byte
+}
+
 type Sesi struct {
 	IDHash   string
 	UserID   string

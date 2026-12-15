@@ -1,0 +1,20 @@
+{{define "layout"}}{{template "logistics" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "clipboard-list"}} LPLPO {{.Unit.Nama}}</h1><p class="muted small">Bulan {{.Bulan}}</p></div>
+  <a class="btn btn-ghost btn-sm" href="/gfk/lplpo?bulan={{.Bulan}}">Kembali ke rekap</a>
+</header>
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{if .Tersedia}}
+<section class="card" aria-labelledby="h-d">
+  <h2 id="h-d">Rincian per obat{{if .Detail.Berjalan}} <span class="chip st-wait">Sementara: bulan berjalan</span>{{end}}</h2>
+  {{if .Detail.Baris}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Obat</th><th class="r">Stok awal</th><th class="r">Terima</th><th class="r">Pakai</th><th class="r">Rusak/ED</th><th class="r">Koreksi</th><th class="r">Sisa</th><th class="r">Optimum</th><th class="r">Permintaan</th></tr></thead>
+    <tbody>{{range .Detail.Baris}}<tr><td>{{.Nama}}<br><span class="mono small muted">KFA {{.KFA}}</span></td><td class="r mono">{{.Awal}}</td><td class="r mono">{{.Terima}}</td><td class="r mono">{{.Pakai}}</td><td class="r mono">{{.Rusak}}</td><td class="r mono">{{.Koreksi}}</td><td class="r mono">{{.Sisa}}</td><td class="r mono">{{.Optimum}}</td><td class="r mono"><strong>{{.Permintaan}}</strong></td></tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<div class="empty">{{icon "package"}}<p>Puskesmas ini belum punya stok atau mutasi obat pada bulan ini.</p></div>{{end}}
+  <a class="btn btn-primary btn-sm" href="/gfk/sbbk?tujuan={{.Unit.ID}}">{{icon "truck"}} Buat SBBK ke Puskesmas ini</a>
+</section>
+{{end}}
+{{end}}

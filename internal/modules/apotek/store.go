@@ -62,6 +62,8 @@ type Penyimpan interface {
 	Kirim(ctx context.Context, d Distribusi, langkah []Langkah) ([]int64, error)
 	TerimaKiriman(ctx context.Context, d Distribusi, langkah []Langkah) ([]int64, error)
 	MuatDistribusi(ctx context.Context, sejak time.Time) ([]Distribusi, error)
+	KirimSBBK(ctx context.Context, sb SBBK) (string, []int64, error)
+	MuatSBBK(ctx context.Context, sejak time.Time) ([]SBBK, error)
 }
 
 // Galat penyerahan yang boleh ditampilkan.
@@ -90,16 +92,19 @@ type Store struct {
 	mutasi []Mutasi // mode tanpa database
 	// distribusi adalah kiriman obat ke Pustu (urut waktu kirim).
 	distribusi []*Distribusi
-	simpan     Penyimpan
-	nextID     int64
-	Now        func() time.Time
+	// sbbk adalah surat bukti barang keluar GFK (urut waktu); sbbkUrut menghitung nomor urut per tahun (mode tanpa database).
+	sbbk     []*SBBK
+	sbbkUrut map[int]int
+	simpan   Penyimpan
+	nextID   int64
+	Now      func() time.Time
 	// Param adalah parameter LPLPO berversi (dimuat saat server mulai).
 	Param []ParameterLPLPO
 }
 
 // NewStore membuat Store dengan stok contoh di setiap Puskesmas (prototipe).
 func NewStore(rj *rajal.Store) *Store {
-	s := &Store{rj: rj, stok: map[string][]*Batch{}, serah: map[string]Penyerahan{}, Now: rj.Lk.Now}
+	s := &Store{rj: rj, stok: map[string][]*Batch{}, serah: map[string]Penyerahan{}, sbbkUrut: map[int]int{}, Now: rj.Lk.Now}
 	for _, b := range s.contoh() {
 		s.nextID++
 		b.ID = s.nextID
@@ -118,6 +123,17 @@ func (s *Store) contoh() []Batch {
 		return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 	}
 	var out []Batch
+	// GFK Kabupaten menyimpan stok jauh lebih besar daripada Puskesmas (sumber SBBK).
+	for _, kfa := range s.rj.Cat.KFAPaket() {
+		nama := kfa
+		if o, ok := s.rj.Cat.Obat(kfa); ok {
+			nama = o.Nama
+		}
+		kode := kfa[max(0, len(kfa)-4):]
+		out = append(out,
+			Batch{Unit: UnitGFK, KFA: kfa, Nama: nama, Batch: "GFK" + kode + "A", ED: hari(120), Jumlah: 5000},
+			Batch{Unit: UnitGFK, KFA: kfa, Nama: nama, Batch: "GFK" + kode + "B", ED: hari(700), Jumlah: 20000})
+	}
 	for _, u := range s.rj.Lk.Units {
 		for i, kfa := range s.rj.Cat.KFAPaket() {
 			nama := kfa
@@ -162,8 +178,17 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool)
 	if err != nil {
 		return fmt.Errorf("muat distribusi: %w", err)
 	}
+	sbbk, err := p.MuatSBBK(ctx, s.Now().Add(-loket.JendelaMuat))
+	if err != nil {
+		return fmt.Errorf("muat SBBK: %w", err)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.sbbk = nil
+	for i := range sbbk {
+		x := sbbk[i]
+		s.sbbk = append(s.sbbk, &x)
+	}
 	s.stok, s.serah, s.simpan = map[string][]*Batch{}, map[string]Penyerahan{}, p
 	for i := range stok {
 		b := stok[i]

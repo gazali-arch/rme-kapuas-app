@@ -23,6 +23,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/integrations/satusehat"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/dinkes"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/gfk"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kinerja"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
@@ -450,6 +451,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		return r.TotalLunas, len(r.Kuitansi)
 	}
 	lap.Routes(mux)
+	gfk.New(cfg, rend, farmasi, store).Routes(mux)
 	dk := dinkes.New(cfg, rend, store)
 	dk.Tutup, dk.Antrean = lap, antrean
 	dk.PengirimTerpasang = func() bool { return antrean.Pengirim != nil }
@@ -554,6 +556,8 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	})
 	// Ruang kerja A-Dinkes memakai awalan sendiri (/dinkes) dan izin sendiri; hanya peran Dinkes yang memegangnya.
 	handler = authSvc.Wajib(handler, dinkes.Awalan, []auth.Aturan{{Awalan: dinkes.Awalan, Izin: auth.IzinDinkes}})
+	// GFK Kabupaten (logistik obat, tanpa data pasien) juga memakai awalan sendiri.
+	handler = authSvc.Wajib(handler, gfk.Awalan, []auth.Aturan{{Awalan: gfk.Awalan, Izin: auth.IzinGFK}})
 	if cfg.Staging() {
 		handler = web.SimulateLatency(handler)
 		if !cfg.AllowPublicIndexing {

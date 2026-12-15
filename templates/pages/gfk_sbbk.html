@@ -1,0 +1,33 @@
+{{define "layout"}}{{template "logistics" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "truck"}} SBBK dan distribusi</h1><p class="muted small">Surat Bukti Barang Keluar dari GFK ke Apotek Puskesmas</p></div>
+</header>
+{{if .Berhasil}}<p class="form-note ok" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card" aria-labelledby="h-baru">
+  <h2 id="h-baru">Buat SBBK</h2>
+  <p class="muted small">Pilih Puskesmas tujuan dan isi jumlah tiap obat. Sistem mengambil batch berED terdekat lebih dulu (FEFO); batch kedaluwarsa tidak dikirim. Setelah disimpan, stok Apotek Puskesmas langsung bertambah dan SBBK tidak dapat diubah.</p>
+  <form method="post" action="/gfk/sbbk" class="form-stack">
+    <div class="field"><label class="form-label" for="s-tujuan">Puskesmas tujuan</label>
+      <select class="form-select" id="s-tujuan" name="tujuan" required><option value="">Pilih Puskesmas</option>{{range .Units}}<option value="{{.ID}}" {{if eq .ID $.Tujuan}}selected{{end}}>{{.Nama}}</option>{{end}}</select></div>
+    {{if .Obatan}}
+    <div class="tabel-geser"><table class="lk-tbl compact">
+      <thead><tr><th>Obat</th><th>ED terdekat</th><th class="r">Stok GFK</th><th class="r">Jumlah dikirim</th></tr></thead>
+      <tbody>{{range .Obatan}}<tr><td>{{.Nama}}<br><span class="mono small muted">KFA {{.KFA}}</span></td><td class="small">{{iso .EDTerdekat}}</td><td class="r num">{{.Total}}</td>
+        <td class="r"><input class="form-input mono narrow" name="j_{{.KFA}}" inputmode="numeric" value="{{index $.Jumlah .KFA}}" aria-label="Jumlah {{.Nama}}" placeholder="0"></td></tr>{{end}}</tbody>
+    </table></div>
+    <div class="row-actions"><button class="btn btn-primary" type="submit">{{icon "truck"}} Simpan SBBK</button></div>
+    {{else}}<div class="empty">{{icon "package"}}<p>GFK belum punya stok yang dapat dikirim.</p><a class="btn btn-primary" href="/gfk/stok/terima">Terima obat</a></div>{{end}}
+  </form>
+</section>
+<section class="card" aria-labelledby="h-daftar">
+  <h2 id="h-daftar">SBBK terbaru</h2>
+  {{if .Daftar}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Nomor</th><th>Waktu</th><th>Tujuan</th><th class="r">Jenis batch</th><th class="r">Satuan</th><th>Oleh</th></tr></thead>
+    <tbody>{{range .Daftar}}<tr><td class="mono small"><a href="/gfk/sbbk/cetak?nomor={{.Nomor}}">{{.Nomor}}</a></td><td class="small">{{tgl .Waktu}} {{jam .Waktu}}</td><td class="small">{{.Tujuan}}</td><td class="r num">{{len .Item}}</td><td class="r num">{{.Total}}</td><td class="small">{{.Oleh}}</td></tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<p class="muted small">Belum ada SBBK.</p>{{end}}
+</section>
+{{end}}
