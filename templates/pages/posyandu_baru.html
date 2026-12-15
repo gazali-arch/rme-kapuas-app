@@ -40,6 +40,19 @@
       <input class="form-input mono" id="no_bpjs" name="no_bpjs" value="{{index .F "no_bpjs"}}" inputmode="numeric" maxlength="13">
       {{with index .Err "no_bpjs"}}<p class="field-err">{{.}}</p>{{end}}
       <p class="muted small">Simulasi: nomor berakhiran 0 dianggap nonaktif.</p></div>
+    <fieldset class="field wide"><legend class="form-label">Orang tua / wali</legend>
+      <p class="muted small">Wajib diisi salah satu (nama ibu kandung atau nama wali) bila belum punya NIK, sesuai ketentuan ASIK. NIK ibu kandung juga dapat dipakai untuk mencari anak.</p>
+      <div class="form-grid">
+        <div class="field"><label class="form-label" for="nama_ibu">Nama ibu kandung</label>
+          <input class="form-input" id="nama_ibu" name="nama_ibu" value="{{index .F "nama_ibu"}}" autocomplete="off" {{if index .Err "nama_ibu"}}aria-invalid="true"{{end}}>
+          {{with index .Err "nama_ibu"}}<p class="field-err">{{.}}</p>{{end}}</div>
+        <div class="field"><label class="form-label" for="nik_ibu">NIK ibu kandung (16 angka)</label>
+          <input class="form-input mono" id="nik_ibu" name="nik_ibu" value="{{index .F "nik_ibu"}}" inputmode="numeric" maxlength="16" autocomplete="off" {{if index .Err "nik_ibu"}}aria-invalid="true"{{end}}>
+          {{with index .Err "nik_ibu"}}<p class="field-err">{{.}}</p>{{end}}</div>
+        <div class="field"><label class="form-label" for="nama_wali">Nama wali (bila bukan ibu kandung)</label>
+          <input class="form-input" id="nama_wali" name="nama_wali" value="{{index .F "nama_wali"}}" autocomplete="off"></div>
+      </div>
+    </fieldset>
     <div class="row-actions wide"><button class="btn btn-primary" type="submit">Simpan sasaran</button><a class="btn btn-ghost" href="/rme/posyandu">Batal</a></div>
   </form>
 </section>

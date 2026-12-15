@@ -901,13 +901,14 @@ func halaman(aktif, jumlah int, link func(int) string) []halLink {
 	return out
 }
 
-// IsianPasienBaru membaca isian formulir pasien baru (Loket dan Pustu memakai formulir yang sama).
+// IsianPasienBaru membaca isian formulir pasien baru (Loket, Pustu, dan e-Posyandu memakai formulir yang sama).
 func IsianPasienBaru(r *http.Request) map[string]string {
 	f := map[string]string{}
-	for _, k := range []string{"nama", "jk", "tempat_lahir", "tgl_lahir", "nik", "alamat", "desa", "telepon", "wa", "no_bpjs"} {
+	for _, k := range []string{"nama", "jk", "tempat_lahir", "tgl_lahir", "nik", "alamat", "desa", "telepon", "wa", "no_bpjs", "nik_ibu", "nama_ibu", "nama_wali"} {
 		f[k] = strings.TrimSpace(r.PostFormValue(k))
 	}
 	f["nik"] = strings.ReplaceAll(f["nik"], " ", "")
+	f["nik_ibu"] = strings.ReplaceAll(f["nik_ibu"], " ", "")
 	f["no_bpjs"] = strings.ReplaceAll(f["no_bpjs"], " ", "")
 	return f
 }
@@ -943,6 +944,13 @@ func ValidasiPasienBaru(f map[string]string, now time.Time, desaAda func(string)
 	if f["alamat"] == "" {
 		errs["alamat"] = "Alamat wajib diisi."
 	}
+	// ASIK 3.5.0: sasaran tanpa NIK wajib mengisi salah satu data orang tua/wali.
+	if f["nik"] == "" && f["nama_ibu"] == "" && f["nama_wali"] == "" {
+		errs["nama_ibu"] = "Tanpa NIK, isi nama ibu kandung atau nama wali."
+	}
+	if f["nik_ibu"] != "" && !reDigits16.MatchString(f["nik_ibu"]) {
+		errs["nik_ibu"] = "NIK ibu kandung harus 16 angka."
+	}
 	if !desaAda(f["desa"]) {
 		errs["desa"] = "Pilih desa atau kelurahan dari daftar."
 	}
@@ -968,5 +976,6 @@ func ValidasiPasienBaru(f map[string]string, now time.Time, desaAda func(string)
 		NIK: f["nik"], Nama: f["nama"], JK: f["jk"], TempatLahir: f["tempat_lahir"], TglLahir: tgl,
 		Alamat: f["alamat"], Desa: f["desa"], Telepon: f["telepon"], WAOptIn: f["wa"] == "1" && f["telepon"] != "",
 		NoBPJS: f["no_bpjs"], StatusBPJS: statusBPJS, Verifikasi: verif,
+		NIKIbu: f["nik_ibu"], NamaIbu: f["nama_ibu"], NamaWali: f["nama_wali"],
 	}, errs
 }

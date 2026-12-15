@@ -73,14 +73,39 @@ Rujukan: PRD 3.3, AGENTS 3.2 (batas pandang `kader_posyandu`), 7.3 (`client_muta
   tanggal), sehingga unggah ulang tidak menggandakan. Catatan bertanggal mundur dicatat `BACKDATE_ENTRY`. Pratinjau
   berlaku 30 menit dan hanya dapat disimpan sekali oleh akun yang mengunggah.
 
+## Tahap 5: penyesuaian dengan Buku KIA 2024, ASIK/SSI, dan Juknis Kualitas Data Pusdatin
+
+Sumber di `rme-kapuas-referensi` (dibaca Desember 2026): `juknis/buku-pasien/buku-kia-2024.pdf` (teks dan gambar
+KMS), panduan ASIK (Panduan Data Sasaran, Update September 2026, Sosialisasi ASIK 3.5.0 November 2026, Deteksi Dini
+PTM, BIAN), halaman Pusat Bantuan SSI (berkas `.md`), dan Petunjuk Teknis Peningkatan Kualitas Data Bidang
+Kesehatan (Pusdatin, berkas `172248141466aafb0645ec63.56962287.pdf`).
+
+- **N/T dengan KBM** (KMS Buku KIA 2024 hlm. 131 dan 143, baris "KBM (gr)"; `data/posyandu/kbm.csv`): 1 bln 800 g,
+  2 bln 900 g, 3 bln 800 g, 4 bln 600 g, 5 bln 500 g, 6–7 bln 400 g, 8–11 bln 300 g, 12–60 bln 200 g. Naik (N) bila
+  kenaikan dibanding penimbangan bulan lalu sama dengan KBM atau lebih; Tidak naik (T) bila kurang, dan dirujuk
+  ("Rujuk bila berat badan anak tidak naik (T)"). Bulan lalu tidak ditimbang atau penimbangan pertama: belum dapat
+  dinilai. Rekap Posyandu menampilkan jumlah balita N dan T.
+- **LiLA balita** (Buku KIA hlm. LiLA dan Lembar Pencatatan LiLA): 6–59 bulan dirujuk bila kurang dari 12,5 cm (gizi
+  kurang 11,5–12,4 dan gizi buruk < 11,5 diperiksa lanjut nakes); di bawah 6 bulan dirujuk bila kurang dari 11,0 cm.
+- **Ibu hamil** (Buku KIA, Pelayanan Pemeriksaan Kehamilan): LiLA < 23,5 cm dan tekanan darah 140/90 mmHg atau lebih
+  dirujuk (sebelumnya memakai ambang dewasa CKG).
+- **Data orang tua/wali** (ASIK 3.5.0, Update Pencatatan Data Orangtua/Wali; Panduan ASIK Sept 2026 hlm. 31–32):
+  sasaran tanpa NIK wajib mengisi salah satu, nama ibu kandung atau nama wali; NIK ibu kandung boleh diisi dan dipakai
+  untuk mencari anak (ASIK: pencarian dengan data ibu/wali). Berlaku di formulir Loket, Pustu, dan e-Posyandu.
+  Kolom baru `patients.nik_ibu`, `nama_ibu`, `nama_wali` (migrasi 00028).
+- **Impor Excel** mengikuti Juknis Kualitas Data Pusdatin: tanggal ditulis DD/MM/YYYY (YYYY-MM-DD tetap diterima,
+  mm/dd/yyyy ditolak), dan validitas "tanggal pengukuran tidak mendahului tanggal lahir" diperiksa per baris.
+
 ## Perlu konfirmasi
 
-1. **Naik/tidak naik berat badan (N/T)** belum dinilai karena tabel kenaikan berat badan minimal (KBM) belum ada di
-   data aplikasi. Mohon tabel KBM resmi yang dipakai (Buku KIA 2024 atau Permenkes 2/2020).
-2. **Ambang LILA**: ibu hamil < 23,5 cm dan balita 6–59 bulan < 11,5 cm diambil dari definisi operasional e-PKP
-   Klaster 2. Perlu dicocokkan dengan Buku KIA 2024.
-3. **Tekanan darah ibu hamil** sementara memakai ambang dewasa CKG (prehipertensi mulai 130/85 sudah dirujuk). Perlu
-   ambang khusus kehamilan bila berbeda.
+1. **KBM**: angka dibaca dari gambar KMS Buku KIA 2024 (teks PDF tidak memuat tabelnya). Batas kolom 400 g (6–7 bulan)
+   dan 300 g (8–11 bulan) dibaca dari posisi sel pada gambar. KMS menyebut KBM dipakai bila ada keraguan membaca arah
+   kurva; aplikasi memakainya sebagai aturan N/T karena kurva tidak digambar.
+2. **LiLA balita di bawah 6 bulan 10,0–10,9 cm**: Buku KIA hanya menyebut < 10,0 cm (berisiko) dan ≥ 11,0 cm (baik);
+   rentang di antaranya ikut dirujuk.
+3. **Format BNBA ASIK/ePPGBM**: panduan ASIK hanya menyebut unduhan BNBA "sesuai format tabel yang telah disediakan"
+   tanpa daftar kolom; ePPGBM (sistem pencatatan penimbangan Posyandu menurut Juknis Pusdatin) tidak ada di referensi.
+   Impor dari berkas ekspor ASIK/ePPGBM menunggu contoh berkas.
 4. **Rentang umur kelompok**: remaja 10–18 tahun, pra-lansia mulai 45 tahun, ibu hamil 10–54 tahun (pagar salah
    pilih). Kelompok usia dewasa 19–44 tahun belum dibuat.
 5. **Daftar isian** per kelompok disusun dari kegiatan meja Posyandu yang umum. Perlu format pencatatan Posyandu ILP
@@ -92,12 +117,12 @@ Rujukan: PRD 3.3, AGENTS 3.2 (batas pandang `kader_posyandu`), 7.3 (`client_muta
 9. **Daftar kunjungan rumah**: hasil perlu dirujuk dipantau 60 hari; ajakan datang hanya untuk yang datang bulan lalu.
    Daftar tindak lanjut dari PWS/Lokmin (sasaran belum terlayani menurut indikator) belum digabungkan karena mesin PWS
    tingkat Posyandu belum ada (AGENTS 11.1).
-10. **Impor BNBA ASIK/SSI**: format berkas ekspor ASIK/SSI belum ada di referensi, sehingga yang dibuat adalah
-    template resmi aplikasi. Impor kegiatan paling lama 92 hari ke belakang. Sasaran belum terdaftar tidak dibuat
-    otomatis dari Excel (mencegah data ganda); didaftarkan lewat Sasaran baru.
+10. **Impor**: kegiatan paling lama 92 hari ke belakang. Sasaran belum terdaftar tidak dibuat otomatis dari Excel
+    (mencegah data ganda); didaftarkan lewat Sasaran baru.
 
 ## Belum dikerjakan (tahap berikutnya)
 
 - Pendaftaran sasaran baru tanpa sinyal, dan pemasangan sebagai aplikasi di layar HP (manifest PWA).
-- Impor BNBA dan template Excel, timbangan Bluetooth, daftar kunjungan rumah dari PWS (AGENTS 11.7–11.8).
+- Impor dari berkas ekspor ASIK/ePPGBM (menunggu contoh berkas), timbangan Bluetooth, daftar kunjungan rumah dari PWS
+  (AGENTS 11.7–11.8).
 - Pemetaan sasaran ke Posyandu (wilayah binaan RT/dusun) dan PWS sampai tingkat Posyandu (AGENTS 11.1, 11.5).

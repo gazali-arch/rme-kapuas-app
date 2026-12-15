@@ -178,7 +178,7 @@ func (h *Handler) imporPratinjau(w http.ResponseWriter, r *http.Request) {
 		tgl, ok := BacaTanggal(b.Sel[KolomTanggal])
 		switch {
 		case !ok:
-			galat(KolomTanggal, "Tanggal harus YYYY-MM-DD, mis. 2026-12-14.")
+			galat(KolomTanggal, "Tanggal harus DD/MM/YYYY, mis. 14/12/2026.")
 			return out
 		case tgl.After(hariIni):
 			galat(KolomTanggal, "Tanggal kegiatan tidak boleh setelah hari ini.")
@@ -188,6 +188,11 @@ func (h *Handler) imporPratinjau(w http.ResponseWriter, r *http.Request) {
 			return out
 		}
 		iso := tgl.Format("2006-01-02")
+		// Validitas (Juknis Peningkatan Kualitas Data Pusdatin): tanggal pengukuran tidak mendahului tanggal lahir.
+		if !p.TglLahir.IsZero() && tgl.Before(time.Date(p.TglLahir.Year(), p.TglLahir.Month(), p.TglLahir.Day(), 0, 0, 0, 0, loket.WIB)) {
+			galat(KolomTanggal, "Tanggal kegiatan sebelum tanggal lahir sasaran.")
+			return out
+		}
 		bulan := rajal.UmurBulan(p, tgl)
 		if bulan < 0 || !k.Cocok(bulan, p.JK) {
 			galat(KolomSasaran, "Sasaran tidak termasuk kelompok "+k.Nama+" pada tanggal kegiatan.")

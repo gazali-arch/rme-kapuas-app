@@ -52,7 +52,7 @@ func (pg *Postgres) SimpanPasien(ctx context.Context, p Pasien) error {
 		ID: p.ID, NoRm: p.NoRM, Nik: kosongNil(p.NIK), Nama: p.Nama, Jk: kosongNil(p.JK), TempatLahir: kosongNil(p.TempatLahir),
 		TglLahir: tgl, UmurPerkiraan: nolNil(p.UmurPerkiraan), Alamat: kosongNil(p.Alamat), Desa: kosongNil(p.Desa),
 		Telepon: kosongNil(p.Telepon), WaOptIn: p.WAOptIn, NoBpjs: kosongNil(p.NoBPJS), StatusBpjs: status, Darurat: p.Darurat,
-		Verifikasi: kosongNil(p.Verifikasi),
+		Verifikasi: kosongNil(p.Verifikasi), NikIbu: kosongNil(p.NIKIbu), NamaIbu: kosongNil(p.NamaIbu), NamaWali: kosongNil(p.NamaWali),
 	})
 	if err != nil {
 		return fmt.Errorf("simpan pasien %s: %w", p.ID, err)
@@ -92,7 +92,8 @@ func (pg *Postgres) Muat(ctx context.Context, sejak time.Time) ([]Pasien, []Kunj
 	for _, r := range baris {
 		p := Pasien{ID: r.ID, NoRM: r.NoRm, NIK: isi(r.Nik), Nama: r.Nama, JK: isi(r.Jk), TempatLahir: isi(r.TempatLahir),
 			Alamat: isi(r.Alamat), Desa: isi(r.Desa), Telepon: isi(r.Telepon), WAOptIn: r.WaOptIn, NoBPJS: isi(r.NoBpjs),
-			StatusBPJS: r.StatusBpjs, Darurat: r.Darurat, Verifikasi: isi(r.Verifikasi)}
+			StatusBPJS: r.StatusBpjs, Darurat: r.Darurat, Verifikasi: isi(r.Verifikasi),
+			NIKIbu: isi(r.NikIbu), NamaIbu: isi(r.NamaIbu), NamaWali: isi(r.NamaWali)}
 		if r.TglLahir != nil {
 			p.TglLahir = *r.TglLahir
 		}

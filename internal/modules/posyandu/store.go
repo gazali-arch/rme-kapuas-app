@@ -159,6 +159,9 @@ func (s *Store) Simpan(ctx context.Context, c Catatan, jk string, bulan int, ole
 		c.Sumber = SumberDaring
 	}
 	c.Temuan = s.M.Nilai(c.Kelompok, jk, bulan, c.Isian)
+	if t, ok := s.naikTidak(c, bulan); ok {
+		c.Temuan = append([]Temuan{t}, c.Temuan...)
+	}
 	c.Selisih = s.selisih(c)
 	if s.simpan != nil {
 		baru, err := s.simpan.Simpan(ctx, c)
@@ -214,6 +217,60 @@ func TglID(t time.Time) string {
 	return fmt.Sprintf("%d %s %d", t.Day(), namaBulan[t.Month()], t.Year())
 }
 
+// Penilaian naik/tidak naik berat badan balita (KMS Buku KIA 2024): Naik (N) bila kenaikan berat badan dibanding
+// penimbangan bulan lalu sama dengan KBM atau lebih; Tidak naik (T) bila kurang, dan dirujuk. Bila bulan lalu tidak
+// ditimbang atau ini penimbangan pertama, belum dapat dinilai.
+const (
+	PemeriksaanNT  = "Kenaikan berat badan (N/T)"
+	HasilNaik      = "Naik (N)"
+	HasilTidakNaik = "Tidak naik (T)"
+)
+
+func bulanKe(t time.Time) int {
+	t = t.In(loket.WIB)
+	return t.Year()*12 + int(t.Month())
+}
+
+// naikTidak dipanggil dengan s.mu terkunci.
+func (s *Store) naikTidak(c Catatan, bulan int) (Temuan, bool) {
+	if c.Kelompok != Balita {
+		return Temuan{}, false
+	}
+	bb, ok := rajal.Persepuluhan(c.Isian["bb"])
+	if !ok {
+		return Temuan{}, false
+	}
+	kbm, ok := s.M.KBMUntuk(bulan)
+	if !ok {
+		return Temuan{}, false
+	}
+	ini := bulanKe(c.Waktu)
+	for i := len(s.urut) - 1; i >= 0; i-- {
+		x := s.urut[i]
+		if x.PasienID != c.PasienID || x.Kelompok != Balita || !x.Waktu.Before(c.Waktu) {
+			continue
+		}
+		lama, ok := rajal.Persepuluhan(x.Isian["bb"])
+		if !ok {
+			continue
+		}
+		switch bulanKe(x.Waktu) {
+		case ini:
+			continue // penimbangan lain di bulan yang sama: bandingkan dengan bulan lalu
+		case ini - 1:
+			naik := (bb - lama) * 100 // persepuluhan kg ke gram
+			nilai := fmt.Sprintf("%+d g (KBM %d g)", naik, kbm)
+			if naik >= kbm {
+				return Temuan{Pemeriksaan: PemeriksaanNT, Nilai: nilai, Hasil: HasilNaik}, true
+			}
+			return Temuan{Pemeriksaan: PemeriksaanNT, Nilai: nilai, Hasil: HasilTidakNaik, Rujuk: true}, true
+		default:
+			return Temuan{Pemeriksaan: PemeriksaanNT, Hasil: "Belum dapat dinilai: bulan lalu tidak ditimbang"}, true
+		}
+	}
+	return Temuan{Pemeriksaan: PemeriksaanNT, Hasil: "Belum dapat dinilai: penimbangan pertama"}, true
+}
+
 // ByID mengembalikan catatan menurut ID.
 func (s *Store) ByID(id string) (Catatan, bool) {
 	s.mu.Lock()
@@ -258,6 +315,8 @@ type BarisRekap struct {
 	Total    int
 	Sasaran  int // sasaran berbeda yang tercatat
 	Rujuk    int // catatan dengan temuan perlu dirujuk
+	// Balita naik (N) dan tidak naik (T) menurut KBM.
+	Naik, TidakNaik int
 }
 
 // Rekap menghitung catatan per Posyandu milik unit pada [dari, sampai). Posyandu tanpa catatan tidak ada di peta;
@@ -284,6 +343,16 @@ func (s *Store) Rekap(unit string, dari, sampai time.Time) map[string]*BarisReka
 		}
 		if AdaRujuk(x.Temuan) {
 			b.Rujuk++
+		}
+		for _, t := range x.Temuan {
+			if t.Pemeriksaan == PemeriksaanNT {
+				switch t.Hasil {
+				case HasilNaik:
+					b.Naik++
+				case HasilTidakNaik:
+					b.TidakNaik++
+				}
+			}
 		}
 	}
 	return out

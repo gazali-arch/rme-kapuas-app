@@ -126,14 +126,24 @@ func TestPosyanduAlurKader(t *testing.T) {
 	if strings.Contains(body, "9999000000000011") {
 		t.Error("cadangan kader tidak boleh memuat NIK")
 	}
-	// Sasaran baru langsung dapat dicari.
-	code, _, h = k.do(t, k.tahan, http.MethodPost, "/rme/posyandu/baru", url.Values{"nama": {"Bayi Posyandu Dummy"}, "jk": {"L"}, "tempat_lahir": {"Mantangai"},
-		"tgl_lahir": {"2026-06-01"}, "alamat": {"RT 01"}, "desa": {"Pulau Kaladan"}}, nil)
+	// Sasaran baru tanpa NIK wajib mengisi data ibu kandung atau wali (ASIK 3.5.0), lalu langsung dapat dicari,
+	// juga dengan NIK ibu kandung.
+	bayi := url.Values{"nama": {"Bayi Posyandu Dummy"}, "jk": {"L"}, "tempat_lahir": {"Mantangai"},
+		"tgl_lahir": {"2026-06-01"}, "alamat": {"RT 01"}, "desa": {"Pulau Kaladan"}}
+	if code, page := k.post(t, "/rme/posyandu/baru", bayi, nil); code != http.StatusUnprocessableEntity || !strings.Contains(page, "nama ibu kandung atau nama wali") {
+		t.Errorf("sasaran tanpa NIK dan tanpa data ibu/wali = %d, want ditolak", code)
+	}
+	bayi.Set("nama_ibu", "Ibu Bayi Dummy")
+	bayi.Set("nik_ibu", "9999000000001234")
+	code, _, h = k.do(t, k.tahan, http.MethodPost, "/rme/posyandu/baru", bayi, nil)
 	if code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "ok=baru") {
 		t.Fatalf("sasaran baru = %d %q", code, h.Get("Location"))
 	}
 	if _, page, _ = k.get(t, h.Get("Location"), nil); !strings.Contains(page, "Bayi Posyandu Dummy") {
 		t.Error("sasaran baru harus langsung ditemukan")
+	}
+	if _, page, _ = k.get(t, "/rme/posyandu?q=9999000000001234", nil); !strings.Contains(page, "Bayi Posyandu Dummy") {
+		t.Error("sasaran tanpa NIK harus dapat dicari dengan NIK ibu kandung")
 	}
 }
 
@@ -349,12 +359,20 @@ func TestPosyanduImporExcel(t *testing.T) {
 			}
 		}
 	}
-	tgl := func(hari int) string { return time.Now().In(loket.WIB).AddDate(0, 0, -hari).Format("2006-01-02") }
-	isi(2, map[string]string{"NIK atau No. RM": "9999000000000011", "Tanggal kegiatan (YYYY-MM-DD)": tgl(3), "Berat badan (kg)": "11,5", "Panjang/tinggi badan (cm)": "88", "Cara ukur panjang/tinggi": "Berdiri"})
-	isi(3, map[string]string{"NIK atau No. RM": "9999000000000099", "Tanggal kegiatan (YYYY-MM-DD)": tgl(3), "Berat badan (kg)": "10"})
-	isi(4, map[string]string{"NIK atau No. RM": "9999000000000011", "Tanggal kegiatan (YYYY-MM-DD)": tgl(3), "Berat badan (kg)": "11,6"})
-	isi(5, map[string]string{"NIK atau No. RM": "9999000000000011", "Nama (untuk pengecekan)": "Siti", "Tanggal kegiatan (YYYY-MM-DD)": tgl(1), "Berat badan (kg)": "11,7"})
-	isi(6, map[string]string{"NIK atau No. RM": "9999000000000011", "Tanggal kegiatan (YYYY-MM-DD)": tgl(2), "Berat badan (kg)": "140"})
+	tgl := func(hari int) string { return time.Now().In(loket.WIB).AddDate(0, 0, -hari).Format("02/01/2006") }
+	isi(2, map[string]string{"NIK atau No. RM": "9999000000000011", "Tanggal kegiatan (DD/MM/YYYY)": tgl(3), "Berat badan (kg)": "11,5", "Panjang/tinggi badan (cm)": "88", "Cara ukur panjang/tinggi": "Berdiri"})
+	isi(3, map[string]string{"NIK atau No. RM": "9999000000000099", "Tanggal kegiatan (DD/MM/YYYY)": tgl(3), "Berat badan (kg)": "10"})
+	isi(4, map[string]string{"NIK atau No. RM": "9999000000000011", "Tanggal kegiatan (DD/MM/YYYY)": tgl(3), "Berat badan (kg)": "11,6"})
+	isi(5, map[string]string{"NIK atau No. RM": "9999000000000011", "Nama (untuk pengecekan)": "Siti", "Tanggal kegiatan (DD/MM/YYYY)": tgl(1), "Berat badan (kg)": "11,7"})
+	isi(6, map[string]string{"NIK atau No. RM": "9999000000000011", "Tanggal kegiatan (DD/MM/YYYY)": tgl(2), "Berat badan (kg)": "140"})
+	// Bayi yang lahir 10 hari lalu: kegiatan 20 hari lalu mendahului tanggal lahir (uji validitas).
+	_, _, hb := k.do(t, k.tahan, http.MethodPost, "/rme/posyandu/baru", url.Values{"nama": {"Bayi Impor Dummy"}, "jk": {"P"}, "tempat_lahir": {"Mantangai"},
+		"tgl_lahir": {time.Now().In(loket.WIB).AddDate(0, 0, -10).Format("2006-01-02")}, "alamat": {"RT 02"}, "desa": {"Pulau Kaladan"}, "nama_ibu": {"Ibu Impor Dummy"}}, nil)
+	rm := regexp.MustCompile(`RM-\d+`).FindString(hb.Get("Location"))
+	if rm == "" {
+		t.Fatalf("sasaran bayi untuk uji impor: %q", hb.Get("Location"))
+	}
+	isi(7, map[string]string{"NIK atau No. RM": rm, "Tanggal kegiatan (DD/MM/YYYY)": tgl(20), "Berat badan (kg)": "3,2"})
 	var buf bytes.Buffer
 	if err := f.Write(&buf); err != nil {
 		t.Fatal(err)
@@ -366,7 +384,7 @@ func TestPosyanduImporExcel(t *testing.T) {
 	if code != http.StatusOK || !strings.Contains(page, "Pratinjau impor") {
 		t.Fatalf("pratinjau = %d", code)
 	}
-	for _, want := range []string{"Merah 3", "tidak ditemukan", "baris 2 berkas ini", "berbeda dengan data Puskesmas", "Berat badan harus angka"} {
+	for _, want := range []string{"Merah 4", "tidak ditemukan", "sebelum tanggal lahir", "baris 2 berkas ini", "berbeda dengan data Puskesmas", "Berat badan harus angka"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("pratinjau tanpa %q", want)
 		}
@@ -391,7 +409,7 @@ func TestPosyanduImporExcel(t *testing.T) {
 	}
 	// Unggah ulang berkas yang sama: kedua baris yang tadi tersimpan kini duplikat.
 	_, page, _ = unggahImpor(t, k, "BALITA", "penimbangan.xlsx", berkas)
-	if !strings.Contains(page, "Merah 5") || !strings.Contains(page, "sudah ada") || reToken.MatchString(page) {
+	if !strings.Contains(page, "Merah 6") || !strings.Contains(page, "sudah ada") || reToken.MatchString(page) {
 		t.Error("unggah ulang berkas yang sama harus ditolak sebagai duplikat")
 	}
 	if code, _, h = unggahImpor(t, k, "BALITA", "penimbangan.csv", berkas); code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "galat=") {

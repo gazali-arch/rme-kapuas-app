@@ -180,7 +180,8 @@ func (s *Store) Cari(q Query) ([]Pasien, string) {
 	case kunci != "":
 		var out []Pasien
 		for _, p := range s.urutPasien() {
-			if p.NIK == kunci || strings.ToUpper(p.NoRM) == kunci || (p.NoBPJS != "" && p.NoBPJS == kunci) {
+			// NIK ibu kandung menemukan anak-anaknya yang belum punya NIK (ASIK: pencarian dengan data ibu/wali).
+			if p.NIK == kunci || strings.ToUpper(p.NoRM) == kunci || (p.NoBPJS != "" && p.NoBPJS == kunci) || (p.NIKIbu != "" && p.NIKIbu == kunci) {
 				out = append(out, *p)
 			}
 		}

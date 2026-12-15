@@ -14,15 +14,15 @@
 <section class="card" aria-label="Rekap per Posyandu">
   {{if .Rekap}}
   <table class="lk-tbl">
-    <thead><tr><th>Posyandu</th><th>Desa</th>{{range .M.Kelompok}}<th class="num">{{.Nama}}</th>{{end}}<th class="num">Jumlah catatan</th><th class="num">Sasaran</th><th class="num">Perlu dirujuk</th></tr></thead>
+    <thead><tr><th>Posyandu</th><th>Desa</th>{{range .M.Kelompok}}<th class="num">{{.Nama}}</th>{{end}}<th class="num">Jumlah catatan</th><th class="num">Sasaran</th><th class="num" title="Balita naik berat badannya menurut KBM">Balita N</th><th class="num" title="Balita tidak naik berat badannya menurut KBM">Balita T</th><th class="num">Perlu dirujuk</th></tr></thead>
     <tbody>{{range $b := .Rekap}}<tr>
       <td>{{$b.Pos.Nama}}</td><td>{{$b.Desa}}</td>
       {{range $.M.Kelompok}}<td class="num">{{index $b.R.Jumlah .Kode}}</td>{{end}}
-      <td class="num">{{$b.R.Total}}</td><td class="num">{{$b.R.Sasaran}}</td><td class="num">{{$b.R.Rujuk}}</td>
+      <td class="num">{{$b.R.Total}}</td><td class="num">{{$b.R.Sasaran}}</td><td class="num">{{$b.R.Naik}}</td><td class="num">{{$b.R.TidakNaik}}</td><td class="num">{{$b.R.Rujuk}}</td>
     </tr>{{end}}</tbody>
-    <tfoot><tr><th colspan="2">Jumlah</th>{{range .M.Kelompok}}<th class="num">{{index $.Jumlah.Jumlah .Kode}}</th>{{end}}<th class="num">{{.Jumlah.Total}}</th><th class="num">{{.Jumlah.Sasaran}}</th><th class="num">{{.Jumlah.Rujuk}}</th></tr></tfoot>
+    <tfoot><tr><th colspan="2">Jumlah</th>{{range .M.Kelompok}}<th class="num">{{index $.Jumlah.Jumlah .Kode}}</th>{{end}}<th class="num">{{.Jumlah.Total}}</th><th class="num">{{.Jumlah.Sasaran}}</th><th class="num">{{.Jumlah.Naik}}</th><th class="num">{{.Jumlah.TidakNaik}}</th><th class="num">{{.Jumlah.Rujuk}}</th></tr></tfoot>
   </table>
-  <p class="muted small">Posyandu tanpa catatan tetap tercantum dengan angka 0. "Sasaran" menghitung orang berbeda per Posyandu; baris Jumlah menjumlahkan per Posyandu. "Perlu dirujuk" adalah catatan dengan hasil penapisan di luar batas normal; tindak lanjut oleh nakes.</p>
+  <p class="muted small">Posyandu tanpa catatan tetap tercantum dengan angka 0. "Sasaran" menghitung orang berbeda per Posyandu; baris Jumlah menjumlahkan per Posyandu. Balita N/T: naik atau tidak naik berat badannya dibanding penimbangan bulan lalu menurut KBM (KMS Buku KIA 2024); balita yang bulan lalu tidak ditimbang atau baru pertama kali tidak dihitung. "Perlu dirujuk" adalah catatan dengan hasil penapisan di luar batas normal; tindak lanjut oleh nakes.</p>
   {{else}}<div class="empty">{{icon "baby"}}<p>Wilayah kerja {{.Unit.Nama}} belum punya Posyandu di data master.</p><a class="btn btn-outline" href="/rme/laporan">Kembali ke laporan</a></div>{{end}}
 </section>
 {{end}}

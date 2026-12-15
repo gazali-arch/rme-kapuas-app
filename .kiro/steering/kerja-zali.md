@@ -22,6 +22,9 @@ tetap `AGENTS.md`; berkas ini mengatur cara berkomunikasi dan alur kerja.
   yang dikerjakan sementara dengan pilihan sementara.
 - Jangan menarik kesimpulan sendiri untuk hal yang belum ada di regulasi atau data: tulis sebagai **"perlu
   konfirmasi"** di catatan `docs/` dan di laporan ke Zali.
+- **Cari dulu di `gazali-arch/rme-kapuas-referensi`** (regulasi, juknis, panduan, master data, berkas baru di akar
+  repo) sebelum menanyakan sumber kepada Zali. Bila PDF tidak terbaca, ekstrak teksnya (ToUnicode) atau lihat gambar
+  halamannya. Hubungi Zali hanya bila sumbernya memang tidak ada, dan sebutkan berkas apa yang dibutuhkan.
 
 ## Alur kerja
 

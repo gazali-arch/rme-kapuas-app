@@ -112,7 +112,7 @@ func (m *Master) Nilai(kelompok, jk string, bulan int, f map[string]string) []Te
 			out = append(out, sederhana("Lingkar lengan atas (LILA)", rajal.TeksPersepuluhan(n)+" cm", a.Rujuk))
 		}
 	}
-	if t, ok := m.tekananDarah(f, jk, bulan); ok {
+	if t, ok := m.tekananDarah(f, kelompok, jk, bulan); ok {
 		out = append(out, t)
 	}
 	return out
@@ -137,12 +137,19 @@ func (m *Master) pertumbuhan(hs []rajal.HasilCKG) []Temuan {
 	return out
 }
 
-// tekananDarah: ambang CKG Sekolah untuk umur 7–17 tahun, ambang CKG dewasa untuk umur lainnya.
-func (m *Master) tekananDarah(f map[string]string, jk string, bulan int) (Temuan, bool) {
+// tekananDarah: ambang khusus kelompok dari data/posyandu/ambang.csv bila ada; selain itu ambang CKG Sekolah untuk umur 7–17 tahun, ambang CKG dewasa untuk umur lainnya.
+func (m *Master) tekananDarah(f map[string]string, kelompok, jk string, bulan int) (Temuan, bool) {
 	s, ok1 := rajal.Persepuluhan(f["td_sis"])
 	d, ok2 := rajal.Persepuluhan(f["td_dia"])
 	if !ok1 || !ok2 {
 		return Temuan{}, false
+	}
+	nilai := rajal.TeksPersepuluhan(s) + "/" + rajal.TeksPersepuluhan(d) + " mmHg"
+	// Ambang khusus kelompok (mis. ibu hamil, Buku KIA 2024) lebih dulu dari ambang CKG.
+	if a, ok := m.ambang("td_sis", kelompok, bulan, s); ok {
+		if b, ok := m.ambang("td_dia", kelompok, bulan, d); ok {
+			return sederhana("Tekanan darah", nilai, a.Rujuk || b.Rujuk), true
+		}
 	}
 	umur := bulan / 12
 	var rs, rd, ada1, ada2 bool
@@ -158,7 +165,7 @@ func (m *Master) tekananDarah(f map[string]string, jk string, bulan int) (Temuan
 	if !ada1 && !ada2 {
 		return Temuan{}, false
 	}
-	return sederhana("Tekanan darah", rajal.TeksPersepuluhan(s)+"/"+rajal.TeksPersepuluhan(d)+" mmHg", rs || rd), true
+	return sederhana("Tekanan darah", nilai, rs || rd), true
 }
 
 // AdaRujuk menyatakan ada temuan yang perlu dirujuk.
