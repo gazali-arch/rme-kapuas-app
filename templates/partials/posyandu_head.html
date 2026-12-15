@@ -1,0 +1,19 @@
+{{define "posyandu_brand"}}<a class="m-brand" href="/rme/posyandu" aria-label="Beranda e-Posyandu">
+    <img src="/static/img/logo-puskesmas.svg" width="28" height="31" alt="">
+    <span><strong>{{if .Ada}}{{.Pos.Nama}}{{else}}e-Posyandu{{end}}</strong><small>{{if .Ada}}Desa {{.Desa.Nama}} · {{end}}{{.Unit.Nama}}</small></span>
+  </a>{{end}}
+{{define "posyandu_nav"}}<nav class="m-nav" aria-label="Menu e-Posyandu">
+  <a href="/rme/posyandu#h-aksi">{{icon "hand-heart"}}<span>Catat</span></a>
+  <a href="/rme/posyandu#h-cari">{{icon "search"}}<span>Cari</span></a>
+  <a href="/rme/posyandu#h-hariini">{{icon "list-ordered"}}<span>Hari ini</span></a>
+  <a href="/rme/posyandu#h-cadangan">{{icon "archive"}}<span>Cadangan</span></a>
+</nav>{{end}}
+{{define "posyandu_head"}}
+<header class="ws-head loket-head">
+  <div class="loket-title">
+    <h1>{{icon "baby"}} e-Posyandu{{if .Ada}} · {{.Pos.Nama}}{{end}}</h1>
+    <p class="muted small">{{if .Ada}}Desa {{.Desa.Nama}} · {{end}}{{.Unit.Nama}} · {{tgl .Now}} · {{jam .Now}}{{if .Pengguna}} · {{.Pengguna}}{{end}}</p>
+  </div>
+</header>
+<p class="demo-banner" role="note">{{icon "info"}} Tahap 1 (perlu sinyal internet). Catatan langsung masuk ke {{.Unit.Nama}}. Hasil di sini hanya penapisan sederhana, bukan diagnosis; sasaran bertanda "Perlu dirujuk" diarahkan ke Pustu atau Puskesmas.</p>
+{{end}}

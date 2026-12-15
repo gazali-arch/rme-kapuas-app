@@ -74,6 +74,11 @@ func TestBolehMemisahkanPeran(t *testing.T) {
 		{"nakes_pustu", IzinLoket, false},
 		{"dokter", IzinIGD, true},
 		{"loket_kasir", IzinPustu, false},
+		{"kader_posyandu", IzinPosyandu, true},
+		{"kader_posyandu", IzinPeriksa, false},   // dilarang melihat isi pemeriksaan dan riwayat obat
+		{"kader_posyandu", IzinIdentitas, false}, // tidak membuka detail pasien Loket
+		{"kader_posyandu", IzinLaporan, false},
+		{"dokter", IzinPosyandu, false},
 		{"peran_palsu", IzinPengaturan, false},
 		{"", IzinPengaturan, false},
 	}

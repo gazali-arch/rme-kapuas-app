@@ -1,0 +1,27 @@
+{{define "layout"}}{{template "mobile_offline" .}}{{end}}
+{{define "m_app"}}e-Posyandu{{end}}
+{{define "m_brand"}}{{template "posyandu_brand" .}}{{end}}
+{{define "m_nav"}}{{template "posyandu_nav" .}}{{end}}
+{{define "m_masuk"}}/login/posyandu{{end}}
+{{define "content"}}
+{{template "posyandu_head" .}}
+<p class="form-note ok" role="status">{{if .Ulang}}Formulir ini sudah tersimpan sebelumnya; tidak ada catatan ganda.{{else}}Catatan tersimpan.{{end}}</p>
+<section class="card" aria-labelledby="h-hasil">
+  <h2 id="h-hasil">{{.K.Nama}} · {{.P.Nama}}</h2>
+  <p class="muted small">{{tgl .C.Waktu}} · {{jam .C.Waktu}} · dicatat {{.C.Oleh}}</p>
+  <table class="lk-tbl compact">
+    <thead><tr><th>Isian</th><th>Nilai</th></tr></thead>
+    <tbody>{{range .Isian}}<tr><td>{{.Label}}</td><td class="mono">{{index $.C.Isian .Kode}}{{with .Satuan}} {{.}}{{end}}</td></tr>{{end}}</tbody>
+  </table>
+  {{with .C.Selisih}}<p class="small"><strong>Berat badan:</strong> {{.}}</p>{{end}}
+  {{if .C.Temuan}}
+  <h3>Hasil penapisan</h3>
+  <ul class="pos-hasil">{{range .C.Temuan}}<li>
+    <p>{{.Pemeriksaan}}{{with .Nilai}}<br><span class="muted small mono">{{.}}</span>{{end}}</p>
+    {{if .Rujuk}}<span class="chip st-wait">{{.Hasil}}</span>{{else}}<span class="chip st-ok">{{.Hasil}}</span>{{end}}
+  </li>{{end}}</ul>
+  {{if .C.Rujuk}}<p class="form-note warn" role="alert">{{icon "info"}} Rujuk ke nakes (Pustu/Puskesmas). Sampaikan kepada sasaran atau keluarganya untuk datang ke Pustu atau Puskesmas.</p>{{end}}
+  {{else}}<p class="muted small">Belum ada hasil penapisan dari isian ini.</p>{{end}}
+  <div class="row-actions"><a class="btn btn-primary" href="/rme/posyandu?kelompok={{.K.Kode}}#h-cari">Catat sasaran lain</a><a class="btn btn-ghost" href="/rme/posyandu#h-hariini">Kembali</a></div>
+</section>
+{{end}}

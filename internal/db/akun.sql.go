@@ -205,7 +205,7 @@ func (q *Queries) PakaiKodePemulihan(ctx context.Context, id int64) (int64, erro
 }
 
 const penugasanAktif = `-- name: PenugasanAktif :many
-SELECT role_kode, coalesce(facility_id, '')::text AS facility_id, desa_kode
+SELECT role_kode, coalesce(facility_id, '')::text AS facility_id, desa_kode, posyandu_id
   FROM user_roles
  WHERE user_id = $1 AND revoked_at IS NULL
  ORDER BY id
@@ -215,6 +215,7 @@ type PenugasanAktifRow struct {
 	RoleKode   string
 	FacilityID string
 	DesaKode   string
+	PosyanduID string
 }
 
 func (q *Queries) PenugasanAktif(ctx context.Context, userID string) ([]PenugasanAktifRow, error) {
@@ -226,7 +227,7 @@ func (q *Queries) PenugasanAktif(ctx context.Context, userID string) ([]Penugasa
 	var items []PenugasanAktifRow
 	for rows.Next() {
 		var i PenugasanAktifRow
-		if err := rows.Scan(&i.RoleKode, &i.FacilityID, &i.DesaKode); err != nil {
+		if err := rows.Scan(&i.RoleKode, &i.FacilityID, &i.DesaKode, &i.PosyanduID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -327,9 +328,10 @@ func (q *Queries) TambahKodePemulihan(ctx context.Context, arg TambahKodePemulih
 }
 
 const tugaskanContohDiUnit = `-- name: TugaskanContohDiUnit :exec
-INSERT INTO user_roles (user_id, role_kode, facility_id, desa_kode, assigned_by)
-VALUES ($1::uuid, $2::text, $3::text, $4::text, $5::uuid)
-ON CONFLICT (user_id, role_kode, COALESCE(facility_id, '')) WHERE revoked_at IS NULL DO UPDATE SET desa_kode = EXCLUDED.desa_kode
+INSERT INTO user_roles (user_id, role_kode, facility_id, desa_kode, posyandu_id, assigned_by)
+VALUES ($1::uuid, $2::text, $3::text, $4::text, $5::text, $6::uuid)
+ON CONFLICT (user_id, role_kode, COALESCE(facility_id, '')) WHERE revoked_at IS NULL
+DO UPDATE SET desa_kode = EXCLUDED.desa_kode, posyandu_id = EXCLUDED.posyandu_id
 `
 
 type TugaskanContohDiUnitParams struct {
@@ -337,6 +339,7 @@ type TugaskanContohDiUnitParams struct {
 	RoleKode   string
 	FacilityID string
 	DesaKode   string
+	PosyanduID string
 	AssignedBy string
 }
 
@@ -347,26 +350,9 @@ func (q *Queries) TugaskanContohDiUnit(ctx context.Context, arg TugaskanContohDi
 		arg.RoleKode,
 		arg.FacilityID,
 		arg.DesaKode,
+		arg.PosyanduID,
 		arg.AssignedBy,
 	)
-	return err
-}
-
-const tugaskanDiSemuaPuskesmas = `-- name: TugaskanDiSemuaPuskesmas :exec
-INSERT INTO user_roles (user_id, role_kode, facility_id, assigned_by)
-SELECT $1::uuid, $2::text, f.id, $3::uuid FROM facilities f
- WHERE f.jenis = 'PUSKESMAS' AND f.id <> 'pkm-uji'
-ON CONFLICT (user_id, role_kode, COALESCE(facility_id, '')) WHERE revoked_at IS NULL DO NOTHING
-`
-
-type TugaskanDiSemuaPuskesmasParams struct {
-	UserID     string
-	RoleKode   string
-	AssignedBy string
-}
-
-func (q *Queries) TugaskanDiSemuaPuskesmas(ctx context.Context, arg TugaskanDiSemuaPuskesmasParams) error {
-	_, err := q.db.Exec(ctx, tugaskanDiSemuaPuskesmas, arg.UserID, arg.RoleKode, arg.AssignedBy)
 	return err
 }
 

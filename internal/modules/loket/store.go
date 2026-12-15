@@ -21,6 +21,7 @@ type Store struct {
 	Desa      []DesaOpsi
 	Tarif     []Tarif
 	Titik     []TitikLayanan // titik layanan jejaring desa (Pustu, Polindes, Poskesdes)
+	Posyandu  []PosyanduOpsi // Posyandu (data/wilayah/posyandu.csv)
 	pasien    map[string]*Pasien
 	kunjungan map[string]*Kunjungan
 	urutan    []string // ID kunjungan menurut waktu daftar
@@ -52,8 +53,12 @@ func NewStore(fsys fs.FS) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	pos, err := loadPosyandu(fsys)
+	if err != nil {
+		return nil, err
+	}
 	s := &Store{
-		Units: units, Desa: desa, Tarif: tarif, Titik: titik,
+		Units: units, Desa: desa, Tarif: tarif, Titik: titik, Posyandu: pos,
 		pasien: map[string]*Pasien{}, kunjungan: map[string]*Kunjungan{},
 		seqNomor: map[string]int{}, seqKw: map[string]int{}, unitOf: map[string]string{},
 		Now:   func() time.Time { return time.Now().In(WIB) },

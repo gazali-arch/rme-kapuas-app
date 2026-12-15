@@ -68,16 +68,22 @@ func TestPostgresAlurMasuk(t *testing.T) {
 		t.Errorf("data contoh di database: %d pasien, %d kunjungan; want 11 dan 4 (tanpa ganda walau server mulai 3 kali)", nPasien, nKunjungan)
 	}
 
-	var nAkun, nPeranKapus, nPeranPustu int
-	var desaPustu string
+	var nAkun, nPeranKapus, nPeranPustu, nPeranKader int
+	var desaPustu, posKader string
 	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM users WHERE status = 'active'),
 		(SELECT count(*) FROM user_roles r JOIN users u ON u.id = r.user_id WHERE u.username = 'kapus1' AND r.revoked_at IS NULL),
 		(SELECT count(*) FROM user_roles r JOIN users u ON u.id = r.user_id WHERE u.username = 'pustu1' AND r.revoked_at IS NULL),
-		(SELECT coalesce(max(r.desa_kode), '') FROM user_roles r JOIN users u ON u.id = r.user_id WHERE u.username = 'pustu1' AND r.facility_id = 'pkm-mantangai')`).Scan(&nAkun, &nPeranKapus, &nPeranPustu, &desaPustu); err != nil {
+		(SELECT coalesce(max(r.desa_kode), '') FROM user_roles r JOIN users u ON u.id = r.user_id WHERE u.username = 'pustu1' AND r.facility_id = 'pkm-mantangai'),
+		(SELECT count(*) FROM user_roles r JOIN users u ON u.id = r.user_id WHERE u.username = 'kader1' AND r.revoked_at IS NULL),
+		(SELECT coalesce(max(r.posyandu_id), '') FROM user_roles r JOIN users u ON u.id = r.user_id WHERE u.username = 'kader1' AND r.facility_id = 'pkm-mantangai')`).Scan(&nAkun, &nPeranKapus, &nPeranPustu, &desaPustu, &nPeranKader, &posKader); err != nil {
 		t.Fatal(err)
 	}
-	if nAkun != 10 || nPeranKapus != 2*26 {
-		t.Errorf("akun aktif %d (want 10: termasuk apoteker1, lab1, dinkes1, pustu1), penugasan kapus1 %d (want 52)", nAkun, nPeranKapus)
+	if nAkun != 11 || nPeranKapus != 2*26 {
+		t.Errorf("akun aktif %d (want 11: termasuk apoteker1, lab1, dinkes1, pustu1, kader1), penugasan kapus1 %d (want 52)", nAkun, nPeranKapus)
+	}
+	// Kader contoh ditugaskan di satu Posyandu (Posyandu Anggrek, Desa Pulau Kaladan).
+	if nPeranKader != 1 || posKader != "pos-6203092005-01" {
+		t.Errorf("penugasan kader1 = %d, Posyandu %q; want 1 di pos-6203092005-01", nPeranKader, posKader)
 	}
 	// Nakes Pustu contoh hanya ditugaskan di satu Puskesmas dan satu desa, tanpa ganda walau server mulai 3 kali.
 	if nPeranPustu != 1 || desaPustu != "62.03.09.2005" {

@@ -103,7 +103,7 @@ var Catalog = []*Workspace{
 		Ringkas: "Untuk kader balita, lansia, dan remaja. Sangat sederhana, tanpa diagnosis klinis.",
 		Peran:   []string{"kader_posyandu"},
 		Menu: []Modul{
-			{"aksi", "Aksi Utama Kader", "hand-heart", "Empat tombol aksi besar untuk pencatatan cepat.", "1A", "rencana", "PRD 3.3", []string{"Tidak menampilkan riwayat pengobatan atau diagnosis sensitif"}, "", ""},
+			{"aksi", "Aksi Utama Kader", "hand-heart", "Empat tombol aksi besar untuk pencatatan cepat.", "1A", "prototipe", "PRD 3.3", []string{"Tidak menampilkan riwayat pengobatan atau diagnosis sensitif"}, "", "/rme/posyandu"},
 			{"offline", "Penyimpanan Offline dan Cadangan", "wifi-off", "PWA dengan IndexedDB dan tombol Unduh Cadangan Data Offline.", "1A", "rencana", "PRD 3.3", []string{"Unduhan .json/.xlsx", "Pengguna iOS memakai input manual cepat atau impor Excel"}, "", ""},
 			{"impor", "Impor BNBA dan Template Excel", "file-text", "Impor BNBA ASIK/SSI agar kader tidak kerja ganda.", "1A", "rencana", "PRD 3.3", []string{"Template Excel resmi aplikasi"}, "", ""},
 			{"timbangan", "Timbangan Bluetooth", "scan-line", "Pembacaan timbangan standar pada Chrome Android/desktop.", "1B", "rencana", "PRD 3.3, 4.D.2", []string{"Hanya mengisi form (human-in-the-loop)", "Safari iOS tidak mendukung Web Bluetooth"}, "", ""},

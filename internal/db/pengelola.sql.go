@@ -79,7 +79,8 @@ SELECT u.id, u.username, u.nama_lengkap,
        u.wajib_ganti_sandi,
        coalesce(array_agg(r.role_kode ORDER BY r.role_kode) FILTER (WHERE r.facility_id = $1::text), '{}')::text[] AS peran,
        bool_or(r.facility_id IS DISTINCT FROM $1::text)::bool AS tempat_lain,
-       coalesce(max(r.desa_kode) FILTER (WHERE r.facility_id = $1::text AND r.role_kode = 'nakes_pustu'), '')::text AS desa_pustu
+       coalesce(max(r.desa_kode) FILTER (WHERE r.facility_id = $1::text AND r.role_kode = 'nakes_pustu'), '')::text AS desa_pustu,
+       coalesce(max(r.posyandu_id) FILTER (WHERE r.facility_id = $1::text AND r.role_kode = 'kader_posyandu'), '')::text AS posyandu_kader
   FROM users u JOIN user_roles r ON r.user_id = u.id AND r.revoked_at IS NULL
  WHERE u.id IN (SELECT ur.user_id FROM user_roles ur WHERE ur.facility_id = $1::text AND ur.revoked_at IS NULL)
  GROUP BY u.id
@@ -98,6 +99,7 @@ type DaftarAkunUnitRow struct {
 	Peran           []string
 	TempatLain      bool
 	DesaPustu       string
+	PosyanduKader   string
 }
 
 // Akun yang punya peran aktif di Puskesmas, beserta perannya di sini dan tanda bertugas di tempat lain.
@@ -122,6 +124,7 @@ func (q *Queries) DaftarAkunUnit(ctx context.Context, facilityID string) ([]Daft
 			&i.Peran,
 			&i.TempatLain,
 			&i.DesaPustu,
+			&i.PosyanduKader,
 		); err != nil {
 			return nil, err
 		}
@@ -263,6 +266,26 @@ type TetapkanDesaPustuParams struct {
 // Desa penugasan nakes Pustu di Puskesmas ini.
 func (q *Queries) TetapkanDesaPustu(ctx context.Context, arg TetapkanDesaPustuParams) (int64, error) {
 	result, err := q.db.Exec(ctx, tetapkanDesaPustu, arg.DesaKode, arg.UserID, arg.FacilityID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const tetapkanPosyanduKader = `-- name: TetapkanPosyanduKader :execrows
+UPDATE user_roles SET posyandu_id = $1::text
+ WHERE user_id = $2 AND role_kode = 'kader_posyandu' AND facility_id = $3::text AND revoked_at IS NULL
+`
+
+type TetapkanPosyanduKaderParams struct {
+	PosyanduID string
+	UserID     string
+	FacilityID string
+}
+
+// Posyandu tempat kader bertugas di Puskesmas ini.
+func (q *Queries) TetapkanPosyanduKader(ctx context.Context, arg TetapkanPosyanduKaderParams) (int64, error) {
+	result, err := q.db.Exec(ctx, tetapkanPosyanduKader, arg.PosyanduID, arg.UserID, arg.FacilityID)
 	if err != nil {
 		return 0, err
 	}

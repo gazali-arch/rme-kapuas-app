@@ -8,7 +8,8 @@ SELECT u.id, u.username, u.nama_lengkap,
        u.wajib_ganti_sandi,
        coalesce(array_agg(r.role_kode ORDER BY r.role_kode) FILTER (WHERE r.facility_id = @facility_id::text), '{}')::text[] AS peran,
        bool_or(r.facility_id IS DISTINCT FROM @facility_id::text)::bool AS tempat_lain,
-       coalesce(max(r.desa_kode) FILTER (WHERE r.facility_id = @facility_id::text AND r.role_kode = 'nakes_pustu'), '')::text AS desa_pustu
+       coalesce(max(r.desa_kode) FILTER (WHERE r.facility_id = @facility_id::text AND r.role_kode = 'nakes_pustu'), '')::text AS desa_pustu,
+       coalesce(max(r.posyandu_id) FILTER (WHERE r.facility_id = @facility_id::text AND r.role_kode = 'kader_posyandu'), '')::text AS posyandu_kader
   FROM users u JOIN user_roles r ON r.user_id = u.id AND r.revoked_at IS NULL
  WHERE u.id IN (SELECT ur.user_id FROM user_roles ur WHERE ur.facility_id = @facility_id::text AND ur.revoked_at IS NULL)
  GROUP BY u.id
@@ -58,3 +59,8 @@ SELECT EXISTS (SELECT 1 FROM users WHERE id <> @id AND ((@nip::text <> '' AND ni
 -- Desa penugasan nakes Pustu di Puskesmas ini.
 UPDATE user_roles SET desa_kode = @desa_kode::text
  WHERE user_id = @user_id AND role_kode = 'nakes_pustu' AND facility_id = @facility_id::text AND revoked_at IS NULL;
+
+-- name: TetapkanPosyanduKader :execrows
+-- Posyandu tempat kader bertugas di Puskesmas ini.
+UPDATE user_roles SET posyandu_id = @posyandu_id::text
+ WHERE user_id = @user_id AND role_kode = 'kader_posyandu' AND facility_id = @facility_id::text AND revoked_at IS NULL;
