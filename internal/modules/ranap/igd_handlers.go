@@ -134,6 +134,8 @@ type sklPage struct {
 	B        Bayi
 	U        loket.Unit
 	SidikSah bool
+	PDF      string // hasil percobaan unduh PDF: "tidak" (Typst belum terpasang) atau "gagal"
+	Idx      int    // indeks bayi pada jalur /skl/{idx}
 }
 
 // skl menampilkan Keterangan Lahir satu bayi (Buku KIA hlm. 112): pratinjau sebelum terbit, siap cetak setelah terbit.
@@ -150,6 +152,10 @@ func (h *Handler) skl(w http.ResponseWriter, r *http.Request) {
 	d.Title = "Keterangan Lahir · bayi " + d.Ibu.Nama
 	if bayi.SKL != nil && bayi.SKL.TTD != nil {
 		d.SidikSah = bayi.SKL.TTD.Sidik == sidikSKL(bayi.SKL.No, bayi)
+	}
+	d.Idx = idx
+	if v := r.URL.Query().Get("pdf"); v == "tidak" || v == "gagal" {
+		d.PDF = v
 	}
 	h.s.Lk.Catat(h.oleh(r), "VIEW Keterangan Lahir", x.ID)
 	h.render(w, http.StatusOK, "ranap_skl", d)

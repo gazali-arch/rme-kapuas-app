@@ -92,6 +92,7 @@ func TestRawatInapHTTP(t *testing.T) {
 	if code, _, _ := pr.get(t, "/rme/ranap/"+rid+"/skl/5", nil); code != http.StatusNotFound {
 		t.Errorf("SKL bayi tidak ada = %d, want 404", code)
 	}
+	ujiPDFdanVerifikasiSKL(t, srv, pr, rid)
 	post(pr, "observasi", url.Values{"rr": {"32"}, "spo2": {"93"}, "o2": {"UDARA"}, "sistolik": {"85"}, "diastolik": {"60"}, "nadi": {"125"}, "suhu": {"38,4"}, "kesadaran": {"1"}, "nyeri": {"2"}})
 	post(pr, "penilaian", url.Values{"instr": {"morse"}, "j_riwayat_jatuh": {"2"}, "j_diagnosis_sekunder": {"1"}, "j_alat_bantu": {"1"}, "j_terapi_iv": {"2"}, "j_cara_berjalan": {"1"}, "j_status_mental": {"1"}})
 	post(pr, "cppt", url.Values{"profesi": {"PERAWAT"}, "s": {"Lemas"}, "instruksi": {"Infus RL 20 tpm"}, "jenis": {"PO"}, "pemberi": {"dr. Jaga Contoh"}})

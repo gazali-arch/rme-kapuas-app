@@ -1,0 +1,34 @@
+{{define "layout"}}{{template "pub" .}}{{end}}
+{{define "content"}}
+<section class="card verifikasi" aria-labelledby="h-verif">
+  <h1 id="h-verif">{{icon "qr-code"}} Verifikasi dokumen</h1>
+  {{if not .Ada}}
+  <p class="qr-bad" role="status">Kode verifikasi tidak ditemukan. Periksa kembali alamat atau kode QR pada dokumen.</p>
+  <a class="btn btn-outline" href="/">Cek kode lain</a>
+  {{else}}
+  {{if .I.SidikSah}}<p class="qr-ok" role="status"><strong>Dokumen sah.</strong> Isi dokumen sama dengan yang ditandatangani.</p>
+  {{else if .I.Ditandatangani}}<p class="qr-bad" role="alert"><strong>Tanda tangan tidak sah.</strong> Isi dokumen berubah setelah ditandatangani.</p>
+  {{else}}<p class="form-note warn" role="status">Dokumen terdaftar tetapi belum ditandatangani elektronik.</p>{{end}}
+  <dl class="dl">
+    <dt>Jenis dokumen</dt><dd>{{.I.Jenis}}</dd>
+    <dt>Nomor</dt><dd class="mono">{{.I.Nomor}}</dd>
+    <dt>Fasilitas kesehatan</dt><dd>{{.I.Faskes}}</dd>
+    {{if .I.Ditandatangani}}<dt>Ditandatangani</dt><dd>{{.I.Penandatangan}} ({{.I.Peran}})</dd>{{end}}
+    {{if not .Terbuka}}<dt>Atas nama</dt><dd>{{.I.NamaSamar}}</dd>{{end}}
+  </dl>
+  {{if .Terbuka}}
+  <h2>Isi dokumen</h2>
+  <dl class="dl">{{range .I.Rincian}}<dt>{{.Label}}</dt><dd>{{.Nilai}}</dd>{{end}}</dl>
+  <p class="muted small">Cocokkan isi di atas dengan surat yang Anda pegang.</p>
+  {{else}}
+  <form method="post" action="/public/verify-qr/{{.Kode}}" class="cari-form">
+    <label class="small muted" for="pin">Untuk melihat isi dokumen, masukkan PIN verifikasi (4 angka) yang tercetak pada surat</label>
+    <input class="form-control mono input-sedang" id="pin" name="pin" inputmode="numeric" maxlength="4" autocomplete="off" required {{if .Pesan}}aria-invalid="true"{{end}}>
+    <button class="btn btn-primary" type="submit">Tampilkan isi</button>
+  </form>
+  {{with .Pesan}}<p class="field-err" role="alert">{{.}}</p>{{end}}
+  {{end}}
+  <p class="muted small">Tampilan publik tidak memuat NIK, alamat, atau diagnosis.</p>
+  {{end}}
+</section>
+{{end}}
