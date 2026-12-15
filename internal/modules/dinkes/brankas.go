@@ -91,7 +91,7 @@ func (h *Handler) brankasUnggah(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, brankas.MaksUkuran+(256<<10))
-	if err := r.ParseMultipartForm(brankas.MaksUkuran + (256 << 10)); err != nil {
+	if err := r.ParseMultipartForm(brankas.MaksUkuran + (256 << 10)); err != nil { // #nosec G120 -- badan permintaan dibatasi http.MaxBytesReader di atas
 		var mbe *http.MaxBytesError
 		if errors.As(err, &mbe) {
 			h.brankasHalaman(w, r, http.StatusUnprocessableEntity, pesanBrankas(brankas.ErrBesar))
@@ -150,7 +150,7 @@ func (h *Handler) brankasUnduh(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", "attachment; filename*=UTF-8''"+url.PathEscape(d.Nama))
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-store")
-	if _, err := w.Write(isi); err != nil {
+	if _, err := w.Write(isi); err != nil { // #nosec G705 -- isi berkas tervalidasi PDF/XLSX/DOCX, dikirim sebagai lampiran dengan Content-Type tetap dan nosniff, bukan HTML
 		log.Printf("dinkes: tulis unduhan brankas: %v", err)
 	}
 }
