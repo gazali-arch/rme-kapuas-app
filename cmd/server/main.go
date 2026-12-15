@@ -22,6 +22,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/integrations/satusehat"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/dinkes"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kinerja"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
@@ -449,6 +450,10 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		return r.TotalLunas, len(r.Kuitansi)
 	}
 	lap.Routes(mux)
+	dk := dinkes.New(cfg, rend, store)
+	dk.Tutup, dk.Antrean = lap, antrean
+	dk.PengirimTerpasang = func() bool { return antrean.Pengirim != nil }
+	dk.Routes(mux)
 	jejak := kinerja.New(cfg, rend, periksa, farmasi, labor)
 	jejak.Tambahan = func(unitID, userID string, dari, sampai time.Time) []kinerja.Butir {
 		var out []kinerja.Butir
@@ -545,6 +550,8 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/kinerja", Izin: auth.IzinKinerja},
 		{Awalan: "/rme/poli/rm", Izin: auth.IzinPeriksa}, // rekam medis pasien (/rm/{pid} dan /rm-lintas): hanya tenaga kesehatan pemeriksa
 	})
+	// Ruang kerja A-Dinkes memakai awalan sendiri (/dinkes) dan izin sendiri; hanya peran Dinkes yang memegangnya.
+	handler = authSvc.Wajib(handler, dinkes.Awalan, []auth.Aturan{{Awalan: dinkes.Awalan, Izin: auth.IzinDinkes}})
 	if cfg.Staging() {
 		handler = web.SimulateLatency(handler)
 		if !cfg.AllowPublicIndexing {

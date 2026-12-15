@@ -1,0 +1,31 @@
+{{define "layout"}}{{template "dinkes" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "refresh-cw"}} Sync Monitoring</h1><p class="muted small">Antrean pengiriman SATUSEHAT per Puskesmas · {{tgl .Now}} · {{jam .Now}}</p></div>
+  <a class="btn btn-ghost btn-sm" href="/dinkes">Kembali ke beranda</a>
+</header>
+<p class="demo-banner" role="note">{{icon "info"}} {{if .Pengirim}}Pengirim ke SATUSEHAT terpasang.{{else}}Pengirim ke SATUSEHAT belum terpasang: pekerjaan menunggu di status <strong>Menunggu konfigurasi</strong>, bukan gagal.{{end}} Layar ini hanya menampilkan jumlah; isi data pasien tidak ditampilkan. Perbaikan dan kirim ulang dilakukan Admin Puskesmas.</p>
+<dl class="dk-ringkas">
+  <div><dt>Perlu perbaikan</dt><dd>{{.Jumlah.DeadLetter}}</dd></div>
+  <div><dt>Gagal sementara</dt><dd>{{.Jumlah.GagalSementara}}</dd></div>
+  <div><dt>Menunggu</dt><dd>{{.Jumlah.Menunggu}}</dd></div>
+  <div><dt>Menunggu konfigurasi</dt><dd>{{.Jumlah.MenungguKonfigurasi}}</dd></div>
+  <div><dt>Berhasil</dt><dd>{{.Jumlah.Berhasil}}</dd></div>
+</dl>
+<section class="card" aria-labelledby="h-sk">
+  <h2 id="h-sk">Per Puskesmas <span class="muted small">· yang perlu perbaikan di atas</span></h2>
+  {{if .Sinkron}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Nama Puskesmas</th><th class="r">Perlu perbaikan</th><th class="r">Gagal sementara</th><th class="r">Menunggu</th><th class="r">Menunggu konfigurasi</th><th class="r">Berhasil</th><th class="r">Jumlah</th></tr></thead>
+    <tbody>{{range .Sinkron}}<tr>
+      <td>{{.Unit.Nama}}</td>
+      <td class="r mono">{{.DeadLetter}}{{if .DeadLetter}} <span class="chip st-no">{{icon "triangle-alert"}} Perbaiki</span>{{end}}</td>
+      <td class="r mono">{{.GagalSementara}}{{if .GagalSementara}} <span class="chip st-wait">Coba ulang</span>{{end}}</td>
+      <td class="r mono">{{.Menunggu}}</td><td class="r mono">{{.MenungguKonfigurasi}}</td><td class="r mono">{{.Berhasil}}</td><td class="r mono">{{.Jumlah}}</td>
+    </tr>{{end}}</tbody>
+    <tfoot><tr><th>Jumlah kabupaten</th><th class="r mono">{{.Jumlah.DeadLetter}}</th><th class="r mono">{{.Jumlah.GagalSementara}}</th><th class="r mono">{{.Jumlah.Menunggu}}</th><th class="r mono">{{.Jumlah.MenungguKonfigurasi}}</th><th class="r mono">{{.Jumlah.Berhasil}}</th><th class="r mono">{{.Jumlah.Jumlah}}</th></tr></tfoot>
+  </table></div>
+  {{if eq .Jumlah.Jumlah 0}}<p class="muted small">Belum ada pekerjaan di antrean. Rawat inap yang dipulangkan otomatis masuk ke antrean.</p>{{end}}
+  {{else}}<div class="empty">{{icon "refresh-cw"}}<p>Daftar Puskesmas belum termuat.</p></div>{{end}}
+</section>
+{{end}}

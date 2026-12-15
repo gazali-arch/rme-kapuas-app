@@ -137,8 +137,8 @@ var Catalog = []*Workspace{
 		Peran:   []string{"dinkes_bidang", "superadmin_it"},
 		Menu: []Modul{
 			{"dasbor", "Peringatan Dini dan GIS", "map", "SKDR/KLB, 12 indikator SPM, stunting, peta sebaran penyakit (hanya internal).", "-", "rencana", "PRD 3.6, 8B.G", []string{"Peta choropleth, tidak tampil di portal publik"}, "", ""},
-			{"sync", "Sync Monitoring Bridging", "refresh-cw", "Pantauan SATUSEHAT dan P-Care dengan tombol Kirim Ulang.", "1A", "rencana", "PRD 3.6, 10", []string{"Kegagalan masif lintas Puskesmas dan pemetaan master tingkat kabupaten"}, "", ""},
-			{"tutupbuku", "Tutup Buku 26 Puskesmas", "calendar-days", "Status VERIFIED_ON_TIME atau AUTO_LOCKED_SYSTEM.", "1A", "rencana", "PRD 4.D.7", []string{"Buka kunci hanya oleh Admin A-Dinkes dan tercatat"}, "", ""},
+			{"sync", "Sync Monitoring Bridging", "refresh-cw", "Pantauan SATUSEHAT dan P-Care dengan tombol Kirim Ulang.", "1A", "prototipe", "PRD 3.6, 10", []string{"Tahap 1: jumlah antrean SATUSEHAT per Puskesmas, hanya baca", "Kirim Ulang dan P-Care menyusul"}, "", "/dinkes/sinkron"},
+			{"tutupbuku", "Tutup Buku 26 Puskesmas", "calendar-days", "Status VERIFIED_ON_TIME atau AUTO_LOCKED_SYSTEM.", "1A", "prototipe", "PRD 4.D.7", []string{"Tahap 1: status per Puskesmas, hanya baca", "Buka kunci hanya oleh Admin A-Dinkes dan tercatat (menyusul)"}, "", "/dinkes/tutup-buku"},
 			{"bridging", "Konfigurasi Bridging dan API", "key-round", "Kredensial BPJS, SATUSEHAT, dan Dukcapil, terisolasi dari Puskesmas.", "1A", "rencana", "PRD 3.6, AGENTS 7", []string{"Token dienkripsi AES-256-GCM"}, "", ""},
 			{"brankas", "Brankas Arsip Terpadu", "archive", "Laporan terkunci, rekap absen, KAK/TOR/RAB BOK, dengan batas pandang per bidang.", "-", "rencana", "PRD 8B.B", []string{"Tanpa akun bersama", "Akun peninjau sementara untuk Inspektorat/BPK"}, "", ""},
 			{"konfigurasi", "Konfigurasi Berversi", "settings", "Terminologi, rasio sasaran dan CBR, indikator dan target PWS, bank pertanyaan SMD.", "-", "rencana", "PRD 11, 12", []string{"Tidak ditulis tetap di kode"}, "", ""},
