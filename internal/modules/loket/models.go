@@ -29,6 +29,10 @@ type Pasien struct {
 	StatusBPJS    string // "AKTIF", "NONAKTIF", atau "-"
 	Darurat       bool
 	Verifikasi    string
+	// Orang tua/wali (ASIK 3.5.0): wajib salah satu bila sasaran belum punya NIK.
+	NIKIbu   string
+	NamaIbu  string
+	NamaWali string
 }
 
 // NIKMask menyamarkan NIK: enam digit awal dan dua digit akhir.

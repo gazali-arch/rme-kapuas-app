@@ -515,6 +515,8 @@ func (h *Handler) rekap(w http.ResponseWriter, r *http.Request) {
 		d.Jumlah.Total += b.Total
 		d.Jumlah.Sasaran += b.Sasaran
 		d.Jumlah.Rujuk += b.Rujuk
+		d.Jumlah.Naik += b.Naik
+		d.Jumlah.TidakNaik += b.TidakNaik
 	}
 	h.render(w, http.StatusOK, "posyandu_rekap", d)
 }

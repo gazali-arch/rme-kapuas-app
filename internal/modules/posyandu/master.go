@@ -50,11 +50,17 @@ type Pilihan struct {
 	Tutup      bool // hasil kunjungan yang menutup tindak lanjut
 }
 
+// KBM adalah kenaikan berat badan minimal (gram) untuk rentang umur bulan, menurut KMS Buku KIA.
+type KBM struct {
+	UmurMin, UmurMaks, Gram int
+}
+
 // Master memuat data berversi e-Posyandu dan katalog klinis bersama.
 type Master struct {
 	Kelompok []Kelompok
 	Isian    map[string][]Isian
 	Ambang   []AmbangPos
+	KBM      []KBM     // kenaikan berat badan minimal balita (data/posyandu/kbm.csv)
 	Tindakan []Pilihan // kode tindakan generik daftar kunjungan rumah (AGENTS 11.7)
 	HasilKR  []Pilihan // hasil kunjungan rumah
 	Klinis   *rajal.Catalog
@@ -147,6 +153,19 @@ func MuatMaster(fsys fs.FS, klinis *rajal.Catalog) (*Master, error) {
 		m.Ambang = append(m.Ambang, AmbangPos{Versi: r["versi"], Pemeriksaan: r["pemeriksaan"], Kelompok: r["kelompok"],
 			UmurMin: n[0], UmurMaks: n[1], Min: n[2], Max: n[3], Rujuk: r["rujuk"] == "ya"})
 	}
+	rows, err = bacaCSV(fsys, "data/posyandu/kbm.csv")
+	if err != nil {
+		return nil, err
+	}
+	for i, r := range rows {
+		a, e1 := strconv.Atoi(r["umur_min_bulan"])
+		b, e2 := strconv.Atoi(r["umur_maks_bulan"])
+		g, e3 := strconv.Atoi(r["kbm_gram"])
+		if e1 != nil || e2 != nil || e3 != nil || b < a || g <= 0 || (len(m.KBM) > 0 && a != m.KBM[len(m.KBM)-1].UmurMaks+1) {
+			return nil, fmt.Errorf("kbm.csv baris %d tidak valid atau rentang tidak bersambung", i+2)
+		}
+		m.KBM = append(m.KBM, KBM{UmurMin: a, UmurMaks: b, Gram: g})
+	}
 	rows, err = bacaCSV(fsys, "data/posyandu/kunjungan.csv")
 	if err != nil {
 		return nil, err
@@ -170,6 +189,16 @@ func MuatMaster(fsys fs.FS, klinis *rajal.Catalog) (*Master, error) {
 		}
 	}
 	return m, nil
+}
+
+// KBMUntuk mengembalikan kenaikan berat badan minimal (gram) pada umur bulan; false bila tidak ada (mis. 0 bulan).
+func (m *Master) KBMUntuk(bulan int) (int, bool) {
+	for _, k := range m.KBM {
+		if bulan >= k.UmurMin && bulan <= k.UmurMaks {
+			return k.Gram, true
+		}
+	}
+	return 0, false
 }
 
 func cariPilihan(ps []Pilihan, kode string) (Pilihan, bool) {

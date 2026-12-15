@@ -203,6 +203,9 @@ type Patient struct {
 	Verifikasi    *string
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+	NikIbu        *string
+	NamaIbu       *string
+	NamaWali      *string
 }
 
 type Pemeriksaan struct {

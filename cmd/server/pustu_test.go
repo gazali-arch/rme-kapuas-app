@@ -165,7 +165,7 @@ func TestPustuPasienBaru(t *testing.T) {
 		t.Fatalf("pasien baru tidak lengkap = %d", code)
 	}
 	code, _, h := pu.do(t, pu.tahan, http.MethodPost, "/rme/pustu/baru", url.Values{"nama": {"Warga Pustu Dummy"}, "jk": {"P"},
-		"tempat_lahir": {"Mantangai"}, "tgl_lahir": {"2024-05-01"}, "alamat": {"RT 01"}, "desa": {"Pulau Kaladan"}}, nil)
+		"tempat_lahir": {"Mantangai"}, "tgl_lahir": {"2024-05-01"}, "alamat": {"RT 01"}, "desa": {"Pulau Kaladan"}, "nama_ibu": {"Ibu Warga Pustu Dummy"}}, nil)
 	if code != http.StatusSeeOther || !strings.HasPrefix(h.Get("Location"), "/rme/pustu?q=RM-") {
 		t.Fatalf("simpan pasien baru = %d %q", code, h.Get("Location"))
 	}

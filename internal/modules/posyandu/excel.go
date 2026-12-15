@@ -23,7 +23,7 @@ import (
 // Kolom tetap template impor.
 const (
 	KolomSasaran = "NIK atau No. RM"
-	KolomTanggal = "Tanggal kegiatan (YYYY-MM-DD)"
+	KolomTanggal = "Tanggal kegiatan (DD/MM/YYYY)"
 	KolomNama    = "Nama (untuk pengecekan)"
 	SumberImpor  = "excel_import"
 	// MaksMundurImpor: kegiatan paling lama 92 hari sebelum diimpor (perlu konfirmasi, docs/catatan-posyandu.md).
@@ -103,7 +103,7 @@ func (m *Master) BuatTemplat(kelompok string) ([]byte, error) {
 		"Isi lembar Data mulai baris 2, satu baris satu sasaran. Jangan mengubah atau memindahkan judul kolom.",
 		"Kolom wajib: " + strings.Join(wajib, "; ") + ".",
 		"NIK 16 angka atau No. RM (mis. RM-100011). Sasaran harus sudah terdaftar di Puskesmas.",
-		"Tanggal ditulis YYYY-MM-DD (mis. 2026-12-14), paling lama 92 hari sebelum diunggah.",
+		"Tanggal ditulis DD/MM/YYYY (mis. 14/12/2026; format Juknis Peningkatan Kualitas Data Pusdatin), paling lama 92 hari sebelum diunggah dan tidak sebelum tanggal lahir.",
 		"Angka desimal memakai koma atau titik, satu angka di belakang koma (mis. 8,4).",
 	}
 	for _, x := range m.Isian[kelompok] {
@@ -133,7 +133,8 @@ func MutasiImpor(unit, pasien, kelompok, tanggal string) string {
 	return hex.EncodeToString(h[:16])
 }
 
-// BacaTanggal menerima YYYY-MM-DD, DD/MM/YYYY, atau DD-MM-YYYY (tanggal WIB).
+// BacaTanggal menerima DD/MM/YYYY (format Juknis Peningkatan Kualitas Data Pusdatin), DD-MM-YYYY, atau YYYY-MM-DD
+// (tanggal WIB). Format bulan/hari (mm/dd/yyyy) ditolak karena tanggal 1–12 tidak dapat dibedakan.
 func BacaTanggal(s string) (time.Time, bool) {
 	s = strings.TrimSpace(s)
 	for _, f := range []string{"2006-01-02", "02/01/2006", "2/1/2006", "02-01-2006"} {

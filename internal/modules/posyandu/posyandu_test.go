@@ -284,12 +284,12 @@ func TestDaftarKunjunganRumah(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	catat("P-A", *now, rujuk)                                           // perlu dirujuk, belum berkunjung
-	catat("P-B", time.Date(2026, 11, 20, 2, 0, 0, 0, time.UTC), normal) // datang bulan lalu saja
-	catat("P-C", time.Date(2026, 10, 10, 2, 0, 0, 0, time.UTC), normal) // terakhir dua bulan lalu: di luar daftar
-	catat("P-D", now.Add(-24*time.Hour), rujuk)                         // perlu dirujuk, sudah berkunjung
-	catat("P-E", time.Date(2026, 11, 20, 2, 0, 0, 0, time.UTC), normal) // bulan lalu
-	catat("P-E", time.Date(2026, 12, 2, 2, 0, 0, 0, time.UTC), normal)  // dan sudah datang bulan ini
+	catat("P-A", *now, rujuk)                                                                                                        // perlu dirujuk, belum berkunjung
+	catat("P-B", time.Date(2026, 11, 20, 2, 0, 0, 0, time.UTC), normal)                                                              // datang bulan lalu saja
+	catat("P-C", time.Date(2026, 10, 10, 2, 0, 0, 0, time.UTC), normal)                                                              // terakhir dua bulan lalu: di luar daftar
+	catat("P-D", now.Add(-24*time.Hour), rujuk)                                                                                      // perlu dirujuk, sudah berkunjung
+	catat("P-E", time.Date(2026, 11, 20, 2, 0, 0, 0, time.UTC), normal)                                                              // bulan lalu
+	catat("P-E", time.Date(2026, 12, 2, 2, 0, 0, 0, time.UTC), map[string]string{"bb": "9,9", "tb": "76", "cara_ukur": "Telentang"}) // dan sudah datang bulan ini
 	sudah := func(pid string, sejak time.Time) bool { return pid == "P-D" }
 	daftar := func() map[string]TindakLanjut {
 		out := map[string]TindakLanjut{}
@@ -362,5 +362,83 @@ func TestTemplatImporDanKunciTetap(t *testing.T) {
 	}
 	if _, ok := BacaTanggal("12/14/2026"); ok {
 		t.Error("format bulan/hari Amerika seharusnya ditolak")
+	}
+}
+
+// Ambang Buku KIA 2024: tekanan darah ibu hamil 140/90, LiLA balita menurut umur (batas bawah, tepat, dan atas).
+func TestAmbangBukuKIA(t *testing.T) {
+	m := master(t)
+	rujuk := func(kelompok string, bulan int, f map[string]string, nama string) bool {
+		t.Helper()
+		for _, x := range m.Nilai(kelompok, "P", bulan, f) {
+			if strings.HasPrefix(x.Pemeriksaan, nama) {
+				return x.Rujuk
+			}
+		}
+		t.Fatalf("temuan %s tidak ada untuk %v", nama, f)
+		return false
+	}
+	for _, c := range []struct {
+		sis, dia string
+		want     bool
+	}{{"135", "85", false}, {"139", "89", false}, {"140", "80", true}, {"120", "90", true}} {
+		if got := rujuk(Bumil, 300, map[string]string{"td_sis": c.sis, "td_dia": c.dia}, "Tekanan darah"); got != c.want {
+			t.Errorf("TD ibu hamil %s/%s rujuk = %v, want %v", c.sis, c.dia, got, c.want)
+		}
+	}
+	for _, c := range []struct {
+		bulan int
+		lila  string
+		want  bool
+	}{{4, "10,9", true}, {4, "11", false}, {8, "11,4", true}, {8, "12,4", true}, {8, "12,5", false}, {59, "13", false}} {
+		if got := rujuk(Balita, c.bulan, map[string]string{"lila": c.lila}, "Lingkar lengan"); got != c.want {
+			t.Errorf("LiLA %s cm umur %d bulan rujuk = %v, want %v", c.lila, c.bulan, got, c.want)
+		}
+	}
+}
+
+// Naik (N) / Tidak naik (T) menurut KBM KMS Buku KIA 2024, dibanding penimbangan bulan lalu.
+func TestNaikTidakNaikKBM(t *testing.T) {
+	s, _, _ := baru(t)
+	ctx := context.Background()
+	n := 0
+	timbang := func(waktu time.Time, bb string, bulan int) Temuan {
+		t.Helper()
+		c := Catatan{MutasiID: mutasi(n), Unit: "pkm-mantangai", Posyandu: "pos-1", PasienID: "P-NT", Kelompok: Balita, Waktu: waktu, Isian: map[string]string{"bb": bb}}
+		n++
+		x, _, err := s.Simpan(ctx, c, "L", bulan, oleh)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tm := range x.Temuan {
+			if tm.Pemeriksaan == PemeriksaanNT {
+				return tm
+			}
+		}
+		t.Fatalf("tanpa penilaian N/T: %+v", x.Temuan)
+		return Temuan{}
+	}
+	tgl := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 2, 0, 0, 0, time.UTC) }
+	if x := timbang(tgl(2026, 9, 14), "7,7", 5); !strings.Contains(x.Hasil, "penimbangan pertama") || x.Rujuk {
+		t.Errorf("penimbangan pertama = %+v", x)
+	}
+	if x := timbang(tgl(2026, 10, 14), "8,0", 6); x.Hasil != HasilTidakNaik || !x.Rujuk || x.Nilai != "+300 g (KBM 400 g)" {
+		t.Errorf("naik 300 g pada umur 6 bulan (KBM 400) = %+v", x)
+	}
+	if x := timbang(tgl(2026, 11, 14), "8,4", 7); x.Hasil != HasilNaik || x.Rujuk {
+		t.Errorf("naik 400 g pada umur 7 bulan (KBM 400, tepat) = %+v", x)
+	}
+	if x := timbang(tgl(2027, 1, 14), "8,9", 9); !strings.Contains(x.Hasil, "bulan lalu tidak ditimbang") {
+		t.Errorf("Desember tidak ditimbang = %+v", x)
+	}
+	r := s.Rekap("pkm-mantangai", tgl(2026, 9, 1), tgl(2027, 2, 1))
+	if x := r["pos-1"]; x == nil || x.Naik != 1 || x.TidakNaik != 1 {
+		t.Errorf("rekap N/T = %+v", x)
+	}
+	if k, ok := s.M.KBMUntuk(0); ok {
+		t.Errorf("umur 0 bulan seharusnya tanpa KBM, dapat %d", k)
+	}
+	if k, _ := s.M.KBMUntuk(30); k != 200 {
+		t.Errorf("KBM umur 30 bulan = %d, want 200", k)
 	}
 }

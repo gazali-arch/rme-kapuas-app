@@ -23,19 +23,22 @@ tablet tambah darah). **Perlu konfirmasi** daftar resmi format pencatatan Posyan
 
 ## `ambang.csv`: ambang tambahan khusus Posyandu
 
-Hanya ambang yang belum ada di `data/klinis/`. Kader hanya melihat "Normal" atau "Perlu dirujuk ke nakes".
+Kader hanya melihat "Normal" atau "Perlu dirujuk ke nakes". Sumber: Buku KIA 2024
+(`rme-kapuas-referensi/juknis/buku-pasien/buku-kia-2024.pdf`), lihat kolom `sumber`:
+LiLA ibu hamil < 23,5 cm; tekanan darah ibu hamil ≥ 140/90 mmHg; LiLA balita 6–59 bulan < 12,5 cm (gizi kurang dan
+buruk); LiLA balita < 6 bulan < 11,0 cm. Rincian dan hal yang perlu konfirmasi di `docs/catatan-posyandu.md`.
 
-- LILA ibu hamil kurang dari 23,5 cm: definisi operasional indikator ibu hamil risiko KEK di e-PKP Klaster 2
-  (`rme-kapuas-referensi/repo-terkait/pkp-puskesmas/data/klaster_ibu_anak.js`). **Perlu konfirmasi** terhadap Buku KIA
-  2024 (teks PDF belum dapat dibaca otomatis).
-- LILA balita 6–59 bulan kurang dari 11,5 cm: sumber yang sama (definisi operasional gizi buruk). **Perlu konfirmasi**.
+## `kbm.csv`: kenaikan berat badan minimal (KBM)
+
+Dari baris "KBM (gr)" pada KMS Buku KIA 2024 (laki-laki dan perempuan sama). Rentang umur bulan harus bersambung.
+Dipakai untuk menilai Naik (N) / Tidak naik (T) dibanding penimbangan bulan lalu.
 
 ## Ambang yang dipakai ulang dari `data/klinis/`
 
 - Status gizi balita dan remaja: `antropometri-anak-2020.csv` dan `status-gizi-anak.csv` (sama dengan CKG). Kader
   melihat nama kategori (mis. "Berat badan kurang"); saran tindak lanjut klinis diganti "Rujuk ke nakes".
 - Tekanan darah dewasa, IMT dewasa, lingkar perut: `ambang-ckg.csv`. Tekanan darah remaja 7–17 tahun:
-  `ckg-sekolah-ambang.csv`. **Perlu konfirmasi** ambang tekanan darah ibu hamil (sementara memakai ambang dewasa CKG).
+  `ckg-sekolah-ambang.csv`. Ibu hamil memakai ambang Buku KIA di `ambang.csv`.
 
 ## `kunjungan.csv`: kode tindakan dan hasil kunjungan rumah
 

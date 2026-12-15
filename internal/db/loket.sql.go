@@ -72,7 +72,7 @@ func (q *Queries) KunjunganSejak(ctx context.Context, sejak time.Time) ([]Kunjun
 }
 
 const semuaPasien = `-- name: SemuaPasien :many
-SELECT id, no_rm, nik, nama, jk, tempat_lahir, tgl_lahir, umur_perkiraan, alamat, desa, telepon, wa_opt_in, no_bpjs, status_bpjs, darurat, verifikasi, created_at, updated_at FROM patients ORDER BY id
+SELECT id, no_rm, nik, nama, jk, tempat_lahir, tgl_lahir, umur_perkiraan, alamat, desa, telepon, wa_opt_in, no_bpjs, status_bpjs, darurat, verifikasi, created_at, updated_at, nik_ibu, nama_ibu, nama_wali FROM patients ORDER BY id
 `
 
 func (q *Queries) SemuaPasien(ctx context.Context) ([]Patient, error) {
@@ -103,6 +103,9 @@ func (q *Queries) SemuaPasien(ctx context.Context) ([]Patient, error) {
 			&i.Verifikasi,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.NikIbu,
+			&i.NamaIbu,
+			&i.NamaWali,
 		); err != nil {
 			return nil, err
 		}
@@ -164,14 +167,15 @@ func (q *Queries) SimpanKunjungan(ctx context.Context, arg SimpanKunjunganParams
 
 const simpanPasien = `-- name: SimpanPasien :exec
 INSERT INTO patients (id, no_rm, nik, nama, jk, tempat_lahir, tgl_lahir, umur_perkiraan, alamat, desa, telepon,
-                      wa_opt_in, no_bpjs, status_bpjs, darurat, verifikasi)
+                      wa_opt_in, no_bpjs, status_bpjs, darurat, verifikasi, nik_ibu, nama_ibu, nama_wali)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
-        $12, $13, $14, $15, $16)
+        $12, $13, $14, $15, $16, $17, $18, $19)
 ON CONFLICT (id) DO UPDATE SET
     nik = EXCLUDED.nik, nama = EXCLUDED.nama, jk = EXCLUDED.jk, tempat_lahir = EXCLUDED.tempat_lahir,
     tgl_lahir = EXCLUDED.tgl_lahir, umur_perkiraan = EXCLUDED.umur_perkiraan, alamat = EXCLUDED.alamat,
     desa = EXCLUDED.desa, telepon = EXCLUDED.telepon, wa_opt_in = EXCLUDED.wa_opt_in, no_bpjs = EXCLUDED.no_bpjs,
     status_bpjs = EXCLUDED.status_bpjs, darurat = EXCLUDED.darurat, verifikasi = EXCLUDED.verifikasi,
+    nik_ibu = EXCLUDED.nik_ibu, nama_ibu = EXCLUDED.nama_ibu, nama_wali = EXCLUDED.nama_wali,
     updated_at = now()
 `
 
@@ -192,6 +196,9 @@ type SimpanPasienParams struct {
 	StatusBpjs    string
 	Darurat       bool
 	Verifikasi    *string
+	NikIbu        *string
+	NamaIbu       *string
+	NamaWali      *string
 }
 
 // Pasien hanya disisipkan atau diperbarui; DELETE ditolak database.
@@ -213,6 +220,9 @@ func (q *Queries) SimpanPasien(ctx context.Context, arg SimpanPasienParams) erro
 		arg.StatusBpjs,
 		arg.Darurat,
 		arg.Verifikasi,
+		arg.NikIbu,
+		arg.NamaIbu,
+		arg.NamaWali,
 	)
 	return err
 }

@@ -1,14 +1,15 @@
 -- name: SimpanPasien :exec
 -- Pasien hanya disisipkan atau diperbarui; DELETE ditolak database.
 INSERT INTO patients (id, no_rm, nik, nama, jk, tempat_lahir, tgl_lahir, umur_perkiraan, alamat, desa, telepon,
-                      wa_opt_in, no_bpjs, status_bpjs, darurat, verifikasi)
+                      wa_opt_in, no_bpjs, status_bpjs, darurat, verifikasi, nik_ibu, nama_ibu, nama_wali)
 VALUES (@id, @no_rm, @nik, @nama, @jk, @tempat_lahir, @tgl_lahir, @umur_perkiraan, @alamat, @desa, @telepon,
-        @wa_opt_in, @no_bpjs, @status_bpjs, @darurat, @verifikasi)
+        @wa_opt_in, @no_bpjs, @status_bpjs, @darurat, @verifikasi, @nik_ibu, @nama_ibu, @nama_wali)
 ON CONFLICT (id) DO UPDATE SET
     nik = EXCLUDED.nik, nama = EXCLUDED.nama, jk = EXCLUDED.jk, tempat_lahir = EXCLUDED.tempat_lahir,
     tgl_lahir = EXCLUDED.tgl_lahir, umur_perkiraan = EXCLUDED.umur_perkiraan, alamat = EXCLUDED.alamat,
     desa = EXCLUDED.desa, telepon = EXCLUDED.telepon, wa_opt_in = EXCLUDED.wa_opt_in, no_bpjs = EXCLUDED.no_bpjs,
     status_bpjs = EXCLUDED.status_bpjs, darurat = EXCLUDED.darurat, verifikasi = EXCLUDED.verifikasi,
+    nik_ibu = EXCLUDED.nik_ibu, nama_ibu = EXCLUDED.nama_ibu, nama_wali = EXCLUDED.nama_wali,
     updated_at = now();
 
 -- name: SemuaPasien :many

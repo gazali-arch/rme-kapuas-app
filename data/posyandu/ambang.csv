@@ -1,5 +1,11 @@
 versi,pemeriksaan,kelompok,umur_min_bulan,umur_maks_bulan,min,max,rujuk,sumber
-2026.1,lila,BUMIL,0,9999,0,234,ya,Definisi operasional e-PKP Klaster 2: ibu hamil risiko KEK bila LILA kurang dari 23.5 cm
-2026.1,lila,BUMIL,0,9999,235,9999,tidak,Definisi operasional e-PKP Klaster 2
-2026.1,lila,BALITA,6,59,0,114,ya,Definisi operasional e-PKP Klaster 2: LILA kurang dari 11.5 cm pada balita 6-59 bulan
-2026.1,lila,BALITA,6,59,115,9999,tidak,Definisi operasional e-PKP Klaster 2
+2026.2,lila,BUMIL,0,9999,0,234,ya,Buku KIA 2024 (PDF hlm. 50 Pelayanan Pemeriksaan Kehamilan): risiko kurang energi kronis bila LiLA kurang dari 23.5 cm
+2026.2,lila,BUMIL,0,9999,235,9999,tidak,Buku KIA 2024 (PDF hlm. 50)
+2026.2,td_sis,BUMIL,0,9999,0,1399,tidak,Buku KIA 2024 (PDF hlm. 50): hipertensi bila tekanan darah 140/90 mmHg atau lebih
+2026.2,td_sis,BUMIL,0,9999,1400,9999,ya,Buku KIA 2024 (PDF hlm. 50)
+2026.2,td_dia,BUMIL,0,9999,0,899,tidak,Buku KIA 2024 (PDF hlm. 50)
+2026.2,td_dia,BUMIL,0,9999,900,9999,ya,Buku KIA 2024 (PDF hlm. 50)
+2026.2,lila,BALITA,0,5,0,109,ya,Buku KIA 2024 Lembar Pencatatan LiLA (PDF hlm. 66): usia kurang dari 6 bulan berisiko hambatan pertumbuhan bila kurang dari 10.0 cm dan baik bila 11.0 cm atau lebih; 10.0-10.9 cm tidak disebut sehingga ikut dirujuk
+2026.2,lila,BALITA,0,5,110,9999,tidak,Buku KIA 2024 (PDF hlm. 66)
+2026.2,lila,BALITA,6,59,0,124,ya,Buku KIA 2024 (PDF hlm. 26 dan 66): usia 6-59 bulan gizi buruk kurang dari 11.5 cm dan gizi kurang 11.5-12.4 cm; keduanya diperiksa lanjut oleh tenaga kesehatan
+2026.2,lila,BALITA,6,59,125,9999,tidak,Buku KIA 2024 (PDF hlm. 26 dan 66): gizi baik 12.5 cm atau lebih
