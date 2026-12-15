@@ -25,6 +25,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/dinkes"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/gfk"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kinerja"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kualitas"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/labkesda"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
@@ -499,6 +500,11 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	posH := posyandu.New(cfg, rend, store, posCatat)
 	posH.Aset = rmekapuas.Assets // service worker mode tanpa sinyal
 	posH.Routes(mux)
+	ambKD, err := kualitas.MuatAmbang(rmekapuas.Assets)
+	if err != nil {
+		return nil, fmt.Errorf("ambang kualitas data: %w", err)
+	}
+	kualitas.New(cfg, rend, store, posCatat, ambKD).Routes(mux) // /rme/laporan/kualitas-data (izin laporan)
 	mMaster, err := manajemen.MuatMaster(rmekapuas.Assets)
 	if err != nil {
 		return nil, fmt.Errorf("data manajemen: %w", err)

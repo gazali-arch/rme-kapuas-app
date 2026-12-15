@@ -295,6 +295,19 @@ func (s *Store) Antara(unit, posyandu string, dari, sampai time.Time) []Catatan 
 	return out
 }
 
+// CatatanUnit mengembalikan catatan seluruh Posyandu milik unit pada [dari, sampai), urut waktu.
+func (s *Store) CatatanUnit(unit string, dari, sampai time.Time) []Catatan {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []Catatan
+	for _, x := range s.urut {
+		if x.Unit == unit && !x.Waktu.Before(dari) && x.Waktu.Before(sampai) {
+			out = append(out, salin(x))
+		}
+	}
+	return out
+}
+
 // Riwayat mengembalikan paling banyak n catatan terakhir sasaran pada kelompok, terbaru lebih dulu.
 func (s *Store) Riwayat(pasien, kelompok string, n int) []Catatan {
 	s.mu.Lock()

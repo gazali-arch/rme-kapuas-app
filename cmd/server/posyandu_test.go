@@ -428,3 +428,29 @@ func TestPosyanduImporExcel(t *testing.T) {
 		}
 	}
 }
+
+// TestKualitasDataIndividu: Kapus melihat nilai empat dimensi Juknis Pusdatin untuk individu yang dilayani bulan ini,
+// tanpa nama atau NIK di daftar perbaikan; kader dan loket tidak membuka halaman ini.
+func TestKualitasDataIndividu(t *testing.T) {
+	srv := testServer(t)
+	kp := masuk(t, srv, "kapus1")
+	code, page, _ := kp.get(t, "/rme/laporan/kualitas-data", nil)
+	if code != http.StatusOK {
+		t.Fatalf("kualitas data = %d", code)
+	}
+	for _, want := range []string{"Keunikan", "Kelengkapan", "Akurasi", "Validitas", "Tabel 2.1"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("halaman kualitas data tanpa %q", want)
+		}
+	}
+	for _, larang := range []string{"Siti Aminah", "9999000000000001"} {
+		if strings.Contains(page, larang) {
+			t.Errorf("halaman kualitas data memuat %q", larang)
+		}
+	}
+	k := tamu(t, srv)
+	masukKader(t, k)
+	if code, _, _ := k.get(t, "/rme/laporan/kualitas-data", nil); code != http.StatusForbidden {
+		t.Errorf("kader membuka kualitas data = %d, want 403", code)
+	}
+}

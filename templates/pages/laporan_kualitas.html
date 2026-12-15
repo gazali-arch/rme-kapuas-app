@@ -1,0 +1,41 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title">
+    <h1>{{icon "badge-check"}} Kualitas data individu</h1>
+    <p class="muted small">{{.Unit.Nama}} · {{.Periode}} · individu yang mendapat layanan (Puskesmas, Pustu, e-Posyandu)</p>
+  </div>
+  <form class="unit-form" method="get" action="/rme/laporan/kualitas-data">
+    <label class="small muted" for="bulan">Bulan</label>
+    <select class="form-select form-select-sm" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    <button class="btn btn-ghost btn-sm" type="submit">Tampilkan</button>
+  </form>
+</header>
+{{if not .H.Individu}}
+<section class="card"><div class="empty">{{icon "badge-check"}}<p>Belum ada individu yang mendapat layanan pada {{.Periode}}.</p><a class="btn btn-outline" href="/rme/laporan/kualitas-data">Bulan berjalan</a></div></section>
+{{else}}
+<section class="card" aria-labelledby="h-skor">
+  <h2 id="h-skor">Nilai {{.H.Individu}} individu</h2>
+  <dl class="dk-ringkas">{{range .H.Skor}}
+    <div><dt>{{.Nama}}</dt><dd class="num">{{.Persen}}</dd>
+      <p class="small">{{if eq .Kategori "Baik"}}<span class="chip st-ok">Baik</span>{{else if eq .Kategori "Sedang"}}<span class="chip st-wait">Sedang</span>{{else}}<span class="chip st-no">Kurang</span>{{end}}</p>
+      <p class="muted small">{{.Uraian}} · {{.Dinilai}} dinilai</p></div>{{end}}
+  </dl>
+  <p class="muted small">Dimensi dan kategori menurut {{.Ambang.Sumber}}. Kelengkapan: nama, NIK (atau data ibu kandung/wali bila belum punya NIK, ketentuan ASIK 3.5.0), tanggal lahir, jenis kelamin, alamat, desa. Akurasi: format NIK, NIK ibu, No. BPJS, telepon, jenis kelamin, dan tanggal lahir. Validitas: tanggal layanan tidak mendahului tanggal lahir, dan penimbangan balita hanya untuk umur di bawah 5 tahun.</p>
+</section>
+<section class="card" aria-labelledby="h-perbaikan">
+  <h2 id="h-perbaikan">Perlu diperbaiki</h2>
+  {{if .Perbaikan}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>No. RM</th><th>Temuan</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Perbaikan}}<tr>
+      <td class="mono">{{.NoRM}}</td>
+      <td class="small">{{range $i, $u := .Uraian}}{{if $i}}<br>{{end}}{{$u}}{{end}}</td>
+      <td>{{if $.Boleh}}<a class="btn btn-ghost btn-sm" href="/rme/loket/pasien/{{.PasienID}}">Buka data pasien</a>{{else}}<span class="muted small">Perbaiki di Loket</span>{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table>
+  <p class="muted small">Daftar ini memakai No. RM saja, tanpa nama atau NIK. Perbaikan identitas dilakukan petugas Loket di Master pasien.</p>
+  {{else}}<div class="empty">{{icon "badge-check"}}<p>Tidak ada temuan pada {{.Periode}}.</p><a class="btn btn-outline" href="/rme/laporan">Kembali ke laporan</a></div>{{end}}
+</section>
+{{end}}
+{{end}}
