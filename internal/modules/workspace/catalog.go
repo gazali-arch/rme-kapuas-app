@@ -136,7 +136,7 @@ var Catalog = []*Workspace{
 		Ringkas: "Admin dan pimpinan Dinas, lintas bidang. Akses VPN/IP kantor dan wajib TOTP.",
 		Peran:   []string{"dinkes_bidang", "superadmin_it"},
 		Menu: []Modul{
-			{"dasbor", "Peringatan Dini dan GIS", "map", "SKDR/KLB, 12 indikator SPM, stunting, peta sebaran penyakit (hanya internal).", "-", "rencana", "PRD 3.6, 8B.G", []string{"Peta choropleth, tidak tampil di portal publik"}, "", ""},
+			{"dasbor", "Peringatan Dini dan GIS", "map", "SKDR/KLB, 12 indikator SPM, stunting, peta sebaran penyakit (hanya internal).", "1A", "prototipe", "PRD 3.6, 8B.G", []string{"Peta choropleth, tidak tampil di portal publik", "Tahap 1: W2/SKDR dan SPM Usia Produktif; indikator SPM lain dan stunting menunggu sumber data"}, "", "/dinkes/peringatan"},
 			{"sync", "Sync Monitoring Bridging", "refresh-cw", "Pantauan SATUSEHAT dan P-Care dengan tombol Kirim Ulang.", "1A", "prototipe", "PRD 3.6, 10", []string{"Tahap 1: jumlah antrean SATUSEHAT per Puskesmas, hanya baca", "Kirim Ulang dan P-Care menyusul"}, "", "/dinkes/sinkron"},
 			{"tutupbuku", "Tutup Buku 26 Puskesmas", "calendar-days", "Status VERIFIED_ON_TIME atau AUTO_LOCKED_SYSTEM.", "1A", "prototipe", "PRD 4.D.7", []string{"Tahap 1: status per Puskesmas, hanya baca", "Buka kunci hanya oleh Admin A-Dinkes dan tercatat (menyusul)"}, "", "/dinkes/tutup-buku"},
 			{"bridging", "Konfigurasi Bridging dan API", "key-round", "Kredensial BPJS, SATUSEHAT, dan Dukcapil, terisolasi dari Puskesmas.", "1A", "rencana", "PRD 3.6, AGENTS 7", []string{"Token dienkripsi AES-256-GCM"}, "", ""},

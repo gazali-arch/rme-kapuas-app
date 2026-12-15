@@ -1,0 +1,159 @@
+package dinkes
+
+import (
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/konfigurasi"
+)
+
+func units(t *testing.T) []loket.Unit {
+	t.Helper()
+	_, lk, _ := siapkan(t)
+	return lk.Units[:3]
+}
+
+// TestEvaluasiAmbang: peringatan muncul tepat pada ambang, bukan di bawahnya; penyakit tanpa ambang tidak memicu peringatan;
+// ambang kematian terpisah; Puskesmas yang tidak mengisi tidak dihitung sebagai pelapor.
+func TestEvaluasiAmbang(t *testing.T) {
+	u := units(t)
+	ambang := func(kode string) Ambang {
+		switch kode {
+		case "A":
+			return Ambang{Kasus: 5}
+		case "B":
+			return Ambang{Meninggal: 2}
+		case "C":
+			return Ambang{Kasus: 3, Meninggal: 1}
+		}
+		return Ambang{} // D: tanpa ambang
+	}
+	data := func(k, m int, ada bool, kode string) []laporan.KasusPenyakit {
+		return []laporan.KasusPenyakit{{Kode: kode, Nama: "Penyakit " + kode, Kasus: k, Meninggal: m, Ada: ada}}
+	}
+	tests := []struct {
+		nama     string
+		kode     string
+		k, m     int
+		ada      bool
+		peringat bool
+		status   string
+	}{
+		{"kasus di bawah ambang", "A", 4, 0, true, false, "normal"},
+		{"kasus tepat ambang", "A", 5, 0, true, true, "peringatan"},
+		{"kasus di atas ambang", "A", 6, 0, true, true, "peringatan"},
+		{"meninggal di bawah ambang", "B", 9, 1, true, false, "normal"},
+		{"meninggal tepat ambang", "B", 0, 2, true, true, "peringatan"},
+		{"kasus ambang dua syarat: kasus saja", "C", 3, 0, true, true, "peringatan"},
+		{"kasus ambang dua syarat: meninggal saja", "C", 2, 1, true, true, "peringatan"},
+		{"di bawah kedua syarat", "C", 2, 0, true, false, "normal"},
+		{"tanpa ambang ada kasus", "D", 50, 5, true, false, "tanpa_ambang"},
+		{"tanpa ambang nihil", "D", 0, 0, true, false, "nihil"},
+		{"tidak mengisi", "A", 99, 9, false, false, "nihil"},
+	}
+	for _, tc := range tests {
+		kasus := map[string][]laporan.KasusPenyakit{u[0].ID: data(tc.k, tc.m, tc.ada, tc.kode)}
+		baris, notif := Evaluasi(u, kasus, ambang)
+		if len(baris) != 1 || baris[0].Status != tc.status || (len(notif) > 0) != tc.peringat {
+			t.Errorf("%s: status %q, peringatan %d; want %q, %v", tc.nama, baris[0].Status, len(notif), tc.status, tc.peringat)
+		}
+		if tc.ada && baris[0].Pelapor != 1 || !tc.ada && baris[0].Pelapor != 0 {
+			t.Errorf("%s: pelapor = %d", tc.nama, baris[0].Pelapor)
+		}
+	}
+	// Jumlah kabupaten dari beberapa Puskesmas; peringatan hanya untuk Puskesmas yang mencapai ambang.
+	kasus := map[string][]laporan.KasusPenyakit{
+		u[0].ID: data(3, 0, true, "A"), u[1].ID: data(5, 1, true, "A"), u[2].ID: data(4, 0, true, "A"),
+	}
+	baris, notif := Evaluasi(u, kasus, ambang)
+	if baris[0].Kasus != 12 || baris[0].Meninggal != 1 || baris[0].Pelapor != 3 || len(notif) != 1 || notif[0].Unit.ID != u[1].ID {
+		t.Errorf("agregat = %+v, peringatan = %+v", baris[0], notif)
+	}
+}
+
+func TestTingkatDanSebaran(t *testing.T) {
+	tests := []struct{ n, maks, want int }{
+		{0, 10, 0}, {-1, 10, 0}, {5, 0, 0}, {1, 10, 1}, {3, 10, 2}, {5, 10, 2}, {6, 10, 3}, {8, 10, 4}, {10, 10, 4}, {11, 10, 4}, {1, 1, 4},
+	}
+	for _, tc := range tests {
+		if got := Tingkat(tc.n, tc.maks); got != tc.want {
+			t.Errorf("Tingkat(%d, %d) = %d, want %d", tc.n, tc.maks, got, tc.want)
+		}
+	}
+	us := []loket.Unit{{ID: "a", Kecamatan: "Kapuas  Timur"}, {ID: "b", Kecamatan: "kapuas timur"}, {ID: "c", Kecamatan: "Selat"}}
+	kasus := map[string][]laporan.KasusPenyakit{
+		"a": {{Kode: "A", Kasus: 2, Ada: true}, {Kode: "B", Kasus: 5, Ada: true}},
+		"b": {{Kode: "A", Kasus: 4, Ada: true}},
+		"c": {{Kode: "A", Kasus: 9, Ada: false}}, // tidak mengisi: tidak dihitung
+	}
+	if s := SebaranKecamatan(us, kasus, ""); s["kapuas timur"] != 11 || s["selat"] != 0 {
+		t.Errorf("sebaran semua = %v", s)
+	}
+	if s := SebaranKecamatan(us, kasus, "A"); s["kapuas timur"] != 6 {
+		t.Errorf("sebaran A = %v", s)
+	}
+}
+
+type pantauUji struct {
+	w2 map[string][]laporan.KasusPenyakit
+}
+
+func (p pantauUji) KasusW2(u loket.Unit, _ time.Time) []laporan.KasusPenyakit { return p.w2[u.ID] }
+func (p pantauUji) CapaianSPMUsiaProduktif(u loket.Unit, _ time.Time) laporan.CapaianSPM {
+	return laporan.CapaianSPM{Sasaran: 1000, Capaian: 835, Persepuluhan: 835, Ada: u.ID == "pkm-mantangai"}
+}
+
+func TestHalamanPeringatanDini(t *testing.T) {
+	h, lk, mux := siapkan(t)
+	w, err := publicportal.LoadWilayah(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.Peta = w
+	// Tanpa sumber data: halaman tetap terbuka.
+	if code, body := ambil(t, mux, "/dinkes/peringatan"); code != http.StatusOK || strings.Contains(body, "Terjadi gangguan") {
+		t.Fatalf("tanpa sumber = %d", code)
+	}
+	kon := konfigurasi.NewStore(lk.Now)
+	h.Konfig = kon
+	mantangai := lk.UnitByID("pkm-mantangai")
+	h.Pantauan = pantauUji{w2: map[string][]laporan.KasusPenyakit{
+		mantangai.ID: {{Kode: "A", Nama: "Diare Akut", Kasus: 7, Meninggal: 1, Ada: true}, {Kode: "B", Nama: "Malaria Konfirmasi", Kasus: 2, Ada: true}},
+	}}
+	_, body := ambil(t, mux, "/dinkes/peringatan")
+	if !strings.Contains(body, "Ambang belum ditetapkan") || strings.Contains(body, "kasus mencapai ambang") {
+		t.Error("tanpa ambang tidak boleh ada peringatan, harus ada catatan ambang belum ditetapkan")
+	}
+	if _, err := kon.Tambah(t.Context(), konfigurasi.Masukan{Jenis: "ambang_skdr", Kunci: "skdr_a", BerlakuMulai: "2026-01-01", Nilai: map[string]string{"kasus": "7"},
+		Alasan: "Ambang uji dari SK contoh", Oleh: "uji"}); err != nil {
+		t.Fatal(err)
+	}
+	_, body = ambil(t, mux, "/dinkes/peringatan")
+	for _, want := range []string{"kasus mencapai ambang", "Diare Akut", mantangai.Nama, "Peringatan", "<svg", "SPM Usia Produktif", "Sasaran tahun ini belum tersedia"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("halaman tidak memuat %q", want)
+		}
+	}
+	// Memfilter penyakit untuk peta dan memuat kecamatan Puskesmas.
+	if _, body = ambil(t, mux, "/dinkes/peringatan?penyakit=B"); !strings.Contains(body, "Malaria Konfirmasi") || !strings.Contains(body, mantangai.Kecamatan+": 2 kasus") {
+		t.Errorf("peta penyakit B harus memuat %s: 2 kasus", mantangai.Kecamatan)
+	}
+	// Ambang yang baru berlaku setelah minggu terpilih tidak dipakai.
+	h.Konfig = konfigurasi.NewStore(lk.Now)
+	if _, err := h.Konfig.Tambah(t.Context(), konfigurasi.Masukan{Jenis: "ambang_skdr", Kunci: "skdr_a", BerlakuMulai: "2099-01-01", Nilai: map[string]string{"kasus": "1"},
+		Alasan: "Ambang masa depan contoh", Oleh: "uji"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, body = ambil(t, mux, "/dinkes/peringatan"); strings.Contains(body, "kasus mencapai ambang") {
+		t.Error("ambang yang belum berlaku tidak boleh memicu peringatan")
+	}
+	if a := h.ambangSKDR("A", time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)); a != (Ambang{}) {
+		t.Errorf("ambang sebelum berlaku = %+v", a)
+	}
+}

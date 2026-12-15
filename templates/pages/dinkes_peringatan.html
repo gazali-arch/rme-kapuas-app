@@ -1,0 +1,62 @@
+{{define "layout"}}{{template "dinkes" .}}{{end}}
+{{define "content"}}
+{{with .Dini}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "map"}} Peringatan Dini dan GIS</h1><p class="muted small">Kasus mingguan penyakit potensial KLB (W2/SKDR), peta sebaran, dan capaian SPM. Hanya angka agregat; untuk petugas internal, tidak tampil di portal publik.</p></div>
+  <a class="btn btn-ghost btn-sm" href="/dinkes">Kembali ke beranda</a>
+</header>
+<form class="inline-form" method="get" action="/dinkes/peringatan">
+  <label class="small muted" for="minggu">Minggu epidemiologi</label>
+  <select class="form-select" id="minggu" name="minggu">{{range .PilihanMinggu}}<option value="{{.Nilai}}" {{if eq .Nilai $.Dini.Minggu}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+  <label class="small muted" for="bulan">Bulan SPM</label>
+  <select class="form-select" id="bulan" name="bulan">{{range .PilihanBulan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Dini.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+  {{if .Penyakit}}<input type="hidden" name="penyakit" value="{{.Penyakit}}">{{end}}
+  <button class="btn btn-outline" type="submit">Tampilkan</button>
+</form>
+<section class="card" aria-labelledby="h-notif">
+  <h2 id="h-notif">Peringatan {{.MingguLabel}}</h2>
+  {{if .Notif}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Penyakit</th><th>Puskesmas</th><th class="r">Kasus</th><th class="r">Meninggal</th><th>Sebab</th></tr></thead>
+    <tbody>{{range .Notif}}<tr class="prio"><td>{{icon "triangle-alert"}} {{.Nama}}</td><td>{{.Unit.Nama}}</td><td class="r mono">{{.Kasus}}</td><td class="r mono">{{.Meninggal}}</td><td class="small">{{.Alasan}}</td></tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<div class="empty">{{icon "badge-check"}}<p>Tidak ada Puskesmas yang mencapai ambang peringatan pada minggu ini.</p></div>{{end}}
+  {{if .TanpaAmbang}}<p class="form-note warn" role="note">{{.TanpaAmbang}} penyakit memiliki kasus tetapi ambang peringatannya belum ditetapkan, sehingga belum dapat memicu peringatan. Tetapkan di <a href="/dinkes/konfigurasi?jenis=ambang_skdr">Konfigurasi Berversi</a> (Ambang peringatan SKDR).</p>{{end}}
+</section>
+<section class="card" aria-labelledby="h-peta">
+  <h2 id="h-peta">Peta sebaran kasus{{if .NamaPenyakit}}: {{.NamaPenyakit}}{{else}}: semua penyakit{{end}}</h2>
+  {{if .AdaPeta}}
+  <svg class="gis-peta" viewBox="{{.ViewBox}}" role="img" aria-label="Peta sebaran kasus per kecamatan, {{.MingguLabel}}">
+    {{range .Bentuk}}<path class="gl{{.Tingkat}}" d="{{.D}}"><title>{{.Nama}}: {{.Kasus}} kasus</title></path>{{end}}
+  </svg>
+  <p class="gis-legenda small" aria-hidden="true"><span class="gl0 gis-kotak"></span> 0 <span class="gl1 gis-kotak"></span> rendah <span class="gl2 gis-kotak"></span> <span class="gl3 gis-kotak"></span> <span class="gl4 gis-kotak"></span> tertinggi ({{.Maks}} kasus)</p>
+  <details><summary class="small">Daftar kecamatan (teks)</summary>
+    <ul class="plain">{{range .Bentuk}}<li class="small">{{if .Kasus}}<strong>{{.Nama}}</strong>: {{.Kasus}} kasus{{else}}{{.Nama}}: tidak ada kasus dilaporkan{{end}}</li>{{end}}</ul>
+  </details>
+  {{else}}<div class="empty">{{icon "map"}}<p>Peta kecamatan belum termuat.</p></div>{{end}}
+</section>
+<section class="card" aria-labelledby="h-w2">
+  <h2 id="h-w2">Penyakit potensial KLB {{.MingguLabel}}</h2>
+  <p class="muted small">Dari isian Formulir 17 tiap Puskesmas. Klik nama penyakit untuk memetakan sebarannya.</p>
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Kode</th><th>Penyakit</th><th class="r">Kasus</th><th class="r">Meninggal</th><th class="r">Puskesmas lapor</th><th>Ambang (kasus / meninggal)</th><th>Status</th></tr></thead>
+    <tbody>{{range .Baris}}<tr>
+      <td class="mono small">{{.Kode}}</td><td><a href="/dinkes/peringatan?minggu={{$.Dini.Minggu}}&bulan={{$.Dini.Bulan}}&penyakit={{.Kode}}">{{.Nama}}</a></td>
+      <td class="r mono">{{.Kasus}}</td><td class="r mono">{{.Meninggal}}</td><td class="r mono">{{.Pelapor}}</td>
+      <td class="small mono">{{if .Ambang.Kasus}}{{.Ambang.Kasus}}{{else}}-{{end}} / {{if .Ambang.Meninggal}}{{.Ambang.Meninggal}}{{else}}-{{end}}</td>
+      <td>{{if eq .Status "peringatan"}}<span class="chip st-no">{{icon "triangle-alert"}} Peringatan</span>{{else if eq .Status "tanpa_ambang"}}<span class="chip st-wait">Ambang belum ditetapkan</span>{{else if eq .Status "normal"}}<span class="chip st-ok">Di bawah ambang</span>{{else}}<span class="chip">Nihil</span>{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{if not .Baris}}<div class="empty">{{icon "map"}}<p>Formulir 17 belum termuat.</p></div>{{end}}
+</section>
+<section class="card" aria-labelledby="h-spm">
+  <h2 id="h-spm">SPM Usia Produktif {{.BulanLabel}}</h2>
+  <p class="muted small">Sasaran penduduk 15 sampai 64 tahun (KMK 920/2025) dan capaian skrining dari isian laporan klaster. Indikator SPM lain dan stunting belum memiliki sumber data di RME; ditambahkan saat modul sumbernya tersedia.</p>
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Nama Puskesmas</th><th class="r">Sasaran</th><th class="r">Capaian</th><th class="r">Persentase</th></tr></thead>
+    <tbody>{{range .SPM}}<tr><td>{{.Unit.Nama}}</td>
+      {{if .C.Ada}}<td class="r mono">{{.C.Sasaran}}</td><td class="r mono">{{.C.Capaian}}</td><td class="r mono">{{persen .C.Persepuluhan}}</td>{{else}}<td colspan="3" class="small muted">Sasaran tahun ini belum tersedia</td>{{end}}</tr>{{end}}</tbody>
+  </table></div>
+</section>
+{{end}}
+{{end}}
