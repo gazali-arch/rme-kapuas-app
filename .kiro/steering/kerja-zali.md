@@ -15,7 +15,8 @@ tetap `AGENTS.md`; berkas ini mengatur cara berkomunikasi dan alur kerja.
   ```powershell
   cd C:\Users\W11\Documents\rme-kapuas-app
   ```
-  (Di PC lain sesuaikan foldernya; tanyakan bila belum tahu.)
+  Folder repo: **laptop** `C:\Users\W11\Documents\rme-kapuas-app`, **PC** `C:\Users\WIN\Documents\rme-kapuas-app`.
+  Zali memberi tahu sedang memakai yang mana; bila belum jelas, tanyakan.
 - **Jangan menanyakan atau mengingatkan soal merge PR.** Zali memeriksa dan me-merge sendiri di GitHub. Setelah PR
   sebelumnya di-merge, langsung lanjut ke pekerjaan berikutnya dari `main` terbaru.
 - Bila butuh berkas atau keputusan dari Zali (data Dinkes, SK, format laporan), minta dengan jelas dan sebutkan apa
@@ -61,6 +62,9 @@ Jangan memakai identitas lain kecuali Zali memintanya untuk tugas tertentu.
   dan sebutkan di deskripsi PR.
 - **Nomor migrasi**: cek nomor terakhir di `main` (`db/migrations/`) tepat sebelum push. Bila bentrok dengan PR lain
   yang sudah di-merge, ganti nomor sebelum melapor.
+- **Bentrok nomor migrasi diperbaiki satu sesi saja.** Sebelum membuat PR perbaikan nomor, periksa PR terbuka
+  (`gh api "repos/gazali-arch/rme-kapuas-app/pulls?state=open"`) apakah sesi lain sudah memperbaikinya; bila ya, pakai
+  PR itu. (Desember 2026: dua sesi memperbaiki bentrok 00028 bersamaan sehingga muncul bentrok 00029.)
 - Jangan menulis `internal/db/` secara manual bila `sqlc` tersedia; job CI `sqlc` memperbaruinya otomatis.
 
 ## Catatan teknis yang sering terlupa
