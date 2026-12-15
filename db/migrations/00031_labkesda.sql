@@ -1,5 +1,5 @@
 -- +goose Up
--- Idempoten (IF NOT EXISTS) karena migrasi ini sempat bernomor 00028 sebelum dipindah ke 00029.
+-- Idempoten (IF NOT EXISTS) karena migrasi ini sempat bernomor 00028 dan 00029 sebelum dipindah ke 00031.
 -- Labkesda tahap 1 (PRD 3.5): rujukan spesimen dari laboratorium Puskesmas ke Labkesda Kabupaten dengan pelacakan status
 -- DIKIRIM, DITERIMA, DIPERIKSA, SELESAI (atau DITOLAK). Spesimen memuat data minimum pasien (nama tersamar, jenis kelamin, umur).
 INSERT INTO facilities (id, nama, jenis, kecamatan, alamat)
