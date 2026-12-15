@@ -465,6 +465,13 @@ func TestKunjunganCKGDewasa(t *testing.T) {
 	if code, _ := p.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
 		t.Errorf("selesai CKG = %d", code)
 	}
+	// Hasil tidak normal: Surat Keterangan Sehat tidak diterbitkan.
+	if _, page, _ := p.get(t, "/rme/poli/periksa/"+vid, nil); strings.Contains(page, "/surat-sehat") {
+		t.Error("CKG dengan hasil tidak normal tidak boleh menawarkan Surat Keterangan Sehat")
+	}
+	if code, _, h := p.do(t, p.tahan, http.MethodGet, "/rme/poli/periksa/"+vid+"/surat-sehat", nil, nil); code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "pdf=syarat") {
+		t.Errorf("surat sehat untuk hasil tidak normal = %d %q", code, h.Get("Location"))
+	}
 }
 
 // TestKunjunganCKGBalita: balita contoh 30 bulan memakai paket balita; status gizi dinilai dari tabel Permenkes

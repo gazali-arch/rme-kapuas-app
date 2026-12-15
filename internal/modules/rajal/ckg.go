@@ -324,3 +324,36 @@ func (c *Catalog) Geriatri(f map[string]string) GeriatriCKG {
 
 // Abnormal menyatakan apakah skrining geriatri perlu tindak lanjut dokter.
 func (g GeriatriCKG) Abnormal() bool { return len(g.Positif) > 0 || g.AKSAbnormal }
+
+// HasilCKGKunjungan mengklasifikasikan CKG satu kunjungan menurut umur peserta pada tanggal kunjungan, sama dengan
+// layar CKG. abnormal true bila ada hasil yang perlu dilihat dokter (termasuk skrining geriatri lansia). paket false
+// bila umur peserta tidak termasuk paket CKG di RME.
+func (s *Store) HasilCKGKunjungan(row loket.Baris, e Encounter) (hs []HasilCKG, abnormal, paket bool) {
+	t := row.K.Daftar
+	umur := UmurTahun(row.P, t)
+	switch {
+	case ModeBalita(umur):
+		hs = s.Cat.KlasifikasiBalita(e.Fields, row.P.JK, UmurBulan(row.P, t))
+		return hs, AdaAbnormal(hs), true
+	case ModeSekolah(umur):
+		hs = s.Cat.KlasifikasiSekolah(e.Fields, row.P.JK, UmurBulan(row.P, t))
+		return hs, AdaAbnormal(hs), true
+	case umur >= 0 && umur < UsiaMinCKGDewasa:
+		return nil, false, false
+	}
+	hs = s.Cat.KlasifikasiCKG(e.Fields, row.P.JK)
+	abnormal = AdaAbnormal(hs)
+	if umur >= 60 {
+		abnormal = abnormal || s.Cat.Geriatri(e.Fields).Abnormal()
+	}
+	return hs, abnormal, true
+}
+
+// NomorSKS menyusun nomor Surat Keterangan Sehat dari kunjungan CKG: kode Puskesmas, nomor kunjungan, tahun.
+func NomorSKS(u loket.Unit, b loket.Baris) string {
+	kode := u.Kode
+	if kode == "" {
+		kode = u.ID
+	}
+	return fmt.Sprintf("SKS/%s/%s/%d", kode, b.K.ID, b.K.Daftar.In(loket.WIB).Year())
+}
