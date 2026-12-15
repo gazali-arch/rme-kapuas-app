@@ -2,11 +2,13 @@ package main
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 func masukKader(t *testing.T, k *klien) {
@@ -138,5 +140,100 @@ func TestPosyanduBatasPeran(t *testing.T) {
 	}
 	if strings.Contains(page, "Aisyah") {
 		t.Error("rekap Posyandu hanya agregat, tanpa nama sasaran")
+	}
+}
+
+func kirimLuring(t *testing.T, k *klien, isi string) (int, string) {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodPost, k.srv.URL+"/rme/posyandu/sinkron", strings.NewReader(isi))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Autosave", "1")
+	resp, err := k.tahan.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	b, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, string(b)
+}
+
+type jawabSinkron struct {
+	Hasil []struct {
+		ID, Status, Pesan, Hasil string
+		Rujuk                    bool
+	}
+}
+
+// TestPosyanduTanpaSinyal: halaman tanpa sinyal dan service worker tersedia untuk kader; antrean dari HP diterima
+// sekali saja (client_mutation_id), catatan bertanggal mundur ditandai BACKDATE_ENTRY, dan isian tidak sah ditolak
+// per catatan tanpa menggagalkan catatan lain. Daftar sasaran untuk HP berkolom minimum.
+func TestPosyanduTanpaSinyal(t *testing.T) {
+	srv := testServer(t)
+	k := tamu(t, srv)
+	masukKader(t, k)
+	code, page, _ := k.get(t, "/rme/posyandu/luring", nil)
+	if code != http.StatusOK || !strings.Contains(page, `id="luring"`) || !strings.Contains(page, `data-pengguna="demo-kader1"`) || !strings.Contains(page, `data-idle-ms="0"`) {
+		t.Fatalf("halaman tanpa sinyal = %d", code)
+	}
+	code, sw, h := k.get(t, "/rme/posyandu/sw.js", nil)
+	if code != http.StatusOK || !strings.Contains(h.Get("Content-Type"), "javascript") || !strings.Contains(sw, "e-posyandu-v1") {
+		t.Errorf("service worker = %d %q", code, h.Get("Content-Type"))
+	}
+	kemarin := time.Now().Add(-48 * time.Hour).UTC().Format(time.RFC3339)
+	lama := time.Now().Add(-40 * 24 * time.Hour).UTC().Format(time.RFC3339)
+	isi := `{"catatan":[
+		{"id":"6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b","pasien":"P-0011","kelompok":"BALITA","waktu":"` + kemarin + `","isian":{"bb":"8,0","tb":"78","cara_ukur":"Berdiri"}},
+		{"id":"7f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b","pasien":"P-0011","kelompok":"BALITA","waktu":"` + kemarin + `","isian":{"tb":"78"}},
+		{"id":"8f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b","pasien":"P-0011","kelompok":"LANSIA","waktu":"` + kemarin + `","isian":{"bb":"50"}},
+		{"id":"9f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b","pasien":"P-0011","kelompok":"BALITA","waktu":"` + lama + `","isian":{"bb":"8,0"}}]}`
+	code, body := kirimLuring(t, k, isi)
+	var j jawabSinkron
+	if err := json.Unmarshal([]byte(body), &j); err != nil || code != http.StatusOK || len(j.Hasil) != 4 {
+		t.Fatalf("sinkron = %d %s", code, body)
+	}
+	if j.Hasil[0].Status != "tersimpan" || !j.Hasil[0].Rujuk || !strings.HasPrefix(j.Hasil[0].Hasil, "/rme/posyandu/hasil/PSY-") {
+		t.Errorf("catatan sah = %+v", j.Hasil[0])
+	}
+	for i, alasan := range []string{"wajib", "kelompok", "31 hari"} {
+		if x := j.Hasil[i+1]; x.Status != "ditolak" || !strings.Contains(x.Pesan, alasan) {
+			t.Errorf("catatan %d = %+v, want ditolak (%s)", i+2, x, alasan)
+		}
+	}
+	// Kiriman ulang (sinyal putus sebelum jawaban diterima HP).
+	code, body = kirimLuring(t, k, isi)
+	j = jawabSinkron{}
+	if err := json.Unmarshal([]byte(body), &j); err != nil || code != http.StatusOK || j.Hasil[0].Status != "sudah" {
+		t.Errorf("kiriman ulang = %d %s", code, body)
+	}
+	if _, page, _ = k.get(t, j.Hasil[0].Hasil, nil); !strings.Contains(page, "Aisyah Balita Dummy") {
+		t.Error("hasil catatan luring harus dapat dibuka kader")
+	}
+	// Daftar sasaran untuk HP: termasuk sasaran yang pernah dicatat di Posyandu ini, tanpa NIK atau alamat.
+	code, body, _ = k.get(t, "/rme/posyandu/luring/data.json", nil)
+	if code != http.StatusOK || !strings.Contains(body, `"P-0011"`) || !strings.Contains(body, `"kedaluwarsa"`) {
+		t.Fatalf("daftar sasaran = %d", code)
+	}
+	for _, larang := range []string{"9999000000000011", "Jl. Contoh", "0812", "0009990000011"} {
+		if strings.Contains(body, larang) {
+			t.Errorf("daftar sasaran HP memuat %q", larang)
+		}
+	}
+	if code, _ := kirimLuring(t, tamu(t, srv), isi); code != http.StatusUnauthorized {
+		t.Errorf("sinkron tanpa sesi = %d, want 401", code)
+	}
+	if code, _, _ := k.do(t, k.tahan, http.MethodPost, "/rme/posyandu/sinkron", url.Values{"catatan": {"x"}}, nil); code != http.StatusUnsupportedMediaType {
+		t.Errorf("sinkron berformat formulir = %d, want 415", code)
+	}
+	if code, _ := kirimLuring(t, masuk(t, srv, "bidan1"), isi); code != http.StatusForbidden {
+		t.Errorf("bidan mengirim antrean Posyandu = %d, want 403", code)
+	}
+	_, jejak, _ := masuk(t, srv, "admin1").get(t, "/rme/admin/jejak", nil)
+	for _, want := range []string{"BACKDATE_ENTRY", "EXPORT_DATA"} {
+		if !strings.Contains(jejak, want) {
+			t.Errorf("jejak aktivitas tanpa %s", want)
+		}
 	}
 }

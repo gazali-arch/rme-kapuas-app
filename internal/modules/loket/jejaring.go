@@ -437,3 +437,17 @@ func (s *Store) PosyanduDiUnit(id string, u Unit) bool {
 	p, ok := s.PosyanduByID(id)
 	return ok && s.DesaDiUnit(p.KodeDesa, u)
 }
+
+// PasienDesa mengembalikan salinan pasien yang tinggal di desa (nama desa), urut ID. Dipakai daftar sasaran
+// Posyandu untuk mode tanpa sinyal; pemanggil hanya meneruskan kolom minimum.
+func (s *Store) PasienDesa(namaDesa string) []Pasien {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []Pasien
+	for _, p := range s.urutPasien() {
+		if p.Desa == namaDesa {
+			out = append(out, *p)
+		}
+	}
+	return out
+}

@@ -24,6 +24,25 @@ Rujukan: PRD 3.3, AGENTS 3.2 (batas pandang `kader_posyandu`), 7.3 (`client_muta
 - **Rekap Posyandu** untuk Puskesmas induk (menu Laporan, Rekap Posyandu): jumlah catatan per kelompok, sasaran
   berbeda, dan yang perlu dirujuk, per Posyandu per bulan. Posyandu tanpa catatan tetap tampil dengan angka 0.
 
+## Tahap 2: mode tanpa sinyal
+
+- Halaman **Catat tanpa sinyal** (`/rme/posyandu/luring`). Service worker (`/rme/posyandu/sw.js`) menyimpan kerangka
+  halaman dan berkas statis saja, sehingga halaman tetap terbuka tanpa sinyal.
+- **Daftar sasaran di HP** (IndexedDB): warga desa Posyandu ditambah sasaran yang pernah dicatat di Posyandu ini
+  (13 bulan). Kolom minimum: ID, nama, jenis kelamin, umur, kelompok yang cocok. Tanpa NIK, alamat, telepon, No. BPJS,
+  riwayat, atau diagnosis. Kedaluwarsa 7 hari; setiap unduhan dicatat di audit log (`EXPORT_DATA`). Saat kader menekan
+  Keluar, daftar sasaran dihapus dari HP.
+- **Antrean catatan di HP**: setiap catatan membawa `client_mutation_id` (UUID) dan waktu pencatatan. Dikirim otomatis
+  saat sinyal kembali (atau tombol Kirim sekarang) ke `/rme/posyandu/sinkron`, paling banyak 100 per kiriman. Server
+  memeriksa ulang semuanya (sasaran, kelompok menurut umur pada tanggal pencatatan, isian) dan menilai hasilnya;
+  peramban tidak menghitung penilaian. Kiriman ulang tidak menggandakan catatan. Catatan yang ditolak tetap di HP
+  dengan alasannya sampai kader menghapusnya.
+- Antrean hanya dikirim atas nama akun yang mencatatnya (bila HP dipakai bergantian, catatan kader lain menunggu
+  kader itu masuk).
+- Catatan dari hari sebelumnya dicatat di audit log sebagai `BACKDATE_ENTRY`.
+- Peringatan batas diam sesi tidak dipasang di halaman tanpa sinyal; sesi server tetap berakhir 30 menit tanpa
+  aktivitas, dan pengiriman antrean meminta masuk kembali bila perlu (antrean tidak hilang).
+
 ## Perlu konfirmasi
 
 1. **Naik/tidak naik berat badan (N/T)** belum dinilai karena tabel kenaikan berat badan minimal (KBM) belum ada di
@@ -38,9 +57,11 @@ Rujukan: PRD 3.3, AGENTS 3.2 (batas pandang `kader_posyandu`), 7.3 (`client_muta
    resmi yang dipakai Dinkes Kapuas (termasuk imunisasi, KB, dan skrining lain yang dicatat kader).
 6. **Satu Posyandu per kader.** Bila satu kader bertugas di dua Posyandu, perlu dua penugasan; belum didukung.
 7. **Sasaran dari luar wilayah kerja** (mis. tamu dari desa Puskesmas lain) belum dapat dicatat kader.
+8. **Batas mode tanpa sinyal**: daftar sasaran berlaku 7 hari, dan catatan paling lama 31 hari sebelum dikirim
+   (lebih lama ditolak dan diserahkan ke nakes). Sasaran baru belum dapat didaftarkan tanpa sinyal.
 
 ## Belum dikerjakan (tahap berikutnya)
 
-- Mode tanpa sinyal (PWA + IndexedDB, sinkron dengan `client_mutation_id` yang sama).
+- Pendaftaran sasaran baru tanpa sinyal, dan pemasangan sebagai aplikasi di layar HP (manifest PWA).
 - Impor BNBA dan template Excel, timbangan Bluetooth, daftar kunjungan rumah dari PWS (AGENTS 11.7–11.8).
 - Pemetaan sasaran ke Posyandu (wilayah binaan RT/dusun) dan PWS sampai tingkat Posyandu (AGENTS 11.1, 11.5).

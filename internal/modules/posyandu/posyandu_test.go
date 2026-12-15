@@ -236,3 +236,32 @@ func TestSelisihDanRekap(t *testing.T) {
 		t.Errorf("rekap memuat Puskesmas lain: %v", r)
 	}
 }
+
+// Catatan luring dapat bertanggal lebih awal dari catatan yang sudah ada: urutan waktu dan selisih berat badan tetap
+// dihitung menurut waktu pencatatan.
+func TestCatatanLuringBertanggalLebihAwal(t *testing.T) {
+	s, _, now := baru(t)
+	ctx := context.Background()
+	c := Catatan{Unit: "pkm-mantangai", Posyandu: "pos-1", PasienID: "P-0009", Kelompok: Balita}
+	c.MutasiID, c.Isian = mutasi(0), map[string]string{"bb": "9,0"}
+	if _, _, err := s.Simpan(ctx, c, "L", 10, oleh); err != nil {
+		t.Fatal(err)
+	}
+	c.MutasiID, c.Isian, c.Waktu, c.Sumber = "0f8fad5b-d9cb-469f-a165-70867728950e", map[string]string{"bb": "8,5"}, now.AddDate(0, 0, -10), SumberLuring
+	lama, baru1, err := s.Simpan(ctx, c, "L", 10, oleh)
+	if err != nil || !baru1 {
+		t.Fatalf("simpan luring: %v %v", baru1, err)
+	}
+	if !lama.Waktu.Equal(now.AddDate(0, 0, -10)) || lama.Sumber != SumberLuring || lama.Selisih != "Penimbangan pertama yang tercatat" {
+		t.Errorf("catatan luring = %+v", lama)
+	}
+	r := s.Riwayat("P-0009", Balita, 5)
+	if len(r) != 2 || r[0].Isian["bb"] != "9,0" || r[1].Isian["bb"] != "8,5" {
+		t.Errorf("riwayat tidak urut waktu: %+v", r)
+	}
+	*now = now.Add(time.Hour)
+	c.MutasiID, c.Isian, c.Waktu, c.Sumber = mutasi(1), map[string]string{"bb": "9,4"}, time.Time{}, ""
+	if x, _, _ := s.Simpan(ctx, c, "L", 10, oleh); x.Selisih != "Naik 0,4 kg dibanding penimbangan 14 Des 2026" || x.Sumber != SumberDaring {
+		t.Errorf("selisih setelah catatan luring = %q (%s)", x.Selisih, x.Sumber)
+	}
+}

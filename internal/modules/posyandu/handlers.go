@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log"
 	"net/http"
 	"net/url"
@@ -22,10 +23,12 @@ import (
 
 // Handler melayani halaman e-Posyandu.
 type Handler struct {
-	cfg config.Config
-	r   *web.Renderer
-	lk  *loket.Store
-	s   *Store
+	// Aset berisi static/js/posyandu-sw.js (service worker mode tanpa sinyal). nil: service worker tidak dilayani.
+	Aset fs.FS
+	cfg  config.Config
+	r    *web.Renderer
+	lk   *loket.Store
+	s    *Store
 }
 
 // New membuat Handler.
@@ -43,6 +46,10 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/posyandu/baru", h.baruForm)
 	mux.HandleFunc("POST /rme/posyandu/baru", h.baruSimpan)
 	mux.HandleFunc("GET /rme/posyandu/cadangan.json", h.cadangan)
+	mux.HandleFunc("GET /rme/posyandu/luring", h.luring)
+	mux.HandleFunc("GET /rme/posyandu/luring/data.json", h.dataLuring)
+	mux.HandleFunc("POST /rme/posyandu/sinkron", h.sinkron)
+	mux.HandleFunc("GET /rme/posyandu/sw.js", h.sw)
 	mux.HandleFunc("GET /rme/laporan/posyandu", h.rekap)
 }
 
@@ -89,6 +96,8 @@ type page struct {
 	Riwayat []Catatan
 	C       Catatan
 	Ulang   bool // formulir yang sama terkirim ulang; catatan lama ditampilkan
+
+	PenggunaID string // akun yang masuk: antrean luring hanya dikirim atas nama pemiliknya
 
 	DesaPil []loket.DesaOpsi
 
