@@ -70,3 +70,6 @@ desktop.ini
 # deploy
 deploy/.env
 deploy/cadangan/
+
+# Brankas Arsip lokal (jika APP_BRANKAS_DIR menunjuk ke dalam repositori)
+/brankas/

@@ -8,7 +8,7 @@ SELECT id, username, nama_lengkap, password_hash, status, wajib_ganti_sandi,
  LIMIT 1;
 
 -- name: PenugasanAktif :many
-SELECT role_kode, coalesce(facility_id, '')::text AS facility_id, desa_kode, posyandu_id
+SELECT role_kode, coalesce(facility_id, '')::text AS facility_id, desa_kode, posyandu_id, coalesce(bidang, '')::text AS bidang
   FROM user_roles
  WHERE user_id = @user_id AND revoked_at IS NULL
  ORDER BY id;
@@ -48,10 +48,10 @@ ON CONFLICT ((lower(username))) DO UPDATE
 RETURNING id;
 
 -- name: TugaskanDiSemuaPuskesmas :exec
-INSERT INTO user_roles (user_id, role_kode, facility_id, assigned_by)
-SELECT @user_id::uuid, @role_kode::text, f.id, @assigned_by::uuid FROM facilities f
+INSERT INTO user_roles (user_id, role_kode, facility_id, bidang, assigned_by)
+SELECT @user_id::uuid, @role_kode::text, f.id, NULLIF(@bidang::text, ''), @assigned_by::uuid FROM facilities f
  WHERE f.jenis = 'PUSKESMAS' AND f.id <> 'pkm-uji'
-ON CONFLICT (user_id, role_kode, COALESCE(facility_id, '')) WHERE revoked_at IS NULL DO NOTHING;
+ON CONFLICT (user_id, role_kode, COALESCE(facility_id, '')) WHERE revoked_at IS NULL DO UPDATE SET bidang = EXCLUDED.bidang;
 
 -- name: BuatAkunBaru :one
 INSERT INTO users (username, nama_lengkap, password_hash, wajib_ganti_sandi) VALUES (@username, @nama_lengkap, @password_hash, true)
@@ -92,3 +92,9 @@ INSERT INTO user_roles (user_id, role_kode, facility_id, desa_kode, posyandu_id,
 VALUES (@user_id::uuid, @role_kode::text, @facility_id::text, @desa_kode::text, @posyandu_id::text, @assigned_by::uuid)
 ON CONFLICT (user_id, role_kode, COALESCE(facility_id, '')) WHERE revoked_at IS NULL
 DO UPDATE SET desa_kode = EXCLUDED.desa_kode, posyandu_id = EXCLUDED.posyandu_id;
+
+-- name: TetapkanBidangDinkes :execrows
+-- Ruang lingkup bidang petugas Dinkes (kepegawaian, perencanaan, atau logistik) menentukan berkas Brankas Arsip yang dapat dibuka.
+UPDATE user_roles SET bidang = NULLIF(@bidang::text, '')
+ WHERE user_id = (SELECT id FROM users WHERE lower(username) = lower(@username) AND username <> @sistem)
+   AND role_kode = 'dinkes_bidang' AND revoked_at IS NULL;

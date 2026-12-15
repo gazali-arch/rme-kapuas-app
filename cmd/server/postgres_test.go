@@ -78,8 +78,8 @@ func TestPostgresAlurMasuk(t *testing.T) {
 		(SELECT coalesce(max(r.posyandu_id), '') FROM user_roles r JOIN users u ON u.id = r.user_id WHERE u.username = 'kader1' AND r.facility_id = 'pkm-mantangai')`).Scan(&nAkun, &nPeranKapus, &nPeranPustu, &desaPustu, &nPeranKader, &posKader); err != nil {
 		t.Fatal(err)
 	}
-	if nAkun != 13 || nPeranKapus != 2*26 {
-		t.Errorf("akun aktif %d (want 13: termasuk apoteker1, lab1, dinkes1, pustu1, kader1, gfk1, labkesda1), penugasan kapus1 %d (want 52)", nAkun, nPeranKapus)
+	if nAkun != 14 || nPeranKapus != 2*26 {
+		t.Errorf("akun aktif %d (want 14: termasuk apoteker1, lab1, dinkes1, dinkes2, pustu1, kader1, gfk1, labkesda1), penugasan kapus1 %d (want 52)", nAkun, nPeranKapus)
 	}
 	// Kader contoh ditugaskan di satu Posyandu (Posyandu Anggrek, Desa Pulau Kaladan).
 	if nPeranKader != 1 || posKader != "pos-6203092005-01" {

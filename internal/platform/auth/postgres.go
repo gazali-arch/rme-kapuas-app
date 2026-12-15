@@ -40,7 +40,7 @@ func (p *PgUsers) Cari(username string) (User, bool, error) {
 		return User{}, false, fmt.Errorf("baca peran: %w", err)
 	}
 	for _, pr := range peran {
-		u.Penugasan = append(u.Penugasan, Penugasan{Peran: pr.RoleKode, FacilityID: pr.FacilityID, Desa: pr.DesaKode, Posyandu: pr.PosyanduID})
+		u.Penugasan = append(u.Penugasan, Penugasan{Peran: pr.RoleKode, FacilityID: pr.FacilityID, Desa: pr.DesaKode, Posyandu: pr.PosyanduID, Bidang: pr.Bidang})
 	}
 	return u, true, nil
 }
@@ -84,7 +84,7 @@ func SalinAkunContoh(ctx context.Context, pool *pgxpool.Pool, users []User) erro
 				}
 				continue
 			}
-			if err := q.TugaskanDiSemuaPuskesmas(ctx, kueri.TugaskanDiSemuaPuskesmasParams{UserID: id, RoleKode: pg.Peran, AssignedBy: sistem}); err != nil {
+			if err := q.TugaskanDiSemuaPuskesmas(ctx, kueri.TugaskanDiSemuaPuskesmasParams{UserID: id, RoleKode: pg.Peran, Bidang: pg.Bidang, AssignedBy: sistem}); err != nil {
 				return fmt.Errorf("peran %s untuk %s: %w", pg.Peran, u.Username, err)
 			}
 		}

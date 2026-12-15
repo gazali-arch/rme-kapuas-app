@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/brankas"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
@@ -47,7 +48,9 @@ type Handler struct {
 	// Sistem menyediakan catatan uji restore dan query lambat; Housekeeping menyediakan status pekerja latar (nil bila
 	// database belum tersambung). Disk dan DiskPath dapat diganti untuk uji; bawaan membaca volume "/".
 	// Konfig menyimpan konfigurasi berversi (nil: layar konfigurasi hanya menampilkan katalog jenis).
-	Konfig       *konfigurasi.Store
+	Konfig *konfigurasi.Store
+	// Brankas menyimpan arsip administrasi (nil: layar brankas tidak tersedia).
+	Brankas      *brankas.Store
 	Sistem       SumberSistem
 	Housekeeping func() housekeeping.StatusSnapshot
 	Disk         func(path string) (DiskInfo, error)
@@ -64,6 +67,10 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+Awalan, h.beranda)
 	mux.HandleFunc("GET "+Awalan+"/tutup-buku", h.tutupBuku)
 	mux.HandleFunc("GET "+Awalan+"/sinkron", h.sinkron)
+	mux.HandleFunc("GET "+Awalan+"/brankas", h.brankasDaftar)
+	mux.HandleFunc("POST "+Awalan+"/brankas", h.brankasUnggah)
+	mux.HandleFunc("GET "+Awalan+"/brankas/{id}/unduh", h.brankasUnduh)
+	mux.HandleFunc("POST "+Awalan+"/brankas/{id}/batal", h.brankasBatal)
 	mux.HandleFunc("GET "+Awalan+"/konfigurasi", h.konfigurasi)
 	mux.HandleFunc("POST "+Awalan+"/konfigurasi", h.konfigurasiUbah)
 	mux.HandleFunc("GET "+Awalan+"/sistem", h.sistem)
@@ -110,6 +117,7 @@ type page struct {
 
 	// Konfigurasi berversi.
 	Konf *halamanKonfigurasi
+	Brk  *halamanBrankas
 }
 
 func (h *Handler) base(r *http.Request, judul, tab string) page {
