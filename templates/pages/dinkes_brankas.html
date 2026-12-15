@@ -1,0 +1,53 @@
+{{define "layout"}}{{template "dinkes" .}}{{end}}
+{{define "content"}}
+{{with .Brk}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "archive"}} Brankas Arsip Terpadu</h1><p class="muted small">Arsip administrasi sesuai ruang lingkup bidang Anda{{if .Bidang}}: <strong>{{.Bidang}}</strong>{{end}}. Tidak ada data pasien di brankas ini.</p></div>
+  <a class="btn btn-ghost btn-sm" href="/dinkes">Kembali ke beranda</a>
+</header>
+{{end}}
+{{if .Berhasil}}<p class="form-note ok" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{with .Brk}}
+{{if not .Bidang}}
+<div class="empty">{{icon "lock"}}<p>Akun Anda belum ditetapkan ke ruang lingkup bidang (kepegawaian, perencanaan, atau logistik), sehingga belum dapat membuka brankas. Hubungi Tim IT Dinkes.</p></div>
+{{else}}
+<nav class="row-actions" aria-label="Kategori">
+  <a class="btn btn-ghost btn-sm" href="/dinkes/brankas" {{if eq .Pilih ""}}aria-current="page"{{end}}>Semua</a>
+  {{range .Kategori}}<a class="btn btn-ghost btn-sm" href="/dinkes/brankas?kategori={{.Kode}}" {{if eq .Kode $.Brk.Pilih}}aria-current="page"{{end}}>{{.Nama}}</a>{{end}}
+</nav>
+<section class="card" aria-labelledby="h-unggah">
+  <h2 id="h-unggah">Unggah berkas</h2>
+  <p class="muted small">PDF, XLSX, atau DOCX, maksimal 5 MB. Jenis berkas ditentukan dari isinya; berkas yang isinya tidak sesuai ekstensi ditolak. Berkas tidak dapat dihapus, hanya dibatalkan dengan alasan.</p>
+  {{if .Penyimpan}}
+  <form method="post" action="/dinkes/brankas" enctype="multipart/form-data" class="form-grid">
+    <div class="field"><label class="form-label" for="b-kat">Kategori</label>
+      <select class="form-select" id="b-kat" name="kategori" required><option value="">Pilih</option>{{range .Kategori}}<option value="{{.Kode}}" {{if eq .Kode $.Brk.Pilih}}selected{{end}}>{{.Nama}}</option>{{end}}</select></div>
+    <div class="field"><label class="form-label" for="b-per">Periode (opsional, YYYY-MM atau YYYY)</label><input class="form-input mono" id="b-per" name="periode" maxlength="7" pattern="\d{4}(-\d{2})?" autocomplete="off"></div>
+    <div class="field wide"><label class="form-label" for="b-file">Berkas</label><input class="form-input" id="b-file" name="berkas" type="file" accept=".pdf,.xlsx,.docx" required></div>
+    <div class="row-actions wide"><button class="btn btn-primary" type="submit">{{icon "archive"}} Simpan ke brankas</button></div>
+  </form>
+  {{else}}<div class="empty">{{icon "archive"}}<p>Penyimpanan berkas belum dikonfigurasi (APP_BRANKAS_DIR). Hubungi Tim IT Dinkes.</p></div>{{end}}
+</section>
+<section class="card" aria-labelledby="h-daftar">
+  <h2 id="h-daftar">Berkas</h2>
+  {{if .Dokumen}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Berkas</th><th>Kategori</th><th>Periode</th><th class="r">Ukuran</th><th>Diunggah</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Dokumen}}<tr>
+      <td>{{.Nama}}<br><span class="mono small muted">{{.Tipe}} · {{.ID}}</span></td>
+      <td class="small">{{.NamaKategori}}</td><td class="small mono">{{if .Periode}}{{.Periode}}{{else}}-{{end}}</td>
+      <td class="r num small">{{.UkuranKB}} KB</td>
+      <td class="small">{{.Oleh}}<br>{{tgl .Waktu}} {{jam .Waktu}}</td>
+      <td class="small">{{if .Dibatalkan}}<span class="chip st-no">Dibatalkan</span><br><span class="muted">{{.AlasanBatal}}</span>{{else}}
+        <a class="btn btn-outline btn-sm" href="/dinkes/brankas/{{.ID}}/unduh">{{icon "arrow-down"}} Unduh</a>
+        <details class="stok-aksi"><summary>Batalkan</summary>
+          <form method="post" action="/dinkes/brankas/{{.ID}}/batal" class="form-stack"><input class="form-input" name="alasan" maxlength="200" placeholder="alasan pembatalan" aria-label="Alasan pembatalan" required><button class="btn btn-ghost btn-sm" type="submit">Batalkan berkas</button></form>
+        </details>{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<div class="empty">{{icon "archive"}}<p>Belum ada berkas di kategori ini.</p></div>{{end}}
+</section>
+{{end}}
+{{end}}
+{{end}}

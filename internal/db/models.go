@@ -32,6 +32,21 @@ type AuditLogsDefault struct {
 	Detail     []byte
 }
 
+type BrankasDokuman struct {
+	ID             string
+	Kategori       string
+	NamaBerkas     string
+	Tipe           string
+	Ukuran         int32
+	Sha256         string
+	Periode        string
+	DiunggahOleh   string
+	DiunggahAt     time.Time
+	DibatalkanAt   *time.Time
+	DibatalkanOleh *string
+	AlasanBatal    *string
+}
+
 type Desa struct {
 	Kode          string
 	Nama          string
@@ -423,6 +438,7 @@ type UserRole struct {
 	RevokedAt  *time.Time
 	DesaKode   string
 	PosyanduID string
+	Bidang     *string
 }
 
 type WilayahKerja struct {

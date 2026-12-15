@@ -27,3 +27,19 @@ izin (AGENTS 3.2). Daftar IP kantor/VPN belum ada; pengamanan sementara hanya TO
 ## Belum dibuat
 
 - Konfigurasi bridging dan API (BPJS, SATUSEHAT, Dukcapil), tombol Kirim Ulang, dan sinkronisasi eksternal: ditunda atas keputusan Zali.
+## Brankas Arsip Terpadu (`/dinkes/brankas`, AGENTS 8B.A)
+
+- Isi berkas disimpan di luar `static/` di `APP_BRANKAS_DIR` (di Docker `/data/brankas`, volume `brankasdata`), dengan nama UUID dan
+  izin hanya pemilik proses. Di lingkungan uji tanpa `APP_BRANKAS_DIR` dipakai folder sementara; di produksi unggah ditolak sampai
+  diisi. Metadata (nama, kategori, ukuran, SHA-256, pengunggah) di tabel `brankas_dokumen`. Unduhan memeriksa ulang SHA-256.
+- Hanya PDF, XLSX, DOCX sampai 5 MB. Jenis ditentukan dari isi (magic bytes `%PDF-`, atau arsip ZIP berisi `xl/workbook.xml` atau
+  `word/document.xml`) dan harus sesuai ekstensi; batas jumlah entri dan ukuran terurai ZIP mencegah zip bomb.
+- **Batas pandang per bidang**: kolom `user_roles.bidang` (kepegawaian, perencanaan, logistik) pada peran `dinkes_bidang`, ditetapkan Tim IT
+  dengan `akun bidang -u <pengguna> -bidang <kepegawaian|perencanaan|logistik>`. Absensi hanya kepegawaian; KAK/TOR/RAB BOK dan MMD
+  hanya perencanaan; berita acara stok opname hanya logistik; laporan terkunci untuk semua bidang. Petugas tanpa bidang tidak punya akses.
+  Berkas di luar lingkup tidak muncul di daftar dan unduhan langsung ditolak 403 serta dicatat `DENIED DOWNLOAD_VAULT_DOC`.
+- Tercatat di jejak aktivitas dengan peran aktif: `UPLOAD_VAULT_DOC`, `DOWNLOAD_VAULT_DOC`, `CANCEL_VAULT_DOC`. Berkas tidak dihapus,
+  hanya dibatalkan satu kali dengan alasan (trigger database menolak ubah dan hapus). Akun contoh: `dinkes1` (perencanaan), `dinkes2` (kepegawaian).
+
+**Perlu konfirmasi:** pemetaan kategori ke bidang (terutama logistik dan MMD), apakah Admin A-Dinkes perlu melihat semua kategori
+(sementara tidak ada peran yang melihat semuanya), dan akun peninjau sementara untuk Inspektorat/BPK (belum dibuat; AGENTS 8B.A melarang akun bersama).

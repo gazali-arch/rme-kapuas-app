@@ -205,7 +205,7 @@ func (q *Queries) PakaiKodePemulihan(ctx context.Context, id int64) (int64, erro
 }
 
 const penugasanAktif = `-- name: PenugasanAktif :many
-SELECT role_kode, coalesce(facility_id, '')::text AS facility_id, desa_kode, posyandu_id
+SELECT role_kode, coalesce(facility_id, '')::text AS facility_id, desa_kode, posyandu_id, coalesce(bidang, '')::text AS bidang
   FROM user_roles
  WHERE user_id = $1 AND revoked_at IS NULL
  ORDER BY id
@@ -216,6 +216,7 @@ type PenugasanAktifRow struct {
 	FacilityID string
 	DesaKode   string
 	PosyanduID string
+	Bidang     string
 }
 
 func (q *Queries) PenugasanAktif(ctx context.Context, userID string) ([]PenugasanAktifRow, error) {
@@ -232,6 +233,7 @@ func (q *Queries) PenugasanAktif(ctx context.Context, userID string) ([]Penugasa
 			&i.FacilityID,
 			&i.DesaKode,
 			&i.PosyanduID,
+			&i.Bidang,
 		); err != nil {
 			return nil, err
 		}
@@ -332,6 +334,27 @@ func (q *Queries) TambahKodePemulihan(ctx context.Context, arg TambahKodePemulih
 	return err
 }
 
+const tetapkanBidangDinkes = `-- name: TetapkanBidangDinkes :execrows
+UPDATE user_roles SET bidang = NULLIF($1::text, '')
+ WHERE user_id = (SELECT id FROM users WHERE lower(username) = lower($2) AND username <> $3)
+   AND role_kode = 'dinkes_bidang' AND revoked_at IS NULL
+`
+
+type TetapkanBidangDinkesParams struct {
+	Bidang   string
+	Username string
+	Sistem   string
+}
+
+// Ruang lingkup bidang petugas Dinkes (kepegawaian, perencanaan, atau logistik) menentukan berkas Brankas Arsip yang dapat dibuka.
+func (q *Queries) TetapkanBidangDinkes(ctx context.Context, arg TetapkanBidangDinkesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, tetapkanBidangDinkes, arg.Bidang, arg.Username, arg.Sistem)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const tugaskanContohDiUnit = `-- name: TugaskanContohDiUnit :exec
 INSERT INTO user_roles (user_id, role_kode, facility_id, desa_kode, posyandu_id, assigned_by)
 VALUES ($1::uuid, $2::text, $3::text, $4::text, $5::text, $6::uuid)
@@ -362,20 +385,26 @@ func (q *Queries) TugaskanContohDiUnit(ctx context.Context, arg TugaskanContohDi
 }
 
 const tugaskanDiSemuaPuskesmas = `-- name: TugaskanDiSemuaPuskesmas :exec
-INSERT INTO user_roles (user_id, role_kode, facility_id, assigned_by)
-SELECT $1::uuid, $2::text, f.id, $3::uuid FROM facilities f
+INSERT INTO user_roles (user_id, role_kode, facility_id, bidang, assigned_by)
+SELECT $1::uuid, $2::text, f.id, NULLIF($3::text, ''), $4::uuid FROM facilities f
  WHERE f.jenis = 'PUSKESMAS' AND f.id <> 'pkm-uji'
-ON CONFLICT (user_id, role_kode, COALESCE(facility_id, '')) WHERE revoked_at IS NULL DO NOTHING
+ON CONFLICT (user_id, role_kode, COALESCE(facility_id, '')) WHERE revoked_at IS NULL DO UPDATE SET bidang = EXCLUDED.bidang
 `
 
 type TugaskanDiSemuaPuskesmasParams struct {
 	UserID     string
 	RoleKode   string
+	Bidang     string
 	AssignedBy string
 }
 
 func (q *Queries) TugaskanDiSemuaPuskesmas(ctx context.Context, arg TugaskanDiSemuaPuskesmasParams) error {
-	_, err := q.db.Exec(ctx, tugaskanDiSemuaPuskesmas, arg.UserID, arg.RoleKode, arg.AssignedBy)
+	_, err := q.db.Exec(ctx, tugaskanDiSemuaPuskesmas,
+		arg.UserID,
+		arg.RoleKode,
+		arg.Bidang,
+		arg.AssignedBy,
+	)
 	return err
 }
 

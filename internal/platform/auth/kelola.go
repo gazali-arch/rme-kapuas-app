@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math/big"
 	"regexp"
+	"slices"
 	"strings"
 
 	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
@@ -192,6 +193,28 @@ func ResetTOTP(ctx context.Context, pool *pgxpool.Pool, username string) error {
 func hapusSesiNama(ctx context.Context, pool *pgxpool.Pool, username string) error {
 	if err := kueri.New(pool).HapusSesiNama(ctx, strings.TrimSpace(username)); err != nil {
 		return fmt.Errorf("akhiri sesi: %w", err)
+	}
+	return nil
+}
+
+// BidangDinkes adalah ruang lingkup bidang petugas Dinkes (menentukan berkas Brankas Arsip yang dapat dibuka).
+var BidangDinkes = []string{"kepegawaian", "perencanaan", "logistik"}
+
+// ErrBidang menandai ruang lingkup bidang yang tidak dikenal.
+var ErrBidang = errors.New("bidang tidak dikenal; pilih kepegawaian, perencanaan, atau logistik (kosongkan untuk mencabut)")
+
+// TetapkanBidang menetapkan ruang lingkup bidang pada peran dinkes_bidang akun. Bidang kosong mencabutnya (tanpa akses
+// Brankas Arsip). Hanya Tim IT lewat perintah akun; Admin Puskesmas tidak dapat melakukannya.
+func TetapkanBidang(ctx context.Context, pool *pgxpool.Pool, username, bidang string) error {
+	if bidang != "" && !slices.Contains(BidangDinkes, bidang) {
+		return ErrBidang
+	}
+	n, err := kueri.New(pool).TetapkanBidangDinkes(ctx, kueri.TetapkanBidangDinkesParams{Bidang: bidang, Username: strings.TrimSpace(username), Sistem: akunSistemIT})
+	if err != nil {
+		return fmt.Errorf("tetapkan bidang: %w", err)
+	}
+	if n == 0 {
+		return ErrAkunTidakAda
 	}
 	return nil
 }

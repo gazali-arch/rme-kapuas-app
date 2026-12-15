@@ -18,6 +18,8 @@ type Penugasan struct {
 	Desa string
 	// Posyandu adalah ID Posyandu tempat kader_posyandu bertugas; kosong untuk peran lain.
 	Posyandu string
+	// Bidang adalah ruang lingkup petugas Dinkes (kepegawaian, perencanaan, logistik); kosong untuk peran lain.
+	Bidang string
 }
 
 // User adalah akun petugas.

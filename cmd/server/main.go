@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
@@ -22,6 +23,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/integrations/satusehat"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/brankas"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/dinkes"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/gfk"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kinerja"
@@ -480,6 +482,25 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		return nil, fmt.Errorf("konfigurasi bawaan: %w", err)
 	}
 	dk.Konfig = konf
+	// Brankas Arsip: isi berkas di luar static/. Di lingkungan uji tanpa APP_BRANKAS_DIR dipakai folder sementara; di produksi
+	// unggah ditolak sampai direktori dikonfigurasi.
+	var disk brankas.Berkas
+	switch dir := cfg.BrankasDir; {
+	case dir != "":
+		disk = brankas.DirBerkas{Dir: dir}
+	case cfg.Staging():
+		disk = brankas.DirBerkas{Dir: filepath.Join(os.TempDir(), "rme-kapuas-brankas")}
+	}
+	arsip := brankas.NewStore(disk, store.Now)
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := arsip.PakaiPenyimpan(ctx, &brankas.Postgres{Pool: pool})
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan brankas arsip ke database: %w", err)
+		}
+	}
+	dk.Brankas = arsip
 	dk.Sistem = &dinkes.SistemMemori{}
 	if pool != nil {
 		// Pekerja housekeeping (sesi kedaluwarsa dan partisi bulanan) dijalankan bersama pekerja latar lain; statusnya

@@ -28,6 +28,9 @@ type Config struct {
 	// Alamat aplikasi ekosistem Dinkes untuk dock portal publik. Kosong berarti tombolnya tampil "belum tersambung".
 	// Bawaan e-PKP dan e-BLUD dari Tim IT Dinkes (Desember 2026); SIMUTU dan SatuData menunggu alamat.
 	URLEPKP, URLEBLUD, URLSIMUTU, URLSatuData string
+	// BrankasDir adalah direktori penyimpanan Brankas Arsip A-Dinkes, di luar static/ dan di luar repositori. Kosong di
+	// lingkungan non-uji berarti unggah ditolak sampai dikonfigurasi (APP_BRANKAS_DIR).
+	BrankasDir string
 }
 
 // Load membaca konfigurasi. Nilai bawaan cocok untuk prototipe lokal.
@@ -51,6 +54,7 @@ func Load() Config {
 		URLEBLUD:            get("APP_URL_EBLUD", "https://blud-kapuas-uji.onrender.com/"),
 		URLSIMUTU:           os.Getenv("APP_URL_SIMUTU"),
 		URLSatuData:         os.Getenv("APP_URL_SATUDATA"),
+		BrankasDir:          os.Getenv("APP_BRANKAS_DIR"),
 	}
 }
 
