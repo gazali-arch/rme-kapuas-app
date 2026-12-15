@@ -1,14 +1,19 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/xuri/excelize/v2"
 )
 
 func masukKader(t *testing.T, k *klien) {
@@ -276,6 +281,132 @@ func TestPosyanduTanpaSinyal(t *testing.T) {
 	for _, want := range []string{"BACKDATE_ENTRY", "EXPORT_DATA"} {
 		if !strings.Contains(jejak, want) {
 			t.Errorf("jejak aktivitas tanpa %s", want)
+		}
+	}
+}
+
+func unggahImpor(t *testing.T, k *klien, kelompok, nama string, isi []byte) (int, string, http.Header) {
+	t.Helper()
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	if err := mw.WriteField("kelompok", kelompok); err != nil {
+		t.Fatal(err)
+	}
+	fw, err := mw.CreateFormFile("berkas", nama)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fw.Write(isi); err != nil {
+		t.Fatal(err)
+	}
+	if err := mw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	req, err := http.NewRequest(http.MethodPost, k.srv.URL+"/rme/posyandu/impor", &buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.Header.Set("Accept-Encoding", "identity")
+	resp, err := k.tahan.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	b, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, string(b), resp.Header
+}
+
+var reToken = regexp.MustCompile(`name="token" value="([0-9a-f]{32})"`)
+
+// TestPosyanduImporExcel: template resmi diunduh, diisi, diunggah; pratinjau Hijau/Kuning/Merah tanpa menyimpan;
+// baris hijau dan kuning disimpan; unggah ulang berkas yang sama ditolak sebagai duplikat (AGENTS 3.10).
+func TestPosyanduImporExcel(t *testing.T) {
+	srv := testServer(t)
+	k := tamu(t, srv)
+	masukKader(t, k)
+	code, tpl, h := k.get(t, "/rme/posyandu/impor/templat/BALITA.xlsx", nil)
+	if code != http.StatusOK || !strings.Contains(h.Get("Content-Disposition"), "template-posyandu-balita.xlsx") {
+		t.Fatalf("unduh template = %d", code)
+	}
+	f, err := excelize.OpenReader(strings.NewReader(tpl))
+	if err != nil {
+		t.Fatal(err)
+	}
+	judul, err := f.GetRows("Data")
+	if err != nil || len(judul) != 1 {
+		t.Fatalf("template: %v %v", judul, err)
+	}
+	kol := map[string]int{}
+	for i, j := range judul[0] {
+		kol[j] = i + 1
+	}
+	isi := func(baris int, nilai map[string]string) {
+		for j, v := range nilai {
+			sel, _ := excelize.CoordinatesToCellName(kol[j], baris)
+			if err := f.SetCellStr("Data", sel, v); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	tgl := func(hari int) string { return time.Now().In(loket.WIB).AddDate(0, 0, -hari).Format("2006-01-02") }
+	isi(2, map[string]string{"NIK atau No. RM": "9999000000000011", "Tanggal kegiatan (YYYY-MM-DD)": tgl(3), "Berat badan (kg)": "11,5", "Panjang/tinggi badan (cm)": "88", "Cara ukur panjang/tinggi": "Berdiri"})
+	isi(3, map[string]string{"NIK atau No. RM": "9999000000000099", "Tanggal kegiatan (YYYY-MM-DD)": tgl(3), "Berat badan (kg)": "10"})
+	isi(4, map[string]string{"NIK atau No. RM": "9999000000000011", "Tanggal kegiatan (YYYY-MM-DD)": tgl(3), "Berat badan (kg)": "11,6"})
+	isi(5, map[string]string{"NIK atau No. RM": "9999000000000011", "Nama (untuk pengecekan)": "Siti", "Tanggal kegiatan (YYYY-MM-DD)": tgl(1), "Berat badan (kg)": "11,7"})
+	isi(6, map[string]string{"NIK atau No. RM": "9999000000000011", "Tanggal kegiatan (YYYY-MM-DD)": tgl(2), "Berat badan (kg)": "140"})
+	var buf bytes.Buffer
+	if err := f.Write(&buf); err != nil {
+		t.Fatal(err)
+	}
+	_ = f.Close()
+	berkas := buf.Bytes()
+
+	code, page, _ := unggahImpor(t, k, "BALITA", "penimbangan.xlsx", berkas)
+	if code != http.StatusOK || !strings.Contains(page, "Pratinjau impor") {
+		t.Fatalf("pratinjau = %d", code)
+	}
+	for _, want := range []string{"Merah 3", "tidak ditemukan", "baris 2 berkas ini", "berbeda dengan data Puskesmas", "Berat badan harus angka"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("pratinjau tanpa %q", want)
+		}
+	}
+	if strings.Contains(page, "9999000000000011") {
+		t.Error("pratinjau tidak boleh menampilkan NIK")
+	}
+	// Pratinjau belum menyimpan apa pun.
+	if _, hari, _ := k.get(t, "/rme/posyandu/kunjungan", nil); strings.Contains(hari, "Aisyah") {
+		t.Error("pratinjau tidak boleh menyimpan catatan")
+	}
+	m := reToken.FindStringSubmatch(page)
+	if m == nil {
+		t.Fatal("pratinjau tanpa token simpan")
+	}
+	code, _, h = k.do(t, k.tahan, http.MethodPost, "/rme/posyandu/impor/simpan", url.Values{"token": {m[1]}}, nil)
+	if code != http.StatusSeeOther || h.Get("Location") != "/rme/posyandu/impor?ok=2&sudah=0" {
+		t.Fatalf("simpan impor = %d %q", code, h.Get("Location"))
+	}
+	if code, _, h = k.do(t, k.tahan, http.MethodPost, "/rme/posyandu/impor/simpan", url.Values{"token": {m[1]}}, nil); !strings.Contains(h.Get("Location"), "galat=") {
+		t.Errorf("token dipakai dua kali = %d %q", code, h.Get("Location"))
+	}
+	// Unggah ulang berkas yang sama: kedua baris yang tadi tersimpan kini duplikat.
+	_, page, _ = unggahImpor(t, k, "BALITA", "penimbangan.xlsx", berkas)
+	if !strings.Contains(page, "Merah 5") || !strings.Contains(page, "sudah ada") || reToken.MatchString(page) {
+		t.Error("unggah ulang berkas yang sama harus ditolak sebagai duplikat")
+	}
+	if code, _, h = unggahImpor(t, k, "BALITA", "penimbangan.csv", berkas); code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "galat=") {
+		t.Errorf("berkas bukan .xlsx = %d %q", code, h.Get("Location"))
+	}
+	if code, _, h = unggahImpor(t, k, "BALITA", "palsu.xlsx", []byte("bukan excel sama sekali")); code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "galat=") {
+		t.Errorf("berkas palsu = %d %q", code, h.Get("Location"))
+	}
+	if code, _, _ := unggahImpor(t, masuk(t, srv, "bidan1"), "BALITA", "penimbangan.xlsx", berkas); code != http.StatusForbidden {
+		t.Errorf("bidan mengimpor ke e-Posyandu = %d, want 403", code)
+	}
+	_, jejak, _ := masuk(t, srv, "admin1").get(t, "/rme/admin/jejak", nil)
+	for _, want := range []string{"IMPORT_EXCEL", "excel_import", "penimbangan.xlsx"} {
+		if !strings.Contains(jejak, want) {
+			t.Errorf("jejak aktivitas tanpa %q", want)
 		}
 	}
 }
