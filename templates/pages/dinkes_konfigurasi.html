@@ -1,0 +1,69 @@
+{{define "layout"}}{{template "dinkes" .}}{{end}}
+{{define "content"}}
+{{with .Konf}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "settings"}} Konfigurasi Berversi</h1><p class="muted small">Nilai dibaca dari tabel berversi, tidak ditulis tetap di kode. Setiap perubahan menjadi versi baru; versi lama tetap tersimpan.</p></div>
+  <a class="btn btn-ghost btn-sm" href="/dinkes">Kembali ke beranda</a>
+</header>
+{{end}}
+{{if .Berhasil}}<p class="form-note ok" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{with .Konf}}
+<nav class="row-actions" aria-label="Jenis konfigurasi">
+  {{range .Daftar}}<a class="btn btn-ghost btn-sm" href="/dinkes/konfigurasi?jenis={{.Kode}}" {{if eq .Kode $.Konf.Jenis.Kode}}aria-current="page"{{end}}>{{.Nama}}</a>{{end}}
+</nav>
+<section class="card" aria-labelledby="h-j">
+  <h2 id="h-j">{{.Jenis.Nama}}</h2>
+  <p class="muted small">{{.Jenis.Keterangan}}</p>
+  {{if .Baris}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Kode</th>{{range .Jenis.Bidang}}<th>{{.Label}}</th>{{end}}<th>Berlaku sejak</th><th class="r">Versi</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range $b := .Baris}}<tr>
+      <td class="mono small">{{$b.Kunci}}</td>
+      {{range $.Konf.Jenis.Bidang}}<td class="small">{{if $b.AdaAktif}}{{index $b.Aktif.Nilai .Kode}}{{else}}<span class="muted">belum berlaku</span>{{end}}</td>{{end}}
+      <td class="small">{{if $b.AdaAktif}}{{iso $b.Aktif.BerlakuMulai}}{{else}}{{iso $b.Terakhir.BerlakuMulai}} (mendatang){{end}}</td>
+      <td class="r num">{{$b.Jumlah}}</td>
+      <td class="r"><a class="btn btn-ghost btn-sm" href="/dinkes/konfigurasi?jenis={{$b.Jenis}}&kunci={{$b.Kunci}}#riwayat">Riwayat</a></td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<div class="empty">{{icon "settings"}}<p>Belum ada nilai untuk jenis ini. Tambahkan versi pertama di bawah.</p></div>{{end}}
+</section>
+{{if .Riwayat}}
+<section class="card" aria-labelledby="riwayat-j" id="riwayat">
+  <h2 id="riwayat-j">Riwayat <span class="mono">{{.Kunci}}</span></h2>
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th class="r">Versi</th><th>Berlaku sejak</th>{{range .Jenis.Bidang}}<th>{{.Label}}</th>{{end}}<th>Alasan</th><th>Oleh</th></tr></thead>
+    <tbody>{{range $v := .Riwayat}}<tr><td class="r num">{{$v.Nomor}}</td><td class="small">{{iso $v.BerlakuMulai}}</td>
+      {{range $.Konf.Jenis.Bidang}}<td class="small">{{index $v.Nilai .Kode}}</td>{{end}}
+      <td class="small">{{$v.Alasan}}</td><td class="small">{{$v.Oleh}} · {{tgl $v.Dibuat}}</td></tr>{{end}}</tbody>
+  </table></div>
+</section>
+{{end}}
+{{if .Pratinjau}}
+<section class="card" aria-labelledby="h-pr">
+  <h2 id="h-pr">Pratinjau perubahan <span class="mono">{{.Isian.Kunci}}</span></h2>
+  <p class="muted small">Berlaku mulai {{iso .Pratinjau.Mulai}}. Periksa lalu simpan; versi yang tersimpan tidak dapat diubah atau dihapus.</p>
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Isian</th><th>Versi terakhir</th><th>Versi baru</th></tr></thead>
+    <tbody>{{range .Pratinjau.Bidang}}<tr><td>{{.Label}}</td><td class="small mono">{{if $.Konf.Pratinjau.Ada}}{{index $.Konf.Pratinjau.Lama .Kode}}{{else}}<span class="muted">baru</span>{{end}}</td><td class="small mono"><strong>{{index $.Konf.Pratinjau.Baru .Kode}}</strong></td></tr>{{end}}</tbody>
+  </table></div>
+  <form method="post" action="/dinkes/konfigurasi" class="form-stack">
+    <input type="hidden" name="jenis" value="{{.Jenis.Kode}}"><input type="hidden" name="kunci" value="{{.Isian.Kunci}}"><input type="hidden" name="mulai" value="{{.Isian.Mulai}}"><input type="hidden" name="alasan" value="{{.Isian.Alasan}}">
+    {{range .Jenis.Bidang}}<input type="hidden" name="n_{{.Kode}}" value="{{index $.Konf.Isian.Nilai .Kode}}">{{end}}
+    <div class="row-actions"><button class="btn btn-primary" type="submit" name="aksi" value="simpan">{{icon "badge-check"}} Simpan versi baru</button><a class="btn btn-ghost" href="/dinkes/konfigurasi?jenis={{.Jenis.Kode}}">Batal</a></div>
+  </form>
+</section>
+{{end}}
+<section class="card" aria-labelledby="h-baru">
+  <h2 id="h-baru">Tambah versi</h2>
+  <form method="post" action="/dinkes/konfigurasi" class="form-grid">
+    <input type="hidden" name="jenis" value="{{.Jenis.Kode}}">
+    <div class="field"><label class="form-label" for="k-kunci">Kode kunci</label><input class="form-input mono" id="k-kunci" name="kunci" value="{{.Isian.Kunci}}" maxlength="40" pattern="[a-z0-9_]{2,40}" placeholder="mis. cbr" required></div>
+    <div class="field"><label class="form-label" for="k-mulai">Berlaku mulai</label><input class="form-input" id="k-mulai" name="mulai" type="date" value="{{.Isian.Mulai}}" required></div>
+    {{range .Jenis.Bidang}}<div class="field"><label class="form-label" for="n-{{.Kode}}">{{.Label}}</label><input class="form-input" id="n-{{.Kode}}" name="n_{{.Kode}}" value="{{index $.Konf.Isian.Nilai .Kode}}" {{if .Wajib}}required{{end}} autocomplete="off"></div>{{end}}
+    <div class="field wide"><label class="form-label" for="k-alasan">Alasan perubahan (dasar penetapan, mis. nomor SK)</label><input class="form-input" id="k-alasan" name="alasan" value="{{.Isian.Alasan}}" maxlength="300" required></div>
+    <div class="row-actions wide"><button class="btn btn-outline" type="submit" name="aksi" value="pratinjau">{{icon "search"}} Pratinjau</button></div>
+  </form>
+</section>
+{{end}}
+{{end}}
