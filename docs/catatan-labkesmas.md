@@ -71,16 +71,17 @@ pengujian lingkungan oleh tenaga kesling/vektor yang kompeten.
 Aturan saat menambah fitur:
 1. Satu katalog pemeriksaan berversi dengan kolom tingkat (`1`/`2`), LOINC, satuan, nilai rujukan. Pemeriksaan
    tingkat 2 di Puskesmas hanya bisa **dirujuk**, tidak diisi hasilnya.
-2. Hasil sensitif (anti-HIV, HIV-sifilis, TPHA, VDRL/RPR, HBsAg, anti-HCV, NAPZA) wajib ditahan dari verifikasi QR
+2. **Ikuti KMK 1801/2024 apa adanya:** daftar pemeriksaan dan fungsi tidak dikurangi dan tidak ditambah. Pemeriksaan
+   yang alat atau tenaganya belum ada di suatu Puskesmas tetap tercantum, karena Puskesmas akan melengkapinya
+   bertahap (arahan Zali, Desember 2026). Jangan membuat saklar "tersedia/tidak" per Puskesmas.
+3. Hasil sensitif (anti-HIV, HIV-sifilis, TPHA, VDRL/RPR, HBsAg, anti-HCV, NAPZA) wajib ditahan dari verifikasi QR
    publik lapis kedua dan Portal Pasien (AGENTS 3.7, Pasal 33 UU PDP), dan tidak dipilah sampai level Posyandu.
-3. Sampel lingkungan tidak memuat data pasien. Identitasnya lokasi (desa, titik sampel) dan petugas pengambil.
-4. Hasil Sanitarian Kit adalah skrining; hasil tidak memenuhi syarat menampilkan saran rujuk uji ke Labkesda.
+4. Sampel lingkungan tidak memuat data pasien. Identitasnya lokasi (desa, titik sampel) dan petugas pengambil.
+5. Hasil Sanitarian Kit adalah skrining; hasil tidak memenuhi syarat menampilkan saran rujuk uji ke Labkesda.
+6. Labkesda Kapuas diperlakukan sebagai Labkesmas tingkat 2 (fungsi 1–8) sesuai panduan.
 
 ## Perlu konfirmasi
 
-1. Daftar alat dan pemeriksaan yang benar-benar tersedia di tiap Puskesmas Kapuas (tidak semua Puskesmas memenuhi
-   standar tingkat 1). Usul: kolom "tersedia" per Puskesmas di konfigurasi, diatur Admin Dinkes.
-2. Apakah Labkesda Kapuas sudah ditetapkan sebagai Labkesmas tingkat 2 dan siapa penyelenggara PME bagi Puskesmas.
-3. Format formulir pengambilan sampel lingkungan dan lembar hasil uji yang dipakai Kapuas.
-4. Nilai ambang baku mutu air minum, udara, dan pangan (Permenkes kesehatan lingkungan) belum ada di referensi dalam
+1. Format formulir pengambilan sampel lingkungan dan lembar hasil uji yang dipakai Kapuas.
+2. Nilai ambang baku mutu air minum, udara, dan pangan (Permenkes kesehatan lingkungan) belum ada di referensi dalam
    bentuk teks; perlu salinan teks sebelum dibuat tabel ambang berversi.
