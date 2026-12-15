@@ -92,7 +92,7 @@ Kesehatan (Pusdatin, berkas `172248141466aafb0645ec63.56962287.pdf`).
 - **Data orang tua/wali** (ASIK 3.5.0, Update Pencatatan Data Orangtua/Wali; Panduan ASIK Sept 2026 hlm. 31–32):
   sasaran tanpa NIK wajib mengisi salah satu, nama ibu kandung atau nama wali; NIK ibu kandung boleh diisi dan dipakai
   untuk mencari anak (ASIK: pencarian dengan data ibu/wali). Berlaku di formulir Loket, Pustu, dan e-Posyandu.
-  Kolom baru `patients.nik_ibu`, `nama_ibu`, `nama_wali` (migrasi 00029; semula 00028, diganti karena bentrok dengan 00028_labkesda).
+  Kolom baru `patients.nik_ibu`, `nama_ibu`, `nama_wali` (migrasi 00028; Labkesda memakai 00029).
 - **Impor Excel** mengikuti Juknis Kualitas Data Pusdatin: tanggal ditulis DD/MM/YYYY (YYYY-MM-DD tetap diterima,
   mm/dd/yyyy ditolak), dan validitas "tanggal pengukuran tidak mendahului tanggal lahir" diperiksa per baris.
 
