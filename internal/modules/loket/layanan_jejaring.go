@@ -133,7 +133,7 @@ func (s *Store) DaftarLayananJejaring(u Unit, desa, pasienID, titikID, nakes, pe
 	s.mu.Lock()
 	p, ada := s.pasien[pasienID]
 	s.mu.Unlock()
-	if ada && !l.CocokUmur(umurBulanPasien(p, s.Now())) {
+	if ada && p != nil && !l.CocokUmur(umurBulanPasien(*p, s.Now())) {
 		return Kunjungan{}, UmurLayananError{l.Nama, l.Kelompok}
 	}
 	return s.daftarJejaring(u, desa, pasienID, titikID, nakes, penjamin, l.Jenis, l.Kode, oleh)
