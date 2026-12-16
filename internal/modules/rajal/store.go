@@ -106,6 +106,7 @@ var bagian = map[string]struct{ fields, multi []string }{
 	"ckg": {fields: []string{"tb", "bb", "lp", "td_sis", "td_dia", "td_sis2", "td_dia2", "gds", "gds2", "gdp", "hb",
 		"mata", "telinga", "gigi", "kulit", "catatan_ckg"}},
 	"ckg_alih": {fields: []string{"dialihkan_ke"}},
+	"rumah":    {fields: []string{"kr_alasan", "kr_hasil", "kr_tindak", "kr_catatan"}, multi: []string{"kr_kelompok", "kr_kegiatan"}},
 	"akhir":    {fields: []string{"prognosis", "rtl", "tgl_kontrol", "tujuan_rujuk", "kondisi_keluar", "cara_keluar"}},
 }
 

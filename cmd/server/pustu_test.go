@@ -654,3 +654,50 @@ func TestPustuPTMLansia(t *testing.T) {
 		}
 	}
 }
+
+// TestPustuKunjunganRumah: layanan Kunjungan rumah mewajibkan alasan, sasaran, kegiatan, hasil, dan tindak lanjut;
+// kunjungan selesai masuk rekap mingguan desa, dan rekap itu hanya untuk peran Pustu.
+func TestPustuKunjunganRumah(t *testing.T) {
+	srv := testServer(t)
+	pu := tamu(t, srv)
+	if code, j, _ := pu.masukCoba(t, "pustu1", "demo"); code != http.StatusOK || !j.OK {
+		t.Fatalf("masuk pustu1 = %d", code)
+	}
+	if code, _ := pu.post(t, "/rme/pustu/daftar", url.Values{"pasien": {"P-0004"}, "titik": {"upk-6203092005-03"}, "penjamin": {"BPJS"}, "layanan": {"kunjungan_rumah"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("daftar kunjungan rumah = %d", code)
+	}
+	_, page, _ := pu.get(t, "/rme/pustu", nil)
+	ms := regexp.MustCompile(`/rme/poli/(V-\d+)/mulai`).FindAllStringSubmatch(page, -1)
+	if len(ms) == 0 {
+		t.Fatal("kunjungan rumah tidak tampil di daftar Pustu")
+	}
+	vid := ms[len(ms)-1][1]
+	pu.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	_, page, _ = pu.get(t, "/rme/poli/periksa/"+vid, nil)
+	for _, want := range []string{"Kunjungan rumah", "Alasan kunjungan", "Pengendalian penyakit menular (TBC)", "Pemantauan minum obat"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("layar kunjungan rumah tidak memuat %q", want)
+		}
+	}
+	if code, body := pu.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(body, "Pilih alasan kunjungan rumah") || strings.Contains(body, "Pilih minimal satu layanan") {
+		t.Errorf("selesai tanpa isian = %d, harus 422 dengan syarat kunjungan rumah", code)
+	}
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/simpan/rumah", url.Values{"kr_alasan": {"PANTAU_OBAT"}, "kr_kelompok": {"LANSIA"}, "kr_kegiatan": {"EDUKASI", "PANTAU_OBAT"}, "kr_hasil": {"TIDAK_PATUH"}, "kr_tindak": {"RUJUK"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan rumah = %d", code)
+	}
+	if code, body := pu.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("selesai kunjungan rumah = %d: %.200s", code, body)
+	}
+	code, page, _ := pu.get(t, "/rme/pustu/mingguan", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Rekap mingguan kunjungan rumah") || !strings.Contains(page, "Mengalami masalah kesehatan tetapi tidak patuh berobat") ||
+		!strings.Contains(page, "Pemantauan minum obat (hipertensi") {
+		t.Fatalf("rekap mingguan = %d, harus memuat kunjungan yang selesai", code)
+	}
+	if !regexp.MustCompile(`Keluarga berisiko yang dikunjungi Pustu</td><td class="r mono">1<`).MatchString(page) || !regexp.MustCompile(`dirujuk ke Puskesmas atau fasyankes</td><td class="r mono">1<`).MatchString(page) {
+		t.Error("rekap mingguan harus menghitung 1 kunjungan dan 1 rujukan")
+	}
+	adm := masuk(t, srv, "admin1")
+	if code, _, _ := adm.get(t, "/rme/pustu/mingguan", nil); code != http.StatusForbidden {
+		t.Errorf("rekap mingguan untuk admin = %d, want 403", code)
+	}
+}

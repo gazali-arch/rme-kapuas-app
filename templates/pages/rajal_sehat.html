@@ -169,6 +169,28 @@
   {{end}}
   {{end}}
 
+  {{with .KR}}
+  <h3 id="rumah">Kunjungan rumah</h3>
+  <p class="muted small">Kunjungan rumah khusus oleh nakes Pustu bersama kader (Pedoman Kerja Pustu 2024 hlm. 375–380). Satu kali per bulan per keluarga. Gunakan langkah SAJI: Salam, Ajak bicara, Jelaskan, Ingatkan.</p>
+  <form method="post" action="/rme/poli/{{$.B.K.ID}}/simpan/rumah" data-autosave><fieldset class="fs" {{if $.Kunci}}disabled{{end}}>
+    <div><label class="form-label" for="kr_alasan">Alasan kunjungan</label>
+      <select class="form-select" id="kr_alasan" name="kr_alasan"><option value="">Pilih</option>{{$v := index $.F "kr_alasan"}}{{range .Cat.Alasan}}<option value="{{.Kode}}" {{if eq $v .Kode}}selected{{end}}>{{.Teks}}</option>{{end}}</select></div>
+    <fieldset class="fs"><legend class="form-label">Kelompok sasaran yang dikunjungi</legend>
+      {{range .Kelompok}}<label class="cek"><input type="checkbox" name="kr_kelompok" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}
+    </fieldset>
+    <fieldset class="fs"><legend class="form-label">Kegiatan yang dilakukan</legend>
+      {{range .Kegiatan}}<label class="cek"><input type="checkbox" name="kr_kegiatan" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}
+    </fieldset>
+    <div><label class="form-label" for="kr_hasil">Hasil kunjungan</label>
+      <select class="form-select" id="kr_hasil" name="kr_hasil"><option value="">Pilih</option>{{$h := index $.F "kr_hasil"}}{{range .Cat.Hasil}}<option value="{{.Kode}}" {{if eq $h .Kode}}selected{{end}}>{{.Teks}}</option>{{end}}</select></div>
+    {{if .Bahaya}}<p class="form-note warn" role="note">Pedoman hlm. 379: sasaran dengan tanda bahaya dirujuk segera ke tenaga kesehatan Pustu atau Puskesmas.</p>{{end}}
+    <div><label class="form-label" for="kr_tindak">Tindak lanjut</label>
+      <select class="form-select" id="kr_tindak" name="kr_tindak"><option value="">Pilih</option>{{$t := index $.F "kr_tindak"}}{{range .Cat.Tindak}}<option value="{{.Kode}}" {{if eq $t .Kode}}selected{{end}}>{{.Teks}}</option>{{end}}</select></div>
+    <div><label class="form-label" for="kr_catatan">Catatan kunjungan</label><textarea class="form-input" id="kr_catatan" name="kr_catatan" rows="2">{{index $.F "kr_catatan"}}</textarea></div>
+    <noscript><p><button class="btn btn-outline btn-sm" type="submit">Simpan</button></p></noscript>
+  </fieldset></form>
+  {{end}}
+
   {{if not .Kunci}}
   <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="selesai-row">
     {{template "pin_ttd"}}

@@ -439,6 +439,15 @@ type sehatPage struct {
 	Lokhia                                                       []string
 	K1Pustu                                                      bool        // ANC K1 dicatat di Pustu: pengingat rujuk dokter
 	PTM                                                          *halamanPTM // layanan PTM dewasa atau Lansia di Pustu
+	KR                                                           *halamanKR  // layanan Kunjungan rumah di Pustu
+}
+
+// halamanKR adalah data bagian kunjungan rumah pada layar Kunjungan Sehat.
+type halamanKR struct {
+	Cat      KatalogKR
+	Kelompok []Pilihan
+	Kegiatan []Pilihan
+	Bahaya   bool // hasil "menunjukkan tanda bahaya": pedoman meminta rujuk segera
 }
 
 // halamanPTM adalah data bagian skrining PTM dewasa dan lansia pada layar Kunjungan Sehat.
@@ -480,6 +489,16 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 	}
 	d.KunjNeo, d.NeoSaran = KunjunganNeonatal, SaranKN(UmurHari(row.P, b.Now))
 	d.K1Pustu = RisikoK1Pustu(row.K, e.Fields)
+	if LayananKunjunganRumah(row.K) {
+		k := &halamanKR{Cat: h.s.Cat.KR, Bahaya: e.Fields["kr_hasil"] == KRHasilTandaBahaya}
+		for _, x := range k.Cat.Kelompok {
+			k.Kelompok = append(k.Kelompok, Pilihan{Nilai: x.Kode, Label: x.Teks, On: contains(e.Multi["kr_kelompok"], x.Kode)})
+		}
+		for _, x := range k.Cat.Kegiatan {
+			k.Kegiatan = append(k.Kegiatan, Pilihan{Nilai: x.Kode, Label: x.Teks, On: contains(e.Multi["kr_kegiatan"], x.Kode)})
+		}
+		d.KR = k
+	}
 	if LayananPTMLansia(row.K) {
 		umur := UmurTahun(row.P, b.Now)
 		p := &halamanPTM{Lansia: umur >= 60, Opsi: OpsiPTM, Err: ValidasiCKG(e.Fields)}
@@ -881,6 +900,10 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 			// Skrining PTM dan lansia tidak memakai pilihan sub-layanan; syaratnya pengukuran dan skrining geriatri.
 			syarat = removeStr(syarat, syaratPilihLayanan)
 			syarat = append(syarat, h.s.Cat.SyaratSelesaiPTM(e.Fields, row.P.JK, UmurTahun(row.P, b.Now))...)
+		}
+		if LayananKunjunganRumah(row.K) {
+			syarat = removeStr(syarat, syaratPilihLayanan)
+			syarat = append(syarat, h.s.Cat.SyaratSelesaiKR(e)...)
 		}
 		if contains(e.Multi["layanan"], "neonatal") {
 			if hari := UmurHari(row.P, b.Now); hari > 28 {

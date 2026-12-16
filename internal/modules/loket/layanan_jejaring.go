@@ -25,15 +25,16 @@ type LayananJejaring struct {
 
 // Kode layanan Pustu.
 const (
-	LayananPengobatan = "pengobatan"
-	LayananMTBS       = "mtbs"
-	LayananCKG        = "ckg"
-	LayananKIAKB      = "kia_kb"
-	LayananBayiBalita = "bayi_balita"
-	LayananRemaja     = "remaja"
-	LayananPTM        = "ptm"
-	LayananLansia     = "lansia"
-	LayananSehatLain  = "sehat"
+	LayananPengobatan     = "pengobatan"
+	LayananMTBS           = "mtbs"
+	LayananCKG            = "ckg"
+	LayananKIAKB          = "kia_kb"
+	LayananBayiBalita     = "bayi_balita"
+	LayananRemaja         = "remaja"
+	LayananPTM            = "ptm"
+	LayananLansia         = "lansia"
+	LayananKunjunganRumah = "kunjungan_rumah"
+	LayananSehatLain      = "sehat"
 )
 
 // LayananPustu berurutan seperti di formulir pendaftaran Pustu.
@@ -54,6 +55,8 @@ var LayananPustu = []LayananJejaring{
 		"Skrining PTM dan faktor risiko. Pemantauan obat hipertensi/DM dari dokter memakai layanan Pengobatan terbatas.", "Sehat", 216, 719, "usia 18–59 tahun"},
 	{LayananLansia, "Lansia", "Skrining geriatri (SKILAS, AKS), PTM, katarak, 60 tahun ke atas",
 		"Skrining geriatri terpadu dan PTM. Pantau kepatuhan obat penyakit kronis.", "Sehat", 720, -1, "usia 60 tahun ke atas"},
+	{LayananKunjunganRumah, "Kunjungan rumah", "Kunjungan rumah khusus oleh nakes Pustu bersama kader untuk sasaran yang belum mengakses layanan, tidak patuh berobat, atau punya tanda bahaya",
+		"Kunjungan rumah khusus (Pedoman Kerja Pustu hlm. 375–380). Catat alasan, kelompok sasaran, kegiatan, hasil, dan tindak lanjut. Tanda bahaya: rujuk segera ke Pustu atau Puskesmas.", "Sehat", -1, -1, ""},
 	{LayananSehatLain, "Layanan sehat lainnya", "Imunisasi atau konseling di luar layanan di atas",
 		"", "Sehat", -1, -1, ""},
 }

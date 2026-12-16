@@ -163,6 +163,23 @@ dipakai pula oleh laboratorium Puskesmas.
   lanjutan di Puskesmas (profil lipid, EKG), kebugaran, dan katarak lansia (pedoman hlm. 217–232 hanya menampilkan
   diagram alur untuk butir-butir ini). Pengobatan lanjutan hipertensi/DM memakai layanan Pengobatan terbatas.
 
+## Kunjungan rumah nakes Pustu dan rekap mingguan
+
+- Layanan **Kunjungan rumah** (pilihan ke-9 di formulir pendaftaran Pustu, semua umur) untuk kunjungan rumah khusus oleh
+  nakes Pustu bersama kader (Pedoman Kerja Pustu 2024 hlm. 375–380). Dicatat sebagai kunjungan jenis Sehat di titik
+  layanan desa, tanpa retribusi, memakai layar Kunjungan Sehat dengan bagian **Kunjungan rumah**.
+- Isian dari pedoman (`data/klinis/kunjungan-rumah.csv`): alasan (tindak lanjut kader, rujuk balik, disabilitas,
+  pemantauan minum obat, pendampingan rujukan), kelompok sasaran (9 checklist hlm. 376–377 termasuk TBC dan malaria),
+  kegiatan, hasil (4 hasil hlm. 379), dan tindak lanjut (selesai, kunjungan ulang, rujuk). Hasil tanda bahaya menampilkan
+  catatan pedoman: rujuk segera. Syarat selesai: semua isian terpilih.
+- **Rekap mingguan** `/rme/pustu/mingguan` (hanya peran Pustu, desa penugasan): tiga angka menurut pedoman hlm. 380
+  (keluarga berisiko dikunjungi Pustu, diberi pelayanan dan edukasi, dirujuk), rincian per hasil, dan daftar kunjungan.
+  Dihitung dari kunjungan rumah yang sudah selesai, minggu Senin–Minggu WIB, 12 minggu terakhir.
+- **Belum**: rekap mingguan yang dilaporkan kader Posyandu ke Pustu (tidak mengakses layanan, tidak patuh berobat,
+  tanda bahaya, gejala TBC atau malaria). Perlu tabel baru dan form kader. Catatan privasi: AGENTS 11.7 melarang
+  indikator TB, HIV, dan ODGJ terpilah sampai level Posyandu, jadi angka TBC/malaria hanya boleh ditampilkan per desa.
+  Pemantauan lanjutan dari Pustu juga belum masuk otomatis ke daftar tindak lanjut kader.
+
 ## Persalinan di titik layanan
 
 Keputusan Zali (Desember 2026): persalinan dibuka di **semua Pustu/UPKDK** tanpa penentuan titik, dengan formulir PONED yang
