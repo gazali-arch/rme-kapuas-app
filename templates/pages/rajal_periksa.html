@@ -257,7 +257,7 @@
     {{range $i, $r := .E.Resep}}
     <form method="post" action="/rme/poli/{{$.B.K.ID}}/resep/{{$i}}/ubah" class="resep-row" data-autosave>
       <fieldset class="fs" {{if $.Kunci}}disabled{{end}}>
-        <div class="resep-nama"><strong>{{$r.Nama}}</strong> <span class="muted small mono">KFA {{$r.Kfa}}</span>{{if $r.Paket}} <span class="chip contoh">paket contoh</span>{{end}}</div>
+        <div class="resep-nama"><strong>{{$r.Nama}}</strong> <span class="muted small mono">KFA {{$r.Kfa}}</span>{{if $r.Paket}} <span class="chip contoh">paket contoh</span>{{end}}{{if $.B.K.TitikLayanan}}{{if index $.Dilimpahkan $r.Kfa}} <span class="chip st-ok">pelimpahan wewenang</span>{{if index $.KetatPustu $r.Kfa}} <span class="chip st-wait">ketat: evaluasi dokter</span>{{end}}{{else if $r.Lanjutan}} <span class="chip fx">lanjutan resep dokter</span>{{else}} <span class="chip st-no">di luar pelimpahan</span>{{end}}{{end}}</div>
         <div class="resep-field"><label class="small" for="dosis-{{$i}}">Dosis</label><input class="form-input" id="dosis-{{$i}}" name="dosis" value="{{$r.Dosis}}"></div>
         <div class="resep-field"><label class="small" for="jml-{{$i}}">Jumlah</label><input class="form-input mono narrow" id="jml-{{$i}}" name="jumlah" value="{{$r.Jumlah}}" inputmode="numeric"></div>
         <div class="resep-field"><label class="small" for="atr-{{$i}}">Aturan pakai</label><input class="form-input" id="atr-{{$i}}" name="aturan" value="{{$r.Aturan}}"></div>
@@ -275,6 +275,10 @@
   <input class="form-input" id="cari-obat" type="search" autocomplete="off" placeholder="mis. paracetamol, amlodipine" data-suggest="/rme/poli/saran/obat?v={{.B.K.ID}}" data-suggest-target="hasil-obat">
   <div id="hasil-obat" class="saran-box" aria-live="polite"></div>
   {{end}}
+  {{if .ObatPustu}}<details class="small"><summary>Daftar obat pelimpahan wewenang Pustu</summary>
+    {{range .ObatPustu}}<p><strong>{{.Kelompok}}</strong></p><ul>{{range .Obat}}<li>{{.Obat}}{{if .Ketat}} <span class="chip st-wait">ketat</span>{{end}} <span class="muted">· {{.Catatan}}</span></li>{{end}}</ul>{{end}}
+    <p class="muted">Obat lain hanya sebagai lanjutan resep dokter Puskesmas. Antibiotik: indikasi jelas, durasi terukur, dan dievaluasi dokter penanggung jawab.</p>
+  </details>{{end}}
   <p class="muted small">Peresepan memakai produk induk KFA (kode 92). Kode produk bermerek (93) dipilih farmasi saat pengeluaran obat.</p>
   <p class="lanjut"><button type="button" class="btn btn-ghost btn-sm" data-lanjut="akhir">Lanjut ke Akhir ›</button></p>
   </div>

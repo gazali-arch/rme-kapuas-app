@@ -8,6 +8,7 @@
 {{define "saran_obat"}}
 {{if .Hasil}}<ul class="saran">
   {{range .Hasil}}<li><form method="post" action="/rme/poli/{{$.VID}}/resep"><input type="hidden" name="kfa" value="{{.Kode}}">
-    <button type="submit" class="saran-btn"><span class="mono">{{.Kode}}</span> <span>{{.Nama}}</span></button></form></li>{{end}}
+    {{if and $.Pustu (not .Dilimpahkan)}}<input type="hidden" name="lanjutan" value="ya">{{end}}
+    <button type="submit" class="saran-btn"><span class="mono">{{.Kode}}</span> <span>{{.Nama}}</span>{{if $.Pustu}}{{if .Dilimpahkan}} <span class="chip st-ok">pelimpahan</span>{{if .Ketat}} <span class="chip st-wait">ketat</span>{{end}}{{else}} <span class="chip fx">hanya lanjutan resep dokter</span>{{end}}{{end}}</button></form></li>{{end}}
 </ul>{{else}}<p class="muted small">Tidak ada obat Fornas yang cocok dengan "{{.Q}}".</p>{{end}}
 {{end}}

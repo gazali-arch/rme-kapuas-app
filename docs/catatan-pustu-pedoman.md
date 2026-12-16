@@ -125,5 +125,4 @@ lainnya sesuai alur ILP*. Mode CKG Pustu sudah ada.
 
 ## Perlu konfirmasi
 
-1. Daftar obat dan tindakan dalam SK pelimpahan wewenang (cukup satu contoh SK berupa foto/pindaian dengan nama dan NIP ditutup, atau
-   daftar obatnya saja), agar resep Pustu dapat dibatasi pada obat yang dilimpahkan.
+1. Daftar tindakan (bukan obat) dalam pelimpahan wewenang, bila ada. Daftar obat sudah diberikan Zali (`catatan-pustu.md`).

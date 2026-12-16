@@ -67,6 +67,8 @@ type Resep struct {
 	Catatan string `json:"catatan,omitempty"`
 	Jumlah  int    `json:"jumlah"`
 	Paket   bool   `json:"paket,omitempty"` // berasal dari paket contoh
+	// Lanjutan: obat di luar daftar pelimpahan wewenang Pustu yang diberikan sebagai lanjutan resep dokter Puskesmas.
+	Lanjutan bool `json:"lanjutan,omitempty"`
 }
 
 // Encounter memuat isi pemeriksaan satu kunjungan.

@@ -308,6 +308,10 @@ type periksaPage struct {
 
 	AlergiOpsi, KesadaranOpsi, PsikoOpsi, PrognosisOpsi, RTLOpsi, CaraOpsi, KondisiOpsi []string
 
+	ObatPustu   []GrupObatPustu // daftar pelimpahan wewenang (kunjungan Pustu)
+	Dilimpahkan map[string]bool // KFA resep yang termasuk daftar pelimpahan
+	KetatPustu  map[string]bool // KFA resep yang termasuk obat ketat
+
 	NoRujukan string // nomor Surat Rujukan bila dapat diterbitkan
 	PDF       string // hasil unduh Surat Rujukan: "tidak", "gagal", atau "syarat"
 }
@@ -355,6 +359,12 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	d.PrognosisOpsi, d.RTLOpsi, d.CaraOpsi, d.KondisiOpsi = OpsiPrognosis, OpsiRTL, OpsiCara, OpsiKondisi
 	if row.K.TitikLayanan != "" {
 		d.RTLOpsi = OpsiRTLPustu
+		d.ObatPustu, d.Dilimpahkan, d.KetatPustu = h.s.Cat.KelompokObatPustu(), map[string]bool{}, map[string]bool{}
+		for _, r := range e.Resep {
+			if p, ok := h.s.Cat.PelimpahanPustu(r.Nama, r.Bentuk); ok {
+				d.Dilimpahkan[r.Kfa], d.KetatPustu[r.Kfa] = true, p.Ketat
+			}
+		}
 	}
 	return d
 }
@@ -556,7 +566,15 @@ type saranICD struct {
 type saranObat struct {
 	VID   string
 	Q     string
-	Hasil []Obat
+	Hasil []obatSaran
+	Pustu bool // kunjungan Pustu: tandai obat pelimpahan wewenang
+}
+
+type obatSaran struct {
+	Obat
+	Dilimpahkan bool
+	Ketat       bool
+	Kelompok    string
 }
 
 func (h *Handler) saranICD(w http.ResponseWriter, r *http.Request) {
@@ -565,8 +583,25 @@ func (h *Handler) saranICD(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) saranObat(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query().Get("q")
-	h.render(w, http.StatusOK, "rajal_saran", "saran_obat", saranObat{VID: r.URL.Query().Get("v"), Q: q, Hasil: h.s.Cat.CariObat(q, 12)})
+	q, vid := r.URL.Query().Get("q"), r.URL.Query().Get("v")
+	d := saranObat{VID: vid, Q: q}
+	if row, ok := h.s.Lk.KunjunganByID(vid); ok && row.K.TitikLayanan != "" {
+		d.Pustu = true
+	}
+	var luar []obatSaran
+	for _, o := range h.s.Cat.CariObat(q, 12) {
+		x := obatSaran{Obat: o}
+		if p, ok := h.s.Cat.PelimpahanPustu(o.Nama, o.Bentuk); ok {
+			x.Dilimpahkan, x.Ketat, x.Kelompok = true, p.Ketat, p.Kelompok
+		}
+		if d.Pustu && !x.Dilimpahkan {
+			luar = append(luar, x)
+			continue
+		}
+		d.Hasil = append(d.Hasil, x)
+	}
+	d.Hasil = append(d.Hasil, luar...) // di Pustu: obat pelimpahan lebih dulu
+	h.render(w, http.StatusOK, "rajal_saran", "saran_obat", d)
 }
 
 // ---------- Diagnosis, resep, template ----------
@@ -600,7 +635,12 @@ func (h *Handler) resepTambah(w http.ResponseWriter, r *http.Request) {
 		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
 		return
 	}
-	h.ulang(w, r, h.s.TambahResep(r.PathValue("vid"), r.PostFormValue("kfa"), h.oleh(r)), "resep")
+	vid := r.PathValue("vid")
+	if row, ok := h.s.Lk.KunjunganByID(vid); ok && row.K.TitikLayanan != "" {
+		h.ulang(w, r, h.s.TambahResepPustu(vid, r.PostFormValue("kfa"), r.PostFormValue("lanjutan") == "ya", h.oleh(r)), "resep")
+		return
+	}
+	h.ulang(w, r, h.s.TambahResep(vid, r.PostFormValue("kfa"), h.oleh(r)), "resep")
 }
 
 func (h *Handler) resepUbah(w http.ResponseWriter, r *http.Request) {
@@ -739,6 +779,9 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	warn := Kesiapan(e, row.P, row.K.Penjamin)
+	if row.K.TitikLayanan != "" {
+		warn = append(warn, h.s.Cat.PeringatanPustu(e)...)
+	}
 	if _, _, tunggu := h.hasilLab(row.K.ID, e); tunggu {
 		warn = append(warn, Peringatan{"lab", "Order laboratorium belum ada hasil tervalidasi. Selesaikan sekarang bila hasil akan dibaca pada kunjungan kontrol.", "penunjang"})
 	}

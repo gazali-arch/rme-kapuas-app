@@ -1,0 +1,25 @@
+versi,kelompok,obat,cocok,kecuali,ketat,catatan
+2026.1,"Analgesik, antipiretik, antiinflamasi",Paracetamol,paracetamol,infus|injeksi,,"Demam, nyeri ringan-sedang"
+2026.1,"Analgesik, antipiretik, antiinflamasi",Ibuprofen,ibuprofen,injeksi,,"Nyeri inflamasi; perhatikan kontraindikasi lambung dan ginjal"
+2026.1,"Analgesik, antipiretik, antiinflamasi",Asam mefenamat,mefenamic acid,,,"Nyeri akut jangka pendek (opsional sesuai kebijakan Puskesmas)"
+2026.1,Saluran cerna dan dehidrasi,Oralit,"sodium chloride 0,52 g",,,Rehidrasi diare akut
+2026.1,Saluran cerna dan dehidrasi,Zinc,zinc sulfate,,,Terapi suportif diare anak
+2026.1,Saluran cerna dan dehidrasi,Antasida DOEN,aluminium hydroxide,,,Dispepsia/gastritis ringan
+2026.1,Saluran cerna dan dehidrasi,Loperamide / attapulgite,loperamide|attapulgit,,ya,"Sesuai kebijakan lokal; hati-hati pada diare berdarah atau demam tinggi"
+2026.1,Respirasi dan alergi,Cetirizine / Loratadine,cetirizine|loratadine,,,Rinitis alergi/urtikaria ringan
+2026.1,Respirasi dan alergi,Chlorpheniramine maleate (CTM),chlorphenamine,,,Alternatif alergi bila tersedia
+2026.1,Respirasi dan alergi,Salbutamol,salbutamol,injeksi,ya,"Sesuai delegasi dan pelatihan; pelega awal sesak/asma sebelum rujukan"
+2026.1,Antibiotik dan antiinfeksi (sangat ketat),Amoxicillin,amoxicillin,clavulan|injeksi,ya,"ISPA bakteri tertentu/infeksi ringan sesuai pedoman; indikasi jelas, durasi terukur, dievaluasi dokter penanggung jawab"
+2026.1,Antibiotik dan antiinfeksi (sangat ketat),Cotrimoxazole,sulfamethoxazole,injeksi|infus,ya,"Sesuai indikasi lokal dan resistensi; indikasi jelas, durasi terukur, dievaluasi dokter penanggung jawab"
+2026.1,"Topikal kulit, mata, luka",Povidone iodine,povidone iodine,,,Perawatan luka
+2026.1,"Topikal kulit, mata, luka",NaCl 0.9%,"sodium chloride 0,9%",,,Perawatan luka (dan cairan infus pra-rujukan)
+2026.1,"Topikal kulit, mata, luka",Hidrokortison krim,hydrocortisone,tablet|injeksi,,Dermatosis terbatas
+2026.1,"Topikal kulit, mata, luka",Betametason krim,betamethasone,tetes mata|injeksi|tablet,,Dermatosis terbatas
+2026.1,"Topikal kulit, mata, luka",Gentamicin salep/tetes,gentamicin,injeksi,,Infeksi superfisial ringan kulit atau mata
+2026.1,"Topikal kulit, mata, luka",Oxytetracycline salep,oxytetracycline,injeksi|tablet|kapsul,,Infeksi superfisial ringan kulit atau mata
+2026.1,"Topikal kulit, mata, luka",Antifungi topikal,miconazole|ketoconazole,tablet,,Dermatomikosis superfisial
+2026.1,"Suplemen, vitamin, KIA dasar",Tablet Tambah Darah,ferrous fumarate 60 mg / folic acid,,,Anemia/kehamilan
+2026.1,"Suplemen, vitamin, KIA dasar",Vitamin A,retinol palmitate,gel mata,,Program gizi balita dan nifas
+2026.1,"Suplemen, vitamin, KIA dasar",Asam folat,folic acid,,,Prakonsepsi/trimester awal
+2026.1,Stabilisasi dan pra-rujukan,Epinefrin injeksi,epinephrine 1 mg/ml,lidocaine,ya,"Emergensi anafilaksis; umumnya mandat/instruksi langsung atau protap darurat ketat"
+2026.1,Stabilisasi dan pra-rujukan,Ringer Laktat,ringer lactate,,ya,Stabilisasi dehidrasi berat sebelum rujuk
