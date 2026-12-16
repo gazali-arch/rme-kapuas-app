@@ -1,0 +1,38 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<section class="card no-print" aria-labelledby="h-klaim">
+  <h1 id="h-klaim">{{icon "receipt"}} Klaim JKN non-kapitasi rawat jalan</h1>
+  <p class="muted small">Layanan ANC, nifas (PNC), dan KB pada peserta BPJS di {{.Unit.Nama}} dan Pustu/UPKDK-nya, dari pemeriksaan yang sudah diselesaikan. Aplikasi hanya memeriksa kelengkapan data tercatat; <strong>kelayakan dan tarif klaim tidak ditentukan aplikasi</strong> karena regulasinya belum tersedia di referensi. Klaim persalinan dan rawat inap disusun dari resume pulang di Rawat Inap.</p>
+  <form class="inline-form" method="get" action="/rme/klaim">
+    <label class="small" for="bulan">Bulan layanan</label>
+    <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    <button class="btn btn-outline" type="submit">Tampilkan</button>
+  </form>
+</section>
+<section class="card" aria-labelledby="h-ringkas">
+  <h2 id="h-ringkas">Ringkasan {{.Periode}}</h2>
+  <table class="lk-tbl compact">
+    <thead><tr><th>Jenis klaim</th><th class="r">Layanan</th><th class="r">Data lengkap</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Ringkas}}<tr>
+      <td>{{.Jenis.Nama}}</td><td class="r mono">{{.Jumlah}}</td><td class="r mono">{{.Lengkap}}</td>
+      <td>{{if .Jumlah}}<a class="btn btn-outline btn-sm" href="/rme/klaim/cetak?bulan={{$.Bulan}}&amp;jenis={{.Jenis.Kode}}">{{icon "printer"}} Lembar rekap</a>{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table>
+</section>
+<section class="card" aria-labelledby="h-rinci">
+  <h2 id="h-rinci">Rincian layanan</h2>
+  {{if .Baris}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Jenis</th><th>Tanggal</th><th>Peserta</th><th>Rincian</th><th>Tempat</th><th>Kelengkapan</th></tr></thead>
+    <tbody>{{range .Baris}}<tr>
+      <td><span class="chip fx">{{.Jenis}}</span></td>
+      <td class="mono small">{{tgl .Tanggal}}</td>
+      <td>{{.Nama}}<br><span class="mono small muted">{{.NoKartu}} · {{.NoRM}}</span></td>
+      <td class="small">{{.Rincian}}<br><span class="muted">{{.Petugas}}</span></td>
+      <td class="small">{{.Tempat}}</td>
+      <td class="small">{{if .Lengkap}}<span class="chip st-ok">{{icon "check"}} Lengkap</span>{{else}}<span class="chip st-wait">Belum lengkap</span><ul>{{range .Kurang}}<li>{{.}}</li>{{end}}</ul><a href="/rme/poli/periksa/{{.VID}}">Buka pemeriksaan</a>{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<div class="empty">{{icon "receipt"}}<p>Belum ada layanan ANC, nifas, atau KB peserta BPJS yang selesai pada {{.Periode}}.</p></div>{{end}}
+</section>
+{{end}}

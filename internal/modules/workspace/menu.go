@@ -81,6 +81,7 @@ var daftarMenu = []butirMenu{
 	{grup: "admin", bagian: "Master data", izin: auth.IzinAdmin, ubin: Ubin{Nama: "Profil Puskesmas", Ikon: "hospital", Href: "/rme/admin/puskesmas", Ringkas: "Profil Puskesmas ini"}},
 	{grup: "admin", bagian: "Master data", izin: auth.IzinAdmin, ubin: Ubin{Nama: "Master lain", Ikon: "archive", Href: "/rme/admin/lainnya", Ringkas: "Lab, imunisasi, asuransi"}},
 	{grup: "admin", bagian: "Monitoring", izin: auth.IzinAdmin, ubin: Ubin{Nama: "Monitoring bridging", Ikon: "activity", Href: "/rme/admin/bridging", Ringkas: "Pengiriman gagal dan perbaikan"}},
+	{grup: "admin", bagian: "Monitoring", izin: auth.IzinKlaimJKN, ubin: Ubin{Nama: "Klaim JKN non-kapitasi", Ikon: "receipt", Href: "/rme/klaim", Ringkas: "ANC, nifas, KB peserta BPJS"}},
 	{grup: "admin", bagian: "Monitoring", izin: auth.IzinKredensial, ubin: Ubin{Nama: "Akun bridging", Ikon: "key-round", Href: "/rme/admin/kredensial", Ringkas: "PCare, SATUSEHAT, SISRUTE Puskesmas ini"}},
 	{grup: "admin", bagian: "Monitoring", izin: auth.IzinAdmin, ubin: Ubin{Nama: "Status koneksi", Ikon: "plug", Href: "/rme/admin/koneksi", Ringkas: "SATUSEHAT, BPJS, SISRUTE, CKG"}},
 	{grup: "admin", bagian: "Monitoring", izin: auth.IzinAdmin, ubin: Ubin{Nama: "Jejak aktivitas", Ikon: "history", Href: "/rme/admin/jejak", Ringkas: "Cuplikan audit log"}},

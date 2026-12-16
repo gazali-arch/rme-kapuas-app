@@ -118,12 +118,12 @@ lainnya sesuai alur ILP*. Mode CKG Pustu sudah ada.
 2. **Butir gigi CKG dirujuk** ke Poli Gigi Puskesmas.
 3. Ada **SK pelimpahan wewenang dari dokter** di tiap Puskesmas. Untuk aplikasi tidak perlu melampirkan berkasnya; yang
    dibutuhkan adalah **daftar obat dan tindakan** yang dilimpahkan (lihat perlu konfirmasi butir 1).
-4. **Masih ada Polindes/Poskesdes yang menolong persalinan.** Layanan persalinan di titik layanan desa perlu disiapkan
-   (perlu konfirmasi butir 2).
+4. **Masih ada Polindes/Poskesdes yang menolong persalinan.** Keputusan lanjutan: layanan persalinan **dibuka di semua
+   Pustu/UPKDK** (tidak per titik), dengan formulir yang sama dengan PONED yang sudah dibuat dari berkas unggahan Zali
+   (partograf, catatan persalinan, kala IV, bayi baru lahir, SHK, Keterangan Lahir, KF1). Rencana: tahap tersendiri.
+5. Klaim JKN non-kapitasi khusus pasien BPJS: tahap 1 ANC, PNC, KB (`catatan-klaim-jkn.md`).
 
 ## Perlu konfirmasi
 
 1. Daftar obat dan tindakan dalam SK pelimpahan wewenang (cukup satu contoh SK berupa foto/pindaian dengan nama dan NIP ditutup, atau
    daftar obatnya saja), agar resep Pustu dapat dibatasi pada obat yang dilimpahkan.
-2. Titik layanan mana yang menolong persalinan (nama Polindes/Poskesdes) dan formulir yang dipakai (partograf, catatan
-   persalinan), agar layanan persalinan hanya muncul di titik tersebut.

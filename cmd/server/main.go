@@ -30,6 +30,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/dokumen"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/gfk"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kinerja"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/klaimjkn"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kualitas"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/labkesda"
@@ -548,6 +549,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		dk.Sistem = &dinkes.SistemPostgres{Pool: pool}
 	}
 	dk.Routes(mux)
+	klaimjkn.New(cfg, rend, periksa).Routes(mux)
 	jejak := kinerja.New(cfg, rend, periksa, farmasi, labor)
 	jejak.Tambahan = func(unitID, userID string, dari, sampai time.Time) []kinerja.Butir {
 		var out []kinerja.Butir
@@ -651,6 +653,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/laporan", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/dasbor", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/kinerja", Izin: auth.IzinKinerja},
+		{Awalan: "/rme/klaim", Izin: auth.IzinKlaimJKN},  // klaim non-kapitasi JKN rawat jalan: Admin Puskesmas dan Kapus
 		{Awalan: "/rme/poli/rm", Izin: auth.IzinPeriksa}, // rekam medis pasien (/rm/{pid} dan /rm-lintas): hanya tenaga kesehatan pemeriksa
 	})
 	// Ruang kerja A-Dinkes memakai awalan sendiri (/dinkes) dan izin sendiri; hanya peran Dinkes yang memegangnya.
