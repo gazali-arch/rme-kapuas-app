@@ -296,7 +296,8 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan Laboratorium ke database: %w", err)
 		}
 	}
-	rj.Lab = labor // hasil tervalidasi tampil di layar pemeriksaan dan rekam medis
+	rj.Lab = labor  // hasil tervalidasi tampil di layar pemeriksaan dan rekam medis
+	rj.PoCT = labor // nakes Pustu mengisi hasil PoCT sendiri
 	lh := lab.New(cfg, rend, labor)
 	lh.PIN = authSvc // validasi hasil dengan PIN tanda tangan analis
 	lh.Routes(mux)

@@ -180,6 +180,48 @@ func (s *Store) Isi(ctx context.Context, b loket.Baris, unit string, nilai map[s
 	return h, nil
 }
 
+// ErrBukanPoCT menandai pemeriksaan di luar daftar PoCT atau kunjungan yang bukan di titik layanan Pustu.
+var ErrBukanPoCT = errors.New("hanya pemeriksaan PoCT pada kunjungan di titik layanan Pustu yang dapat diisi nakes Pustu")
+
+// IsiPoCT menyimpan hasil PoCT yang dikerjakan nakes Pustu sendiri (Pedoman Kerja Pustu 2024 hlm. 346). Hasil yang
+// diisi sebagian tersimpan sementara. Setelah semua pemeriksaan yang diminta terisi, hasil langsung divalidasi atas
+// nama pemeriksa (selesai true) dan terkunci. Hanya pemeriksaan bertanda PoCT pada kunjungan titik layanan.
+func (s *Store) IsiPoCT(ctx context.Context, b loket.Baris, unit string, nilai map[string]string, nama string, oleh audit.Pelaku) (bool, error) {
+	if b.K.TitikLayanan == "" {
+		return false, ErrBukanPoCT
+	}
+	order := s.Order(b.K.ID)
+	for _, d := range order {
+		if !d.PoCT {
+			return false, ErrBukanPoCT
+		}
+	}
+	if _, err := s.Isi(ctx, b, unit, nilai, "", nama, oleh); err != nil {
+		return false, err
+	}
+	h, _ := s.Hasil(b.K.ID)
+	for _, d := range order {
+		if _, ada := h.Nilai(d.Kode); !ada {
+			return false, nil
+		}
+	}
+	if _, err := s.Validasi(ctx, b, nama, oleh); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// NilaiPoCT mengembalikan nilai yang sudah tersimpan (belum atau sudah tervalidasi) per kode pemeriksaan.
+func (s *Store) NilaiPoCT(vid string) map[string]string {
+	out := map[string]string{}
+	if h, ok := s.Hasil(vid); ok {
+		for _, x := range h.Item {
+			out[x.Kode] = x.Nilai
+		}
+	}
+	return out
+}
+
 // Validasi mengunci hasil setelah semua pemeriksaan yang diminta terisi.
 func (s *Store) Validasi(ctx context.Context, b loket.Baris, olehNama string, oleh audit.Pelaku) (Hasil, error) {
 	order := s.Order(b.K.ID)

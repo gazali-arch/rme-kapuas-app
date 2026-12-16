@@ -64,6 +64,8 @@ func TestTandaiHasilBatas(t *testing.T) {
 	hb, _ := cat.LabByKode("HB")
 	gds, _ := cat.LabByKode("GDS")
 	abo, _ := cat.LabByKode("ABO")
+	mal, _ := cat.LabByKode("MAL")
+	dengue, _ := cat.LabByKode("DENGAM")
 	tests := []struct {
 		d          rajal.LabDef
 		nilai, jk  string
@@ -89,6 +91,11 @@ func TestTandaiHasilBatas(t *testing.T) {
 		{gds, "-5", "L", "", false, false},
 		{abo, "o", "L", rajal.TandaNormal, true, false},
 		{abo, "Z", "L", "", false, false},
+		{mal, "positif", "L", rajal.TandaAbnormal, true, false},
+		{mal, "Negatif", "L", rajal.TandaNormal, true, false},
+		{mal, "mungkin", "L", "", false, false},
+		{dengue, "IgM dan IgG reaktif", "P", rajal.TandaAbnormal, true, false},
+		{dengue, "Non-reaktif", "P", rajal.TandaNormal, true, false},
 	}
 	for _, tc := range tests {
 		got, ok := tc.d.TandaiHasil(tc.nilai, tc.jk)
@@ -171,5 +178,41 @@ func TestTanpaOrderDitolak(t *testing.T) {
 	}
 	if _, err := s.Validasi(context.Background(), b, "ATLM", audit.Sebagai(lab.PeranLab)); !errors.Is(err, lab.ErrTanpaOrder) {
 		t.Errorf("validasi tanpa order = %v", err)
+	}
+}
+
+// Katalog PoCT Pustu: 18 pemeriksaan bertanda PoCT (Pedoman Kerja Pustu 2024 hlm. 346) dengan LOINC hanya yang tercantum
+// di Postman SATUSEHAT; hasil sensitif bertanda; semua pilihan abnormal adalah salah satu pilihan.
+func TestKatalogPoCT(t *testing.T) {
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var poct, sensitif []string
+	for _, d := range cat.Lab {
+		if d.PoCT {
+			poct = append(poct, d.Kode)
+		}
+		if d.Sensitif {
+			sensitif = append(sensitif, d.Kode)
+			if !d.PoCT {
+				t.Errorf("%s sensitif tetapi bukan PoCT", d.Kode)
+			}
+		}
+	}
+	if len(poct) != 20 { // 18 butir pedoman; glukosa dihitung dua (sewaktu dan puasa), golongan darah dua (ABO dan Rhesus)
+		t.Errorf("jumlah PoCT = %d (%v)", len(poct), poct)
+	}
+	for _, k := range []string{"AHIV", "HIVSIF", "HBSAG", "AHCV", "TPHA"} {
+		d, ok := cat.LabByKode(k)
+		if !ok || !d.Sensitif {
+			t.Errorf("%s harus bertanda sensitif", k)
+		}
+	}
+	if len(sensitif) != 5 {
+		t.Errorf("hasil sensitif = %v", sensitif)
+	}
+	if d, _ := cat.LabByKode("TG"); d.PoCT {
+		t.Error("trigliserida bukan PoCT Pustu")
 	}
 }

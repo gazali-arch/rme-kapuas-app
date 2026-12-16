@@ -141,14 +141,24 @@
   <summary class="sec-sum"><h2 id="h-pen">3. Pemeriksaan penunjang</h2>{{with index .Stat "penunjang"}}<span class="stat {{.Kelas}}" data-stat="penunjang">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
   <div class="sec-body">
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/penunjang" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
-    {{if .B.K.TitikLayanan}}<p class="muted small">{{icon "info"}} Pustu tidak melayani pemeriksaan laboratorium. Bila perlu, rujuk pasien ke Puskesmas.</p>{{else}}
-    <p class="form-label">Order laboratorium {{template "ss"}}</p>
-    <div class="cek-grid">{{range .Lab}}<label class="check"><input type="checkbox" name="lab" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}</div>{{end}}
+    <p class="form-label">{{if .B.K.TitikLayanan}}Pemeriksaan laboratorium PoCT{{else}}Order laboratorium{{end}} {{template "ss"}}</p>
+    <div class="cek-grid">{{range .Lab}}<label class="check"><input type="checkbox" name="lab" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}</div>
+    {{if .B.K.TitikLayanan}}<p class="muted small">{{icon "info"}} Pustu mengerjakan pemeriksaan PoCT sendiri. Pemeriksaan lain: rujuk pasien atau spesimennya ke Puskesmas.</p>{{end}}
     <label class="form-label" for="penunjang_ket">Catatan penunjang lain (radiologi, EKG)</label>
     <textarea class="form-input" id="penunjang_ket" name="penunjang_ket" rows="2">{{index .F "penunjang_ket"}}</textarea>
     {{if not .B.K.TitikLayanan}}<p class="muted small">Order tersimpan langsung masuk ke daftar permintaan Laboratorium. Kode LOINC dari katalog pemeriksaan berversi.</p>{{end}}
     <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan penunjang</button></div>
   </fieldset></form>
+  {{if .PoCTIsi}}
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/poct" class="poct-form" aria-labelledby="h-poct"><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <h3 id="h-poct" class="form-label">{{icon "flask-conical"}} Hasil PoCT</h3>
+    {{range .PoCTIsi}}{{$n := .Nilai}}<div class="field"><label class="form-label" for="poct-{{.Def.Kode}}">{{.Def.Nama}}{{with .Def.Satuan}} ({{.}}){{end}}</label>
+      {{if .Def.Angka}}<input class="form-input mono" id="poct-{{.Def.Kode}}" name="poct_{{.Def.Kode}}" value="{{$n}}" inputmode="decimal" autocomplete="off">
+      {{else}}<select class="form-select" id="poct-{{.Def.Kode}}" name="poct_{{.Def.Kode}}"><option value="">Pilih</option>{{range .Def.Pilihan}}<option {{if eq . $n}}selected{{end}}>{{.}}</option>{{end}}</select>{{end}}</div>{{end}}
+    <p class="muted small">Setelah semua hasil terisi, hasil tervalidasi atas nama Anda dan terkunci. Hasil sensitif (HIV, sifilis, hepatitis) disampaikan langsung kepada pasien dengan konseling dan tidak ditampilkan pada verifikasi QR publik.</p>
+    <div class="row-actions"><button class="btn btn-primary" type="submit">{{icon "flask-conical"}} Simpan hasil PoCT</button></div>
+  </fieldset></form>
+  {{end}}
   {{if .LabHasil}}
   <div class="lab-hasil" aria-labelledby="h-labhasil">
     <h3 id="h-labhasil" class="form-label">{{icon "flask-conical"}} Hasil laboratorium <span class="muted small">· divalidasi {{.LabOleh}}</span></h3>

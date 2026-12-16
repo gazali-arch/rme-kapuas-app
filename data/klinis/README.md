@@ -48,7 +48,9 @@
 
 - `lab-pemeriksaan.csv`: pemeriksaan laboratorium yang dapat dipesan. Nilai rujukan dan batas kritis dalam
   persepuluhan satuan, masih **CONTOH** yang perlu ditetapkan laboratorium sesuai alat dan reagen. Kolom `tarif`
-  menunjuk kode di `data/tarif/tarif-puskesmas.csv` untuk usulan Kasir.
+  menunjuk kode di `data/tarif/tarif-puskesmas.csv` untuk usulan Kasir. Kolom `poct` menandai pemeriksaan yang dikerjakan
+  Pustu (Pedoman Kerja Pustu 2024 hlm. 346), `sensitif` menahan hasil dari verifikasi QR publik, dan `abnormal` menandai
+  pilihan hasil kualitatif yang bermakna abnormal. Kode LOINC kosong bila belum ada di referensi.
 
 - `tindakan.csv`: tindakan medis yang dapat dicatat terstruktur di layar pemeriksaan. Kolom `icd9cm` untuk
   `Procedure.code` SATUSEHAT, `kptl` diambil dari pemetaan resmi *Mapping kode ICD 9 CM - KPTL v3.0* (Kemenkes,

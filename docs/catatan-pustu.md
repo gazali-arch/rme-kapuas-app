@@ -36,8 +36,8 @@ Desember 2026). Tahap 1 berjalan daring (perlu sinyal internet).
   retribusi pelayanan kesehatan juga berlaku di puskesmas pembantu. Kuitansi bernomor sama dengan kuitansi Puskesmas
   dan masuk rekap harian kasir. Alur setoran dua langkah: nakes Pustu menekan "Catat setoran ke Puskesmas", lalu kasir
   Puskesmas menekan "Terima uang setoran". Kuitansi yang sudah disetor tidak dapat dibatalkan.
-- **Laboratorium.** Pustu tidak melayani laboratorium: bagian order lab disembunyikan pada kunjungan Pustu dan order
-  lab yang terkirim diabaikan server.
+- **Laboratorium.** Sejak tahap PoCT (lihat bagian Laboratorium PoCT di bawah) Pustu mengerjakan pemeriksaan PoCT
+  sendiri; pemeriksaan lain tidak dapat dipesan dan order di luar PoCT diabaikan server.
 - **Bukti layanan petugas.** Jejak Layanan Saya kini memuat bagian "Tempat layanan" (gedung Puskesmas atau titik
   layanan desa), juga di unduhan Excel.
 
@@ -97,6 +97,28 @@ pemeriksaan (Rawat Jalan, Kunjungan Sehat, CKG) masih memakai layout RME.
   (tercatat di resep dan jejak aktivitas). Dokter di gedung Puskesmas tidak dibatasi.
 - Butir **ketat** (antibiotik, loperamide/attapulgite, salbutamol, epinefrin, Ringer Laktat) diberi tanda dan peringatan
   lunak saat menyelesaikan: indikasi jelas, durasi terukur, dievaluasi dokter penanggung jawab.
+
+## Laboratorium PoCT
+
+Pedoman Kerja Pustu 2024 hlm. 346: Pustu mengerjakan pemeriksaan Point of Care Testing (PoCT) dari darah kapiler, urin,
+feses, atau swab dengan alat sederhana dan RDT. Daftar pemeriksaan ada di `data/klinis/lab-pemeriksaan.csv` (kolom
+`poct`): Hb, glukosa sewaktu dan puasa, asam urat, kolesterol total, golongan darah ABO dan Rhesus, malaria, anti-Salmonella
+typhi IgG/IgM, TPHA, HBsAg, anti-HCV, anti-HIV, anti-HIV dan sifilis, antibodi dengue IgG/IgM, antigen NS1, leptospira,
+antigen SARS-CoV-2, rotavirus, dan tes kehamilan. Daftar ini sama dengan daftar tingkat 1 Labkesmas (KMK 1801/2024) dan
+dipakai pula oleh laboratorium Puskesmas.
+
+- Di bagian **Pemeriksaan penunjang** kunjungan Pustu, nakes memilih pemeriksaan PoCT, lalu mengisi **Hasil PoCT** langsung di
+  layar. Hasil boleh diisi sebagian; setelah semua pesanan terisi, hasil **tervalidasi atas nama nakes** dan terkunci
+  (`lab.Store.IsiPoCT`). Pemeriksaan di luar PoCT (mis. trigliserida) tidak dapat dipesan dari Pustu.
+- Hasil kualitatif yang positif atau reaktif bertanda **Abnormal** (kolom `abnormal`); angka memakai rujukan berversi.
+- **Hasil sensitif** (HIV, HIV-sifilis, TPHA, HBsAg, anti-HCV; kolom `sensitif`) tidak tampil pada verifikasi QR publik
+  lapis kedua dan diberi catatan; tetap tampil di layar petugas.
+- Kode LOINC hanya yang tertulis di Postman SATUSEHAT di repo referensi (Rhesus, TPHA, HBsAg, anti-HIV, SARS-CoV-2 Ag, dan
+  yang sudah ada). Malaria, anti-Salmonella, anti-HCV, HIV-sifilis, dengue, NS1, leptospira, rotavirus, dan tes kehamilan
+  **kosong** menunggu daftar LOINC resmi (tidak ditebak).
+- Kunjungan Pustu tidak masuk daftar kerja Laboratorium Puskesmas (hanya kunjungan di gedung).
+- **Belum**: retribusi PoCT di Pustu (tarif I.3.x Perda sudah terpetakan di katalog, tetapi retribusi Pustu baru memungut
+  tarif pemeriksaan A.1), pemantauan stok reagen RDT, dan konseling pra/pasca tes HIV terstruktur.
 
 ## Persalinan di titik layanan
 

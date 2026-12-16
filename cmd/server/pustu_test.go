@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/config"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/dokumen"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
@@ -43,8 +45,8 @@ func TestPustuAlur(t *testing.T) {
 		t.Fatalf("mulai periksa Pustu = %d", code)
 	}
 	if code, page, _ := pu.get(t, "/rme/poli/periksa/"+vid, nil); code != http.StatusOK || !strings.Contains(page, "Kembali ke Pustu") ||
-		!strings.Contains(page, "Pustu tidak melayani pemeriksaan laboratorium") || strings.Contains(page, `name="lab"`) {
-		t.Fatalf("layar periksa Pustu = %d, harus tanpa order laboratorium", code)
+		!strings.Contains(page, "Pustu mengerjakan pemeriksaan PoCT sendiri") || !strings.Contains(page, `name="lab"`) || strings.Contains(page, `value="TG"`) {
+		t.Fatalf("layar periksa Pustu = %d, harus menawarkan pemeriksaan PoCT saja", code)
 	}
 	pu.post(t, "/rme/poli/"+vid+"/simpan/penunjang", url.Values{"lab": {"GDS"}}, nil)
 
@@ -456,5 +458,80 @@ func TestPustuPersalinan(t *testing.T) {
 	// Peran tanpa izin tidak dapat membuka catatan.
 	if code, _, _ := masuk(t, srv, "loket1").getTahan(t, "/rme/ranap/"+rid); code != http.StatusForbidden {
 		t.Errorf("loket membuka catatan persalinan = %d, want 403", code)
+	}
+}
+
+// TestPustuPoCT: nakes Pustu memesan dan mengerjakan pemeriksaan PoCT sendiri. Pemeriksaan di luar daftar PoCT
+// diabaikan, hasil sebagian tersimpan sementara, setelah lengkap hasil tervalidasi atas nama nakes, hasil kualitatif
+// positif bertanda abnormal, dan hasil sensitif (HIV) tidak tampil pada verifikasi QR publik lapis kedua.
+func TestPustuPoCT(t *testing.T) {
+	srv := testServer(t)
+	pu := tamu(t, srv)
+	if code, j, _ := pu.masukCoba(t, "pustu1", "demo"); code != http.StatusOK || !j.OK {
+		t.Fatalf("masuk pustu1 = %d", code)
+	}
+	if code, _ := pu.post(t, "/rme/pustu/daftar", url.Values{"pasien": {"P-0002"}, "titik": {"upk-6203092005-03"}, "penjamin": {"UMUM"}, "layanan": {"pengobatan"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("daftar = %d", code)
+	}
+	_, page, _ := pu.get(t, "/rme/pustu", nil)
+	m := regexp.MustCompile(`/rme/poli/(V-\d+)/mulai`).FindStringSubmatch(page)
+	if m == nil {
+		t.Fatal("kunjungan tidak tampil")
+	}
+	vid := m[1]
+	pu.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	// TG (trigliserida) bukan PoCT sehingga dibuang dari pesanan.
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/simpan/penunjang", url.Values{"lab": {"MAL", "AHIV", "GDS", "TG"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan pesanan PoCT = %d", code)
+	}
+	_, page, _ = pu.get(t, "/rme/poli/periksa/"+vid, nil)
+	if !strings.Contains(page, `name="poct_MAL"`) || !strings.Contains(page, `name="poct_AHIV"`) || !strings.Contains(page, `name="poct_GDS"`) || strings.Contains(page, `name="poct_TG"`) {
+		t.Fatal("kolom hasil PoCT harus mengikuti pesanan PoCT saja")
+	}
+	// Nilai tidak sah ditolak; hasil sebagian tersimpan sementara.
+	if code, body := pu.post(t, "/rme/poli/"+vid+"/poct", url.Values{"poct_MAL": {"mungkin"}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(body, "tidak sah") {
+		t.Errorf("nilai PoCT tidak sah = %d", code)
+	}
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/poct", url.Values{"poct_MAL": {"Positif"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan hasil sebagian = %d", code)
+	}
+	_, page, _ = pu.get(t, "/rme/poli/periksa/"+vid, nil)
+	if strings.Contains(page, "Hasil laboratorium <span") || !strings.Contains(page, `<option selected>Positif</option>`) {
+		t.Error("hasil sebagian belum tervalidasi tetapi harus tampil kembali di kolom isian")
+	}
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/poct", url.Values{"poct_MAL": {"Positif"}, "poct_AHIV": {"Non-reaktif"}, "poct_GDS": {"120"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan hasil lengkap = %d", code)
+	}
+	_, page, _ = pu.get(t, "/rme/poli/periksa/"+vid, nil)
+	for _, want := range []string{"Hasil laboratorium", "Malaria (RDT)", "Abnormal", "Anti-HIV kualitatif (RDT)", "Glukosa sewaktu", "divalidasi Bd. Pustu Contoh"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("hasil PoCT tervalidasi tidak memuat %q", want)
+		}
+	}
+	if strings.Contains(page, `name="poct_MAL"`) {
+		t.Error("setelah tervalidasi kolom isian PoCT tidak boleh tampil lagi")
+	}
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/poct", url.Values{"poct_MAL": {"Negatif"}}, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("ubah hasil tervalidasi = %d, want 422", code)
+	}
+
+	// Verifikasi QR publik: hasil sensitif (HIV) tidak tampil, hasil lain tampil dengan catatan.
+	an := masuk(t, srv, "lab1")
+	_, hal, _ := an.get(t, "/rme/lab/"+vid, nil)
+	no := regexp.MustCompile(`LAB/[A-Za-z0-9.\-]+/V-\d+/\d{4}`).FindString(hal)
+	if no == "" {
+		t.Fatal("hasil PoCT tervalidasi harus punya nomor dokumen lab")
+	}
+	cfg := config.Load()
+	cfg.Env = "staging"
+	pen := dokumen.NewPenanda(dokumen.Kunci(cfg, nil))
+	kode, pin := pen.Kode(dokumen.JenisLab, no), pen.PIN(dokumen.JenisLab, no)
+	_, ver := tamu(t, srv).post(t, "/public/verify-qr/"+kode, url.Values{"pin": {pin}}, nil)
+	if !strings.Contains(ver, "Malaria (RDT)") || !strings.Contains(ver, "Glukosa sewaktu") || strings.Contains(ver, "Anti-HIV") || !strings.Contains(ver, "hasil sensitif tidak ditampilkan") {
+		t.Error("verifikasi publik harus menyembunyikan hasil sensitif dan memberi catatan")
+	}
+	// Bukan kunjungan Pustu: nakes Pustu tidak memakai jalur ini; loket tidak berizin.
+	if code, _ := masuk(t, srv, "loket1").post(t, "/rme/poli/"+vid+"/poct", url.Values{"poct_MAL": {"Positif"}}, nil); code != http.StatusForbidden {
+		t.Errorf("loket mengisi hasil PoCT = %d, want 403", code)
 	}
 }
