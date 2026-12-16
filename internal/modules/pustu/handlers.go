@@ -354,7 +354,7 @@ func (h *Handler) persalinan(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, ranap.ErrSudahMasuk):
 		id, _ := h.Inap.DariKunjungan(vid)
-		http.Redirect(w, r, "/rme/ranap/"+id+"?tab=persalinan", http.StatusSeeOther)
+		http.Redirect(w, r, "/rme/ranap/"+id+"?tab=persalinan", http.StatusSeeOther) // #nosec G710 -- jalur lokal; ID catatan dari penyimpanan
 		return
 	case err != nil:
 		pesan := "Catatan persalinan belum dapat dibuka. Coba lagi."
@@ -370,7 +370,7 @@ func (h *Handler) persalinan(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/rme/pustu?galat="+urlQuery(pesan), http.StatusSeeOther) // #nosec G710 -- jalur lokal, pesan disandikan
 		return
 	}
-	http.Redirect(w, r, "/rme/ranap/"+x.ID+"?tab=persalinan", http.StatusSeeOther)
+	http.Redirect(w, r, "/rme/ranap/"+x.ID+"?tab=persalinan", http.StatusSeeOther) // #nosec G710 -- jalur lokal; ID catatan dibuat server
 }
 
 func (h *Handler) baruForm(w http.ResponseWriter, r *http.Request) {
