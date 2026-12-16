@@ -132,12 +132,15 @@ dipakai pula oleh laboratorium Puskesmas.
   SATUSEHAT "12. Use Case - MTBS Prioritas": bayi muda 0 sampai kurang dari 2 bulan (infeksi bakteri, ikterus, diare, HIV,
   berat badan rendah dan masalah pemberian ASI atau minum) dan balita 2–59 bulan (tanda bahaya umum, batuk dan/atau sukar
   bernapas, diare, demam dan malaria, campak, dengue, telinga, status gizi, status pertumbuhan, anemia, HIV). Untuk tiap
-  bagian nakes mencatat **diperiksa atau tidak**, **klasifikasi menurut bagan** (teks bebas dengan contoh dari Postman),
-  dan **warna** (Merah, Kuning, Hijau), ditambah penanda Buku KIA digunakan (`data/klinis/mtbs-domain.csv`).
-- **Aplikasi tidak menentukan klasifikasi.** Pohon klasifikasi bagan MTBS Kemenkes tidak ada di repo referensi dan tidak
-  ditebak. Warna Merah tanpa rencana tindak lanjut **Rujuk ke Puskesmas** memunculkan peringatan lunak saat menyelesaikan.
+  bagian nakes mencatat **diperiksa atau tidak**, **klasifikasi** (dipilih dari daftar Bagan MTBS 2022, ketikan lain
+  diperingatkan), dan **warna** (Merah, Kuning, Hijau), ditambah penanda Buku KIA digunakan (`data/klinis/mtbs-domain.csv`, daftar klasifikasi di `data/klinis/mtbs-klasifikasi.csv`).
+- **Aplikasi tidak menentukan klasifikasi dari gejala.** Daftar 66 klasifikasi (versi 2022.1, halaman cetak tercatat) diambil
+  dari Bagan MTBS 2022 (referensi: `juknis/mtbs/bagan-mtbs-2022.pdf`, 88 hlm.). Warna dan kriteria gejala per klasifikasi
+  tidak disalin karena warna tidak terbaca dari teks PDF dan kriteria perlu ditinjau dokter/bidan; nakes memilih warna
+  menurut bagan. Sumber teks: `juknis/mtbs/teks/bagan-mtbs-2022.txt`. Bagian lain bagan (tindakan, dosis, konseling) belum
+  dimasukkan. Warna Merah tanpa rencana tindak lanjut **Rujuk ke Puskesmas** memunculkan peringatan lunak saat menyelesaikan.
 - Pemetaan ke SATUSEHAT (belum dikirim): Observation klasifikasi per bagian dan QuestionnaireResponse MTBS/MTBM;
-  EpisodeOfCare neonatus untuk KN. Daftar klasifikasi lengkap akan dibuat berversi setelah bagan MTBS tersedia.
+  EpisodeOfCare neonatus untuk KN. Daftar klasifikasi sudah berversi; kriteria dan tindakan menunggu tinjauan klinis.
 - **Belum**: tumbuh kembang otomatis balita di layar ini (status gizi dan KPSP ada di paket CKG balita), skrining
   perkembangan, indra, dan perilaku, serta PMBA.
 

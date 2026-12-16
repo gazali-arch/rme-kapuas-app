@@ -64,6 +64,37 @@ func TestPeringatanMTBS(t *testing.T) {
 	}
 }
 
+func TestKlasifikasiMTBS(t *testing.T) {
+	c := katalog(t)
+	total := 0
+	for _, kel := range []string{rajal.KelompokMTBM, rajal.KelompokMTBS} {
+		for _, d := range c.DomainKelompok(kel) {
+			if len(d.Klasifikasi) < 2 {
+				t.Errorf("domain %s hanya punya %d klasifikasi", d.Kode, len(d.Klasifikasi))
+			}
+			total += len(d.Klasifikasi)
+		}
+	}
+	if total != 66 {
+		t.Errorf("klasifikasi MTBS = %d, want 66 (Bagan MTBS 2022)", total)
+	}
+	// Klasifikasi dari daftar (huruf besar kecil bebas) tidak diperingatkan; yang di luar daftar diperingatkan.
+	e := rajal.Encounter{Fields: map[string]string{"mtbs_BATUK_ada": "ya", "mtbs_BATUK_klas": "pneumonia berat", "mtbs_BATUK_warna": "Merah", "rtl": rajal.RTLRujukPuskesmas}}
+	for _, w := range c.PeringatanMTBS(e, "mtbs") {
+		if strings.HasPrefix(w.Kode, "mtbs-klas-") {
+			t.Errorf("klasifikasi sah diperingatkan: %s", w.Kode)
+		}
+	}
+	e.Fields["mtbs_BATUK_klas"] = "pneumonia ringan"
+	ada := false
+	for _, w := range c.PeringatanMTBS(e, "mtbs") {
+		ada = ada || w.Kode == "mtbs-klas-BATUK"
+	}
+	if !ada {
+		t.Error("klasifikasi di luar daftar harus diperingatkan")
+	}
+}
+
 func TestValidasiNeonatalDanUmurHari(t *testing.T) {
 	c := katalog(t)
 	hari := time.Date(2027, 1, 4, 9, 0, 0, 0, time.UTC)

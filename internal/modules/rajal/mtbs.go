@@ -3,6 +3,7 @@ package rajal
 import (
 	"fmt"
 	"io/fs"
+	"strconv"
 	"strings"
 	"time"
 
@@ -10,13 +11,21 @@ import (
 )
 
 // MTBS di Pustu (Pedoman Kerja Pustu 2024 hlm. 116–118 dan 133–161; struktur data dari Postman SATUSEHAT "12. Use Case -
-// MTBS Prioritas"). Bagan MTBS (pohon klasifikasi) tidak ada di repo referensi, jadi aplikasi TIDAK menetapkan klasifikasi:
-// nakes yang memeriksa dengan bagan MTBS mencatat domain yang diperiksa, klasifikasi menurut bagan, dan warnanya (merah,
-// kuning, hijau). Warna merah memicu peringatan rujuk segera ke Puskesmas.
+// MTBS Prioritas"). Daftar klasifikasi tiap bagian diambil dari Bagan MTBS 2022 (repo referensi,
+// juknis/mtbs). Aplikasi TIDAK menetapkan klasifikasi dari gejala: nakes yang memeriksa dengan bagan MTBS memilih
+// klasifikasi dari daftar dan mencatat bagian yang diperiksa serta warnanya (merah, kuning, hijau). Warna merah memicu peringatan rujuk segera ke Puskesmas.
 
 // DomainMTBS adalah satu bagian pemeriksaan MTBS atau MTBM (bayi muda).
 type DomainMTBS struct {
 	Kode, Kelompok, Nama, Contoh, Sumber string
+	Klasifikasi                          []KlasMTBS // pilihan klasifikasi menurut Bagan MTBS 2022
+}
+
+// KlasMTBS adalah satu klasifikasi pada Bagan MTBS 2022 (juknis/mtbs/bagan-mtbs-2022.pdf pada repo referensi).
+// Warna klasifikasi tidak disimpan karena tidak terbaca dari teks PDF; nakes memilih warna menurut bagan.
+type KlasMTBS struct {
+	Kode, Nama, Versi string
+	Halaman           int // nomor halaman cetak pada bagan
 }
 
 // Kelompok MTBS menurut umur.
@@ -33,6 +42,10 @@ func loadMTBS(fsys fs.FS) ([]DomainMTBS, error) {
 	if err != nil {
 		return nil, err
 	}
+	klas, err := readCSV(fsys, "data/klinis/mtbs-klasifikasi.csv")
+	if err != nil {
+		return nil, err
+	}
 	out := make([]DomainMTBS, 0, len(rows))
 	ada := map[string]bool{}
 	for _, r := range rows {
@@ -43,7 +56,31 @@ func loadMTBS(fsys fs.FS) ([]DomainMTBS, error) {
 		ada[d.Kode] = true
 		out = append(out, d)
 	}
+	idx := map[string]int{}
+	for i, d := range out {
+		idx[d.Kode] = i
+	}
+	kodeKlas := map[string]bool{}
+	for _, r := range klas {
+		i, ok := idx[r["domain"]]
+		hal, errHal := strconv.Atoi(r["halaman"])
+		if !ok || r["kode"] == "" || r["nama"] == "" || errHal != nil || kodeKlas[r["kode"]] {
+			return nil, fmt.Errorf("mtbs-klasifikasi.csv: baris %q tidak valid", r["kode"])
+		}
+		kodeKlas[r["kode"]] = true
+		out[i].Klasifikasi = append(out[i].Klasifikasi, KlasMTBS{Kode: r["kode"], Nama: r["nama"], Versi: r["versi"], Halaman: hal})
+	}
 	return out, nil
+}
+
+// punyaKlasifikasi memeriksa apakah nama klasifikasi ada pada daftar domain (tanpa membedakan huruf besar kecil).
+func (d DomainMTBS) punyaKlasifikasi(nama string) bool {
+	for _, k := range d.Klasifikasi {
+		if strings.EqualFold(k.Nama, strings.TrimSpace(nama)) {
+			return true
+		}
+	}
+	return false
 }
 
 // KodeMTBS mengembalikan seluruh isian layar MTBS (daftar putih penyimpanan).
@@ -92,6 +129,9 @@ func (c *Catalog) PeringatanMTBS(e Encounter, kelompok string) []Peringatan {
 		}
 		diperiksa++
 		klas, warna := strings.TrimSpace(f["mtbs_"+d.Kode+"_klas"]), f["mtbs_"+d.Kode+"_warna"]
+		if klas != "" && len(d.Klasifikasi) > 0 && !d.punyaKlasifikasi(klas) {
+			w = append(w, Peringatan{"mtbs-klas-" + d.Kode, "MTBS " + d.Nama + ": klasifikasi tidak ada pada daftar Bagan MTBS 2022. Pilih dari daftar atau periksa ketikan.", "mtbs"})
+		}
 		if klas == "" || !contains(WarnaMTBS, warna) {
 			w = append(w, Peringatan{"mtbs-lengkap-" + d.Kode, "MTBS " + d.Nama + ": klasifikasi dan warna belum diisi.", "mtbs"})
 		}

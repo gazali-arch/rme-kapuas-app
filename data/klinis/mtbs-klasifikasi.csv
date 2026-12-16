@@ -1,0 +1,67 @@
+versi,domain,kode,nama,halaman
+2022.1,GAWAT,GAWAT_1,Gagal Jantung Paru,2
+2022.1,GAWAT,GAWAT_2,Penyakit Sangat Berat,2
+2022.1,GAWAT,GAWAT_3,Stabil,2
+2022.1,BATUK,BATUK_1,Pneumonia Berat,3
+2022.1,BATUK,BATUK_2,Pneumonia,3
+2022.1,BATUK,BATUK_3,Batuk Bukan Pneumonia,3
+2022.1,DIARE_S,DIARE_S_1,Diare Dehidrasi Berat,4
+2022.1,DIARE_S,DIARE_S_2,Diare Dehidrasi Ringan/Sedang,4
+2022.1,DIARE_S,DIARE_S_3,Diare Tanpa Dehidrasi,4
+2022.1,DIARE_S,DIARE_S_4,Diare Persisten Berat,4
+2022.1,DIARE_S,DIARE_S_5,Diare Persisten,4
+2022.1,DIARE_S,DIARE_S_6,Disentri,4
+2022.1,DEMAM,DEMAM_1,Penyakit Berat dengan Demam,5
+2022.1,DEMAM,DEMAM_2,Malaria,5
+2022.1,DEMAM,DEMAM_3,Demam Mungkin Bukan Malaria,5
+2022.1,DEMAM,DEMAM_4,Demam Bukan Malaria,5
+2022.1,CAMPAK,CAMPAK_1,Campak dengan Komplikasi Berat,5
+2022.1,CAMPAK,CAMPAK_2,Campak dengan Komplikasi pada Mata dan/atau Mulut,5
+2022.1,CAMPAK,CAMPAK_3,Campak,5
+2022.1,DENGUE,DENGUE_1,Dengue Berat (Severe Dengue),6
+2022.1,DENGUE,DENGUE_2,Dengue dengan Warning Signs,6
+2022.1,DENGUE,DENGUE_3,Dengue Tanpa Warning Signs,6
+2022.1,DENGUE,DENGUE_4,Demam Mungkin Bukan Dengue,6
+2022.1,TELINGA,TELINGA_1,Mastoiditis,7
+2022.1,TELINGA,TELINGA_2,Infeksi Telinga Akut,7
+2022.1,TELINGA,TELINGA_3,Infeksi Telinga Kronis,7
+2022.1,TELINGA,TELINGA_4,Tidak Ada Infeksi Telinga,7
+2022.1,GIZI,GIZI_1,Gizi Buruk dengan Komplikasi,8
+2022.1,GIZI,GIZI_2,Gizi Buruk Tanpa Komplikasi,8
+2022.1,GIZI,GIZI_3,Gizi Kurang,8
+2022.1,GIZI,GIZI_4,Gizi Baik,8
+2022.1,GIZI,GIZI_5,Berisiko Gizi Lebih,8
+2022.1,GIZI,GIZI_6,Gizi Lebih,8
+2022.1,GIZI,GIZI_7,Obesitas,8
+2022.1,TUMBUH,TUMBUH_1,Sangat Pendek (Severely Stunted),9
+2022.1,TUMBUH,TUMBUH_2,Pendek (Stunted),9
+2022.1,TUMBUH,TUMBUH_3,Normal (PB/U atau TB/U),9
+2022.1,TUMBUH,TUMBUH_4,Tinggi (Tall),9
+2022.1,TUMBUH,TUMBUH_5,Makrosefali,9
+2022.1,TUMBUH,TUMBUH_6,Normal (Lingkar Kepala),9
+2022.1,TUMBUH,TUMBUH_7,Mikrosefali,9
+2022.1,ANEMIA,ANEMIA_1,Anemia Berat,10
+2022.1,ANEMIA,ANEMIA_2,Anemia,10
+2022.1,ANEMIA,ANEMIA_3,Tidak Anemia,10
+2022.1,HIV_S,HIV_S_1,Infeksi HIV Terkonfirmasi,11
+2022.1,HIV_S,HIV_S_2,Terpajan HIV,11
+2022.1,HIV_S,HIV_S_3,Mungkin Bukan Infeksi HIV,11
+2022.1,INFEKSI,INFEKSI_1,Penyakit Sangat Berat/Infeksi Bakteri Berat,40
+2022.1,INFEKSI,INFEKSI_2,Infeksi Bakteri Lokal,40
+2022.1,INFEKSI,INFEKSI_3,Mungkin Bukan Infeksi,40
+2022.1,IKTERUS,IKTERUS_1,Ikterus Berat,41
+2022.1,IKTERUS,IKTERUS_2,Ikterus,41
+2022.1,IKTERUS,IKTERUS_3,Tidak Ada Ikterus,41
+2022.1,DIARE_M,DIARE_M_1,Diare Dehidrasi Berat,42
+2022.1,DIARE_M,DIARE_M_2,Diare Dehidrasi Ringan/Sedang,42
+2022.1,DIARE_M,DIARE_M_3,Diare Tanpa Dehidrasi,42
+2022.1,HIV_M,HIV_M_1,Infeksi HIV Terkonfirmasi,43
+2022.1,HIV_M,HIV_M_2,Terpajan HIV: Mungkin Infeksi HIV,43
+2022.1,HIV_M,HIV_M_3,Infeksi HIV Tidak Diketahui,43
+2022.1,HIV_M,HIV_M_4,Bukan Infeksi HIV,43
+2022.1,BB_ASI,BB_ASI_1,Berat Badan Sangat Rendah Menurut Umur,44
+2022.1,BB_ASI,BB_ASI_2,Berat Badan Rendah Menurut Umur dan/atau Masalah Pemberian ASI,44
+2022.1,BB_ASI,BB_ASI_3,Berat Badan Tidak Rendah Menurut Umur dan Tidak Ada Masalah Pemberian ASI,44
+2022.1,BB_MINUM,BB_MINUM_1,Berat Badan Sangat Rendah Menurut Umur,45
+2022.1,BB_MINUM,BB_MINUM_2,Berat Badan Rendah Menurut Umur dan/atau Masalah Pemberian Minum,45
+2022.1,BB_MINUM,BB_MINUM_3,Berat Badan Tidak Rendah Menurut Umur dan Tidak Ada Masalah Pemberian Minum,45

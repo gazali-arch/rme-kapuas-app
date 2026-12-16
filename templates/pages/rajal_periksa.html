@@ -142,14 +142,14 @@
   <summary class="sec-sum"><h2 id="h-mtbs">{{if .MTBS.Muda}}Bagan MTBS bayi muda (0–&lt;2 bulan){{else}}Bagan MTBS balita sakit (2–59 bulan){{end}} {{template "ss"}}</h2></summary>
   <div class="sec-body">
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/mtbs" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
-    <p class="muted small">Periksa dengan bagan MTBS Kemenkes, lalu catat bagian yang diperiksa, klasifikasi menurut bagan, dan warnanya. Aplikasi tidak menentukan klasifikasi. Warna <strong>Merah</strong>: rujuk segera ke Puskesmas setelah stabilisasi pra-rujukan sesuai kewenangan.</p>
-    <datalist id="mtbs-contoh">{{range .MTBS.Domain}}{{with .Contoh}}<option value="{{.}}"></option>{{end}}{{end}}</datalist>
+    <p class="muted small">Periksa dengan Bagan MTBS 2022, lalu catat bagian yang diperiksa, pilih klasifikasi dari daftar, dan pilih warnanya menurut bagan. Aplikasi tidak menentukan klasifikasi. Warna <strong>Merah</strong>: rujuk segera ke Puskesmas setelah stabilisasi pra-rujukan sesuai kewenangan.</p>
+    {{range .MTBS.Domain}}<datalist id="mtbs-k-{{.Kode}}">{{range .Klasifikasi}}<option value="{{.Nama}}"></option>{{end}}</datalist>{{end}}
     <table class="lk-tbl compact">
       <thead><tr><th>Bagian</th><th>Diperiksa</th><th>Klasifikasi menurut bagan</th><th>Warna</th></tr></thead>
       <tbody>{{range .MTBS.Domain}}{{$k := .Kode}}<tr>
         <td>{{.Nama}}</td>
         <td><select class="form-select form-select-sm" name="mtbs_{{$k}}_ada" aria-label="Diperiksa: {{.Nama}}"><option value="">–</option><option value="ya" {{if eq (index $.F (printf "mtbs_%s_ada" $k)) "ya"}}selected{{end}}>Ya</option><option value="tidak" {{if eq (index $.F (printf "mtbs_%s_ada" $k)) "tidak"}}selected{{end}}>Tidak</option></select></td>
-        <td><input class="form-input" name="mtbs_{{$k}}_klas" list="mtbs-contoh" maxlength="200" value="{{index $.F (printf "mtbs_%s_klas" $k)}}" aria-label="Klasifikasi: {{.Nama}}"></td>
+        <td><input class="form-input" name="mtbs_{{$k}}_klas" list="mtbs-k-{{$k}}" maxlength="200" value="{{index $.F (printf "mtbs_%s_klas" $k)}}" aria-label="Klasifikasi: {{.Nama}}"></td>
         <td><select class="form-select form-select-sm" name="mtbs_{{$k}}_warna" aria-label="Warna: {{.Nama}}"><option value="">–</option>{{range $.MTBS.Warna}}<option {{if eq . (index $.F (printf "mtbs_%s_warna" $k))}}selected{{end}}>{{.}}</option>{{end}}</select></td>
       </tr>{{end}}</tbody>
     </table>

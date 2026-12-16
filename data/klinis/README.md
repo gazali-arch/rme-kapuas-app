@@ -62,3 +62,4 @@
   PICC), kolom `kptl` diambil langsung dari daftar KPTL v2.0 untuk tindakan yang sama, dan sumbernya ditulis di
   `keterangan`. Diagnosis KB memakai ICD-10 WHO kelompok Z30 (mis. Z30.1 pemasangan AKDR, Z30.4 pengawasan obat
   kontrasepsi, Z30.5 pengawasan AKDR, Z30.8 manajemen kontrasepsi lain), bukan ICD-10-CM Amerika (Z30.013, Z30.42, dst.).
+- `mtbs-klasifikasi.csv`: 66 klasifikasi per bagian MTBS/MTBM dari Bagan MTBS 2022 (`rme-kapuas-referensi/juknis/mtbs/bagan-mtbs-2022.pdf`). Kolom: `versi`, `domain` (kode di `mtbs-domain.csv`), `kode`, `nama`, `halaman` (halaman cetak bagan). Hanya nama klasifikasi; warna, kriteria, dan tindakan belum dimasukkan.
