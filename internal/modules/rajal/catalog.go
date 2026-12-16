@@ -68,6 +68,8 @@ type Catalog struct {
 	Frasa         map[string][]Frasa         // per isian
 	Normal        map[string]string          // teks "normal" per isian temuan fisik
 	Vaksin        []Vaksin                   // vaksin program imunisasi (Kunjungan Sehat)
+	ButirANC      []ButirKIA                 // butir layanan ANC terpadu (data/kia/anc.csv)
+	ButirNifas    []ButirKIA                 // butir layanan nifas (data/poned/nifas.csv, Buku KIA)
 	Ambang        map[string][]Ambang        // ambang klasifikasi CKG berversi
 	Lansia        *lansia.Instrumen          // SKILAS dan AKS (CKG lansia)
 	Antro         *antropometri.Standar      // Standar Antropometri Anak (CKG balita dan sekolah)
@@ -140,6 +142,12 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		c.obatByKfa[c.obat[i].Kode] = &c.obat[i]
 	}
 	if c.Vaksin, err = loadVaksin(fsys); err != nil {
+		return nil, err
+	}
+	if c.ButirANC, err = loadButir(fsys, "data/kia/anc.csv"); err != nil {
+		return nil, err
+	}
+	if c.ButirNifas, err = loadButir(fsys, "data/poned/nifas.csv"); err != nil {
 		return nil, err
 	}
 	if c.Ambang, err = loadAmbang(fsys); err != nil {

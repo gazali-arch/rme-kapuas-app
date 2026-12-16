@@ -1,0 +1,22 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<p class="no-print"><a class="btn btn-ghost btn-sm" href="/rme/klaim?bulan={{.Bulan}}">Kembali</a> <button class="btn btn-primary btn-sm" type="button" data-print>{{icon "printer"}} Cetak</button></p>
+<section class="card lembar-cetak" aria-labelledby="h-lembar">
+  <h1 id="h-lembar">Rekap Pelayanan {{.Jenis.Nama}} Peserta JKN</h1>
+  <p class="small">{{.Unit.Nama}} · Bulan pelayanan {{.Periode}} · dicetak {{tgl .Now}} {{jam .Now}} WIB</p>
+  <p class="small muted">Lembar kerja untuk menyiapkan berkas klaim non-kapitasi; disandingkan dengan entri PCare. Bukan penetapan kelayakan atau nilai klaim.</p>
+  <table class="lk-tbl compact">
+    <thead><tr><th>No.</th><th>Nama peserta</th><th>No. kartu JKN</th><th>Tanggal</th><th>Rincian</th><th>Tempat</th><th>Petugas</th><th>Data</th></tr></thead>
+    <tbody>{{range $i, $b := .Baris}}<tr>
+      <td class="mono">{{add $i 1}}</td><td>{{$b.Nama}}</td><td class="mono">{{$b.NoKartu}}</td><td class="mono">{{tgl $b.Tanggal}}</td>
+      <td>{{$b.Rincian}}</td><td>{{$b.Tempat}}</td><td>{{$b.Petugas}}</td><td>{{if $b.Lengkap}}Lengkap{{else}}Belum lengkap{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table>
+  <h2>Berkas pendukung yang dilampirkan</h2>
+  <ul>{{range .Jenis.Berkas}}<li>☐ {{.}}</li>{{end}}<li>☐ Kuitansi kolektif (bermeterai bila nilai di atas Rp5.000.000)</li><li>☐ SPTJM Kepala Puskesmas</li></ul>
+  <div class="ttd-grid">
+    <div>Disusun oleh,<br><br><br>{{.Penyusun}}</div>
+    <div>Mengetahui, Kepala {{.Unit.Nama}}<br><br><br>................................</div>
+  </div>
+</section>
+{{end}}

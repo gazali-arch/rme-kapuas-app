@@ -50,18 +50,49 @@
       <div><label class="form-label" for="imun_ed">Kedaluwarsa (ED)</label><input class="form-input mono" id="imun_ed" name="imun_ed" type="date" value="{{index .F "imun_ed"}}" {{if index .Err "imun_ed"}}aria-invalid="true"{{end}}>{{with index .Err "imun_ed"}}<p class="field-err">{{.}}</p>{{end}}</div>
     </div>
 
-    <h3>ANC</h3>
+    <h3>ANC terpadu {{template "ss"}}</h3>
+    {{if .K1Pustu}}<p class="form-note warn" role="alert">{{icon "info"}} K1 dicatat di Pustu. Rujuk ibu ke dokter Puskesmas untuk pemeriksaan K1 lengkap (Pedoman Kerja Pustu 2024).</p>{{end}}
     <div class="row2">
+      <div><label class="form-label" for="anc_kunjungan">Kunjungan</label>
+        <select class="form-select" id="anc_kunjungan" name="anc_kunjungan" {{if index .Err "anc_kunjungan"}}aria-invalid="true"{{end}}><option value="">Pilih</option>{{range .KunjANC}}<option {{if eq . (index $.F "anc_kunjungan")}}selected{{end}}>{{.}}</option>{{end}}</select>{{with index .Err "anc_kunjungan"}}<p class="field-err">{{.}}</p>{{end}}</div>
       <div><label class="form-label" for="anc_uk">Usia kehamilan (minggu)</label><input class="form-input mono" id="anc_uk" name="anc_uk" value="{{index .F "anc_uk"}}" inputmode="numeric" {{if index .Err "anc_uk"}}aria-invalid="true"{{end}}>{{with index .Err "anc_uk"}}<p class="field-err">{{.}}</p>{{end}}</div>
-      <div><label class="form-label" for="anc_ket">Catatan ANC</label><input class="form-input" id="anc_ket" name="anc_ket" value="{{index .F "anc_ket"}}"></div>
+      <div><label class="form-label" for="anc_tfu">Tinggi fundus uteri (cm)</label><input class="form-input mono" id="anc_tfu" name="anc_tfu" value="{{index .F "anc_tfu"}}" inputmode="numeric" {{if index .Err "anc_tfu"}}aria-invalid="true"{{end}}>{{with index .Err "anc_tfu"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="anc_djj">Denyut jantung janin (/menit)</label><input class="form-input mono" id="anc_djj" name="anc_djj" value="{{index .F "anc_djj"}}" inputmode="numeric" {{if index .Err "anc_djj"}}aria-invalid="true"{{end}}>{{with index .Err "anc_djj"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="anc_presentasi">Presentasi janin</label>
+        <select class="form-select" id="anc_presentasi" name="anc_presentasi"><option value="">Pilih</option>{{range .Presentasi}}<option {{if eq . (index $.F "anc_presentasi")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="anc_ttd">Tablet Tambah Darah diberikan (tablet)</label><input class="form-input mono" id="anc_ttd" name="anc_ttd" value="{{index .F "anc_ttd"}}" inputmode="numeric" {{if index .Err "anc_ttd"}}aria-invalid="true"{{end}}>{{with index .Err "anc_ttd"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="anc_status_t">Status imunisasi T</label>
+        <select class="form-select" id="anc_status_t" name="anc_status_t"><option value="">Pilih</option>{{range .StatusT}}<option {{if eq . (index $.F "anc_status_t")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="anc_rekomendasi">Kesimpulan</label>
+        <select class="form-select" id="anc_rekomendasi" name="anc_rekomendasi"><option value="">Pilih</option>{{range .Rekomendasi}}<option {{if eq . (index $.F "anc_rekomendasi")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
     </div>
+    <div class="cek-grid" role="group" aria-label="Layanan ANC yang diberikan">
+      {{range .ButirANC}}<label class="cek"><input type="checkbox" name="anc_butir" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}
+    </div>
+    <div><label class="form-label" for="anc_ket">Catatan ANC</label><input class="form-input" id="anc_ket" name="anc_ket" value="{{index .F "anc_ket"}}"></div>
 
-    <h3>KB</h3>
+    <h3>Nifas {{template "ss"}}</h3>
+    <div class="row2">
+      <div><label class="form-label" for="nifas_kf">Kunjungan nifas</label>
+        <select class="form-select" id="nifas_kf" name="nifas_kf" {{if index .Err "nifas_kf"}}aria-invalid="true"{{end}}><option value="">Pilih</option>{{range .KunjNifas}}<option {{if eq . (index $.F "nifas_kf")}}selected{{end}}>{{.}}</option>{{end}}</select>{{with index .Err "nifas_kf"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="nifas_lokhia">Lokhia</label>
+        <select class="form-select" id="nifas_lokhia" name="nifas_lokhia"><option value="">Pilih</option>{{range .Lokhia}}<option {{if eq . (index $.F "nifas_lokhia")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    </div>
+    <div class="cek-grid" role="group" aria-label="Layanan nifas yang diberikan">
+      {{range .ButirNifas}}<label class="cek"><input type="checkbox" name="nifas_butir" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}
+    </div>
+    <div><label class="form-label" for="nifas_ket">Catatan nifas</label><input class="form-input" id="nifas_ket" name="nifas_ket" value="{{index .F "nifas_ket"}}"></div>
+
+    <h3>KB {{template "ss"}}</h3>
     <div class="row2">
       <div><label class="form-label" for="kb_metode">Metode</label>
         <select class="form-select" id="kb_metode" name="kb_metode" {{if index .Err "kb_metode"}}aria-invalid="true"{{end}}><option value="">Pilih</option>{{range .KB}}<option {{if eq . (index $.F "kb_metode")}}selected{{end}}>{{.}}</option>{{end}}</select>{{with index .Err "kb_metode"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="kb_kunjungan">Jenis kunjungan KB</label>
+        <select class="form-select" id="kb_kunjungan" name="kb_kunjungan" {{if index .Err "kb_kunjungan"}}aria-invalid="true"{{end}}><option value="">Pilih</option>{{range .KunjKB}}<option {{if eq . (index $.F "kb_kunjungan")}}selected{{end}}>{{.}}</option>{{end}}</select>{{with index .Err "kb_kunjungan"}}<p class="field-err">{{.}}</p>{{end}}</div>
       <div><label class="form-label" for="kb_ket">Catatan KB</label><input class="form-input" id="kb_ket" name="kb_ket" value="{{index .F "kb_ket"}}"></div>
     </div>
+    <label class="cek"><input type="checkbox" name="kb_pasca_salin" value="ya" {{if eq (index .F "kb_pasca_salin") "ya"}}checked{{end}}> KB pasca salin atau pasca keguguran</label>
+    <label class="cek"><input type="checkbox" name="kb_ic" value="ya" {{if eq (index .F "kb_ic") "ya"}}checked{{end}} {{if index .Err "kb_ic"}}aria-invalid="true"{{end}}> Persetujuan tindakan tertulis (informed consent) sudah ditandatangani (wajib untuk Implan, IUD, MOW, MOP)</label>{{with index .Err "kb_ic"}}<p class="field-err">{{.}}</p>{{end}}
 
     <h3>Konseling</h3>
     <div><label class="form-label" for="konseling_topik">Topik</label><input class="form-input" id="konseling_topik" name="konseling_topik" value="{{index .F "konseling_topik"}}" {{if index .Err "konseling_topik"}}aria-invalid="true"{{end}}>{{with index .Err "konseling_topik"}}<p class="field-err">{{.}}</p>{{end}}</div>

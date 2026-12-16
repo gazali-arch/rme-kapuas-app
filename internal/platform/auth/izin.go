@@ -27,6 +27,7 @@ const (
 	IzinDinkes        Izin = "dinkes"              // ruang kerja A-Dinkes (/dinkes): pantauan lintas Puskesmas, hanya peran Dinkes
 	IzinLabkesda      Izin = "labkesda"            // ruang kerja Labkesda (/labkesda); selain izin, petugas wajib bertugas di Labkesda
 	IzinGFK           Izin = "gfk"                 // ruang kerja GFK Kabupaten (/gfk): stok pusat, LPLPO, SBBK. Tanpa data pasien
+	IzinKlaimJKN      Izin = "klaim.jkn"           // daftar kerja klaim non-kapitasi JKN (nama dan nomor kartu peserta, tanpa diagnosis)
 	IzinKredensial    Izin = "bridging.kredensial" // mengisi kredensial bridging PCare/SATUSEHAT/SISRUTE Puskesmas sendiri (AGENTS 14)
 )
 
@@ -41,8 +42,8 @@ var matriks = map[string][]Izin{
 	// nakes_pustu memeriksa pasien di titik layanan desanya. Isi pemeriksaan dibuka lewat layar Rawat Jalan yang
 	// sama, tetapi hanya untuk kunjungan di desa penugasannya (dicek di modul rajal). Tanpa antrean poli dan UGD.
 	"nakes_pustu":         {IzinPustu, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
-	"kapus":               {IzinAdmin, IzinLaporan, IzinIsiLaporan, IzinSahkanLaporan, IzinManajemen, IzinIdentitas, IzinPengaturan},
-	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinKredensial, IzinLaporan, IzinIsiLaporan, IzinManajemen, IzinPengaturan},
+	"kapus":               {IzinAdmin, IzinKlaimJKN, IzinLaporan, IzinIsiLaporan, IzinSahkanLaporan, IzinManajemen, IzinIdentitas, IzinPengaturan},
+	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinKredensial, IzinKlaimJKN, IzinLaporan, IzinIsiLaporan, IzinManajemen, IzinPengaturan},
 	"apoteker_unit":       {IzinApotek, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"lab_analyst":         {IzinLab, IzinLabkesda, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"pj_klaster":          {IzinLaporan, IzinIsiLaporan, IzinManajemen, IzinPengaturan},

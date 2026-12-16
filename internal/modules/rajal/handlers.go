@@ -399,6 +399,11 @@ type sehatPage struct {
 	Vaksin  []Vaksin
 	KB      []string
 	Syarat  []string // alasan belum boleh diselesaikan
+
+	ButirANC, ButirNifas                                         []Pilihan
+	KunjANC, KunjNifas, Presentasi, StatusT, Rekomendasi, KunjKB []string
+	Lokhia                                                       []string
+	K1Pustu                                                      bool // ANC K1 dicatat di Pustu: pengingat rujuk dokter
 }
 
 func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
@@ -414,6 +419,15 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 		l.On = contains(e.Multi["layanan"], l.Nilai)
 		d.Layanan = append(d.Layanan, l)
 	}
+	for _, x := range h.s.Cat.ButirANC {
+		d.ButirANC = append(d.ButirANC, Pilihan{Nilai: x.Kode, Label: x.Label, On: contains(e.Multi["anc_butir"], x.Kode)})
+	}
+	for _, x := range h.s.Cat.ButirNifas {
+		d.ButirNifas = append(d.ButirNifas, Pilihan{Nilai: x.Kode, Label: x.Label, On: contains(e.Multi["nifas_butir"], x.Kode)})
+	}
+	d.KunjANC, d.KunjNifas, d.Presentasi, d.StatusT, d.Rekomendasi, d.KunjKB = KunjunganANC, KunjunganNifas, PresentasiJanin, StatusT, RekomendasiANC, KunjunganKB
+	d.Lokhia = LokhiaNifas
+	d.K1Pustu = RisikoK1Pustu(row.K, e.Fields)
 	return d
 }
 
