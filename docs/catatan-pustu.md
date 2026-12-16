@@ -86,6 +86,18 @@ pemeriksaan (Rawat Jalan, Kunjungan Sehat, CKG) masih memakai layout RME.
   **Pemantauan lanjutan di Posyandu/kunjungan rumah** (pengganti Rujuk ke FKRTL dan Rujuk ke rawat inap).
 - Poli TB/paru dan poli gigi tidak ada di pilihan layanan Pustu.
 
+## Obat pelimpahan wewenang
+
+- Daftar contoh dari Zali (Desember 2026; SK pelimpahan tiap Puskesmas tidak memuat daftar khusus):
+  `data/klinis/obat-pelimpahan-pustu.csv`, 24 butir dalam 7 kelompok (analgesik, saluran cerna, respirasi-alergi,
+  antibiotik ketat, topikal, suplemen KIA, stabilisasi pra-rujukan). Tiap butir dicocokkan ke obat Fornas menurut awalan
+  nama dan sediaan yang dikecualikan (mis. Paracetamol tablet/sirup ya, infus tidak; Amoxicillin ya, kombinasi
+  klavulanat tidak; Epinefrin 1 mg/mL ya, kombinasi lidokain tidak).
+- Di kunjungan Pustu, obat di luar daftar **ditolak**, kecuali dipilih sebagai **lanjutan resep dokter Puskesmas**
+  (tercatat di resep dan jejak aktivitas). Dokter di gedung Puskesmas tidak dibatasi.
+- Butir **ketat** (antibiotik, loperamide/attapulgite, salbutamol, epinefrin, Ringer Laktat) diberi tanda dan peringatan
+  lunak saat menyelesaikan: indikasi jelas, durasi terukur, dievaluasi dokter penanggung jawab.
+
 ## Belum dibuat
 
 - Pemantauan lanjutan belum masuk otomatis ke daftar tindak lanjut kader Posyandu (tahap 4 rencana pedoman).

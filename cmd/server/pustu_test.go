@@ -326,3 +326,54 @@ func TestPustuLayananSiklusHidup(t *testing.T) {
 		t.Error("layar KIA-KB harus Kunjungan Sehat dengan pengingat rujuk K1")
 	}
 }
+
+// TestPustuObatPelimpahan: di Pustu, obat di luar daftar pelimpahan wewenang ditolak kecuali sebagai lanjutan resep
+// dokter Puskesmas; antibiotik bertanda ketat dan memunculkan peringatan saat menyelesaikan.
+func TestPustuObatPelimpahan(t *testing.T) {
+	srv := testServer(t)
+	pu := tamu(t, srv)
+	if code, j, _ := pu.masukCoba(t, "pustu1", "demo"); code != http.StatusOK || !j.OK {
+		t.Fatalf("masuk pustu1 = %d", code)
+	}
+	if code, _ := pu.post(t, "/rme/pustu/daftar", url.Values{"pasien": {"P-0002"}, "titik": {"upk-6203092005-03"}, "penjamin": {"UMUM"}, "layanan": {"pengobatan"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("daftar = %d", code)
+	}
+	_, page, _ := pu.get(t, "/rme/pustu", nil)
+	m := regexp.MustCompile(`/rme/poli/(V-\d+)/mulai`).FindStringSubmatch(page)
+	if m == nil {
+		t.Fatal("kunjungan tidak tampil")
+	}
+	vid := m[1]
+	pu.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	const amlodipine, amoxicillin = "92001058", "92001105"
+	if code, body := pu.post(t, "/rme/poli/"+vid+"/resep", url.Values{"kfa": {amlodipine}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(body, "di luar daftar pelimpahan wewenang Pustu") {
+		t.Fatalf("amlodipine tanpa lanjutan = %d, want 422", code)
+	}
+	if _, saran, _ := pu.get(t, "/rme/poli/saran/obat?q=amlodipine&v="+vid, nil); !strings.Contains(saran, "hanya lanjutan resep dokter") || !strings.Contains(saran, `name="lanjutan" value="ya"`) {
+		t.Error("saran obat di Pustu harus menandai obat di luar pelimpahan")
+	}
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/resep", url.Values{"kfa": {amlodipine}, "lanjutan": {"ya"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("amlodipine sebagai lanjutan resep dokter = %d", code)
+	}
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/resep", url.Values{"kfa": {amoxicillin}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("amoxicillin (pelimpahan) = %d", code)
+	}
+	_, page, _ = pu.get(t, "/rme/poli/periksa/"+vid, nil)
+	for _, want := range []string{"lanjutan resep dokter", "pelimpahan wewenang", "ketat: evaluasi dokter", "Daftar obat pelimpahan wewenang Pustu"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("layar periksa Pustu tidak memuat %q", want)
+		}
+	}
+	// Dokter di gedung Puskesmas tidak dibatasi daftar pelimpahan.
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	mg := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if mg == nil {
+		t.Fatalf("daftar gedung gagal: %q", h.Get("Location"))
+	}
+	dok := masuk(t, srv, "dokter1")
+	dok.post(t, "/rme/poli/"+mg[1]+"/mulai", nil, nil)
+	if code, _ := dok.post(t, "/rme/poli/"+mg[1]+"/resep", url.Values{"kfa": {amlodipine}}, nil); code != http.StatusSeeOther {
+		t.Errorf("dokter meresepkan amlodipine di gedung = %d", code)
+	}
+}
