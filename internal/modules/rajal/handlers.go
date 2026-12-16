@@ -34,6 +34,8 @@ type Handler struct {
 	Arsip ArsipRM
 	// Lab membaca hasil laboratorium tervalidasi. nil: hasil lab tidak ditampilkan (uji unit).
 	Lab PembacaLab
+	// PoCT menyimpan hasil PoCT yang dikerjakan nakes Pustu. nil: kolom hasil PoCT tidak tampil (uji unit).
+	PoCT PengisiPoCT
 }
 
 // oleh mengembalikan pelaku aksi untuk jejak aktivitas: akun, peran aktif, dan Puskesmas.
@@ -56,6 +58,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/poli/{vid}/mulai", h.jaga(h.mulai))
 	mux.HandleFunc("GET /rme/poli/periksa/{vid}", h.jaga(h.periksa))
 	mux.HandleFunc("POST /rme/poli/{vid}/simpan/{bagian}", h.jaga(h.simpan))
+	mux.HandleFunc("POST /rme/poli/{vid}/poct", h.jaga(h.poctSimpan))
 	mux.HandleFunc("GET /rme/poli/saran/icd", h.saranICD)
 	mux.HandleFunc("GET /rme/poli/saran/obat", h.saranObat)
 	mux.HandleFunc("POST /rme/poli/{vid}/dx", h.jaga(h.dxTambah))
@@ -295,6 +298,7 @@ type periksaPage struct {
 	LabHasil  []HasilLabRingkas // hasil laboratorium tervalidasi
 	LabOleh   string            // analis yang memvalidasi
 	LabTunggu bool              // ada order lab yang hasilnya belum divalidasi
+	PoCTIsi   []PoCTIsi         // kolom hasil PoCT yang harus diisi nakes Pustu
 	Templates []Template
 	Warn      []Peringatan
 	Syarat    []string // syarat wajib yang belum dipenuhi (mis. resep tanpa dosis atau jumlah)
@@ -330,12 +334,24 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	d.Tab = "periksa"
 	d.Edukasi = pilihan(OpsiEdukasi, e.Multi["edukasi"])
 	for _, l := range h.s.Cat.Lab {
-		if row.K.TitikLayanan != "" {
-			break // Pustu tidak punya laboratorium
+		if row.K.TitikLayanan != "" && !l.PoCT {
+			continue // Pustu hanya mengerjakan pemeriksaan PoCT; selain itu spesimen dirujuk ke Puskesmas
 		}
-		d.Lab = append(d.Lab, Pilihan{Nilai: l.Kode, Label: l.Nama + " (LOINC " + l.LOINC + ")", On: contains(e.Multi["lab"], l.Kode)})
+		label := l.Nama
+		if l.LOINC != "" {
+			label += " (LOINC " + l.LOINC + ")"
+		}
+		d.Lab = append(d.Lab, Pilihan{Nilai: l.Kode, Label: label, On: contains(e.Multi["lab"], l.Kode)})
 	}
 	d.LabHasil, d.LabOleh, d.LabTunggu = h.hasilLab(row.K.ID, e)
+	if row.K.TitikLayanan != "" && h.PoCT != nil && d.LabHasil == nil {
+		sementara := h.PoCT.NilaiPoCT(row.K.ID)
+		for _, k := range e.Multi["lab"] {
+			if l, ok := h.s.Cat.LabByKode(k); ok && l.PoCT {
+				d.PoCTIsi = append(d.PoCTIsi, PoCTIsi{Def: l, Nilai: sementara[k]})
+			}
+		}
+	}
 	d.Tindakan = h.s.Cat.Tindakan
 	d.PORISPA = ISPANonPneumonia(e.Dx)
 	d.Stat = statusBagian(e, d.Err, d.PORISPA)
@@ -547,12 +563,54 @@ func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	nama := r.PathValue("bagian")
-	// Pustu tidak punya laboratorium: order lab dari kunjungan Pustu diabaikan (keputusan Zali, Desember 2026).
+	// Pustu hanya mengerjakan pemeriksaan PoCT (Pedoman Kerja Pustu 2024 hlm. 346): order lab selain PoCT diabaikan.
 	if row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid")); ok && row.K.TitikLayanan != "" {
-		r.PostForm.Del("lab")
+		var poct []string
+		for _, k := range r.PostForm["lab"] {
+			if l, ada := h.s.Cat.LabByKode(k); ada && l.PoCT {
+				poct = append(poct, k)
+			}
+		}
+		r.PostForm["lab"] = poct
 	}
 	err := h.s.Simpan(r.PathValue("vid"), nama, single, r.PostForm, h.oleh(r))
 	h.ulang(w, r, err, nama)
+}
+
+// PoCTIsi adalah satu kolom hasil PoCT pada layar pemeriksaan Pustu.
+type PoCTIsi struct {
+	Def   LabDef
+	Nilai string
+}
+
+// poctSimpan menyimpan hasil PoCT kunjungan Pustu. Setelah semua pemeriksaan yang diminta terisi, hasil tervalidasi atas
+// nama pemeriksa dan terkunci.
+func (h *Handler) poctSimpan(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	vid := r.PathValue("vid")
+	row, ok := h.s.Lk.KunjunganByID(vid)
+	if !ok || row.K.TitikLayanan == "" || h.PoCT == nil {
+		http.NotFound(w, r)
+		return
+	}
+	e := h.s.Get(vid)
+	if e.Selesai {
+		h.ulang(w, r, ErrTerkunci, "penunjang")
+		return
+	}
+	nilai := map[string]string{}
+	for _, k := range e.Multi["lab"] {
+		nilai[k] = r.PostFormValue("poct_" + k)
+	}
+	nama := ""
+	if sess, ada := auth.FromContext(r.Context()); ada {
+		nama = sess.Nama
+	}
+	_, err := h.PoCT.IsiPoCT(r.Context(), row, h.s.Lk.UnitKunjungan(vid), nilai, nama, h.oleh(r))
+	h.ulang(w, r, err, "penunjang")
 }
 
 // ---------- Saran (fragmen untuk kotak pencarian) ----------

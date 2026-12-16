@@ -1,9 +1,13 @@
 package rajal
 
 import (
+	"context"
 	"fmt"
 	"io/fs"
 	"strings"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
 
 // Pemeriksaan laboratorium dari data/klinis/lab-pemeriksaan.csv (berversi; kode LOINC tidak ditulis di kode, AGENTS 10.3).
@@ -22,6 +26,9 @@ type LabDef struct {
 	Kelompok                         string   // kelompok pemeriksaan Formulir 10 bagian IV (hematologi, kimia_klinik, ...)
 	Tarif                            string   // kode tarif retribusi (data/tarif/tarif-puskesmas.csv); kosong bila tidak ditarik
 	Pilihan                          []string // tipe pilihan; kosong untuk tipe angka
+	Abnormal                         []string // pilihan yang bermakna abnormal (mis. Positif, Reaktif), bertanda TandaAbnormal
+	PoCT                             bool     // dapat dikerjakan sendiri di Pustu dengan Point of Care Testing (Pedoman Kerja Pustu 2024 hlm. 346)
+	Sensitif                         bool     // hasil sensitif (HIV, sifilis, hepatitis): tidak ditampilkan pada verifikasi QR publik
 	RujukanL, RujukanP, Kritis       Rentang
 }
 
@@ -57,6 +64,7 @@ const (
 	TandaTinggi       = "H"
 	TandaKritisRendah = "LL"
 	TandaKritisTinggi = "HH"
+	TandaAbnormal     = "A" // hasil kualitatif bermakna abnormal (Positif atau Reaktif)
 )
 
 // TandaiHasil menilai hasil terhadap rujukan dan batas kritis. ok false bila nilai tidak sah (bukan angka satu
@@ -66,6 +74,11 @@ func (d LabDef) TandaiHasil(nilai, jk string) (tanda string, ok bool) {
 	if !d.Angka() {
 		for _, p := range d.Pilihan {
 			if strings.EqualFold(p, nilai) {
+				for _, a := range d.Abnormal {
+					if strings.EqualFold(a, p) {
+						return TandaAbnormal, true
+					}
+				}
 				return TandaNormal, true
 			}
 		}
@@ -138,7 +151,8 @@ func loadLab(fsys fs.FS) ([]LabDef, error) {
 	var out []LabDef
 	ada := map[string]bool{}
 	for i, r := range rows {
-		d := LabDef{Versi: r["versi"], Kode: r["kode"], Nama: r["nama"], LOINC: r["loinc"], Satuan: r["satuan"], Tarif: r["tarif"], Kelompok: r["kelompok_f10"]}
+		d := LabDef{Versi: r["versi"], Kode: r["kode"], Nama: r["nama"], LOINC: r["loinc"], Satuan: r["satuan"], Tarif: r["tarif"], Kelompok: r["kelompok_f10"],
+			PoCT: r["poct"] == "ya", Sensitif: r["sensitif"] == "ya"}
 		if d.Kode == "" || d.Nama == "" || ada[d.Kode] || (r["tipe"] != "angka" && r["tipe"] != "pilihan") {
 			return nil, fmt.Errorf("lab-pemeriksaan.csv baris %d tidak valid", i+2)
 		}
@@ -147,6 +161,14 @@ func loadLab(fsys fs.FS) ([]LabDef, error) {
 			d.Pilihan = strings.Split(r["pilihan"], ";")
 			if len(d.Pilihan) < 2 {
 				return nil, fmt.Errorf("lab-pemeriksaan.csv baris %d: pilihan kurang", i+2)
+			}
+			if r["abnormal"] != "" {
+				d.Abnormal = strings.Split(r["abnormal"], ";")
+				for _, a := range d.Abnormal {
+					if !contains(d.Pilihan, a) {
+						return nil, fmt.Errorf("lab-pemeriksaan.csv baris %d: abnormal %q bukan salah satu pilihan", i+2, a)
+					}
+				}
 			}
 		} else {
 			var e1, e2, e3 error
@@ -176,6 +198,13 @@ func (c *Catalog) LabByKode(kode string) (LabDef, bool) {
 type HasilLabRingkas struct {
 	Nama, Nilai, Satuan, Rujukan, Tanda string
 	Kritis                              bool
+}
+
+// PengisiPoCT mengisi dan membaca hasil PoCT yang dikerjakan nakes Pustu sendiri (dipenuhi modul lab). Hasil langsung
+// tervalidasi atas nama pemeriksa setelah semua pemeriksaan yang diminta terisi.
+type PengisiPoCT interface {
+	IsiPoCT(ctx context.Context, b loket.Baris, unit string, nilai map[string]string, nama string, oleh audit.Pelaku) (selesai bool, err error)
+	NilaiPoCT(vid string) map[string]string
 }
 
 // PembacaLab membaca hasil laboratorium yang sudah divalidasi untuk satu kunjungan (dipenuhi modul lab).

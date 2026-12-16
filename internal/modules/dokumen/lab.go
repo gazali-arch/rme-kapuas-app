@@ -44,6 +44,8 @@ type BarisLab struct {
 	Rujukan string `json:"rujukan"`
 	Tanda   string `json:"tanda"`
 	LOINC   string `json:"loinc"`
+	// Sensitif menandai hasil yang tidak ditampilkan pada verifikasi QR publik lapis kedua (tetap tercetak di lembar hasil).
+	Sensitif bool `json:"-"`
 }
 
 // DataHasilLab adalah isi data.json template hasil_lab.typ.
@@ -74,7 +76,7 @@ type DataPasien struct {
 	Umur string `json:"umur"`
 }
 
-var teksTanda = map[string]string{"": "", "N": "", "L": "Rendah", "H": "Tinggi", "LL": "Kritis rendah", "HH": "Kritis tinggi"}
+var teksTanda = map[string]string{"": "", "N": "", "L": "Rendah", "H": "Tinggi", "LL": "Kritis rendah", "HH": "Kritis tinggi", "A": "Abnormal"}
 
 // TeksTanda menulis tanda hasil untuk dicetak; kode tidak dikenal dicetak apa adanya.
 func TeksTanda(t string) string {
@@ -100,7 +102,7 @@ func DataLab(u loket.Unit, b loket.Baris, h lab.Hasil, order []rajal.LabDef, now
 	for _, o := range order {
 		x, _ := h.Nilai(o.Kode)
 		d.Baris = append(d.Baris, BarisLab{Nama: o.Nama, Hasil: atauStrip(x.Nilai), Satuan: o.Satuan, Rujukan: o.TeksRujukan(b.P.JK),
-			Tanda: TeksTanda(x.Tanda), LOINC: o.LOINC})
+			Tanda: TeksTanda(x.Tanda), LOINC: o.LOINC, Sensitif: o.Sensitif})
 		d.Kritis = d.Kritis || rajal.Kritis(x.Tanda)
 	}
 	return d
@@ -138,7 +140,11 @@ func infoLab(t temuanLab, kode string) Info {
 func (p *Pemeriksa) rincianLab(t temuanLab) []Pasangan {
 	d := DataLab(t.U, t.B, t.H, p.Lab.Order(t.H.VID), p.Now())
 	out := []Pasangan{{"Nama pasien", d.Pasien.Nama}, {"Tanggal kunjungan", d.Kunjungan}, {"Divalidasi", d.Validator + ", " + d.Divalidasi}}
+	tahan := false
 	for _, x := range d.Baris {
+		if x.Sensitif {
+			tahan = true
+		}
 		v := x.Hasil
 		if x.Satuan != "" {
 			v += " " + x.Satuan
@@ -146,7 +152,13 @@ func (p *Pemeriksa) rincianLab(t temuanLab) []Pasangan {
 		if x.Tanda != "" {
 			v += " (" + x.Tanda + ")"
 		}
+		if x.Sensitif {
+			continue // hasil sensitif tidak ditampilkan pada verifikasi publik (AGENTS 3.7; PRD Pasal 33 UU PDP)
+		}
 		out = append(out, Pasangan{x.Nama, v})
+	}
+	if tahan {
+		out = append(out, Pasangan{"Catatan", "Sebagian hasil sensitif tidak ditampilkan di sini; hasil sensitif tidak ditampilkan di verifikasi publik, tanyakan langsung kepada petugas."})
 	}
 	return out
 }

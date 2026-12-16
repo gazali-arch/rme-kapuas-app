@@ -49,6 +49,9 @@ func TestTarifLabDanPaketAdaDiMaster(t *testing.T) {
 		ada[x.Kode] = true
 	}
 	for _, d := range cat.Lab {
+		if d.Tarif == "" && d.PoCT {
+			continue // PoCT tanpa butir tarif yang sepadan di Perda 1/2024 (mis. anti-HCV, leptospira, rotavirus): tidak ditagih
+		}
 		if d.Tarif == "" || !ada[d.Tarif] {
 			t.Errorf("lab %s: kode tarif %q tidak ada di master tarif", d.Kode, d.Tarif)
 		}
