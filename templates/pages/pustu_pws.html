@@ -1,0 +1,29 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "pustu_head" .}}
+{{if not .AdaDesa}}
+<section class="card"><div class="empty">{{icon "map-pin"}}<p>{{.Alasan}}</p></div></section>
+{{else if not .PWS}}
+<section class="card"><div class="empty">{{icon "chart-column"}}<p>PWS desa belum tersedia di lingkungan ini.</p></div></section>
+{{else}}
+<section class="card" aria-labelledby="h-pws">
+  <h2 id="h-pws">PWS desa · Desa {{.Desa.Nama}} · {{.Periode}}</h2>
+  <form class="inline-form" method="get" action="/rme/pustu/pws">
+    <label class="small" for="bulan">Bulan</label>
+    <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    <button class="btn btn-outline" type="submit">Tampilkan</button>
+    <a class="btn btn-ghost btn-sm" href="/rme/pustu">Kembali ke Pustu</a>
+  </form>
+  <table class="lk-tbl compact">
+    <thead><tr><th>Indikator</th><th class="r">Capaian bulan ini</th><th class="r">Sasaran tahun {{.PWSTahun}}</th><th class="r">Capaian / sasaran tahunan</th></tr></thead>
+    <tbody>{{range .PWS.Baris}}<tr>
+      <td>{{.Indikator.Nama}}</td>
+      <td class="r mono">{{.Capaian}}</td>
+      <td class="r mono">{{if .AdaSasaran}}{{.Sasaran}}{{else if .Indikator.Kelompok}}<span class="muted small">belum tersedia</span>{{else}}–{{end}}</td>
+      <td class="r mono">{{.PersenTeks}}</td>
+    </tr>{{end}}</tbody>
+  </table>
+  <p class="muted small">Ringkasan sederhana, bukan PWS resmi: angka adalah jumlah pasien unik dalam satu bulan dari kunjungan yang sudah diselesaikan di {{.Unit.Nama}}, menurut desa tempat tinggal pasien. Warga yang berobat ke Puskesmas lain tidak terhitung. Sasaran tahunan adalah kelompok umur terdekat dari KMK 920/2025, dan hanya tersedia untuk tahun 2027–2030. Kuadran, target indikator, dan capaian kumulatif tahunan belum ada.</p>
+</section>
+{{end}}
+{{end}}

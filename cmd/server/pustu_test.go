@@ -701,3 +701,24 @@ func TestPustuKunjunganRumah(t *testing.T) {
 		t.Errorf("rekap mingguan untuk admin = %d, want 403", code)
 	}
 }
+
+// TestPWSDesa: nakes Pustu melihat ringkasan PWS desanya; Kapus melihat semua desa wilayah kerja; peran lain ditolak.
+func TestPWSDesa(t *testing.T) {
+	srv := testServer(t)
+	pu := tamu(t, srv)
+	if code, j, _ := pu.masukCoba(t, "pustu1", "demo"); code != http.StatusOK || !j.OK {
+		t.Fatalf("masuk pustu1 = %d", code)
+	}
+	code, page, _ := pu.get(t, "/rme/pustu/pws", nil)
+	if code != http.StatusOK || !strings.Contains(page, "PWS desa") || !strings.Contains(page, "Ibu hamil dengan kunjungan ANC K1") || !strings.Contains(page, "bukan PWS resmi") {
+		t.Errorf("PWS desa Pustu = %d", code)
+	}
+	if code, _, _ := pu.get(t, "/rme/laporan/pws", nil); code != http.StatusForbidden {
+		t.Errorf("PWS per desa untuk nakes Pustu = %d, want 403", code)
+	}
+	kap := masuk(t, srv, "kapus1")
+	code, page, _ = kap.get(t, "/rme/laporan/pws", nil)
+	if code != http.StatusOK || !strings.Contains(page, "PWS per desa") || !strings.Contains(page, "Desa/kelurahan") || !strings.Contains(page, "K4+") {
+		t.Errorf("PWS per desa Kapus = %d", code)
+	}
+}

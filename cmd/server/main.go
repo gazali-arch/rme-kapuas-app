@@ -562,6 +562,11 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	jejak.Routes(mux)
 	ph := pustu.New(cfg, rend, store)
 	ph.Rj, ph.Farmasi, ph.Inap = periksa, farmasi, inap // resep dan sub-stok obat desa
+	ph.Sasaran = func(tahun int, kodeDesa, kelompok string) (int, bool) {
+		_, _, jml, ok := lap.Sasaran.Nilai(tahun, kodeDesa, kelompok)
+		return jml, ok
+	}
+	lap.PWS = ph.Sasaran
 	ph.Routes(mux)
 	posMaster, err := posyandu.MuatMaster(rmekapuas.Assets, cat)
 	if err != nil {

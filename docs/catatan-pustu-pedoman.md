@@ -94,7 +94,7 @@ lainnya sesuai alur ILP*. Mode CKG Pustu sudah ada.
   gedung lewat ASIK; kader lewat ASIK/WhatsApp. **Wilayah tanpa internet: pencatatan manual, dilaporkan minimal saat
   lokmin.** Arti untuk aplikasi: mode tanpa sinyal Pustu (tahap 3 di `catatan-pustu.md`) sesuai pedoman.
 - PJ PWS di Pustu: input data, pantau PWS, umpan balik ke Posyandu/kader, tindak lanjut, paparan di lokmin.
-  *Sudah ada:* mesin PWS sampai level desa dan Posyandu (AGENTS 11). *Belum:* dasbor PWS untuk nakes Pustu (desa
+  *Sudah ada:* ringkasan PWS sederhana per desa (bukan mesin PWS lengkap menurut AGENTS 11, lihat `catatan-pustu.md`). *Belum:* kuadran, target, dan capaian tahunan (ringkasan desa untuk nakes Pustu sudah ada) (desa
   penugasan saja).
 - SATUSEHAT: koleksi Postman tidak punya alur khusus Pustu. Pustu dikirim sebagai **Location** di bawah Organization
   Puskesmas ("00. Membuat Struktur Organisasi dan Lokasi"), sedangkan isi layanan memakai use case yang sama dengan
