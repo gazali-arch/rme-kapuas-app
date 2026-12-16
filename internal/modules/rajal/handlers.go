@@ -437,7 +437,21 @@ type sehatPage struct {
 	KunjNeo                                                      []string
 	NeoSaran                                                     string // saran KN menurut umur hari, kosong di luar 0–28 hari
 	Lokhia                                                       []string
-	K1Pustu                                                      bool // ANC K1 dicatat di Pustu: pengingat rujuk dokter
+	K1Pustu                                                      bool        // ANC K1 dicatat di Pustu: pengingat rujuk dokter
+	PTM                                                          *halamanPTM // layanan PTM dewasa atau Lansia di Pustu
+}
+
+// halamanPTM adalah data bagian skrining PTM dewasa dan lansia pada layar Kunjungan Sehat.
+type halamanPTM struct {
+	Lansia             bool
+	Ukur, Catat        []SkriningPTM
+	Opsi               []string
+	Hasil              []HasilCKG
+	PerluTD2, PerluGDS bool
+	WajibGDS           bool
+	Ins                *lansia.Instrumen
+	Geri               GeriatriCKG
+	Err                map[string]string
 }
 
 func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
@@ -466,6 +480,31 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 	}
 	d.KunjNeo, d.NeoSaran = KunjunganNeonatal, SaranKN(UmurHari(row.P, b.Now))
 	d.K1Pustu = RisikoK1Pustu(row.K, e.Fields)
+	if LayananPTMLansia(row.K) {
+		umur := UmurTahun(row.P, b.Now)
+		p := &halamanPTM{Lansia: umur >= 60, Opsi: OpsiPTM, Err: ValidasiCKG(e.Fields)}
+		for _, x := range h.s.Cat.PTM {
+			if x.Jenis == PTMUkur {
+				p.Ukur = append(p.Ukur, x)
+			} else {
+				p.Catat = append(p.Catat, x)
+			}
+		}
+		p.Hasil = h.s.Cat.HasilPTM(e.Fields, row.P.JK)
+		_, _, p.PerluTD2, _ = TDDipakai(e.Fields)
+		_, p.PerluGDS, _ = GDSDipakai(e.Fields)
+		p.WajibGDS = h.s.Cat.perluGDS(e.Fields, row.P.JK, umur)
+		if p.Lansia {
+			p.Ins = h.s.Cat.Lansia
+			p.Geri = h.s.Cat.Geriatri(e.Fields)
+		}
+		d.PTM = p
+		for k, v := range p.Err {
+			if d.Err[k] == "" {
+				d.Err[k] = v
+			}
+		}
+	}
 	return d
 }
 
@@ -505,6 +544,11 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 		errs := Validasi(e.Fields)
 		if ModeSehat(row.K) {
 			errs = h.s.Cat.ValidasiSehat(e.Fields, e.Multi["layanan"], b.Now)
+			if LayananPTMLansia(row.K) {
+				for k, v := range ValidasiCKG(e.Fields) {
+					errs[k] = v
+				}
+			}
 		}
 		if ModeCKG(row.K) {
 			umur := UmurTahun(row.P, b.Now)
@@ -833,6 +877,11 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	}
 	if ModeSehat(row.K) {
 		syarat := h.s.Cat.SyaratSelesaiSehat(e, b.Now)
+		if LayananPTMLansia(row.K) {
+			// Skrining PTM dan lansia tidak memakai pilihan sub-layanan; syaratnya pengukuran dan skrining geriatri.
+			syarat = removeStr(syarat, syaratPilihLayanan)
+			syarat = append(syarat, h.s.Cat.SyaratSelesaiPTM(e.Fields, row.P.JK, UmurTahun(row.P, b.Now))...)
+		}
 		if contains(e.Multi["layanan"], "neonatal") {
 			if hari := UmurHari(row.P, b.Now); hari > 28 {
 				syarat = append(syarat, "Layanan neonatal hanya untuk bayi usia 0–28 hari; gunakan layanan bayi dan balita lain.")
@@ -1106,4 +1155,15 @@ func (h *Handler) hasilLab(vid string, e Encounter) ([]HasilLabRingkas, string, 
 	}
 	hasil, oleh, ok := h.Lab.HasilTervalidasi(vid)
 	return hasil, oleh, !ok
+}
+
+// removeStr membuang semua kemunculan x dari xs.
+func removeStr(xs []string, x string) []string {
+	out := xs[:0:0]
+	for _, v := range xs {
+		if v != x {
+			out = append(out, v)
+		}
+	}
+	return out
 }
