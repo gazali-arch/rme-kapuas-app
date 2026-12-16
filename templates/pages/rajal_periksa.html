@@ -7,7 +7,7 @@
 
 <section class="card pasien-bar sticky-bar" aria-label="Pasien">
   <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · {{.B.P.NoRM}}</span> <a class="btn btn-ghost btn-xs" href="/rme/poli/rm/{{.B.P.ID}}?v={{.B.K.ID}}">{{icon "history"}} Rekam medis</a>{{if .B.K.TitikLayanan}} <a class="btn btn-ghost btn-xs" href="/rme/pustu">{{icon "house"}} Kembali ke Pustu</a>{{end}}{{if .B.Poli.HanyaRanap}} <a class="btn btn-ghost btn-xs" href="/rme/igd/ugd/{{.B.K.ID}}">{{icon "ambulance"}} Triase UGD</a> <a class="btn btn-ghost btn-xs" href="/rme/igd?tab=ugd">Antrean UGD</a>{{end}}</div>
-  <div class="small">{{.B.K.Nomor}} · {{.B.Poli.Nama}} · {{.B.K.Nakes}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
+  <div class="small">{{.B.K.Nomor}} · {{.B.Poli.Nama}}{{with .B.K.LayananInfo.Nama}} · {{.}}{{end}} · {{.B.K.Nakes}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
   <div>
     {{template "status_chip" .B.K.Status}}{{if and (not .Kunci) (eq .B.K.Status "DIPERIKSA")}} <span class="chip st-wait" title="Tombol Selesaikan ada di bagian Akhir">Belum diselesaikan</span>{{end}}
     {{$a := index .F "alergi_jenis"}}{{if and $a (ne $a "Tidak ada")}}<span class="chip st-no" title="Alergi {{$a}}: {{index .F "alergi_ket"}}">Alergi {{$a}}{{with index .F "alergi_ket"}}: {{.}}{{end}}</span>{{end}}
@@ -23,6 +23,7 @@
     </span>
   </nav>
 </section>
+{{with .B.K.LayananInfo}}{{if .Panduan}}<p class="form-note" role="note">{{icon "info"}} <strong>Layanan Pustu: {{.Nama}}.</strong> {{.Panduan}}</p>{{end}}{{end}}
 
 {{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Pemeriksaan selesai {{jam .E.SelesaiAt}} dan terkunci. Perubahan hanya lewat addendum (belum tersedia di prototipe).</p>{{template "ttd_info" .E}}{{end}}
 
@@ -301,7 +302,7 @@
   {{if eq .PDF "tidak"}}<p class="form-note warn" role="alert">PDF resmi belum dapat dibuat di server ini (program Typst belum terpasang).</p>{{else if eq .PDF "gagal"}}<p class="form-note warn" role="alert">PDF resmi belum berhasil dibuat. Coba lagi; bila tetap gagal, laporkan ke Admin.</p>{{else if eq .PDF "syarat"}}<p class="form-note warn" role="alert">Surat Rujukan diterbitkan dari pemeriksaan yang selesai dan ditandatangani dokter, dengan tindak lanjut Rujuk ke FKRTL dan tujuan rujukan terisi.</p>{{end}}
   {{if .NoRujukan}}<p class="row-actions"><a class="btn btn-primary" href="/rme/poli/periksa/{{.B.K.ID}}/surat-rujukan">{{icon "file-text"}} Unduh Surat Rujukan (PDF ber-QR)</a> <span class="muted small">No. <span class="mono">{{.NoRujukan}}</span></span></p>
   {{else if and .Kunci (eq (index .F "rtl") "Rujuk ke FKRTL")}}<p class="muted small">Surat Rujukan diterbitkan bila pemeriksaan ditandatangani dokter dan tujuan rujukan terisi.</p>{{end}}
-  {{if .Unit.Ranap}}{{if eq (index .F "rtl") "Rujuk ke rawat inap"}}<p class="form-note ok" role="status">{{icon "hospital"}} Pasien ini menunggu diterima di Rawat Inap. <a class="btn btn-primary btn-sm" href="/rme/igd?tab=ranap">Buka Rawat Inap untuk menerima pasien</a></p>{{else}}<p class="muted small">Untuk merawat inap pasien: pilih rencana tindak lanjut <strong>Rujuk ke rawat inap</strong>, lalu buka <a href="/rme/igd?tab=ranap">Rawat Inap</a> dan klik <strong>Terima di rawat inap</strong>.</p>{{end}}{{end}}
+  {{if and .Unit.Ranap (not .B.K.TitikLayanan)}}{{if eq (index .F "rtl") "Rujuk ke rawat inap"}}<p class="form-note ok" role="status">{{icon "hospital"}} Pasien ini menunggu diterima di Rawat Inap. <a class="btn btn-primary btn-sm" href="/rme/igd?tab=ranap">Buka Rawat Inap untuk menerima pasien</a></p>{{else}}<p class="muted small">Untuk merawat inap pasien: pilih rencana tindak lanjut <strong>Rujuk ke rawat inap</strong>, lalu buka <a href="/rme/igd?tab=ranap">Rawat Inap</a> dan klik <strong>Terima di rawat inap</strong>.</p>{{end}}{{end}}
   {{if not .Kunci}}
   <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="selesai-row">
     {{template "pin_ttd"}}

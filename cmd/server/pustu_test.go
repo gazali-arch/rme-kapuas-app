@@ -268,3 +268,61 @@ func TestLoncengPemberitahuan(t *testing.T) {
 		t.Errorf("ringkasan SSE = %s", buf)
 	}
 }
+
+// TestPustuLayananSiklusHidup: nakes Pustu mendaftarkan pasien menurut layanan siklus hidup (Pedoman Kerja Pustu
+// 2024). Layar pemeriksaan menampilkan panduan layanan, dan akhir kunjungan Pustu adalah rujuk ke Puskesmas atau
+// pemantauan lanjutan, bukan rujuk ke FKRTL. Umur di luar kelompok layanan ditolak dengan pesan.
+func TestPustuLayananSiklusHidup(t *testing.T) {
+	srv := testServer(t)
+	pu := tamu(t, srv)
+	if code, j, _ := pu.masukCoba(t, "pustu1", "demo"); code != http.StatusOK || !j.OK {
+		t.Fatalf("masuk pustu1 = %d", code)
+	}
+	if _, page, _ := pu.get(t, "/rme/pustu?q=RM-100011", nil); !strings.Contains(page, `name="layanan"`) || !strings.Contains(page, "Balita sakit (MTBS)") ||
+		!strings.Contains(page, "KIA dan KB") || strings.Contains(page, `name="jenis"`) {
+		t.Fatal("formulir pendaftaran Pustu harus memakai pilihan layanan siklus hidup")
+	}
+	// Balita (30 bulan) tidak dapat didaftarkan ke layanan lansia.
+	_, _, h := pu.do(t, pu.tahan, http.MethodPost, "/rme/pustu/daftar", url.Values{"pasien": {"P-0011"}, "titik": {"upk-6203092005-03"}, "penjamin": {"BPJS"}, "layanan": {"lansia"}}, nil)
+	if loc := h.Get("Location"); !strings.Contains(loc, "galat=") {
+		t.Fatalf("lansia untuk balita harus ditolak, Location %q", loc)
+	}
+	if _, page, _ := pu.get(t, h.Get("Location"), nil); !strings.Contains(page, "usia 60 tahun ke atas") {
+		t.Error("pesan galat harus menyebut kelompok umur layanan")
+	}
+	if code, _ := pu.post(t, "/rme/pustu/daftar", url.Values{"pasien": {"P-0011"}, "titik": {"upk-6203092005-03"}, "penjamin": {"BPJS"}, "layanan": {"mtbs"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("daftar MTBS = %d", code)
+	}
+	_, page, _ := pu.get(t, "/rme/pustu", nil)
+	m := regexp.MustCompile(`/rme/poli/(V-\d+)/mulai`).FindStringSubmatch(page)
+	if m == nil || !strings.Contains(page, "Balita sakit (MTBS)") {
+		t.Fatal("kunjungan MTBS hari ini harus tampil dengan nama layanannya")
+	}
+	vid := m[1]
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/mulai", nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("mulai = %d", code)
+	}
+	_, page, _ = pu.get(t, "/rme/poli/periksa/"+vid, nil)
+	if !strings.Contains(page, "Layanan Pustu: Balita sakit (MTBS).") || !strings.Contains(page, "bagan MTBS") {
+		t.Error("layar periksa harus menampilkan panduan layanan MTBS")
+	}
+	if !strings.Contains(page, ">Rujuk ke Puskesmas<") || !strings.Contains(page, ">Pemantauan lanjutan di Posyandu/kunjungan rumah<") || strings.Contains(page, ">Rujuk ke FKRTL<") {
+		t.Error("rencana tindak lanjut Pustu harus rujuk ke Puskesmas atau pemantauan lanjutan")
+	}
+
+	// KIA-KB untuk perempuan dewasa memakai layar Kunjungan Sehat dengan pengingat K1.
+	if code, _ := pu.post(t, "/rme/pustu/daftar", url.Values{"pasien": {"P-0001"}, "titik": {"upk-6203092005-03"}, "penjamin": {"BPJS"}, "layanan": {"kia_kb"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("daftar KIA-KB = %d", code)
+	}
+	_, page, _ = pu.get(t, "/rme/pustu", nil)
+	ms := regexp.MustCompile(`/rme/poli/(V-\d+)/mulai`).FindAllStringSubmatch(page, -1)
+	if len(ms) == 0 {
+		t.Fatal("kunjungan KIA-KB tidak tampil")
+	}
+	kia := ms[len(ms)-1][1]
+	pu.post(t, "/rme/poli/"+kia+"/mulai", nil, nil)
+	_, page, _ = pu.get(t, "/rme/poli/periksa/"+kia, nil)
+	if !strings.Contains(page, "Kunjungan Sehat") || !strings.Contains(page, "Layanan Pustu: KIA dan KB.") || !strings.Contains(page, "rujuk ibu ke dokter Puskesmas") {
+		t.Error("layar KIA-KB harus Kunjungan Sehat dengan pengingat rujuk K1")
+	}
+}

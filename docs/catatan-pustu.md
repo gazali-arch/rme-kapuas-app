@@ -71,7 +71,25 @@ pemeriksaan (Rawat Jalan, Kunjungan Sehat, CKG) masih memakai layout RME.
 - Koreksi stok opname sub-stok desa belum ada di layar Pustu (sementara lewat apoteker).
 - **Akun contoh** `pustu1` (Bd. Pustu Contoh) ditugaskan di Puskesmas Mantangai, Desa Pulau Kaladan. Data contoh.
 
+## Layanan siklus hidup (tahap 1 rencana pedoman, `catatan-pustu-pedoman.md`)
+
+- Saat mendaftar di Pustu, nakes memilih **layanan**, bukan jenis kunjungan: Pengobatan terbatas, Balita sakit (MTBS),
+  CKG, KIA dan KB, Bayi dan balita sehat, Usia sekolah dan remaja, PTM dewasa, Lansia, Layanan sehat lainnya
+  (`loket.LayananPustu`). Layanan menentukan jenis kunjungan (Sakit, Sehat, CKG) untuk layar dan laporan.
+- Umur pasien harus masuk kelompok layanan (MTBS 0–59 bulan, bayi-balita 0–71 bulan, remaja 6–18 tahun, PTM 18–59
+  tahun, lansia ≥ 60 tahun, KIA-KB ≥ 10 tahun). Umur tidak diketahui tidak ditolak.
+- Pasien boleh mendapat beberapa layanan berbeda di hari yang sama; layanan yang sama dua kali ditolak.
+- Kode layanan disimpan di `encounters.layanan` (migrasi 00037). Kunjungan lama tanpa layanan tetap tampil dengan jenisnya.
+- Layar pemeriksaan menampilkan panduan layanan (mis. pengingat K1 dirujuk ke dokter Puskesmas, bagan MTBS, butir
+  gigi CKG dirujuk ke Poli Gigi).
+- Rencana tindak lanjut kunjungan Sakit di Pustu: Pulang dengan obat, Kontrol kembali, **Rujuk ke Puskesmas**,
+  **Pemantauan lanjutan di Posyandu/kunjungan rumah** (pengganti Rujuk ke FKRTL dan Rujuk ke rawat inap).
+- Poli TB/paru dan poli gigi tidak ada di pilihan layanan Pustu.
+
 ## Belum dibuat
+
+- Pemantauan lanjutan belum masuk otomatis ke daftar tindak lanjut kader Posyandu (tahap 4 rencana pedoman).
+- Formulir khusus ANC K1–K6, nifas, neonatal/MTBS, PTM, lansia (tahap 2), lab PoCT (tahap 3).
 
 - Tahap 3: mode tanpa sinyal (PWA IndexedDB atau agen Go dengan SQLite), sinkronisasi dengan `client_mutation_id`.
 - Unduhan Excel rekap per titik layanan, dan penyaringan Formulir PMK 31 per titik layanan.

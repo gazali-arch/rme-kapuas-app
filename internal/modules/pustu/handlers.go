@@ -66,6 +66,7 @@ type page struct {
 	Alasan   string // penjelasan bila belum bisa melayani
 	Titik    []loket.TitikLayanan
 	NamaTtk  map[string]string
+	Layanan  []loket.LayananJejaring // layanan siklus hidup Pustu untuk formulir pendaftaran
 	Baris    []loket.Baris
 	Q        loket.Query
 	Hasil    []loket.Pasien
@@ -168,6 +169,7 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.Baris = h.lk.JejaringHariIni(d.Unit, d.Desa.Kode)
+	d.Layanan = loket.LayananPustu
 	d.Retribusi = h.lk.RetribusiPustu(d.Unit, d.Desa.Kode)
 	awal, akhir, _ := bulan("", d.Now)
 	d.Rekap, d.Periode = h.lk.RekapJejaring(d.Unit, d.Desa.Kode, awal, akhir), labelBulan(awal)
@@ -216,7 +218,7 @@ func jenisAtauSakit(j string) string {
 	return j
 }
 
-var pesanAman = []error{loket.ErrJenisJejaring, loket.ErrTitikTidakAda, loket.ErrTitikLuarDesa, loket.ErrDesaLuarUnit, loket.ErrSudahTerdaftar,
+var pesanAman = []error{loket.ErrJenisJejaring, loket.ErrLayananJejaring, loket.ErrTitikTidakAda, loket.ErrTitikLuarDesa, loket.ErrDesaLuarUnit, loket.ErrSudahTerdaftar,
 	loket.ErrNakesKosong, loket.ErrPenjaminTakSah, loket.ErrBPJSTidakAktif, loket.ErrPasienTidakAda, loket.ErrBukanPustu,
 	loket.ErrTanpaSetoran, apotek.ErrDistribusiTidak, apotek.ErrStokBerubah, apotek.ErrSudahDiserahkan, apotek.ErrBelumSelesai,
 	apotek.ErrTanpaResep, apotek.ErrPenerima}
@@ -289,10 +291,21 @@ func (h *Handler) daftar(w http.ResponseWriter, r *http.Request) {
 	if titik == "" && len(d.Titik) == 1 {
 		titik = d.Titik[0].ID
 	}
-	_, err := h.lk.DaftarKunjunganJejaring(d.Unit, d.Desa.Kode, r.PostFormValue("pasien"), titik, sess.Nama,
-		r.PostFormValue("penjamin"), jenisAtauSakit(r.PostFormValue("jenis")), sess.Pelaku(d.Unit.ID))
+	var err error
+	if layanan := r.PostFormValue("layanan"); layanan != "" {
+		_, err = h.lk.DaftarLayananJejaring(d.Unit, d.Desa.Kode, r.PostFormValue("pasien"), titik, sess.Nama,
+			r.PostFormValue("penjamin"), layanan, sess.Pelaku(d.Unit.ID))
+	} else {
+		_, err = h.lk.DaftarKunjunganJejaring(d.Unit, d.Desa.Kode, r.PostFormValue("pasien"), titik, sess.Nama,
+			r.PostFormValue("penjamin"), jenisAtauSakit(r.PostFormValue("jenis")), sess.Pelaku(d.Unit.ID))
+	}
 	if err != nil {
 		pesan := ""
+		var ue loket.UmurLayananError
+		if errors.As(err, &ue) {
+			m := ue.Error()
+			pesan = strings.ToUpper(m[:1]) + m[1:] + "."
+		}
 		for _, aman := range pesanAman {
 			if errors.Is(err, aman) {
 				m := aman.Error()

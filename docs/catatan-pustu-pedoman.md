@@ -112,13 +112,18 @@ lainnya sesuai alur ILP*. Mode CKG Pustu sudah ada.
 | 5 | Mode tanpa sinyal Pustu (PWA IndexedDB, `client_mutation_id`) | AGENTS 1, `catatan-pustu.md` tahap 3 |
 | 6 | Posyandu: kelompok dewasa, SKDN, rekap per desa untuk Pustu, tingkat keterampilan kader | |
 
+## Keputusan Zali (Desember 2026)
+
+1. **K1 ANC boleh dicatat di Pustu**, dengan pengingat agar ibu dirujuk ke dokter Puskesmas untuk K1 lengkap.
+2. **Butir gigi CKG dirujuk** ke Poli Gigi Puskesmas.
+3. Ada **SK pelimpahan wewenang dari dokter** di tiap Puskesmas. Untuk aplikasi tidak perlu melampirkan berkasnya; yang
+   dibutuhkan adalah **daftar obat dan tindakan** yang dilimpahkan (lihat perlu konfirmasi butir 1).
+4. **Masih ada Polindes/Poskesdes yang menolong persalinan.** Layanan persalinan di titik layanan desa perlu disiapkan
+   (perlu konfirmasi butir 2).
+
 ## Perlu konfirmasi
 
-1. **K1 di Pustu**: pedoman meminta K1 tetap dirujuk ke Puskesmas untuk pemeriksaan dokter. Usul: Pustu boleh mencatat
-   K1 tetapi aplikasi menampilkan pengingat rujuk ke dokter Puskesmas.
-2. **Butir gigi CKG** (pemeriksaan gigi/periodontal) bila CKG dilakukan di Pustu: diisi di Pustu atau dirujuk ke Poli Gigi
-   Puskesmas.
-3. **Pelimpahan wewenang mandat** Pustu per Puskesmas (daftar obat dan tindakan yang boleh): dari SK Kepala Puskesmas
-   masing-masing; perlu contoh SK atau daftar obat standar Pustu Kapuas.
-4. **Persalinan**: pedoman tidak memasukkan pertolongan persalinan di Pustu; Polindes/Poskesdes di Kapuas yang masih
-   menolong persalinan perlu dipastikan.
+1. Daftar obat dan tindakan dalam SK pelimpahan wewenang (cukup satu contoh SK berupa foto/pindaian dengan nama dan NIP ditutup, atau
+   daftar obatnya saja), agar resep Pustu dapat dibatasi pada obat yang dilimpahkan.
+2. Titik layanan mana yang menolong persalinan (nama Polindes/Poskesdes) dan formulir yang dipakai (partograf, catatan
+   persalinan), agar layanan persalinan hanya muncul di titik tersebut.
