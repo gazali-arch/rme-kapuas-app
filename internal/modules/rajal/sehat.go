@@ -152,12 +152,14 @@ func (c *Catalog) ValidasiSehat(f map[string]string, layanan []string, hari time
 	return out
 }
 
+const syaratPilihLayanan = "Pilih minimal satu layanan yang diberikan."
+
 // SyaratSelesaiSehat mengembalikan alasan pemeriksaan sehat belum boleh diselesaikan. Berbeda dengan peringatan
 // kesiapan bridging (lunak), syarat ini menyangkut keselamatan dan kelengkapan layanan sehingga wajib dipenuhi.
 func (c *Catalog) SyaratSelesaiSehat(e Encounter, hari time.Time) []string {
 	var out []string
 	if len(e.Multi["layanan"]) == 0 {
-		out = append(out, "Pilih minimal satu layanan yang diberikan.")
+		out = append(out, syaratPilihLayanan)
 	}
 	errs := c.ValidasiSehat(e.Fields, e.Multi["layanan"], hari)
 	for _, k := range []string{"imun_vaksin", "imun_batch", "imun_ed", "anc_uk", "anc_kunjungan", "anc_tfu", "anc_djj", "anc_ttd",

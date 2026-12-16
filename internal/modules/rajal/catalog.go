@@ -71,6 +71,7 @@ type Catalog struct {
 	ButirANC      []ButirKIA                 // butir layanan ANC terpadu (data/kia/anc.csv)
 	ButirNifas    []ButirKIA                 // butir layanan nifas (data/poned/nifas.csv, Buku KIA)
 	ObatPustu     []ObatPustu                // daftar obat pelimpahan wewenang Pustu
+	PTM           []SkriningPTM              // butir skrining PTM dewasa dan lansia (data/klinis/ptm-skrining.csv)
 	MTBS          []DomainMTBS               // bagian pemeriksaan MTBS dan MTBM (data/klinis/mtbs-domain.csv)
 	ButirNeonatal []ButirKIA                 // butir layanan kunjungan neonatal (data/kia/neonatal.csv)
 	Ambang        map[string][]Ambang        // ambang klasifikasi CKG berversi
@@ -157,6 +158,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if c.MTBS, err = loadMTBS(fsys); err != nil {
+		return nil, err
+	}
+	if c.PTM, err = loadPTM(fsys); err != nil {
 		return nil, err
 	}
 	if c.ButirNeonatal, err = loadButir(fsys, "data/kia/neonatal.csv"); err != nil {

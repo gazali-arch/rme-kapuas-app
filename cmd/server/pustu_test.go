@@ -591,3 +591,66 @@ func TestPustuMTBS(t *testing.T) {
 		t.Errorf("neonatal untuk balita 30 bulan = %d, want 422", code)
 	}
 }
+
+// TestPustuPTMLansia: layanan PTM dewasa dan Lansia menampilkan skrining PTM; pengukuran dasar wajib sebelum selesai,
+// gula darah wajib untuk umur di atas 40 tahun, dan lansia wajib SKILAS dan AKS lengkap.
+func TestPustuPTMLansia(t *testing.T) {
+	srv := testServer(t)
+	pu := tamu(t, srv)
+	if code, j, _ := pu.masukCoba(t, "pustu1", "demo"); code != http.StatusOK || !j.OK {
+		t.Fatalf("masuk pustu1 = %d", code)
+	}
+	daftar := func(pasien, layanan string) string {
+		t.Helper()
+		if code, _ := pu.post(t, "/rme/pustu/daftar", url.Values{"pasien": {pasien}, "titik": {"upk-6203092005-03"}, "penjamin": {"BPJS"}, "layanan": {layanan}}, nil); code != http.StatusSeeOther {
+			t.Fatalf("daftar %s %s = %d", pasien, layanan, code)
+		}
+		_, page, _ := pu.get(t, "/rme/pustu", nil)
+		ms := regexp.MustCompile(`/rme/poli/(V-\d+)/mulai`).FindAllStringSubmatch(page, -1)
+		if len(ms) == 0 {
+			t.Fatalf("kunjungan %s tidak tampil", layanan)
+		}
+		vid := ms[len(ms)-1][1]
+		pu.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+		return vid
+	}
+	vid := daftar("P-0001", "ptm")
+	_, page, _ := pu.get(t, "/rme/poli/periksa/"+vid, nil)
+	for _, want := range []string{"Skrining PTM dewasa", "Lingkar perut (cm)", "Skrining kanker payudara", "Skrining thalasemia"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("layar PTM tidak memuat %q", want)
+		}
+	}
+	if strings.Contains(page, "Skrining geriatri") {
+		t.Error("skrining geriatri hanya untuk lansia")
+	}
+	if code, body := pu.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(body, "Lingkar perut belum diisi") || strings.Contains(body, "Pilih minimal satu layanan") {
+		t.Errorf("selesai PTM tanpa pengukuran = %d, harus 422 dengan syarat pengukuran", code)
+	}
+	pu.post(t, "/rme/poli/"+vid+"/simpan/sehat", url.Values{"tb": {"160"}, "bb": {"60"}, "td_sis": {"118"}, "td_dia": {"76"}}, nil)
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/simpan/ptm", url.Values{"lp": {"78"}, "gds": {"110"}, "ptm_jiwa": {"Normal"}, "ptm_mata": {"Perlu tindak lanjut"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan ptm = %d", code)
+	}
+	_, page, _ = pu.get(t, "/rme/poli/periksa/"+vid, nil)
+	if !strings.Contains(page, `name="lp" value="78"`) || !strings.Contains(page, "Indeks massa tubuh") || !strings.Contains(page, "<option selected>Perlu tindak lanjut</option>") {
+		t.Error("pengukuran dan butir skrining tersimpan harus tampil kembali bersama hasil")
+	}
+	if code, body := pu.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Errorf("selesai PTM lengkap = %d, want 303: %.200s", code, body)
+	}
+
+	// Lansia: SKILAS dan AKS wajib; gula darah wajib karena umur di atas 40 tahun.
+	vid2 := daftar("P-0004", "lansia")
+	_, page, _ = pu.get(t, "/rme/poli/periksa/"+vid2, nil)
+	if !strings.Contains(page, "Skrining PTM dan geriatri lansia") || !strings.Contains(page, "Aktivitas Kehidupan Sehari-hari (AKS)") {
+		t.Error("layar lansia harus memuat skrining PTM dan geriatri")
+	}
+	pu.post(t, "/rme/poli/"+vid2+"/simpan/sehat", url.Values{"tb": {"165"}, "bb": {"62"}, "td_sis": {"120"}, "td_dia": {"80"}}, nil)
+	pu.post(t, "/rme/poli/"+vid2+"/simpan/ptm", url.Values{"lp": {"85"}}, nil)
+	code, body := pu.post(t, "/rme/poli/"+vid2+"/selesai", url.Values{"pin": {auth.DemoPIN}}, nil)
+	for _, want := range []string{"Gula darah wajib diperiksa", "SKILAS belum dijawab lengkap", "AKS) belum dinilai lengkap"} {
+		if code != http.StatusUnprocessableEntity || !strings.Contains(body, want) {
+			t.Errorf("selesai lansia tanpa GDS dan geriatri = %d, tidak memuat %q", code, want)
+		}
+	}
+}

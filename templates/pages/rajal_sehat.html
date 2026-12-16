@@ -117,6 +117,58 @@
     <noscript><p><button class="btn btn-outline btn-sm" type="submit">Simpan</button></p></noscript>
   </fieldset></form>
 
+  {{with .PTM}}
+  <h3 id="ptm">Skrining {{if .Lansia}}PTM dan geriatri lansia{{else}}PTM dewasa{{end}}</h3>
+  <p class="muted small">Pengukuran di bawah dihitung dengan ambang CKG yang sama (obesitas, hipertensi, diabetes). Berat dan tinggi badan serta tekanan darah pertama diisi pada bagian tanda vital di atas, lalu simpan. Butir skrining lain dicatat hasilnya oleh petugas.</p>
+  <form method="post" action="/rme/poli/{{$.B.K.ID}}/simpan/ptm" data-autosave><fieldset class="fs" {{if $.Kunci}}disabled{{end}}>
+    <div class="vital">
+      <div><label class="form-label" for="lp">Lingkar perut (cm)</label><input class="form-input mono" id="lp" name="lp" value="{{index $.F "lp"}}" inputmode="decimal" {{if index .Err "lp"}}aria-invalid="true"{{end}}>{{with index .Err "lp"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      {{if .PerluTD2}}
+      <div><label class="form-label" for="td_sis2">Sistolik ulang</label><input class="form-input mono" id="td_sis2" name="td_sis2" value="{{index $.F "td_sis2"}}" inputmode="decimal" {{if index .Err "td_sis2"}}aria-invalid="true"{{end}}>{{with index .Err "td_sis2"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="td_dia2">Diastolik ulang</label><input class="form-input mono" id="td_dia2" name="td_dia2" value="{{index $.F "td_dia2"}}" inputmode="decimal" {{if index .Err "td_dia2"}}aria-invalid="true"{{end}}>{{with index .Err "td_dia2"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      {{end}}
+      <div><label class="form-label" for="gds">Gula darah sewaktu (mg/dL){{if .WajibGDS}} <span class="muted small">wajib</span>{{end}}</label><input class="form-input mono" id="gds" name="gds" value="{{index $.F "gds"}}" inputmode="decimal" {{if index .Err "gds"}}aria-invalid="true"{{end}}>{{with index .Err "gds"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      {{if .PerluGDS}}<div><label class="form-label" for="gds2">GDS ulang (mg/dL)</label><input class="form-input mono" id="gds2" name="gds2" value="{{index $.F "gds2"}}" inputmode="decimal" {{if index .Err "gds2"}}aria-invalid="true"{{end}}>{{with index .Err "gds2"}}<p class="field-err">{{.}}</p>{{end}}</div>{{end}}
+      <div><label class="form-label" for="gdp">Gula darah puasa (mg/dL), bila puasa</label><input class="form-input mono" id="gdp" name="gdp" value="{{index $.F "gdp"}}" inputmode="decimal" {{if index .Err "gdp"}}aria-invalid="true"{{end}}>{{with index .Err "gdp"}}<p class="field-err">{{.}}</p>{{end}}</div>
+    </div>
+    {{if .PerluTD2}}<p class="muted small">Pengukuran pertama ≥140/90 mmHg: ukur ulang setelah 3–5 menit. Yang dinilai adalah rerata dua pengukuran.</p>{{end}}
+    {{if .PerluGDS}}<p class="muted small">GDS pertama ≥140 mg/dL: periksa ulang setelah 30 menit sampai 1 jam. Yang dinilai adalah pemeriksaan ulang.</p>{{end}}
+    <h4>Butir skrining lain</h4>
+    <div class="row2">
+      {{range .Catat}}{{$k := printf "ptm_%s" .Kode}}{{$v := index $.F $k}}<div><label class="form-label" for="{{$k}}">{{.Label}} <span class="muted small">hlm. {{.Halaman}}</span></label>
+        <select class="form-select" id="{{$k}}" name="{{$k}}"><option value="">Belum dicatat</option>{{range $.PTM.Opsi}}<option {{if eq $v .}}selected{{end}}>{{.}}</option>{{end}}</select></div>{{end}}
+    </div>
+    <div><label class="form-label" for="ptm_catatan">Catatan skrining</label><textarea class="form-input" id="ptm_catatan" name="ptm_catatan" rows="2">{{index $.F "ptm_catatan"}}</textarea></div>
+    <noscript><p><button class="btn btn-outline btn-sm" type="submit">Simpan</button></p></noscript>
+  </fieldset></form>
+  <h4>Hasil pengukuran</h4>
+  {{if .Hasil}}<table class="lk-tbl compact"><thead><tr><th>Pemeriksaan</th><th>Nilai</th><th>Hasil</th><th>Tindak lanjut menurut ambang CKG</th></tr></thead><tbody>
+    {{range .Hasil}}<tr><td>{{.Pemeriksaan}}</td><td class="mono">{{.Nilai}}</td><td>{{if .Abnormal}}<span class="chip st-wait">{{.Hasil}}</span>{{else}}<span class="chip st-ok">{{.Hasil}}</span>{{end}}</td><td class="small">{{.TindakLanjut}}</td></tr>{{end}}
+  </tbody></table>
+  <p class="muted small">Hasil abnormal pada hipertensi atau diabetes: rujuk ke Puskesmas untuk tata laksana; pengobatan lanjutan dapat dilakukan di Pustu dengan telemedisin bersama dokter Puskesmas (Pedoman Kerja Pustu 2024 hlm. 226 dan 231). Keputusan klinis tetap pada petugas.</p>
+  {{else}}<p class="muted small">Hasil tampil setelah berat badan, tinggi badan, lingkar perut, tekanan darah, dan gula darah diisi.</p>{{end}}
+  {{if .Lansia}}
+  <h4>Skrining geriatri</h4>
+  <p class="muted small">SKILAS dan Aktivitas Kehidupan Sehari-hari (AKS) sesuai Buku Kesehatan Lanjut Usia Kemenkes 2025 (versi {{.Ins.Versi}}). Wajib untuk lansia.</p>
+  <form method="post" action="/rme/poli/{{$.B.K.ID}}/simpan/geriatri" data-autosave><fieldset class="fs" {{if $.Kunci}}disabled{{end}}>
+    <table class="lk-tbl compact"><thead><tr><th>Domain</th><th>Pertanyaan</th><th>Jawaban</th></tr></thead><tbody>
+    {{range .Ins.SKILAS}}{{$v := index $.F .Kode}}<tr><td class="small">{{.Domain}}</td><td class="small"><label for="{{.Kode}}">{{.Pertanyaan}}</label></td>
+      <td><select class="form-select form-select-sm" id="{{.Kode}}" name="{{.Kode}}"><option value="">Pilih</option><option {{if eq $v "Ya"}}selected{{end}}>Ya</option><option {{if eq $v "Tidak"}}selected{{end}}>Tidak</option></select></td></tr>{{end}}
+    </tbody></table>
+    <h5>Aktivitas Kehidupan Sehari-hari (AKS)</h5>
+    <div class="row2">
+    {{range .Ins.AKS}}{{$v := index $.F .Kode}}<div><label class="form-label" for="{{.Kode}}">{{.Nama}}</label>
+      <select class="form-select" id="{{.Kode}}" name="{{.Kode}}"><option value="">Pilih</option>{{range .Opsi}}<option value="{{.Skor}}" {{if eq (printf "%d" .Skor) $v}}selected{{end}}>{{.Skor}} · {{.Keterangan}}</option>{{end}}</select></div>{{end}}
+    </div>
+    <noscript><p><button class="btn btn-outline btn-sm" type="submit">Simpan</button></p></noscript>
+  </fieldset></form>
+  {{if .Geri.AKSLengkap}}<p>Skor AKS <strong class="mono">{{.Geri.SkorAKS}}</strong> dari 20: {{if .Geri.AKSAbnormal}}<span class="chip st-wait">{{.Geri.KategoriAKS}}</span>{{else}}<span class="chip st-ok">{{.Geri.KategoriAKS}}</span>{{end}}</p>{{else}}<p class="muted small">Skor AKS tampil setelah semua fungsi dinilai.</p>{{end}}
+  {{if .Geri.Positif}}<p>Penurunan kapasitas intrinsik, lanjutkan pemeriksaan:</p>
+  <ul>{{range .Geri.Positif}}<li><strong>{{.Domain}}</strong>: {{.TindakLanjut}}</li>{{end}}</ul>
+  {{else if .Geri.SKILASLengkap}}<p><span class="chip st-ok">SKILAS: tidak ada penurunan kapasitas intrinsik</span></p>{{end}}
+  {{end}}
+  {{end}}
+
   {{if not .Kunci}}
   <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="selesai-row">
     {{template "pin_ttd"}}

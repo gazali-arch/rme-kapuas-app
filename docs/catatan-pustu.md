@@ -144,6 +144,25 @@ dipakai pula oleh laboratorium Puskesmas.
 - **Belum**: tumbuh kembang otomatis balita di layar ini (status gizi dan KPSP ada di paket CKG balita), skrining
   perkembangan, indra, dan perilaku, serta PMBA.
 
+## PTM dewasa dan lansia
+
+- Layanan **PTM dewasa** (18–59 tahun) dan **Lansia** (60 tahun ke atas) memakai layar Kunjungan Sehat dengan bagian
+  **Skrining PTM** (dan **Skrining geriatri** untuk lansia). Sub-layanan imunisasi, ANC, dan lainnya tetap tampil tetapi
+  tidak wajib dipilih pada dua layanan ini.
+- **Dihitung dari pengukuran** dengan ambang CKG yang sama (`data/klinis/ambang-ckg.csv`): obesitas (IMT dan lingkar
+  perut), hipertensi (tekanan darah; bila pengukuran pertama ≥140/90 diulang dan dirata-rata), dan diabetes (GDS, GDP;
+  GDS pertama ≥140 diulang). Berat, tinggi, dan tekanan darah pertama diisi di bagian tanda vital.
+- **Dicatat petugas** (`data/klinis/ptm-skrining.csv`, 13 butir dari daftar paket layanan dewasa hlm. 218 dan 223):
+  kesehatan jiwa, indra penglihatan dan pendengaran, kanker payudara dan leher rahim, layak hamil, thalasemia, kekerasan
+  terhadap perempuan, TB, malaria, risiko kanker paru, berhenti merokok, dan inklusi disabilitas. Hasil: Normal, Perlu
+  tindak lanjut, Dirujuk ke Puskesmas, atau Tidak dilakukan. Aplikasi tidak menafsirkan kuesionernya.
+- **Syarat selesai**: tinggi, berat, lingkar perut, dan tekanan darah (dengan ulang bila perlu). Gula darah wajib untuk
+  umur di atas 40 tahun, atau 18–40 tahun dengan obesitas atau hipertensi (hlm. 231). Lansia wajib SKILAS dan AKS lengkap
+  (sama dengan CKG lansia).
+- **Belum**: kuesioner skrining jiwa/kekerasan/risiko kanker paru dengan skor, pemantauan kepatuhan obat kronis, pemeriksaan
+  lanjutan di Puskesmas (profil lipid, EKG), kebugaran, dan katarak lansia (pedoman hlm. 217–232 hanya menampilkan
+  diagram alur untuk butir-butir ini). Pengobatan lanjutan hipertensi/DM memakai layanan Pengobatan terbatas.
+
 ## Persalinan di titik layanan
 
 Keputusan Zali (Desember 2026): persalinan dibuka di **semua Pustu/UPKDK** tanpa penentuan titik, dengan formulir PONED yang
