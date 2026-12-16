@@ -12,8 +12,11 @@
       <td>{{$b.Rincian}}</td><td>{{$b.Tempat}}</td><td>{{$b.Petugas}}</td><td>{{if $b.Lengkap}}Lengkap{{else}}Belum lengkap{{end}}</td>
     </tr>{{end}}</tbody>
   </table>
-  <h2>Berkas pendukung yang dilampirkan</h2>
-  <ul>{{range .Jenis.Berkas}}<li>☐ {{.}}</li>{{end}}<li>☐ Kuitansi kolektif (bermeterai bila nilai di atas Rp5.000.000)</li><li>☐ SPTJM Kepala Puskesmas</li></ul>
+  <h2>Kelengkapan administrasi umum</h2>
+  <ul>{{range .Umum}}<li>☐ {{.}}</li>{{end}}</ul>
+  <h2>Berkas pendukung {{.Jenis.Nama}} ({{.Jenis.Dasar}})</h2>
+  <ul>{{range .Jenis.Berkas}}<li>☐ {{.}}</li>{{end}}</ul>
+  <p class="small muted">Dasar: {{.Dasar}} Tarif tidak dihitung aplikasi.</p>
   <div class="ttd-grid">
     <div>Disusun oleh,<br><br><br>{{.Penyusun}}</div>
     <div>Mengetahui, Kepala {{.Unit.Nama}}<br><br><br>................................</div>

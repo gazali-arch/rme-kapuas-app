@@ -1,8 +1,9 @@
 // Package klaimjkn menyusun daftar kerja klaim non-kapitasi JKN rawat jalan (PRD 8B.C): ANC, nifas (PNC), dan KB pada
 // peserta BPJS, dari kunjungan di gedung Puskesmas dan di Pustu/UPKDK. Aplikasi hanya memeriksa kelengkapan data yang
 // tercatat dan menyiapkan lembar rekap untuk dicetak; aplikasi TIDAK menentukan kelayakan klaim dan TIDAK menebak tarif.
-// Tarif dan syarat klaim menurut regulasi JKN (PMK 3/2023 dan aturan BPJS) belum ada di repo referensi (perlu
-// konfirmasi, docs/catatan-klaim-jkn.md). Klaim persalinan dan rawat inap tetap di /rme/ranap/{id}/klaim.
+// Daftar berkas mengikuti Perbadan BPJS Kesehatan 7/2018 Pasal 12–13 (repo referensi, regulasi/bpjs). Tarif belum
+// dimasukkan karena bagian tarif FKTP pada Permenkes 3/2023 belum terbaca dari berkas (perlu konfirmasi,
+// docs/catatan-klaim-jkn.md). Klaim persalinan dan rawat inap tetap di /rme/ranap/{id}/klaim.
 package klaimjkn
 
 import (
@@ -24,14 +25,39 @@ const (
 // Jenis adalah satu jenis klaim beserta berkas pendukung yang disiapkan petugas di luar aplikasi.
 type Jenis struct {
 	Kode, Nama string
+	Dasar      string // pasal pada Perbadan BPJS Kesehatan 7/2018 yang menjadi sumber daftar berkas
 	Berkas     []string
 }
 
-// DaftarJenis berurutan seperti di layar. Berkas pendukung mengikuti PRD 8B.C; daftar resmi menunggu regulasi.
+// BerkasUmum adalah kelengkapan administrasi umum pengajuan klaim FKTP (Perbadan BPJS Kesehatan 7/2018 Pasal 12).
+var BerkasUmum = []string{
+	"Formulir pengajuan klaim (FPK) ditandatangani pimpinan FKTP atau pejabat yang diberi wewenang",
+	"Rekapitulasi pelayanan (lembar ini)",
+	"Kuitansi asli bermaterai",
+	"Surat tanggung jawab mutlak bermaterai ditandatangani pimpinan FKTP atau pejabat yang diberi wewenang",
+	"Bukti pelayanan yang sudah ditandatangani peserta atau anggota keluarga",
+}
+
+// DasarRegulasi mencatat sumber daftar berkas dan statusnya. Perbadan 7/2018 belum dipastikan masih berlaku
+// (perlu konfirmasi, docs/catatan-klaim-jkn.md).
+const DasarRegulasi = "Perbadan BPJS Kesehatan 7/2018 (BN 1712/2018) Pasal 12–13. Belum dipastikan masih berlaku; konfirmasi ke BPJS Kesehatan."
+
+// DaftarJenis berurutan seperti di layar. Berkas pendukung mengikuti Perbadan BPJS Kesehatan 7/2018 Pasal 13.
 var DaftarJenis = []Jenis{
-	{JenisANC, "Pemeriksaan kehamilan (ANC)", []string{"Catatan pemeriksaan kehamilan (dari RME)", "Fotokopi halaman Buku KIA", "Lembar hasil USG bila ada", "Bukti pelayanan bertanda tangan peserta"}},
-	{JenisPNC, "Pelayanan nifas (PNC)", []string{"Catatan kunjungan nifas KF (dari RME)", "Fotokopi halaman Buku KIA", "Bukti pelayanan bertanda tangan peserta"}},
-	{JenisKB, "Pelayanan KB", []string{"Kartu pelayanan KB", "Persetujuan tindakan (informed consent) untuk Implan, IUD, MOW, MOP", "Bukti pelayanan bertanda tangan peserta"}},
+	{JenisANC, "Pemeriksaan kehamilan (ANC)", "Pasal 13 huruf b", []string{
+		"Catatan pemeriksaan kehamilan (dari RME)",
+		"Salinan lembar pelayanan pada Buku KIA sesuai pelayanan yang diberikan",
+		"Bila peserta tidak punya Buku KIA: kartu ibu atau keterangan pelayanan pengganti, ditandatangani ibu hamil dan petugas",
+	}},
+	{JenisPNC, "Pelayanan nifas (PNC)", "Pasal 13 huruf b", []string{
+		"Catatan kunjungan nifas KF (dari RME)",
+		"Salinan lembar pelayanan pada Buku KIA sesuai pelayanan yang diberikan",
+		"Bila peserta tidak punya Buku KIA: kartu ibu atau keterangan pelayanan pengganti, ditandatangani ibu dan petugas",
+	}},
+	{JenisKB, "Pelayanan KB", "Pasal 13 huruf d", []string{
+		"Salinan buku peserta KB",
+		"Salinan surat persetujuan tindakan untuk Implan, IUD, dan MOP/vasektomi (aplikasi mewajibkan juga untuk MOW)",
+	}},
 }
 
 // JenisByKode mengembalikan jenis klaim.

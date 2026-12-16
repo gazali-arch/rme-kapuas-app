@@ -2,7 +2,7 @@
 {{define "content"}}
 <section class="card no-print" aria-labelledby="h-klaim">
   <h1 id="h-klaim">{{icon "receipt"}} Klaim JKN non-kapitasi rawat jalan</h1>
-  <p class="muted small">Layanan ANC, nifas (PNC), dan KB pada peserta BPJS di {{.Unit.Nama}} dan Pustu/UPKDK-nya, dari pemeriksaan yang sudah diselesaikan. Aplikasi hanya memeriksa kelengkapan data tercatat; <strong>kelayakan dan tarif klaim tidak ditentukan aplikasi</strong> karena regulasinya belum tersedia di referensi. Klaim persalinan dan rawat inap disusun dari resume pulang di Rawat Inap.</p>
+  <p class="muted small">Layanan ANC, nifas (PNC), dan KB pada peserta BPJS di {{.Unit.Nama}} dan Pustu/UPKDK-nya, dari pemeriksaan yang sudah diselesaikan. Aplikasi hanya memeriksa kelengkapan data tercatat; <strong>kelayakan dan tarif klaim tidak ditentukan aplikasi</strong>. Daftar berkas pada lembar rekap mengikuti Perbadan BPJS Kesehatan 7/2018 (belum dipastikan masih berlaku). Klaim persalinan dan rawat inap disusun dari resume pulang di Rawat Inap.</p>
   <form class="inline-form" method="get" action="/rme/klaim">
     <label class="small" for="bulan">Bulan layanan</label>
     <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>

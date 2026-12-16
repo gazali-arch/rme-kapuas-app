@@ -46,6 +46,8 @@ type page struct {
 	Baris    []Baris
 	Ringkas  []Ringkas
 	Jenis    Jenis // lembar cetak satu jenis
+	Umum     []string
+	Dasar    string
 	Penyusun string
 	Pesan    string
 }
@@ -102,7 +104,7 @@ func (h *Handler) cetak(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	d.Jenis = j
+	d.Jenis, d.Umum, d.Dasar = j, BerkasUmum, DasarRegulasi
 	for _, b := range Susun(h.rj.Lk, h.rj, d.Unit, awal, awal.AddDate(0, 1, 0)) {
 		if b.Jenis == j.Kode {
 			d.Baris = append(d.Baris, b)
