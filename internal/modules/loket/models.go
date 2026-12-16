@@ -132,6 +132,8 @@ type Kunjungan struct {
 	Bayar     Pembayaran
 	// TitikLayanan adalah ID titik layanan jejaring desa (data/wilayah/upkdk.csv); kosong untuk gedung Puskesmas.
 	TitikLayanan string
+	// Layanan adalah kode layanan siklus hidup Pustu (layanan_jejaring.go); kosong untuk gedung Puskesmas dan data lama.
+	Layanan string
 }
 
 // Pembayaran memuat rincian retribusi dan statusnya.

@@ -12,7 +12,7 @@ import (
 
 const kunjunganSejak = `-- name: KunjunganSejak :many
 SELECT id, visited_at, facility_id, patient_id, to_char(tanggal, 'YYYY-MM-DD')::text AS tanggal, poli_kode,
-       coalesce(nakes, '')::text AS nakes, penjamin, jenis, nomor_antrean, status, prioritas, pembayaran, titik_layanan
+       coalesce(nakes, '')::text AS nakes, penjamin, jenis, nomor_antrean, status, prioritas, pembayaran, titik_layanan, layanan
   FROM encounters
  WHERE visited_at >= $1
  ORDER BY visited_at, id
@@ -33,6 +33,7 @@ type KunjunganSejakRow struct {
 	Prioritas    string
 	Pembayaran   []byte
 	TitikLayanan string
+	Layanan      string
 }
 
 // Filter tanggal wajib agar partition pruning bekerja (AGENTS 1).
@@ -60,6 +61,7 @@ func (q *Queries) KunjunganSejak(ctx context.Context, sejak time.Time) ([]Kunjun
 			&i.Prioritas,
 			&i.Pembayaran,
 			&i.TitikLayanan,
+			&i.Layanan,
 		); err != nil {
 			return nil, err
 		}
@@ -119,9 +121,9 @@ func (q *Queries) SemuaPasien(ctx context.Context) ([]Patient, error) {
 
 const simpanKunjungan = `-- name: SimpanKunjungan :exec
 INSERT INTO encounters (id, visited_at, facility_id, patient_id, tanggal, poli_kode, nakes, penjamin, jenis,
-                        nomor_antrean, status, prioritas, pembayaran, titik_layanan)
+                        nomor_antrean, status, prioritas, pembayaran, titik_layanan, layanan)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-        $10, $11, $12, $13, $14)
+        $10, $11, $12, $13, $14, $15)
 ON CONFLICT (id, visited_at) DO UPDATE SET
     nakes = EXCLUDED.nakes, status = EXCLUDED.status, prioritas = EXCLUDED.prioritas,
     pembayaran = EXCLUDED.pembayaran, updated_at = now()
@@ -142,6 +144,7 @@ type SimpanKunjunganParams struct {
 	Prioritas    string
 	Pembayaran   []byte
 	TitikLayanan string
+	Layanan      string
 }
 
 // Rincian pembayaran disimpan sebagai jsonb. Batal memakai status, bukan DELETE.
@@ -161,6 +164,7 @@ func (q *Queries) SimpanKunjungan(ctx context.Context, arg SimpanKunjunganParams
 		arg.Prioritas,
 		arg.Pembayaran,
 		arg.TitikLayanan,
+		arg.Layanan,
 	)
 	return err
 }

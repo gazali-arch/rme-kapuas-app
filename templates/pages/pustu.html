@@ -34,13 +34,17 @@
           <form method="post" action="/rme/pustu/daftar" class="inline-form">
             <input type="hidden" name="pasien" value="{{$p.ID}}">
             {{if gt (len $.Titik) 1}}<select class="form-select form-select-sm" name="titik" aria-label="Titik layanan" required>{{range $.Titik}}<option value="{{.ID}}">{{.Nama}}</option>{{end}}</select>{{end}}
-            <select class="form-select form-select-sm" name="jenis" aria-label="Jenis kunjungan"><option value="Sakit">Sakit</option><option value="Sehat">Sehat (ANC, imunisasi, KB)</option><option value="CKG">CKG</option></select>
+            <select class="form-select form-select-sm" name="layanan" aria-label="Layanan" required>{{range $.Layanan}}<option value="{{.Kode}}" title="{{.Ringkas}}">{{.Nama}}</option>{{end}}</select>
             <select class="form-select form-select-sm" name="penjamin" aria-label="Penjamin">{{if eq $p.StatusBPJS "AKTIF"}}<option value="BPJS">BPJS</option>{{end}}<option value="UMUM">Umum</option></select>
             <button class="btn btn-primary btn-sm" type="submit">Daftarkan</button>
           </form>
         </td>
       </tr>{{end}}</tbody>
     </table>
+    <details class="small"><summary>Isi tiap layanan Pustu</summary>
+      <ul>{{range .Layanan}}<li><strong>{{.Nama}}</strong>: {{.Ringkas}}</li>{{end}}</ul>
+      <p class="muted">Poli TB/paru dan poli gigi tidak dilayani di Pustu: rujuk ke Puskesmas. Skrining gejala TB tetap dilakukan di semua layanan.</p>
+    </details>
     {{else if not .Pesan}}<div class="empty">{{icon "user-plus"}}<p>Pasien tidak ditemukan. Periksa kembali isian, atau daftarkan sebagai pasien baru.</p><a class="btn btn-primary" href="/rme/pustu/baru?nama={{.Q.Nama}}&amp;tgl_lahir={{.Q.Tgl}}&amp;nik={{.Q.Q}}">Pasien baru</a></div>{{end}}
   {{else}}<p class="muted small">Belum menemukan pasien? <a href="/rme/pustu/baru">Daftarkan pasien baru</a>.</p>{{end}}
 </section>
@@ -51,7 +55,7 @@
     <thead><tr><th>No.</th><th>Pasien</th><th>Titik layanan</th><th>Status</th><th>Retribusi</th><th><span class="sr">Aksi</span></th></tr></thead>
     <tbody>{{range .Baris}}<tr>
       <td class="mono"><strong>{{.K.Nomor}}</strong><br><span class="muted small">{{jam .K.Daftar}}</span></td>
-      <td>{{template "nama_pasien" .P}}<br><span class="muted small">{{.P.JKLabel}} · {{.P.Umur $.Now}} · {{if eq .K.Penjamin "BPJS"}}BPJS{{else}}Umum{{end}} · {{.K.Jenis}}</span></td>
+      <td>{{template "nama_pasien" .P}}<br><span class="muted small">{{.P.JKLabel}} · {{.P.Umur $.Now}} · {{if eq .K.Penjamin "BPJS"}}BPJS{{else}}Umum{{end}} · {{with .K.LayananInfo.Nama}}{{.}}{{else}}{{.K.Jenis}}{{end}}</span></td>
       <td class="small">{{index $.NamaTtk .K.TitikLayanan}}</td>
       <td>{{template "status_chip" .K.Status}}</td>
       <td class="small">{{if eq .K.Bayar.Status "DITANGGUNG_JKN"}}<span class="chip">BPJS</span>

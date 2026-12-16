@@ -82,6 +82,7 @@ type Encounter struct {
 	Pembayaran   []byte
 	UpdatedAt    time.Time
 	TitikLayanan string
+	Layanan      string
 }
 
 type EncountersDefault struct {

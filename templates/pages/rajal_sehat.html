@@ -6,9 +6,10 @@
 
 <section class="card pasien-bar sticky-bar" aria-label="Pasien">
   <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.JKLabel}} · {{.B.P.Umur .Now}} · {{.B.P.NoRM}}</span> <a class="btn btn-ghost btn-xs" href="/rme/poli/rm/{{.B.P.ID}}?v={{.B.K.ID}}">{{icon "history"}} Rekam medis</a>{{if .B.K.TitikLayanan}} <a class="btn btn-ghost btn-xs" href="/rme/pustu">{{icon "house"}} Kembali ke Pustu</a>{{end}}</div>
-  <div class="small">{{.B.K.Nomor}} · Kunjungan Sehat · {{.B.K.Nakes}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
+  <div class="small">{{.B.K.Nomor}} · {{with .B.K.LayananInfo.Nama}}{{.}}{{else}}Kunjungan Sehat{{end}} · {{.B.K.Nakes}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
   <div>{{template "status_chip" .B.K.Status}} <span class="autosave small muted" id="autosave" role="status" aria-live="polite"></span></div>
 </section>
+{{with .B.K.LayananInfo}}{{if .Panduan}}<p class="form-note" role="note">{{icon "info"}} <strong>Layanan Pustu: {{.Nama}}.</strong> {{.Panduan}}</p>{{end}}{{end}}
 
 {{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Kunjungan sehat selesai {{jam .E.SelesaiAt}} dan terkunci.</p>{{template "ttd_info" .E}}{{end}}
 
@@ -21,7 +22,7 @@
 
 <section class="card sec" id="sehat" aria-labelledby="h-sehat">
   <h2 id="h-sehat">Kunjungan Sehat</h2>
-  <p class="muted small">Layar ringkas tanpa diagnosis sakit. Bila ditemukan keluhan atau tanda bahaya, daftarkan pasien ke poli lain lewat Loket.</p>
+  <p class="muted small">Layar ringkas tanpa diagnosis sakit. Bila ditemukan keluhan atau tanda bahaya, {{if .B.K.TitikLayanan}}daftarkan layanan Pengobatan terbatas atau Balita sakit (MTBS) di Pustu, atau rujuk ke Puskesmas{{else}}daftarkan pasien ke poli lain lewat Loket{{end}}.</p>
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/sehat" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
     <h3>Tanda vital dasar {{template "ss"}}</h3>
     <div class="vital">

@@ -254,6 +254,12 @@ func (h *Handler) mulai(w http.ResponseWriter, r *http.Request) {
 
 // ---------- Layar pemeriksaan ----------
 
+// Rencana tindak lanjut khusus kunjungan Pustu.
+const (
+	RTLRujukPuskesmas     = "Rujuk ke Puskesmas"
+	RTLPemantauanLanjutan = "Pemantauan lanjutan di Posyandu/kunjungan rumah"
+)
+
 // Opsi pilihan tetap pada formulir.
 var (
 	OpsiKesadaran = []string{"Compos mentis", "Apatis", "Delirium", "Somnolen", "Sopor", "Koma"}
@@ -261,9 +267,12 @@ var (
 	OpsiAlergi    = []string{"Tidak ada", "Obat", "Makanan", "Lingkungan"}
 	OpsiPrognosis = []string{"Ad bonam (baik)", "Dubia ad bonam", "Dubia ad malam", "Ad malam (buruk)"}
 	OpsiRTL       = []string{"Pulang dengan obat", "Kontrol kembali", "Rujuk ke FKRTL", "Rujuk ke rawat inap"}
-	OpsiCara      = []string{"Pulang", "Rujuk", "Atas permintaan sendiri", "Meninggal"}
-	OpsiKondisi   = []string{"Stabil", "Membaik", "Tidak membaik", "Memburuk"}
-	OpsiEdukasi   = []string{"Pola makan sehat", "Aktivitas fisik", "Berhenti merokok", "Pembatasan garam", "Kepatuhan minum obat", "Perawatan kaki",
+	// OpsiRTLPustu: akhir kunjungan di Pustu (Pedoman Kerja Pustu 2024, alur hal. 38): pulang, rujuk ke Puskesmas,
+	// atau pemantauan lanjutan di Posyandu/kunjungan rumah.
+	OpsiRTLPustu = []string{"Pulang dengan obat", "Kontrol kembali", RTLRujukPuskesmas, RTLPemantauanLanjutan}
+	OpsiCara     = []string{"Pulang", "Rujuk", "Atas permintaan sendiri", "Meninggal"}
+	OpsiKondisi  = []string{"Stabil", "Membaik", "Tidak membaik", "Memburuk"}
+	OpsiEdukasi  = []string{"Pola makan sehat", "Aktivitas fisik", "Berhenti merokok", "Pembatasan garam", "Kepatuhan minum obat", "Perawatan kaki",
 		"Istirahat cukup", "Cuci tangan dan etika batuk", "Tanda bahaya dan kapan kembali", "Kontrol rutin"}
 )
 
@@ -344,6 +353,9 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	}
 	d.AlergiOpsi, d.KesadaranOpsi, d.PsikoOpsi = OpsiAlergi, OpsiKesadaran, OpsiPsikologi
 	d.PrognosisOpsi, d.RTLOpsi, d.CaraOpsi, d.KondisiOpsi = OpsiPrognosis, OpsiRTL, OpsiCara, OpsiKondisi
+	if row.K.TitikLayanan != "" {
+		d.RTLOpsi = OpsiRTLPustu
+	}
 	return d
 }
 

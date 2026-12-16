@@ -109,6 +109,10 @@ func (s *Store) JejaringHariIni(u Unit, kodeDesa string) []Baris {
 // pemeriksaan rawat jalan (tarif A.1 Perda 1/2024) yang dipungut nakes Pustu lalu disetorkan ke Puskesmas;
 // kunjungan BPJS ditanggung JKN.
 func (s *Store) DaftarKunjunganJejaring(u Unit, desa, pasienID, titikID, nakes, penjamin, jenis string, oleh audit.Pelaku) (Kunjungan, error) {
+	return s.daftarJejaring(u, desa, pasienID, titikID, nakes, penjamin, jenis, layananBawaan(jenis), oleh)
+}
+
+func (s *Store) daftarJejaring(u Unit, desa, pasienID, titikID, nakes, penjamin, jenis, layanan string, oleh audit.Pelaku) (Kunjungan, error) {
 	t, ok := s.TitikByID(titikID)
 	switch {
 	case !ok:
@@ -134,7 +138,9 @@ func (s *Store) DaftarKunjunganJejaring(u Unit, desa, pasienID, titikID, nakes, 
 	tgl := now.Format("2006-01-02")
 	for _, id := range s.urutan {
 		k := s.kunjungan[id]
-		if k.PasienID == pasienID && k.TitikLayanan != "" && k.Jenis == jenis && k.Tanggal == tgl && s.unitOf[id] == u.ID && k.Aktif() {
+		// Layanan yang sama pada hari yang sama ditolak; layanan lain (mis. ANC lalu imunisasi bayinya) boleh.
+		sama := (k.Layanan != "" && k.Layanan == layanan) || (k.Layanan == "" && k.Jenis == jenis)
+		if k.PasienID == pasienID && k.TitikLayanan != "" && sama && k.Tanggal == tgl && s.unitOf[id] == u.ID && k.Aktif() {
 			return Kunjungan{}, ErrSudahTerdaftar
 		}
 	}
@@ -151,7 +157,7 @@ func (s *Store) DaftarKunjunganJejaring(u Unit, desa, pasienID, titikID, nakes, 
 	k := &Kunjungan{
 		ID: fmt.Sprintf("V-%04d", s.seqKun), PasienID: pasienID, PoliKode: poli.Kode, Nakes: nakes,
 		Penjamin: penjamin, Jenis: jenis, Tanggal: tgl, Daftar: now, Status: "MENUNGGU",
-		Nomor: fmt.Sprintf("%s-%03d", poli.Prefix, s.seqNomor[kunci]), TitikLayanan: t.ID,
+		Nomor: fmt.Sprintf("%s-%03d", poli.Prefix, s.seqNomor[kunci]), TitikLayanan: t.ID, Layanan: layanan,
 		Bayar: Pembayaran{Status: "BELUM"},
 	}
 	switch {
