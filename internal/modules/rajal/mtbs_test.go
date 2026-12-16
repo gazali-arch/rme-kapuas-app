@@ -1,0 +1,79 @@
+package rajal_test
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+)
+
+func TestKatalogMTBS(t *testing.T) {
+	c := katalog(t)
+	muda, balita := c.DomainKelompok(rajal.KelompokMTBM), c.DomainKelompok(rajal.KelompokMTBS)
+	if len(muda) != 6 || len(balita) != 11 {
+		t.Fatalf("domain MTBM = %d, MTBS = %d, want 6 dan 11 (Postman 12 MTBS Prioritas)", len(muda), len(balita))
+	}
+	if n := len(c.KodeMTBS()); n != 2+3*17 {
+		t.Errorf("isian MTBS = %d", n)
+	}
+	if len(c.DomainKelompok("")) != 11 {
+		t.Error("umur tidak diketahui memakai kelompok MTBS")
+	}
+	if len(c.ButirNeonatal) != 13 {
+		t.Errorf("butir neonatal = %d", len(c.ButirNeonatal))
+	}
+	for bulan, want := range map[int]string{-1: "", 0: "mtbm", 1: "mtbm", 2: "mtbs", 59: "mtbs", 60: ""} {
+		if got := rajal.KelompokMTBSUmur(bulan); got != want {
+			t.Errorf("kelompok MTBS umur %d bulan = %q, want %q", bulan, got, want)
+		}
+	}
+	for hari, want := range map[int]string{-1: "", 0: "KN1", 2: "KN1", 3: "KN2", 7: "KN2", 8: "KN3", 28: "KN3", 29: ""} {
+		if got := rajal.SaranKN(hari); got != want {
+			t.Errorf("saran KN umur %d hari = %q, want %q", hari, got, want)
+		}
+	}
+}
+
+func TestPeringatanMTBS(t *testing.T) {
+	c := katalog(t)
+	kode := func(w []rajal.Peringatan) string {
+		var s []string
+		for _, x := range w {
+			s = append(s, x.Kode)
+		}
+		return strings.Join(s, ",")
+	}
+	e := rajal.Encounter{Fields: map[string]string{}}
+	if got := kode(c.PeringatanMTBS(e, "mtbs")); got != "mtbs-kosong" {
+		t.Errorf("belum diisi = %q", got)
+	}
+	e.Fields = map[string]string{"mtbs_GAWAT_ada": "ya", "mtbs_GAWAT_klas": "Penyakit sangat berat", "mtbs_GAWAT_warna": "Merah", "mtbs_BATUK_ada": "ya"}
+	got := kode(c.PeringatanMTBS(e, "mtbs"))
+	if !strings.Contains(got, "mtbs-merah") || !strings.Contains(got, "mtbs-lengkap-BATUK") || strings.Contains(got, "mtbs-kosong") || strings.Contains(got, "mtbs-lengkap-GAWAT") {
+		t.Errorf("merah dan batuk belum lengkap = %q", got)
+	}
+	e.Fields["rtl"] = rajal.RTLRujukPuskesmas
+	if got := kode(c.PeringatanMTBS(e, "mtbs")); strings.Contains(got, "mtbs-merah") {
+		t.Errorf("sudah rujuk ke Puskesmas tetapi masih memperingatkan merah: %q", got)
+	}
+	// Domain kelompok lain tidak dihitung: ikterus (MTBM) tidak berlaku untuk balita 2–59 bulan.
+	e.Fields = map[string]string{"mtbs_IKTERUS_ada": "ya", "mtbs_IKTERUS_klas": "Ikterus berat", "mtbs_IKTERUS_warna": "Merah"}
+	if got := kode(c.PeringatanMTBS(e, "mtbs")); got != "mtbs-kosong" {
+		t.Errorf("domain MTBM pada balita = %q", got)
+	}
+}
+
+func TestValidasiNeonatalDanUmurHari(t *testing.T) {
+	c := katalog(t)
+	hari := time.Date(2027, 1, 4, 9, 0, 0, 0, time.UTC)
+	if c.ValidasiSehat(map[string]string{}, []string{"neonatal"}, hari)["neo_kn"] == "" {
+		t.Error("neonatal tanpa KN harus ditolak")
+	}
+	if len(c.ValidasiSehat(map[string]string{"neo_kn": "KN2"}, []string{"neonatal"}, hari)) != 0 {
+		t.Error("neonatal dengan KN2 harus sah")
+	}
+	if c.ValidasiSehat(map[string]string{"neo_kn": "KN4"}, []string{"neonatal"}, hari)["neo_kn"] == "" {
+		t.Error("KN4 tidak dikenal")
+	}
+}

@@ -83,6 +83,23 @@
     </div>
     <div><label class="form-label" for="nifas_ket">Catatan nifas</label><input class="form-input" id="nifas_ket" name="nifas_ket" value="{{index .F "nifas_ket"}}"></div>
 
+    <h3>Neonatal (KN) {{template "ss"}}</h3>
+    {{if .NeoSaran}}<p class="muted small">Umur bayi menurut tanggal lahir: kunjungan yang sesuai adalah <strong>{{.NeoSaran}}</strong> (KN1 6–48 jam, KN2 3–7 hari, KN3 8–28 hari).</p>{{end}}
+    <div class="row2">
+      <div><label class="form-label" for="neo_kn">Kunjungan neonatal</label>
+        <select class="form-select" id="neo_kn" name="neo_kn" {{if index .Err "neo_kn"}}aria-invalid="true"{{end}}><option value="">Pilih</option>{{range .KunjNeo}}<option {{if eq . (index $.F "neo_kn")}}selected{{end}}>{{.}}</option>{{end}}</select>{{with index .Err "neo_kn"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div><label class="form-label" for="neo_ikterus">Ikterus</label>
+        <select class="form-select" id="neo_ikterus" name="neo_ikterus"><option value="">Pilih</option>{{range list "Tidak ada" "Ikterus" "Ikterus berat (rujuk)"}}<option {{if eq . (index $.F "neo_ikterus")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="neo_tali_pusat">Tali pusat</label>
+        <select class="form-select" id="neo_tali_pusat" name="neo_tali_pusat"><option value="">Pilih</option>{{range list "Kering/bersih" "Basah" "Sudah puput" "Tanda infeksi (rujuk)"}}<option {{if eq . (index $.F "neo_tali_pusat")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="neo_asi">Pemberian minum</label>
+        <select class="form-select" id="neo_asi" name="neo_asi"><option value="">Pilih</option>{{range list "ASI eksklusif" "ASI dan susu formula" "Susu formula"}}<option {{if eq . (index $.F "neo_asi")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    </div>
+    <div class="cek-grid" role="group" aria-label="Layanan neonatal yang diberikan">
+      {{range .ButirNeonatal}}<label class="cek"><input type="checkbox" name="neo_butir" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}
+    </div>
+    <div><label class="form-label" for="neo_ket">Catatan neonatal</label><input class="form-input" id="neo_ket" name="neo_ket" value="{{index .F "neo_ket"}}"></div>
+
     <h3>KB {{template "ss"}}</h3>
     <div class="row2">
       <div><label class="form-label" for="kb_metode">Metode</label>

@@ -120,6 +120,27 @@ dipakai pula oleh laboratorium Puskesmas.
 - **Belum**: retribusi PoCT di Pustu (tarif I.3.x Perda sudah terpetakan di katalog, tetapi retribusi Pustu baru memungut
   tarif pemeriksaan A.1), pemantauan stok reagen RDT, dan konseling pra/pasca tes HIV terstruktur.
 
+## Neonatal dan MTBS
+
+- **Neonatal (KN1–KN3)** di layar Kunjungan Sehat (layanan Bayi dan balita sehat): kunjungan KN1 (6–48 jam), KN2 (3–7
+  hari), KN3 (8–28 hari) dengan saran otomatis menurut tanggal lahir, ikterus, tali pusat, pemberian minum, dan 13 butir
+  layanan neonatal esensial dari Pedoman Kerja Pustu hlm. 115–123 (`data/kia/neonatal.csv`: kondisi umum, tanda bahaya,
+  antropometri, IMD, menyusui, tali pusat, vitamin K1, salep mata, HB0, SHK, PPIA, PMK, bagan MTBS bayi muda). Layanan
+  neonatal tidak dapat diselesaikan untuk bayi di atas 28 hari. Matriks butir per KN pada hlm. 117 tidak terbaca dari
+  berkas (tanda centang), jadi butir tidak dibatasi per KN.
+- **Bagan MTBS** di layanan **Balita sakit (MTBS)** (layar pemeriksaan Sakit): daftar bagian menurut umur dari Postman
+  SATUSEHAT "12. Use Case - MTBS Prioritas": bayi muda 0 sampai kurang dari 2 bulan (infeksi bakteri, ikterus, diare, HIV,
+  berat badan rendah dan masalah pemberian ASI atau minum) dan balita 2–59 bulan (tanda bahaya umum, batuk dan/atau sukar
+  bernapas, diare, demam dan malaria, campak, dengue, telinga, status gizi, status pertumbuhan, anemia, HIV). Untuk tiap
+  bagian nakes mencatat **diperiksa atau tidak**, **klasifikasi menurut bagan** (teks bebas dengan contoh dari Postman),
+  dan **warna** (Merah, Kuning, Hijau), ditambah penanda Buku KIA digunakan (`data/klinis/mtbs-domain.csv`).
+- **Aplikasi tidak menentukan klasifikasi.** Pohon klasifikasi bagan MTBS Kemenkes tidak ada di repo referensi dan tidak
+  ditebak. Warna Merah tanpa rencana tindak lanjut **Rujuk ke Puskesmas** memunculkan peringatan lunak saat menyelesaikan.
+- Pemetaan ke SATUSEHAT (belum dikirim): Observation klasifikasi per bagian dan QuestionnaireResponse MTBS/MTBM;
+  EpisodeOfCare neonatus untuk KN. Daftar klasifikasi lengkap akan dibuat berversi setelah bagan MTBS tersedia.
+- **Belum**: tumbuh kembang otomatis balita di layar ini (status gizi dan KPSP ada di paket CKG balita), skrining
+  perkembangan, indra, dan perilaku, serta PMBA.
+
 ## Persalinan di titik layanan
 
 Keputusan Zali (Desember 2026): persalinan dibuka di **semua Pustu/UPKDK** tanpa penentuan titik, dengan formulir PONED yang

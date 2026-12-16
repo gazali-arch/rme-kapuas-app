@@ -21,6 +21,7 @@ var LayananSehat = []Pilihan{
 	{Nilai: "imunisasi", Label: "Imunisasi"},
 	{Nilai: "anc", Label: "ANC (pemeriksaan kehamilan)"},
 	{Nilai: "nifas", Label: "Nifas (KF)"},
+	{Nilai: "neonatal", Label: "Neonatal (KN1–KN3)"},
 	{Nilai: "kb", Label: "KB"},
 	{Nilai: "konseling", Label: "Konseling"},
 }
@@ -123,6 +124,9 @@ func (c *Catalog) ValidasiSehat(f map[string]string, layanan []string, hari time
 	if contains(layanan, "nifas") && !contains(KunjunganNifas, f["nifas_kf"]) {
 		out["nifas_kf"] = "Pilih kunjungan nifas KF1–KF4."
 	}
+	if contains(layanan, "neonatal") && !contains(KunjunganNeonatal, f["neo_kn"]) {
+		out["neo_kn"] = "Pilih kunjungan neonatal KN1–KN3."
+	}
 	if contains(layanan, "konseling") && strings.TrimSpace(f["konseling_topik"]) == "" {
 		out["konseling_topik"] = "Tulis topik konseling."
 	}
@@ -157,7 +161,7 @@ func (c *Catalog) SyaratSelesaiSehat(e Encounter, hari time.Time) []string {
 	}
 	errs := c.ValidasiSehat(e.Fields, e.Multi["layanan"], hari)
 	for _, k := range []string{"imun_vaksin", "imun_batch", "imun_ed", "anc_uk", "anc_kunjungan", "anc_tfu", "anc_djj", "anc_ttd",
-		"nifas_kf", "kb_metode", "kb_kunjungan", "kb_ic", "konseling_topik"} {
+		"nifas_kf", "neo_kn", "kb_metode", "kb_kunjungan", "kb_ic", "konseling_topik"} {
 		if m := errs[k]; m != "" {
 			out = append(out, m)
 		}

@@ -106,7 +106,7 @@ lainnya sesuai alur ILP*. Mode CKG Pustu sudah ada.
 | Tahap | Isi | Catatan |
 |---|---|---|
 | 1 | Saat mendaftar di Pustu, pilih **layanan siklus hidup**: Pengobatan terbatas, CKG, KIA-KB (ANC K2–K6, nifas, KB), Bayi-Balita (neonatal, imunisasi, tumbuh kembang, MTBS), PTM Dewasa, Lansia. Hasil akhir kunjungan: selesai, rujuk ke Puskesmas, atau pemantauan lanjutan (masuk daftar tindak lanjut kader) | Kolom layanan baru pada kunjungan; laporan tetap memakai jenis Sakit/Sehat/CKG |
-| 2 | Formulir per layanan: ANC terpadu (K2–K6, 10T), nifas KF2–KF4 + KB pasca salin, neonatal KN1–KN3 dan MTBS (bagan), PTM dewasa, lansia (SKILAS, AKS) | Satu tahap per formulir; mengikuti daftar tilik pedoman dan Postman 06/08/09/12/19/42 |
+| 2 | Formulir per layanan: ANC terpadu (K2–K6, 10T), nifas KF2–KF4 + KB pasca salin, neonatal KN1–KN3 dan MTBS (bagan), PTM dewasa, lansia (SKILAS, AKS). **ANC, nifas, KB, neonatal, dan MTBS sudah dibuat**; PTM dewasa dan lansia menyusul | Satu tahap per formulir; mengikuti daftar tilik pedoman dan Postman 06/08/09/12/19/42 |
 | 3 | Laboratorium **PoCT** di Pustu (18 pemeriksaan hal. 346), hasil sensitif ditahan sesuai `catatan-labkesmas.md` | **Sudah dibuat**, lihat `catatan-pustu.md` bagian Laboratorium PoCT |
 | 4 | Kunjungan rumah khusus nakes Pustu + rekap mingguan kunjungan rumah kader + dasbor PWS desa | |
 | 5 | Mode tanpa sinyal Pustu (PWA IndexedDB, `client_mutation_id`) | AGENTS 1, `catatan-pustu.md` tahap 3 |

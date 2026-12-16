@@ -100,8 +100,9 @@ var bagian = map[string]struct{ fields, multi []string }{
 	"sehat": {fields: []string{"td_sis", "td_dia", "suhu", "nadi", "napas", "tb", "bb", "lila",
 		"imun_vaksin", "imun_batch", "imun_ed", "imun_dosis", "anc_uk", "anc_ket", "kb_metode", "kb_ket", "konseling_topik", "catatan_sehat",
 		"anc_kunjungan", "anc_tfu", "anc_djj", "anc_presentasi", "anc_ttd", "anc_status_t", "anc_rekomendasi",
-		"nifas_kf", "nifas_lokhia", "nifas_ket", "kb_kunjungan", "kb_pasca_salin", "kb_ic"},
-		multi: []string{"layanan", "anc_butir", "nifas_butir"}},
+		"nifas_kf", "nifas_lokhia", "nifas_ket", "kb_kunjungan", "kb_pasca_salin", "kb_ic",
+		"neo_kn", "neo_ikterus", "neo_tali_pusat", "neo_asi", "neo_ket"},
+		multi: []string{"layanan", "anc_butir", "nifas_butir", "neo_butir"}},
 	"ckg": {fields: []string{"tb", "bb", "lp", "td_sis", "td_dia", "td_sis2", "td_dia2", "gds", "gds2", "gdp", "hb",
 		"mata", "telinga", "gigi", "kulit", "catatan_ckg"}},
 	"ckg_alih": {fields: []string{"dialihkan_ke"}},
@@ -189,6 +190,9 @@ func (s *Store) Simpan(vid, nama string, single map[string]string, multi map[str
 	b, ok := bagian[nama]
 	if !ok && nama == "geriatri" && s.Cat.Lansia != nil {
 		b, ok = struct{ fields, multi []string }{fields: s.Cat.Lansia.Kode()}, true
+	}
+	if !ok && nama == "mtbs" && s.Cat != nil {
+		b, ok = struct{ fields, multi []string }{fields: s.Cat.KodeMTBS()}, true
 	}
 	if !ok && nama == "ckg_balita" && s.Cat != nil {
 		b, ok = struct{ fields, multi []string }{fields: s.Cat.KodeBalita()}, true
