@@ -52,7 +52,7 @@ func (h *Handler) hubData(r *http.Request, tab string) hubPage {
 			d.PerKategori[x.T.Kategori]++
 		}
 	}
-	for _, x := range h.s.Daftar(d.Unit.ID, func(r *Rawat) bool { return r.Pulang == nil && r.Kebidanan }) {
+	for _, x := range h.s.Daftar(d.Unit.ID, func(r *Rawat) bool { return r.Pulang == nil && r.Kebidanan && r.TitikLayanan == "" }) {
 		d.Kebidanan = append(d.Kebidanan, RawatPasien{R: x, P: h.pasien(x.PasienID)})
 	}
 	return d
@@ -136,6 +136,8 @@ type sklPage struct {
 	SidikSah bool
 	PDF      string // hasil percobaan unduh PDF: "tidak" (Typst belum terpasang) atau "gagal"
 	Idx      int    // indeks bayi pada jalur /skl/{idx}
+	// TempatLahir diisi untuk persalinan di titik layanan Pustu/UPKDK; kosong berarti tempat lahir adalah Puskesmas (U).
+	TempatLahir string
 }
 
 // skl menampilkan Keterangan Lahir satu bayi (Buku KIA hlm. 112): pratinjau sebelum terbit, siap cetak setelah terbit.
@@ -143,7 +145,7 @@ func (h *Handler) skl(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "Keterangan Lahir")
 	x, ok := h.s.Get(r.PathValue("rid"))
 	idx, err := strconv.Atoi(r.PathValue("idx"))
-	if !ok || x.Unit != b.Unit.ID || x.Persalinan == nil || err != nil || idx < 0 || idx >= len(x.Persalinan.Bayi) || !x.Persalinan.Bayi[idx].Hidup() {
+	if !ok || x.Unit != b.Unit.ID || !h.izinRawat(r, x) || x.Persalinan == nil || err != nil || idx < 0 || idx >= len(x.Persalinan.Bayi) || !x.Persalinan.Bayi[idx].Hidup() {
 		http.NotFound(w, r)
 		return
 	}
@@ -154,6 +156,11 @@ func (h *Handler) skl(w http.ResponseWriter, r *http.Request) {
 		d.SidikSah = bayi.SKL.TTD.Sidik == sidikSKL(bayi.SKL.No, bayi)
 	}
 	d.Idx = idx
+	if x.TitikLayanan != "" {
+		if t, ok := h.s.Lk.TitikByID(x.TitikLayanan); ok {
+			d.TempatLahir = t.Nama + " (wilayah " + b.Unit.Nama + ")"
+		}
+	}
 	if v := r.URL.Query().Get("pdf"); v == "tidak" || v == "gagal" {
 		d.PDF = v
 	}

@@ -98,6 +98,27 @@ pemeriksaan (Rawat Jalan, Kunjungan Sehat, CKG) masih memakai layout RME.
 - Butir **ketat** (antibiotik, loperamide/attapulgite, salbutamol, epinefrin, Ringer Laktat) diberi tanda dan peringatan
   lunak saat menyelesaikan: indikasi jelas, durasi terukur, dievaluasi dokter penanggung jawab.
 
+## Persalinan di titik layanan
+
+Keputusan Zali (Desember 2026): persalinan dibuka di **semua Pustu/UPKDK** tanpa penentuan titik, dengan formulir PONED yang
+sama (dari berkas unggahan Zali).
+
+- Dari kunjungan layanan **KIA dan KB**, nakes Pustu menekan **Catat persalinan** (`POST /rme/pustu/persalinan/{vid}`).
+  Aplikasi membuka catatan persalinan (`ranap.Store.MasukPustu`) di titik layanan kunjungan itu, lalu membuka formulir
+  PONED: partograf WHO, catatan persalinan, kala IV, bayi baru lahir (APGAR), SHK, Keterangan Lahir (SKL, PIN), dan
+  kunjungan nifas KF.
+- **Bukan rawat inap**: tanpa tempat tidur, tanpa persetujuan dirawat, asesmen, CPPT, MAR, dan resume pulang. Tidak
+  tampil di papan tempat tidur, daftar PONED gedung, dan rekap rawat inap Formulir 10 (hanya persalinan di gedung). Tetap
+  terhitung di Formulir 19 (kelahiran) dan verifikasi QR Keterangan Lahir.
+- **Izin**: izin baru `persalinan` (peran rawat inap dan nakes Pustu). Nakes Pustu hanya dapat membuka catatan persalinan
+  di titik layanan pada **desa penugasannya** (`ranap.BolehAkses`); hub UGD/Rawat Inap, masuk rawat inap, dan paket klaim
+  rawat inap tetap tertutup (403/404). Bidan Puskesmas dapat membuka catatan persalinan Pustu unitnya.
+- Keterangan Lahir: tempat lahir tertulis titik layanan beserta Puskesmas induk ("Pustu X (wilayah Puskesmas Y)"); nomor
+  SKL memakai kode Puskesmas induk.
+- Data tersimpan di `rawat_inap` (kolom `isi` jsonb, bidang `titik_layanan`); tanpa migrasi baru.
+- **Belum**: paket klaim persalinan JKN dari Pustu (kini hanya di resume pulang rawat inap), retribusi persalinan
+  (tarif Perda kelompok E untuk persalinan belum dipetakan), dan rujukan ibu/bayi dari catatan persalinan Pustu.
+
 ## Belum dibuat
 
 - Pemantauan lanjutan belum masuk otomatis ke daftar tindak lanjut kader Posyandu (tahap 4 rencana pedoman).

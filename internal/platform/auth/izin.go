@@ -27,6 +27,7 @@ const (
 	IzinDinkes        Izin = "dinkes"              // ruang kerja A-Dinkes (/dinkes): pantauan lintas Puskesmas, hanya peran Dinkes
 	IzinLabkesda      Izin = "labkesda"            // ruang kerja Labkesda (/labkesda); selain izin, petugas wajib bertugas di Labkesda
 	IzinGFK           Izin = "gfk"                 // ruang kerja GFK Kabupaten (/gfk): stok pusat, LPLPO, SBBK. Tanpa data pasien
+	IzinPersalinan    Izin = "persalinan"          // catatan persalinan (PONED): peran rawat inap dan nakes Pustu (hanya persalinan di titik layanannya)
 	IzinKlaimJKN      Izin = "klaim.jkn"           // daftar kerja klaim non-kapitasi JKN (nama dan nomor kartu peserta, tanpa diagnosis)
 	IzinKredensial    Izin = "bridging.kredensial" // mengisi kredensial bridging PCare/SATUSEHAT/SISRUTE Puskesmas sendiri (AGENTS 14)
 )
@@ -35,13 +36,13 @@ const (
 // peran itu dilarang melihat SOAP, diagnosis, atau hasil lab (AGENTS Bagian 3 nomor 2).
 var matriks = map[string][]Izin{
 	"loket_kasir": {IzinLoket, IzinKasir, IzinIdentitas, IzinPengaturan},
-	"dokter":      {IzinAntreanPoli, IzinPeriksa, IzinIGD, IzinIdentitas, IzinPengaturan, IzinKinerja},
-	"dokter_gigi": {IzinAntreanPoli, IzinPeriksa, IzinIGD, IzinIdentitas, IzinPengaturan, IzinKinerja},
-	"perawat":     {IzinAntreanPoli, IzinPeriksa, IzinIGD, IzinIdentitas, IzinPengaturan, IzinKinerja},
-	"bidan":       {IzinAntreanPoli, IzinPeriksa, IzinIGD, IzinIdentitas, IzinPengaturan, IzinKinerja},
+	"dokter":      {IzinAntreanPoli, IzinPeriksa, IzinIGD, IzinPersalinan, IzinIdentitas, IzinPengaturan, IzinKinerja},
+	"dokter_gigi": {IzinAntreanPoli, IzinPeriksa, IzinIGD, IzinPersalinan, IzinIdentitas, IzinPengaturan, IzinKinerja},
+	"perawat":     {IzinAntreanPoli, IzinPeriksa, IzinIGD, IzinPersalinan, IzinIdentitas, IzinPengaturan, IzinKinerja},
+	"bidan":       {IzinAntreanPoli, IzinPeriksa, IzinIGD, IzinPersalinan, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	// nakes_pustu memeriksa pasien di titik layanan desanya. Isi pemeriksaan dibuka lewat layar Rawat Jalan yang
 	// sama, tetapi hanya untuk kunjungan di desa penugasannya (dicek di modul rajal). Tanpa antrean poli dan UGD.
-	"nakes_pustu":         {IzinPustu, IzinPeriksa, IzinIdentitas, IzinPengaturan, IzinKinerja},
+	"nakes_pustu":         {IzinPustu, IzinPeriksa, IzinPersalinan, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"kapus":               {IzinAdmin, IzinKlaimJKN, IzinLaporan, IzinIsiLaporan, IzinSahkanLaporan, IzinManajemen, IzinIdentitas, IzinPengaturan},
 	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinKredensial, IzinKlaimJKN, IzinLaporan, IzinIsiLaporan, IzinManajemen, IzinPengaturan},
 	"apoteker_unit":       {IzinApotek, IzinIdentitas, IzinPengaturan, IzinKinerja},

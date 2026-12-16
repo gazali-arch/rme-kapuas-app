@@ -240,20 +240,42 @@ type rawatPage struct {
 	Klaim      []Syarat           // kelengkapan berkas persalinan
 	Pendukung  []struct{ Kode, Label string }
 	Menit      []string
+	Pustu      bool   // persalinan di titik layanan Pustu/UPKDK: tanpa tempat tidur dan tanpa tab rawat inap
+	TitikNama  string // nama titik layanan (persalinan Pustu)
+}
+
+// izinRawat menyatakan sesi boleh membuka catatan x. Tanpa sesi (uji unit) tidak dibatasi; di server middleware sudah
+// mewajibkan masuk.
+func (h *Handler) izinRawat(r *http.Request, x Rawat) bool {
+	sess, ok := auth.FromContext(r.Context())
+	return !ok || h.s.BolehAkses(sess, x)
 }
 
 func (h *Handler) muat(w http.ResponseWriter, r *http.Request, tab string) (rawatPage, bool) {
 	b := h.base(r, "Rawat inap")
 	x, ok := h.s.Get(r.PathValue("rid"))
+	if ok && x.Unit == b.Unit.ID && !h.izinRawat(r, x) {
+		http.NotFound(w, r) // nakes Pustu: bukan persalinan di titik layanan desanya
+		return rawatPage{}, false
+	}
 	if !ok || x.Unit != b.Unit.ID {
 		d := h.hubData(r, "ranap")
 		d.Pesan = pesan(ErrTidakAda)
 		h.render(w, http.StatusNotFound, "igd", d)
 		return rawatPage{}, false
 	}
+	if x.TitikLayanan != "" {
+		tab = "persalinan" // persalinan di Pustu hanya punya tab persalinan
+	}
 	d := rawatPage{pageBase: b, R: x, P: h.pasien(x.PasienID), Tabs: tabs, Aktif: tabSah(tab), Instrumen: UrutInstrumen, SidikSah: x.SidikSah()}
 	if d.Aktif == "persalinan" && !x.Kebidanan {
 		d.Aktif = "masuk"
+	}
+	if x.TitikLayanan != "" {
+		d.Pustu = true
+		if t, ok := h.s.Lk.TitikByID(x.TitikLayanan); ok {
+			d.TitikNama = t.Nama
+		}
 	}
 	d.Title = "Rawat inap · " + d.P.Nama
 	d.Asal, d.AdaAsal = h.s.Lk.KunjunganByID(x.AsalVID)
@@ -362,6 +384,10 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request) {
 	tab, ok := tabAksi[aksi]
 	if !ok {
 		http.NotFound(w, r)
+		return
+	}
+	if x, ada := h.s.Get(r.PathValue("rid")); ada && x.TitikLayanan != "" && tab != "persalinan" {
+		http.NotFound(w, r) // persalinan di Pustu: hanya aksi formulir persalinan
 		return
 	}
 	d, ok := h.muat(w, r, tab)

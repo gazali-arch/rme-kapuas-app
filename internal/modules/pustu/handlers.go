@@ -17,6 +17,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
@@ -30,6 +31,8 @@ type Handler struct {
 	// Rj dan Farmasi menyediakan resep dan sub-stok obat desa. nil: bagian obat tidak ditampilkan (uji unit).
 	Rj      *rajal.Store
 	Farmasi *apotek.Store
+	// Inap menyimpan catatan persalinan di titik layanan (formulir PONED yang sama). nil: tombol persalinan tidak tampil.
+	Inap *ranap.Store
 }
 
 // New membuat Handler.
@@ -49,6 +52,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/pustu/obat/{vid}", h.obat)
 	mux.HandleFunc("POST /rme/pustu/obat/{vid}", h.serahkan)
 	mux.HandleFunc("POST /rme/pustu/kiriman/{id}/terima", h.terimaKiriman)
+	mux.HandleFunc("POST /rme/pustu/persalinan/{vid}", h.persalinan)
 	// Rekap per titik layanan untuk Puskesmas induk (izin laporan, awalan /rme/laporan).
 	mux.HandleFunc("GET /rme/laporan/jejaring", h.rekapUnit)
 }
@@ -61,18 +65,21 @@ type page struct {
 	Units []loket.Unit
 	Now   time.Time
 
-	Desa     loket.DesaOpsi
-	AdaDesa  bool   // akun sudah ditugaskan ke desa wilayah kerja Puskesmas ini
-	Alasan   string // penjelasan bila belum bisa melayani
-	Titik    []loket.TitikLayanan
-	NamaTtk  map[string]string
-	Layanan  []loket.LayananJejaring // layanan siklus hidup Pustu untuk formulir pendaftaran
-	Baris    []loket.Baris
-	Q        loket.Query
-	Hasil    []loket.Pasien
-	Dicari   bool
-	Pesan    string
-	Berhasil string
+	Desa    loket.DesaOpsi
+	AdaDesa bool   // akun sudah ditugaskan ke desa wilayah kerja Puskesmas ini
+	Alasan  string // penjelasan bila belum bisa melayani
+	Titik   []loket.TitikLayanan
+	NamaTtk map[string]string
+	Layanan []loket.LayananJejaring // layanan siklus hidup Pustu untuk formulir pendaftaran
+	// Bersalin: vid kunjungan KIA dan KB ke ID catatan persalinan (R-...) yang sudah dibuka; BisaBersalin: Inap terpasang.
+	Bersalin     map[string]string
+	BisaBersalin bool
+	Baris        []loket.Baris
+	Q            loket.Query
+	Hasil        []loket.Pasien
+	Dicari       bool
+	Pesan        string
+	Berhasil     string
 	// Formulir pasien baru.
 	F       map[string]string
 	Err     map[string]string
@@ -170,6 +177,14 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 	}
 	d.Baris = h.lk.JejaringHariIni(d.Unit, d.Desa.Kode)
 	d.Layanan = loket.LayananPustu
+	if h.Inap != nil {
+		d.BisaBersalin, d.Bersalin = true, map[string]string{}
+		for _, b := range d.Baris {
+			if id, ada := h.Inap.DariKunjungan(b.K.ID); ada {
+				d.Bersalin[b.K.ID] = id
+			}
+		}
+	}
 	d.Retribusi = h.lk.RetribusiPustu(d.Unit, d.Desa.Kode)
 	awal, akhir, _ := bulan("", d.Now)
 	d.Rekap, d.Periode = h.lk.RekapJejaring(d.Unit, d.Desa.Kode, awal, akhir), labelBulan(awal)
@@ -320,6 +335,42 @@ func (h *Handler) daftar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/rme/pustu?ok=daftar", http.StatusSeeOther)
+}
+
+// persalinan membuka catatan persalinan di titik layanan dari kunjungan KIA dan KB, lalu membuka formulir PONED.
+func (h *Handler) persalinan(w http.ResponseWriter, r *http.Request) {
+	d, sess := h.konteks(r, "Pustu / UPKDK")
+	vid := r.PathValue("vid")
+	b, ok := h.lk.KunjunganByID(vid)
+	if h.Inap == nil || !d.AdaDesa || !ok || h.lk.UnitKunjungan(vid) != d.Unit.ID {
+		http.NotFound(w, r)
+		return
+	}
+	if t, ada := h.lk.TitikByID(b.K.TitikLayanan); !ada || t.KodeDesa != d.Desa.Kode {
+		http.NotFound(w, r) // bukan kunjungan di desa penugasan
+		return
+	}
+	x, err := h.Inap.MasukPustu(r.Context(), d.Unit, vid, sess.Nama, sess.Pelaku(d.Unit.ID))
+	switch {
+	case errors.Is(err, ranap.ErrSudahMasuk):
+		id, _ := h.Inap.DariKunjungan(vid)
+		http.Redirect(w, r, "/rme/ranap/"+id+"?tab=persalinan", http.StatusSeeOther)
+		return
+	case err != nil:
+		pesan := "Catatan persalinan belum dapat dibuka. Coba lagi."
+		for _, aman := range []error{ranap.ErrBukanPustu, ranap.ErrBukanKIAKB, ranap.ErrKunjunganBatal, ranap.ErrWajib} {
+			if errors.Is(err, aman) {
+				m := aman.Error()
+				pesan = strings.ToUpper(m[:1]) + m[1:] + "."
+			}
+		}
+		if pesan == "Catatan persalinan belum dapat dibuka. Coba lagi." {
+			log.Printf("buka persalinan Pustu: %v", err)
+		}
+		http.Redirect(w, r, "/rme/pustu?galat="+urlQuery(pesan), http.StatusSeeOther) // #nosec G710 -- jalur lokal, pesan disandikan
+		return
+	}
+	http.Redirect(w, r, "/rme/ranap/"+x.ID+"?tab=persalinan", http.StatusSeeOther)
 }
 
 func (h *Handler) baruForm(w http.ResponseWriter, r *http.Request) {

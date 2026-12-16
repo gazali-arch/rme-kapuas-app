@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
@@ -375,5 +376,85 @@ func TestPustuObatPelimpahan(t *testing.T) {
 	dok.post(t, "/rme/poli/"+mg[1]+"/mulai", nil, nil)
 	if code, _ := dok.post(t, "/rme/poli/"+mg[1]+"/resep", url.Values{"kfa": {amlodipine}}, nil); code != http.StatusSeeOther {
 		t.Errorf("dokter meresepkan amlodipine di gedung = %d", code)
+	}
+}
+
+// TestPustuPersalinan: persalinan dicatat di titik layanan dengan formulir PONED yang sama, tanpa tempat tidur dan
+// tanpa tab rawat inap; Keterangan Lahir terbit dengan tempat lahir titik layanan; nakes Pustu tidak dapat membuka
+// rawat inap di gedung, papan tempat tidur, atau catatan persalinan Puskesmas.
+func TestPustuPersalinan(t *testing.T) {
+	srv := testServer(t)
+	pu := tamu(t, srv)
+	if code, j, _ := pu.masukCoba(t, "pustu1", "demo"); code != http.StatusOK || !j.OK {
+		t.Fatalf("masuk pustu1 = %d", code)
+	}
+	if code, _ := pu.post(t, "/rme/pustu/daftar", url.Values{"pasien": {"P-0001"}, "titik": {"upk-6203092005-03"}, "penjamin": {"BPJS"}, "layanan": {"kia_kb"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("daftar KIA-KB = %d", code)
+	}
+	_, page, _ := pu.get(t, "/rme/pustu", nil)
+	m := regexp.MustCompile(`/rme/pustu/persalinan/(V-\d+)"`).FindStringSubmatch(page)
+	if m == nil || !strings.Contains(page, "Catat persalinan") {
+		t.Fatal("kunjungan KIA dan KB harus menampilkan tombol Catat persalinan")
+	}
+	vid := m[1]
+	_, _, h := pu.do(t, pu.tahan, http.MethodPost, "/rme/pustu/persalinan/"+vid, nil, nil)
+	loc := h.Get("Location")
+	mr := regexp.MustCompile(`^/rme/ranap/(R-\d+)\?tab=persalinan$`).FindStringSubmatch(loc)
+	if mr == nil {
+		t.Fatalf("buka persalinan mengarah ke %q", loc)
+	}
+	rid := mr[1]
+	code, page, _ := pu.get(t, loc, nil)
+	if code != http.StatusOK || !strings.Contains(page, "Persalinan di titik layanan") || !strings.Contains(page, "Partograf") ||
+		strings.Contains(page, "Papan tempat tidur") || strings.Contains(page, "Pindah tempat tidur") || strings.Contains(page, "Kelengkapan berkas persalinan") {
+		t.Fatalf("halaman persalinan Pustu = %d", code)
+	}
+	// Buka kedua kali menuju catatan yang sama.
+	if _, _, h2 := pu.do(t, pu.tahan, http.MethodPost, "/rme/pustu/persalinan/"+vid, nil, nil); h2.Get("Location") != loc {
+		t.Errorf("buka ganda mengarah ke %q, want %q", h2.Get("Location"), loc)
+	}
+	// Catat bayi lahir dan terbitkan Keterangan Lahir dengan PIN.
+	lahir := time.Now().In(loket.WIB).Add(-2 * time.Hour).Format("2006-01-02T15:04")
+	if code, body := pu.post(t, "/rme/ranap/"+rid+"/bayi", url.Values{"lahir": {lahir}, "jk": {"P"}, "jenis": {"TUNGGAL"}, "gestasi": {"39"}, "bb": {"3000"}, "pb": {"49"}, "keadaan": {"HIDUP"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("catat bayi = %d: %.300s", code, body)
+	}
+	if code, body := pu.post(t, "/rme/ranap/"+rid+"/bayi_isian", url.Values{"idx": {"0"}, "b_nama_ayah": {"Budi Contoh"}, "b_nama_bayi": {"Aisyah"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("isian bayi = %d: %.300s", code, body)
+	}
+	if code, body := pu.post(t, "/rme/ranap/"+rid+"/skl", url.Values{"idx": {"0"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("terbitkan SKL = %d: %.300s", code, body)
+	}
+	if code, page, _ := pu.get(t, "/rme/ranap/"+rid+"/skl/0", nil); code != http.StatusOK || !strings.Contains(page, "Pustu") || !strings.Contains(page, "wilayah Puskesmas Mantangai") {
+		t.Errorf("SKL Pustu = %d: tempat lahir harus titik layanan dan Puskesmas induk", code)
+	}
+
+	// Batas akses nakes Pustu.
+	for _, path := range []string{"/rme/igd", "/rme/ranap", "/rme/igd?tab=ranap"} {
+		if code, _, _ := pu.getTahan(t, path); code != http.StatusForbidden {
+			t.Errorf("nakes Pustu membuka %s = %d, want 403", path, code)
+		}
+	}
+	for _, aksi := range []string{"pulang", "cppt", "pindah"} {
+		if code, _ := pu.post(t, "/rme/ranap/"+rid+"/"+aksi, url.Values{"x": {"y"}}, nil); code != http.StatusNotFound {
+			t.Errorf("aksi rawat inap %q pada persalinan Pustu = %d, want 404", aksi, code)
+		}
+	}
+	if code, _, _ := pu.getTahan(t, "/rme/ranap/"+rid+"/klaim"); code != http.StatusNotFound {
+		t.Errorf("klaim rawat inap untuk persalinan Pustu = %d, want 404", code)
+	}
+	if code, _ := pu.post(t, "/rme/ranap/masuk", url.Values{"vid": {vid}, "bed": {"B-1"}}, nil); code != http.StatusForbidden {
+		t.Errorf("nakes Pustu menerima rawat inap = %d, want 403", code)
+	}
+	// Persalinan di Pustu tidak tampil di papan Rawat Inap dan PONED Puskesmas.
+	bd := masuk(t, srv, "perawat1")
+	if _, page, _ := bd.get(t, "/rme/igd?tab=poned", nil); strings.Contains(page, rid) {
+		t.Error("persalinan Pustu tidak boleh tampil di daftar PONED gedung")
+	}
+	if code, _, _ := bd.get(t, "/rme/ranap/"+rid+"?tab=persalinan", nil); code != http.StatusOK {
+		t.Errorf("bidan Puskesmas membuka persalinan Pustu = %d", code)
+	}
+	// Peran tanpa izin tidak dapat membuka catatan.
+	if code, _, _ := masuk(t, srv, "loket1").getTahan(t, "/rme/ranap/"+rid); code != http.StatusForbidden {
+		t.Errorf("loket membuka catatan persalinan = %d, want 403", code)
 	}
 }

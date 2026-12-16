@@ -19,6 +19,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
 // RTLRawatInap adalah rencana tindak lanjut pemeriksaan yang menjadi Surat Perintah Rawat (SPR).
@@ -169,29 +170,32 @@ type Pulang struct {
 
 // Rawat adalah satu episode rawat inap (Encounter class IMP).
 type Rawat struct {
-	ID          string            `json:"id"`
-	Nomor       int               `json:"nomor"`
-	Unit        string            `json:"facility_id"`
-	PasienID    string            `json:"patient_id"`
-	AsalVID     string            `json:"asal_encounter_id"`
-	Masuk       time.Time         `json:"masuk"`
-	Bed         string            `json:"bed"`
-	DPJP        string            `json:"dpjp"`
-	DPJPBersama []string          `json:"dpjp_rawat_bersama,omitempty"`
-	Indikasi    string            `json:"indikasi"`
-	DxMasuk     []rajal.Dx        `json:"dx_masuk,omitempty"`
-	Kebidanan   bool              `json:"kebidanan,omitempty"`
-	Riwayat     []Peristiwa       `json:"riwayat,omitempty"`
-	Persetujuan *Persetujuan      `json:"persetujuan,omitempty"`
-	Pernyataan  []Pernyataan      `json:"pernyataan,omitempty"`
-	SerahTerima []SerahTerima     `json:"serah_terima,omitempty"`
-	Asesmen     map[string]string `json:"asesmen,omitempty"`
-	Penilaian   []CatatPenilaian  `json:"penilaian,omitempty"`
-	Observasi   []Observasi       `json:"observasi,omitempty"`
-	CPPT        []CPPT            `json:"cppt,omitempty"`
-	Obat        []Obat            `json:"obat,omitempty"`
-	Pulang      *Pulang           `json:"pulang,omitempty"`
-	Persalinan  *Persalinan       `json:"persalinan,omitempty"`
+	ID          string     `json:"id"`
+	Nomor       int        `json:"nomor"`
+	Unit        string     `json:"facility_id"`
+	PasienID    string     `json:"patient_id"`
+	AsalVID     string     `json:"asal_encounter_id"`
+	Masuk       time.Time  `json:"masuk"`
+	Bed         string     `json:"bed"`
+	DPJP        string     `json:"dpjp"`
+	DPJPBersama []string   `json:"dpjp_rawat_bersama,omitempty"`
+	Indikasi    string     `json:"indikasi"`
+	DxMasuk     []rajal.Dx `json:"dx_masuk,omitempty"`
+	Kebidanan   bool       `json:"kebidanan,omitempty"`
+	// TitikLayanan adalah ID titik layanan Pustu/UPKDK bila persalinan dicatat di sana (tanpa tempat tidur dan tanpa
+	// rawat inap); kosong untuk rawat inap di gedung Puskesmas.
+	TitikLayanan string            `json:"titik_layanan,omitempty"`
+	Riwayat      []Peristiwa       `json:"riwayat,omitempty"`
+	Persetujuan  *Persetujuan      `json:"persetujuan,omitempty"`
+	Pernyataan   []Pernyataan      `json:"pernyataan,omitempty"`
+	SerahTerima  []SerahTerima     `json:"serah_terima,omitempty"`
+	Asesmen      map[string]string `json:"asesmen,omitempty"`
+	Penilaian    []CatatPenilaian  `json:"penilaian,omitempty"`
+	Observasi    []Observasi       `json:"observasi,omitempty"`
+	CPPT         []CPPT            `json:"cppt,omitempty"`
+	Obat         []Obat            `json:"obat,omitempty"`
+	Pulang       *Pulang           `json:"pulang,omitempty"`
+	Persalinan   *Persalinan       `json:"persalinan,omitempty"`
 }
 
 // Status mengembalikan AKTIF atau PULANG.
@@ -420,13 +424,13 @@ func (s *Store) Daftar(unit string, saring func(r *Rawat) bool) []Rawat {
 
 // Aktif mengembalikan pasien yang sedang dirawat di unit.
 func (s *Store) Aktif(unit string) []Rawat {
-	return s.Daftar(unit, func(r *Rawat) bool { return r.Pulang == nil })
+	return s.Daftar(unit, func(r *Rawat) bool { return r.Pulang == nil && r.TitikLayanan == "" })
 }
 
 // Periode mengembalikan rawat inap unit yang masuk sebelum sampai dan belum pulang atau pulang sejak dari.
 func (s *Store) Periode(unit string, dari, sampai time.Time) []Rawat {
 	return s.Daftar(unit, func(r *Rawat) bool {
-		return r.Masuk.Before(sampai) && (r.Pulang == nil || !r.Pulang.Waktu.Before(dari))
+		return r.TitikLayanan == "" && r.Masuk.Before(sampai) && (r.Pulang == nil || !r.Pulang.Waktu.Before(dari))
 	})
 }
 
@@ -456,7 +460,7 @@ func (s *Store) BedTerisi(unit string) map[string]string {
 func (s *Store) bedTerisi(unit string) map[string]string {
 	out := map[string]string{}
 	for _, r := range s.rawat {
-		if r.Unit == unit && r.Pulang == nil {
+		if r.Unit == unit && r.Pulang == nil && r.TitikLayanan == "" {
 			out[r.Bed] = r.ID
 		}
 	}
@@ -528,6 +532,66 @@ func (s *Store) Masuk(ctx context.Context, u loket.Unit, vid, bed, dpjp, indikas
 	s.rawat[r.ID] = &r
 	s.Lk.Catat(oleh, "CREATE rawat inap", r.ID+" dari "+vid)
 	return r, nil
+}
+
+// Galat persalinan di Pustu.
+var (
+	ErrBukanPustu     = errors.New("persalinan di Pustu hanya dari kunjungan di titik layanan Pustu/UPKDK")
+	ErrBukanKIAKB     = errors.New("buka dari kunjungan layanan KIA dan KB")
+	ErrKunjunganBatal = errors.New("kunjungan sudah dibatalkan")
+)
+
+// MasukPustu mencatat persalinan di titik layanan Pustu/UPKDK dari kunjungan layanan KIA dan KB. Catatan memakai formulir
+// PONED yang sama (partograf, catatan persalinan, kala IV, bayi, SHK, Keterangan Lahir, nifas) tanpa tempat tidur, rawat
+// inap, dan resume pulang. Persalinan di titik layanan desa dibuka di semua Pustu/UPKDK (keputusan Zali, Desember 2026).
+func (s *Store) MasukPustu(ctx context.Context, u loket.Unit, vid, nama string, oleh audit.Pelaku) (Rawat, error) {
+	b, ok := s.Lk.KunjunganByID(vid)
+	if !ok || s.Lk.UnitKunjungan(vid) != u.ID {
+		return Rawat{}, ErrBukanUnitAsal
+	}
+	switch {
+	case b.K.TitikLayanan == "":
+		return Rawat{}, ErrBukanPustu
+	case b.K.Layanan != loket.LayananKIAKB:
+		return Rawat{}, ErrBukanKIAKB
+	case b.K.Status == "BATAL":
+		return Rawat{}, ErrKunjunganBatal
+	}
+	nama = potong(nama, maksBaris)
+	if nama == "" {
+		return Rawat{}, ErrWajib
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ada := s.dariKunjungan(vid); ada {
+		return Rawat{}, ErrSudahMasuk
+	}
+	now := s.Lk.Now().Truncate(time.Microsecond)
+	n := s.nomor + 1
+	ttk, _ := s.Lk.TitikByID(b.K.TitikLayanan)
+	r := Rawat{ID: fmt.Sprintf("R-%04d", n), Nomor: n, Unit: u.ID, PasienID: b.P.ID, AsalVID: vid, Masuk: now,
+		DPJP: nama, Indikasi: "Persalinan di " + ttk.Nama, Kebidanan: true, TitikLayanan: b.K.TitikLayanan, Asesmen: map[string]string{},
+		Riwayat: []Peristiwa{{Waktu: now, Jenis: "MASUK", Uraian: "Persalinan dicatat di " + ttk.Nama + " oleh " + nama, Oleh: nama}}}
+	if err := s.tulis(ctx, r); err != nil {
+		return Rawat{}, err
+	}
+	s.nomor = n
+	s.rawat[r.ID] = &r
+	s.Lk.Catat(oleh, "CREATE persalinan Pustu", r.ID+" dari "+vid)
+	return r, nil
+}
+
+// BolehAkses menyatakan sesi boleh membuka catatan ini. Peran rawat inap (izin IGD) boleh membuka semua catatan unitnya;
+// nakes Pustu hanya catatan persalinan di titik layanan pada desa penugasannya.
+func (s *Store) BolehAkses(sess auth.Session, x Rawat) bool {
+	if auth.Boleh(sess.Aktif.Peran, auth.IzinIGD) {
+		return true
+	}
+	if !auth.Boleh(sess.Aktif.Peran, auth.IzinPustu) || x.TitikLayanan == "" || sess.Aktif.Desa == "" {
+		return false
+	}
+	t, ok := s.Lk.TitikByID(x.TitikLayanan)
+	return ok && t.KodeDesa == sess.Aktif.Desa
 }
 
 // edit menjalankan fn pada salinan catatan yang belum terkunci, menulis ke penyimpan, lalu mengganti memori.
