@@ -299,6 +299,7 @@ type periksaPage struct {
 	LabOleh   string            // analis yang memvalidasi
 	LabTunggu bool              // ada order lab yang hasilnya belum divalidasi
 	PoCTIsi   []PoCTIsi         // kolom hasil PoCT yang harus diisi nakes Pustu
+	MTBS      *halamanMTBS      // bagian MTBS pada layanan Balita sakit di Pustu
 	Templates []Template
 	Warn      []Peringatan
 	Syarat    []string // syarat wajib yang belum dipenuhi (mis. resep tanpa dosis atau jumlah)
@@ -344,6 +345,10 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 		d.Lab = append(d.Lab, Pilihan{Nilai: l.Kode, Label: label, On: contains(e.Multi["lab"], l.Kode)})
 	}
 	d.LabHasil, d.LabOleh, d.LabTunggu = h.hasilLab(row.K.ID, e)
+	if row.K.TitikLayanan != "" && row.K.Layanan == loket.LayananMTBS {
+		kel := KelompokMTBSUmur(UmurBulan(row.P, b.Now))
+		d.MTBS = &halamanMTBS{Kelompok: kel, Domain: h.s.Cat.DomainKelompok(kel), Warna: WarnaMTBS}
+	}
 	if row.K.TitikLayanan != "" && h.PoCT != nil && d.LabHasil == nil {
 		sementara := h.PoCT.NilaiPoCT(row.K.ID)
 		for _, k := range e.Multi["lab"] {
@@ -428,6 +433,9 @@ type sehatPage struct {
 
 	ButirANC, ButirNifas                                         []Pilihan
 	KunjANC, KunjNifas, Presentasi, StatusT, Rekomendasi, KunjKB []string
+	ButirNeonatal                                                []Pilihan
+	KunjNeo                                                      []string
+	NeoSaran                                                     string // saran KN menurut umur hari, kosong di luar 0–28 hari
 	Lokhia                                                       []string
 	K1Pustu                                                      bool // ANC K1 dicatat di Pustu: pengingat rujuk dokter
 }
@@ -453,6 +461,10 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 	}
 	d.KunjANC, d.KunjNifas, d.Presentasi, d.StatusT, d.Rekomendasi, d.KunjKB = KunjunganANC, KunjunganNifas, PresentasiJanin, StatusT, RekomendasiANC, KunjunganKB
 	d.Lokhia = LokhiaNifas
+	for _, x := range h.s.Cat.ButirNeonatal {
+		d.ButirNeonatal = append(d.ButirNeonatal, Pilihan{Nilai: x.Kode, Label: x.Label, On: contains(e.Multi["neo_butir"], x.Kode)})
+	}
+	d.KunjNeo, d.NeoSaran = KunjunganNeonatal, SaranKN(UmurHari(row.P, b.Now))
 	d.K1Pustu = RisikoK1Pustu(row.K, e.Fields)
 	return d
 }
@@ -576,6 +588,16 @@ func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
 	err := h.s.Simpan(r.PathValue("vid"), nama, single, r.PostForm, h.oleh(r))
 	h.ulang(w, r, err, nama)
 }
+
+// halamanMTBS adalah data bagian MTBS pada layar pemeriksaan.
+type halamanMTBS struct {
+	Kelompok string // mtbm (0–<2 bulan) atau mtbs (2–59 bulan); kosong bila umur tidak diketahui
+	Domain   []DomainMTBS
+	Warna    []string
+}
+
+// Muda menyatakan bayi muda (0–<2 bulan, bagan MTBM).
+func (m halamanMTBS) Muda() bool { return m.Kelompok == KelompokMTBM }
 
 // PoCTIsi adalah satu kolom hasil PoCT pada layar pemeriksaan Pustu.
 type PoCTIsi struct {
@@ -810,7 +832,13 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if ModeSehat(row.K) {
-		if syarat := h.s.Cat.SyaratSelesaiSehat(e, b.Now); len(syarat) > 0 {
+		syarat := h.s.Cat.SyaratSelesaiSehat(e, b.Now)
+		if contains(e.Multi["layanan"], "neonatal") {
+			if hari := UmurHari(row.P, b.Now); hari > 28 {
+				syarat = append(syarat, "Layanan neonatal hanya untuk bayi usia 0–28 hari; gunakan layanan bayi dan balita lain.")
+			}
+		}
+		if len(syarat) > 0 {
 			d := h.halamanSehat(row, b)
 			d.Syarat = syarat
 			h.render(w, http.StatusUnprocessableEntity, "rajal_sehat", "layout", d)
@@ -839,6 +867,9 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	warn := Kesiapan(e, row.P, row.K.Penjamin)
 	if row.K.TitikLayanan != "" {
 		warn = append(warn, h.s.Cat.PeringatanPustu(e)...)
+		if row.K.Layanan == loket.LayananMTBS {
+			warn = append(warn, h.s.Cat.PeringatanMTBS(e, KelompokMTBSUmur(UmurBulan(row.P, b.Now)))...)
+		}
 	}
 	if _, _, tunggu := h.hasilLab(row.K.ID, e); tunggu {
 		warn = append(warn, Peringatan{"lab", "Order laboratorium belum ada hasil tervalidasi. Selesaikan sekarang bila hasil akan dibaca pada kunjungan kontrol.", "penunjang"})

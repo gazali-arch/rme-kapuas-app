@@ -535,3 +535,59 @@ func TestPustuPoCT(t *testing.T) {
 		t.Errorf("loket mengisi hasil PoCT = %d, want 403", code)
 	}
 }
+
+// TestPustuMTBS: layanan Balita sakit (MTBS) menampilkan bagan MTBS sesuai kelompok umur; klasifikasi diisi nakes
+// (aplikasi tidak menentukan), warna merah memunculkan peringatan rujuk ke Puskesmas; layanan neonatal ditolak untuk
+// bayi di atas 28 hari.
+func TestPustuMTBS(t *testing.T) {
+	srv := testServer(t)
+	pu := tamu(t, srv)
+	if code, j, _ := pu.masukCoba(t, "pustu1", "demo"); code != http.StatusOK || !j.OK {
+		t.Fatalf("masuk pustu1 = %d", code)
+	}
+	daftar := func(layanan string) string {
+		t.Helper()
+		if code, _ := pu.post(t, "/rme/pustu/daftar", url.Values{"pasien": {"P-0011"}, "titik": {"upk-6203092005-03"}, "penjamin": {"BPJS"}, "layanan": {layanan}}, nil); code != http.StatusSeeOther {
+			t.Fatalf("daftar %s = %d", layanan, code)
+		}
+		_, page, _ := pu.get(t, "/rme/pustu", nil)
+		ms := regexp.MustCompile(`/rme/poli/(V-\d+)/mulai`).FindAllStringSubmatch(page, -1)
+		if len(ms) == 0 {
+			t.Fatalf("kunjungan %s tidak tampil", layanan)
+		}
+		vid := ms[len(ms)-1][1]
+		pu.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+		return vid
+	}
+	vid := daftar("mtbs")
+	_, page, _ := pu.get(t, "/rme/poli/periksa/"+vid, nil)
+	for _, want := range []string{"Bagan MTBS balita sakit (2–59 bulan)", "Batuk dan/atau sukar bernapas", "Masalah telinga", "Buku KIA digunakan"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("layar MTBS tidak memuat %q", want)
+		}
+	}
+	if strings.Contains(page, "Bagan MTBS bayi muda") || strings.Contains(page, "Ikterus") && strings.Contains(page, `name="mtbs_IKTERUS_ada"`) {
+		t.Error("domain bayi muda tidak boleh tampil untuk balita 30 bulan")
+	}
+	if code, _ := pu.post(t, "/rme/poli/"+vid+"/simpan/mtbs", url.Values{"mtbs_GAWAT_ada": {"ya"}, "mtbs_GAWAT_klas": {"Penyakit sangat berat"}, "mtbs_GAWAT_warna": {"Merah"}, "mtbs_kia": {"ya"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan MTBS = %d", code)
+	}
+	_, page, _ = pu.get(t, "/rme/poli/periksa/"+vid, nil)
+	if !strings.Contains(page, `value="Penyakit sangat berat"`) || !strings.Contains(page, "<option selected>Merah</option>") {
+		t.Error("isian MTBS tersimpan harus tampil kembali")
+	}
+	if code, body := pu.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusOK || !strings.Contains(body, "Ada klasifikasi MTBS merah") {
+		t.Errorf("selesai dengan klasifikasi merah tanpa rujuk = %d, harus memperingatkan", code)
+	}
+
+	// Neonatal: balita 30 bulan bukan sasaran KN (0–28 hari).
+	vid2 := daftar("bayi_balita")
+	_, page, _ = pu.get(t, "/rme/poli/periksa/"+vid2, nil)
+	if !strings.Contains(page, "Neonatal (KN)") || !strings.Contains(page, "Pemberian suntikan vitamin K1") {
+		t.Fatal("layar bayi dan balita harus memuat bagian neonatal")
+	}
+	pu.post(t, "/rme/poli/"+vid2+"/simpan/sehat", url.Values{"layanan": {"neonatal"}, "neo_kn": {"KN2"}, "bb": {"12"}, "tb": {"88"}}, map[string]string{"X-Autosave": "1"})
+	if code, body := pu.post(t, "/rme/poli/"+vid2+"/selesai", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(body, "hanya untuk bayi usia 0–28 hari") {
+		t.Errorf("neonatal untuk balita 30 bulan = %d, want 422", code)
+	}
+}

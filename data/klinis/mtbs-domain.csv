@@ -1,0 +1,18 @@
+versi,kode,kelompok,nama,contoh,sumber
+2026.1,INFEKSI,mtbm,Infeksi bakteri,Infeksi bakteri berat,Postman 12 MTBS Prioritas 01/06.A
+2026.1,IKTERUS,mtbm,Ikterus,Ikterus berat,Postman 12 MTBS Prioritas 01/06.B
+2026.1,DIARE_M,mtbm,Diare,Diare dehidrasi ringan/sedang,Postman 12 MTBS Prioritas 01/06.C
+2026.1,HIV_M,mtbm,Infeksi HIV,Infeksi HIV tidak diketahui,Postman 12 MTBS Prioritas 01/06.D
+2026.1,BB_ASI,mtbm,Berat badan rendah menurut umur dan/atau masalah pemberian ASI,Berat badan rendah menurut umur dan/atau masalah pemberian ASI,Postman 12 MTBS Prioritas 01/06.E
+2026.1,BB_MINUM,mtbm,Berat badan rendah menurut umur dan/atau masalah pemberian minum,Berat Badan Rendah Menurut Umur dan/atau Masalah Pemberian Minum,Postman 12 MTBS Prioritas 01/06.F
+2026.1,GAWAT,mtbs,Tanda bahaya umum (status kegawatan),Penyakit sangat berat,Postman 12 MTBS Prioritas 02/06.A
+2026.1,BATUK,mtbs,Batuk dan/atau sukar bernapas,Batuk bukan pneumonia,Postman 12 MTBS Prioritas 02/06.B
+2026.1,DIARE_S,mtbs,Diare,,Postman 12 MTBS Prioritas 02/06.C
+2026.1,DEMAM,mtbs,Demam dan malaria,Demam mungkin bukan malaria,Postman 12 MTBS Prioritas 02/06.D
+2026.1,CAMPAK,mtbs,Campak,Campak dengan komplikasi pada mata dan mulut,Postman 12 MTBS Prioritas 02/06.E
+2026.1,DENGUE,mtbs,Infeksi dengue,,Postman 12 MTBS Prioritas 02/06.F
+2026.1,TELINGA,mtbs,Masalah telinga,Tidak ada infeksi telinga,Postman 12 MTBS Prioritas 02/06.G
+2026.1,GIZI,mtbs,Status gizi,,Postman 12 MTBS Prioritas 02/06.H
+2026.1,TUMBUH,mtbs,"Status pertumbuhan (PB/U atau TB/U, lingkar kepala)",,Postman 12 MTBS Prioritas 02/06.I
+2026.1,ANEMIA,mtbs,Anemia,,Postman 12 MTBS Prioritas 02/06.J
+2026.1,HIV_S,mtbs,Infeksi HIV,Infeksi HIV tidak diketahui,Postman 12 MTBS Prioritas 02/06.K
