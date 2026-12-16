@@ -1,0 +1,43 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "pustu_head" .}}
+{{if not .AdaDesa}}
+<section class="card"><div class="empty">{{icon "map-pin"}}<p>{{.Alasan}}</p></div></section>
+{{else if not .Minggu}}
+<section class="card"><div class="empty">{{icon "clipboard-list"}}<p>Rekap mingguan belum tersedia di lingkungan ini.</p></div></section>
+{{else}}
+<section class="card" aria-labelledby="h-mgg">
+  <h2 id="h-mgg">Rekap mingguan kunjungan rumah · Desa {{.Desa.Nama}}</h2>
+  <p class="muted small">Kunjungan rumah khusus oleh nakes Pustu yang sudah diselesaikan. Dasar: Pedoman Kerja Pustu 2024 hlm. 380 (rekap hasil tindak lanjut setiap minggu). <a href="/rme/pustu">Kembali ke Pustu</a></p>
+  <form class="inline-form" method="get" action="/rme/pustu/mingguan">
+    <label class="small" for="minggu">Minggu (Senin–Minggu)</label>
+    <select class="form-select" id="minggu" name="minggu">{{range .PilMinggu}}<option value="{{.Nilai}}" {{if eq .Nilai $.Mgg}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    <button class="btn btn-outline" type="submit">Tampilkan</button>
+  </form>
+</section>
+<section class="card" aria-labelledby="h-ringkas-mgg">
+  <h2 id="h-ringkas-mgg">Ringkasan</h2>
+  <table class="lk-tbl compact"><tbody>
+    <tr><td>Keluarga berisiko yang dikunjungi Pustu</td><td class="r mono">{{.Minggu.Dikunjungi}}</td></tr>
+    <tr><td>Diberi pelayanan dan edukasi sesuai kebutuhan</td><td class="r mono">{{.Minggu.Edukasi}}</td></tr>
+    <tr><td>Anggotanya dirujuk ke Puskesmas atau fasyankes</td><td class="r mono">{{.Minggu.Rujuk}}</td></tr>
+  </tbody></table>
+  <h3>Menurut hasil kunjungan</h3>
+  <table class="lk-tbl compact"><tbody>{{range .Minggu.PerHasil}}<tr><td>{{.Teks}}</td><td class="r mono">{{.Jumlah}}</td></tr>{{end}}</tbody></table>
+  <p class="muted small">Rekap mingguan dari kader Posyandu (tidak mengakses layanan, tidak patuh berobat, tanda bahaya, gejala TBC atau malaria) belum ada di aplikasi; saat ini kader melapor langsung ke Pustu.</p>
+</section>
+<section class="card" aria-labelledby="h-rinci-mgg">
+  <h2 id="h-rinci-mgg">Rincian kunjungan</h2>
+  {{if .Minggu.Baris}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Tanggal</th><th>Sasaran</th><th>Titik layanan</th><th>Alasan</th><th>Hasil</th><th>Tindak lanjut</th></tr></thead>
+    <tbody>{{range .Minggu.Baris}}<tr>
+      <td class="mono small">{{tgl .Tanggal}}</td>
+      <td>{{.Nama}}<br><span class="mono small muted">{{.NoRM}}</span></td>
+      <td class="small">{{.Titik}}</td><td class="small">{{.Alasan}}</td><td class="small">{{.Hasil}}</td><td class="small">{{.Tindak}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<div class="empty">{{icon "clipboard-list"}}<p>Belum ada kunjungan rumah yang selesai pada minggu ini.</p></div>{{end}}
+</section>
+{{end}}
+{{end}}

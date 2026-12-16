@@ -53,6 +53,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/pustu/obat/{vid}", h.serahkan)
 	mux.HandleFunc("POST /rme/pustu/kiriman/{id}/terima", h.terimaKiriman)
 	mux.HandleFunc("POST /rme/pustu/persalinan/{vid}", h.persalinan)
+	mux.HandleFunc("GET /rme/pustu/mingguan", h.mingguan)
 	// Rekap per titik layanan untuk Puskesmas induk (izin laporan, awalan /rme/laporan).
 	mux.HandleFunc("GET /rme/laporan/jejaring", h.rekapUnit)
 }
@@ -100,6 +101,10 @@ type page struct {
 	Periode string
 	Bulan   string
 	Pilihan []pilihanBulan
+	// Rekap mingguan kunjungan rumah.
+	Minggu    *RekapMinggu
+	Mgg       string
+	PilMinggu []pilihanBulan
 }
 
 type pilihanBulan struct{ Nilai, Label string }

@@ -3,6 +3,8 @@ package rajal_test
 import (
 	"strings"
 	"testing"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 )
 
 func TestKatalogPTM(t *testing.T) {
@@ -53,5 +55,29 @@ func TestSyaratSelesaiPTM(t *testing.T) {
 	// Lansia wajib SKILAS dan AKS.
 	if got := semua(c.SyaratSelesaiPTM(f, "P", 65)); !strings.Contains(got, "SKILAS") || !strings.Contains(got, "AKS") {
 		t.Errorf("lansia wajib geriatri: %q", got)
+	}
+}
+
+func TestKatalogDanSyaratKunjunganRumah(t *testing.T) {
+	c := katalog(t)
+	k := c.KR
+	if len(k.Alasan) != 5 || len(k.Kelompok) != 9 || len(k.Kegiatan) != 5 || len(k.Hasil) != 4 || len(k.Tindak) != 3 {
+		t.Fatalf("katalog kunjungan rumah = %d/%d/%d/%d/%d", len(k.Alasan), len(k.Kelompok), len(k.Kegiatan), len(k.Hasil), len(k.Tindak))
+	}
+	e := rajal.Encounter{Fields: map[string]string{}, Multi: map[string][]string{}}
+	if got := len(c.SyaratSelesaiKR(e)); got != 5 {
+		t.Errorf("syarat kosong = %d, want 5", got)
+	}
+	e.Fields = map[string]string{"kr_alasan": "TINDAK_KADER", "kr_hasil": "LENGKAP", "kr_tindak": "SELESAI"}
+	e.Multi = map[string][]string{"kr_kelompok": {"LANSIA"}, "kr_kegiatan": {"EDUKASI"}}
+	if w := c.SyaratSelesaiKR(e); len(w) != 0 {
+		t.Errorf("isian lengkap tetap ditolak: %v", w)
+	}
+	e.Fields["kr_hasil"] = "TIDAK_ADA"
+	if w := c.SyaratSelesaiKR(e); len(w) != 1 {
+		t.Errorf("hasil tidak dikenal harus ditolak: %v", w)
+	}
+	if k.TeksHasil("TANDA_BAHAYA") != "Menunjukkan tanda bahaya" {
+		t.Error("teks hasil")
 	}
 }

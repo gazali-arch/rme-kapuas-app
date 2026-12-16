@@ -1,0 +1,27 @@
+versi,jenis,kode,teks,halaman,sumber
+2026.1,alasan,TINDAK_KADER,Tindak lanjut hasil kunjungan rumah kader Posyandu,375,Pedoman Kerja Pustu 2024 hlm. 375
+2026.1,alasan,RUJUK_BALIK,Tindak lanjut rujuk balik dari Puskesmas,375,Pedoman Kerja Pustu 2024 hlm. 375
+2026.1,alasan,DISABILITAS,Pelayanan minimal bagi anggota keluarga dengan disabilitas fungsional,375,Pedoman Kerja Pustu 2024 hlm. 375
+2026.1,alasan,PANTAU_OBAT,"Pemantauan minum obat (hipertensi, diabetes, TB, gangguan jiwa, HIV) pada yang tidak patuh",375,Pedoman Kerja Pustu 2024 hlm. 375
+2026.1,alasan,PENDAMPINGAN,Pendampingan rujukan ibu atau balita dengan kegawatan,375,Pedoman Kerja Pustu 2024 hlm. 375
+2026.1,kelompok,IBU_HAMIL,Ibu hamil,376,Pedoman Kerja Pustu 2024 hlm. 376-377
+2026.1,kelompok,IBU_NIFAS,Ibu nifas,376,Pedoman Kerja Pustu 2024 hlm. 376-377
+2026.1,kelompok,BAYI,Bayi,376,Pedoman Kerja Pustu 2024 hlm. 376-377
+2026.1,kelompok,BALITA,Balita dan anak prasekolah,376,Pedoman Kerja Pustu 2024 hlm. 376-377
+2026.1,kelompok,REMAJA,Usia sekolah dan remaja,376,Pedoman Kerja Pustu 2024 hlm. 376-377
+2026.1,kelompok,DEWASA,Dewasa,376,Pedoman Kerja Pustu 2024 hlm. 376-377
+2026.1,kelompok,LANSIA,Lanjut usia,376,Pedoman Kerja Pustu 2024 hlm. 376-377
+2026.1,kelompok,TBC,Pengendalian penyakit menular (TBC),377,Pedoman Kerja Pustu 2024 hlm. 377
+2026.1,kelompok,MALARIA,Pengendalian penyakit menular (malaria),377,Pedoman Kerja Pustu 2024 hlm. 377
+2026.1,kegiatan,EDUKASI,"Edukasi (manfaat pelayanan, patuh berobat, perilaku hidup sehat, jadwal Posyandu dan kontrol)",379,Pedoman Kerja Pustu 2024 hlm. 378-379
+2026.1,kegiatan,SKRINING,"Skrining kesehatan (tekanan darah, gula darah, kesehatan jiwa, geriatri)",376,Pedoman Kerja Pustu 2024 hlm. 376
+2026.1,kegiatan,PANTAU_OBAT,Pemantauan minum obat,375,Pedoman Kerja Pustu 2024 hlm. 375
+2026.1,kegiatan,PELAYANAN_MINIMAL,Pelayanan standar minimal anggota keluarga dengan disabilitas,375,Pedoman Kerja Pustu 2024 hlm. 375
+2026.1,kegiatan,PENDAMPINGAN,Pendampingan rujukan,375,Pedoman Kerja Pustu 2024 hlm. 375
+2026.1,hasil,LENGKAP,Sasaran mendapat pelayanan lengkap,379,Pedoman Kerja Pustu 2024 hlm. 379
+2026.1,hasil,BELUM_AKSES,Belum mendapat pelayanan lengkap atau belum mengakses layanan,379,Pedoman Kerja Pustu 2024 hlm. 379
+2026.1,hasil,TIDAK_PATUH,Mengalami masalah kesehatan tetapi tidak patuh berobat,379,Pedoman Kerja Pustu 2024 hlm. 379
+2026.1,hasil,TANDA_BAHAYA,Menunjukkan tanda bahaya,379,Pedoman Kerja Pustu 2024 hlm. 379
+2026.1,tindak,SELESAI,Selesai: pelayanan dan edukasi sudah diberikan,380,Pedoman Kerja Pustu 2024 hlm. 380
+2026.1,tindak,ULANG,Perlu kunjungan ulang,380,Pedoman Kerja Pustu 2024 hlm. 376 (satu kali per bulan per keluarga)
+2026.1,tindak,RUJUK,Dirujuk ke Puskesmas atau fasyankes,380,Pedoman Kerja Pustu 2024 hlm. 380

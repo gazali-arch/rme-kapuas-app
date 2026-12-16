@@ -65,6 +65,12 @@ Belum semuanya ada di aplikasi. Yang sudah: ANC, PNC, KB (daftar kerja dan lemba
 - Jenis klaim di tabel atas yang belum ada, dan skrining sekunder/Prolanis menurut Perbadan BPJS 3/2024 (belum dibaca).
 - PDF resmi ber-QR (Typst) untuk lembar rekap.
 
+## Jawaban Zali (Desember 2026)
+
+- Perbadan 7/2018 masih berlaku; ada peraturan tambahan yang akan diunggah, lalu daftar berkas dicocokkan ulang.
+- Aturan meterai: tidak perlu dipikirkan dulu; daftar berkas tetap, petugas menempel dokumen terpisah bila perlu.
+- Klaim persalinan dari Pustu memakai format yang sama dengan Puskesmas.
+
 ## Perlu konfirmasi
 
 1. Perbadan 7/2018 masih berlaku atau sudah diganti aturan BPJS yang lebih baru (judulnya menyebut mencabut aturan

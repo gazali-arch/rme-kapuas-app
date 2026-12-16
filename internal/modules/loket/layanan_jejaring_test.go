@@ -91,7 +91,7 @@ func TestLayananJejaringBatasUmur(t *testing.T) {
 	cek(loket.LayananKIAKB, 119, false)
 	cek(loket.LayananPengobatan, 1, true)
 	cek(loket.LayananLansia, -1, true) // umur tidak diketahui tidak ditolak
-	if len(loket.LayananPustu) != 9 {
+	if len(loket.LayananPustu) != 10 {
 		t.Errorf("jumlah layanan Pustu = %d", len(loket.LayananPustu))
 	}
 	for _, l := range loket.LayananPustu {
