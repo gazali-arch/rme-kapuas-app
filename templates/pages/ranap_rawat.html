@@ -1,11 +1,18 @@
 {{define "layout"}}{{template "rme" .}}{{end}}
 {{define "content"}}
-{{template "ranap_head" .}}
+{{if .Pustu}}<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "baby"}} Persalinan di titik layanan</h1>
+    <p class="muted small">{{.TitikNama}} · wilayah {{.Unit.Nama}} · {{tgl .Now}} · {{jam .Now}}</p></div>
+  <a class="btn btn-ghost btn-sm" href="/rme/pustu">Kembali ke Pustu</a>
+</header>{{else}}{{template "ranap_head" .}}{{end}}
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
 {{if .Sukses}}<p class="form-note ok" role="status">{{.Sukses}}</p>{{end}}
 {{$kunci := .R.Terkunci}}
 <section class="card pasien-bar sticky-bar" aria-label="Pasien">
   <div><strong>{{.P.Nama}}</strong> <span class="muted small">{{.P.JKLabel}} · {{.P.Umur .Now}} · <span class="mono">{{.P.NoRM}}</span></span> <a class="btn btn-ghost btn-xs" href="/rme/poli/rm/{{.P.ID}}">{{icon "history"}} Rekam medis</a></div>
+  {{if .Pustu}}<div class="small"><span class="mono">{{.R.ID}}</span> · {{.TitikNama}} · dicatat {{.R.DPJP}} · {{tgl .R.Masuk}} {{jam .R.Masuk}}</div>
+  <div><span class="chip st-do">Persalinan di titik layanan</span></div>
+  {{else}}
   <div class="small"><span class="mono">{{.R.ID}}</span> · {{.Bed.Label}} kelas {{.Bed.Kelas}} · DPJP {{.R.DPJP}}{{range .R.DPJPBersama}}, {{.}}{{end}} · masuk {{tgl .R.Masuk}} {{jam .R.Masuk}} · hari ke-<span class="num">{{.R.HariRawat .Now}}</span></div>
   <div>
     {{if $kunci}}<span class="chip st-ok">{{icon "lock"}} Pulang · terkunci</span>{{else}}<span class="chip st-do">Dirawat</span>{{end}}
@@ -13,9 +20,12 @@
     {{if .R.InstruksiTertunda}}<span class="chip st-wait">Instruksi lisan belum diverifikasi <span class="num">{{.R.InstruksiTertunda}}</span></span>{{end}}
     {{range $k := .Instrumen}}{{with $.R.NilaiAkhir $k}}{{if .Alert}}<span class="chip st-no" title="{{.Tindakan}}">{{.Kategori}}</span>{{end}}{{end}}{{end}}
   </div>
+  {{end}}
   <nav class="tabs" aria-label="Tab rawat inap">
+    {{if .Pustu}}<a class="tab" href="/rme/ranap/{{.R.ID}}?tab=persalinan" aria-current="page">{{icon "baby"}} Persalinan</a>
+    <a class="tab" href="/rme/pustu">Kembali ke Pustu</a>{{else}}
     {{range .Tabs}}{{if or (ne .Kode "persalinan") $.R.Kebidanan}}<a class="tab" href="/rme/ranap/{{$.R.ID}}?tab={{.Kode}}" {{if eq .Kode $.Aktif}}aria-current="page"{{end}}>{{icon .Ikon}} {{.Nama}}</a>{{end}}{{end}}
-    <a class="tab" href="/rme/igd?tab=ranap">Papan tempat tidur</a>
+    <a class="tab" href="/rme/igd?tab=ranap">Papan tempat tidur</a>{{end}}
   </nav>
   {{template "ranap_jump" .}}
 </section>

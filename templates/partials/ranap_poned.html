@@ -134,13 +134,13 @@
   </div>
 </details>
 
-<details class="card sec" id="ps-klaim" open>
+{{if not .Pustu}}<details class="card sec" id="ps-klaim" open>
   {{template "ranap_sec_head" (list2 . "ps-klaim" "Kelengkapan berkas persalinan")}}
   <div class="sec-body">
   <p class="muted small">Daftar periksa berkas klaim non-kapitasi JKN (PMK 3/2023: bukti SHK wajib) dan pelaporan. Ini bukan penentu kelayakan klaim.</p>
   <ul class="plain">{{range .Klaim}}<li><span class="chip {{if .Ok}}st-ok{{else}}st-wait{{end}}">{{if .Ok}}{{icon "badge-check"}} Ada{{else}}Belum{{end}}</span> {{.Nama}}{{with .Ket}} <span class="muted small">· {{.}}</span>{{end}}</li>{{end}}</ul>
   </div>
-</details>
+</details>{{end}}
 {{end}}
 {{define "ranap_isian"}}{{$d := .D}}{{$f := .F}}{{$pre := .Pre}}{{$nilai := .Nilai}}{{$saran := .Saran}}{{$id := printf "%s%s" $pre $f.Kode}}
     <label class="form-label" for="f-{{$id}}">{{$f.Label}}{{if and (not $nilai) $saran}} <span class="chip">isian awal</span>{{end}}</label>

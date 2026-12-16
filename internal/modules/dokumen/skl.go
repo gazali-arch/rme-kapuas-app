@@ -104,8 +104,12 @@ func (p *Pemeriksa) temukan(kode string) (temuan, bool) {
 	if t, ok := p.cariSKL(kode); ok {
 		return temuan{jenis: JenisSKL, no: t.B.SKL.No, info: infoSKL(t, kode), rincian: func(now time.Time) []Pasangan {
 			d := DataSKL(t.R, t.B, t.Ibu, t.U, p.Inap.M, now)
+			tempat := d.Unit.Nama
+			if t.R.TitikLayanan != "" {
+				tempat = p.TempatLahir(t.R, t.U)
+			}
 			return []Pasangan{{"Nama bayi", d.NamaBayi}, {"Lahir", d.Hari + ", " + d.Tanggal + " pukul " + d.Jam + " WIB"}, {"Jenis kelamin", d.JK},
-				{"Berat lahir", d.BB}, {"Panjang badan", d.PB}, {"Tempat lahir", d.Unit.Nama}, {"Nama ibu", d.Ibu.Nama}, {"Nama ayah", d.Ayah.Nama}}
+				{"Berat lahir", d.BB}, {"Panjang badan", d.PB}, {"Tempat lahir", tempat}, {"Nama ibu", d.Ibu.Nama}, {"Nama ayah", d.Ayah.Nama}}
 		}}, true
 	}
 	if t, ok := p.cariLab(kode); ok {
@@ -179,6 +183,7 @@ type DataOrang struct {
 
 // DataKeteranganLahir adalah isi data.json template keterangan_lahir.typ.
 type DataKeteranganLahir struct {
+	TempatLahir   string    `json:"tempat_lahir"`
 	Versi         string    `json:"versi"`
 	Dicetak       string    `json:"dicetak"`
 	Unit          DataUnit  `json:"unit"`
@@ -226,11 +231,22 @@ func angka(n int, satuan string) string {
 	return strconv.Itoa(n) + satuan
 }
 
+// TempatLahir menyebut tempat lahir bayi: titik layanan Pustu/UPKDK beserta Puskesmas induknya bila persalinan dicatat
+// di sana, selain itu Puskesmas.
+func (p *Pemeriksa) TempatLahir(r ranap.Rawat, u loket.Unit) string {
+	if r.TitikLayanan != "" {
+		if t, ok := p.Lk.TitikByID(r.TitikLayanan); ok {
+			return t.Nama + " (wilayah " + u.Nama + ")"
+		}
+	}
+	return u.Nama + ", " + atauStrip(u.Alamat)
+}
+
 // DataSKL menyusun isi Keterangan Lahir. Kode verifikasi dan PIN diisi pemanggil.
 func DataSKL(r ranap.Rawat, b ranap.Bayi, ibu loket.Pasien, u loket.Unit, m *ranap.Master, now time.Time) DataKeteranganLahir {
 	d := DataKeteranganLahir{
 		Versi: VersiTemplatSKL, Dicetak: tglPanjang(now) + " " + now.In(loket.WIB).Format("15.04"),
-		Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)},
+		Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, TempatLahir: u.Nama + ", " + atauStrip(u.Alamat),
 		Hari: b.Hari(), Tanggal: tglPanjang(b.Lahir), Jam: b.Lahir.In(loket.WIB).Format("15.04"),
 		JK: b.JKLabel(), AnakKe: angka(b.AnakKe, ""), Gestasi: angka(b.Gestasi, " minggu"),
 		BB: angka(b.BB, " gram"), PB: angka(b.PB, " cm"), LK: angka(b.LK, " cm"),

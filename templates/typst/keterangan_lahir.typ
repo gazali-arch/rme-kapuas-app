@@ -53,7 +53,7 @@ telah lahir seorang bayi:
   ("Berat lahir", d.bb),
   ("Panjang badan", d.pb),
   ("Lingkar kepala", d.lk),
-  ("Tempat lahir", d.unit.nama + ", " + d.unit.alamat),
+  ("Tempat lahir", d.tempat_lahir),
   ("Diberi nama", strong(d.nama_bayi)),
 )
 

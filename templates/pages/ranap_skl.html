@@ -17,7 +17,7 @@
       <dt>Berat lahir</dt><dd>{{.B.BB}} gram</dd>
       <dt>Panjang badan</dt><dd>{{if .B.PB}}{{.B.PB}} cm{{else}}—{{end}}</dd>
       <dt>Lingkar kepala</dt><dd>{{if .B.LK}}{{.B.LK}} cm{{else}}—{{end}}</dd>
-      <dt>Tempat lahir</dt><dd>{{.U.Nama}}, {{.U.Alamat}}</dd>
+      <dt>Tempat lahir</dt><dd>{{if .TempatLahir}}{{.TempatLahir}}{{else}}{{.U.Nama}}, {{.U.Alamat}}{{end}}</dd>
       <dt>Diberi nama</dt><dd><strong>{{with index .B.Isian "nama_bayi"}}{{.}}{{else}}—{{end}}</strong></dd>
     </dl>
     <p><strong>Dari orang tua:</strong></p>

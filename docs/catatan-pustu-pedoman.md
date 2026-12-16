@@ -120,7 +120,8 @@ lainnya sesuai alur ILP*. Mode CKG Pustu sudah ada.
    dibutuhkan adalah **daftar obat dan tindakan** yang dilimpahkan (lihat perlu konfirmasi butir 1).
 4. **Masih ada Polindes/Poskesdes yang menolong persalinan.** Keputusan lanjutan: layanan persalinan **dibuka di semua
    Pustu/UPKDK** (tidak per titik), dengan formulir yang sama dengan PONED yang sudah dibuat dari berkas unggahan Zali
-   (partograf, catatan persalinan, kala IV, bayi baru lahir, SHK, Keterangan Lahir, KF1). Rencana: tahap tersendiri.
+   (partograf, catatan persalinan, kala IV, bayi baru lahir, SHK, Keterangan Lahir, KF1). **Sudah dibuat**, lihat
+   `catatan-pustu.md` bagian Persalinan di titik layanan.
 5. Klaim JKN non-kapitasi khusus pasien BPJS: tahap 1 ANC, PNC, KB (`catatan-klaim-jkn.md`).
 
 ## Perlu konfirmasi

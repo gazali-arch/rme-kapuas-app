@@ -53,6 +53,10 @@ func (h *Handler) sklPDF(w http.ResponseWriter, r *http.Request) {
 	x, ok := h.Pem.Inap.Get(r.PathValue("rid"))
 	idx, err := strconv.Atoi(r.PathValue("idx"))
 	unit := auth.UnitID(r)
+	sess, adaSesi := auth.FromContext(r.Context())
+	if ok && adaSesi && !h.Pem.Inap.BolehAkses(sess, x) {
+		ok = false // nakes Pustu: bukan persalinan di titik layanan desanya
+	}
 	if !ok || x.Unit != unit || x.Persalinan == nil || err != nil || idx < 0 || idx >= len(x.Persalinan.Bayi) || x.Persalinan.Bayi[idx].SKL == nil {
 		http.NotFound(w, r)
 		return
@@ -61,6 +65,7 @@ func (h *Handler) sklPDF(w http.ResponseWriter, r *http.Request) {
 	ibu, _ := h.Pem.Lk.PasienByID(x.PasienID)
 	u := h.Pem.Lk.UnitByID(unit)
 	d := DataSKL(x, b, ibu, u, h.Pem.Inap.M, h.Pem.Now())
+	d.TempatLahir = h.Pem.TempatLahir(x, u)
 	kode := h.Pem.Pen.Kode(JenisSKL, b.SKL.No)
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, kode), h.Pem.Pen.PIN(JenisSKL, b.SKL.No)
 	h.kirimPDF(w, r, kembali, "keterangan_lahir", "keterangan-lahir.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF Keterangan Lahir "+b.SKL.No, x.ID)

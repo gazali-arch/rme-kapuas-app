@@ -229,7 +229,10 @@ func (s *Store) KelengkapanKlaim(r Rawat) []Syarat {
 	for _, k := range p.Nifas {
 		adaKF = adaKF || k.Ke == "KF1"
 	}
-	out = append(out, Syarat{"Kunjungan nifas KF 1", adaKF, ""}, Syarat{"Resume pulang ditandatangani", r.Pulang != nil && r.Pulang.TTD != nil, ""})
+	out = append(out, Syarat{"Kunjungan nifas KF 1", adaKF, ""})
+	if r.TitikLayanan == "" { // persalinan di Pustu tidak punya resume pulang rawat inap
+		out = append(out, Syarat{"Resume pulang ditandatangani", r.Pulang != nil && r.Pulang.TTD != nil, ""})
+	}
 	return out
 }
 

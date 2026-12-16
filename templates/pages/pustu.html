@@ -67,6 +67,7 @@
         {{else if or (eq .K.Status "MENUNGGU") (eq .K.Status "DIPANGGIL")}}<form method="post" action="/rme/poli/{{.K.ID}}/mulai"><button class="btn btn-primary btn-sm" type="submit">Periksa</button></form>
         {{else if eq .K.Status "DIPERIKSA"}}<a class="btn btn-primary btn-sm" href="/rme/poli/periksa/{{.K.ID}}">Lanjutkan</a>
         {{else}}<a class="btn btn-ghost btn-sm" href="/rme/poli/periksa/{{.K.ID}}">Lihat</a>{{end}}
+        {{if and $.BisaBersalin (eq .K.Layanan "kia_kb") (ne .K.Status "BATAL")}}{{with index $.Bersalin .K.ID}}<a class="btn btn-outline btn-sm" href="/rme/ranap/{{.}}?tab=persalinan">{{icon "baby"}} Buka persalinan</a>{{else}}<form method="post" action="/rme/pustu/persalinan/{{.K.ID}}" class="inline-form"><button class="btn btn-outline btn-sm" type="submit" title="Catat persalinan di titik layanan dengan formulir PONED (partograf, catatan persalinan, kala IV, bayi, SHK, Keterangan Lahir, nifas)">{{icon "baby"}} Catat persalinan</button></form>{{end}}{{end}}
         {{$k := .K.ID}}{{with index $.ObatKun $k}}{{if eq . "serahkan"}}<a class="btn btn-primary btn-sm" href="/rme/pustu/obat/{{$k}}">{{icon "pill"}} Serahkan obat</a>{{else}}<a class="chip st-ok" href="/rme/pustu/obat/{{$k}}">Obat diserahkan</a>{{end}}{{end}}
       </td>
     </tr>{{end}}</tbody>

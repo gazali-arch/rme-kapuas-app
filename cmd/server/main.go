@@ -560,7 +560,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	}
 	jejak.Routes(mux)
 	ph := pustu.New(cfg, rend, store)
-	ph.Rj, ph.Farmasi = periksa, farmasi // resep dan sub-stok obat desa
+	ph.Rj, ph.Farmasi, ph.Inap = periksa, farmasi, inap // resep dan sub-stok obat desa
 	ph.Routes(mux)
 	posMaster, err := posyandu.MuatMaster(rmekapuas.Assets, cat)
 	if err != nil {
@@ -646,6 +646,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/apotek", Izin: auth.IzinApotek},
 		{Awalan: "/rme/lab", Izin: auth.IzinLab},
 		{Awalan: "/rme/ranap", Izin: auth.IzinIGD},           // rawat inap: dokter, perawat, bidan
+		{Awalan: "/rme/ranap/R-", Izin: auth.IzinPersalinan}, // catatan per episode; nakes Pustu hanya persalinan di titik layanannya (ranap.BolehAkses)
 		{Awalan: "/rme/igd", Izin: auth.IzinIGD},             // UGD, Rawat Inap, dan PONED
 		{Awalan: "/rme/pustu", Izin: auth.IzinPustu},         // titik layanan jejaring desa: hanya nakes Pustu
 		{Awalan: "/rme/posyandu", Izin: auth.IzinPosyandu},   // e-Posyandu: hanya kader di Posyandu penugasannya

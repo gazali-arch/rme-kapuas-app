@@ -25,7 +25,7 @@ type klaimPage struct {
 func (h *Handler) muatKlaim(w http.ResponseWriter, r *http.Request) (klaimPage, bool) {
 	b := h.base(r, "Paket klaim JKN")
 	x, ok := h.s.Get(r.PathValue("rid"))
-	if !ok || x.Unit != b.Unit.ID || x.Pulang == nil {
+	if !ok || x.Unit != b.Unit.ID || x.Pulang == nil || x.TitikLayanan != "" || !h.izinRawat(r, x) {
 		d := h.hubData(r, "ranap")
 		d.Pesan = pesan(ErrKlaimBelumPulang)
 		if !ok || x.Unit != b.Unit.ID {
