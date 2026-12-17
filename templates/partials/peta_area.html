@@ -51,6 +51,19 @@
     {{else if .Kec}}
       <h2 id="judul-panel">Puskesmas di Kecamatan {{.Kec.Nama}}</h2>
       <p class="muted small tabular">{{.Kec.JmlDesa}} desa/kelurahan ({{.Kec.JmlKel}} kelurahan) · {{.Kec.JmlPKM}} Puskesmas tercatat</p>
+      {{with .Kec}}{{if .Fas}}<h3>Fasilitas dan tenaga kesehatan{{with .Fas.Tahun}} ({{.}}){{end}}</h3>
+      <dl class="dl tabular">
+        <dt>Rumah sakit</dt><dd>{{.Fas.RumahSakit}}</dd>
+        <dt>Rumah bersalin</dt><dd>{{.Fas.RumahBersalin}}</dd>
+        <dt>Puskesmas</dt><dd>{{.Fas.Pkm}}</dd>
+        <dt>Apotek</dt><dd>{{.Fas.Apotek}}</dd>
+        <dt>Dokter</dt><dd>{{.Fas.Dokter}}</dd>
+        <dt>Paramedis</dt><dd>{{.Fas.Paramedis}}</dd>
+        <dt>Apoteker</dt><dd>{{.Fas.Apoteker}}</dd>
+        <dt>Penyehat tradisional</dt><dd>{{.Fas.PenyehatTradisional}}</dd>
+        <dt>Toko obat tradisional</dt><dd>{{.Fas.TokoObatTrad}}</dd>
+      </dl>
+      <p class="muted small">Sumber: {{.Fas.Sumber}}. Angka agregat per kecamatan; tenaga RSUD kabupaten dihitung terpisah.</p>{{end}}{{end}}
       {{range .Kec.PKM}}
       <article class="pkm-item">
         <div class="pkm-name"><span class="swatch {{.Class}}" aria-hidden="true"></span>{{.Nama}}</div>
@@ -73,6 +86,20 @@
       <ul class="kec-list">
         {{range .Kecs}}<li><a href="{{.Href}}" data-frag="#peta-area"><span>{{.Nama}}</span><span class="muted small tabular">{{.JmlDesa}} desa · {{.JmlPKM}} PKM</span></a></li>{{end}}
       </ul>
+      {{with .FasKab}}<h3>Fasilitas dan tenaga kesehatan kabupaten ({{.Tahun}})</h3>
+      <dl class="dl tabular">
+        <dt>Rumah sakit</dt><dd>{{.RumahSakit}}</dd>
+        <dt>Rumah bersalin</dt><dd>{{.RumahBersalin}}</dd>
+        <dt>Puskesmas</dt><dd>{{.Pkm}}</dd>
+        <dt>Apotek</dt><dd>{{.Apotek}}</dd>
+        <dt>Dokter (di luar RSUD)</dt><dd>{{.Dokter}}</dd>
+        <dt>Paramedis (di luar RSUD)</dt><dd>{{.Paramedis}}</dd>
+        <dt>Apoteker (di luar RSUD)</dt><dd>{{.Apoteker}}</dd>
+        <dt>Penyehat tradisional</dt><dd>{{.PenyehatTradisional}}</dd>
+        <dt>Toko obat tradisional</dt><dd>{{.TokoObatTrad}}</dd>
+      </dl>
+      {{with $.FasRSUD}}<p class="muted small">RSUD dr. H. Soemarno Sostroadmodjo: {{.Dokter}} dokter, {{.Paramedis}} paramedis, {{.Apoteker}} apoteker (dihitung terpisah).</p>{{end}}
+      <p class="muted small">Sumber: {{.Sumber}}. Angka agregat; belum diverifikasi.</p>{{end}}
       {{if .Unplaced}}<p class="muted small note">Lokasi belum dipetakan (data contoh): {{range $i, $u := .Unplaced}}{{if $i}}, {{end}}{{$u.Nama}}{{end}}.</p>{{end}}
     {{end}}
   </section>

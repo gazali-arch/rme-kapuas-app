@@ -687,3 +687,21 @@ func TestPitaPeranAktif(t *testing.T) {
 		t.Error("loket: pita peran salah")
 	}
 }
+
+// TestInfoFasyankesPublik: halaman kecamatan dan beranda memuat jumlah fasilitas dan tenaga kesehatan (agregat, sumber
+// Dinas Kesehatan) tanpa nama apotek atau alamat.
+func TestInfoFasyankesPublik(t *testing.T) {
+	srv := testServer(t)
+	k := tamu(t, srv)
+	code, page, _ := k.get(t, "/public/kecamatan/62.03.01", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Fasilitas dan tenaga kesehatan") || !strings.Contains(page, "Rumah bersalin") || !strings.Contains(page, "Dinas Kesehatan Kab. Kapuas") {
+		t.Fatalf("kecamatan Selat = %d, harus memuat fasilitas dan tenaga kesehatan", code)
+	}
+	if strings.Contains(page, "Sejahtera") || strings.Contains(page, "Jl.Barito") {
+		t.Error("nama dan alamat apotek tidak boleh tampil")
+	}
+	code, page, _ = k.get(t, "/", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Fasilitas dan tenaga kesehatan kabupaten") || !strings.Contains(page, "RSUD dr. H. Soemarno Sostroadmodjo") {
+		t.Errorf("beranda = %d, harus memuat total kabupaten dan tenaga RSUD", code)
+	}
+}
