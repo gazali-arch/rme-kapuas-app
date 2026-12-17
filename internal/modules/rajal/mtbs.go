@@ -83,6 +83,19 @@ func (d DomainMTBS) punyaKlasifikasi(nama string) bool {
 	return false
 }
 
+// PoliAnak adalah kode poli anak di Puskesmas (gedung) yang memakai bagan MTBS.
+const PoliAnak = "ANAK"
+
+// PakaiMTBS menyatakan kunjungan memakai bagian MTBS beserta kelompok umurnya: layanan Balita sakit di Pustu, atau Poli
+// Anak di Puskesmas untuk pasien 0–59 bulan (umur tidak diketahui atau di atas 59 bulan memakai SOAP biasa).
+func PakaiMTBS(k loket.Kunjungan, umurBulan int) (kelompok string, ok bool) {
+	if k.TitikLayanan != "" {
+		return KelompokMTBSUmur(umurBulan), k.Layanan == loket.LayananMTBS
+	}
+	kel := KelompokMTBSUmur(umurBulan)
+	return kel, k.PoliKode == PoliAnak && kel != ""
+}
+
 // KodeMTBS mengembalikan seluruh isian layar MTBS (daftar putih penyimpanan).
 func (c *Catalog) KodeMTBS() []string {
 	out := []string{"mtbs_kia", "mtbs_catatan"}
@@ -119,7 +132,7 @@ func (c *Catalog) DomainKelompok(kelompok string) []DomainMTBS {
 
 // PeringatanMTBS memeriksa isian MTBS (lunak): domain diperiksa tanpa klasifikasi atau warna, belum ada domain yang
 // diperiksa, dan klasifikasi merah tanpa rencana tindak lanjut rujuk ke Puskesmas.
-func (c *Catalog) PeringatanMTBS(e Encounter, kelompok string) []Peringatan {
+func (c *Catalog) PeringatanMTBS(e Encounter, kelompok string, pustu bool) []Peringatan {
 	var w []Peringatan
 	f := e.Fields
 	diperiksa, merah := 0, 0
@@ -142,8 +155,12 @@ func (c *Catalog) PeringatanMTBS(e Encounter, kelompok string) []Peringatan {
 	if diperiksa == 0 {
 		w = append(w, Peringatan{"mtbs-kosong", "Belum ada bagian MTBS yang ditandai diperiksa.", "mtbs"})
 	}
-	if merah > 0 && f["rtl"] != RTLRujukPuskesmas {
+	switch {
+	case merah == 0:
+	case pustu && f["rtl"] != RTLRujukPuskesmas:
 		w = append(w, Peringatan{"mtbs-merah", "Ada klasifikasi MTBS merah: pilih rencana tindak lanjut Rujuk ke Puskesmas (stabilisasi pra-rujukan sesuai kewenangan).", "akhir"})
+	case !pustu && f["rtl"] != "Rujuk ke FKRTL" && f["rtl"] != "Rujuk ke rawat inap":
+		w = append(w, Peringatan{"mtbs-merah", "Ada klasifikasi MTBS merah: pilih rencana tindak lanjut Rujuk ke FKRTL atau Rujuk ke rawat inap (bagan MTBS: rujuk segera setelah tindakan pra-rujukan).", "akhir"})
 	}
 	return w
 }

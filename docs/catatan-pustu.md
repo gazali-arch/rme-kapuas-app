@@ -134,6 +134,9 @@ dipakai pula oleh laboratorium Puskesmas.
   bernapas, diare, demam dan malaria, campak, dengue, telinga, status gizi, status pertumbuhan, anemia, HIV). Untuk tiap
   bagian nakes mencatat **diperiksa atau tidak**, **klasifikasi** (dipilih dari daftar Bagan MTBS 2022, ketikan lain
   diperingatkan), dan **warna** (Merah, Kuning, Hijau), ditambah penanda Buku KIA digunakan (`data/klinis/mtbs-domain.csv`, daftar klasifikasi di `data/klinis/mtbs-klasifikasi.csv`).
+- **Poli Anak di Puskesmas** memakai bagian MTBS yang sama untuk pasien 0–59 bulan (pasien lain tetap SOAP biasa). Bedanya
+  hanya peringatan merah: di Puskesmas rencana tindak lanjut yang diharapkan Rujuk ke FKRTL atau Rujuk ke rawat inap
+  (di Pustu: Rujuk ke Puskesmas).
 - **Aplikasi tidak menentukan klasifikasi dari gejala.** Daftar 66 klasifikasi (versi 2022.1, halaman cetak tercatat) diambil
   dari Bagan MTBS 2022 (referensi: `juknis/mtbs/bagan-mtbs-2022.pdf`, 88 hlm.). Warna dan kriteria gejala per klasifikasi
   tidak disalin karena warna tidak terbaca dari teks PDF dan kriteria perlu ditinjau dokter/bidan; nakes memilih warna
@@ -204,7 +207,7 @@ Fitur yang dibangun untuk Pustu harus tersedia juga di Puskesmas bila belum ada 
 | Daftar tes PoCT | Lab Puskesmas memakai daftar yang sama | Sudah |
 | Klaim JKN non-kapitasi (`/rme/klaim`) | Mencakup gedung dan Pustu | Sudah |
 | PWS desa | `/rme/laporan/pws` per desa wilayah kerja | Sudah |
-| Bagan MTBS (klasifikasi) | Poli Anak masih SOAP biasa | **Belum**: pasang bagian MTBS pada Poli Anak |
+| Bagan MTBS (klasifikasi) | Poli Anak (pasien 0–59 bulan) memakai bagian MTBS yang sama; merah diperingatkan bila RTL bukan rujuk FKRTL atau rawat inap | Sudah |
 | Skrining PTM dewasa dan lansia (SKILAS, AKS) | Hanya CKG dewasa/lansia yang memiliki; belum ada kunjungan "PTM" di Poli | **Belum**: pasang bagian skrining PTM pada layar Kunjungan Sehat Puskesmas |
 | Kunjungan rumah nakes dan rekap mingguan | Belum ada kunjungan rumah oleh nakes Puskesmas | **Belum**: layanan kunjungan rumah untuk Puskesmas dan rekapnya |
 | Obat pelimpahan, retribusi PoCT | Khusus Pustu | Tidak perlu |

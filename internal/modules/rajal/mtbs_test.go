@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 )
 
@@ -45,21 +46,21 @@ func TestPeringatanMTBS(t *testing.T) {
 		return strings.Join(s, ",")
 	}
 	e := rajal.Encounter{Fields: map[string]string{}}
-	if got := kode(c.PeringatanMTBS(e, "mtbs")); got != "mtbs-kosong" {
+	if got := kode(c.PeringatanMTBS(e, "mtbs", true)); got != "mtbs-kosong" {
 		t.Errorf("belum diisi = %q", got)
 	}
 	e.Fields = map[string]string{"mtbs_GAWAT_ada": "ya", "mtbs_GAWAT_klas": "Penyakit sangat berat", "mtbs_GAWAT_warna": "Merah", "mtbs_BATUK_ada": "ya"}
-	got := kode(c.PeringatanMTBS(e, "mtbs"))
+	got := kode(c.PeringatanMTBS(e, "mtbs", true))
 	if !strings.Contains(got, "mtbs-merah") || !strings.Contains(got, "mtbs-lengkap-BATUK") || strings.Contains(got, "mtbs-kosong") || strings.Contains(got, "mtbs-lengkap-GAWAT") {
 		t.Errorf("merah dan batuk belum lengkap = %q", got)
 	}
 	e.Fields["rtl"] = rajal.RTLRujukPuskesmas
-	if got := kode(c.PeringatanMTBS(e, "mtbs")); strings.Contains(got, "mtbs-merah") {
+	if got := kode(c.PeringatanMTBS(e, "mtbs", true)); strings.Contains(got, "mtbs-merah") {
 		t.Errorf("sudah rujuk ke Puskesmas tetapi masih memperingatkan merah: %q", got)
 	}
 	// Domain kelompok lain tidak dihitung: ikterus (MTBM) tidak berlaku untuk balita 2–59 bulan.
 	e.Fields = map[string]string{"mtbs_IKTERUS_ada": "ya", "mtbs_IKTERUS_klas": "Ikterus berat", "mtbs_IKTERUS_warna": "Merah"}
-	if got := kode(c.PeringatanMTBS(e, "mtbs")); got != "mtbs-kosong" {
+	if got := kode(c.PeringatanMTBS(e, "mtbs", true)); got != "mtbs-kosong" {
 		t.Errorf("domain MTBM pada balita = %q", got)
 	}
 }
@@ -80,14 +81,14 @@ func TestKlasifikasiMTBS(t *testing.T) {
 	}
 	// Klasifikasi dari daftar (huruf besar kecil bebas) tidak diperingatkan; yang di luar daftar diperingatkan.
 	e := rajal.Encounter{Fields: map[string]string{"mtbs_BATUK_ada": "ya", "mtbs_BATUK_klas": "pneumonia berat", "mtbs_BATUK_warna": "Merah", "rtl": rajal.RTLRujukPuskesmas}}
-	for _, w := range c.PeringatanMTBS(e, "mtbs") {
+	for _, w := range c.PeringatanMTBS(e, "mtbs", true) {
 		if strings.HasPrefix(w.Kode, "mtbs-klas-") {
 			t.Errorf("klasifikasi sah diperingatkan: %s", w.Kode)
 		}
 	}
 	e.Fields["mtbs_BATUK_klas"] = "pneumonia ringan"
 	ada := false
-	for _, w := range c.PeringatanMTBS(e, "mtbs") {
+	for _, w := range c.PeringatanMTBS(e, "mtbs", true) {
 		ada = ada || w.Kode == "mtbs-klas-BATUK"
 	}
 	if !ada {
@@ -106,5 +107,44 @@ func TestValidasiNeonatalDanUmurHari(t *testing.T) {
 	}
 	if c.ValidasiSehat(map[string]string{"neo_kn": "KN4"}, []string{"neonatal"}, hari)["neo_kn"] == "" {
 		t.Error("KN4 tidak dikenal")
+	}
+}
+
+func TestPeringatanMTBSPuskesmasDanPakaiMTBS(t *testing.T) {
+	c := katalog(t)
+	e := rajal.Encounter{Fields: map[string]string{"mtbs_GAWAT_ada": "ya", "mtbs_GAWAT_klas": "Penyakit Sangat Berat", "mtbs_GAWAT_warna": "Merah"}}
+	ada := func(rtl string) bool {
+		e.Fields["rtl"] = rtl
+		for _, w := range c.PeringatanMTBS(e, "mtbs", false) {
+			if w.Kode == "mtbs-merah" {
+				return true
+			}
+		}
+		return false
+	}
+	if !ada("Pulang dengan obat") || !ada(rajal.RTLRujukPuskesmas) {
+		t.Error("merah di Puskesmas tanpa rujuk ke FKRTL atau rawat inap harus diperingatkan")
+	}
+	if ada("Rujuk ke FKRTL") || ada("Rujuk ke rawat inap") {
+		t.Error("merah dengan rujukan FKRTL atau rawat inap tidak perlu diperingatkan")
+	}
+	gedung := func(poli string) loket.Kunjungan { return loket.Kunjungan{PoliKode: poli} }
+	for _, tc := range []struct {
+		k     loket.Kunjungan
+		bulan int
+		kel   string
+		ok    bool
+	}{
+		{gedung("ANAK"), 30, "mtbs", true},
+		{gedung("ANAK"), 1, "mtbm", true},
+		{gedung("ANAK"), 60, "", false},
+		{gedung("ANAK"), -1, "", false},
+		{gedung("UMUM"), 30, "mtbs", false},
+		{loket.Kunjungan{PoliKode: "PUSTU", TitikLayanan: "t1", Layanan: loket.LayananMTBS}, 30, "mtbs", true},
+		{loket.Kunjungan{PoliKode: "PUSTU", TitikLayanan: "t1", Layanan: loket.LayananPengobatan}, 30, "mtbs", false},
+	} {
+		if kel, ok := rajal.PakaiMTBS(tc.k, tc.bulan); kel != tc.kel || ok != tc.ok {
+			t.Errorf("PakaiMTBS(%+v, %d) = %q %v, want %q %v", tc.k, tc.bulan, kel, ok, tc.kel, tc.ok)
+		}
 	}
 }

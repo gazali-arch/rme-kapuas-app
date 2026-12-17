@@ -345,9 +345,8 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 		d.Lab = append(d.Lab, Pilihan{Nilai: l.Kode, Label: label, On: contains(e.Multi["lab"], l.Kode)})
 	}
 	d.LabHasil, d.LabOleh, d.LabTunggu = h.hasilLab(row.K.ID, e)
-	if row.K.TitikLayanan != "" && row.K.Layanan == loket.LayananMTBS {
-		kel := KelompokMTBSUmur(UmurBulan(row.P, b.Now))
-		d.MTBS = &halamanMTBS{Kelompok: kel, Domain: h.s.Cat.DomainKelompok(kel), Warna: WarnaMTBS}
+	if kel, ok := PakaiMTBS(row.K, UmurBulan(row.P, b.Now)); ok {
+		d.MTBS = &halamanMTBS{Kelompok: kel, Domain: h.s.Cat.DomainKelompok(kel), Warna: WarnaMTBS, Pustu: row.K.TitikLayanan != ""}
 	}
 	if row.K.TitikLayanan != "" && h.PoCT != nil && d.LabHasil == nil {
 		sementara := h.PoCT.NilaiPoCT(row.K.ID)
@@ -657,6 +656,7 @@ type halamanMTBS struct {
 	Kelompok string // mtbm (0–<2 bulan) atau mtbs (2–59 bulan); kosong bila umur tidak diketahui
 	Domain   []DomainMTBS
 	Warna    []string
+	Pustu    bool // dikerjakan di Pustu (rujuk ke Puskesmas) atau di Puskesmas (rujuk ke FKRTL)
 }
 
 // Muda menyatakan bayi muda (0–<2 bulan, bagan MTBM).
@@ -939,9 +939,9 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	warn := Kesiapan(e, row.P, row.K.Penjamin)
 	if row.K.TitikLayanan != "" {
 		warn = append(warn, h.s.Cat.PeringatanPustu(e)...)
-		if row.K.Layanan == loket.LayananMTBS {
-			warn = append(warn, h.s.Cat.PeringatanMTBS(e, KelompokMTBSUmur(UmurBulan(row.P, b.Now)))...)
-		}
+	}
+	if kel, ok := PakaiMTBS(row.K, UmurBulan(row.P, b.Now)); ok {
+		warn = append(warn, h.s.Cat.PeringatanMTBS(e, kel, row.K.TitikLayanan != "")...)
 	}
 	if _, _, tunggu := h.hasilLab(row.K.ID, e); tunggu {
 		warn = append(warn, Peringatan{"lab", "Order laboratorium belum ada hasil tervalidasi. Selesaikan sekarang bila hasil akan dibaca pada kunjungan kontrol.", "penunjang"})

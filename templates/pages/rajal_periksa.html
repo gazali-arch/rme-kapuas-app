@@ -142,7 +142,7 @@
   <summary class="sec-sum"><h2 id="h-mtbs">{{if .MTBS.Muda}}Bagan MTBS bayi muda (0–&lt;2 bulan){{else}}Bagan MTBS balita sakit (2–59 bulan){{end}} {{template "ss"}}</h2></summary>
   <div class="sec-body">
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/mtbs" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
-    <p class="muted small">Periksa dengan Bagan MTBS 2022, lalu catat bagian yang diperiksa, pilih klasifikasi dari daftar, dan pilih warnanya menurut bagan. Aplikasi tidak menentukan klasifikasi. Warna <strong>Merah</strong>: rujuk segera ke Puskesmas setelah stabilisasi pra-rujukan sesuai kewenangan.</p>
+    <p class="muted small">Periksa dengan Bagan MTBS 2022, lalu catat bagian yang diperiksa, pilih klasifikasi dari daftar, dan pilih warnanya menurut bagan. Aplikasi tidak menentukan klasifikasi. Warna <strong>Merah</strong>: rujuk segera {{if .MTBS.Pustu}}ke Puskesmas setelah stabilisasi pra-rujukan sesuai kewenangan{{else}}ke fasilitas rujukan (FKRTL) atau rawat inap setelah tindakan pra-rujukan{{end}}.</p>
     {{range .MTBS.Domain}}<datalist id="mtbs-k-{{.Kode}}">{{range .Klasifikasi}}<option value="{{.Nama}}"></option>{{end}}</datalist>{{end}}
     <table class="lk-tbl compact">
       <thead><tr><th>Bagian</th><th>Diperiksa</th><th>Klasifikasi menurut bagan</th><th>Warna</th></tr></thead>
