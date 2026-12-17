@@ -3,6 +3,7 @@ package dinkes
 import (
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/konfigurasi"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
 // Peringatan Dini dan GIS (PRD Workspace 6): kasus mingguan penyakit potensial KLB (W2/SKDR, Formulir 17) dari 26
@@ -148,6 +150,36 @@ type halamanDini struct {
 	AdaPeta             bool
 	SPM                 []BarisSPM
 	TanpaAmbang         int
+	Dasar               string // "osm" bila peta dasar OpenStreetMap dipilih
+	Ubin                []publicportal.Ubin
+	Titik               []TitikPuskesmas
+}
+
+// TitikPuskesmas adalah satu Puskesmas pada peta; Waspada bila mencapai ambang peringatan minggu itu.
+type TitikPuskesmas struct {
+	Nama    string
+	X, Y    float64
+	Waspada bool
+}
+
+// titikPuskesmas menempatkan Puskesmas yang berkoordinat sah di peta. Koordinat tidak sah dilewati, tidak ditebak.
+func (d *halamanDini) titikPuskesmas(w *publicportal.Wilayah, units []loket.Unit) {
+	if w == nil || !d.AdaPeta {
+		return
+	}
+	waspada := map[string]bool{}
+	for _, n := range d.Notif {
+		waspada[n.Unit.ID] = true
+	}
+	for _, u := range units {
+		lat, e1 := strconv.ParseFloat(u.Lat, 64)
+		lon, e2 := strconv.ParseFloat(u.Lon, 64)
+		if e1 != nil || e2 != nil || lat < -90 || lat > 90 || lon < -180 || lon > 180 {
+			continue
+		}
+		x, y := w.Proj.XY(publicportal.Pt{Lon: lon, Lat: lat})
+		d.Titik = append(d.Titik, TitikPuskesmas{Nama: u.Nama, X: x, Y: y, Waspada: waspada[u.ID]})
+	}
 }
 
 func (h *Handler) ambangSKDR(kode string, tgl time.Time) Ambang {
@@ -210,6 +242,14 @@ func (h *Handler) peringatanDini(w http.ResponseWriter, r *http.Request) {
 			}
 			return a.Persepuluhan < b.Persepuluhan
 		})
+	}
+	d.titikPuskesmas(h.Peta, h.lk.Units)
+	if r.URL.Query().Get("dasar") == "osm" && d.AdaPeta {
+		d.Dasar = "osm"
+		d.Ubin = h.Peta.Proj.UbinOSM(h.Peta.Levels[0], 40)
+		if len(d.Ubin) > 0 {
+			web.BukaGambarLuar(w, publicportal.UbinHost)
+		}
 	}
 	p.Dini = d
 	h.catat(r, "VIEW A-Dinkes peringatan dini", d.Minggu+" "+d.Penyakit)

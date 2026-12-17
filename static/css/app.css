@@ -938,6 +938,9 @@ html[data-theme="dark"] .m-koneksi[data-online="0"], html[data-theme="mixed"] .m
 /* ---------- A-Dinkes: peta sebaran (choropleth, hanya internal) ---------- */
 .gis-peta { width: 100%; max-height: 70vh; background: var(--card-bg); border: 1px solid var(--border); border-radius: 0.75rem; }
 .gis-peta path { stroke: var(--border); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+.gis-osm path { fill-opacity: 0.55; }
+.gis-titik { fill: #0f172a; stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.gis-titik.waspada { fill: #be123c; stroke: #fff; stroke-width: 2.5; }
 .gl0 { fill: #f1f5f9; background: #f1f5f9; }
 .gl1 { fill: #99f6e4; background: #99f6e4; }
 .gl2 { fill: #2dd4bf; background: #2dd4bf; }
