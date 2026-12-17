@@ -27,10 +27,29 @@ kabupaten (PKS Dukcapil) tetap di A-Dinkes.
 - **A-Dinkes → Sync Monitoring** menampilkan tabel status per Puskesmas (Belum diisi, Terisi, Segera habis,
   Kedaluwarsa, tanggal diubah), tanpa isi.
 
+## Pengirim SATUSEHAT (sudah ada, belum diuji dengan server sungguhan)
+
+- `internal/integrations/satusehat/klien.go` memasang diri sebagai `Pengirim` antrean (`antrean.Pengirim`) dan membaca
+  kredensial **Puskesmas pemilik pekerjaan** lewat `kredensial.Store.Baca`. Tanpa kredensial lengkap (Organization ID,
+  Client ID, Client secret) pekerjaan tetap berstatus "Menunggu konfigurasi", bukan gagal.
+- Alur: token OAuth2 `client_credentials` per Puskesmas (disimpan di memori sampai satu menit sebelum kedaluwarsa, diminta
+  ulang sekali bila kirim ditolak 401), lalu `POST` Bundle ke URL FHIR dasar. Alamat Sandbox dan Produksi mengikuti templat
+  lingkungan Postman (`satusehat/postman/lingkungan`). Penanda `{{Org_id}}` pada payload diganti dengan Organization ID
+  Puskesmas saat dikirim.
+- Pemetaan hasil: 2xx berhasil. 4xx selain 401, 408, dan 429 menjadi **penolakan data** (`ErrDitolak`; tiga kali berturut-turut
+  menjadi DEAD_LETTER dengan diagnostik pertama dari OperationOutcome, dipotong 300 karakter). 401, 408, 429, 5xx, dan galat
+  jaringan dicoba lagi dengan jeda yang bertambah.
+- **Pengaman**: di lingkungan uji (`APP_ENV=staging`, data contoh) kredensial berlingkungan **Produksi ditolak**; tidak ada
+  permintaan keluar. Data contoh tidak boleh masuk SATUSEHAT Produksi.
+- Pengaturan: `APP_SATUSEHAT=mati` mematikan pengirim; `APP_SATUSEHAT_AUTH_URL` dan `APP_SATUSEHAT_FHIR_URL` menggantikan
+  alamat resmi (server tiruan atau proksi).
+- Yang baru dikirim hanya **Encounter rawat inap saat pulang**. Rawat jalan, IGD, farmasi, lab, dan imunisasi belum punya
+  penyusun payload, begitu pula pencarian ID IHS pasien dan nakes (payload memakai NIK; peringatan pra-kirim tetap tampil).
+- `Klien.UjiKoneksi` (hanya meminta token, tanpa data pasien) sudah ada tetapi belum punya tombol di layar kredensial.
+
 ## Belum dibuat
 
-- Pengirim HTTP ke PCare, SATUSEHAT, dan SISRUTE yang membaca kredensial ini (`Store.Baca`), serta tombol **Uji koneksi**.
-  Setelah pengirim ada, antrean berstatus "Menunggu konfigurasi" untuk Puskesmas yang belum mengisi tetap menunggu.
+- Pengirim HTTP ke PCare (dan Antrol) dan SISRUTE, serta tombol **Uji koneksi** di layar kredensial.
 - Penonaktifan darurat oleh `superadmin_it` (AGENTS 14 butir 3).
 
 ## Perlu konfirmasi
