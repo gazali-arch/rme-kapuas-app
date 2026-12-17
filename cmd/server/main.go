@@ -510,9 +510,11 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan kredensial bridging ke database: %w", err)
 		}
 	}
+	var ujiSatuSehat func(ctx context.Context, unit string) error
 	if cfg.SatuSehat != "mati" {
 		kl := satusehat.NewKlien(kred, store.Now)
 		kl.Uji, kl.AuthURL, kl.FHIRURL = cfg.Staging(), cfg.SatuSehatAuthURL, cfg.SatuSehatFHIRURL
+		ujiSatuSehat = kl.UjiKoneksi
 		antrean.Pengirim = kl // kredensial milik tiap Puskesmas (AGENTS 14); tanpa kredensial pekerjaan tetap menunggu
 	}
 	dk := dinkes.New(cfg, rend, store)
@@ -641,6 +643,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	peng := pengaturan.New(cfg, rend, store, cat, wil)
 	peng.SetAuth(authSvc)
 	peng.SetKredensial(kred)
+	if ujiSatuSehat != nil {
+		peng.SetUji(kredensial.SatuSehat, ujiSatuSehat)
+	}
 	if pool != nil {
 		peng.SetPengelola(&auth.Pengelola{Pool: pool, Hasher: hasher, Audit: store.Catat, Sesi: authSvc.Sessions})
 	}

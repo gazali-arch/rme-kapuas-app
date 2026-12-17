@@ -36,7 +36,7 @@
     <thead><tr><th>Nama Puskesmas</th>{{range (index .Kred 0).Status}}<th>{{.Nama}}</th>{{end}}</tr></thead>
     <tbody>{{range .Kred}}<tr>
       <td>{{.Unit.Nama}}</td>
-      {{range .Status}}<td>{{if not .Terisi}}<span class="chip fx">Belum diisi</span>{{else if .Kedaluwarsa}}<span class="chip st-no">{{icon "triangle-alert"}} Kedaluwarsa</span>{{else if .SegeraHabis}}<span class="chip st-wait">Segera habis</span>{{else}}<span class="chip st-ok">{{icon "check"}} Terisi</span>{{end}}{{if .Terisi}} <span class="muted small">diubah {{tgl .Diubah}}</span>{{end}}</td>{{end}}
+      {{range .Status}}<td>{{if not .Terisi}}<span class="chip fx">Belum diisi</span>{{else if .Kedaluwarsa}}<span class="chip st-no">{{icon "triangle-alert"}} Kedaluwarsa</span>{{else if .SegeraHabis}}<span class="chip st-wait">Segera habis</span>{{else}}<span class="chip st-ok">{{icon "check"}} Terisi</span>{{end}}{{if .Terisi}} <span class="muted small">diubah {{tgl .Diubah}}</span>{{end}}{{if .UjiAda}} {{if .UjiBerhasil}}<span class="chip st-ok">uji berhasil</span>{{else}}<span class="chip st-no">uji gagal</span>{{end}}{{end}}</td>{{end}}
     </tr>{{end}}</tbody>
   </table></div>
 </section>

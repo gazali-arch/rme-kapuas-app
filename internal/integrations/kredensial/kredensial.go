@@ -113,6 +113,15 @@ type Status struct {
 	BerlakuSampai *time.Time
 	Kedaluwarsa   bool
 	SegeraHabis   bool
+	// Uji koneksi terakhir setelah kredensial terakhir diubah (tidak disimpan di basis data; hilang saat server dimulai ulang).
+	UjiAda, UjiBerhasil bool
+	UjiWaktu            time.Time
+}
+
+// HasilUji adalah hasil satu uji koneksi.
+type HasilUji struct {
+	Waktu    time.Time
+	Berhasil bool
 }
 
 // Penyimpan menyimpan catatan ke basis data.
@@ -129,6 +138,17 @@ type Store struct {
 	simpan Penyimpan
 	// KunciUji: kunci enkripsi adalah kunci uji tetap (lingkungan uji tanpa APP_BRIDGING_KEY/APP_TOTP_KEY).
 	KunciUji bool
+	uji      map[string]HasilUji
+}
+
+// CatatUji menyimpan hasil uji koneksi terakhir satu jenis kredensial satu Puskesmas (hanya berhasil atau gagal).
+func (s *Store) CatatUji(unit, jenis string, berhasil bool, waktu time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.uji == nil {
+		s.uji = map[string]HasilUji{}
+	}
+	s.uji[kunciData(unit, jenis)] = HasilUji{Waktu: waktu, Berhasil: berhasil}
 }
 
 // NewStore membuat Store. Kunci nil berarti penyimpanan ditolak (ErrTanpaKunci).
@@ -265,6 +285,9 @@ func (s *Store) Status(unit string, now time.Time) []Status {
 				akhir := time.Date(b.Year(), b.Month(), b.Day(), 23, 59, 59, 0, wib)
 				st.Kedaluwarsa = now.After(akhir)
 				st.SegeraHabis = !st.Kedaluwarsa && akhir.Sub(now) <= HariPeringatan*24*time.Hour
+			}
+			if u, ada := s.uji[kunciData(unit, d.Jenis)]; ada && u.Waktu.After(c.Diubah) {
+				st.UjiAda, st.UjiBerhasil, st.UjiWaktu = true, u.Berhasil, u.Waktu.In(wib)
 			}
 		}
 		out = append(out, st)

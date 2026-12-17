@@ -5,6 +5,7 @@
 package pengaturan
 
 import (
+	"context"
 	"errors"
 	"html/template"
 	"log"
@@ -33,10 +34,19 @@ type Handler struct {
 	auth  *auth.Service
 	akun  *auth.Pengelola
 	kred  *kredensial.Store
+	uji   map[string]func(ctx context.Context, unit string) error
 }
 
 // SetKredensial menyambungkan penyimpanan kredensial bridging Puskesmas (AGENTS 14).
 func (h *Handler) SetKredensial(k *kredensial.Store) { h.kred = k }
+
+// SetUji memasang fungsi uji koneksi untuk satu jenis kredensial (mis. SATUSEHAT). Jenis tanpa fungsi tidak punya tombol uji.
+func (h *Handler) SetUji(jenis string, f func(ctx context.Context, unit string) error) {
+	if h.uji == nil {
+		h.uji = map[string]func(ctx context.Context, unit string) error{}
+	}
+	h.uji[jenis] = f
+}
 
 // SetPengelola mengaktifkan pengelolaan akun (butuh database).
 func (h *Handler) SetPengelola(p *auth.Pengelola) { h.akun = p }
@@ -65,6 +75,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+auth.JalurSandi, h.sandiSimpan)
 	mux.HandleFunc("POST /rme/admin/akun/{aksi}", h.akunAksi)
 	mux.HandleFunc("POST /rme/admin/kredensial/{jenis}", h.kredensialSimpan)
+	mux.HandleFunc("POST /rme/admin/kredensial/{jenis}/uji", h.kredensialUji)
 	mux.HandleFunc("GET "+auth.JalurTOTP, h.totpForm)
 	mux.HandleFunc("POST "+auth.JalurTOTP, h.totpKirim)
 }
@@ -170,8 +181,9 @@ type page struct {
 }
 
 type kredBaris struct {
-	Def    kredensial.Definisi
-	Status kredensial.Status
+	Def     kredensial.Definisi
+	Status  kredensial.Status
+	BisaUji bool
 }
 
 type tarifGrup struct {
@@ -675,7 +687,7 @@ func (h *Handler) isiKredensial(d *page) {
 	d.Kred = d.Kred[:0]
 	st := h.kred.Status(d.Unit.ID, h.store.Now())
 	for i, def := range kredensial.Daftar {
-		d.Kred = append(d.Kred, kredBaris{Def: def, Status: st[i]})
+		d.Kred = append(d.Kred, kredBaris{Def: def, Status: st[i], BisaUji: h.uji[def.Jenis] != nil})
 	}
 }
 
@@ -742,4 +754,62 @@ func pesanKredensial(err error) string {
 	}
 	log.Printf("simpan kredensial bridging: %v", err)
 	return "Kredensial belum tersimpan karena gangguan server. Coba lagi; bila tetap gagal, laporkan ke Tim IT Dinkes."
+}
+
+func (h *Handler) sudahTerisi(unit, jenis string) bool {
+	for _, s := range h.kred.Status(unit, h.store.Now()) {
+		if s.Jenis == jenis {
+			return s.Terisi
+		}
+	}
+	return false
+}
+
+// kredensialUji menguji koneksi satu kredensial Puskesmas sesi (hanya meminta token; tanpa data pasien) setelah konfirmasi
+// ulang. Hasilnya hanya berhasil atau gagal; isi galat dari server tujuan tidak ditampilkan.
+func (h *Handler) kredensialUji(w http.ResponseWriter, r *http.Request) {
+	d := h.base(r, "Administrasi Puskesmas")
+	d.Judul, d.Sub, d.Menu, d.Dasar = "Administrasi Puskesmas", "kredensial", menuAdmin(d.PeranAktif), "/rme/admin/"
+	def, ok := kredensial.Cari(r.PathValue("jenis"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	sess, ok := auth.FromContext(r.Context())
+	if !ok || h.kred == nil || h.auth == nil {
+		http.Error(w, "Akun bridging belum tersedia di server ini.", http.StatusServiceUnavailable)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca", http.StatusBadRequest)
+		return
+	}
+	oleh := auth.PelakuDari(r, "admin_puskesmas")
+	target := def.Jenis + " " + d.Unit.ID
+	status := http.StatusOK
+	uji := h.uji[def.Jenis]
+	err := h.auth.KonfirmasiUlang(sess, oleh, r.PostFormValue("konfirmasi"), "kredensial_bridging")
+	switch {
+	case err != nil:
+		d.Pesan, status = pesanKredensial(err), http.StatusUnprocessableEntity
+	case uji == nil:
+		d.Pesan, status = "Uji koneksi untuk "+def.Nama+" belum tersedia.", http.StatusUnprocessableEntity
+	case !h.sudahTerisi(d.Unit.ID, def.Jenis):
+		d.Pesan, status = "Isi dan simpan "+def.Nama+" lebih dulu sebelum menguji koneksi.", http.StatusUnprocessableEntity
+	default:
+		ctx, batal := context.WithTimeout(r.Context(), 20*time.Second)
+		defer batal()
+		galat := uji(ctx, d.Unit.ID)
+		h.kred.CatatUji(d.Unit.ID, def.Jenis, galat == nil, h.store.Now())
+		h.store.Catat(oleh, "TEST kredensial_bridging", target)
+		if galat == nil {
+			d.Berhasil = "Koneksi " + def.Nama + " berhasil."
+		} else {
+			d.Pesan, status = "Koneksi "+def.Nama+" gagal. Periksa isian dan masa berlakunya, lalu coba lagi.", http.StatusUnprocessableEntity
+		}
+	}
+	h.isiKredensial(&d)
+	w.Header().Set("Cache-Control", "no-store")
+	h.render(w, status, "admin", d)
 }
