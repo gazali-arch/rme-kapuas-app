@@ -10,6 +10,7 @@
   <div class="small">{{.B.K.Nomor}} · Cek Kesehatan Gratis{{if .Balita}} (balita dan anak prasekolah){{else if .Sekolah}} (anak sekolah · {{.JenjangSekolah}}){{else if .Lansia}} (lansia){{else}} (dewasa){{end}} · {{.B.K.Nakes}}</div>
   <div>{{template "status_chip" .B.K.Status}} <span class="autosave small muted" id="autosave" role="status" aria-live="polite"></span></div>
 </section>
+{{with index .F "waktu_catat"}}<p class="form-note" role="note">{{icon "wifi-off"}} Dicatat tanpa sinyal pada {{.}}. Periksa isinya, lengkapi bila perlu, lalu tanda tangani dengan PIN.</p>{{end}}
 {{with .B.K.LayananInfo}}{{if .Panduan}}<p class="form-note" role="note">{{icon "info"}} <strong>Layanan Pustu: {{.Nama}}.</strong> {{.Panduan}}</p>{{end}}{{end}}
 
 {{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} CKG selesai {{jam .E.SelesaiAt}} dan terkunci.</p>{{template "ttd_info" .E}}{{end}}

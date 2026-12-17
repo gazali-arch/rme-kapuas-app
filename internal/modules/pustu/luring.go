@@ -1,7 +1,7 @@
 package pustu
 
-// Mode tanpa sinyal Pustu, tahap A: kunjungan rumah khusus (Pedoman Kerja Pustu 2024 hlm. 375-380) dapat dicatat di HP
-// tanpa sinyal, lalu dikirim saat sinyal kembali. Yang dibawa ke HP hanya nama, jenis kelamin, dan umur warga desa
+// Mode tanpa sinyal Pustu: kunjungan rumah khusus (Pedoman Kerja Pustu 2024 hlm. 375-380) dan kunjungan baru
+// (pendaftaran layanan, penjamin, tanda vital, keluhan) dapat dicatat di HP tanpa sinyal, lalu dikirim saat sinyal kembali. Yang dibawa ke HP hanya nama, jenis kelamin, dan umur warga desa
 // penugasan serta pilihan isian (AGENTS 3.8, 11.8). Catatan yang diterima server menjadi kunjungan rumah berstatus
 // DIPERIKSA (draf): nakes membuka dan menandatangani dengan PIN setelah ada sinyal. Pemeriksaan lengkap, resep, obat,
 // dan retribusi tetap memerlukan sinyal.
@@ -31,13 +31,33 @@ const (
 	maksCatatan   = 1000
 )
 
-// PasienLuring adalah warga desa di HP nakes: nama, jenis kelamin, dan umur saja.
+// PasienLuring adalah warga desa di HP nakes: nama, jenis kelamin, dan umur saja (umur dalam bulan untuk menyaring
+// layanan menurut kelompok umur; -1 bila tidak diketahui).
 type PasienLuring struct {
-	ID   string `json:"id"`
-	Nama string `json:"nama"`
-	JK   string `json:"jk"`
-	Umur string `json:"umur"`
+	ID    string `json:"id"`
+	Nama  string `json:"nama"`
+	JK    string `json:"jk"`
+	Umur  string `json:"umur"`
+	Bulan int    `json:"bulan"`
 }
+
+// LayananLuring adalah satu layanan Pustu yang dapat didaftarkan tanpa sinyal, beserta batas umurnya (bulan; -1 tanpa batas).
+type LayananLuring struct {
+	Kode     string `json:"kode"`
+	Nama     string `json:"nama"`
+	BulanMin int    `json:"bulan_min"`
+	BulanMax int    `json:"bulan_maks"`
+	Jenis    string `json:"jenis"`
+}
+
+// Jenis catatan tanpa sinyal.
+const (
+	JenisRumah     = "rumah"
+	JenisKunjungan = "kunjungan"
+)
+
+// VitalLuring adalah tanda vital dan antropometri yang boleh dibawa pada kunjungan baru tanpa sinyal.
+var VitalLuring = []string{"td_sis", "td_dia", "suhu", "nadi", "napas", "tb", "bb"}
 
 // TitikLuring adalah satu titik layanan desa.
 type TitikLuring struct {
@@ -59,6 +79,7 @@ type DataLuring struct {
 	Kedaluwarsa time.Time       `json:"kedaluwarsa"`
 	Titik       []TitikLuring   `json:"titik"`
 	Pasien      []PasienLuring  `json:"pasien"`
+	Layanan     []LayananLuring `json:"layanan"`
 	Alasan      []PilihanLuring `json:"alasan"`
 	Kelompok    []PilihanLuring `json:"kelompok"`
 	Kegiatan    []PilihanLuring `json:"kegiatan"`
@@ -69,6 +90,7 @@ type DataLuring struct {
 // KirimanLuring adalah satu kunjungan rumah dari antrean HP. ID adalah client_mutation_id (UUID).
 type KirimanLuring struct {
 	ID       string    `json:"id"`
+	Jenis    string    `json:"jenis"` // "rumah" (bawaan) atau "kunjungan"
 	Pasien   string    `json:"pasien"`
 	Titik    string    `json:"titik"`
 	Waktu    time.Time `json:"waktu"`
@@ -78,6 +100,11 @@ type KirimanLuring struct {
 	Hasil    string    `json:"hasil"`
 	Tindak   string    `json:"tindak"`
 	Catatan  string    `json:"catatan"`
+	// Khusus jenis "kunjungan".
+	Layanan  string            `json:"layanan"`
+	Penjamin string            `json:"penjamin"`
+	Keluhan  string            `json:"keluhan"`
+	Vital    map[string]string `json:"vital"`
 }
 
 // HasilKirim adalah hasil satu catatan: tersimpan, sudah (kiriman ulang), ditolak (permanen), atau gagal (sementara).
@@ -120,13 +147,18 @@ func (h *Handler) dataLuring(w http.ResponseWriter, r *http.Request) {
 	}
 	kr := h.Rj.Cat.KR
 	out := DataLuring{Desa: d.Desa.Nama, Pengguna: sess.UserID, Dibuat: d.Now, Kedaluwarsa: d.Now.Add(MasaDaftar),
-		Titik: []TitikLuring{}, Pasien: []PasienLuring{}, Alasan: pilihanKR(kr.Alasan), Kelompok: pilihanKR(kr.Kelompok),
+		Titik: []TitikLuring{}, Pasien: []PasienLuring{}, Layanan: []LayananLuring{}, Alasan: pilihanKR(kr.Alasan), Kelompok: pilihanKR(kr.Kelompok),
 		Kegiatan: pilihanKR(kr.Kegiatan), Hasil: pilihanKR(kr.Hasil), Tindak: pilihanKR(kr.Tindak)}
 	for _, t := range d.Titik {
 		out.Titik = append(out.Titik, TitikLuring{ID: t.ID, Nama: t.Nama})
 	}
 	for _, p := range h.lk.PasienDesa(d.Desa.Nama) {
-		out.Pasien = append(out.Pasien, PasienLuring{ID: p.ID, Nama: p.Nama, JK: p.JK, Umur: p.Umur(d.Now)})
+		out.Pasien = append(out.Pasien, PasienLuring{ID: p.ID, Nama: p.Nama, JK: p.JK, Umur: p.Umur(d.Now), Bulan: rajal.UmurBulan(p, d.Now)})
+	}
+	for _, l := range loket.LayananPustu {
+		if l.Kode != loket.LayananKunjunganRumah {
+			out.Layanan = append(out.Layanan, LayananLuring{Kode: l.Kode, Nama: l.Nama, BulanMin: l.BulanMin, BulanMax: l.BulanMaks, Jenis: l.Jenis})
+		}
 	}
 	h.lk.Catat(sess.Pelaku(d.Unit.ID), "EXPORT_DATA daftar warga luring pustu", d.Unit.ID+" "+d.Desa.Kode)
 	tulisJSON(w, http.StatusOK, out)
@@ -159,10 +191,10 @@ func (h *Handler) sinkron(w http.ResponseWriter, r *http.Request) {
 	tulisJSON(w, http.StatusOK, map[string]any{"hasil": out})
 }
 
-// kunjunganKlien mencari kunjungan rumah yang sudah dibuat dari client_mutation_id yang sama.
+// kunjunganKlien mencari kunjungan Pustu yang sudah dibuat dari client_mutation_id yang sama.
 func (h *Handler) kunjunganKlien(d page, id string) (string, bool) {
 	for _, b := range h.lk.KunjunganPeriode(d.Unit, d.Now.Add(-MaksMundur-48*time.Hour), d.Now.Add(time.Minute)) {
-		if b.K.Layanan == loket.LayananKunjunganRumah && h.Rj.Get(b.K.ID).Fields["kr_klien_id"] == id {
+		if b.K.TitikLayanan != "" && h.Rj.Get(b.K.ID).Fields["klien_id"] == id {
 			return b.K.ID, true
 		}
 	}
@@ -197,11 +229,59 @@ func (h *Handler) terimaLuring(d page, nama string, oleh audit.Pelaku, x Kiriman
 	case len(x.Catatan) > maksCatatan:
 		return tolak("Catatan terlalu panjang.")
 	}
+	if x.Jenis == JenisKunjungan {
+		return h.terimaKunjungan(d, nama, oleh, x, p)
+	}
+	return h.terimaRumah(d, nama, oleh, x, p)
+}
+
+// buatDraf mendaftarkan kunjungan Pustu dan membukanya sebagai draf (status diperiksa). hasil tidak nil bila gagal atau ditolak.
+func (h *Handler) buatDraf(d page, nama string, oleh audit.Pelaku, x KirimanLuring, p loket.Pasien, layanan, penjamin string) (loket.Kunjungan, *HasilKirim) {
+	k, err := h.lk.DaftarLayananJejaring(d.Unit, d.Desa.Kode, p.ID, x.Titik, nama, penjamin, layanan, oleh)
+	if err != nil {
+		var ue loket.UmurLayananError
+		if errors.As(err, &ue) {
+			m := ue.Error()
+			return k, &HasilKirim{ID: x.ID, Status: "ditolak", Pesan: strings.ToUpper(m[:1]) + m[1:] + "."}
+		}
+		for _, aman := range pesanAman {
+			if errors.Is(err, aman) {
+				m := aman.Error()
+				return k, &HasilKirim{ID: x.ID, Status: "ditolak", Pesan: strings.ToUpper(m[:1]) + m[1:] + ". Buka kunjungan hari ini di Pustu."}
+			}
+		}
+		log.Printf("sinkron kunjungan Pustu: %v", err)
+		return k, &HasilKirim{ID: x.ID, Status: "gagal", Pesan: "Gangguan server; catatan tetap di HP dan dikirim ulang nanti."}
+	}
+	if err := h.lk.UbahStatus(k.ID, "DIPERIKSA", oleh); err != nil {
+		return k, h.gagalLuring(x.ID, err)
+	}
+	return k, nil
+}
+
+func (h *Handler) gagalLuring(id string, err error) *HasilKirim {
+	log.Printf("sinkron kunjungan Pustu, langkah setelah pendaftaran: %v", err)
+	return &HasilKirim{ID: id, Status: "gagal", Pesan: "Gangguan server; catatan tetap di HP dan dikirim ulang nanti."}
+}
+
+// selesaiLuring menandai asal catatan, mencatat input susulan bila bukan hari ini, dan menyusun hasil.
+func (h *Handler) selesaiLuring(d page, oleh audit.Pelaku, x KirimanLuring, vid, jenis string) HasilKirim {
+	if err := h.Rj.Simpan(vid, "luring", map[string]string{"klien_id": x.ID, "waktu_catat": x.Waktu.In(loket.WIB).Format(time.RFC3339)}, nil, oleh); err != nil {
+		return *h.gagalLuring(x.ID, err)
+	}
+	// Catatan dari hari sebelumnya ditandai di jejak aktivitas (AGENTS 3.5 BACKDATE_ENTRY).
+	if x.Waktu.In(loket.WIB).Format("2006-01-02") != d.Now.In(loket.WIB).Format("2006-01-02") {
+		h.lk.Catat(oleh, "BACKDATE_ENTRY "+jenis+" pustu "+x.Waktu.In(loket.WIB).Format("2006-01-02"), vid)
+	}
+	return HasilKirim{ID: x.ID, Status: "tersimpan", Tautan: "/rme/poli/periksa/" + vid}
+}
+
+func (h *Handler) terimaRumah(d page, nama string, oleh audit.Pelaku, x KirimanLuring, p loket.Pasien) HasilKirim {
+	tolak := func(pesan string) HasilKirim { return HasilKirim{ID: x.ID, Status: "ditolak", Pesan: pesan} }
 	single := map[string]string{"kr_alasan": x.Alasan, "kr_hasil": x.Hasil, "kr_tindak": x.Tindak, "kr_catatan": strings.TrimSpace(x.Catatan)}
 	multi := map[string][]string{"kr_kelompok": x.Kelompok, "kr_kegiatan": x.Kegiatan}
 	cat := h.Rj.Cat
-	cek := rajal.Encounter{Fields: single, Multi: multi}
-	if s := cat.SyaratSelesaiKR(cek); len(s) > 0 {
+	if s := cat.SyaratSelesaiKR(rajal.Encounter{Fields: single, Multi: multi}); len(s) > 0 {
 		return tolak(strings.Join(s, " "))
 	}
 	for k, daftar := range map[string][]rajal.PilihanKR{"kr_kelompok": cat.KR.Kelompok, "kr_kegiatan": cat.KR.Kegiatan} {
@@ -215,36 +295,66 @@ func (h *Handler) terimaLuring(d page, nama string, oleh audit.Pelaku, x Kiriman
 	if p.StatusBPJS == "AKTIF" {
 		penjamin = "BPJS"
 	}
-	k, err := h.lk.DaftarLayananJejaring(d.Unit, d.Desa.Kode, p.ID, x.Titik, nama, penjamin, loket.LayananKunjunganRumah, oleh)
-	if err != nil {
-		for _, aman := range pesanAman {
-			if errors.Is(err, aman) {
-				m := aman.Error()
-				return tolak(strings.ToUpper(m[:1]) + m[1:] + ". Buka kunjungan hari ini di Pustu.")
-			}
-		}
-		log.Printf("sinkron kunjungan rumah Pustu: %v", err)
-		return HasilKirim{ID: x.ID, Status: "gagal", Pesan: "Gangguan server; catatan tetap di HP dan dikirim ulang nanti."}
-	}
-	gagal := func(err error) HasilKirim {
-		log.Printf("sinkron kunjungan rumah Pustu, langkah setelah pendaftaran: %v", err)
-		return HasilKirim{ID: x.ID, Status: "gagal", Pesan: "Gangguan server; catatan tetap di HP dan dikirim ulang nanti."}
-	}
-	if err := h.lk.UbahStatus(k.ID, "DIPERIKSA", oleh); err != nil {
-		return gagal(err)
+	k, hasil := h.buatDraf(d, nama, oleh, x, p, loket.LayananKunjunganRumah, penjamin)
+	if hasil != nil {
+		return *hasil
 	}
 	if err := h.Rj.Simpan(k.ID, "rumah", single, multi, oleh); err != nil {
-		return gagal(err)
+		return *h.gagalLuring(x.ID, err)
 	}
-	klien := map[string]string{"kr_klien_id": x.ID, "kr_waktu_catat": x.Waktu.In(loket.WIB).Format(time.RFC3339)}
-	if err := h.Rj.Simpan(k.ID, "rumah_luring", klien, nil, oleh); err != nil {
-		return gagal(err)
+	return h.selesaiLuring(d, oleh, x, k.ID, "kunjungan rumah")
+}
+
+// terimaKunjungan menerima pendaftaran kunjungan baru (layanan, penjamin) dengan tanda vital dan keluhan. Pemeriksaan
+// selebihnya (diagnosis, resep, tindakan) dilengkapi nakes saat ada sinyal.
+func (h *Handler) terimaKunjungan(d page, nama string, oleh audit.Pelaku, x KirimanLuring, p loket.Pasien) HasilKirim {
+	tolak := func(pesan string) HasilKirim { return HasilKirim{ID: x.ID, Status: "ditolak", Pesan: pesan} }
+	l, ok := loket.LayananJejaringByKode(x.Layanan)
+	if !ok || l.Kode == loket.LayananKunjunganRumah {
+		return tolak("Pilih layanan dari daftar.")
 	}
-	// Catatan dari hari sebelumnya ditandai di jejak aktivitas (AGENTS 3.5 BACKDATE_ENTRY).
-	if x.Waktu.In(loket.WIB).Format("2006-01-02") != d.Now.In(loket.WIB).Format("2006-01-02") {
-		h.lk.Catat(oleh, "BACKDATE_ENTRY kunjungan rumah pustu "+x.Waktu.In(loket.WIB).Format("2006-01-02"), k.ID)
+	if x.Penjamin != "UMUM" && x.Penjamin != "BPJS" {
+		return tolak("Pilih penjamin Umum atau BPJS.")
 	}
-	return HasilKirim{ID: x.ID, Status: "tersimpan", Tautan: "/rme/poli/periksa/" + k.ID}
+	if len(x.Keluhan) > maksCatatan {
+		return tolak("Keluhan terlalu panjang.")
+	}
+	vital := map[string]string{}
+	for _, k := range VitalLuring {
+		vital[k] = strings.TrimSpace(x.Vital[k])
+	}
+	if errs := rajal.Validasi(vital); len(errs) > 0 {
+		var pesan []string
+		for _, k := range VitalLuring {
+			if e := errs[k]; e != "" {
+				pesan = append(pesan, e)
+			}
+		}
+		return tolak(strings.Join(pesan, " "))
+	}
+	k, hasil := h.buatDraf(d, nama, oleh, x, p, l.Kode, x.Penjamin)
+	if hasil != nil {
+		return *hasil
+	}
+	var err error
+	switch l.Jenis {
+	case "Sakit":
+		if err = h.Rj.Simpan(k.ID, "fisik", vital, nil, oleh); err == nil {
+			err = h.Rj.Simpan(k.ID, "anamnesis", map[string]string{"keluhan_utama": strings.TrimSpace(x.Keluhan)}, nil, oleh)
+		}
+	case "CKG":
+		err = h.Rj.Simpan(k.ID, "ckg", vital, nil, oleh)
+	default:
+		sehat := map[string]string{"catatan_sehat": strings.TrimSpace(x.Keluhan)}
+		for kk, v := range vital {
+			sehat[kk] = v
+		}
+		err = h.Rj.Simpan(k.ID, "sehat", sehat, nil, oleh)
+	}
+	if err != nil {
+		return *h.gagalLuring(x.ID, err)
+	}
+	return h.selesaiLuring(d, oleh, x, k.ID, "kunjungan")
 }
 
 // sw melayani service worker e-Pustu dari jalur /rme/pustu/ agar cakupannya halaman e-Pustu saja.

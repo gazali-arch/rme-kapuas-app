@@ -8,7 +8,7 @@
 {{define "content"}}
 <header class="ws-head loket-head">
   <div class="loket-title">
-    <h1>{{icon "wifi-off"}} Kunjungan rumah tanpa sinyal</h1>
+    <h1>{{icon "wifi-off"}} Catat tanpa sinyal</h1>
     <p class="muted small">{{if .AdaDesa}}Desa {{.Desa.Nama}} · {{end}}{{.Unit.Nama}}{{if .Pengguna}} · {{.Pengguna}}{{end}}</p>
   </div>
 </header>
@@ -16,7 +16,7 @@
 <section class="card"><div class="empty">{{icon "map-pin"}}<p>{{.Alasan}}</p><a class="btn btn-outline" href="/rme/pustu">Kembali</a></div></section>
 {{else}}
 <div id="luring" data-pengguna="{{.PenggunaID}}" data-desa="{{.Desa.Kode}}">
-<p class="demo-banner" role="note">{{icon "info"}} Kunjungan rumah dicatat di HP ini lalu dikirim ke {{.Unit.Nama}} saat ada sinyal. Setelah terkirim, buka kunjungan itu di Pustu lalu tanda tangani dengan PIN. Pemeriksaan lengkap, resep, obat, dan retribusi tetap perlu sinyal. Jangan hapus data peramban sebelum antrean kosong.</p>
+<p class="demo-banner" role="note">{{icon "info"}} Kunjungan rumah dan kunjungan baru (layanan, penjamin, tanda vital, keluhan) dicatat di HP ini lalu dikirim ke {{.Unit.Nama}} saat ada sinyal. Setelah terkirim, buka kunjungan itu di Pustu, lengkapi pemeriksaannya, lalu tanda tangani dengan PIN. Diagnosis, resep, obat, dan retribusi tetap perlu sinyal. Jangan hapus data peramban sebelum antrean kosong.</p>
 <p class="form-note warn" id="l-pesan" role="alert" hidden></p>
 <p class="form-note ok" id="l-ok" role="status" hidden></p>
 <noscript><p class="form-note warn">Mode tanpa sinyal memerlukan JavaScript. Pakai <a href="/rme/pustu">halaman biasa</a>.</p></noscript>
@@ -29,7 +29,7 @@
 </section>
 
 <section class="card" aria-labelledby="l-h-catat" id="l-catat" hidden>
-  <h2 id="l-h-catat">Siapa yang dikunjungi?</h2>
+  <h2 id="l-h-catat">Siapa yang dicatat?</h2>
   <label class="small muted" for="l-cari">Cari nama warga</label>
   <input class="form-control" id="l-cari" type="search" autocomplete="off" placeholder="Ketik sebagian nama">
   <ul class="pos-hasil" id="l-pasien"></ul>
@@ -41,13 +41,30 @@
   <p class="muted small" id="l-form-sub"></p>
   <form id="l-isian" class="form-grid" novalidate>
     <div class="field wide" id="l-titik-w"><label class="form-label" for="l-titik">Titik layanan</label><select class="form-select" id="l-titik"></select></div>
+    <div id="l-rumah-f">
     <div class="field wide"><label class="form-label" for="l-alasan">Alasan kunjungan *</label><select class="form-select" id="l-alasan"></select></div>
     <fieldset class="field wide"><legend class="form-label">Kelompok sasaran yang dikunjungi *</legend><div id="l-kelompok"></div></fieldset>
     <fieldset class="field wide"><legend class="form-label">Kegiatan yang dilakukan *</legend><div id="l-kegiatan"></div></fieldset>
     <div class="field wide"><label class="form-label" for="l-hasil">Hasil kunjungan *</label><select class="form-select" id="l-hasil"></select></div>
     <p class="form-note warn wide" id="l-bahaya" hidden>Pedoman hlm. 379: sasaran dengan tanda bahaya dirujuk segera ke tenaga kesehatan Pustu atau Puskesmas. Jangan menunggu sinyal.</p>
     <div class="field wide"><label class="form-label" for="l-tindak">Tindak lanjut *</label><select class="form-select" id="l-tindak"></select></div>
-    <div class="field wide"><label class="form-label" for="l-catatan">Catatan</label><textarea class="form-input" id="l-catatan" rows="2" maxlength="1000"></textarea></div>
+    <div class="field wide" id="l-catatan-w"><label class="form-label" for="l-catatan">Catatan</label><textarea class="form-input" id="l-catatan" rows="2" maxlength="1000"></textarea></div>
+    </div>
+    <div id="l-kunj-f" hidden>
+      <div class="field wide"><label class="form-label" for="l-layanan">Layanan *</label><select class="form-select" id="l-layanan"></select></div>
+      <div class="field wide"><label class="form-label" for="l-penjamin">Penjamin *</label><select class="form-select" id="l-penjamin"><option value="UMUM">Umum</option><option value="BPJS">BPJS/JKN</option></select></div>
+      <div class="vital wide">
+        <div><label class="form-label" for="l-v-td_sis">Sistolik (mmHg)</label><input class="form-input mono" id="l-v-td_sis" data-vital="td_sis" inputmode="decimal" autocomplete="off"></div>
+        <div><label class="form-label" for="l-v-td_dia">Diastolik (mmHg)</label><input class="form-input mono" id="l-v-td_dia" data-vital="td_dia" inputmode="decimal" autocomplete="off"></div>
+        <div><label class="form-label" for="l-v-suhu">Suhu (°C)</label><input class="form-input mono" id="l-v-suhu" data-vital="suhu" inputmode="decimal" autocomplete="off"></div>
+        <div><label class="form-label" for="l-v-nadi">Nadi (/menit)</label><input class="form-input mono" id="l-v-nadi" data-vital="nadi" inputmode="decimal" autocomplete="off"></div>
+        <div><label class="form-label" for="l-v-napas">Napas (/menit)</label><input class="form-input mono" id="l-v-napas" data-vital="napas" inputmode="decimal" autocomplete="off"></div>
+        <div><label class="form-label" for="l-v-tb">Tinggi badan (cm)</label><input class="form-input mono" id="l-v-tb" data-vital="tb" inputmode="decimal" autocomplete="off"></div>
+        <div><label class="form-label" for="l-v-bb">Berat badan (kg)</label><input class="form-input mono" id="l-v-bb" data-vital="bb" inputmode="decimal" autocomplete="off"></div>
+      </div>
+      <div class="field wide"><label class="form-label" for="l-keluhan">Keluhan atau catatan</label><textarea class="form-input" id="l-keluhan" rows="2" maxlength="1000"></textarea></div>
+      <p class="muted small wide">Tanda vital boleh dikosongkan. Pakai koma untuk angka desimal, mis. 38,5.</p>
+    </div>
     <p class="field-err wide" id="l-err" role="alert" hidden></p>
     <div class="row-actions wide"><button class="btn btn-primary" type="submit">Simpan di HP</button><button class="btn btn-ghost" type="button" id="l-batal">Batal</button></div>
   </form>
