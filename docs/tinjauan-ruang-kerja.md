@@ -15,8 +15,6 @@ lain dapat dikerjakan tanpa data baru.
 | Sedang | Sampel lingkungan dan vektor (Sanitarian Kit), ambang baku mutu | Format formulir dan ambang dari Zali |
 | Rendah | Peran PJ Laboratorium, notifikasi hasil kritis ke dokter, LIS, fungsi 6–8 | Keputusan |
 
-Catatan: `catatan-labkesmas.md` masih menulis "7 pemeriksaan" padahal katalog sekarang 21; perlu disinkronkan saat katalog
-dilengkapi. Umpan hasil lab positif ke A-Dinkes (surveilans berbasis lab) belum ada.
 
 ## GFK dan logistik
 

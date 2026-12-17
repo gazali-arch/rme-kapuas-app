@@ -475,6 +475,11 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	lap.Routes(mux)
 	gfk.New(cfg, rend, farmasi, store).Routes(mux)
 	spesimen := labkesda.NewStore(periksa)
+	tarifLab, err := labkesda.MuatTarif(rmekapuas.Assets)
+	if err != nil {
+		return nil, fmt.Errorf("muat tarif Labkesda: %w", err)
+	}
+	spesimen.PakaiTarif(tarifLab)
 	spesimen.Lab = labor // hasil yang divalidasi PJ Labkesda masuk ke RME Puskesmas pengirim
 	if pool != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

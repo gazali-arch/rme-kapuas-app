@@ -36,15 +36,20 @@ const (
 
 // Galat yang boleh ditampilkan.
 var (
-	ErrTidakAda     = errors.New("spesimen tidak ditemukan")
-	ErrStatus       = errors.New("langkah ini tidak dapat dilakukan pada status spesimen sekarang")
-	ErrBerubah      = errors.New("spesimen berubah saat diproses; muat ulang halaman lalu ulangi")
-	ErrTesKosong    = errors.New("pilih minimal satu pemeriksaan yang dirujuk")
-	ErrTesTidak     = errors.New("pemeriksaan yang dirujuk tidak ada pada permintaan laboratorium kunjungan ini")
-	ErrKunjungan    = errors.New("kunjungan tidak ditemukan pada Puskesmas ini")
-	ErrSudahDirujuk = errors.New("sebagian pemeriksaan ini sudah dirujuk dan masih berjalan")
-	ErrAlasan       = errors.New("tulis alasan penolakan minimal 5 huruf")
-	ErrBelumLengkap = errors.New("isi semua hasil pemeriksaan sebelum diserahkan ke PJ Laboratorium")
+	ErrTidakAda      = errors.New("spesimen tidak ditemukan")
+	ErrStatus        = errors.New("langkah ini tidak dapat dilakukan pada status spesimen sekarang")
+	ErrBerubah       = errors.New("spesimen berubah saat diproses; muat ulang halaman lalu ulangi")
+	ErrTesKosong     = errors.New("pilih minimal satu pemeriksaan yang dirujuk")
+	ErrTesTidak      = errors.New("pemeriksaan yang dirujuk tidak ada pada permintaan laboratorium kunjungan ini")
+	ErrKunjungan     = errors.New("kunjungan tidak ditemukan pada Puskesmas ini")
+	ErrSudahDirujuk  = errors.New("sebagian pemeriksaan ini sudah dirujuk dan masih berjalan")
+	ErrAlasan        = errors.New("tulis alasan penolakan minimal 5 huruf")
+	ErrBelumLengkap  = errors.New("isi semua hasil pemeriksaan sebelum diserahkan ke PJ Laboratorium")
+	ErrBelumBayar    = errors.New("retribusi pasien mandiri belum dibayar; terima pembayaran sebelum pengambilan sampel")
+	ErrSudahBayar    = errors.New("retribusi spesimen ini sudah dibayar")
+	ErrBukanMandiri  = errors.New("langkah ini hanya untuk pasien mandiri")
+	ErrPasienMandiri = errors.New("pilih pasien yang terdaftar lebih dulu")
+	ErrHasilPanjang  = errors.New("hasil terlalu panjang (paling banyak 60 huruf)")
 )
 
 // ErrNilai menandai nilai yang tidak sah untuk satu pemeriksaan.
@@ -76,6 +81,19 @@ type Spesimen struct {
 	Catatan   string            `json:"catatan,omitempty"`
 	Riwayat   []Langkah         `json:"riwayat"`
 	Dibuat    time.Time         `json:"dibuat"`
+	// Pasien mandiri: datang sendiri ke Labkesda tanpa rujukan Puskesmas (VID kosong, UnitAsal = UnitLabkesda).
+	Mandiri  bool        `json:"mandiri,omitempty"`
+	NoRM     string      `json:"no_rm,omitempty"`
+	Pengirim string      `json:"pengirim,omitempty"` // dokter pengirim, boleh kosong
+	Tagihan  int         `json:"tagihan,omitempty"`  // retribusi menurut tarif Labkesda saat pendaftaran
+	Bayar    *Pembayaran `json:"bayar,omitempty"`
+}
+
+// Pembayaran mencatat penerimaan retribusi tunai pasien mandiri. Nomor kuitansi = kode spesimen.
+type Pembayaran struct {
+	Waktu  time.Time `json:"waktu"`
+	Oleh   string    `json:"oleh"`
+	Jumlah int       `json:"jumlah"`
 }
 
 // Final menyatakan spesimen sudah selesai atau ditolak (tidak berubah lagi).
@@ -84,6 +102,10 @@ func (s Spesimen) Final() bool { return s.Status == StatusSelesai || s.Status ==
 func (s Spesimen) salin() Spesimen {
 	c := s
 	c.Tes = append([]string(nil), s.Tes...)
+	if s.Bayar != nil {
+		b := *s.Bayar
+		c.Bayar = &b
+	}
 	c.Riwayat = append([]Langkah(nil), s.Riwayat...)
 	c.Hasil = make(map[string]string, len(s.Hasil))
 	for k, v := range s.Hasil {
@@ -111,6 +133,7 @@ type Store struct {
 	data   map[string]*Spesimen
 	urut   map[int]int
 	simpan Penyimpan
+	tarif  []TarifLab
 	// Lab menerima hasil yang sudah divalidasi. nil: hasil tidak dikirim (uji unit).
 	Lab PenerimaHasil
 }
@@ -262,6 +285,9 @@ func (s *Store) Terima(ctx context.Context, kode, olehNama string, oleh audit.Pe
 		if x.Status != StatusDikirim {
 			return ErrStatus
 		}
+		if x.Mandiri && x.Bayar == nil {
+			return ErrBelumBayar
+		}
 		s.langkah(x, StatusDiterima, olehNama, "")
 		return nil
 	})
@@ -307,6 +333,17 @@ func (s *Store) IsiHasil(ctx context.Context, kode string, nilai map[string]stri
 			if v == "" {
 				continue
 			}
+			if x.Mandiri {
+				// Hasil pasien mandiri disalin analis dari alat/pemeriksaan (nilai dan satuan); tanpa tanda abnormal otomatis.
+				if _, ok := s.tarifByKode(k); !ok {
+					return ErrTesTidak
+				}
+				if len([]rune(v)) > 60 {
+					return ErrHasilPanjang
+				}
+				hasil[k] = v
+				continue
+			}
 			d, ok := s.rj.Cat.LabByKode(k)
 			if !ok {
 				return ErrTesTidak
@@ -350,7 +387,7 @@ func (s *Store) Validasi(ctx context.Context, kode, olehNama string, oleh audit.
 		}
 		return Spesimen{}, ErrStatus
 	}
-	if s.Lab != nil {
+	if s.Lab != nil && !cur.Mandiri {
 		if err := s.Lab.TerimaHasilRujukan(ctx, cur.VID, cur.Kode, cur.Hasil, "PJ Labkesda: "+olehNama); err != nil {
 			return Spesimen{}, fmt.Errorf("kirim hasil ke Puskesmas: %w", err)
 		}
@@ -359,7 +396,11 @@ func (s *Store) Validasi(ctx context.Context, kode, olehNama string, oleh audit.
 		if x.Status != StatusDiperiksa {
 			return ErrStatus
 		}
-		s.langkah(x, StatusSelesai, olehNama, "hasil dikirim ke RME "+x.UnitAsal)
+		if x.Mandiri {
+			s.langkah(x, StatusSelesai, olehNama, "hasil diserahkan kepada pasien")
+		} else {
+			s.langkah(x, StatusSelesai, olehNama, "hasil dikirim ke RME "+x.UnitAsal)
+		}
 		return nil
 	})
 	if err == nil {

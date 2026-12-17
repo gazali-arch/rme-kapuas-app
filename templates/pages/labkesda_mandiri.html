@@ -1,0 +1,40 @@
+{{define "layout"}}{{template "labkesda" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "user-round"}} Pasien mandiri</h1><p class="muted small">Pasien yang datang sendiri ke Labkesda, tanpa rujukan Puskesmas · {{tgl .Now}} · {{jam .Now}}</p></div>
+  <a class="btn btn-ghost btn-sm" href="/labkesda">Kembali ke daftar spesimen</a>
+</header>
+<p class="demo-banner" role="note">{{icon "info"}} Persyaratan: KTP; surat rujukan dokter bila sebelumnya konsultasi. Urutan: daftar, pilih pemeriksaan, bayar retribusi, ambil sampel, hasil. Tarif menurut Perda Kab. Kapuas No. 9 Tahun 2025.</p>
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card" aria-labelledby="h-cari">
+  <h2 id="h-cari">1. Cari pasien</h2>
+  <form class="inline-form" method="get" action="/labkesda/mandiri">
+    <label class="small muted" for="q">NIK atau nomor RM</label>
+    <input class="form-input mono" id="q" name="q" value="{{.Q}}" autocomplete="off" required>
+    <button class="btn btn-primary" type="submit">{{icon "search"}} Cari</button>
+    <a class="btn btn-outline" href="/labkesda/mandiri/baru">Pasien baru</a>
+  </form>
+</section>
+{{if .Hasil}}
+<form method="post" action="/labkesda/mandiri/daftar" class="form-stack">
+  <section class="card" aria-labelledby="h-pas">
+    <h2 id="h-pas">2. Pilih pasien</h2>
+    {{range $i, $p := .Hasil}}
+    <label class="check"><input type="radio" name="pasien" value="{{$p.ID}}" {{if eq $i 0}}checked{{end}}> <strong>{{$p.Nama}}</strong> · <span class="mono">{{$p.NoRM}}</span> · NIK <span class="mono">{{$p.NIKMask}}</span> · {{$p.JK}} · {{$p.Umur $.Now}}</label>
+    {{end}}
+  </section>
+  <section class="card" aria-labelledby="h-tes">
+    <h2 id="h-tes">3. Pilih pemeriksaan</h2>
+    {{$kel := ""}}
+    {{range .Tarif}}
+      {{if ne .Kelompok $kel}}{{$kel = .Kelompok}}<h3 class="small">{{.Kelompok}}</h3>{{end}}
+      <label class="check"><input type="checkbox" name="tes" value="{{.Kode}}"> {{.Uraian}} <span class="muted small">· {{.Estimasi}} · <span class="num">{{rupiah .Tarif}}</span></span></label>
+    {{end}}
+    <p class="muted small">Estimasi pengerjaan dapat berubah bila diperiksa bersama parameter lain.</p>
+    <div class="field"><label class="form-label" for="pengirim">Dokter pengirim (bila ada)</label>
+      <input class="form-input" id="pengirim" name="pengirim" maxlength="100" autocomplete="off"></div>
+    <div class="row-actions"><button class="btn btn-primary" type="submit">Daftarkan pemeriksaan</button></div>
+  </section>
+</form>
+{{end}}
+{{end}}
