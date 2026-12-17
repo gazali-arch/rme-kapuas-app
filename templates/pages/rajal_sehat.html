@@ -10,6 +10,7 @@
   <div>{{template "status_chip" .B.K.Status}} <span class="autosave small muted" id="autosave" role="status" aria-live="polite"></span></div>
 </section>
 {{with .B.K.LayananInfo}}{{if .Panduan}}<p class="form-note" role="note">{{icon "info"}} <strong>Layanan Pustu: {{.Nama}}.</strong> {{.Panduan}}</p>{{end}}{{end}}
+{{with index .F "waktu_catat"}}<p class="form-note" role="note">{{icon "wifi-off"}} Dicatat tanpa sinyal pada {{.}}. Periksa isinya, lengkapi bila perlu, lalu tanda tangani dengan PIN.</p>{{end}}
 
 {{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Kunjungan sehat selesai {{jam .E.SelesaiAt}} dan terkunci.</p>{{template "ttd_info" .E}}{{end}}
 
@@ -172,7 +173,6 @@
   {{with .KR}}
   <h3 id="rumah">Kunjungan rumah</h3>
   <p class="muted small">Kunjungan rumah khusus oleh nakes Pustu bersama kader (Pedoman Kerja Pustu 2024 hlm. 375–380). Satu kali per bulan per keluarga. Gunakan langkah SAJI: Salam, Ajak bicara, Jelaskan, Ingatkan.</p>
-  {{with index $.F "kr_waktu_catat"}}<p class="form-note" role="note">Dicatat tanpa sinyal pada {{.}}. Periksa isinya, ubah bila perlu, lalu tanda tangani dengan PIN.</p>{{end}}
   <form method="post" action="/rme/poli/{{$.B.K.ID}}/simpan/rumah" data-autosave><fieldset class="fs" {{if $.Kunci}}disabled{{end}}>
     <div><label class="form-label" for="kr_alasan">Alasan kunjungan</label>
       <select class="form-select" id="kr_alasan" name="kr_alasan"><option value="">Pilih</option>{{$v := index $.F "kr_alasan"}}{{range .Cat.Alasan}}<option value="{{.Kode}}" {{if eq $v .Kode}}selected{{end}}>{{.Teks}}</option>{{end}}</select></div>

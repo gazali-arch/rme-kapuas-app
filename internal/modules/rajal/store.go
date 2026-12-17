@@ -105,10 +105,10 @@ var bagian = map[string]struct{ fields, multi []string }{
 		multi: []string{"layanan", "anc_butir", "nifas_butir", "neo_butir"}},
 	"ckg": {fields: []string{"tb", "bb", "lp", "td_sis", "td_dia", "td_sis2", "td_dia2", "gds", "gds2", "gdp", "hb",
 		"mata", "telinga", "gigi", "kulit", "catatan_ckg"}},
-	"ckg_alih":     {fields: []string{"dialihkan_ke"}},
-	"rumah_luring": {fields: []string{"kr_klien_id", "kr_waktu_catat"}}, // asal catatan dari mode tanpa sinyal Pustu
-	"rumah":        {fields: []string{"kr_alasan", "kr_hasil", "kr_tindak", "kr_catatan"}, multi: []string{"kr_kelompok", "kr_kegiatan"}},
-	"akhir":        {fields: []string{"prognosis", "rtl", "tgl_kontrol", "tujuan_rujuk", "kondisi_keluar", "cara_keluar"}},
+	"ckg_alih": {fields: []string{"dialihkan_ke"}},
+	"luring":   {fields: []string{"klien_id", "waktu_catat"}}, // asal catatan dari mode tanpa sinyal Pustu
+	"rumah":    {fields: []string{"kr_alasan", "kr_hasil", "kr_tindak", "kr_catatan"}, multi: []string{"kr_kelompok", "kr_kegiatan"}},
+	"akhir":    {fields: []string{"prognosis", "rtl", "tgl_kontrol", "tujuan_rujuk", "kondisi_keluar", "cara_keluar"}},
 }
 
 // Store menyimpan pemeriksaan di memori, dan ke Penyimpan (PostgreSQL) bila tersambung.

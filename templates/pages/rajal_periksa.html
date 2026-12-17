@@ -23,6 +23,7 @@
     </span>
   </nav>
 </section>
+{{with index .F "waktu_catat"}}<p class="form-note" role="note">{{icon "wifi-off"}} Dicatat tanpa sinyal pada {{.}}. Periksa isinya, lengkapi bila perlu, lalu tanda tangani dengan PIN.</p>{{end}}
 {{with .B.K.LayananInfo}}{{if .Panduan}}<p class="form-note" role="note">{{icon "info"}} <strong>Layanan Pustu: {{.Nama}}.</strong> {{.Panduan}}</p>{{end}}{{end}}
 
 {{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Pemeriksaan selesai {{jam .E.SelesaiAt}} dan terkunci. Perubahan hanya lewat addendum (belum tersedia di prototipe).</p>{{template "ttd_info" .E}}{{end}}

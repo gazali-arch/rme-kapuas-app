@@ -226,7 +226,7 @@ Fitur yang dibangun untuk Pustu harus tersedia juga di Puskesmas bila belum ada 
 | Kunjungan rumah nakes dan rekap mingguan | Sub-layanan "Kunjungan rumah" pada Kunjungan Sehat; rekap `/rme/laporan/kunjungan-rumah` per desa (Pustu dan gedung) | Sudah |
 | Obat pelimpahan, retribusi PoCT | Khusus Pustu | Tidak perlu |
 
-## Mode tanpa sinyal (tahap A)
+## Mode tanpa sinyal (tahap A dan B ringan)
 
 Keputusan Zali (Desember 2026): nakes Pustu kebanyakan memakai HP, sebagian kecil laptop, PC, atau tablet. Semua wilayah
 sudah ada sinyal tetapi kualitasnya berbeda dan di daerah jauh lambat; tidak ada wilayah yang tanpa sinyal sampai 7 hari
@@ -238,7 +238,12 @@ kecuali keadaan memaksa. Karena itu tahap A dibuat sederhana dan tahan sinyal la
 - **Dibawa ke HP**: nama, jenis kelamin, dan umur warga desa penugasan, titik layanan, dan pilihan isian kunjungan rumah.
   Tanpa NIK, alamat, telepon, BPJS, atau riwayat. Berlaku 7 hari; setiap unduhan tercatat (`EXPORT_DATA daftar warga luring
   pustu`). Daftar dihapus dari HP saat keluar; antrean tetap sampai terkirim oleh akun pemiliknya.
-- **Yang dicatat tanpa sinyal**: kunjungan rumah khusus (alasan, kelompok sasaran, kegiatan, hasil, tindak lanjut, catatan).
+- **Yang dicatat tanpa sinyal**:
+  - **Kunjungan rumah** khusus: alasan, kelompok sasaran, kegiatan, hasil, tindak lanjut, catatan.
+  - **Kunjungan baru** (tahap B ringan): pilih warga, layanan Pustu (sesuai kelompok umur), penjamin Umum atau BPJS, tanda
+    vital (tekanan darah, suhu, nadi, napas, tinggi dan berat badan; boleh kosong), dan keluhan. Server mendaftarkan
+    kunjungan dan mengisi pemeriksaan sesuai jenisnya (Sakit: tanda vital dan keluhan utama; Sehat dan CKG: tanda vital).
+    Diagnosis, resep, tindakan, dan isian layanan lain dilengkapi nakes setelah ada sinyal.
 - **Pengiriman** `POST /rme/pustu/sinkron` (hanya JSON, maksimal 100 catatan): server memeriksa ulang pasien di desa,
   titik layanan, pilihan isian, dan waktu (tidak lebih dari 10 menit ke depan, tidak lebih dari 31 hari ke belakang).
   `client_mutation_id` (UUID) membuat kiriman ulang tidak menggandakan. Hasil per catatan: tersimpan, sudah, ditolak, gagal.
@@ -247,7 +252,7 @@ kecuali keadaan memaksa. Karena itu tahap A dibuat sederhana dan tahan sinyal la
   memeriksa isinya, dan **menandatangani dengan PIN setelah ada sinyal** (PIN hanya dapat diperiksa server). Tanggal
   kunjungan sistem adalah waktu kirim; waktu pencatatan asli ditampilkan pada kunjungan ("Dicatat tanpa sinyal pada...").
 - **Tetap perlu sinyal**: pemeriksaan lengkap, pendaftaran pasien baru, resep, penyerahan obat, retribusi, dan tanda tangan.
-- **Belum**: pendaftaran kunjungan dan pemeriksaan sebagai draf di HP (tahap B), agen lokal laptop dengan SQLite (tahap C),
+- **Belum**: pemeriksaan lengkap sebagai draf di HP (diagnosis, resep, isian layanan), agen lokal laptop dengan SQLite (tahap C),
   manifest PWA agar dapat dipasang di layar utama, dan pengiriman laporan mingguan kader dari mode tanpa sinyal.
 
 ## Persalinan di titik layanan

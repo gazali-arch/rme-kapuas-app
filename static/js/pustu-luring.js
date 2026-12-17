@@ -1,4 +1,4 @@
-/* e-Pustu mode tanpa sinyal, tahap A: kunjungan rumah (AGENTS 1, 7.3, 11.8).
+/* e-Pustu mode tanpa sinyal: kunjungan rumah dan kunjungan baru (AGENTS 1, 7.3, 11.8).
    - Mendaftarkan service worker agar halaman pencatatan tanpa sinyal tetap terbuka saat sinyal hilang.
    - Menyimpan daftar warga desa (nama, jenis kelamin, umur; kedaluwarsa 7 hari) dan antrean kunjungan rumah di IndexedDB.
    - Mengirim antrean ke /rme/pustu/sinkron; setiap catatan membawa client_mutation_id (UUID) sehingga kiriman ulang tidak
@@ -40,6 +40,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var data = null;   // daftar warga terunduh
   var pasien = null; // warga yang sedang dicatat
+  var mode = 'rumah'; // 'rumah' atau 'kunjungan'
   var mengirim = false;
 
   function tampilPesan(teks) { var e = $('l-pesan'); e.textContent = teks; e.hidden = !teks; }
@@ -115,11 +116,6 @@
   function terpilih(nama) {
     return Array.prototype.map.call(document.querySelectorAll('input[name="' + nama + '"]:checked'), function (c) { return c.value; });
   }
-  function teksPilihan(xs, kode) {
-    for (var i = 0; i < xs.length; i++) { if (xs[i].kode === kode) { return xs[i].teks; } }
-    return kode;
-  }
-
   /* ---------- Daftar warga ---------- */
   function berlaku(d) { return d && new Date(d.kedaluwarsa).getTime() > Date.now(); }
   function tampilDaftar() {
@@ -147,10 +143,13 @@
       p.appendChild(el('strong', '', s.nama));
       p.appendChild(el('br'));
       p.appendChild(el('span', 'muted small', (s.jk === 'L' ? 'Laki-laki' : 'Perempuan') + ' · ' + s.umur));
-      var b = el('button', 'btn btn-primary btn-sm', 'Catat');
+      var b = el('button', 'btn btn-primary btn-sm', 'Kunjungan rumah');
       b.type = 'button';
-      b.addEventListener('click', function () { bukaForm(s); });
-      li.appendChild(p); li.appendChild(b);
+      b.addEventListener('click', function () { bukaForm(s, 'rumah'); });
+      var b2 = el('button', 'btn btn-outline btn-sm', 'Kunjungan baru');
+      b2.type = 'button';
+      b2.addEventListener('click', function () { bukaForm(s, 'kunjungan'); });
+      li.appendChild(p); li.appendChild(b); li.appendChild(b2);
       ul.appendChild(li);
     });
     $('l-kosong').hidden = n > 0;
@@ -173,18 +172,34 @@
   }
 
   /* ---------- Formulir ---------- */
-  function bukaForm(s) {
-    pasien = s;
-    $('l-h-form').textContent = 'Kunjungan rumah · ' + s.nama;
+  function layananUntuk(s) {
+    return data.layanan.filter(function (l) {
+      return s.bulan < 0 || ((l.bulan_min < 0 || s.bulan >= l.bulan_min) && (l.bulan_maks < 0 || s.bulan <= l.bulan_maks));
+    });
+  }
+  function bukaForm(s, m) {
+    pasien = s; mode = m;
+    $('l-h-form').textContent = (m === 'rumah' ? 'Kunjungan rumah · ' : 'Kunjungan baru · ') + s.nama;
     $('l-form-sub').textContent = (s.jk === 'L' ? 'Laki-laki' : 'Perempuan') + ' · ' + s.umur;
     opsi($('l-titik'), data.titik);
     $('l-titik-w').hidden = data.titik.length < 2;
-    opsi($('l-alasan'), data.alasan, 'Pilih');
-    centang($('l-kelompok'), data.kelompok, 'kelompok');
-    centang($('l-kegiatan'), data.kegiatan, 'kegiatan');
-    opsi($('l-hasil'), data.hasil, 'Pilih');
-    opsi($('l-tindak'), data.tindak, 'Pilih');
-    $('l-catatan').value = ''; $('l-err').hidden = true; $('l-bahaya').hidden = true;
+    $('l-rumah-f').hidden = m !== 'rumah';
+    $('l-kunj-f').hidden = m !== 'kunjungan';
+    $('l-catatan-w').hidden = m !== 'rumah';
+    if (m === 'rumah') {
+      opsi($('l-alasan'), data.alasan, 'Pilih');
+      centang($('l-kelompok'), data.kelompok, 'kelompok');
+      centang($('l-kegiatan'), data.kegiatan, 'kegiatan');
+      opsi($('l-hasil'), data.hasil, 'Pilih');
+      opsi($('l-tindak'), data.tindak, 'Pilih');
+      $('l-catatan').value = '';
+    } else {
+      opsi($('l-layanan'), layananUntuk(s).map(function (l) { return { kode: l.kode, teks: l.nama }; }), 'Pilih');
+      $('l-penjamin').value = 'UMUM';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-vital]'), function (i) { i.value = ''; });
+      $('l-keluhan').value = '';
+    }
+    $('l-err').hidden = true; $('l-bahaya').hidden = true;
     $('l-form').hidden = false; $('l-catat').hidden = true;
     $('l-h-form').scrollIntoView();
   }
@@ -193,22 +208,31 @@
   $('l-isian').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!pasien) { return; }
-    var x = { id: uuid(), oleh: pengguna, pasien: pasien.id, nama: pasien.nama, titik: $('l-titik').value, waktu: new Date().toISOString(),
-      alasan: $('l-alasan').value, kelompok: terpilih('kelompok'), kegiatan: terpilih('kegiatan'), hasil: $('l-hasil').value,
-      tindak: $('l-tindak').value, catatan: $('l-catatan').value.trim(), status: 'menunggu', pesan: '' };
+    var x = { id: uuid(), jenis: mode, oleh: pengguna, pasien: pasien.id, nama: pasien.nama, titik: $('l-titik').value,
+      waktu: new Date().toISOString(), status: 'menunggu', pesan: '' };
     var kurang = [];
-    if (!x.alasan) { kurang.push('alasan kunjungan'); }
-    if (!x.kelompok.length) { kurang.push('kelompok sasaran'); }
-    if (!x.kegiatan.length) { kurang.push('kegiatan'); }
-    if (!x.hasil) { kurang.push('hasil kunjungan'); }
-    if (!x.tindak) { kurang.push('tindak lanjut'); }
+    if (mode === 'rumah') {
+      x.alasan = $('l-alasan').value; x.kelompok = terpilih('kelompok'); x.kegiatan = terpilih('kegiatan');
+      x.hasil = $('l-hasil').value; x.tindak = $('l-tindak').value; x.catatan = $('l-catatan').value.trim();
+      if (!x.alasan) { kurang.push('alasan kunjungan'); }
+      if (!x.kelompok.length) { kurang.push('kelompok sasaran'); }
+      if (!x.kegiatan.length) { kurang.push('kegiatan'); }
+      if (!x.hasil) { kurang.push('hasil kunjungan'); }
+      if (!x.tindak) { kurang.push('tindak lanjut'); }
+    } else {
+      x.layanan = $('l-layanan').value; x.penjamin = $('l-penjamin').value; x.keluhan = $('l-keluhan').value.trim(); x.vital = {};
+      Array.prototype.forEach.call(document.querySelectorAll('[data-vital]'), function (i) {
+        if (i.value.trim()) { x.vital[i.getAttribute('data-vital')] = i.value.trim(); }
+      });
+      if (!x.layanan) { kurang.push('layanan'); }
+    }
     var err = $('l-err');
     if (kurang.length) { err.textContent = 'Lengkapi: ' + kurang.join(', ') + '.'; err.hidden = false; return; }
     err.hidden = true;
     simpanAntrean(x).then(function () {
       if (navigator.vibrate) { navigator.vibrate(10); }
       tutupForm();
-      tampilOk('Kunjungan rumah ' + x.nama + ' tersimpan di HP. Akan dikirim saat ada sinyal.');
+      tampilOk('Catatan ' + x.nama + ' tersimpan di HP. Akan dikirim saat ada sinyal.');
       tampilAntrean();
       kirim();
     }).catch(function () { tampilPesan('Catatan belum tersimpan di HP (memori penuh?). Isian masih di layar.'); });
@@ -228,7 +252,7 @@
         var li = el('li');
         var p = el('p');
         p.appendChild(el('strong', '', x.nama));
-        if (data) { p.appendChild(el('span', 'chip', ' ' + teksPilihan(data.hasil, x.hasil))); }
+        if (data) { p.appendChild(el('span', 'chip', ' ' + (x.jenis === 'kunjungan' ? 'Kunjungan baru' : 'Kunjungan rumah'))); }
         p.appendChild(el('br'));
         p.appendChild(el('span', 'muted small', tgl(x.waktu)));
         if (x.pesan) { p.appendChild(el('br')); p.appendChild(el('span', 'small', x.pesan)); }
@@ -258,8 +282,9 @@
       if (!kirimkan.length) { return null; }
       mengirim = true;
       var badan = { catatan: kirimkan.map(function (x) {
-        return { id: x.id, pasien: x.pasien, titik: x.titik, waktu: x.waktu, alasan: x.alasan, kelompok: x.kelompok, kegiatan: x.kegiatan,
-          hasil: x.hasil, tindak: x.tindak, catatan: x.catatan };
+        return { id: x.id, jenis: x.jenis || 'rumah', pasien: x.pasien, titik: x.titik, waktu: x.waktu, alasan: x.alasan, kelompok: x.kelompok,
+          kegiatan: x.kegiatan, hasil: x.hasil, tindak: x.tindak, catatan: x.catatan, layanan: x.layanan, penjamin: x.penjamin,
+          keluhan: x.keluhan, vital: x.vital };
       }) };
       return fetch('/rme/pustu/sinkron', { method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'X-Autosave': '1' }, body: JSON.stringify(badan) })
@@ -283,7 +308,7 @@
             }
           });
           return Promise.all(kerja).then(function () {
-            if (diterima) { tampilOk(diterima + ' kunjungan rumah terkirim. Buka Kunjungan hari ini di Pustu, periksa isinya, lalu tanda tangani dengan PIN.'); }
+            if (diterima) { tampilOk(diterima + ' catatan terkirim. Buka Kunjungan hari ini di Pustu, lengkapi dan periksa isinya, lalu tanda tangani dengan PIN.'); }
           });
         });
     }).catch(function (e) { tampilPesan(e.message); })

@@ -38,7 +38,7 @@ func TestPustuLuringKunjunganRumah(t *testing.T) {
 		"tempat_lahir": {"Mantangai"}, "tgl_lahir": {"1980-05-01"}, "alamat": {"RT 02"}, "desa": {"Pulau Kaladan"}, "nama_ibu": {"Ibu Warga Luring Dummy"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("pasien baru = %d %q", code, h.Get("Location"))
 	}
-	if code, page, _ := pu.get(t, "/rme/pustu/luring", nil); code != http.StatusOK || !strings.Contains(page, "Kunjungan rumah tanpa sinyal") || !strings.Contains(page, `id="luring"`) {
+	if code, page, _ := pu.get(t, "/rme/pustu/luring", nil); code != http.StatusOK || !strings.Contains(page, "Catat tanpa sinyal") || !strings.Contains(page, `id="luring"`) {
 		t.Fatalf("halaman tanpa sinyal = %d", code)
 	}
 	if code, js, _ := pu.get(t, "/rme/pustu/sw.js", nil); code != http.StatusOK || !strings.Contains(js, "e-pustu-v1") {
@@ -109,6 +109,46 @@ func TestPustuLuringKunjunganRumah(t *testing.T) {
 	if code, body := pu.post(t, strings.Replace(h1.Tautan, "/periksa/", "/", 1)+"/selesai", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
 		t.Errorf("tanda tangan draf = %d, want 303: %.200s", code, body)
 	}
+	// Kunjungan baru: layanan, penjamin, tanda vital, dan keluhan dicatat tanpa sinyal; draf dilengkapi nakes saat ada sinyal.
+	var layanan []string
+	for _, l := range data.Layanan {
+		layanan = append(layanan, l.Kode)
+	}
+	if len(layanan) != 9 || strings.Contains(strings.Join(layanan, ","), "kunjungan_rumah") {
+		t.Errorf("layanan yang dapat didaftarkan tanpa sinyal = %v, want 9 tanpa kunjungan_rumah", layanan)
+	}
+	kunj := func(id, layanan, penjamin string, vital map[string]string) HasilUji {
+		b, _ := json.Marshal(map[string]any{"catatan": []map[string]any{{"id": id, "jenis": "kunjungan", "pasien": pid, "titik": data.Titik[0].ID, "waktu": waktu,
+			"layanan": layanan, "penjamin": penjamin, "keluhan": "Demam tiga hari", "vital": vital}}})
+		return hasil(string(b))
+	}
+	hk := kunj("55555555-2222-4333-8444-555555555555", "pengobatan", "UMUM", map[string]string{"td_sis": "120", "td_dia": "80", "suhu": "38,5", "bb": "60"})
+	if hk.Status != "tersimpan" || !strings.HasPrefix(hk.Tautan, "/rme/poli/periksa/V-") || hk.Tautan == h1.Tautan {
+		t.Fatalf("kunjungan baru = %+v", hk)
+	}
+	if hk2 := kunj("55555555-2222-4333-8444-555555555555", "pengobatan", "UMUM", nil); hk2.Status != "sudah" || hk2.Tautan != hk.Tautan {
+		t.Errorf("kiriman ulang kunjungan baru = %+v", hk2)
+	}
+	_, page, _ = pu.get(t, hk.Tautan, nil)
+	for _, want := range []string{"Dicatat tanpa sinyal pada", "Demam tiga hari", `value="120"`, `value="38,5"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("draf kunjungan baru tidak memuat %q", want)
+		}
+	}
+	if hs := kunj("66666666-2222-4333-8444-555555555555", "ptm", "UMUM", map[string]string{"td_sis": "118", "td_dia": "76"}); hs.Status != "tersimpan" {
+		t.Errorf("kunjungan PTM = %+v", hs)
+	} else if _, page, _ := pu.get(t, hs.Tautan, nil); !strings.Contains(page, "Dicatat tanpa sinyal pada") || !strings.Contains(page, `value="118"`) {
+		t.Error("draf kunjungan sehat harus memuat tanda vital dan asal catatan")
+	}
+	if hm := kunj("77777777-2222-4333-8444-555555555555", "mtbs", "UMUM", nil); hm.Status != "ditolak" || !strings.Contains(hm.Pesan, "balita") {
+		t.Errorf("layanan balita untuk dewasa = %+v", hm)
+	}
+	if hv := kunj("88888888-2222-4333-8444-555555555555", "bayi_balita", "UMUM", map[string]string{"td_sis": "900"}); hv.Status != "ditolak" {
+		t.Errorf("tanda vital di luar rentang = %+v", hv)
+	}
+	if hp := kunj("99999999-2222-4333-8444-555555555555", "lansia", "ASURANSI", nil); hp.Status != "ditolak" {
+		t.Errorf("penjamin tidak sah = %+v", hp)
+	}
 	// Peran lain tidak boleh memakai jalur ini.
 	if code, _, _ := masuk(t, srv, "kader1").get(t, "/rme/pustu/luring/data.json", nil); code != http.StatusForbidden {
 		t.Errorf("data tanpa sinyal untuk kader = %d, want 403", code)
@@ -117,9 +157,10 @@ func TestPustuLuringKunjunganRumah(t *testing.T) {
 
 // DataLuringUji dan HasilUji mencerminkan JSON mode tanpa sinyal tanpa mengimpor paket pustu.
 type DataLuringUji struct {
-	Titik  []struct{ ID, Nama string } `json:"titik"`
-	Pasien []struct{ ID, Nama string } `json:"pasien"`
-	Alasan []struct{ Kode string }     `json:"alasan"`
+	Layanan []struct{ Kode string }     `json:"layanan"`
+	Titik   []struct{ ID, Nama string } `json:"titik"`
+	Pasien  []struct{ ID, Nama string } `json:"pasien"`
+	Alasan  []struct{ Kode string }     `json:"alasan"`
 }
 
 type HasilUji struct {
