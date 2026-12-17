@@ -11,7 +11,9 @@ kabupaten (PKS Dukcapil) tetap di A-Dinkes.
 - Kolom per jenis (nama mengikuti koleksi Postman di repo referensi):
   - **PCare/Antrean FKTP:** Cons ID, Secret key, User key, Username, Kata sandi, Kode aplikasi (kosong = 095).
   - **SATUSEHAT:** Organization ID, Client ID, Client secret, Lingkungan (Sandbox/Produksi).
-  - **SISRUTE:** ID pengguna/Cons ID, Kata sandi.
+  - **SISRUTE:** Kode Faskes (contoh 1060295), Kata sandi dan konfirmasinya. URL API tetap `https://sisrute.kemkes.go.id/api`
+    (tampil di layar, bukan isian). Kolom ini sesuai contoh layar yang diberikan Zali (Desember 2026).
+  - **SATUSEHAT:** layar menampilkan tautan pendaftaran `https://dfo.kemkes.go.id/` untuk mengambil Client ID dan Client secret.
   - Opsional: tanggal **berlaku sampai**. Status "Segera habis" 30 hari sebelumnya, "Kedaluwarsa" setelahnya.
 - **Konfirmasi ulang** sebelum menyimpan: kode TOTP 6 digit (kode yang sudah dipakai ditolak; kode pemulihan tidak
   berlaku). Di lingkungan uji tanpa TOTP (`APP_TOTP=mati`) memakai kata sandi akun. Lima kali salah memblokir 15 menit.
@@ -54,6 +56,6 @@ kabupaten (PKS Dukcapil) tetap di A-Dinkes.
 
 ## Perlu konfirmasi
 
-1. Kolom akun SISRUTE (header resmi API SISRUTE tidak ada di repo referensi).
+1. Kolom akun SISRUTE sudah mengikuti contoh layar (Kode Faskes dan kata sandi); header resmi API SISRUTE tetap tidak ada di repo referensi.
 2. Apakah Antrean FKTP (Antrol) memakai akun yang sama dengan PCare atau akun terpisah.
 3. Kode aplikasi PCare selain 095 (bila ada).

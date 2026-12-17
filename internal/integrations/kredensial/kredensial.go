@@ -40,6 +40,9 @@ type Isian struct {
 type Definisi struct {
 	Jenis, Nama, Fungsi string
 	Isian               []Isian
+	// URLAPI adalah alamat API tetap yang hanya ditampilkan (bukan isian). TautanDaftar dan TeksDaftar adalah tautan
+	// ke platform tempat Puskesmas mendaftar atau mengambil kunci.
+	URLAPI, TautanDaftar, TeksDaftar string
 }
 
 // Daftar adalah jenis kredensial yang dapat diisi Admin Puskesmas, berurutan seperti di layar.
@@ -51,17 +54,17 @@ var Daftar = []Definisi{
 		{"username", "Username PCare", "Akun PCare Puskesmas", false, nil, true},
 		{"password", "Kata sandi PCare", "", true, nil, true},
 		{"kode_aplikasi", "Kode aplikasi", "Kosongkan untuk 095 (PCare)", false, nil, false},
-	}},
+	}, "", "", ""},
 	{SatuSehat, "SATUSEHAT", "Rawat jalan, UGD, farmasi, lab, imunisasi, rujukan", []Isian{
 		{"organization_id", "Organization ID", "ID Organization Puskesmas di SATUSEHAT", false, nil, true},
 		{"client_id", "Client ID", "", false, nil, true},
 		{"client_secret", "Client secret", "", true, nil, true},
 		{"lingkungan", "Lingkungan", "Sandbox untuk uji coba, Produksi untuk data sungguhan", false, []string{"Sandbox", "Produksi"}, true},
-	}},
+	}, "", "https://dfo.kemkes.go.id/", "Untuk mendapatkan Client ID dan Client secret, daftarkan Puskesmas ke platform SATUSEHAT melalui tautan ini."},
 	{Sisrute, "SISRUTE", "Rujukan antar fasilitas", []Isian{
-		{"cons_id", "ID pengguna / Cons ID", "Dari akun SISRUTE Puskesmas", false, nil, true},
-		{"password", "Kata sandi", "", true, nil, true},
-	}},
+		{"cons_id", "Kode Faskes", "Kode fasilitas kesehatan Puskesmas di SISRUTE", false, nil, true},
+		{"password", "Kata sandi", "Ketik ulang di kolom konfirmasi", true, nil, true},
+	}, "https://sisrute.kemkes.go.id/api", "", ""},
 }
 
 // Cari mengembalikan definisi satu jenis.

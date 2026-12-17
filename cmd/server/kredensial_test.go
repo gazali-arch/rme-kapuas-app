@@ -54,6 +54,16 @@ func TestKredensialBridgingAdminPuskesmas(t *testing.T) {
 	if code, body := adm.post(t, "/rme/admin/kredensial/sisrute", url.Values{"konfirmasi": {"demo"}, "cons_id": {"x"}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(body, "Kata sandi wajib diisi") {
 		t.Errorf("kolom wajib kosong = %d", code)
 	}
+	if code, body := adm.post(t, "/rme/admin/kredensial/sisrute", url.Values{"konfirmasi": {"demo"}, "cons_id": {"1060295"}, "password": {"sandi-a"}, "password_konfirmasi": {"sandi-b"}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(body, "Konfirmasi kata sandi tidak sama dengan kata sandi") {
+		t.Errorf("konfirmasi kata sandi SISRUTE berbeda = %d", code)
+	}
+	if code, body := adm.post(t, "/rme/admin/kredensial/sisrute", url.Values{"konfirmasi": {"demo"}, "cons_id": {"1060295"}, "password": {"sandi-a"}, "password_konfirmasi": {"sandi-a"}}, nil); code != http.StatusOK || !strings.Contains(body, "SISRUTE tersimpan") {
+		t.Errorf("simpan SISRUTE dengan konfirmasi sama = %d", code)
+	}
+	if _, halaman, _ := adm.get(t, "/rme/admin/kredensial", nil); !strings.Contains(halaman, "https://sisrute.kemkes.go.id/api") || !strings.Contains(halaman, "Kode Faskes") ||
+		!strings.Contains(halaman, "https://dfo.kemkes.go.id/") || !strings.Contains(halaman, `name="password_konfirmasi"`) {
+		t.Error("halaman akun bridging harus memuat URL API SISRUTE, Kode Faskes, konfirmasi kata sandi, dan tautan pendaftaran SATUSEHAT")
+	}
 	if code, _ := adm.post(t, "/rme/admin/kredensial/dukcapil", url.Values{"konfirmasi": {"demo"}}, nil); code != http.StatusNotFound {
 		t.Errorf("jenis kabupaten (Dukcapil) di halaman Puskesmas = %d, want 404", code)
 	}
