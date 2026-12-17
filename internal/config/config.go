@@ -37,6 +37,10 @@ type Config struct {
 	// BridgingKey adalah kunci AES-256 (32 byte, base64) untuk mengenkripsi kredensial bridging Puskesmas (AGENTS 14).
 	// Kosong: diturunkan dari APP_TOTP_KEY dengan label terpisah, atau kunci uji tetap di lingkungan uji.
 	BridgingKey string
+	// SatuSehat "mati" mematikan pengirim SATUSEHAT: antrean menunggu di MENUNGGU_KONFIGURASI. Bawaan: aktif.
+	SatuSehat string
+	// SatuSehatAuthURL dan SatuSehatFHIRURL (opsional) menggantikan alamat resmi SATUSEHAT, mis. untuk server tiruan.
+	SatuSehatAuthURL, SatuSehatFHIRURL string
 	// TypstBin adalah lokasi program Typst CLI untuk PDF resmi (AGENTS 1, 5). Kosong: dicari di PATH.
 	TypstBin string
 	// TypstMaks adalah jumlah proses Typst serentak paling banyak (AGENTS 1: 4–8).
@@ -67,6 +71,9 @@ func Load() Config {
 		BrankasDir:          os.Getenv("APP_BRANKAS_DIR"),
 		DokumenKey:          os.Getenv("APP_DOKUMEN_KEY"),
 		BridgingKey:         os.Getenv("APP_BRIDGING_KEY"),
+		SatuSehat:           get("APP_SATUSEHAT", "aktif"),
+		SatuSehatAuthURL:    os.Getenv("APP_SATUSEHAT_AUTH_URL"),
+		SatuSehatFHIRURL:    os.Getenv("APP_SATUSEHAT_FHIR_URL"),
 		TypstBin:            os.Getenv("APP_TYPST_BIN"),
 		TypstMaks:           batas(getInt("APP_TYPST_MAKS", 4), 1, 8),
 	}

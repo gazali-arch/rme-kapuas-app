@@ -327,7 +327,8 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan antrean SATUSEHAT ke database: %w", err)
 		}
 	}
-	// Pengirim HTTP ke SATUSEHAT belum ada: pekerjaan menunggu di MENUNGGU_KONFIGURASI sampai pengirim dipasang.
+	// Pengirim HTTP ke SATUSEHAT dipasang setelah penyimpan kredensial siap (lihat di bawah); tanpa pengirim, pekerjaan
+	// menunggu di MENUNGGU_KONFIGURASI.
 	daftarkanPekerja(func(ctx context.Context) { antrean.Jalan(ctx, time.Minute) })
 	inap.SetelahPulang = func(x ranap.Rawat) {
 		if x.Pulang == nil {
@@ -503,6 +504,11 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		if err != nil {
 			return nil, fmt.Errorf("sambungkan kredensial bridging ke database: %w", err)
 		}
+	}
+	if cfg.SatuSehat != "mati" {
+		kl := satusehat.NewKlien(kred, store.Now)
+		kl.Uji, kl.AuthURL, kl.FHIRURL = cfg.Staging(), cfg.SatuSehatAuthURL, cfg.SatuSehatFHIRURL
+		antrean.Pengirim = kl // kredensial milik tiap Puskesmas (AGENTS 14); tanpa kredensial pekerjaan tetap menunggu
 	}
 	dk := dinkes.New(cfg, rend, store)
 	dk.Tutup, dk.Antrean = lap, antrean
