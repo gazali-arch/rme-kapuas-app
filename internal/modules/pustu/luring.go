@@ -227,7 +227,7 @@ func (h *Handler) terimaLuring(d page, nama string, oleh audit.Pelaku, x Kiriman
 		return HasilKirim{ID: x.ID, Status: "gagal", Pesan: "Gangguan server; catatan tetap di HP dan dikirim ulang nanti."}
 	}
 	gagal := func(err error) HasilKirim {
-		log.Printf("sinkron kunjungan rumah Pustu %s: %v", k.ID, err)
+		log.Printf("sinkron kunjungan rumah Pustu, langkah setelah pendaftaran: %v", err)
 		return HasilKirim{ID: x.ID, Status: "gagal", Pesan: "Gangguan server; catatan tetap di HP dan dikirim ulang nanti."}
 	}
 	if err := h.lk.UbahStatus(k.ID, "DIPERIKSA", oleh); err != nil {

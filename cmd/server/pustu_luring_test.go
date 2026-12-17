@@ -34,7 +34,7 @@ func kirimJSON(t *testing.T, k *klien, path, isi string) (int, string) {
 func TestPustuLuringKunjunganRumah(t *testing.T) {
 	srv := testServer(t)
 	pu := masuk(t, srv, "pustu1")
-	if code, _, h := pu.do(t, pu.tahan, http.MethodPost, "/rme/pustu/baru", url.Values{"nama": {"Warga Luring Dummy"}, "jk": {"P"},
+	if code, _, h := pu.do(t, pu.tahan, http.MethodPost, "/rme/pustu/baru", url.Values{"nama": {"Warga Luring Dummy"}, "jk": {"P"}, "nik": {"9999000000000099"},
 		"tempat_lahir": {"Mantangai"}, "tgl_lahir": {"1980-05-01"}, "alamat": {"RT 02"}, "desa": {"Pulau Kaladan"}, "nama_ibu": {"Ibu Warga Luring Dummy"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("pasien baru = %d %q", code, h.Get("Location"))
 	}
