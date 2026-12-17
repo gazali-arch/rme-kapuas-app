@@ -9,7 +9,15 @@
 <section class="card" aria-labelledby="h-st">
   <h2 id="h-st">Status {{template "status_spesimen" .S.Status}}</h2>
   <ol class="plain">{{range .S.Riwayat}}<li class="small"><strong>{{.Status}}</strong> · {{tgl .Waktu}} {{jam .Waktu}} · {{.Oleh}}{{with .Catatan}} · <span class="muted">{{.}}</span>{{end}}</li>{{end}}</ol>
-  {{if eq .S.Status "DIKIRIM"}}
+  {{if .S.Mandiri}}
+  <p class="small">Pasien mandiri · RM <span class="mono">{{.S.NoRM}}</span>{{with .S.Pengirim}} · dokter pengirim {{.}}{{end}} · retribusi <strong class="num">{{rupiah .S.Tagihan}}</strong>
+    {{if .S.Bayar}}· {{icon "badge-check"}} lunas {{tgl .S.Bayar.Waktu}} {{jam .S.Bayar.Waktu}} oleh {{.S.Bayar.Oleh}}, kuitansi <span class="mono">{{.S.Kode}}</span>{{else}}· <span class="chip st-do">Belum dibayar</span>{{end}}</p>
+  {{if and (not .S.Bayar) (eq .S.Status "DIKIRIM")}}
+  <form method="post" action="/labkesda/spesimen/{{.S.Kode}}/bayar" class="inline-form"><button class="btn btn-primary" type="submit">Terima pembayaran {{rupiah .S.Tagihan}} (tunai)</button></form>
+  {{end}}
+  {{if .Sensitif}}<p class="form-note warn" role="note">{{icon "info"}} Ada pemeriksaan yang hasilnya sensitif. Serahkan hasil langsung kepada pasien dengan konseling; jangan dikirim lewat WhatsApp atau ditampilkan di web.</p>{{end}}
+  {{end}}
+  {{if and (eq .S.Status "DIKIRIM") (or (not .S.Mandiri) .S.Bayar)}}
   <form method="post" action="/labkesda/spesimen/{{.S.Kode}}/terima" class="inline-form"><button class="btn btn-primary" type="submit">{{icon "badge-check"}} Terima spesimen</button></form>
   {{end}}
   {{if or (eq .S.Status "DIKIRIM") (eq .S.Status "DITERIMA")}}
@@ -26,7 +34,7 @@
   <form method="post" action="/labkesda/spesimen/{{.S.Kode}}/hasil" class="form-stack">
     <div class="tabel-geser"><table class="lk-tbl compact">
       <thead><tr><th>Parameter</th><th>LOINC</th><th>Hasil</th><th>Satuan</th></tr></thead>
-      <tbody>{{range .Tes}}<tr><td>{{.Nama}}</td><td class="mono small">{{.LOINC}}</td><td><input class="form-input mono narrow" name="n_{{.Kode}}" value="{{index $.Isi .Kode}}" autocomplete="off" aria-label="Hasil {{.Nama}}"></td><td class="small">{{.Satuan}}</td></tr>{{end}}</tbody>
+      <tbody>{{range .Tes}}<tr><td>{{.Nama}}</td><td class="mono small">{{.LOINC}}</td><td><input class="form-input mono narrow" name="n_{{.Kode}}" {{if $.S.Mandiri}}maxlength="60" placeholder="nilai dan satuan"{{end}} value="{{index $.Isi .Kode}}" autocomplete="off" aria-label="Hasil {{.Nama}}"></td><td class="small">{{.Satuan}}</td></tr>{{end}}</tbody>
     </table></div>
     <div class="field"><label class="form-label" for="catatan">Catatan</label><input class="form-input" id="catatan" name="catatan" maxlength="500" value="{{.S.Catatan}}"></div>
     <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan hasil</button></div>
@@ -42,7 +50,7 @@
 {{if eq .S.Status "DIPERIKSA"}}
 <section class="card" aria-labelledby="h-val">
   <h2 id="h-val">Validasi PJ Laboratorium</h2>
-  <p class="muted small">Setelah divalidasi, hasil dikirim ke RME {{.AsalNm}} sebagai hasil tervalidasi dan spesimen terkunci.</p>
+  <p class="muted small">{{if .S.Mandiri}}Setelah divalidasi, hasil diserahkan kepada pasien (cetak atau WhatsApp bagi hasil yang tidak sensitif) dan spesimen terkunci.{{else}}Setelah divalidasi, hasil dikirim ke RME {{.AsalNm}} sebagai hasil tervalidasi dan spesimen terkunci.{{end}}</p>
   <form method="post" action="/labkesda/spesimen/{{.S.Kode}}/validasi" class="form-stack">
     <label class="pin-ttd"><span class="small">PIN tanda tangan</span>
       <input class="form-input mono pin-input" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>

@@ -61,7 +61,7 @@ pengujian lingkungan oleh tenaga kesling/vektor yang kompeten.
 
 | Kebutuhan | Tempat di aplikasi | Status |
 |-----------|-------------------|--------|
-| Worklist, hasil, validasi PJ spesimen klinik tingkat 1 | RME Puskesmas `/rme/lab` | Ada; katalog `data/klinis/lab-pemeriksaan.csv` baru 7 pemeriksaan |
+| Worklist, hasil, validasi PJ spesimen klinik tingkat 1 | RME Puskesmas `/rme/lab` | Ada; katalog `data/klinis/lab-pemeriksaan.csv` 21 pemeriksaan (PoCT, kebanyakan RDT) |
 | Rujukan spesimen Puskesmas → Labkesda | `/rme/lab/rujukan`, `/labkesda` (lihat `catatan-labkesda.md`) | Ada |
 | Pengujian sampel lingkungan dan vektor tingkat 1 | Kegiatan lapangan Klaster 4 (AGENTS 11.6), bukan kunjungan pasien | Belum |
 | Rujukan sampel lingkungan ke Labkesda | Workspace `e-Labkesmas` | Belum |
@@ -85,3 +85,29 @@ Aturan saat menambah fitur:
 1. Format formulir pengambilan sampel lingkungan dan lembar hasil uji yang dipakai Kapuas.
 2. Nilai ambang baku mutu air minum, udara, dan pangan (Permenkes kesehatan lingkungan) belum ada di referensi dalam
    bentuk teks; perlu salinan teks sebelum dibuat tabel ambang berversi.
+
+## Pasien mandiri di Labkesda (Desember 2026)
+
+Sumber: layanan dan tarif Labkesda Kapuas di situs resmi (`juknis/labkesmas/labkesda-kapuas-layanan-dan-tarif-klinik.md`
+di repositori referensi). Persyaratan: KTP; surat rujukan dokter bila sebelumnya konsultasi (dokter pengirim boleh kosong,
+keputusan Zali). Alur: daftar di loket, pilih pemeriksaan, bayar retribusi, ambil sampel, hasil.
+
+Yang dibangun (`/labkesda/mandiri`): cari pasien (NIK atau nomor RM) atau daftar pasien baru dengan isian sama seperti Loket dan Pustu,
+pilih pemeriksaan dari `data/tarif/tarif-labkesda.csv` (26 pemeriksaan, Perda 9/2025), terima retribusi tunai (kuitansi = kode spesimen),
+ambil sampel, isi hasil, validasi PJ dengan PIN. Spesimen memakai tabel dan status yang sama dengan rujukan Puskesmas, ditandai `mandiri`.
+
+Batasan dan keputusan:
+- Tarif memakai daftar Labkesda (berbeda dari tarif Puskesmas pada beberapa pemeriksaan, mis. LDL Rp60.000 dan NAPZA Rp245.000).
+  Pemeriksaan yang tidak ada dalam daftar Labkesda tidak ditawarkan.
+- Hasil pasien mandiri diketik analis apa adanya (nilai dan satuan, maksimal 60 huruf). Nilai rujukan dan tanda abnormal
+  tidak dihitung otomatis karena nilai rujukan alat Labkesda belum ada di referensi.
+- Tanpa pemeriksaan dokter, resep, obat, dan klaim JKN. Alur dibuat untuk pasien umum yang membayar sendiri.
+- HBsAg dan NAPZA ditandai sensitif: hasil diserahkan langsung dengan konseling.
+- Situs menyebut hasil dikirim lewat WhatsApp dan tersedia cetak. Pengiriman WhatsApp dan cetak PDF hasil ber-QR belum ada.
+- Pasien dari luar Kab. Kapuas belum bisa didaftarkan karena pilihan desa hanya desa Kapuas.
+
+## Perlu konfirmasi (tambahan)
+
+3. Pencatatan dan penyetoran retribusi Labkesda ke kas daerah (apakah mengikuti alur setoran Puskesmas atau berbeda).
+4. Apakah "konsultasi dokter umum" pada prosedur situs menjadi layanan tercatat di aplikasi, atau cukup di luar aplikasi.
+5. Nilai rujukan alat Labkesda per pemeriksaan, bila ingin tanda abnormal otomatis.

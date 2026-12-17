@@ -48,6 +48,11 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+Awalan+"/spesimen/{kode}/tolak", h.tolak)
 	mux.HandleFunc("POST "+Awalan+"/spesimen/{kode}/hasil", h.hasil)
 	mux.HandleFunc("POST "+Awalan+"/spesimen/{kode}/validasi", h.validasi)
+	mux.HandleFunc("POST "+Awalan+"/spesimen/{kode}/bayar", h.bayar)
+	mux.HandleFunc("GET "+Awalan+"/mandiri", h.mandiri)
+	mux.HandleFunc("GET "+Awalan+"/mandiri/baru", h.mandiriBaruForm)
+	mux.HandleFunc("POST "+Awalan+"/mandiri/baru", h.mandiriBaruSimpan)
+	mux.HandleFunc("POST "+Awalan+"/mandiri/daftar", h.mandiriDaftar)
 	// Sisi Puskesmas (izin laboratorium Puskesmas, awalan /rme/lab).
 	mux.HandleFunc("GET /rme/lab/rujukan", h.rujukanPuskesmas)
 	mux.HandleFunc("POST /rme/lab/{vid}/rujuk", h.rujuk)
@@ -77,6 +82,14 @@ type page struct {
 	Tes     []pilihanTes
 	Isi     map[string]string
 	Rujukan []Baris
+
+	// Pendaftaran pasien mandiri.
+	Tarif    []TarifLab
+	Q        string
+	Hasil    []loket.Pasien
+	F, Err   map[string]string
+	DesaPil  []loket.DesaOpsi
+	Sensitif bool
 }
 
 // Baris adalah satu spesimen pada daftar, dengan nama Puskesmas asal.
@@ -140,9 +153,17 @@ func (h *Handler) namaUnit(id string) string {
 func (h *Handler) baris(daftar []Spesimen) []Baris {
 	out := make([]Baris, 0, len(daftar))
 	for _, x := range daftar {
-		out = append(out, Baris{S: x, AsalNm: h.namaUnit(x.UnitAsal)})
+		out = append(out, Baris{S: x, AsalNm: h.asal(x)})
 	}
 	return out
+}
+
+// asal menamai asal spesimen: Puskesmas pengirim, atau "Pasien mandiri" bila datang sendiri ke Labkesda.
+func (h *Handler) asal(x Spesimen) string {
+	if x.Mandiri {
+		return "Pasien mandiri"
+	}
+	return h.namaUnit(x.UnitAsal)
 }
 
 func pesan(err error) string {
@@ -151,6 +172,7 @@ func pesan(err error) string {
 		return kapital(en.Error()) + "."
 	}
 	for _, aman := range []error{ErrTidakAda, ErrStatus, ErrBerubah, ErrTesKosong, ErrTesTidak, ErrKunjungan, ErrSudahDirujuk, ErrAlasan, ErrBelumLengkap,
+		ErrBelumBayar, ErrSudahBayar, ErrBukanMandiri, ErrPasienMandiri, ErrHasilPanjang,
 		auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi} {
 		if errors.Is(err, aman) {
 			return kapital(aman.Error()) + "."
@@ -178,7 +200,7 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 	for _, x := range h.s.Daftar("") {
 		p.Hitung[x.Status]++
 		if p.Status == "" || p.Status == x.Status {
-			p.Daftar = append(p.Daftar, Baris{S: x, AsalNm: h.namaUnit(x.UnitAsal)})
+			p.Daftar = append(p.Daftar, Baris{S: x, AsalNm: h.asal(x)})
 		}
 	}
 	if k := r.URL.Query().Get("galat"); k != "" {
@@ -206,8 +228,18 @@ func (h *Handler) halamanSpesimen(w http.ResponseWriter, r *http.Request, status
 		http.NotFound(w, r)
 		return
 	}
-	p.S, p.AsalNm = sp, h.namaUnit(sp.UnitAsal)
+	p.S, p.AsalNm = sp, h.asal(sp)
+	tarif := h.s.DaftarTarif()
 	for _, k := range sp.Tes {
+		if sp.Mandiri {
+			for _, t := range tarif {
+				if t.Kode == k {
+					p.Tes = append(p.Tes, pilihanTes{Kode: t.Kode, Nama: t.Uraian})
+					p.Sensitif = p.Sensitif || t.Sensitif
+				}
+			}
+			continue
+		}
 		if d, ok := h.s.rj.Cat.LabByKode(k); ok {
 			p.Tes = append(p.Tes, pilihanTes{Kode: d.Kode, Nama: d.Nama, LOINC: d.LOINC, Satuan: d.Satuan})
 		}

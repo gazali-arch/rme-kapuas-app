@@ -7,6 +7,7 @@
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
 <section class="card" aria-labelledby="h-scan">
   <h2 id="h-scan">Terima spesimen</h2>
+  <p class="small"><a class="btn btn-outline btn-sm" href="/labkesda/mandiri">{{icon "user-round"}} Daftarkan pasien mandiri</a></p>
   <form class="inline-form" method="get" action="/labkesda/cari">
     <label class="small muted" for="kode">Kode spesimen (pindai barcode)</label>
     <input class="form-input mono" id="kode" name="kode" placeholder="LAB-2026-0001" autocomplete="off" required>

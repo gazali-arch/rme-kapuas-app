@@ -40,6 +40,11 @@ func siapkan(t *testing.T) bengkel {
 	}
 	rj := rajal.NewStore(lk, cat)
 	s := NewStore(rj)
+	tarif, err := MuatTarif(rmekapuas.Assets)
+	if err != nil {
+		t.Fatalf("MuatTarif: %v", err)
+	}
+	s.PakaiTarif(tarif)
 	funcs := publicportal.Funcs(rmekapuas.Assets)
 	for _, f := range []map[string]any{loket.Funcs(), rajal.Funcs(), ranap.Funcs(), manajemen.Funcs()} {
 		for k, v := range f {
