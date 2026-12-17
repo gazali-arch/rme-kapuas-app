@@ -38,7 +38,7 @@ func TestPustuLuringKunjunganRumah(t *testing.T) {
 		"tempat_lahir": {"Mantangai"}, "tgl_lahir": {"1980-05-01"}, "alamat": {"RT 02"}, "desa": {"Pulau Kaladan"}, "nama_ibu": {"Ibu Warga Luring Dummy"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("pasien baru = %d %q", code, h.Get("Location"))
 	}
-	if code, page, _ := pu.get(t, "/rme/pustu/luring", nil); code != http.StatusOK || !strings.Contains(page, "Kunjungan rumah tanpa sinyal") || !strings.Contains(page, `id="luring"`) {
+	if code, page, _ := pu.get(t, "/rme/pustu/luring", nil); code != http.StatusOK || !strings.Contains(page, "Catat tanpa sinyal") || !strings.Contains(page, `id="luring"`) {
 		t.Fatalf("halaman tanpa sinyal = %d", code)
 	}
 	if code, js, _ := pu.get(t, "/rme/pustu/sw.js", nil); code != http.StatusOK || !strings.Contains(js, "e-pustu-v1") {
