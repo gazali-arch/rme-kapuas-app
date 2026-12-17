@@ -51,6 +51,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+Awalan+"/stok/terima", h.terimaForm)
 	mux.HandleFunc("POST "+Awalan+"/stok/terima", h.terima)
 	mux.HandleFunc("POST "+Awalan+"/stok/{id}/koreksi", h.koreksi)
+	mux.HandleFunc("GET "+Awalan+"/radar", h.radar)
 	mux.HandleFunc("GET "+Awalan+"/lplpo", h.lplpo)
 	mux.HandleFunc("GET "+Awalan+"/lplpo/{unit}", h.lplpoUnit)
 	mux.HandleFunc("GET "+Awalan+"/sbbk", h.sbbkDaftar)
@@ -98,6 +99,9 @@ type page struct {
 	Daftar []apotek.SBBK
 	Surat  apotek.SBBK
 	NamaTj string
+
+	// Radar kedaluwarsa Puskesmas.
+	Radar []BarisRadar
 }
 
 type pilihan struct{ Nilai, Label string }
@@ -471,4 +475,39 @@ func (h *Handler) sbbkCetak(w http.ResponseWriter, r *http.Request) {
 		p.Berhasil = "SBBK tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
 	}
 	h.render(w, http.StatusOK, "gfk_sbbk_cetak", p)
+}
+
+// BarisRadar adalah radar kedaluwarsa satu Puskesmas.
+type BarisRadar struct {
+	Unit loket.Unit
+	apotek.RadarUnit
+}
+
+// radar menampilkan batch kedaluwarsa, kritis, dan mendekati ED di Apotek 26 Puskesmas (agregat obat saja).
+func (h *Handler) radar(w http.ResponseWriter, r *http.Request) {
+	p := h.base(r, "Radar kedaluwarsa Puskesmas", "radar")
+	h.lihat(r, "radar kedaluwarsa Puskesmas GFK", "gfk")
+	ids := make([]string, 0, len(h.lk.Units))
+	for _, u := range h.lk.Units {
+		ids = append(ids, u.ID)
+	}
+	hasil, err := h.s.RadarED(ids, p.Now)
+	if err != nil {
+		if errors.Is(err, apotek.ErrParameterLPLPO) {
+			p.Pesan = "Ambang kedaluwarsa belum berlaku untuk bulan ini (parameter LPLPO berversi)."
+		} else {
+			log.Printf("gfk: radar kedaluwarsa: %v", err)
+			p.Pesan = "Radar belum dapat dimuat. Coba lagi."
+		}
+		h.render(w, http.StatusOK, "gfk_radar", p)
+		return
+	}
+	nama := map[string]loket.Unit{}
+	for _, u := range h.lk.Units {
+		nama[u.ID] = u
+	}
+	for _, x := range hasil {
+		p.Radar = append(p.Radar, BarisRadar{Unit: nama[x.Unit], RadarUnit: x})
+	}
+	h.render(w, http.StatusOK, "gfk_radar", p)
 }
