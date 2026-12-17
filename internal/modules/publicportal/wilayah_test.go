@@ -163,3 +163,21 @@ func TestPendudukKMK920(t *testing.T) {
 		t.Errorf("Ribuan = %q", got)
 	}
 }
+
+func TestFasyankesKecamatan(t *testing.T) {
+	w, err := publicportal.LoadWilayah(rmekapuas.Assets)
+	if err != nil {
+		t.Fatalf("LoadWilayah: %v", err)
+	}
+	selat, ok := w.FasyankesKecamatan("62.03.01")
+	if !ok || selat.Nama != "Selat" || selat.RumahBersalin != 51 || selat.Apotek != 29 || selat.Dokter != 16 || selat.Tahun != 2026 {
+		t.Errorf("Selat = %+v %v", selat, ok)
+	}
+	kab, rsud, ok := w.FasyankesKabupaten()
+	if !ok || kab.Pkm != 26 || kab.RumahSakit != 2 || kab.Apotek != 43 || rsud.Dokter != 16 || rsud.Paramedis != 263 || rsud.Apoteker != 10 {
+		t.Errorf("kabupaten = %+v RSUD = %+v %v", kab, rsud, ok)
+	}
+	if _, ada := w.FasyankesKecamatan("62.03.99"); ada {
+		t.Error("kecamatan tidak dikenal tidak boleh punya data")
+	}
+}

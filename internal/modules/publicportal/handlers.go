@@ -191,6 +191,7 @@ type kecDetail struct {
 	Nama                    string
 	JmlDesa, JmlKel, JmlPKM int
 	PKM                     []pkmRow
+	Fas                     *Fasyankes // fasilitas dan tenaga kesehatan kecamatan (data Dinas Kesehatan)
 }
 
 // wilDetail adalah tampilan peta satu Puskesmas beserta wilayah kerjanya saja.
@@ -212,6 +213,8 @@ type homeData struct {
 	Kec      *kecDetail
 	Wil      *wilDetail
 	Unplaced []pkmRow
+	FasKab   *Fasyankes // total fasilitas kabupaten (tanpa RSUD pada tenaga)
+	FasRSUD  *Fasyankes // tenaga RSUD kabupaten, dihitung terpisah
 	Stats    []stat
 }
 
@@ -407,6 +410,9 @@ func (h *Handler) homeData() homeData {
 			d.Unplaced = append(d.Unplaced, h.toRow(p))
 		}
 	}
+	if kab, rsud, ok := h.w.FasyankesKabupaten(); ok {
+		d.FasKab, d.FasRSUD = &kab, &rsud
+	}
 	d.Stats = []stat{
 		{"Puskesmas", fmt.Sprintf("%d unit", len(h.pkm)), false},
 		{"Kecamatan", fmt.Sprintf("%d", len(h.w.Kecamatan)), false},
@@ -454,6 +460,9 @@ func (h *Handler) kecamatan(w http.ResponseWriter, r *http.Request) {
 		if x.Jenis == "Kelurahan" {
 			kd.JmlKel++
 		}
+	}
+	if f, ok := h.w.FasyankesKecamatan(k.Kode); ok {
+		kd.Fas = &f
 	}
 	d.Kec = kd
 	if isFragment(r) {

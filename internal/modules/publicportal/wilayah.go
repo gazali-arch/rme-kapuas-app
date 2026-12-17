@@ -105,6 +105,7 @@ type Wilayah struct {
 	Konteks   []*KabKonteks
 	Pulau     []*Siluet
 	byKode    map[string]*Kecamatan
+	fas       map[string]Fasyankes // fasilitas dan tenaga kesehatan per kecamatan (fasyankes.go)
 	Proj      Projection
 	// Cakupan peta untuk tiap tingkat zoom: Kapuas+margin, seluruh provinsi, pulau (jika ada).
 	Levels []Bounds
@@ -170,6 +171,9 @@ func LoadWilayah(fsys fs.FS) (*Wilayah, error) {
 		return nil, err
 	}
 	if err := w.loadPenduduk(fsys); err != nil {
+		return nil, err
+	}
+	if w.fas, err = muatFasyankes(fsys); err != nil {
 		return nil, err
 	}
 	if err := w.loadKonteks(fsys); err != nil {
