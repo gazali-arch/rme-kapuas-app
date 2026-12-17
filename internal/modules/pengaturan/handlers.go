@@ -709,7 +709,11 @@ func (h *Handler) kredensialSimpan(w http.ResponseWriter, r *http.Request) {
 			for _, f := range def.Isian {
 				isian[f.Nama] = r.PostFormValue(f.Nama)
 			}
-			err = h.kred.Simpan(r.Context(), d.Unit.ID, def.Jenis, isian, sess.Nama, berlaku, h.store.Now())
+			if def.Jenis == kredensial.Sisrute && isian["password"] != r.PostFormValue("password_konfirmasi") {
+				err = kredensial.IsianError{Label: "Konfirmasi kata sandi", Alasan: "tidak sama dengan kata sandi"}
+			} else {
+				err = h.kred.Simpan(r.Context(), d.Unit.ID, def.Jenis, isian, sess.Nama, berlaku, h.store.Now())
+			}
 		}
 	}
 	status := http.StatusOK
