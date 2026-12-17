@@ -87,6 +87,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+Awalan+"/tutup-buku/buka", h.bukaKunci)
 	mux.HandleFunc("POST "+Awalan+"/tutup-buku/tutup-kembali", h.tutupKembali)
 	mux.HandleFunc("GET "+Awalan+"/peringatan", h.peringatanDini)
+	mux.HandleFunc("GET "+Awalan+"/peta-desa", h.petaDesa)
 	mux.HandleFunc("GET "+Awalan+"/brankas", h.brankasDaftar)
 	mux.HandleFunc("POST "+Awalan+"/brankas", h.brankasUnggah)
 	mux.HandleFunc("GET "+Awalan+"/brankas/{id}/unduh", h.brankasUnduh)
@@ -137,9 +138,10 @@ type page struct {
 	Hari                    string
 
 	// Konfigurasi berversi.
-	Konf *halamanKonfigurasi
-	Brk  *halamanBrankas
-	Dini *halamanDini
+	Konf     *halamanKonfigurasi
+	Brk      *halamanBrankas
+	Dini     *halamanDini
+	PetaDesa *halamanPetaDesa
 
 	// Buka kunci.
 	AdminBuka bool

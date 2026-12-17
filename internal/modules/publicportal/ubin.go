@@ -52,3 +52,33 @@ func (p Projection) UbinOSM(b Bounds, maks int) []Ubin {
 }
 
 func round1(v float64) float64 { return math.Round(v*10) / 10 }
+
+// PerluasLanskap memperlebar b ke kiri dan kanan (sekitar titik tengahnya) sampai lebar:tinggi peta minimal rasio. Wilayah
+// yang tinggi dan sempit seperti Kapuas tampil di tengah kanvas lebar dengan peta dasar mengisi sisi kiri dan kanannya,
+// bukan ruang kosong. Bila b sudah cukup lebar, b dikembalikan apa adanya.
+func (p Projection) PerluasLanskap(b Bounds, rasio float64) Bounds {
+	w := (b.MaxLon - b.MinLon) * p.cosLat * p.Scale
+	h := (b.MaxLat - b.MinLat) * p.Scale
+	if rasio <= 0 || h <= 0 || w >= h*rasio {
+		return b
+	}
+	tambah := (h*rasio - w) / (p.cosLat * p.Scale) // derajat bujur total
+	b.MinLon -= tambah / 2
+	b.MaxLon += tambah / 2
+	return b
+}
+
+// TinggiSVG mengembalikan tinggi b dalam satuan SVG proyeksi p.
+func (p Projection) TinggiSVG(b Bounds) float64 { return (b.MaxLat - b.MinLat) * p.Scale }
+
+// Batas mengembalikan kotak pembatas kecamatan ditambah margin 4% agar tepi wilayah tidak menempel pada bingkai peta.
+func (k *Kecamatan) Batas() Bounds {
+	b := boundsOf(k.Polys)
+	dx, dy := (b.MaxLon-b.MinLon)*0.04, (b.MaxLat-b.MinLat)*0.04
+	return Bounds{MinLon: b.MinLon - dx, MaxLon: b.MaxLon + dx, MinLat: b.MinLat - dy, MaxLat: b.MaxLat + dy}
+}
+
+// Memuat menyatakan titik geografis ada di dalam kotak b.
+func (b Bounds) Memuat(pt Pt) bool {
+	return pt.Lon >= b.MinLon && pt.Lon <= b.MaxLon && pt.Lat >= b.MinLat && pt.Lat <= b.MaxLat
+}

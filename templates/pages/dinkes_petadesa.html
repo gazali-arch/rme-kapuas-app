@@ -1,0 +1,34 @@
+{{define "layout"}}{{template "dinkes" .}}{{end}}
+{{define "content"}}
+{{with .PetaDesa}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "map"}} Peta desa{{if .Kec}}: Kecamatan {{.Kec.Nama}}{{end}}</h1><p class="muted small">Batas desa dan kelurahan, diwarnai menurut jumlah penduduk proyeksi (KMK 920/2025). Hanya angka agregat.</p></div>
+  <a class="btn btn-ghost btn-sm" href="/dinkes/peringatan">Kembali ke peta kecamatan</a>
+</header>
+{{if .Kec}}
+<form class="inline-form" method="get" action="/dinkes/peta-desa">
+  <label class="small muted" for="kec">Kecamatan</label>
+  <select class="form-select" id="kec" name="kec">{{range .Pilihan}}<option value="{{.Kode}}" {{if eq .Kode $.PetaDesa.Kec.Kode}}selected{{end}}>{{.Nama}}</option>{{end}}</select>
+  {{if .Dasar}}<input type="hidden" name="dasar" value="{{.Dasar}}">{{end}}
+  <button class="btn btn-outline" type="submit">Tampilkan</button>
+</form>
+<section class="card" aria-labelledby="h-pd">
+  <h2 id="h-pd">{{len .Bentuk}} desa dan kelurahan{{if .Tahun}} <span class="muted small">· penduduk {{.Tahun}}: {{.Total}} jiwa</span>{{end}}</h2>
+  <p class="small"><span class="muted">Peta dasar:</span>
+    <a class="btn btn-ghost btn-sm" href="/dinkes/peta-desa?kec={{.Kec.Kode}}" {{if not .Dasar}}aria-current="page"{{end}}>Polos</a>
+    <a class="btn btn-ghost btn-sm" href="/dinkes/peta-desa?kec={{.Kec.Kode}}&dasar=osm" {{if .Dasar}}aria-current="page"{{end}}>OpenStreetMap</a></p>
+  <svg class="gis-peta{{if .Ubin}} gis-osm{{end}}" viewBox="{{.ViewBox}}" role="img" aria-label="Peta desa Kecamatan {{.Kec.Nama}}">
+    {{if .Ubin}}<g class="gis-ubin" aria-hidden="true">{{range .Ubin}}<image href="{{.URL}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}" preserveAspectRatio="none"/>{{end}}</g>{{end}}
+    {{range .Bentuk}}<path class="gl{{.Tingkat}}" d="{{.D}}"><title>{{.Nama}}: {{.Penduduk}} jiwa</title></path>{{end}}
+    {{range .Bentuk}}<text class="gis-label" x="{{.LX}}" y="{{.LY}}" font-size="{{$.PetaDesa.FLabel}}" text-anchor="middle" aria-hidden="true">{{.Nama}}</text>{{end}}
+    {{range .Titik}}<circle class="gis-titik" cx="{{.X}}" cy="{{.Y}}" r="{{$.PetaDesa.RTitik}}"><title>{{.Nama}}</title></circle>{{end}}
+  </svg>
+  <p class="gis-legenda small" aria-hidden="true"><span class="gl0 gis-kotak"></span> tanpa data <span class="gl1 gis-kotak"></span> sedikit <span class="gl2 gis-kotak"></span> <span class="gl3 gis-kotak"></span> <span class="gl4 gis-kotak"></span> terpadat ({{.Maks}} jiwa)</p>
+  {{if .Ubin}}<p class="muted small">Peta dasar © <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a> contributors. Bulatan hitam menandai Puskesmas.</p>{{end}}
+  <details><summary class="small">Daftar desa (teks)</summary>
+    <ul class="plain">{{range .Bentuk}}<li class="small"><strong>{{.Nama}}</strong>: {{if .Penduduk}}{{.Penduduk}} jiwa{{else}}belum ada data penduduk{{end}}</li>{{end}}</ul>
+  </details>
+</section>
+{{else}}<div class="empty">{{icon "map"}}<p>Peta kecamatan belum termuat.</p></div>{{end}}
+{{end}}
+{{end}}
