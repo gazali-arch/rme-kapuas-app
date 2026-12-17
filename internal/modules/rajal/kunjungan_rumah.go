@@ -93,6 +93,15 @@ func (k KatalogKR) punya(daftar []PilihanKR, kode string) bool {
 // LayananKunjunganRumah menyatakan kunjungan memakai layanan kunjungan rumah di Pustu.
 func LayananKunjunganRumah(k loket.Kunjungan) bool { return k.Layanan == loket.LayananKunjunganRumah }
 
+// SubLayananKR adalah nilai sub-layanan Kunjungan Sehat untuk kunjungan rumah oleh nakes Puskesmas (gedung).
+const SubLayananKR = "kunjungan_rumah"
+
+// KRAktif menyatakan bagian kunjungan rumah dipakai: layanan Kunjungan rumah di Pustu, atau sub-layanan "Kunjungan
+// rumah" yang dicentang pada Kunjungan Sehat.
+func KRAktif(k loket.Kunjungan, e Encounter) bool {
+	return LayananKunjunganRumah(k) || contains(e.Multi["layanan"], SubLayananKR)
+}
+
 // SyaratSelesaiKR mengembalikan alasan kunjungan rumah belum boleh diselesaikan.
 func (c *Catalog) SyaratSelesaiKR(e Encounter) []string {
 	var out []string

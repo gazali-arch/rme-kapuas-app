@@ -38,7 +38,7 @@ var Daftar = []Indikator{
 	{"TD", "Penduduk usia 18 tahun ke atas dengan tekanan darah terukur", "TD", "usia_18_plus_tahun"},
 	{"GULA", "Penduduk usia 18 tahun ke atas dengan gula darah diperiksa", "Gula", "usia_18_plus_tahun"},
 	{"SKILAS", "Lansia dengan skrining SKILAS lengkap", "SKILAS", "usia_lanjut_60_plus_tahun"},
-	{"KUNJ_RUMAH", "Sasaran yang dikunjungi di rumah oleh nakes Pustu", "Kunj. rumah", ""},
+	{"KUNJ_RUMAH", "Sasaran yang dikunjungi di rumah oleh nakes", "Kunj. rumah", ""},
 }
 
 // Baris adalah capaian satu indikator di satu desa.
@@ -112,7 +112,7 @@ func Hitung(lk *loket.Store, rj *rajal.Store, u loket.Unit, desa []loket.DesaOps
 		if umur >= 60 && rj.Cat.Geriatri(f).SKILASLengkap {
 			tandai("SKILAS")
 		}
-		if b.K.Layanan == loket.LayananKunjunganRumah {
+		if rajal.KRAktif(b.K, e) {
 			tandai("KUNJ_RUMAH")
 		}
 	}

@@ -488,7 +488,7 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 	}
 	d.KunjNeo, d.NeoSaran = KunjunganNeonatal, SaranKN(UmurHari(row.P, b.Now))
 	d.K1Pustu = RisikoK1Pustu(row.K, e.Fields)
-	if LayananKunjunganRumah(row.K) {
+	if KRAktif(row.K, e) {
 		k := &halamanKR{Cat: h.s.Cat.KR, Bahaya: e.Fields["kr_hasil"] == KRHasilTandaBahaya}
 		for _, x := range k.Cat.Kelompok {
 			k.Kelompok = append(k.Kelompok, Pilihan{Nilai: x.Kode, Label: x.Teks, On: contains(e.Multi["kr_kelompok"], x.Kode)})
@@ -909,8 +909,10 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 				syarat = append(syarat, h.s.Cat.SyaratSelesaiPTM(e.Fields, row.P.JK, umur)...)
 			}
 		}
-		if LayananKunjunganRumah(row.K) {
-			syarat = removeStr(syarat, syaratPilihLayanan)
+		if KRAktif(row.K, e) {
+			if LayananKunjunganRumah(row.K) {
+				syarat = removeStr(syarat, syaratPilihLayanan)
+			}
 			syarat = append(syarat, h.s.Cat.SyaratSelesaiKR(e)...)
 		}
 		if contains(e.Multi["layanan"], "neonatal") {

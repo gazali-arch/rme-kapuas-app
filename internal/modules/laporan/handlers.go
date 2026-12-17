@@ -86,6 +86,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/laporan/formulir-13.xlsx", h.kesakitanXLSX(h.f13))
 	mux.HandleFunc("GET /rme/laporan/wilayah", h.wilayah)
 	mux.HandleFunc("GET /rme/laporan/pws", h.pwsDesa)
+	mux.HandleFunc("GET /rme/laporan/kunjungan-rumah", h.kunjunganRumah)
 	mux.HandleFunc("GET /rme/laporan/sarana", h.sarana)
 	for _, fi := range h.FormIsian { // rute formulir isian (PMK dan Laporan Klaster) dari daftar berversi
 		f := strings.TrimPrefix(fi.Rute, "/rme/laporan/")

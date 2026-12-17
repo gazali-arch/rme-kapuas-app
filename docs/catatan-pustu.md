@@ -177,6 +177,9 @@ dipakai pula oleh laboratorium Puskesmas.
   pemantauan minum obat, pendampingan rujukan), kelompok sasaran (9 checklist hlm. 376–377 termasuk TBC dan malaria),
   kegiatan, hasil (4 hasil hlm. 379), dan tindak lanjut (selesai, kunjungan ulang, rujuk). Hasil tanda bahaya menampilkan
   catatan pedoman: rujuk segera. Syarat selesai: semua isian terpilih.
+- Di **Puskesmas**, kunjungan rumah dicatat dengan sub-layanan **Kunjungan rumah** pada Kunjungan Sehat (isian sama). Rekap
+  mingguan Puskesmas `/rme/laporan/kunjungan-rumah` (Kapus dan Admin) memuat kunjungan di titik layanan dan di gedung,
+  per hasil dan per desa; pasien di luar daftar desa masuk "Desa lain". Rekap Pustu hanya memuat kunjungan di titik layanan.
 - **Rekap mingguan** `/rme/pustu/mingguan` (hanya peran Pustu, desa penugasan): tiga angka menurut pedoman hlm. 380
   (keluarga berisiko dikunjungi Pustu, diberi pelayanan dan edukasi, dirujuk), rincian per hasil, dan daftar kunjungan.
   Dihitung dari kunjungan rumah yang sudah selesai, minggu Senin–Minggu WIB, 12 minggu terakhir.
@@ -211,7 +214,7 @@ Fitur yang dibangun untuk Pustu harus tersedia juga di Puskesmas bila belum ada 
 | PWS desa | `/rme/laporan/pws` per desa wilayah kerja | Sudah |
 | Bagan MTBS (klasifikasi) | Poli Anak (pasien 0–59 bulan) memakai bagian MTBS yang sama; merah diperingatkan bila RTL bukan rujuk FKRTL atau rawat inap | Sudah |
 | Skrining PTM dewasa dan lansia (SKILAS, AKS) | Sub-layanan "Skrining PTM (dewasa dan lansia)" pada Kunjungan Sehat Puskesmas, syarat sama dengan Pustu | Sudah |
-| Kunjungan rumah nakes dan rekap mingguan | Belum ada kunjungan rumah oleh nakes Puskesmas | **Belum**: layanan kunjungan rumah untuk Puskesmas dan rekapnya |
+| Kunjungan rumah nakes dan rekap mingguan | Sub-layanan "Kunjungan rumah" pada Kunjungan Sehat; rekap `/rme/laporan/kunjungan-rumah` per desa (Pustu dan gedung) | Sudah |
 | Obat pelimpahan, retribusi PoCT | Khusus Pustu | Tidak perlu |
 
 ## Persalinan di titik layanan
