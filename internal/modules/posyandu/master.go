@@ -183,7 +183,7 @@ func MuatMaster(fsys fs.FS, klinis *rajal.Catalog) (*Master, error) {
 			return nil, fmt.Errorf("kunjungan.csv baris %d: jenis %q tidak dikenal", i+2, r["jenis"])
 		}
 	}
-	for _, k := range []string{TindakRujukKR, TindakAjakKR} {
+	for _, k := range []string{TindakRujukKR, TindakAjakKR, TindakPantauKR} {
 		if _, ok := cariPilihan(m.Tindakan, k); !ok {
 			return nil, fmt.Errorf("kunjungan.csv: tindakan %s belum ada", k)
 		}

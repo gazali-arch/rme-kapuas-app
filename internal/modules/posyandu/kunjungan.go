@@ -14,6 +14,7 @@ import (
 
 	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
 
@@ -21,12 +22,16 @@ import (
 const (
 	TindakRujukKR = "KR-RUJUK"
 	TindakAjakKR  = "KR-AJAK"
+	// TindakPantauKR: sasaran yang oleh petugas Pustu dijadwalkan pemantauan lanjutan (kunjungan rumah). Kode generik:
+	// kader tidak menerima alasan atau diagnosisnya.
+	TindakPantauKR = "KR-PANTAU"
 )
 
 // Jangka daftar tindak lanjut. Perlu konfirmasi Dinkes (docs/catatan-posyandu.md).
 const (
-	JangkaRujuk = 60 * 24 * time.Hour // hasil "perlu dirujuk" dipantau 60 hari
-	jangkaCari  = 92 * 24 * time.Hour // catatan yang ditelusuri untuk menyusun daftar
+	JangkaRujuk  = 60 * 24 * time.Hour // hasil "perlu dirujuk" dipantau 60 hari
+	JangkaPantau = 60 * 24 * time.Hour // pemantauan lanjutan dari Pustu masuk daftar kader selama 60 hari
+	jangkaCari   = 92 * 24 * time.Hour // catatan yang ditelusuri untuk menyusun daftar
 )
 
 // KunjunganRumah adalah hasil satu kunjungan rumah kader. Tidak dapat diubah atau dihapus.
@@ -64,6 +69,43 @@ type PenyimpanKunjungan interface {
 	MuatKunjunganSejak(ctx context.Context, sejak time.Time) ([]KunjunganRumah, error)
 }
 
+// Pantau adalah sasaran yang dijadwalkan pemantauan lanjutan oleh petugas Pustu. Hanya identitas dan waktu; alasannya
+// tidak dibawa ke modul Posyandu.
+type Pantau struct {
+	PasienID string
+	Sejak    time.Time
+}
+
+// SumberPantau mengembalikan fungsi untuk Store.Pantau: sasaran yang tinggal di desa Posyandu dan pemeriksaan Pustu-nya
+// yang sudah selesai memilih rencana tindak lanjut "Pemantauan lanjutan" dalam JangkaPantau. Hanya keberadaan rencana itu
+// yang dibaca, bukan isi pemeriksaan.
+func SumberPantau(lk *loket.Store, rj *rajal.Store) func(unit, posyandu string, now time.Time) []Pantau {
+	return func(unit, posyandu string, now time.Time) []Pantau {
+		pos, ok := lk.PosyanduByID(posyandu)
+		if !ok {
+			return nil
+		}
+		desa, ok := lk.DesaByKode(pos.KodeDesa)
+		if !ok {
+			return nil
+		}
+		terakhir := map[string]time.Time{}
+		for _, b := range lk.KunjunganPeriode(lk.UnitByID(unit), now.Add(-JangkaPantau), now.Add(time.Second)) {
+			if b.K.TitikLayanan == "" || b.P.Desa != desa.Nama {
+				continue
+			}
+			if e := rj.Get(b.K.ID); e.Selesai && e.Fields["rtl"] == rajal.RTLPemantauanLanjutan && b.K.Daftar.After(terakhir[b.P.ID]) {
+				terakhir[b.P.ID] = b.K.Daftar
+			}
+		}
+		out := make([]Pantau, 0, len(terakhir))
+		for pid, t := range terakhir {
+			out = append(out, Pantau{PasienID: pid, Sejak: t})
+		}
+		return out
+	}
+}
+
 // Terlayani memeriksa apakah sasaran tercatat berkunjung ke Puskesmas atau jejaringnya setelah waktu tertentu.
 type Terlayani func(pasienID string, sejak time.Time) bool
 
@@ -90,6 +132,20 @@ func (s *Store) daftar(unit, posyandu string, now time.Time, terlayani Terlayani
 	ini := awalBulan(now)
 	lalu := ini.AddDate(0, -1, 0)
 	var out []TindakLanjut
+	// belumTutup memeriksa kunjungan rumah yang sudah mencatat hasil; true bila tindak lanjut masih terbuka.
+	belumTutup := func(t *TindakLanjut) bool {
+		for _, k := range s.kr {
+			if k.Unit != unit || k.PasienID != t.PasienID || k.Kode != t.Kode || k.Waktu.Before(t.Sejak) {
+				continue
+			}
+			if h, _ := cariPilihan(s.M.HasilKR, k.Hasil); h.Tutup {
+				return false
+			}
+			salinan := *k
+			t.Terakhir = &salinan
+		}
+		return true
+	}
 	for pid, c := range akhir {
 		var t TindakLanjut
 		switch {
@@ -100,25 +156,37 @@ func (s *Store) daftar(unit, posyandu string, now time.Time, terlayani Terlayani
 		default:
 			continue
 		}
-		tutup := false
-		for _, k := range s.kr {
-			if k.Unit != unit || k.PasienID != pid || k.Kode != t.Kode || k.Waktu.Before(t.Sejak) {
-				continue
-			}
-			if h, _ := cariPilihan(s.M.HasilKR, k.Hasil); h.Tutup {
-				tutup = true
-			} else {
-				salinan := *k
-				t.Terakhir = &salinan
-			}
-		}
-		if !tutup {
+		if belumTutup(&t) {
 			out = append(out, t)
 		}
 	}
+	if s.Pantau != nil {
+		ada := map[string]bool{}
+		for _, t := range out {
+			ada[t.PasienID+"|"+t.Kode] = true
+		}
+		for _, p := range s.Pantau(unit, posyandu, now) {
+			if now.Sub(p.Sejak) > JangkaPantau || ada[p.PasienID+"|"+TindakPantauKR] {
+				continue
+			}
+			t := TindakLanjut{PasienID: p.PasienID, Kode: TindakPantauKR, Sejak: p.Sejak}
+			if belumTutup(&t) {
+				out = append(out, t)
+			}
+		}
+	}
+	urutan := func(kode string) int {
+		switch kode {
+		case TindakRujukKR:
+			return 0
+		case TindakPantauKR:
+			return 1
+		}
+		return 2
+	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Kode != out[j].Kode {
-			return out[i].Kode == TindakRujukKR
+			return urutan(out[i].Kode) < urutan(out[j].Kode)
 		}
 		if !out[i].Sejak.Equal(out[j].Sejak) {
 			return out[i].Sejak.Before(out[j].Sejak)

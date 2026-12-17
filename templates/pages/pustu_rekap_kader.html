@@ -1,0 +1,32 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "pustu_head" .}}
+{{if not .AdaDesa}}
+<section class="card"><div class="empty">{{icon "map-pin"}}<p>{{.Alasan}}</p></div></section>
+{{else if not .Kader}}
+<section class="card"><div class="empty">{{icon "clipboard-list"}}<p>Rekap kader belum tersedia di lingkungan ini.</p></div></section>
+{{else}}
+<section class="card" aria-labelledby="h-kader">
+  <h2 id="h-kader">Laporan mingguan kader · Desa {{.Desa.Nama}}</h2>
+  <p class="muted small">Kader Posyandu melapor setiap minggu: jumlah sasaran pada kunjungan rumah yang tidak mengakses layanan, tidak patuh pengobatan, memiliki tanda bahaya, atau bergejala TBC atau malaria (Pedoman Kerja Pustu 2024 hlm. 380). Hanya angka tanpa nama. <a href="/rme/pustu">Kembali ke Pustu</a></p>
+  <form class="inline-form" method="get" action="/rme/pustu/rekap-kader">
+    <label class="small" for="minggu">Minggu (Senin–Minggu)</label>
+    <select class="form-select" id="minggu" name="minggu">{{range .PilKader}}<option value="{{.Nilai}}" {{if eq .Nilai $.Mgg}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    <button class="btn btn-outline" type="submit">Tampilkan</button>
+  </form>
+  <p class="small"><strong class="mono">{{.Kader.Sudah}}</strong> dari <strong class="mono">{{.Kader.Jumlah}}</strong> Posyandu di desa ini sudah melapor.</p>
+  {{if .Kader.Baris}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>Posyandu</th><th>Laporan</th><th class="r">Tidak akses layanan</th><th class="r">Tidak patuh berobat</th><th class="r">Tanda bahaya</th></tr></thead>
+    <tbody>{{range .Kader.Baris}}<tr>
+      <td>{{.Pos.Nama}}</td>
+      <td class="small">{{if .Sudah}}<span class="chip st-ok">Sudah</span> {{.Waktu}}<br><span class="muted">{{.Oleh}}</span>{{else}}<span class="chip st-wait">Belum melapor</span>{{end}}</td>
+      <td class="r mono">{{if .Sudah}}{{.TidakAkses}}{{else}}–{{end}}</td><td class="r mono">{{if .Sudah}}{{.TidakPatuh}}{{else}}–{{end}}</td><td class="r mono">{{if .Sudah}}{{.TandaBahaya}}{{else}}–{{end}}</td>
+    </tr>{{end}}</tbody>
+    <tfoot><tr><th colspan="2">Jumlah desa</th><th class="r mono">{{.Kader.TidakAkses}}</th><th class="r mono">{{.Kader.TidakPatuh}}</th><th class="r mono">{{.Kader.TandaBahaya}}</th></tr></tfoot>
+  </table>
+  <p class="small">Sasaran bergejala TBC atau malaria (jumlah seluruh desa): <strong class="mono">{{.Kader.GejalaTB}}</strong>. Angka ini tidak dipisah per Posyandu.</p>
+  {{else}}<div class="empty">{{icon "clipboard-list"}}<p>Desa ini belum punya Posyandu di data master.</p></div>{{end}}
+</section>
+{{end}}
+{{end}}

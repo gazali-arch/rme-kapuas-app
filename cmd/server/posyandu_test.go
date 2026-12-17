@@ -454,3 +454,48 @@ func TestKualitasDataIndividu(t *testing.T) {
 		t.Errorf("kader membuka kualitas data = %d, want 403", code)
 	}
 }
+
+// TestRekapMingguanKader: kader melapor angka mingguan; nakes Pustu melihat status laporan Posyandu di desanya; peran
+// lain ditolak.
+func TestRekapMingguanKader(t *testing.T) {
+	srv := testServer(t)
+	kader := masuk(t, srv, "kader1")
+	code, page, _ := kader.get(t, "/rme/posyandu/rekap-mingguan", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Rekap mingguan kunjungan rumah") || !strings.Contains(page, "Bergejala TBC atau malaria") {
+		t.Fatalf("form rekap mingguan = %d", code)
+	}
+	m := regexp.MustCompile(`name="client_mutation_id" value="([0-9a-f]{32})"`).FindStringSubmatch(page)
+	mg := regexp.MustCompile(`name="minggu" value="(\d{4}-\d{2}-\d{2})"`).FindStringSubmatch(page)
+	if m == nil || mg == nil {
+		t.Fatal("form rekap harus memuat client_mutation_id dan minggu")
+	}
+	isi := url.Values{"client_mutation_id": {m[1]}, "minggu": {mg[1]}, "tidak_akses": {"2"}, "tidak_patuh": {"1"}, "tanda_bahaya": {"0"}, "gejala_tb_malaria": {"3"}}
+	code, _, h := kader.do(t, kader.tahan, http.MethodPost, "/rme/posyandu/rekap-mingguan", isi, nil)
+	if code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "ok=1") {
+		t.Fatalf("simpan rekap = %d ke %q", code, h.Get("Location"))
+	}
+	_, page, _ = kader.get(t, "/rme/posyandu/rekap-mingguan?minggu="+mg[1], nil)
+	if !strings.Contains(page, "Sudah dilapor") || !strings.Contains(page, `id="tidak_akses" name="tidak_akses" inputmode="numeric" required value="2"`) {
+		t.Error("rekap tersimpan harus tampil kembali")
+	}
+	isi.Set("client_mutation_id", "0123456789abcdef0123456789abcdef")
+	isi.Set("tanda_bahaya", "1000")
+	if _, _, h := kader.do(t, kader.tahan, http.MethodPost, "/rme/posyandu/rekap-mingguan", isi, nil); !strings.Contains(h.Get("Location"), "galat=") {
+		t.Errorf("jumlah di luar batas harus ditolak: %q", h.Get("Location"))
+	}
+
+	pu := tamu(t, srv)
+	if code, j, _ := pu.masukCoba(t, "pustu1", "demo"); code != http.StatusOK || !j.OK {
+		t.Fatalf("masuk pustu1 = %d", code)
+	}
+	code, page, _ = pu.get(t, "/rme/pustu/rekap-kader", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Laporan mingguan kader") || !strings.Contains(page, "Posyandu di desa ini sudah melapor") {
+		t.Errorf("rekap kader untuk Pustu = %d", code)
+	}
+	if code, _, _ := pu.get(t, "/rme/posyandu/rekap-mingguan", nil); code != http.StatusForbidden {
+		t.Errorf("form rekap untuk nakes Pustu = %d, want 403", code)
+	}
+	if code, _, _ := kader.get(t, "/rme/pustu/rekap-kader", nil); code != http.StatusForbidden {
+		t.Errorf("rekap kader untuk kader = %d, want 403", code)
+	}
+}

@@ -16,6 +16,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/posyandu"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pws"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
@@ -34,6 +35,8 @@ type Handler struct {
 	Farmasi *apotek.Store
 	// Inap menyimpan catatan persalinan di titik layanan (formulir PONED yang sama). nil: tombol persalinan tidak tampil.
 	Inap *ranap.Store
+	// Posyandu menyimpan laporan mingguan kader. nil: rekap kader tidak tersedia.
+	Posyandu *posyandu.Store
 	// Sasaran memberi sasaran tahunan desa untuk PWS desa. nil: kolom sasaran kosong.
 	Sasaran pws.SasaranFn
 }
@@ -58,6 +61,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/pustu/persalinan/{vid}", h.persalinan)
 	mux.HandleFunc("GET /rme/pustu/mingguan", h.mingguan)
 	mux.HandleFunc("GET /rme/pustu/pws", h.pwsDesa)
+	mux.HandleFunc("GET /rme/pustu/rekap-kader", h.rekapKader)
 	// Rekap per titik layanan untuk Puskesmas induk (izin laporan, awalan /rme/laporan).
 	mux.HandleFunc("GET /rme/laporan/jejaring", h.rekapUnit)
 }
@@ -105,6 +109,9 @@ type page struct {
 	Periode string
 	Bulan   string
 	Pilihan []pilihanBulan
+	// Laporan mingguan kader.
+	Kader    *RekapKader
+	PilKader []pilihanBulan
 	// Ringkasan PWS desa.
 	PWS      *pws.Desa
 	PWSTahun int
