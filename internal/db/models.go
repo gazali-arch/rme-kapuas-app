@@ -314,6 +314,17 @@ type PosyanduKunjunganRumah struct {
 	Oleh             string
 }
 
+type PosyanduRekapMingguan struct {
+	ID               string
+	ClientMutationID string
+	FacilityID       string
+	PosyanduID       string
+	Minggu           time.Time
+	SubmittedAt      time.Time
+	Isi              []byte
+	Oleh             string
+}
+
 type RawatInap struct {
 	ID              string
 	Nomor           int32

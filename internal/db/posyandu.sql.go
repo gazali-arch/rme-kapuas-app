@@ -60,6 +60,31 @@ func (q *Queries) KunjunganRumahSejak(ctx context.Context, sejak time.Time) ([][
 	return items, nil
 }
 
+const rekapMingguanSejak = `-- name: RekapMingguanSejak :many
+SELECT isi FROM posyandu_rekap_mingguan WHERE submitted_at >= $1 ORDER BY submitted_at, id
+`
+
+// Filter tanggal wajib.
+func (q *Queries) RekapMingguanSejak(ctx context.Context, sejak time.Time) ([][]byte, error) {
+	rows, err := q.db.Query(ctx, rekapMingguanSejak, sejak)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items [][]byte
+	for rows.Next() {
+		var isi []byte
+		if err := rows.Scan(&isi); err != nil {
+			return nil, err
+		}
+		items = append(items, isi)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const simpanCatatanPosyandu = `-- name: SimpanCatatanPosyandu :execrows
 INSERT INTO posyandu_catatan (id, client_mutation_id, facility_id, posyandu_id, patient_id, kelompok, visited_at, isi, oleh)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -127,6 +152,41 @@ func (q *Queries) SimpanKunjunganRumah(ctx context.Context, arg SimpanKunjunganR
 		arg.Kode,
 		arg.Hasil,
 		arg.VisitedAt,
+		arg.Isi,
+		arg.Oleh,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const simpanRekapMingguan = `-- name: SimpanRekapMingguan :execrows
+INSERT INTO posyandu_rekap_mingguan (id, client_mutation_id, facility_id, posyandu_id, minggu, submitted_at, isi, oleh)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (client_mutation_id) DO NOTHING
+`
+
+type SimpanRekapMingguanParams struct {
+	ID               string
+	ClientMutationID string
+	FacilityID       string
+	PosyanduID       string
+	Minggu           time.Time
+	SubmittedAt      time.Time
+	Isi              []byte
+	Oleh             string
+}
+
+// Sekali saja per client_mutation_id (AGENTS 7.3).
+func (q *Queries) SimpanRekapMingguan(ctx context.Context, arg SimpanRekapMingguanParams) (int64, error) {
+	result, err := q.db.Exec(ctx, simpanRekapMingguan,
+		arg.ID,
+		arg.ClientMutationID,
+		arg.FacilityID,
+		arg.PosyanduID,
+		arg.Minggu,
+		arg.SubmittedAt,
 		arg.Isi,
 		arg.Oleh,
 	)

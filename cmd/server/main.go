@@ -567,7 +567,6 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		return jml, ok
 	}
 	lap.PWS = ph.Sasaran
-	ph.Routes(mux)
 	posMaster, err := posyandu.MuatMaster(rmekapuas.Assets, cat)
 	if err != nil {
 		return nil, fmt.Errorf("data e-Posyandu: %w", err)
@@ -582,6 +581,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan e-Posyandu ke database: %w", err)
 		}
 	}
+	posCatat.Pantau = posyandu.SumberPantau(store, periksa) // pemantauan lanjutan dari Pustu masuk daftar kader
+	ph.Posyandu = posCatat
+	ph.Routes(mux)
 	posH := posyandu.New(cfg, rend, store, posCatat)
 	posH.Aset = rmekapuas.Assets // service worker mode tanpa sinyal
 	posH.Routes(mux)

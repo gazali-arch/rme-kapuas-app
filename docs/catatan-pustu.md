@@ -183,10 +183,19 @@ dipakai pula oleh laboratorium Puskesmas.
 - **Rekap mingguan** `/rme/pustu/mingguan` (hanya peran Pustu, desa penugasan): tiga angka menurut pedoman hlm. 380
   (keluarga berisiko dikunjungi Pustu, diberi pelayanan dan edukasi, dirujuk), rincian per hasil, dan daftar kunjungan.
   Dihitung dari kunjungan rumah yang sudah selesai, minggu Senin–Minggu WIB, 12 minggu terakhir.
-- **Belum**: rekap mingguan yang dilaporkan kader Posyandu ke Pustu (tidak mengakses layanan, tidak patuh berobat,
-  tanda bahaya, gejala TBC atau malaria). Perlu tabel baru dan form kader. Catatan privasi: AGENTS 11.7 melarang
-  indikator TB, HIV, dan ODGJ terpilah sampai level Posyandu, jadi angka TBC/malaria hanya boleh ditampilkan per desa.
-  Pemantauan lanjutan dari Pustu juga belum masuk otomatis ke daftar tindak lanjut kader.
+- **Laporan mingguan kader** (`/rme/posyandu/rekap-mingguan`, kader): empat angka per minggu (tidak mengakses layanan,
+  tidak patuh pengobatan, tanda bahaya, bergejala TBC atau malaria) sesuai pedoman hlm. 378–380. Hanya angka tanpa nama.
+  Boleh diisi atau dikoreksi untuk empat minggu terakhir; kiriman terbaru yang dipakai, semua kiriman tersimpan (tabel
+  `posyandu_rekap_mingguan`, migrasi 00038, tidak dapat diubah atau dihapus). Nakes Pustu melihat status tiap Posyandu
+  di desanya dan jumlah desa di `/rme/pustu/rekap-kader`. Angka TBC atau malaria **hanya ditampilkan sebagai jumlah
+  desa**, tidak per Posyandu (AGENTS 11.7).
+- **Pemantauan lanjutan Pustu ke kader**: pemeriksaan Pustu yang selesai dengan rencana tindak lanjut "Pemantauan lanjutan di
+  Posyandu/kunjungan rumah" masuk daftar kunjungan rumah kader Posyandu desa pasien selama 60 hari (perlu konfirmasi
+  Dinkes) dengan kode generik **KR-PANTAU** ("Kunjungi dan ingatkan sesuai arahan petugas Pustu"). Kader hanya melihat
+  nama, alamat, dan kode itu, tanpa alasan atau diagnosis. Bila beberapa Posyandu ada di satu desa, sasaran tampil di
+  semuanya; begitu satu kader mencatat "ditemui", sasaran keluar dari semua daftar Puskesmas itu.
+- **Belum**: umpan balik otomatis dari rekap kader ke tindak lanjut Pustu, dan pengiriman rekap kader dari mode tanpa
+  sinyal (rekap mingguan harus dikirim saat ada sinyal).
 
 ## PWS desa (ringkasan sederhana)
 

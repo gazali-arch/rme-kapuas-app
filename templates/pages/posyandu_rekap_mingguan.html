@@ -1,0 +1,34 @@
+{{define "layout"}}{{template "mobile_offline" .}}{{end}}
+{{define "m_app"}}e-Posyandu{{end}}
+{{define "m_brand"}}{{template "posyandu_brand" .}}{{end}}
+{{define "m_nav"}}{{template "posyandu_nav" .}}{{end}}
+{{define "m_masuk"}}/login/posyandu{{end}}
+{{define "content"}}
+{{template "posyandu_head" .}}
+{{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
+{{with .Pesan}}<p class="form-note warn" role="alert">{{.}}</p>{{end}}
+<section class="card" aria-labelledby="h-rm">
+  <h2 id="h-rm">{{icon "clipboard-list"}} Rekap mingguan kunjungan rumah</h2>
+  <p class="muted small">Lapor ke Pustu setiap minggu: jumlah sasaran pada kunjungan rumah minggu ini. Hanya angka, tanpa nama. Kirim ulang bila ada koreksi; yang dipakai adalah kiriman terakhir.</p>
+  <form method="get" action="/rme/posyandu/rekap-mingguan" class="inline-form">
+    <label class="small" for="minggu-pilih">Minggu (Senin–Minggu)</label>
+    <select class="form-select" id="minggu-pilih" name="minggu">{{range .PilMingguRM}}<option value="{{.Nilai}}" {{if eq .Nilai $.MingguRM}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    <button class="btn btn-outline btn-sm" type="submit">Pilih</button>
+  </form>
+  {{with .RM}}<p class="small"><span class="chip st-ok">Sudah dilapor</span> {{tgl .Waktu}} {{jam .Waktu}} oleh {{.Oleh}}</p>{{end}}
+  <form method="post" action="/rme/posyandu/rekap-mingguan">
+    <input type="hidden" name="client_mutation_id" value="{{.Mutasi}}">
+    <input type="hidden" name="minggu" value="{{.MingguRM}}">
+    {{$v := .RM}}
+    <div class="row2">
+      <div><label class="form-label" for="tidak_akses">Tidak mengakses layanan kesehatan</label><input class="form-input mono" id="tidak_akses" name="tidak_akses" inputmode="numeric" required value="{{if $v}}{{$v.TidakAkses}}{{else}}0{{end}}"></div>
+      <div><label class="form-label" for="tidak_patuh">Tidak patuh pengobatan</label><input class="form-input mono" id="tidak_patuh" name="tidak_patuh" inputmode="numeric" required value="{{if $v}}{{$v.TidakPatuh}}{{else}}0{{end}}"></div>
+      <div><label class="form-label" for="tanda_bahaya">Memiliki tanda bahaya</label><input class="form-input mono" id="tanda_bahaya" name="tanda_bahaya" inputmode="numeric" required value="{{if $v}}{{$v.TandaBahaya}}{{else}}0{{end}}"></div>
+      <div><label class="form-label" for="gejala_tb_malaria">Bergejala TBC atau malaria</label><input class="form-input mono" id="gejala_tb_malaria" name="gejala_tb_malaria" inputmode="numeric" required value="{{if $v}}{{$v.GejalaTBMalaria}}{{else}}0{{end}}"></div>
+    </div>
+    <p class="muted small">Isi 0 bila tidak ada. Sasaran dengan tanda bahaya harus segera dirujuk ke tenaga kesehatan Pustu atau Puskesmas saat kunjungan, jangan menunggu laporan mingguan.</p>
+    <button class="btn btn-primary" type="submit">{{icon "badge-check"}} Kirim rekap</button>
+    <a class="btn btn-ghost" href="/rme/posyandu">Kembali ke beranda</a>
+  </form>
+</section>
+{{end}}

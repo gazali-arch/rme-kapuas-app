@@ -52,6 +52,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/posyandu/cadangan.json", h.cadangan)
 	mux.HandleFunc("GET /rme/posyandu/kunjungan", h.kunjungan)
 	mux.HandleFunc("POST /rme/posyandu/kunjungan/{pid}", h.kunjunganSimpan)
+	mux.HandleFunc("GET /rme/posyandu/rekap-mingguan", h.rekapMingguan)
+	mux.HandleFunc("POST /rme/posyandu/rekap-mingguan", h.rekapMingguanSimpan)
 	mux.HandleFunc("GET /rme/posyandu/impor", h.imporHalaman)
 	mux.HandleFunc("GET /rme/posyandu/impor/templat/{berkas}", h.imporTemplat)
 	mux.HandleFunc("POST /rme/posyandu/impor", h.imporPratinjau)
@@ -112,6 +114,11 @@ type page struct {
 	// Daftar kunjungan rumah.
 	TL       []BarisTL
 	JumlahTL int
+
+	// Rekap mingguan ke Pustu.
+	RM          *RekapMingguan
+	MingguRM    string
+	PilMingguRM []PilihanMinggu
 
 	// Impor Excel: pratinjau dry-run.
 	ImpKelompok                            Kelompok
