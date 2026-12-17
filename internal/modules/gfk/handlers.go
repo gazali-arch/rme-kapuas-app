@@ -471,6 +471,12 @@ func (h *Handler) sbbkCetak(w http.ResponseWriter, r *http.Request) {
 	}
 	h.lk.Catat(h.oleh(r), "PRINT SBBK", sb.Nomor)
 	p.Berhasil = ""
+	switch r.URL.Query().Get("pdf") {
+	case "tidak":
+		p.Pesan = "PDF ber-QR belum dapat dibuat karena Typst belum terpasang di server ini."
+	case "gagal":
+		p.Pesan = "PDF belum dapat dibuat. Coba lagi."
+	}
 	if r.URL.Query().Get("baru") == "1" {
 		p.Berhasil = "SBBK tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
 	}
