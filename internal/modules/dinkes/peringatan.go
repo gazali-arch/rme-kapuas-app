@@ -42,6 +42,7 @@ type Peringatan struct {
 	Unit             loket.Unit
 	Kasus, Meninggal int
 	Alasan           string
+	Usulan           bool // aturan SKDR belum diverifikasi Dinkes
 }
 
 // Evaluasi menjumlahkan kasus per penyakit dan mencari Puskesmas yang mencapai ambang. kasus berisi hasil KasusW2 per
@@ -222,6 +223,7 @@ func (h *Handler) peringatanDini(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	d.Baris, d.Notif = Evaluasi(h.lk.Units, kasus, func(kode string) Ambang { return h.ambangSKDR(kode, awal) })
+	d.Notif = append(d.Notif, h.peringatanAturan(awal, kasus, d.Notif)...)
 	for _, b := range d.Baris {
 		if b.Status == "tanpa_ambang" {
 			d.TanpaAmbang++
@@ -269,4 +271,27 @@ func (d *halamanDini) bangunPeta(w *publicportal.Wilayah, units []loket.Unit, ka
 		n := sebaran[kunciKecamatan(k.Nama)]
 		d.Bentuk = append(d.Bentuk, BentukKecamatan{Nama: k.Nama, D: w.Proj.PathD(k.Polys), Kasus: n, Tingkat: Tingkat(n, d.Maks)})
 	}
+}
+
+// peringatanAturan menambah peringatan dari aturan SKDR (naik atau satu kasus) untuk Puskesmas dan penyakit yang belum
+// tercatat pada daftar peringatan ambang tetap. Pembanding "periode sebelumnya" adalah minggu sebelumnya.
+func (h *Handler) peringatanAturan(awal time.Time, kini map[string][]laporan.KasusPenyakit, ada []Peringatan) []Peringatan {
+	if h.Pantauan == nil || len(h.Aturan) == 0 {
+		return nil
+	}
+	lalu := map[string][]laporan.KasusPenyakit{}
+	for _, u := range h.lk.Units {
+		lalu[u.ID] = h.Pantauan.KasusW2(u, awal.AddDate(0, 0, -7))
+	}
+	sudah := map[string]bool{}
+	for _, n := range ada {
+		sudah[n.Unit.ID+"|"+n.Kode] = true
+	}
+	var out []Peringatan
+	for _, n := range EvaluasiAturan(h.lk.Units, kini, lalu, h.Aturan) {
+		if !sudah[n.Unit.ID+"|"+n.Kode] {
+			out = append(out, n)
+		}
+	}
+	return out
 }

@@ -19,7 +19,7 @@
   {{if .Notif}}
   <div class="tabel-geser"><table class="lk-tbl compact">
     <thead><tr><th>Penyakit</th><th>Puskesmas</th><th class="r">Kasus</th><th class="r">Meninggal</th><th>Sebab</th></tr></thead>
-    <tbody>{{range .Notif}}<tr class="prio"><td>{{icon "triangle-alert"}} {{.Nama}}</td><td>{{.Unit.Nama}}</td><td class="r mono">{{.Kasus}}</td><td class="r mono">{{.Meninggal}}</td><td class="small">{{.Alasan}}</td></tr>{{end}}</tbody>
+    <tbody>{{range .Notif}}<tr class="prio"><td>{{icon "triangle-alert"}} {{.Nama}}</td><td>{{.Unit.Nama}}</td><td class="r mono">{{.Kasus}}</td><td class="r mono">{{.Meninggal}}</td><td class="small">{{.Alasan}}{{if .Usulan}} <span class="chip st-wait" title="Aturan dari Pedoman SKDR 2023, belum diverifikasi petugas surveilans Dinkes">Aturan usulan</span>{{end}}</td></tr>{{end}}</tbody>
   </table></div>
   {{else}}<div class="empty">{{icon "badge-check"}}<p>Tidak ada Puskesmas yang mencapai ambang peringatan pada minggu ini.</p></div>{{end}}
   {{if .TanpaAmbang}}<p class="form-note warn" role="note">{{.TanpaAmbang}} penyakit memiliki kasus tetapi ambang peringatannya belum ditetapkan, sehingga belum dapat memicu peringatan. Tetapkan di <a href="/dinkes/konfigurasi?jenis=ambang_skdr">Konfigurasi Berversi</a> (Ambang peringatan SKDR).</p>{{end}}

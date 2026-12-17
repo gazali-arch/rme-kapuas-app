@@ -207,3 +207,56 @@ func TestUbinOSMSejajarDanTerbatas(t *testing.T) {
 		t.Error("batas 0 ubin harus menghasilkan kosong")
 	}
 }
+
+func TestMuatAturanSKDR(t *testing.T) {
+	a, err := MuatAturanSKDR(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	by := map[string]AturanSKDR{}
+	for _, x := range a {
+		by[x.Kode] = x
+		if x.Diverifikasi {
+			t.Errorf("aturan %s belum boleh berstatus terverifikasi sebelum Dinkes memeriksa", x.Kode)
+		}
+	}
+	if by["A"].Jenis != "naik" || by["A"].Ambang != 2 || by["L"].Jenis != "kasus" || by["L"].Ambang != 1 {
+		t.Errorf("aturan A atau L tidak sesuai: %+v %+v", by["A"], by["L"])
+	}
+}
+
+// Aturan naik membandingkan dengan minggu sebelumnya; aturan satu kasus memicu pada kasus pertama; Puskesmas yang tidak
+// mengisi tidak dievaluasi.
+func TestEvaluasiAturanSKDR(t *testing.T) {
+	u := units(t)
+	aturan := []AturanSKDR{{Kode: "A", Nama: "Diare Akut", Jenis: "naik", Ambang: 2}, {Kode: "L", Nama: "Tersangka Difteri", Jenis: "kasus", Ambang: 1}}
+	kini := map[string][]laporan.KasusPenyakit{
+		u[0].ID: {{Kode: "A", Kasus: 6, Ada: true}, {Kode: "L", Kasus: 0, Ada: true}},
+		u[1].ID: {{Kode: "A", Kasus: 5, Ada: true}, {Kode: "L", Kasus: 1, Ada: true}},
+		u[2].ID: {{Kode: "A", Kasus: 9, Ada: false}},
+	}
+	lalu := map[string][]laporan.KasusPenyakit{
+		u[0].ID: {{Kode: "A", Kasus: 3, Ada: true}},
+		u[1].ID: {{Kode: "A", Kasus: 3, Ada: true}},
+		u[2].ID: {{Kode: "A", Kasus: 1, Ada: true}},
+	}
+	hasil := EvaluasiAturan(u, kini, lalu, aturan)
+	var gotA, gotL []string
+	for _, p := range hasil {
+		if !p.Usulan {
+			t.Errorf("aturan belum diverifikasi harus berstatus usulan: %+v", p)
+		}
+		if p.Kode == "A" {
+			gotA = append(gotA, p.Unit.ID)
+		} else {
+			gotL = append(gotL, p.Unit.ID)
+		}
+	}
+	// 6 dari 3 = tepat dua kali (memicu); 5 dari 3 kurang dari dua kali; 9 tanpa isian tidak dihitung.
+	if len(gotA) != 1 || gotA[0] != u[0].ID {
+		t.Errorf("peringatan A = %v, want hanya %s", gotA, u[0].ID)
+	}
+	if len(gotL) != 1 || gotL[0] != u[1].ID {
+		t.Errorf("peringatan L = %v, want hanya %s", gotL, u[1].ID)
+	}
+}

@@ -65,3 +65,10 @@
 - `mtbs-klasifikasi.csv`: 66 klasifikasi per bagian MTBS/MTBM dari Bagan MTBS 2022 (`rme-kapuas-referensi/juknis/mtbs/bagan-mtbs-2022.pdf`). Kolom: `versi`, `domain` (kode di `mtbs-domain.csv`), `kode`, `nama`, `halaman` (halaman cetak bagan). Hanya nama klasifikasi; warna, kriteria, dan tindakan belum dimasukkan.
 - `ptm-skrining.csv`: 16 butir skrining paket layanan dewasa dan lansia di Pustu (Pedoman Kerja Pustu 2024 hlm. 218, 223, 226, 230). Kolom: `versi`, `kode`, `label`, `jenis` (`ukur` = dihitung dari pengukuran, `catat` = hasil dicatat petugas), `halaman`, `sumber`.
 - `kunjungan-rumah.csv`: pilihan isian kunjungan rumah khusus nakes Pustu (Pedoman Kerja Pustu 2024 hlm. 375–380). Kolom: `versi`, `jenis` (`alasan`, `kelompok`, `kegiatan`, `hasil`, `tindak`), `kode`, `teks`, `halaman`, `sumber`.
+
+## skdr-aturan.csv
+Aturan peringatan wabah SKDR per kode penyakit Formulir 17 (W2), dari Pedoman SKDR 2023 Lampiran 3 (hlm. 82-86). Jenis `naik`: kasus
+minggu ini minimal `ambang` kali minggu lalu; jenis `kasus`: minimal `ambang` kasus minggu ini. Pembanding adalah minggu sebelumnya
+(keputusan Zali, Desember 2026). Seluruh baris `diverifikasi=belum`: peringatannya tampil dengan tanda "Aturan usulan" sampai petugas
+surveilans Dinkes memeriksa. Penyakit yang kriterianya bukan hitungan sederhana (G jaundis klaster, Q antraks, R, S, T, U, V, W, Y, Z,
+AC) belum diisi dan perlu aturan dari Dinkes. Syarat tambahan jenis `naik`: minimal `ambang` kasus pada minggu ini (perlu konfirmasi).
