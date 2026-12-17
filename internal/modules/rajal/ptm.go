@@ -63,6 +63,15 @@ func LayananPTMLansia(k loket.Kunjungan) bool {
 	return k.Layanan == loket.LayananPTM || k.Layanan == loket.LayananLansia
 }
 
+// PTMAktif menyatakan bagian skrining PTM dipakai: layanan PTM atau Lansia di Pustu, atau sub-layanan "Skrining PTM"
+// yang dicentang pada Kunjungan Sehat (Puskesmas maupun Pustu).
+func PTMAktif(k loket.Kunjungan, e Encounter) bool {
+	return LayananPTMLansia(k) || contains(e.Multi["layanan"], SubLayananPTM)
+}
+
+// SubLayananPTM adalah nilai sub-layanan Kunjungan Sehat untuk skrining PTM dewasa dan lansia.
+const SubLayananPTM = "ptm"
+
 // HasilPTM memilih hasil pengukuran yang relevan untuk skrining PTM (IMT, lingkar perut, tekanan darah, gula darah).
 func (c *Catalog) HasilPTM(f map[string]string, jk string) []HasilCKG {
 	var out []HasilCKG

@@ -498,7 +498,7 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 		}
 		d.KR = k
 	}
-	if LayananPTMLansia(row.K) {
+	if PTMAktif(row.K, e) {
 		umur := UmurTahun(row.P, b.Now)
 		p := &halamanPTM{Lansia: umur >= 60, Opsi: OpsiPTM, Err: ValidasiCKG(e.Fields)}
 		for _, x := range h.s.Cat.PTM {
@@ -562,7 +562,7 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 		errs := Validasi(e.Fields)
 		if ModeSehat(row.K) {
 			errs = h.s.Cat.ValidasiSehat(e.Fields, e.Multi["layanan"], b.Now)
-			if LayananPTMLansia(row.K) {
+			if PTMAktif(row.K, e) {
 				for k, v := range ValidasiCKG(e.Fields) {
 					errs[k] = v
 				}
@@ -896,10 +896,18 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	}
 	if ModeSehat(row.K) {
 		syarat := h.s.Cat.SyaratSelesaiSehat(e, b.Now)
-		if LayananPTMLansia(row.K) {
-			// Skrining PTM dan lansia tidak memakai pilihan sub-layanan; syaratnya pengukuran dan skrining geriatri.
-			syarat = removeStr(syarat, syaratPilihLayanan)
-			syarat = append(syarat, h.s.Cat.SyaratSelesaiPTM(e.Fields, row.P.JK, UmurTahun(row.P, b.Now))...)
+		if PTMAktif(row.K, e) {
+			// Layanan Pustu PTM dan Lansia tidak memakai pilihan sub-layanan. Di Puskesmas, skrining PTM dipilih sebagai
+			// sub-layanan. Syaratnya pengukuran dasar dan, untuk lansia, skrining geriatri.
+			if LayananPTMLansia(row.K) {
+				syarat = removeStr(syarat, syaratPilihLayanan)
+			}
+			umur := UmurTahun(row.P, b.Now)
+			if umur >= 0 && umur < UsiaMinCKGDewasa {
+				syarat = append(syarat, "Skrining PTM untuk usia 18 tahun ke atas; pasien ini belum 18 tahun.")
+			} else {
+				syarat = append(syarat, h.s.Cat.SyaratSelesaiPTM(e.Fields, row.P.JK, umur)...)
+			}
 		}
 		if LayananKunjunganRumah(row.K) {
 			syarat = removeStr(syarat, syaratPilihLayanan)

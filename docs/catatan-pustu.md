@@ -152,6 +152,8 @@ dipakai pula oleh laboratorium Puskesmas.
 - Layanan **PTM dewasa** (18–59 tahun) dan **Lansia** (60 tahun ke atas) memakai layar Kunjungan Sehat dengan bagian
   **Skrining PTM** (dan **Skrining geriatri** untuk lansia). Sub-layanan imunisasi, ANC, dan lainnya tetap tampil tetapi
   tidak wajib dipilih pada dua layanan ini.
+- Di **Puskesmas**, bagian yang sama muncul pada Kunjungan Sehat bila sub-layanan **Skrining PTM (dewasa dan lansia)**
+  dicentang dan disimpan. Pasien di bawah 18 tahun ditolak; pasien 60 tahun ke atas otomatis mendapat SKILAS dan AKS.
 - **Dihitung dari pengukuran** dengan ambang CKG yang sama (`data/klinis/ambang-ckg.csv`): obesitas (IMT dan lingkar
   perut), hipertensi (tekanan darah; bila pengukuran pertama ≥140/90 diulang dan dirata-rata), dan diabetes (GDS, GDP;
   GDS pertama ≥140 diulang). Berat, tinggi, dan tekanan darah pertama diisi di bagian tanda vital.
@@ -208,7 +210,7 @@ Fitur yang dibangun untuk Pustu harus tersedia juga di Puskesmas bila belum ada 
 | Klaim JKN non-kapitasi (`/rme/klaim`) | Mencakup gedung dan Pustu | Sudah |
 | PWS desa | `/rme/laporan/pws` per desa wilayah kerja | Sudah |
 | Bagan MTBS (klasifikasi) | Poli Anak (pasien 0–59 bulan) memakai bagian MTBS yang sama; merah diperingatkan bila RTL bukan rujuk FKRTL atau rawat inap | Sudah |
-| Skrining PTM dewasa dan lansia (SKILAS, AKS) | Hanya CKG dewasa/lansia yang memiliki; belum ada kunjungan "PTM" di Poli | **Belum**: pasang bagian skrining PTM pada layar Kunjungan Sehat Puskesmas |
+| Skrining PTM dewasa dan lansia (SKILAS, AKS) | Sub-layanan "Skrining PTM (dewasa dan lansia)" pada Kunjungan Sehat Puskesmas, syarat sama dengan Pustu | Sudah |
 | Kunjungan rumah nakes dan rekap mingguan | Belum ada kunjungan rumah oleh nakes Puskesmas | **Belum**: layanan kunjungan rumah untuk Puskesmas dan rekapnya |
 | Obat pelimpahan, retribusi PoCT | Khusus Pustu | Tidak perlu |
 

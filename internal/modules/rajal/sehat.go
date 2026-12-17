@@ -23,6 +23,7 @@ var LayananSehat = []Pilihan{
 	{Nilai: "nifas", Label: "Nifas (KF)"},
 	{Nilai: "neonatal", Label: "Neonatal (KN1–KN3)"},
 	{Nilai: "kb", Label: "KB"},
+	{Nilai: SubLayananPTM, Label: "Skrining PTM (dewasa dan lansia)"},
 	{Nilai: "konseling", Label: "Konseling"},
 }
 
