@@ -1,6 +1,7 @@
 package dinkes
 
 import (
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -280,5 +281,32 @@ func TestPerluasLanskap(t *testing.T) {
 	}
 	if n := len(w.Proj.UbinOSM(luas, 64)); n == 0 || n > 64 {
 		t.Errorf("ubin kanvas lanskap = %d, want 1..64", n)
+	}
+}
+
+func TestHalamanPetaDesa(t *testing.T) {
+	h, _, mux := siapkan(t)
+	w, err := publicportal.LoadWilayah(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.Peta = w
+	kec := w.Kecamatan[0]
+	rec := httptest.NewRecorder()
+	web.SecurityHeaders(mux).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/dinkes/peta-desa?kec="+kec.Kode, nil))
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body, "Peta desa") || !strings.Contains(body, html.EscapeString(kec.Desa[0].Nama)) || strings.Contains(body, publicportal.UbinHost) {
+		t.Fatalf("peta desa polos = %d, harus memuat nama desa tanpa ubin", rec.Code)
+	}
+	rec = httptest.NewRecorder()
+	web.SecurityHeaders(mux).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/dinkes/peta-desa?kec="+kec.Kode+"&dasar=osm", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), publicportal.UbinHost+"/") || !strings.Contains(rec.Header().Get("Content-Security-Policy"), publicportal.UbinHost) {
+		t.Fatalf("peta desa OSM = %d, harus memuat ubin dan CSP khusus", rec.Code)
+	}
+	// Kode kecamatan tidak dikenal jatuh ke kecamatan pertama, tidak galat.
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/dinkes/peta-desa?kec=bukan-kode", nil))
+	if rec.Code != http.StatusOK {
+		t.Errorf("kode tidak dikenal = %d, want 200", rec.Code)
 	}
 }

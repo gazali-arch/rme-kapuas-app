@@ -125,10 +125,10 @@ func Tingkat(n, maks int) int {
 
 // BentukKecamatan adalah satu kecamatan pada peta sebaran.
 type BentukKecamatan struct {
-	Nama, D string
-	Kasus   int
-	Tingkat int
-	LX, LY  float64 // titik label (pusat kecamatan)
+	Nama, D, Kode string
+	Kasus         int
+	Tingkat       int
+	LX, LY        float64 // titik label (pusat kecamatan)
 }
 
 // BarisSPM adalah capaian SPM Usia Produktif satu Puskesmas.
@@ -275,7 +275,7 @@ func (d *halamanDini) bangunPeta(w *publicportal.Wilayah, units []loket.Unit, ka
 	for _, k := range w.Kecamatan {
 		n := sebaran[kunciKecamatan(k.Nama)]
 		lx, ly := w.Proj.XY(k.Centroid)
-		d.Bentuk = append(d.Bentuk, BentukKecamatan{Nama: k.Nama, D: w.Proj.PathD(k.Polys), Kasus: n, Tingkat: Tingkat(n, d.Maks), LX: lx, LY: ly})
+		d.Bentuk = append(d.Bentuk, BentukKecamatan{Kode: k.Kode, Nama: k.Nama, D: w.Proj.PathD(k.Polys), Kasus: n, Tingkat: Tingkat(n, d.Maks), LX: lx, LY: ly})
 	}
 	tinggi := w.Proj.TinggiSVG(w.Levels[0])
 	d.RTitik, d.FLabel = tinggi*0.006, tinggi*0.011

@@ -43,6 +43,11 @@
   </details>
   {{else}}<div class="empty">{{icon "map"}}<p>Peta kecamatan belum termuat.</p></div>{{end}}
 </section>
+<section class="card" aria-labelledby="h-desa">
+  <h2 id="h-desa">Peta desa</h2>
+  <p class="muted small">Batas desa per kecamatan, diwarnai menurut jumlah penduduk.</p>
+  <p>{{range .Bentuk}}<a class="btn btn-ghost btn-sm" href="/dinkes/peta-desa?kec={{.Kode}}">{{.Nama}}</a> {{end}}</p>
+</section>
 <section class="card" aria-labelledby="h-w2">
   <h2 id="h-w2">Penyakit potensial KLB {{.MingguLabel}}</h2>
   <p class="muted small">Dari isian Formulir 17 tiap Puskesmas. Klik nama penyakit untuk memetakan sebarannya.</p>

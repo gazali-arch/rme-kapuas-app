@@ -70,3 +70,15 @@ func (p Projection) PerluasLanskap(b Bounds, rasio float64) Bounds {
 
 // TinggiSVG mengembalikan tinggi b dalam satuan SVG proyeksi p.
 func (p Projection) TinggiSVG(b Bounds) float64 { return (b.MaxLat - b.MinLat) * p.Scale }
+
+// Batas mengembalikan kotak pembatas kecamatan ditambah margin 4% agar tepi wilayah tidak menempel pada bingkai peta.
+func (k *Kecamatan) Batas() Bounds {
+	b := boundsOf(k.Polys)
+	dx, dy := (b.MaxLon-b.MinLon)*0.04, (b.MaxLat-b.MinLat)*0.04
+	return Bounds{MinLon: b.MinLon - dx, MaxLon: b.MaxLon + dx, MinLat: b.MinLat - dy, MaxLat: b.MaxLat + dy}
+}
+
+// Memuat menyatakan titik geografis ada di dalam kotak b.
+func (b Bounds) Memuat(pt Pt) bool {
+	return pt.Lon >= b.MinLon && pt.Lon <= b.MaxLon && pt.Lat >= b.MinLat && pt.Lat <= b.MaxLat
+}
