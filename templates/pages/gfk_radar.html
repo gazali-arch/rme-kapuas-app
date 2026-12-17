@@ -1,0 +1,21 @@
+{{define "layout"}}{{template "logistics" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "triangle-alert"}} Radar kedaluwarsa Puskesmas</h1><p class="muted small">Batch obat di Apotek tiap Puskesmas yang sudah, hampir, atau mendekati tanggal kedaluwarsa · {{tgl .Now}}</p></div>
+</header>
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{if .Radar}}
+<section class="card" aria-labelledby="h-radar">
+  <h2 id="h-radar">{{len .Radar}} Puskesmas <span class="muted small">· kedaluwarsa terbanyak di atas</span></h2>
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Nama Puskesmas</th><th class="r">Sudah kedaluwarsa</th><th class="r">Kritis</th><th class="r">Perhatian</th><th class="r">Satuan lewat ED</th><th>ED terdekat</th></tr></thead>
+    <tbody>{{range .Radar}}<tr {{if .Kedaluwarsa}}class="prio"{{end}}>
+      <td>{{.Unit.Nama}}</td>
+      <td class="r mono">{{.Kedaluwarsa}}</td><td class="r mono">{{.Kritis}}</td><td class="r mono">{{.Perhatian}}</td><td class="r mono">{{.SatuanLewat}}</td>
+      <td class="small">{{if .EDTerdekat.IsZero}}<span class="muted">-</span>{{else}}{{tgl .EDTerdekat}}{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  <p class="muted small">Dihitung dari stok Apotek (bukan sub-stok Pustu) dengan ambang kritis dan perhatian dari parameter LPLPO berversi. Angka obat saja, tanpa data pasien. Batch kedaluwarsa wajib dipisahkan dari stok layak pakai dan dimusnahkan sesuai ketentuan.</p>
+</section>
+{{end}}
+{{end}}
