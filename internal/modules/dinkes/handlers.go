@@ -64,8 +64,10 @@ type Handler struct {
 	// Pantauan menyediakan agregat W2 dan SPM per Puskesmas; Peta menyediakan bentuk 17 kecamatan (nil: tanpa peta).
 	Pantauan PantauanLaporan
 	// Buka menyimpan pembukaan sementara laporan terkunci oleh Admin A-Dinkes (nil: tanpa fitur buka kunci).
-	Buka         SumberPembukaan
-	Peta         *publicportal.Wilayah
+	Buka SumberPembukaan
+	Peta *publicportal.Wilayah
+	// Aturan adalah aturan peringatan SKDR (naik atau satu kasus) dari data/klinis/skdr-aturan.csv; kosong: hanya ambang tetap.
+	Aturan       []AturanSKDR
 	Sistem       SumberSistem
 	Housekeeping func() housekeeping.StatusSnapshot
 	Disk         func(path string) (DiskInfo, error)
