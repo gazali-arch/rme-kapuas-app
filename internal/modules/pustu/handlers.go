@@ -109,9 +109,9 @@ type page struct {
 	PWS      *pws.Desa
 	PWSTahun int
 	// Rekap mingguan kunjungan rumah.
-	Minggu    *RekapMinggu
+	Minggu    *pws.RekapMinggu
 	Mgg       string
-	PilMinggu []pilihanBulan
+	PilMinggu []pws.Pilihan
 }
 
 type pilihanBulan struct{ Nilai, Label string }
