@@ -583,6 +583,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	}
 	posCatat.Pantau = posyandu.SumberPantau(store, periksa) // pemantauan lanjutan dari Pustu masuk daftar kader
 	ph.Posyandu = posCatat
+	ph.Aset = rmekapuas.Assets // service worker mode tanpa sinyal Pustu
 	ph.Routes(mux)
 	posH := posyandu.New(cfg, rend, store, posCatat)
 	posH.Aset = rmekapuas.Assets // service worker mode tanpa sinyal
