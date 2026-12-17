@@ -718,7 +718,7 @@ func TestPWSDesa(t *testing.T) {
 	}
 	kap := masuk(t, srv, "kapus1")
 	code, page, _ = kap.get(t, "/rme/laporan/pws", nil)
-	if code != http.StatusOK || !strings.Contains(page, "PWS per desa") || !strings.Contains(page, "Desa/kelurahan") || !strings.Contains(page, "K4+") {
+	if code != http.StatusOK || !strings.Contains(page, "PWS per desa") || !strings.Contains(page, "Desa/kelurahan") || !strings.Contains(page, "SKILAS") {
 		t.Errorf("PWS per desa Kapus = %d", code)
 	}
 }
