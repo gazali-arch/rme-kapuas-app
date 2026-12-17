@@ -7,10 +7,12 @@ package pustu
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"log"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
@@ -35,6 +37,10 @@ type Handler struct {
 	Farmasi *apotek.Store
 	// Inap menyimpan catatan persalinan di titik layanan (formulir PONED yang sama). nil: tombol persalinan tidak tampil.
 	Inap *ranap.Store
+	// Aset adalah berkas statis tersemat (service worker mode tanpa sinyal). nil: service worker tidak dilayani.
+	Aset fs.FS
+	// sinkronMu menyerialkan kiriman antrean tanpa sinyal.
+	sinkronMu sync.Mutex
 	// Posyandu menyimpan laporan mingguan kader. nil: rekap kader tidak tersedia.
 	Posyandu *posyandu.Store
 	// Sasaran memberi sasaran tahunan desa untuk PWS desa. nil: kolom sasaran kosong.
@@ -61,6 +67,10 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/pustu/persalinan/{vid}", h.persalinan)
 	mux.HandleFunc("GET /rme/pustu/mingguan", h.mingguan)
 	mux.HandleFunc("GET /rme/pustu/pws", h.pwsDesa)
+	mux.HandleFunc("GET /rme/pustu/luring", h.luring)
+	mux.HandleFunc("GET /rme/pustu/luring/data.json", h.dataLuring)
+	mux.HandleFunc("POST /rme/pustu/sinkron", h.sinkron)
+	mux.HandleFunc("GET /rme/pustu/sw.js", h.sw)
 	mux.HandleFunc("GET /rme/pustu/rekap-kader", h.rekapKader)
 	// Rekap per titik layanan untuk Puskesmas induk (izin laporan, awalan /rme/laporan).
 	mux.HandleFunc("GET /rme/laporan/jejaring", h.rekapUnit)
@@ -105,10 +115,11 @@ type page struct {
 	Selesai  bool
 	Penerima string
 	// Rekap per titik layanan (AGENTS 2: kolom pertama "Titik Layanan" di e-Pustu).
-	Rekap   []loket.BarisJejaring
-	Periode string
-	Bulan   string
-	Pilihan []pilihanBulan
+	Rekap      []loket.BarisJejaring
+	Periode    string
+	Bulan      string
+	Pilihan    []pilihanBulan
+	PenggunaID string // akun yang masuk: antrean tanpa sinyal hanya dikirim atas nama pemiliknya
 	// Laporan mingguan kader.
 	Kader    *RekapKader
 	PilKader []pilihanBulan

@@ -81,7 +81,8 @@ func (k KatalogKR) TeksAlasan(kode string) string { return teksKR(k.Alasan, kode
 func (k KatalogKR) TeksHasil(kode string) string  { return teksKR(k.Hasil, kode) }
 func (k KatalogKR) TeksTindak(kode string) string { return teksKR(k.Tindak, kode) }
 
-func (k KatalogKR) punya(daftar []PilihanKR, kode string) bool {
+// Punya menyatakan kode ada pada daftar pilihan.
+func (k KatalogKR) Punya(daftar []PilihanKR, kode string) bool {
 	for _, p := range daftar {
 		if p.Kode == kode {
 			return true
@@ -106,7 +107,7 @@ func KRAktif(k loket.Kunjungan, e Encounter) bool {
 func (c *Catalog) SyaratSelesaiKR(e Encounter) []string {
 	var out []string
 	k := c.KR
-	if !k.punya(k.Alasan, e.Fields["kr_alasan"]) {
+	if !k.Punya(k.Alasan, e.Fields["kr_alasan"]) {
 		out = append(out, "Pilih alasan kunjungan rumah.")
 	}
 	if len(e.Multi["kr_kelompok"]) == 0 {
@@ -115,10 +116,10 @@ func (c *Catalog) SyaratSelesaiKR(e Encounter) []string {
 	if len(e.Multi["kr_kegiatan"]) == 0 {
 		out = append(out, "Pilih minimal satu kegiatan yang dilakukan.")
 	}
-	if !k.punya(k.Hasil, e.Fields["kr_hasil"]) {
+	if !k.Punya(k.Hasil, e.Fields["kr_hasil"]) {
 		out = append(out, "Pilih hasil kunjungan rumah.")
 	}
-	if !k.punya(k.Tindak, e.Fields["kr_tindak"]) {
+	if !k.Punya(k.Tindak, e.Fields["kr_tindak"]) {
 		out = append(out, "Pilih tindak lanjut.")
 	}
 	return out
