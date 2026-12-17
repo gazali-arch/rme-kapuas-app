@@ -1,6 +1,7 @@
 {{define "layout"}}{{template "logistics" .}}{{end}}
 {{define "content"}}
-<div class="row-actions no-print"><a class="btn btn-ghost btn-sm" href="/gfk/sbbk">{{icon "arrow-left"}} Kembali</a><button class="btn btn-primary btn-sm" type="button" data-print>{{icon "printer"}} Cetak</button></div>
+<div class="row-actions no-print"><a class="btn btn-ghost btn-sm" href="/gfk/sbbk">{{icon "arrow-left"}} Kembali</a><button class="btn btn-primary btn-sm" type="button" data-print>{{icon "printer"}} Cetak</button><a class="btn btn-outline btn-sm" href="/gfk/sbbk/pdf?nomor={{.Surat.Nomor}}">{{icon "file-text"}} PDF ber-QR</a></div>
+{{if .Pesan}}<p class="form-note warn no-print" role="alert">{{.Pesan}}</p>{{end}}
 {{if .Berhasil}}<p class="form-note ok no-print" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
 <article class="card sbbk" aria-labelledby="h-sbbk">
   <h1 id="h-sbbk">Surat Bukti Barang Keluar (SBBK)</h1>
@@ -16,6 +17,6 @@
     <tfoot><tr><th colspan="5">Jumlah satuan</th><th class="r num">{{.Surat.Total}}</th></tr></tfoot>
   </table>
   <div class="sbbk-ttd"><div><p>Yang menyerahkan</p><p class="sbbk-garis">{{.Surat.Oleh}}</p></div><div><p>Yang menerima</p><p class="sbbk-garis">&nbsp;</p></div></div>
-  <p class="muted small">Stok Apotek Puskesmas tujuan bertambah saat SBBK ini disimpan. Salinan PDF ber-QR menyusul bersama modul cetak terpusat.</p>
+  <p class="muted small">Stok Apotek Puskesmas tujuan bertambah saat SBBK ini disimpan. Gunakan "PDF ber-QR" untuk salinan resmi dengan kode verifikasi.</p>
 </article>
 {{end}}

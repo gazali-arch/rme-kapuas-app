@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/qrsvg"
@@ -28,6 +29,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	// Surat Keterangan Sehat dari CKG berada di bawah /rme/poli/periksa (izin pemeriksaan).
 	mux.HandleFunc("GET /rme/poli/periksa/{vid}/surat-sehat", h.sksPDF)
 	mux.HandleFunc("GET /rme/poli/periksa/{vid}/surat-rujukan", h.rujukanPDF)
+	// SBBK ber-QR dari GFK berada di bawah /gfk (izin GFK).
+	mux.HandleFunc("GET /gfk/sbbk/pdf", h.sbbkPDF)
 }
 
 // AlamatVerifikasi menyusun alamat publik verifikasi QR dari permintaan.
@@ -85,7 +88,11 @@ func (h *Handler) kirimPDF(w http.ResponseWriter, r *http.Request, kembali, temp
 		} else {
 			log.Printf("PDF %s: %v", templat, err)
 		}
-		http.Redirect(w, r, kembali+"?pdf="+alasan, http.StatusSeeOther) // #nosec G710 -- jalur lokal dari ID yang disandikan
+		sep := "?"
+		if strings.Contains(kembali, "?") {
+			sep = "&"
+		}
+		http.Redirect(w, r, kembali+sep+"pdf="+alasan, http.StatusSeeOther) // #nosec G710 -- jalur lokal dari ID yang disandikan
 		return
 	}
 	if sess, ok := auth.FromContext(r.Context()); ok {

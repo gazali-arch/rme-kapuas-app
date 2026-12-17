@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
@@ -50,7 +51,9 @@ type Pemeriksa struct {
 	Inap *ranap.Store
 	Lab  *lab.Store   // nil: hasil laboratorium tidak diverifikasi
 	Rj   *rajal.Store // nil: Surat Keterangan Sehat tidak diverifikasi
-	Now  func() time.Time
+	// Apotek: nil berarti SBBK tidak diverifikasi.
+	Apotek *apotek.Store
+	Now    func() time.Time
 
 	mu    sync.Mutex
 	gagal map[string][]time.Time
@@ -117,6 +120,9 @@ func (p *Pemeriksa) temukan(kode string) (temuan, bool) {
 	}
 	if t, ok := p.cariSKS(kode); ok {
 		return temuan{jenis: JenisSKS, no: NomorSKS(t.U, t.B), info: infoSKS(t, kode), rincian: func(now time.Time) []Pasangan { return rincianSKS(t, now) }}, true
+	}
+	if b, ok := p.cariSBBK(kode); ok {
+		return temuan{jenis: JenisSBBK, no: b.Nomor, info: p.infoSBBK(b, kode), rincian: func(time.Time) []Pasangan { return p.rincianSBBK(b) }}, true
 	}
 	if t, ok := p.cariRujukan(kode); ok {
 		return temuan{jenis: JenisRujukan, no: NomorRujukan(t.U, t.B), info: infoRujukan(t, kode), rincian: func(now time.Time) []Pasangan { return rincianRujukan(t, now) }}, true
