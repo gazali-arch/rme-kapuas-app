@@ -11,6 +11,7 @@
   <label class="small muted" for="bulan">Bulan SPM</label>
   <select class="form-select" id="bulan" name="bulan">{{range .PilihanBulan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Dini.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
   {{if .Penyakit}}<input type="hidden" name="penyakit" value="{{.Penyakit}}">{{end}}
+  {{if .Dasar}}<input type="hidden" name="dasar" value="{{.Dasar}}">{{end}}
   <button class="btn btn-outline" type="submit">Tampilkan</button>
 </form>
 <section class="card" aria-labelledby="h-notif">
@@ -26,9 +27,15 @@
 <section class="card" aria-labelledby="h-peta">
   <h2 id="h-peta">Peta sebaran kasus{{if .NamaPenyakit}}: {{.NamaPenyakit}}{{else}}: semua penyakit{{end}}</h2>
   {{if .AdaPeta}}
-  <svg class="gis-peta" viewBox="{{.ViewBox}}" role="img" aria-label="Peta sebaran kasus per kecamatan, {{.MingguLabel}}">
+  <p class="small"><span class="muted">Peta dasar:</span>
+    <a class="btn btn-ghost btn-sm" href="/dinkes/peringatan?minggu={{.Minggu}}&bulan={{.Bulan}}{{if .Penyakit}}&penyakit={{.Penyakit}}{{end}}" {{if not .Dasar}}aria-current="page"{{end}}>Polos</a>
+    <a class="btn btn-ghost btn-sm" href="/dinkes/peringatan?minggu={{.Minggu}}&bulan={{.Bulan}}{{if .Penyakit}}&penyakit={{.Penyakit}}{{end}}&dasar=osm" {{if .Dasar}}aria-current="page"{{end}}>OpenStreetMap</a></p>
+  <svg class="gis-peta{{if .Ubin}} gis-osm{{end}}" viewBox="{{.ViewBox}}" role="img" aria-label="Peta sebaran kasus per kecamatan, {{.MingguLabel}}">
+    {{if .Ubin}}<g class="gis-ubin" aria-hidden="true">{{range .Ubin}}<image href="{{.URL}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}" preserveAspectRatio="none"/>{{end}}</g>{{end}}
     {{range .Bentuk}}<path class="gl{{.Tingkat}}" d="{{.D}}"><title>{{.Nama}}: {{.Kasus}} kasus</title></path>{{end}}
+    {{range .Titik}}<circle class="gis-titik{{if .Waspada}} waspada{{end}}" cx="{{.X}}" cy="{{.Y}}" r="7"><title>{{.Nama}}{{if .Waspada}} (mencapai ambang peringatan){{end}}</title></circle>{{end}}
   </svg>
+  {{if .Ubin}}<p class="muted small">Peta dasar © <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a> contributors. Memuat gambar peta dari server OpenStreetMap. Bulatan menandai Puskesmas; bulatan merah bergaris menandai Puskesmas yang mencapai ambang peringatan.</p>{{else}}<p class="muted small">Bulatan menandai Puskesmas; bulatan merah bergaris menandai Puskesmas yang mencapai ambang peringatan.</p>{{end}}
   <p class="gis-legenda small" aria-hidden="true"><span class="gl0 gis-kotak"></span> 0 <span class="gl1 gis-kotak"></span> rendah <span class="gl2 gis-kotak"></span> <span class="gl3 gis-kotak"></span> <span class="gl4 gis-kotak"></span> tertinggi ({{.Maks}} kasus)</p>
   <details><summary class="small">Daftar kecamatan (teks)</summary>
     <ul class="plain">{{range .Bentuk}}<li class="small">{{if .Kasus}}<strong>{{.Nama}}</strong>: {{.Kasus}} kasus{{else}}{{.Nama}}: tidak ada kasus dilaporkan{{end}}</li>{{end}}</ul>

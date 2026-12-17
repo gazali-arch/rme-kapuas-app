@@ -2,6 +2,7 @@ package dinkes
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/konfigurasi"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
 func units(t *testing.T) []loket.Unit {
@@ -155,5 +157,53 @@ func TestHalamanPeringatanDini(t *testing.T) {
 	}
 	if a := h.ambangSKDR("A", time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)); a != (Ambang{}) {
 		t.Errorf("ambang sebelum berlaku = %+v", a)
+	}
+}
+
+// Peta dasar OpenStreetMap hanya aktif bila diminta; CSP dilonggarkan hanya untuk host ubin pada respons itu.
+func TestPetaDasarOSM(t *testing.T) {
+	h, _, mux := siapkan(t)
+	w, err := publicportal.LoadWilayah(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.Peta = w
+	get := func(path string) (*httptest.ResponseRecorder, string) {
+		rec := httptest.NewRecorder()
+		web.SecurityHeaders(mux).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		return rec, rec.Body.String()
+	}
+	rec, body := get("/dinkes/peringatan")
+	if rec.Code != http.StatusOK || strings.Contains(body, publicportal.UbinHost) || strings.Contains(rec.Header().Get("Content-Security-Policy"), "openstreetmap") {
+		t.Fatalf("tanpa dasar OSM: kode %d, tidak boleh memuat ubin", rec.Code)
+	}
+	if !strings.Contains(body, `class="gis-titik`) {
+		t.Error("titik Puskesmas tidak tampil")
+	}
+	rec, body = get("/dinkes/peringatan?dasar=osm")
+	if rec.Code != http.StatusOK || !strings.Contains(body, publicportal.UbinHost+"/") || !strings.Contains(body, "OpenStreetMap</a> contributors") {
+		t.Fatalf("dengan dasar OSM: kode %d, harus memuat ubin dan atribusi", rec.Code)
+	}
+	if csp := rec.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "img-src 'self' data: "+publicportal.UbinHost) || strings.Contains(csp, "unsafe-inline") {
+		t.Errorf("CSP = %q", csp)
+	}
+}
+
+func TestUbinOSMSejajarDanTerbatas(t *testing.T) {
+	w, err := publicportal.LoadWilayah(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := w.Proj.UbinOSM(w.Levels[0], 40)
+	if len(u) == 0 || len(u) > 40 {
+		t.Fatalf("jumlah ubin = %d, want 1..40", len(u))
+	}
+	for _, x := range u {
+		if x.W <= 0 || x.H <= 0 || !strings.HasPrefix(x.URL, publicportal.UbinHost+"/") || !strings.HasSuffix(x.URL, ".png") {
+			t.Fatalf("ubin tidak sah: %+v", x)
+		}
+	}
+	if len(w.Proj.UbinOSM(w.Levels[0], 0)) != 0 {
+		t.Error("batas 0 ubin harus menghasilkan kosong")
 	}
 }

@@ -133,3 +133,13 @@ func Gzip(next http.Handler) http.Handler {
 }
 
 var _ io.Writer = (*gzipWriter)(nil)
+
+// BukaGambarLuar melonggarkan CSP gambar dan Referrer-Policy hanya untuk satu respons yang memuat gambar dari host
+// tepercaya (peta dasar OpenStreetMap di A-Dinkes). Host harus berskema https. Dipanggil sebelum menulis isi respons.
+// Kebijakan origin (bukan jalur) dikirim agar server ubin melihat asal permintaan sesuai ketentuan pemakaian ubin.
+func BukaGambarLuar(w http.ResponseWriter, host string) {
+	h := w.Header()
+	csp := h.Get("Content-Security-Policy")
+	h.Set("Content-Security-Policy", strings.Replace(csp, "img-src 'self' data:", "img-src 'self' data: "+host, 1))
+	h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+}
