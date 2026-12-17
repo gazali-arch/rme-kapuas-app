@@ -172,6 +172,7 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := h.base(r, "Labkesda", "beranda")
+	h.lk.Catat(h.oleh(r), "VIEW daftar spesimen Labkesda", "labkesda")
 	p.Status = r.URL.Query().Get("status")
 	p.Hitung = map[string]int{}
 	for _, x := range h.s.Daftar("") {
@@ -222,6 +223,7 @@ func (h *Handler) detail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := h.base(r, "Spesimen", "beranda")
+	h.lk.Catat(h.oleh(r), "VIEW spesimen Labkesda", r.PathValue("kode"))
 	if r.URL.Query().Get("ok") != "" {
 		p.Berhasil = "Perubahan tersimpan."
 	}
