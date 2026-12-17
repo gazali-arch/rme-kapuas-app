@@ -52,3 +52,21 @@ func (p Projection) UbinOSM(b Bounds, maks int) []Ubin {
 }
 
 func round1(v float64) float64 { return math.Round(v*10) / 10 }
+
+// PerluasLanskap memperlebar b ke kiri dan kanan (sekitar titik tengahnya) sampai lebar:tinggi peta minimal rasio. Wilayah
+// yang tinggi dan sempit seperti Kapuas tampil di tengah kanvas lebar dengan peta dasar mengisi sisi kiri dan kanannya,
+// bukan ruang kosong. Bila b sudah cukup lebar, b dikembalikan apa adanya.
+func (p Projection) PerluasLanskap(b Bounds, rasio float64) Bounds {
+	w := (b.MaxLon - b.MinLon) * p.cosLat * p.Scale
+	h := (b.MaxLat - b.MinLat) * p.Scale
+	if rasio <= 0 || h <= 0 || w >= h*rasio {
+		return b
+	}
+	tambah := (h*rasio - w) / (p.cosLat * p.Scale) // derajat bujur total
+	b.MinLon -= tambah / 2
+	b.MaxLon += tambah / 2
+	return b
+}
+
+// TinggiSVG mengembalikan tinggi b dalam satuan SVG proyeksi p.
+func (p Projection) TinggiSVG(b Bounds) float64 { return (b.MaxLat - b.MinLat) * p.Scale }

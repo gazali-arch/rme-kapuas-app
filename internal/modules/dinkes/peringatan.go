@@ -128,6 +128,7 @@ type BentukKecamatan struct {
 	Nama, D string
 	Kasus   int
 	Tingkat int
+	LX, LY  float64 // titik label (pusat kecamatan)
 }
 
 // BarisSPM adalah capaian SPM Usia Produktif satu Puskesmas.
@@ -154,6 +155,7 @@ type halamanDini struct {
 	Dasar               string // "osm" bila peta dasar OpenStreetMap dipilih
 	Ubin                []publicportal.Ubin
 	Titik               []TitikPuskesmas
+	RTitik, FLabel      float64 // jari-jari bulatan Puskesmas dan ukuran huruf nama kecamatan (satuan SVG)
 }
 
 // TitikPuskesmas adalah satu Puskesmas pada peta; Waspada bila mencapai ambang peringatan minggu itu.
@@ -248,7 +250,10 @@ func (h *Handler) peringatanDini(w http.ResponseWriter, r *http.Request) {
 	d.titikPuskesmas(h.Peta, h.lk.Units)
 	if r.URL.Query().Get("dasar") == "osm" && d.AdaPeta {
 		d.Dasar = "osm"
-		d.Ubin = h.Peta.Proj.UbinOSM(h.Peta.Levels[0], 40)
+		// Kanvas dilebarkan ke bentuk lanskap agar peta dasar mengisi sisi kiri dan kanan wilayah yang tinggi dan sempit.
+		luas := h.Peta.Proj.PerluasLanskap(h.Peta.Levels[0], 1.6)
+		d.ViewBox = h.Peta.Proj.BoxFor(luas)
+		d.Ubin = h.Peta.Proj.UbinOSM(luas, 64)
 		if len(d.Ubin) > 0 {
 			web.BukaGambarLuar(w, publicportal.UbinHost)
 		}
@@ -269,8 +274,11 @@ func (d *halamanDini) bangunPeta(w *publicportal.Wilayah, units []loket.Unit, ka
 	d.ViewBox, d.AdaPeta = w.Proj.BoxFor(w.Levels[0]), true
 	for _, k := range w.Kecamatan {
 		n := sebaran[kunciKecamatan(k.Nama)]
-		d.Bentuk = append(d.Bentuk, BentukKecamatan{Nama: k.Nama, D: w.Proj.PathD(k.Polys), Kasus: n, Tingkat: Tingkat(n, d.Maks)})
+		lx, ly := w.Proj.XY(k.Centroid)
+		d.Bentuk = append(d.Bentuk, BentukKecamatan{Nama: k.Nama, D: w.Proj.PathD(k.Polys), Kasus: n, Tingkat: Tingkat(n, d.Maks), LX: lx, LY: ly})
 	}
+	tinggi := w.Proj.TinggiSVG(w.Levels[0])
+	d.RTitik, d.FLabel = tinggi*0.006, tinggi*0.011
 }
 
 // peringatanAturan menambah peringatan dari aturan SKDR (naik atau satu kasus) untuk Puskesmas dan penyakit yang belum

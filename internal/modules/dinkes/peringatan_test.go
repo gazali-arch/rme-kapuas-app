@@ -260,3 +260,25 @@ func TestEvaluasiAturanSKDR(t *testing.T) {
 		t.Errorf("peringatan L = %v, want hanya %s", gotL, u[1].ID)
 	}
 }
+
+func TestPerluasLanskap(t *testing.T) {
+	w, err := publicportal.LoadWilayah(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := w.Levels[0]
+	luas := w.Proj.PerluasLanskap(b, 1.6)
+	if luas.MinLon > b.MinLon || luas.MaxLon < b.MaxLon || luas.MinLat != b.MinLat || luas.MaxLat != b.MaxLat {
+		t.Fatalf("wilayah asal harus tercakup dan lintang tidak berubah: %+v dari %+v", luas, b)
+	}
+	lebar := (luas.MaxLon - luas.MinLon) / (luas.MaxLat - luas.MinLat)
+	if lebar < 0.5 { // dalam derajat; rasio SVG dikoreksi cos lintang, jadi hanya periksa bahwa kanvas melebar
+		t.Errorf("kanvas belum melebar: %v", lebar)
+	}
+	if again := w.Proj.PerluasLanskap(luas, 1.6); again.MaxLon-luas.MaxLon > 1e-6 || luas.MinLon-again.MinLon > 1e-6 {
+		t.Errorf("memperluas ulang harus tidak mengubah apa pun: %+v dari %+v", again, luas)
+	}
+	if n := len(w.Proj.UbinOSM(luas, 64)); n == 0 || n > 64 {
+		t.Errorf("ubin kanvas lanskap = %d, want 1..64", n)
+	}
+}

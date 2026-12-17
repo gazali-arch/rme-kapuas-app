@@ -33,7 +33,8 @@
   <svg class="gis-peta{{if .Ubin}} gis-osm{{end}}" viewBox="{{.ViewBox}}" role="img" aria-label="Peta sebaran kasus per kecamatan, {{.MingguLabel}}">
     {{if .Ubin}}<g class="gis-ubin" aria-hidden="true">{{range .Ubin}}<image href="{{.URL}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}" preserveAspectRatio="none"/>{{end}}</g>{{end}}
     {{range .Bentuk}}<path class="gl{{.Tingkat}}" d="{{.D}}"><title>{{.Nama}}: {{.Kasus}} kasus</title></path>{{end}}
-    {{range .Titik}}<circle class="gis-titik{{if .Waspada}} waspada{{end}}" cx="{{.X}}" cy="{{.Y}}" r="7"><title>{{.Nama}}{{if .Waspada}} (mencapai ambang peringatan){{end}}</title></circle>{{end}}
+    {{range .Bentuk}}<text class="gis-label" x="{{.LX}}" y="{{.LY}}" font-size="{{$.Dini.FLabel}}" text-anchor="middle" aria-hidden="true">{{.Nama}}</text>{{end}}
+    {{range .Titik}}<circle class="gis-titik{{if .Waspada}} waspada{{end}}" cx="{{.X}}" cy="{{.Y}}" r="{{$.Dini.RTitik}}"><title>{{.Nama}}{{if .Waspada}} (mencapai ambang peringatan){{end}}</title></circle>{{end}}
   </svg>
   {{if .Ubin}}<p class="muted small">Peta dasar © <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a> contributors. Memuat gambar peta dari server OpenStreetMap. Bulatan menandai Puskesmas; bulatan merah bergaris menandai Puskesmas yang mencapai ambang peringatan.</p>{{else}}<p class="muted small">Bulatan menandai Puskesmas; bulatan merah bergaris menandai Puskesmas yang mencapai ambang peringatan.</p>{{end}}
   <p class="gis-legenda small" aria-hidden="true"><span class="gl0 gis-kotak"></span> 0 <span class="gl1 gis-kotak"></span> rendah <span class="gl2 gis-kotak"></span> <span class="gl3 gis-kotak"></span> <span class="gl4 gis-kotak"></span> tertinggi ({{.Maks}} kasus)</p>
