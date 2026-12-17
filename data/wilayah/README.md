@@ -28,3 +28,5 @@
 - `upkdk.csv`, `posyandu.csv`, `sekolah.csv`, `jenjang-sekolah.csv`: master sarana per desa (Pustu/Poskesdes/Polindes,
   Posyandu, sekolah) dengan id stabil dan `kode_desa`. Sumber dan cara pencocokan di `docs/catatan-selisih-pmk31.md` bagian
   Master sarana. `sarana-desa.csv` (jumlah untuk tooltip peta) tetap ada untuk portal publik.
+- `fasyankes-kecamatan.csv`: jumlah rumah sakit, rumah bersalin, Puskesmas, dokter, paramedis, apotek, apoteker, penyehat tradisional, dan toko obat tradisional per kecamatan, tahun 2026, dari surat Dinas Kesehatan Kab. Kapuas tanggal 16 Desember 2026 (`rme-kapuas-referensi`, berkas "Permintaan data kesehatan Polres.xlsx"). Baris `RSUD` memuat tenaga RSUD dr. H. Soemarno Sostroadmodjo yang dihitung terpisah dari kecamatan. Hanya angka agregat; daftar nama dan alamat apotek tidak dimasukkan. Belum diverifikasi (mis. 51 rumah bersalin di Selat perlu dicek Dinkes).
+
