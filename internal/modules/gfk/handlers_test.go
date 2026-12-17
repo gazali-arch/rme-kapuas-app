@@ -211,3 +211,23 @@ func TestTerimaDanKoreksiHTTP(t *testing.T) {
 		t.Error("beranda GFK harus memuat radar kedaluwarsa")
 	}
 }
+
+// Pembukaan halaman GFK tercatat di jejak aktivitas (VIEW); halaman tanpa sesi memakai peran cadangan.
+func TestAuditLihatHalamanGFK(t *testing.T) {
+	b := siapkan(t)
+	for _, path := range []string{"/gfk", "/gfk/stok", "/gfk/lplpo", "/gfk/lplpo/pkm-mantangai", "/gfk/sbbk"} {
+		if code, _, _ := b.get(t, path); code != http.StatusOK {
+			t.Fatalf("GET %s = %d", path, code)
+		}
+	}
+	var semua []string
+	for _, a := range b.lk.Jejak("", 100) {
+		semua = append(semua, a.Aksi+" "+a.Target)
+	}
+	jejak := strings.Join(semua, "\n")
+	for _, want := range []string{"VIEW beranda GFK", "VIEW stok pusat GFK", "VIEW rekap LPLPO GFK", "VIEW LPLPO satu Puskesmas GFK pkm-mantangai", "VIEW daftar SBBK GFK"} {
+		if !strings.Contains(jejak, want) {
+			t.Errorf("jejak tidak memuat %q", want)
+		}
+	}
+}

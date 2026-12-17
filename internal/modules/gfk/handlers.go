@@ -138,6 +138,11 @@ func (h *Handler) render(w http.ResponseWriter, status int, nama string, p page)
 
 func (h *Handler) oleh(r *http.Request) audit.Pelaku { return auth.PelakuDari(r, PeranGFK) }
 
+// lihat mencatat pembukaan halaman GFK di jejak aktivitas (AGENTS 3.5: tindakan baca ikut diaudit).
+func (h *Handler) lihat(r *http.Request, halaman, target string) {
+	h.lk.Catat(h.oleh(r), "VIEW "+halaman, target)
+}
+
 func (h *Handler) olehNama(r *http.Request) string {
 	if sess, ok := auth.FromContext(r.Context()); ok {
 		return sess.Nama
@@ -190,6 +195,7 @@ func (h *Handler) ringkasStok(ctx context.Context, p *page) {
 
 func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "Beranda GFK", "beranda")
+	h.lihat(r, "beranda GFK", "gfk")
 	h.ringkasStok(r.Context(), &p)
 	p.Daftar = h.s.SBBKTerbaru("", 5)
 	h.render(w, http.StatusOK, "gfk_beranda", p)
@@ -208,6 +214,7 @@ func (h *Handler) stokHalaman(w http.ResponseWriter, r *http.Request, status int
 
 func (h *Handler) stok(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "Stok pusat", "stok")
+	h.lihat(r, "stok pusat GFK", "gfk")
 	switch r.URL.Query().Get("ok") {
 	case "terima":
 		p.Berhasil = "Penerimaan obat tersimpan."
@@ -306,6 +313,7 @@ func bulanDipilih(q string, now time.Time) (time.Time, []pilihan) {
 
 func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "LPLPO 26 Puskesmas", "lplpo")
+	h.lihat(r, "rekap LPLPO GFK", "gfk")
 	awal, pil := bulanDipilih(r.URL.Query().Get("bulan"), p.Now)
 	p.Bulan, p.Pilihan = awal.Format("2006-01"), pil
 	for _, u := range h.lk.Units {
@@ -335,6 +343,7 @@ func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) lplpoUnit(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "LPLPO Puskesmas", "lplpo")
 	id := r.PathValue("unit")
+	h.lihat(r, "LPLPO satu Puskesmas GFK", id)
 	for _, u := range h.lk.Units {
 		if u.ID == id {
 			p.Unit = u
@@ -397,6 +406,7 @@ func (h *Handler) sbbkHalaman(w http.ResponseWriter, r *http.Request, status int
 
 func (h *Handler) sbbkDaftar(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "SBBK dan distribusi", "sbbk")
+	h.lihat(r, "daftar SBBK GFK", "gfk")
 	if n := r.URL.Query().Get("nomor"); n != "" && r.URL.Query().Get("ok") == "1" {
 		p.Berhasil = "SBBK " + n + " tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
 	}
