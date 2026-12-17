@@ -12,6 +12,7 @@ import (
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pws"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
@@ -39,6 +40,8 @@ type Handler struct {
 	F5 []KolomF5
 	// Sasaran adalah tabel sasaran program per desa dan tahun (KMK 920/2025). nil: kolom sasaran kosong.
 	Sasaran *Sasaran
+	// PWS memberi sasaran tahunan desa untuk ringkasan PWS per desa. nil: kolom sasaran kosong.
+	PWS pws.SasaranFn
 	// Sarana adalah master UPKDK, Posyandu, dan sekolah per desa. nil: kolom dan baris dari master kosong.
 	Sarana *Sarana
 	// HitungLab menghitung pemeriksaan laboratorium tervalidasi per kelompok Formulir 10 (dipasok modul Lab).
@@ -82,6 +85,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/laporan/formulir-13", h.kesakitan(h.f13))
 	mux.HandleFunc("GET /rme/laporan/formulir-13.xlsx", h.kesakitanXLSX(h.f13))
 	mux.HandleFunc("GET /rme/laporan/wilayah", h.wilayah)
+	mux.HandleFunc("GET /rme/laporan/pws", h.pwsDesa)
 	mux.HandleFunc("GET /rme/laporan/sarana", h.sarana)
 	for _, fi := range h.FormIsian { // rute formulir isian (PMK dan Laporan Klaster) dari daftar berversi
 		f := strings.TrimPrefix(fi.Rute, "/rme/laporan/")

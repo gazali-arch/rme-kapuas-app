@@ -1,0 +1,18 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "laporan_head" .}}
+<section class="card" aria-labelledby="h-pws">
+  <h2 id="h-pws">PWS per desa <span class="muted small">· {{.Periode}}</span></h2>
+  <form class="inline-form" method="get" action="/rme/laporan/pws">
+    <label class="small" for="bulan">Bulan</label>
+    <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+    <button class="btn btn-outline" type="submit">Tampilkan</button>
+  </form>
+  <table class="lk-tbl compact">
+    <thead><tr><th>Desa/kelurahan</th>{{range .Indikator}}<th class="r" title="{{.Nama}}">{{.Singkat}}</th>{{end}}</tr></thead>
+    <tbody>{{range .Hasil.Desa}}<tr><td>{{.Nama}}</td>{{range .Baris}}<td class="r mono">{{.Capaian}}{{if .AdaSasaran}}<span class="muted small"> / {{.Sasaran}}</span>{{end}}</td>{{end}}</tr>{{end}}</tbody>
+  </table>
+  <ul class="plain small">{{range .Indikator}}<li><strong>{{.Singkat}}</strong>: {{.Nama}}</li>{{end}}</ul>
+  <p class="muted small">Ringkasan sederhana, bukan PWS resmi. Angka adalah jumlah pasien unik dalam satu bulan dari kunjungan yang sudah diselesaikan di {{.Unit.Nama}}, menurut desa tempat tinggal pasien; warga yang berobat ke Puskesmas lain tidak terhitung. Angka setelah garis miring adalah sasaran tahunan kelompok umur terdekat (KMK 920/2025, tersedia untuk 2027–2030). Kuadran, target indikator, dan capaian kumulatif tahunan belum ada. Nakes Pustu melihat desanya sendiri di menu Pustu.</p>
+</section>
+{{end}}

@@ -180,6 +180,35 @@ dipakai pula oleh laboratorium Puskesmas.
   indikator TB, HIV, dan ODGJ terpilah sampai level Posyandu, jadi angka TBC/malaria hanya boleh ditampilkan per desa.
   Pemantauan lanjutan dari Pustu juga belum masuk otomatis ke daftar tindak lanjut kader.
 
+## PWS desa (ringkasan sederhana)
+
+- **Pustu**: `/rme/pustu/pws`, ringkasan desa penugasan. **Puskesmas**: `/rme/laporan/pws` (menu Laporan, Kapus dan Admin),
+  satu baris per desa wilayah kerja. Keduanya memakai satu penghitung (`internal/modules/pws`).
+- Sembilan indikator dari isian RME: ANC K1, ANC K4 atau lebih, nifas (KF), neonatal (KN), imunisasi, tekanan darah dan
+  gula darah terukur (18 tahun ke atas), SKILAS lengkap (lansia), dan kunjungan rumah Pustu. Angka adalah **pasien unik
+  dalam satu bulan** dari pemeriksaan yang sudah selesai, menurut desa tempat tinggal pasien. Pembanding: sasaran tahunan
+  kelompok umur terdekat (KMK 920/2025, tersedia 2027–2030).
+- **Bukan PWS resmi.** Belum ada: target indikator berversi, kuadran, tren, capaian kumulatif tahunan (data kunjungan di
+  memori hanya 90 hari, jadi hanya tiga bulan terakhir yang dapat dipilih), sasaran per Posyandu, dan snapshot tutup buku
+  (AGENTS bagian 11). Warga yang berobat ke Puskesmas lain tidak terhitung. Catatan: `catatan-pustu-pedoman.md` menyebut
+  "mesin PWS sudah ada"; itu belum benar, mesinnya baru berupa ringkasan ini.
+
+## Paritas dengan Puskesmas (gedung)
+
+Fitur yang dibangun untuk Pustu harus tersedia juga di Puskesmas bila belum ada (permintaan Zali, Desember 2026).
+
+| Fitur | Puskesmas | Status |
+|---|---|---|
+| ANC terpadu, nifas, KB, neonatal | Layar Kunjungan Sehat dipakai bersama | Sudah |
+| Persalinan PONED | Rawat Inap Puskesmas | Sudah |
+| Daftar tes PoCT | Lab Puskesmas memakai daftar yang sama | Sudah |
+| Klaim JKN non-kapitasi (`/rme/klaim`) | Mencakup gedung dan Pustu | Sudah |
+| PWS desa | `/rme/laporan/pws` per desa wilayah kerja | Sudah |
+| Bagan MTBS (klasifikasi) | Poli Anak masih SOAP biasa | **Belum**: pasang bagian MTBS pada Poli Anak |
+| Skrining PTM dewasa dan lansia (SKILAS, AKS) | Hanya CKG dewasa/lansia yang memiliki; belum ada kunjungan "PTM" di Poli | **Belum**: pasang bagian skrining PTM pada layar Kunjungan Sehat Puskesmas |
+| Kunjungan rumah nakes dan rekap mingguan | Belum ada kunjungan rumah oleh nakes Puskesmas | **Belum**: layanan kunjungan rumah untuk Puskesmas dan rekapnya |
+| Obat pelimpahan, retribusi PoCT | Khusus Pustu | Tidak perlu |
+
 ## Persalinan di titik layanan
 
 Keputusan Zali (Desember 2026): persalinan dibuka di **semua Pustu/UPKDK** tanpa penentuan titik, dengan formulir PONED yang
