@@ -520,6 +520,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	dk := dinkes.New(cfg, rend, store)
 	dk.Tutup, dk.Antrean = lap, antrean
 	dk.Kredensial = kred
+	dk.Radar = farmasi.RadarED
 	if dk.Aturan, err = dinkes.MuatAturanSKDR(rmekapuas.Assets); err != nil {
 		return nil, fmt.Errorf("aturan SKDR: %w", err)
 	}
