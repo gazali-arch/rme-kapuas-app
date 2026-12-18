@@ -11,24 +11,27 @@
   <select class="form-select" id="kec" name="kec">{{range .Pilihan}}<option value="{{.Kode}}" {{if eq .Kode $.PetaDesa.Kec.Kode}}selected{{end}}>{{.Nama}}</option>{{end}}</select>
   <label class="small muted" for="tema">Tema warna</label>
   <select class="form-select" id="tema" name="tema">{{range $.PetaDesa.TemaPilihan}}<option value="{{.Kunci}}" {{if eq .Kunci $.PetaDesa.Tema.Kunci}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+  {{if .PWS}}<label class="small muted" for="bulan">Bulan</label>
+  <select class="form-select" id="bulan" name="bulan">{{range .PilihanBulan}}<option value="{{.Nilai}}" {{if eq .Nilai $.PetaDesa.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>{{end}}
   {{if .Dasar}}<input type="hidden" name="dasar" value="{{.Dasar}}">{{end}}
   <button class="btn btn-outline" type="submit">Tampilkan</button>
 </form>
 <section class="card" aria-labelledby="h-pd">
   <h2 id="h-pd">{{len .Bentuk}} desa dan kelurahan<span class="muted small"> · total {{.Total}} {{.Tema.Satuan}}{{if .Tahun}} (tahun {{.Tahun}}){{end}}</span></h2>
   <p class="small"><span class="muted">Peta dasar:</span>
-    <a class="btn btn-ghost btn-sm" href="/dinkes/peta-desa?kec={{.Kec.Kode}}&tema={{.Tema.Kunci}}" {{if not .Dasar}}aria-current="page"{{end}}>Polos</a>
-    <a class="btn btn-ghost btn-sm" href="/dinkes/peta-desa?kec={{.Kec.Kode}}&tema={{.Tema.Kunci}}&dasar=osm" {{if .Dasar}}aria-current="page"{{end}}>OpenStreetMap</a></p>
+    <a class="btn btn-ghost btn-sm" href="/dinkes/peta-desa?kec={{.Kec.Kode}}&tema={{.Tema.Kunci}}{{if .PWS}}&bulan={{.Bulan}}{{end}}" {{if not .Dasar}}aria-current="page"{{end}}>Polos</a>
+    <a class="btn btn-ghost btn-sm" href="/dinkes/peta-desa?kec={{.Kec.Kode}}&tema={{.Tema.Kunci}}{{if .PWS}}&bulan={{.Bulan}}{{end}}&dasar=osm" {{if .Dasar}}aria-current="page"{{end}}>OpenStreetMap</a></p>
   <svg class="gis-peta{{if .Ubin}} gis-osm{{end}}" viewBox="{{.ViewBox}}" role="img" aria-label="Peta desa Kecamatan {{.Kec.Nama}}">
     {{if .Ubin}}<g class="gis-ubin" aria-hidden="true">{{range .Ubin}}<image href="{{.URL}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}" preserveAspectRatio="none"/>{{end}}</g>{{end}}
-    {{range .Bentuk}}<path class="gl{{.Tingkat}}" d="{{.D}}"><title>{{.Nama}}: {{if .Ada}}{{.Nilai}} {{$.PetaDesa.Tema.Satuan}}{{else}}belum ada data{{end}}</title></path>{{end}}
+    {{range .Bentuk}}<path class="gl{{.Tingkat}}" d="{{.D}}"><title>{{.Nama}}: {{if .Samar}}kurang dari {{$.PetaDesa.AmbangSamar}} {{$.PetaDesa.Tema.Satuan}}{{else if .Ada}}{{.Nilai}} {{$.PetaDesa.Tema.Satuan}}{{else}}belum ada data{{end}}</title></path>{{end}}
     {{range .Bentuk}}<text class="gis-label" x="{{.LX}}" y="{{.LY}}" font-size="{{$.PetaDesa.FLabel}}" text-anchor="middle" aria-hidden="true">{{.Nama}}</text>{{end}}
     {{range .Titik}}<circle class="gis-titik" cx="{{.X}}" cy="{{.Y}}" r="{{$.PetaDesa.RTitik}}"><title>{{.Nama}}</title></circle>{{end}}
   </svg>
   <p class="gis-legenda small" aria-hidden="true"><span class="gl0 gis-kotak"></span> nol atau tanpa data <span class="gl1 gis-kotak"></span> sedikit <span class="gl2 gis-kotak"></span> <span class="gl3 gis-kotak"></span> <span class="gl4 gis-kotak"></span> terbanyak ({{.Maks}} {{.Tema.Satuan}})</p>
   {{if .Ubin}}<p class="muted small">Peta dasar © <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a> contributors. Bulatan hitam menandai Puskesmas.</p>{{end}}
+  {{if .PWS}}<p class="muted small">Capaian {{.BulanLabel}}: pasien unik per desa, hanya dari kunjungan di Puskesmas wilayah kerjanya (bukan PWS resmi, tanpa target). Angka di atas 0 dan di bawah {{.AmbangSamar}} disamarkan{{if .Samar}} ({{.Samar}} desa pada peta ini){{end}} untuk melindungi privasi.</p>{{end}}
   <details><summary class="small">Daftar desa (teks)</summary>
-    <ul class="plain">{{range .Bentuk}}<li class="small"><strong>{{.Nama}}</strong>: {{if .Ada}}{{.Nilai}} {{$.PetaDesa.Tema.Satuan}}{{else}}belum ada data{{end}}</li>{{end}}</ul>
+    <ul class="plain">{{range .Bentuk}}<li class="small"><strong>{{.Nama}}</strong>: {{if .Samar}}kurang dari {{$.PetaDesa.AmbangSamar}} {{$.PetaDesa.Tema.Satuan}}{{else if .Ada}}{{.Nilai}} {{$.PetaDesa.Tema.Satuan}}{{else}}belum ada data{{end}}</li>{{end}}</ul>
   </details>
 </section>
 {{else}}<div class="empty">{{icon "map"}}<p>Peta kecamatan belum termuat.</p></div>{{end}}

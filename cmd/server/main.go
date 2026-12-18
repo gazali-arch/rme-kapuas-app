@@ -41,6 +41,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/posyandu"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pustu"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pws"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/sinkron"
@@ -584,6 +585,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		return jml, ok
 	}
 	lap.PWS = ph.Sasaran
+	dk.PWSHitung = func(u loket.Unit, desa []loket.DesaOpsi, awal time.Time) pws.Hasil {
+		return pws.Hitung(store, periksa, u, desa, awal, ph.Sasaran)
+	}
 	posMaster, err := posyandu.MuatMaster(rmekapuas.Assets, cat)
 	if err != nil {
 		return nil, fmt.Errorf("data e-Posyandu: %w", err)
