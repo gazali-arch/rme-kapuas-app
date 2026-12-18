@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/konfigurasi"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
@@ -33,6 +35,33 @@ type Handler struct {
 	PIN PemeriksaPIN
 	// Lokmin menyimpan notulen P2 Lokakarya Mini. nil: menu P2 tidak dipasang.
 	Lokmin *StoreLokmin
+	// Konfig menyediakan target resmi (jenis target_mutu) sebagai acuan identifikasi masalah. nil: tanpa daftar acuan.
+	Konfig *konfigurasi.Store
+}
+
+// TargetRujukan adalah satu target resmi yang dapat dipakai sebagai acuan pengisian identifikasi masalah.
+type TargetRujukan struct {
+	Kunci, Nama, Kelompok, Target, Satuan, Arah, Sumber string
+}
+
+// Pakai menyatakan target dapat mengisi kolom Target (%) otomatis: hanya satuan persen.
+func (t TargetRujukan) Pakai() bool { return t.Satuan == "persen" }
+
+// targetRujukan membaca target resmi yang berlaku pada tanggal tertentu, urut kelompok lalu kunci.
+func (h *Handler) targetRujukan(now time.Time) []TargetRujukan {
+	if h.Konfig == nil {
+		return nil
+	}
+	var out []TargetRujukan
+	for _, b := range h.Konfig.Daftar("target_mutu", now) {
+		if !b.AdaAktif {
+			continue
+		}
+		n := b.Aktif.Nilai
+		out = append(out, TargetRujukan{Kunci: b.Kunci, Nama: n["nama"], Kelompok: n["kelompok"], Target: n["target"], Satuan: n["satuan"], Arah: n["arah"], Sumber: n["sumber"]})
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Kelompok < out[j].Kelompok })
+	return out
 }
 
 // New membuat Handler.
@@ -74,6 +103,8 @@ type page struct {
 	BolehUbah bool
 	BolehSah  bool
 	Fokus     string // id masalah yang sedang dibuka
+	Rujukan   []TargetRujukan
+	Pakai     TargetRujukan // target resmi yang dipilih untuk mengisi formulir identifikasi masalah
 
 	// P2 Lokakarya Mini.
 	Daftar []Lokmin
@@ -142,6 +173,14 @@ func (h *Handler) halaman(w http.ResponseWriter, r *http.Request) {
 	}
 	if f := q.Get("m"); f != "" && d.R.MasalahByID(f) >= 0 {
 		d.Fokus = f
+	}
+	d.Rujukan = h.targetRujukan(d.Now)
+	if k := q.Get("pakai"); k != "" {
+		for _, t := range d.Rujukan {
+			if t.Kunci == k && t.Pakai() {
+				d.Pakai = t
+			}
+		}
 	}
 	h.render(w, http.StatusOK, "manajemen_p1", d)
 }

@@ -47,6 +47,13 @@ func TestPostgresKonfigurasi(t *testing.T) {
 	if v, ok := s.Aktif("jadwal_p1", "siklus_p1", now()); !ok || v.Nilai["bulan_mulai"] != "7" || v.Nilai["bulan_selesai"] != "8" {
 		t.Fatalf("seed jadwal = %+v %v", v, ok)
 	}
+	// Seed target mutu migrasi sama dengan isi bawaan mode tanpa database.
+	for _, t0 := range konfigurasi.DaftarTargetAwal {
+		v, ok := s.Aktif("target_mutu", t0.Kunci, now())
+		if !ok || v.Nilai["target"] != t0.Target || v.Nilai["satuan"] != t0.Satuan || v.Nilai["nama"] != t0.Nama || v.Nilai["kelompok"] != t0.Kelompok || v.Nilai["sumber"] != t0.Sumber {
+			t.Fatalf("seed target_mutu %s = %+v %v", t0.Kunci, v.Nilai, ok)
+		}
+	}
 	m := konfigurasi.Masukan{Jenis: "sasaran", Kunci: "cbr", BerlakuMulai: "2027-04-01", Nilai: map[string]string{"nilai": "17.5", "satuan": "per 1.000"}, Alasan: "SK Bupati contoh nomor 1", Oleh: "Petugas"}
 	if v, err := s.Tambah(ctx, m); err != nil || v.Nomor != 1 {
 		t.Fatalf("versi 1 = %+v %v", v, err)

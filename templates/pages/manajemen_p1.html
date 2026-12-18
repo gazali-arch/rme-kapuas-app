@@ -32,13 +32,24 @@
     </tr>{{end}}</tbody>
   </table>
   {{else}}<div class="empty">{{icon "clipboard-list"}}<p>Belum ada masalah yang dicatat untuk tahun rencana ini.</p></div>{{end}}
+  {{if .Rujukan}}
+  <details class="stok-aksi" id="rujukan-target"><summary>Target resmi sebagai acuan ({{len .Rujukan}} indikator)</summary>
+    <p class="muted small">Dari Konfigurasi Berversi A-Dinkes. Hanya target yang tertulis pada peraturan; target kinerja klaster dan PWS ditetapkan Dinkes atau SK Kepala Puskesmas, jadi isi manual. Tombol Pakai mengisi nama indikator dan target pada formulir di bawah.</p>
+    <table class="lk-tbl compact">
+      <thead><tr><th>Kelompok</th><th>Indikator</th><th class="r">Target</th><th>Sumber</th>{{if $ubah}}<th><span class="sr">Aksi</span></th>{{end}}</tr></thead>
+      <tbody>{{range .Rujukan}}<tr><td class="small">{{.Kelompok}}</td><td>{{.Nama}}</td>
+        <td class="r mono">{{if eq .Arah "minimal"}}&ge; {{end}}{{.Target}}{{if eq .Satuan "persen"}}%{{end}}</td><td class="small muted">{{.Sumber}}</td>
+        {{if $ubah}}<td>{{if .Pakai}}<a class="btn btn-ghost btn-xs" href="/rme/manajemen/p1?tahun={{$.Tahun}}&amp;pakai={{.Kunci}}#masalah">Pakai</a>{{end}}</td>{{end}}</tr>{{end}}</tbody>
+    </table>
+  </details>
+  {{end}}
   {{if $ubah}}
   <form method="post" action="/rme/manajemen/p1/{{.Tahun}}/masalah" class="form-grid">
     <div class="field"><label class="form-label" for="m-klaster">Klaster</label>
       <select class="form-select" id="m-klaster" name="klaster" required>{{range .M.Klaster}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select></div>
     <div class="field wide"><label class="form-label" for="m-ind">Indikator kinerja</label>
-      <input class="form-input" id="m-ind" name="indikator" required maxlength="1000" placeholder="mis. Cakupan kunjungan ibu hamil K6"></div>
-    <div class="field"><label class="form-label" for="m-tgt">Target (%)</label><input class="form-input mono" id="m-tgt" name="target" required inputmode="decimal" placeholder="100"></div>
+      <input class="form-input" id="m-ind" name="indikator" required maxlength="1000" placeholder="mis. Cakupan kunjungan ibu hamil K6"{{with .Pakai.Nama}} value="{{.}}"{{end}}></div>
+    <div class="field"><label class="form-label" for="m-tgt">Target (%)</label><input class="form-input mono" id="m-tgt" name="target" required inputmode="decimal" placeholder="100"{{with .Pakai.Target}} value="{{.}}"{{end}}></div>
     <div class="field"><label class="form-label" for="m-cap">Capaian (%)</label><input class="form-input mono" id="m-cap" name="capaian" required inputmode="decimal" placeholder="76,5"></div>
     <div class="field wide"><label class="form-label" for="m-ur">Rumusan masalah</label>
       <input class="form-input" id="m-ur" name="uraian" required maxlength="1000" placeholder="mis. Belum tercapainya cakupan K6 dari tahun 2022 s.d. 2023 dengan rata-rata 76%"></div>

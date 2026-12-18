@@ -132,3 +132,27 @@ func TestP2LokminHTTP(t *testing.T) {
 		}
 	}
 }
+
+// P1 menawarkan target resmi (INM Puskesmas dan SPM) dari Konfigurasi Berversi; "Pakai" mengisi indikator dan target, kecuali
+// target berskor (kepuasan pasien) yang bukan persen.
+func TestP1TargetResmi(t *testing.T) {
+	srv := testServer(t)
+	ad := masuk(t, srv, "admin1")
+	code, page, _ := ad.get(t, "/rme/manajemen/p1", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Target resmi sebagai acuan (18 indikator)") || !strings.Contains(page, "Kepatuhan kebersihan tangan") ||
+		!strings.Contains(page, "Pelayanan kesehatan ibu hamil") || !strings.Contains(page, "Permenkes 6/2024") {
+		t.Fatalf("daftar target resmi tidak tampil: %d", code)
+	}
+	_, page, _ = ad.get(t, "/rme/manajemen/p1?pakai=inm_tb_so", nil)
+	if !strings.Contains(page, `value="Keberhasilan pengobatan pasien TB semua kasus sensitif obat (SO)"`) || !strings.Contains(page, `name="target" required inputmode="decimal" placeholder="100" value="90"`) {
+		t.Error("Pakai harus mengisi indikator dan target 90")
+	}
+	_, page, _ = ad.get(t, "/rme/manajemen/p1?pakai=inm_kepuasan_pasien", nil)
+	if strings.Contains(page, `value="Kepuasan pasien"`) {
+		t.Error("target berskor tidak boleh mengisi kolom Target (%)")
+	}
+	_, page, _ = ad.get(t, "/rme/manajemen/p1?pakai=tidak_ada", nil)
+	if strings.Contains(page, `placeholder="100" value=`) {
+		t.Error("kunci tidak dikenal tidak boleh mengisi formulir")
+	}
+}
