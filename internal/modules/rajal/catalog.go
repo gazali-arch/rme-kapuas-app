@@ -74,6 +74,7 @@ type Catalog struct {
 	KR            KatalogKR                  // pilihan isian kunjungan rumah Pustu (data/klinis/kunjungan-rumah.csv)
 	PTM           []SkriningPTM              // butir skrining PTM dewasa dan lansia (data/klinis/ptm-skrining.csv)
 	MTBS          []DomainMTBS               // bagian pemeriksaan MTBS dan MTBM (data/klinis/mtbs-domain.csv)
+	Gigi          []KondisiGigi              // daftar singkatan odontogram (data/klinis/gigi-kondisi.csv)
 	ButirNeonatal []ButirKIA                 // butir layanan kunjungan neonatal (data/kia/neonatal.csv)
 	Ambang        map[string][]Ambang        // ambang klasifikasi CKG berversi
 	Lansia        *lansia.Instrumen          // SKILAS dan AKS (CKG lansia)
@@ -159,6 +160,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if c.MTBS, err = loadMTBS(fsys); err != nil {
+		return nil, err
+	}
+	if c.Gigi, err = loadGigi(fsys); err != nil {
 		return nil, err
 	}
 	if c.PTM, err = loadPTM(fsys); err != nil {

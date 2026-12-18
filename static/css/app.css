@@ -413,6 +413,7 @@ html[data-theme="dark"] .chip.st-no { color: #fca5a5; }
 .sticky-bar { position: sticky; top: 57px; z-index: 20; }
 .mikro { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; padding: 0.05rem 0.35rem; border: 1px solid var(--border); border-radius: 99px; color: var(--teal); background: transparent; text-decoration: none; cursor: help; vertical-align: middle; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 1rem; }
+.h-sub { font-size: 0.95rem; font-weight: 600; margin: 1rem 0 0.25rem; }
 .vital { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.25rem 0.9rem; }
 .vital .form-input { min-height: 40px; }
 .imt { font-size: 1.1rem; font-weight: 700; padding-top: 0.5rem; }

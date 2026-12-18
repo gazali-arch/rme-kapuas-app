@@ -26,7 +26,7 @@ Selain katalog, ketentuan AGENTS yang belum ada di kode:
 | Ekspor bukti validasi SPM dengan penyamaran HIV, ODGJ, TB dan `pseudonym_id` (AGENTS 3.2, `EXPORT_SPM_EVIDENCE`) | Belum ada |
 | WhatsApp Outbox (hasil, pengingat; fase 2) | Belum ada |
 | Passkey (WebAuthn), Trusted Device | Belum ada |
-| Odontogram pada Poli Gigi | Belum ada (Poli Gigi memakai formulir umum) |
+| Odontogram pada Poli Gigi | Tahap 1 selesai: rekam medis gigi, odontogram berbentuk tabel singkatan, D/M/F (lihat `catatan-poli-gigi.md`) |
 | Klien PCare dan SISRUTE, tombol uji koneksinya | Belum ada (SATUSEHAT sudah) |
 | Pengiriman SATUSEHAT rawat jalan, IGD, farmasi, lab, ANC dan lainnya | Hanya rancangan (`rancangan-satusehat-rawat-jalan.md`); pengirim Rawat Inap sudah ada |
 | Mesin PWS lengkap (target berversi, kuadran, tren, snapshot) | Hanya PWS desa sederhana |
