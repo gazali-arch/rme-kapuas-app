@@ -108,9 +108,6 @@ type pantauUji struct {
 }
 
 func (p pantauUji) KasusW2(u loket.Unit, _ time.Time) []laporan.KasusPenyakit { return p.w2[u.ID] }
-func (p pantauUji) CapaianSPMUsiaProduktif(u loket.Unit, _ time.Time) laporan.CapaianSPM {
-	return laporan.CapaianSPM{Sasaran: 1000, Capaian: 835, Persepuluhan: 835, Ada: u.ID == "pkm-mantangai"}
-}
 
 func TestHalamanPeringatanDini(t *testing.T) {
 	h, lk, mux := siapkan(t)
@@ -138,7 +135,10 @@ func TestHalamanPeringatanDini(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, body = ambil(t, mux, "/dinkes/peringatan")
-	for _, want := range []string{"kasus mencapai ambang", "Diare Akut", mantangai.Nama, "Peringatan", "<svg", "SPM Usia Produktif", "Sasaran tahun ini belum tersedia"} {
+	if strings.Contains(body, "SPM Usia Produktif") || strings.Contains(body, "Bulan SPM") {
+		t.Error("bagian SPM Usia Produktif sudah dihapus dari halaman GIS")
+	}
+	for _, want := range []string{"kasus mencapai ambang", "Diare Akut", mantangai.Nama, "Peringatan", "<svg"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("halaman tidak memuat %q", want)
 		}

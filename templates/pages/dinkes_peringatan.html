@@ -2,14 +2,12 @@
 {{define "content"}}
 {{with .Dini}}
 <header class="ws-head loket-head">
-  <div class="loket-title"><h1>{{icon "map"}} Peringatan Dini dan GIS</h1><p class="muted small">Kasus mingguan penyakit potensial KLB (W2/SKDR), peta sebaran, dan capaian SPM. Hanya angka agregat; untuk petugas internal, tidak tampil di portal publik.</p></div>
+  <div class="loket-title"><h1>{{icon "map"}} Peringatan Dini dan GIS</h1><p class="muted small">Kasus mingguan penyakit potensial KLB (W2/SKDR), dan peta sebaran. Hanya angka agregat; untuk petugas internal, tidak tampil di portal publik.</p></div>
   <a class="btn btn-ghost btn-sm" href="/dinkes">Kembali ke beranda</a>
 </header>
 <form class="inline-form" method="get" action="/dinkes/peringatan">
   <label class="small muted" for="minggu">Minggu epidemiologi</label>
   <select class="form-select" id="minggu" name="minggu">{{range .PilihanMinggu}}<option value="{{.Nilai}}" {{if eq .Nilai $.Dini.Minggu}}selected{{end}}>{{.Label}}</option>{{end}}</select>
-  <label class="small muted" for="bulan">Bulan SPM</label>
-  <select class="form-select" id="bulan" name="bulan">{{range .PilihanBulan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Dini.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
   {{if .Penyakit}}<input type="hidden" name="penyakit" value="{{.Penyakit}}">{{end}}
   {{if .Dasar}}<input type="hidden" name="dasar" value="{{.Dasar}}">{{end}}
   <button class="btn btn-outline" type="submit">Tampilkan</button>
@@ -28,8 +26,8 @@
   <h2 id="h-peta">Peta sebaran kasus{{if .NamaPenyakit}}: {{.NamaPenyakit}}{{else}}: semua penyakit{{end}}</h2>
   {{if .AdaPeta}}
   <p class="small"><span class="muted">Peta dasar:</span>
-    <a class="btn btn-ghost btn-sm" href="/dinkes/peringatan?minggu={{.Minggu}}&bulan={{.Bulan}}{{if .Penyakit}}&penyakit={{.Penyakit}}{{end}}" {{if not .Dasar}}aria-current="page"{{end}}>Polos</a>
-    <a class="btn btn-ghost btn-sm" href="/dinkes/peringatan?minggu={{.Minggu}}&bulan={{.Bulan}}{{if .Penyakit}}&penyakit={{.Penyakit}}{{end}}&dasar=osm" {{if .Dasar}}aria-current="page"{{end}}>OpenStreetMap</a></p>
+    <a class="btn btn-ghost btn-sm" href="/dinkes/peringatan?minggu={{.Minggu}}{{if .Penyakit}}&penyakit={{.Penyakit}}{{end}}" {{if not .Dasar}}aria-current="page"{{end}}>Polos</a>
+    <a class="btn btn-ghost btn-sm" href="/dinkes/peringatan?minggu={{.Minggu}}{{if .Penyakit}}&penyakit={{.Penyakit}}{{end}}&dasar=osm" {{if .Dasar}}aria-current="page"{{end}}>OpenStreetMap</a></p>
   <svg class="gis-peta{{if .Ubin}} gis-osm{{end}}" viewBox="{{.ViewBox}}" role="img" aria-label="Peta sebaran kasus per kecamatan, {{.MingguLabel}}">
     {{if .Ubin}}<g class="gis-ubin" aria-hidden="true">{{range .Ubin}}<image href="{{.URL}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}" preserveAspectRatio="none"/>{{end}}</g>{{end}}
     {{range .Bentuk}}<path class="gl{{.Tingkat}}" d="{{.D}}"><title>{{.Nama}}: {{.Kasus}} kasus</title></path>{{end}}
@@ -54,22 +52,13 @@
   <div class="tabel-geser"><table class="lk-tbl compact">
     <thead><tr><th>Kode</th><th>Penyakit</th><th class="r">Kasus</th><th class="r">Meninggal</th><th class="r">Puskesmas lapor</th><th>Ambang (kasus / meninggal)</th><th>Status</th></tr></thead>
     <tbody>{{range .Baris}}<tr>
-      <td class="mono small">{{.Kode}}</td><td><a href="/dinkes/peringatan?minggu={{$.Dini.Minggu}}&bulan={{$.Dini.Bulan}}&penyakit={{.Kode}}">{{.Nama}}</a></td>
+      <td class="mono small">{{.Kode}}</td><td><a href="/dinkes/peringatan?minggu={{$.Dini.Minggu}}&penyakit={{.Kode}}">{{.Nama}}</a></td>
       <td class="r mono">{{.Kasus}}</td><td class="r mono">{{.Meninggal}}</td><td class="r mono">{{.Pelapor}}</td>
       <td class="small mono">{{if .Ambang.Kasus}}{{.Ambang.Kasus}}{{else}}-{{end}} / {{if .Ambang.Meninggal}}{{.Ambang.Meninggal}}{{else}}-{{end}}</td>
       <td>{{if eq .Status "peringatan"}}<span class="chip st-no">{{icon "triangle-alert"}} Peringatan</span>{{else if eq .Status "tanpa_ambang"}}<span class="chip st-wait">Ambang belum ditetapkan</span>{{else if eq .Status "normal"}}<span class="chip st-ok">Di bawah ambang</span>{{else}}<span class="chip">Nihil</span>{{end}}</td>
     </tr>{{end}}</tbody>
   </table></div>
   {{if not .Baris}}<div class="empty">{{icon "map"}}<p>Formulir 17 belum termuat.</p></div>{{end}}
-</section>
-<section class="card" aria-labelledby="h-spm">
-  <h2 id="h-spm">SPM Usia Produktif {{.BulanLabel}}</h2>
-  <p class="muted small">Sasaran penduduk 15 sampai 64 tahun (KMK 920/2025) dan capaian skrining dari isian laporan klaster. Indikator SPM lain dan stunting belum memiliki sumber data di RME; ditambahkan saat modul sumbernya tersedia.</p>
-  <div class="tabel-geser"><table class="lk-tbl compact">
-    <thead><tr><th>Nama Puskesmas</th><th class="r">Sasaran</th><th class="r">Capaian</th><th class="r">Persentase</th></tr></thead>
-    <tbody>{{range .SPM}}<tr><td>{{.Unit.Nama}}</td>
-      {{if .C.Ada}}<td class="r mono">{{.C.Sasaran}}</td><td class="r mono">{{.C.Capaian}}</td><td class="r mono">{{persen .C.Persepuluhan}}</td>{{else}}<td colspan="3" class="small muted">Sasaran tahun ini belum tersedia</td>{{end}}</tr>{{end}}</tbody>
-  </table></div>
 </section>
 {{end}}
 {{end}}
