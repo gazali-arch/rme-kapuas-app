@@ -156,3 +156,59 @@ func TestVersiBerlaku(t *testing.T) {
 		t.Errorf("Daftar = %+v", d)
 	}
 }
+
+// Target awal hanya yang tertulis pada peraturan: 6 indikator mutu Puskesmas dan 12 jenis SPM kabupaten/kota (100%).
+func TestIsiBawaanTargetMutu(t *testing.T) {
+	s := baru(t)
+	if len(DaftarTargetAwal) != 18 {
+		t.Fatalf("jumlah target awal = %d, want 18", len(DaftarTargetAwal))
+	}
+	sekarang := tgl("2027-03-15")
+	cek := func(kunci, target, satuan string) {
+		t.Helper()
+		v, ok := s.Aktif("target_mutu", kunci, sekarang)
+		if !ok || v.Nilai["target"] != target || v.Nilai["satuan"] != satuan || v.Nilai["arah"] != "minimal" || v.Nilai["sumber"] == "" {
+			t.Errorf("%s = %+v ok=%v, want target %s %s", kunci, v.Nilai, ok, target, satuan)
+		}
+	}
+	cek("inm_kebersihan_tangan", "85", "persen")
+	cek("inm_apd", "100", "persen")
+	cek("inm_identifikasi_pasien", "100", "persen")
+	cek("inm_tb_so", "90", "persen")
+	cek("inm_anc_standar", "100", "persen")
+	cek("inm_kepuasan_pasien", "76.61", "skor")
+	spmN := 0
+	for _, t0 := range DaftarTargetAwal {
+		if strings.HasPrefix(t0.Kunci, "spm_") {
+			spmN++
+			cek(t0.Kunci, "100", "persen")
+		}
+	}
+	if spmN != 12 {
+		t.Errorf("jumlah jenis SPM = %d, want 12", spmN)
+	}
+	// Isi bawaan idempoten.
+	if err := s.IsiBawaan(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(s.Riwayat("target_mutu", "inm_apd")); n != 1 {
+		t.Errorf("riwayat inm_apd = %d, want 1", n)
+	}
+}
+
+func TestTargetMutuSatuanDanArahDitolak(t *testing.T) {
+	dasar := TargetAwal{"uji_target", "Uji", "Kelompok", "50", "persen", "sumber uji"}.Masukan()
+	if _, _, _, err := Normalisasi(dasar); err != nil {
+		t.Fatalf("masukan sah ditolak: %v", err)
+	}
+	salahSatuan := dasar
+	salahSatuan.Nilai = map[string]string{"nama": "Uji", "kelompok": "K", "target": "50", "satuan": "pecahan", "arah": "minimal", "sumber": "s"}
+	if _, _, _, err := Normalisasi(salahSatuan); err == nil {
+		t.Error("satuan tidak dikenal harus ditolak")
+	}
+	salahArah := dasar
+	salahArah.Nilai = map[string]string{"nama": "Uji", "kelompok": "K", "target": "50", "satuan": "persen", "arah": "sekitar", "sumber": "s"}
+	if _, _, _, err := Normalisasi(salahArah); err == nil {
+		t.Error("arah tidak dikenal harus ditolak")
+	}
+}

@@ -68,6 +68,14 @@ var Katalog = []Jenis{
 		Bidang: []Bidang{
 			{Kode: "bulan_mulai", Label: "Bulan mulai (1-12)", Tipe: TipeBulat, Wajib: true, Min: "1", Max: "12"},
 			{Kode: "bulan_selesai", Label: "Bulan selesai (1-12)", Tipe: TipeBulat, Wajib: true, Min: "1", Max: "12"}}},
+	{Kode: "target_mutu", Nama: "Target indikator mutu dan SPM", Keterangan: "Target indikator yang tertulis pada peraturan resmi (Indikator Nasional Mutu Puskesmas, SPM Kesehatan) dan target tambahan yang ditetapkan Dinkes. Dipakai sebagai acuan pengisian P1 Perencanaan. Kode kunci mis. inm_apd atau spm_ibu_hamil.",
+		Bidang: []Bidang{
+			{Kode: "nama", Label: "Nama indikator", Tipe: TipeTeks, Wajib: true, MaksPanjang: 120},
+			{Kode: "kelompok", Label: "Kelompok", Tipe: TipeTeks, Wajib: true, MaksPanjang: 40},
+			{Kode: "target", Label: "Target", Tipe: TipeDesimal, Wajib: true, Min: "0", Max: "1000"},
+			{Kode: "satuan", Label: "Satuan (persen atau skor)", Tipe: TipeTeks, Wajib: true, MaksPanjang: 20},
+			{Kode: "arah", Label: "Arah (minimal atau maksimal)", Tipe: TipeTeks, Wajib: true, MaksPanjang: 10},
+			{Kode: "sumber", Label: "Sumber (peraturan dan pasal)", Tipe: TipeTeks, Wajib: true, MaksPanjang: 200}}},
 	{Kode: "ambang_skdr", Nama: "Ambang peringatan SKDR", Keterangan: "Ambang jumlah kasus (dan kematian, opsional) per minggu per Puskesmas yang memicu peringatan dini. Kode kunci = skdr_ diikuti kode SMS SKDR huruf kecil, mis. skdr_a untuk Diare Akut (Lampiran 2 Buku Pedoman SKDR atau penetapan Dinkes).",
 		Bidang: []Bidang{
 			{Kode: "kasus", Label: "Ambang kasus per minggu", Tipe: TipeBulat, Wajib: true, Min: "1", Max: "100000"},
@@ -185,6 +193,14 @@ func Normalisasi(m Masukan) (Jenis, map[string]string, time.Time, error) {
 		z, _ := new(big.Rat).SetString(bersih["bulan_selesai"])
 		if a.Cmp(z) > 0 {
 			return Jenis{}, nil, time.Time{}, ErrIsian{"Bulan selesai", "tidak boleh sebelum bulan mulai"}
+		}
+	}
+	if j.Kode == "target_mutu" {
+		if s := bersih["satuan"]; s != "persen" && s != "skor" {
+			return Jenis{}, nil, time.Time{}, ErrIsian{"Satuan", "harus persen atau skor"}
+		}
+		if a := bersih["arah"]; a != "minimal" && a != "maksimal" {
+			return Jenis{}, nil, time.Time{}, ErrIsian{"Arah", "harus minimal atau maksimal"}
 		}
 	}
 	return j, bersih, time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC), nil
@@ -368,6 +384,15 @@ func (s *Store) IsiBawaan(ctx context.Context) error {
 		{Jenis: "jadwal_p1", Kunci: "siklus_p1", BerlakuMulai: "2026-01-01", Nilai: map[string]string{"bulan_mulai": "7", "bulan_selesai": "8"},
 			Alasan: "AGENTS 8.1: pengingat siklus P1 default Juli sampai Agustus", Oleh: "seed"},
 	} {
+		if len(s.Riwayat(m.Jenis, m.Kunci)) > 0 {
+			continue
+		}
+		if _, err := s.Tambah(ctx, m); err != nil {
+			return fmt.Errorf("isi bawaan %s/%s: %w", m.Jenis, m.Kunci, err)
+		}
+	}
+	for _, t := range DaftarTargetAwal {
+		m := t.Masukan()
 		if len(s.Riwayat(m.Jenis, m.Kunci)) > 0 {
 			continue
 		}

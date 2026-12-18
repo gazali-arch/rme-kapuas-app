@@ -639,6 +639,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		}
 	}
 	mh := manajemen.New(cfg, rend, rencana, store)
+	mh.Konfig = konf
 	mh.PIN = authSvc // penetapan dokumen perencanaan dan notulen dengan PIN Kepala Puskesmas
 	mh.Lokmin = lokmin
 	mh.Routes(mux)
