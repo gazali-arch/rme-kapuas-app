@@ -8,19 +8,66 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
-// Peta Desa (A-Dinkes): batas desa satu kecamatan, diwarnai menurut jumlah penduduk proyeksi (KMK 920/2025). Hanya agregat
-// per desa; tidak ada data pasien. Tema program (PWS, imunisasi, dan lain-lain) menyusul saat sumber angkanya tersedia.
+// Peta Desa (A-Dinkes): batas desa satu kecamatan, diwarnai menurut satu tema: jumlah penduduk proyeksi (KMK 920/2025),
+// jumlah Posyandu, jumlah UPKDK (Pustu, Poskesdes, Polindes; Kepbup 22/2026), atau jumlah sekolah. Hanya agregat per desa;
+// tidak ada data pasien. Tema program (PWS, imunisasi, dan lain-lain) menyusul saat sumber angkanya tersedia.
+
+// TemaPetaDesa adalah satu pilihan tema peta desa.
+type TemaPetaDesa struct{ Kunci, Label, Satuan, Judul string }
+
+// TemaDesa adalah tema yang tersedia, urut seperti di layar. Tema pertama adalah bawaan.
+var TemaDesa = []TemaPetaDesa{
+	{"penduduk", "Penduduk", "jiwa", "jumlah penduduk proyeksi"},
+	{"posyandu", "Posyandu", "Posyandu", "jumlah Posyandu"},
+	{"upkdk", "Pustu, Poskesdes, Polindes", "unit", "jumlah unit layanan kesehatan desa (UPKDK)"},
+	{"sekolah", "Sekolah", "sekolah", "jumlah sekolah (SD, SMP, SMA)"},
+}
+
+func temaDipilih(kunci string) TemaPetaDesa {
+	for _, t := range TemaDesa {
+		if t.Kunci == kunci {
+			return t
+		}
+	}
+	return TemaDesa[0]
+}
+
+// nilaiTema mengembalikan nilai satu desa untuk tema; ok false bila datanya belum ada.
+func nilaiTema(ds *publicportal.Desa, tema string, sekarang int) (int, bool) {
+	if tema == "penduduk" {
+		th := publicportal.TahunPenduduk(ds.Penduduk, sekarang)
+		if th == 0 {
+			return 0, false
+		}
+		return ds.Penduduk[th].Jumlah(), true
+	}
+	if ds.Sarana == nil {
+		return 0, false
+	}
+	sr := ds.Sarana
+	switch tema {
+	case "posyandu":
+		return sr.Posyandu, true
+	case "upkdk":
+		return sr.Pustu + sr.Poskesdes + sr.Polindes, true
+	case "sekolah":
+		return sr.SD + sr.SMP + sr.SMA, true
+	}
+	return 0, false
+}
 
 // BentukDesa adalah satu desa pada peta.
 type BentukDesa struct {
 	Nama, Kode, D string
-	Penduduk      int
+	Nilai         int
+	Ada           bool
 	Tingkat       int
 	LX, LY        float64
 }
 
 type halamanPetaDesa struct {
 	Pilihan        []*publicportal.Kecamatan
+	Tema           TemaPetaDesa
 	Kec            *publicportal.Kecamatan
 	Dasar          string
 	ViewBox        string
@@ -29,12 +76,13 @@ type halamanPetaDesa struct {
 	Ubin           []publicportal.Ubin
 	Maks, Tahun    int
 	Total          int
+	TanpaData      int // desa tanpa data untuk tema ini
 	RTitik, FLabel float64
 }
 
 func (h *Handler) petaDesa(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "Peta Desa", "peringatan")
-	d := &halamanPetaDesa{}
+	d := &halamanPetaDesa{Tema: temaDipilih(r.URL.Query().Get("tema"))}
 	if h.Peta != nil {
 		d.Pilihan = h.Peta.Kecamatan
 		d.Kec = h.Peta.Kec(r.URL.Query().Get("kec"))
@@ -59,19 +107,23 @@ func (h *Handler) petaDesa(w http.ResponseWriter, r *http.Request) {
 		tinggi := proj.TinggiSVG(b)
 		d.RTitik, d.FLabel = tinggi*0.012, tinggi*0.03
 		jumlah := map[string]int{}
+		ada := map[string]bool{}
 		for _, ds := range d.Kec.Desa {
-			th := publicportal.TahunPenduduk(ds.Penduduk, p.Now.Year())
-			if th != 0 {
-				d.Tahun = th
-				jumlah[ds.Kode] = ds.Penduduk[th].Jumlah()
-				d.Total += jumlah[ds.Kode]
-				d.Maks = max(d.Maks, jumlah[ds.Kode])
+			if n, ok := nilaiTema(ds, d.Tema.Kunci, p.Now.Year()); ok {
+				jumlah[ds.Kode], ada[ds.Kode] = n, true
+				d.Total += n
+				d.Maks = max(d.Maks, n)
+				if d.Tema.Kunci == "penduduk" {
+					d.Tahun = publicportal.TahunPenduduk(ds.Penduduk, p.Now.Year())
+				}
+			} else {
+				d.TanpaData++
 			}
 		}
 		for _, ds := range d.Kec.Desa {
 			lx, ly := proj.XY(ds.Centroid)
 			n := jumlah[ds.Kode]
-			d.Bentuk = append(d.Bentuk, BentukDesa{Nama: ds.Nama, Kode: ds.Kode, D: proj.PathD(ds.Polys), Penduduk: n, Tingkat: Tingkat(n, d.Maks), LX: lx, LY: ly})
+			d.Bentuk = append(d.Bentuk, BentukDesa{Nama: ds.Nama, Kode: ds.Kode, D: proj.PathD(ds.Polys), Nilai: n, Ada: ada[ds.Kode], Tingkat: Tingkat(n, d.Maks), LX: lx, LY: ly})
 		}
 		for _, u := range h.lk.Units {
 			lat, e1 := strconv.ParseFloat(u.Lat, 64)
@@ -87,3 +139,6 @@ func (h *Handler) petaDesa(w http.ResponseWriter, r *http.Request) {
 	p.PetaDesa = d
 	h.render(w, "dinkes_petadesa", p)
 }
+
+// TemaPilihan mengembalikan daftar tema untuk pilihan di layar.
+func (halamanPetaDesa) TemaPilihan() []TemaPetaDesa { return TemaDesa }
