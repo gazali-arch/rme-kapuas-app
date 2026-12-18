@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/labkesda"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
@@ -139,7 +140,15 @@ func TestLabkesdaAlurSpesimen(t *testing.T) {
 			t.Errorf("validasi PIN %q = %d, want 422", pin, code)
 		}
 	}
-	if code, _ := lk.post(t, base+"/validasi", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+	// Tanpa daftar periksa lengkap, validasi ditolak walau PIN benar.
+	if code, p := lk.post(t, base+"/validasi", url.Values{"pin": {auth.DemoPIN}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(p, "Centang semua butir") {
+		t.Fatalf("validasi tanpa daftar periksa = %d", code)
+	}
+	cek := url.Values{"pin": {auth.DemoPIN}}
+	for _, it := range labkesda.CeklisValidasi {
+		cek.Set("cek_"+it.Kode, "1")
+	}
+	if code, _ := lk.post(t, base+"/validasi", cek, nil); code != http.StatusSeeOther {
 		t.Fatalf("validasi = %d", code)
 	}
 	if _, p, _ := lk.get(t, base, nil); !strings.Contains(p, "Selesai") {

@@ -8,6 +8,7 @@
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
 <section class="card" aria-labelledby="h-st">
   <h2 id="h-st">Status {{template "status_spesimen" .S.Status}}</h2>
+  {{with .S.Kondisi}}<p class="small">Kondisi spesimen saat diterima: <strong>{{.}}</strong></p>{{end}}
   <ol class="plain">{{range .S.Riwayat}}<li class="small"><strong>{{.Status}}</strong> · {{tgl .Waktu}} {{jam .Waktu}} · {{.Oleh}}{{with .Catatan}} · <span class="muted">{{.}}</span>{{end}}</li>{{end}}</ol>
   {{if .S.Mandiri}}
   <p class="small">Pasien mandiri · RM <span class="mono">{{.S.NoRM}}</span>{{with .S.Pengirim}} · dokter pengirim {{.}}{{end}} · retribusi <strong class="num">{{rupiah .S.Tagihan}}</strong>
@@ -18,7 +19,11 @@
   {{if .Sensitif}}<p class="form-note warn" role="note">{{icon "info"}} Ada pemeriksaan yang hasilnya sensitif. Serahkan hasil langsung kepada pasien dengan konseling; jangan dikirim lewat WhatsApp atau ditampilkan di web.</p>{{end}}
   {{end}}
   {{if and (eq .S.Status "DIKIRIM") (or (not .S.Mandiri) .S.Bayar)}}
-  <form method="post" action="/labkesda/spesimen/{{.S.Kode}}/terima" class="inline-form"><button class="btn btn-primary" type="submit">{{icon "badge-check"}} Terima spesimen</button></form>
+  <form method="post" action="/labkesda/spesimen/{{.S.Kode}}/terima" class="inline-form">
+    <label class="small muted" for="kondisi">Kondisi spesimen</label>
+    <input class="form-input" id="kondisi" name="kondisi" list="kondisi-saran" maxlength="60" value="Baik" autocomplete="off">
+    <datalist id="kondisi-saran"><option value="Baik"><option value="Hemolisis"><option value="Lipemik"><option value="Ikterik"><option value="Volume kurang"><option value="Bocor atau tumpah"></datalist>
+    <button class="btn btn-primary" type="submit">{{icon "badge-check"}} Terima spesimen</button></form>
   {{end}}
   {{if or (eq .S.Status "DIKIRIM") (eq .S.Status "DITERIMA")}}
   <details class="stok-aksi"><summary>Tolak spesimen</summary>
@@ -33,8 +38,8 @@
   {{if or (eq .S.Status "DITERIMA") (eq .S.Status "DIPERIKSA")}}
   <form method="post" action="/labkesda/spesimen/{{.S.Kode}}/hasil" class="form-stack">
     <div class="tabel-geser"><table class="lk-tbl compact">
-      <thead><tr><th>Parameter</th><th>LOINC</th><th>Hasil</th><th>Satuan</th></tr></thead>
-      <tbody>{{range .Tes}}<tr><td>{{.Nama}}</td><td class="mono small">{{.LOINC}}</td><td><input class="form-input mono narrow" name="n_{{.Kode}}" {{if $.S.Mandiri}}maxlength="60" placeholder="nilai dan satuan"{{end}} value="{{index $.Isi .Kode}}" autocomplete="off" aria-label="Hasil {{.Nama}}"></td><td class="small">{{.Satuan}}</td></tr>{{end}}</tbody>
+      <thead><tr><th>Parameter</th><th>LOINC</th><th>Hasil</th><th>Satuan</th>{{if .S.Mandiri}}<th>Nilai rujukan</th>{{end}}</tr></thead>
+      <tbody>{{range .Tes}}<tr><td>{{.Nama}}</td><td class="mono small">{{.LOINC}}</td><td><input class="form-input mono narrow" name="n_{{.Kode}}" {{if $.S.Mandiri}}maxlength="60" placeholder="nilai dan satuan"{{end}} value="{{index $.Isi .Kode}}" autocomplete="off" aria-label="Hasil {{.Nama}}"></td><td class="small">{{.Satuan}}</td>{{if $.S.Mandiri}}<td><input class="form-input mono narrow" name="r_{{.Kode}}" value="{{index $.S.Rujukan .Kode}}" maxlength="40" placeholder="dari formulir alat" autocomplete="off" aria-label="Nilai rujukan {{.Nama}}"></td>{{end}}</tr>{{end}}</tbody>
     </table></div>
     <div class="field"><label class="form-label" for="catatan">Catatan</label><input class="form-input" id="catatan" name="catatan" maxlength="500" value="{{.S.Catatan}}"></div>
     <div class="row-actions"><button class="btn btn-outline" type="submit">Simpan hasil</button></div>
@@ -42,8 +47,8 @@
   </form>
   {{else}}
   <div class="tabel-geser"><table class="lk-tbl compact">
-    <thead><tr><th>Parameter</th><th>LOINC</th><th>Hasil</th><th>Satuan</th></tr></thead>
-    <tbody>{{range .Tes}}<tr><td>{{.Nama}}</td><td class="mono small">{{.LOINC}}</td><td class="mono">{{with index $.S.Hasil .Kode}}{{.}}{{else}}<span class="muted">-</span>{{end}}</td><td class="small">{{.Satuan}}</td></tr>{{end}}</tbody>
+    <thead><tr><th>Parameter</th><th>LOINC</th><th>Hasil</th><th>Satuan</th>{{if .S.Mandiri}}<th>Nilai rujukan</th>{{end}}</tr></thead>
+    <tbody>{{range .Tes}}<tr><td>{{.Nama}}</td><td class="mono small">{{.LOINC}}</td><td class="mono">{{with index $.S.Hasil .Kode}}{{.}}{{else}}<span class="muted">-</span>{{end}}</td><td class="small">{{.Satuan}}</td>{{if $.S.Mandiri}}<td class="mono small">{{with index $.S.Rujukan .Kode}}{{.}}{{else}}<span class="muted">-</span>{{end}}</td>{{end}}</tr>{{end}}</tbody>
   </table></div>
   {{end}}
 </section>
@@ -52,6 +57,10 @@
   <h2 id="h-val">Validasi PJ Laboratorium</h2>
   <p class="muted small">{{if .S.Mandiri}}Setelah divalidasi, hasil diserahkan kepada pasien (cetak atau WhatsApp bagi hasil yang tidak sensitif) dan spesimen terkunci.{{else}}Setelah divalidasi, hasil dikirim ke RME {{.AsalNm}} sebagai hasil tervalidasi dan spesimen terkunci.{{end}}</p>
   <form method="post" action="/labkesda/spesimen/{{.S.Kode}}/validasi" class="form-stack">
+    <fieldset class="field"><legend class="form-label">Daftar periksa validasi <span class="muted small">(KMK 2011/2022, wajib dicentang semua)</span></legend>
+      {{$tahap := ""}}{{range .Ceklis}}{{if ne .Tahap $tahap}}{{$tahap = .Tahap}}<p class="small"><strong>{{.Tahap}}</strong></p>{{end}}
+      <label class="check"><input type="checkbox" name="cek_{{.Kode}}" value="1" required> {{.Teks}}</label>{{end}}
+    </fieldset>
     <label class="pin-ttd"><span class="small">PIN tanda tangan</span>
       <input class="form-input mono pin-input" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
     <span class="muted small">Belum punya PIN? <a href="/rme/pengaturan/pin">Atur PIN</a>.</span>
