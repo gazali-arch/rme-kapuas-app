@@ -2,7 +2,6 @@ package dinkes
 
 import (
 	"net/http"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -15,13 +14,12 @@ import (
 )
 
 // Peringatan Dini dan GIS (PRD Workspace 6): kasus mingguan penyakit potensial KLB (W2/SKDR, Formulir 17) dari 26
-// Puskesmas dengan peringatan menurut ambang berversi, peta sebaran per kecamatan, dan capaian SPM Usia Produktif. Hanya
+// Puskesmas dengan peringatan menurut ambang berversi dan aturan SKDR, serta peta sebaran per kecamatan. Hanya
 // agregat per Puskesmas dan kecamatan; peta ini hanya untuk petugas internal dan tidak tampil di portal publik.
 
 // PantauanLaporan menyediakan agregat laporan per Puskesmas (dipenuhi *laporan.Handler).
 type PantauanLaporan interface {
 	KasusW2(u loket.Unit, awal time.Time) []laporan.KasusPenyakit
-	CapaianSPMUsiaProduktif(u loket.Unit, awal time.Time) laporan.CapaianSPM
 }
 
 // Ambang adalah ambang peringatan satu penyakit per Puskesmas per minggu; nol berarti belum ditetapkan.
@@ -131,17 +129,9 @@ type BentukKecamatan struct {
 	LX, LY        float64 // titik label (pusat kecamatan)
 }
 
-// BarisSPM adalah capaian SPM Usia Produktif satu Puskesmas.
-type BarisSPM struct {
-	Unit loket.Unit
-	C    laporan.CapaianSPM
-}
-
 type halamanDini struct {
 	Minggu, MingguLabel string
 	PilihanMinggu       []struct{ Nilai, Label string }
-	Bulan, BulanLabel   string
-	PilihanBulan        []PilihanBulan
 	Penyakit            string
 	NamaPenyakit        string
 	Baris               []BarisPenyakit
@@ -150,7 +140,6 @@ type halamanDini struct {
 	ViewBox             string
 	Maks                int
 	AdaPeta             bool
-	SPM                 []BarisSPM
 	TanpaAmbang         int
 	Dasar               string // "osm" bila peta dasar OpenStreetMap dipilih
 	Ubin                []publicportal.Ubin
@@ -215,8 +204,6 @@ func (h *Handler) peringatanDini(w http.ResponseWriter, r *http.Request) {
 	d := &halamanDini{}
 	awal := laporan.MingguLaporan(r.URL.Query().Get("minggu"), p.Now)
 	d.Minggu, d.MingguLabel, d.PilihanMinggu = laporan.KunciMinggu(awal), laporan.LabelMinggu(awal), laporan.PilihanMinggu(p.Now)
-	bulan := bulanDipilih(r.URL.Query().Get("bulan"), p.Now)
-	d.Bulan, d.BulanLabel, d.PilihanBulan = bulan.Format("2006-01"), namaPeriode(bulan), pilihanBulan(p.Now)
 
 	kasus := map[string][]laporan.KasusPenyakit{}
 	if h.Pantauan != nil {
@@ -235,18 +222,6 @@ func (h *Handler) peringatanDini(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	d.bangunPeta(h.Peta, h.lk.Units, kasus)
-	if h.Pantauan != nil {
-		for _, u := range h.lk.Units {
-			d.SPM = append(d.SPM, BarisSPM{Unit: u, C: h.Pantauan.CapaianSPMUsiaProduktif(u, bulan)})
-		}
-		sort.SliceStable(d.SPM, func(i, j int) bool {
-			a, b := d.SPM[i].C, d.SPM[j].C
-			if a.Ada != b.Ada {
-				return a.Ada
-			}
-			return a.Persepuluhan < b.Persepuluhan
-		})
-	}
 	d.titikPuskesmas(h.Peta, h.lk.Units)
 	if r.URL.Query().Get("dasar") == "osm" && d.AdaPeta {
 		d.Dasar = "osm"
