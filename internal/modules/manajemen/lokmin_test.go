@@ -3,6 +3,7 @@ package manajemen
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -93,5 +94,58 @@ func TestLokminRTLTerbawaKeLokakaryaBerikutnya(t *testing.T) {
 	}
 	if p.revisi[0].Versi != 1 || len(p.revisi[0].RTL) != 0 {
 		t.Error("revisi pertama tidak boleh berubah oleh revisi berikutnya")
+	}
+}
+
+// Tautan dokumentasi opsional: hanya https dari penyimpanan awan yang dikenal; tanpa nama pengguna atau port; kosong sah.
+func TestTautanDokumentasi(t *testing.T) {
+	sah := []string{"", "  ", "https://drive.google.com/drive/folders/abc123", "https://docs.google.com/document/d/x/edit", "https://1drv.ms/f/s!abc",
+		"https://onedrive.live.com/?id=1", "https://puskesmas.sharepoint.com/sites/lokmin/Shared%20Documents", "HTTPS://Drive.Google.com/x"}
+	for _, s := range sah {
+		if _, err := TautanDokumentasi(s); err != nil {
+			t.Errorf("%q harus sah: %v", s, err)
+		}
+	}
+	tolak := []string{"http://drive.google.com/x", "https://contoh.com/x", "https://drive.google.com.penipu.example/x", "https://user:sandi@drive.google.com/x",
+		"https://drive.google.com:8443/x", "https://sharepoint.com/x", "https://evilsharepoint.com/x", "javascript:alert(1)", "drive.google.com/x",
+		"https://drive.google.com/" + strings.Repeat("a", 600)}
+	for _, s := range tolak {
+		if _, err := TautanDokumentasi(s); !errors.Is(err, ErrTautan) {
+			n := len(s)
+			if n > 40 {
+				n = 40
+			}
+			t.Errorf("%q harus ditolak, err=%v", s[:n], err)
+		}
+	}
+}
+
+// Tautan tersimpan pada notulen lewat SimpanUmum; tautan tidak sah menolak seluruh penyimpanan tanpa mengubah notulen.
+func TestSimpanUmumTautan(t *testing.T) {
+	m, err := MuatMaster(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewStoreLokmin(m, func() time.Time { return time.Date(2027, 2, 1, 9, 0, 0, 0, time.UTC) })
+	if err := s.PakaiPenyimpan(context.Background(), &memLokmin{}); err != nil {
+		t.Fatal(err)
+	}
+	ctx, u := context.Background(), "pkm-mantangai"
+	l, err := s.Buat(ctx, u, "BULANAN_PERTAMA", time.Date(2027, 1, 10, 9, 0, 0, 0, time.UTC), "Admin", oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const sah = "https://drive.google.com/drive/folders/lokmin-jan"
+	if err := s.SimpanUmum(ctx, u, l.ID, IsianUmum{Pemimpin: "Kapus", Tautan: sah}, "Admin", oleh); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Get(u, l.ID); got.Tautan != sah {
+		t.Fatalf("tautan tersimpan = %q", got.Tautan)
+	}
+	if err := s.SimpanUmum(ctx, u, l.ID, IsianUmum{Pemimpin: "Kapus Baru", Tautan: "https://contoh.com/x"}, "Admin", oleh); !errors.Is(err, ErrTautan) {
+		t.Fatalf("tautan tidak sah = %v, want ErrTautan", err)
+	}
+	if got, _ := s.Get(u, l.ID); got.Tautan != sah || got.Pemimpin != "Kapus" {
+		t.Errorf("penolakan tidak boleh mengubah notulen: %+v", got)
 	}
 }

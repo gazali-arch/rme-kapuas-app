@@ -40,7 +40,7 @@ Urutan dari yang paling membuka pekerjaan. Dokumen rinci tiap butir ada di kolom
 | No | Pertanyaan | Usulan | Jawaban | Rujukan |
 |---|---|---|---|---|
 | 13 | Target PWS per indikator (tahunan dan profil bulanan) dan target kinerja klaster ILP: SK Kepala Puskesmas atau Dinkes mana yang berlaku | Dinkes menetapkan satu set untuk 26 Puskesmas, diisi lewat Konfigurasi Berversi | | `catatan-p1-perencanaan.md` |
-| 14 | Foto dan daftar hadir lokmin P2: Brankas Arsip sekarang menerima PDF, XLSX, DOCX per bidang Dinkes, belum per Puskesmas dan belum gambar. Perlu brankas per Puskesmas? | Cukup catat "dokumentasi tersimpan di arsip fisik" dulu; brankas per Puskesmas tahap berikutnya | | `catatan-p1-perencanaan.md` |
+| 14 | Foto dan daftar hadir lokmin P2 | **Diputuskan Zali (18 Desember 2026): tidak ada brankas per Puskesmas.** Dokumentasi dirujuk lewat keterangan teks dan tautan https opsional (Drive, OneDrive, SharePoint) | Selesai | `catatan-p1-perencanaan.md` |
 | 15 | Rentang nilai prioritas USG (1 sampai 5) dan 3H1P (1 sampai 10) yang dipakai sementara | Konfirmasi atau ganti | | `catatan-p1-perencanaan.md` |
 
 ## F. Pertanyaan lama

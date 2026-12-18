@@ -55,5 +55,10 @@ jawab, tenggat), dan keterangan dokumentasi. RTL notulen yang ditetapkan otomati
 lokakarya berikutnya; yang belum selesai terbawa lagi. Revisi append-only di tabel `lokmin_revisi` (migrasi 00024).
 Lembar notulen siap cetak (HTML).
 
-Belum ada: unggah foto dan daftar hadir (menunggu Brankas Arsip, AGENTS 8B.A), tautan otomatis ke data PWS, dan PDF
-ber-QR.
+Dokumentasi (foto dan daftar hadir): keputusan Zali (18 Desember 2026), berkas tidak disimpan di aplikasi dan tidak ada brankas
+per Puskesmas, karena bukti kinerja sudah disimpan Puskesmas di e-PKP atau drive sendiri. Notulen memuat keterangan teks dan
+satu tautan https opsional ke Google Drive, Google Docs, OneDrive, atau SharePoint (`TautanDokumentasi`); aplikasi hanya mencatat
+alamat dan tidak pernah membukanya. Akses tautan perlu diatur "siapa saja yang memiliki tautan dapat melihat" agar Dinkes dapat
+membukanya.
+
+Belum ada: tautan otomatis ke data PWS dan PDF ber-QR.
