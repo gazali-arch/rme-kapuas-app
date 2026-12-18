@@ -24,6 +24,8 @@
     </fieldset>
     <div class="field wide"><label class="form-label" for="kesimpulan">Kesimpulan</label><textarea class="form-input" id="kesimpulan" name="kesimpulan" rows="3" maxlength="1000">{{$l.Kesimpulan}}</textarea></div>
     <div class="field wide"><label class="form-label" for="dokumentasi">Dokumentasi (foto kegiatan, daftar hadir)</label><input class="form-input" id="dokumentasi" name="dokumentasi" value="{{$l.Dokumentasi}}" maxlength="1000" placeholder="mis. daftar hadir 24 orang, 3 foto; berkas disimpan di arsip Puskesmas"></div>
+    <div class="field wide"><label class="form-label" for="tautan">Tautan dokumentasi (opsional)</label><input class="form-input mono" id="tautan" name="tautan" type="url" value="{{$l.Tautan}}" maxlength="500" placeholder="https://drive.google.com/..." autocomplete="off">
+      <span class="muted small">Alamat https dari Google Drive, Google Docs, OneDrive, atau SharePoint Puskesmas. Atur akses "siapa saja yang memiliki tautan dapat melihat" agar Dinkes dapat membukanya. Aplikasi hanya mencatat alamat, tidak menyimpan atau membuka berkasnya.</span></div>
     {{if $ubah}}<div class="row-actions wide"><button class="btn btn-primary btn-sm" type="submit">Simpan</button></div>{{end}}
   </fieldset></form>
 </section>

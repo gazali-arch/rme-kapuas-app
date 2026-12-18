@@ -14,7 +14,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
-var pesanLokmin = []error{ErrTerkunci, ErrTidakAda, ErrIsian, ErrJenisLokmin, ErrWaktuLokmin, ErrNotulenKurang, ErrBukanKapus, ErrPIN}
+var pesanLokmin = []error{ErrTerkunci, ErrTidakAda, ErrIsian, ErrJenisLokmin, ErrWaktuLokmin, ErrNotulenKurang, ErrBukanKapus, ErrPIN, ErrTautan}
 
 func pesanAmanLokmin(err error) string {
 	for _, a := range pesanLokmin {
@@ -113,7 +113,7 @@ func (h *Handler) p2Aksi(w http.ResponseWriter, r *http.Request) {
 	switch r.PathValue("aksi") {
 	case "umum":
 		err = h.Lokmin.SimpanUmum(ctx, unit, id, IsianUmum{Tempat: f("tempat"), Pemimpin: f("pemimpin"), Kesimpulan: f("kesimpulan"),
-			Dokumentasi: f("dokumentasi"), Peserta: strings.Split(f("peserta"), "\n"), Agenda: r.PostForm["agenda"]}, nama, oleh)
+			Dokumentasi: f("dokumentasi"), Tautan: f("tautan"), Peserta: strings.Split(f("peserta"), "\n"), Agenda: r.PostForm["agenda"]}, nama, oleh)
 	case "pembahasan":
 		err = h.Lokmin.TambahPembahasan(ctx, unit, id, Pembahasan{Klaster: f("klaster"), Masalah: f("masalah"), Usulan: f("usulan")}, nama, oleh)
 	case "rtl":

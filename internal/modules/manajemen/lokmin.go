@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -119,7 +120,8 @@ type Lokmin struct {
 	Kesimpulan  string       `json:"kesimpulan,omitempty"`
 	RTL         []RTL        `json:"rtl,omitempty"`
 	Pantau      []PantauRTL  `json:"pantau_rtl,omitempty"`
-	Dokumentasi string       `json:"dokumentasi,omitempty"` // keterangan foto dan daftar hadir (berkas di Brankas Arsip, menyusul)
+	Dokumentasi string       `json:"dokumentasi,omitempty"` // keterangan foto dan daftar hadir (berkas tidak disimpan di aplikasi)
+	Tautan      string       `json:"tautan,omitempty"`      // tautan https opsional ke dokumentasi di Drive Puskesmas; hanya dicatat, tidak dibuka server
 	Status      string       `json:"status"`
 	Versi       int          `json:"versi"`
 	Oleh        string       `json:"oleh"`
@@ -323,8 +325,40 @@ func (s *StoreLokmin) Ubah(ctx context.Context, unit, id, nama string, oleh audi
 
 // IsianUmum adalah isian pokok notulen.
 type IsianUmum struct {
-	Tempat, Pemimpin, Kesimpulan, Dokumentasi string
-	Peserta, Agenda                           []string
+	Tempat, Pemimpin, Kesimpulan, Dokumentasi, Tautan string
+	Peserta, Agenda                                   []string
+}
+
+// ErrTautan menolak tautan dokumentasi yang bukan alamat https dari penyimpanan awan yang dikenal.
+var ErrTautan = errors.New("tautan dokumentasi harus alamat https dari Google Drive, Google Docs, OneDrive, atau SharePoint")
+
+// maksTautan membatasi panjang tautan yang disimpan.
+const maksTautan = 500
+
+// TautanDokumentasi memeriksa tautan dokumentasi: kosong diperbolehkan; selain itu harus https, tanpa nama pengguna atau port,
+// dan hostnya salah satu penyimpanan awan yang dikenal (drive.google.com, docs.google.com, 1drv.ms, onedrive.live.com, atau
+// subdomain sharepoint.com). Aplikasi hanya mencatat alamatnya; tidak pernah membuka atau mengunduh isinya.
+func TautanDokumentasi(s string) (string, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return "", nil
+	}
+	if len(s) > maksTautan {
+		return "", ErrTautan
+	}
+	u, err := url.Parse(s)
+	if err != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" || u.Host == "" {
+		return "", ErrTautan
+	}
+	h := strings.ToLower(u.Hostname())
+	switch h {
+	case "drive.google.com", "docs.google.com", "1drv.ms", "onedrive.live.com":
+	default:
+		if !strings.HasSuffix(h, ".sharepoint.com") || len(h) <= len(".sharepoint.com") {
+			return "", ErrTautan
+		}
+	}
+	return u.String(), nil
 }
 
 // SimpanUmum menyimpan isian pokok notulen. Agenda hanya dari daftar baku jenis lokakarya mini ini.
@@ -335,6 +369,10 @@ func (s *StoreLokmin) SimpanUmum(ctx context.Context, unit, id string, in IsianU
 			return ErrIsian
 		}
 		*f = t
+	}
+	tautan, err := TautanDokumentasi(in.Tautan)
+	if err != nil {
+		return err
 	}
 	var peserta []string
 	for _, p := range in.Peserta {
@@ -357,6 +395,7 @@ func (s *StoreLokmin) SimpanUmum(ctx context.Context, unit, id string, in IsianU
 			}
 		}
 		l.Tempat, l.Pemimpin, l.Kesimpulan, l.Dokumentasi, l.Peserta, l.Agenda = in.Tempat, in.Pemimpin, in.Kesimpulan, in.Dokumentasi, peserta, agenda
+		l.Tautan = tautan
 		return nil
 	})
 }

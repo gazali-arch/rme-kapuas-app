@@ -26,6 +26,7 @@
   <table class="lk-tbl compact"><thead><tr><th>Kegiatan</th><th>Penanggung jawab</th><th>Tenggat</th></tr></thead>
     <tbody>{{range $l.RTLAktif}}<tr class="small"><td>{{.Kegiatan}}</td><td>{{.PJ}}</td><td>{{tgl .Tenggat}}</td></tr>{{end}}</tbody></table>
   <h2>Dokumentasi</h2><p class="small">{{$l.Dokumentasi}}</p>
+  {{with $l.Tautan}}<p class="small">Tautan: <a class="mono" href="{{.}}" target="_blank" rel="noopener noreferrer">{{.}}</a></p>{{end}}
   <p class="muted small">Lembar HTML untuk dicetak. PDF resmi ber-QR (Typst) menyusul.</p>
 </section>
 {{end}}
