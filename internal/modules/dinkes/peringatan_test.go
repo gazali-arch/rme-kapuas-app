@@ -12,6 +12,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pws"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/konfigurasi"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
@@ -316,5 +317,54 @@ func TestHalamanPetaDesa(t *testing.T) {
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/dinkes/peta-desa?kec=bukan-kode", nil))
 	if rec.Code != http.StatusOK {
 		t.Errorf("kode tidak dikenal = %d, want 200", rec.Code)
+	}
+}
+
+// Tema PWS: angka dari pws.Hitung per desa; angka 1 sampai 4 disamarkan dan tidak pernah dikirim ke layar.
+func TestPetaDesaTemaPWS(t *testing.T) {
+	h, _, mux := siapkan(t)
+	w, err := publicportal.LoadWilayah(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.Peta = w
+	var kec *publicportal.Kecamatan
+	for _, k := range w.Kecamatan {
+		if len(k.Desa) >= 2 {
+			kec = k
+			break
+		}
+	}
+	if kec == nil {
+		t.Skip("tidak ada kecamatan dengan dua desa atau lebih")
+	}
+	besar, kecil := kec.Desa[0], kec.Desa[1]
+	url := "/dinkes/peta-desa?kec=" + kec.Kode + "&tema=pws_" + pws.Daftar[0].Kode
+	if _, body := ambil(t, mux, url); !strings.Contains(body, "PWS: ") {
+		t.Fatal("tema PWS harus tersedia di pilihan")
+	}
+	h.PWSHitung = func(u loket.Unit, desa []loket.DesaOpsi, _ time.Time) pws.Hasil {
+		hs := pws.Hasil{}
+		for _, d := range desa {
+			n := 0
+			switch d.Kode {
+			case besar.Kode:
+				n = 37
+			case kecil.Kode:
+				n = 3
+			}
+			hs.Desa = append(hs.Desa, pws.Desa{Kode: d.Kode, Nama: d.Nama, Baris: []pws.Baris{{Indikator: pws.Daftar[0], Capaian: n}}})
+		}
+		return hs
+	}
+	code, body := ambil(t, mux, url)
+	if code != http.StatusOK || !strings.Contains(body, html.EscapeString(besar.Nama)+": 37 pasien") {
+		t.Fatalf("tema PWS = %d, desa besar harus menampilkan 37", code)
+	}
+	if !strings.Contains(body, html.EscapeString(kecil.Nama)+": kurang dari 5 pasien") {
+		t.Error("angka kecil harus disamarkan")
+	}
+	if strings.Contains(body, html.EscapeString(kecil.Nama)+": 3 pasien") {
+		t.Error("angka asli desa kecil bocor ke layar")
 	}
 }

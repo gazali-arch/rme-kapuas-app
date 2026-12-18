@@ -18,6 +18,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pws"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/housekeeping"
@@ -70,6 +71,8 @@ type Handler struct {
 	Peta *publicportal.Wilayah
 	// Radar menghitung batch obat kedaluwarsa per Puskesmas (apotek.Store.RadarED); nil: kartu radar tidak tampil.
 	Radar func(units []string, now time.Time) ([]apotek.RadarUnit, error)
+	// PWSHitung menghitung ringkasan PWS desa untuk satu Puskesmas dan bulan (pws.Hitung); nil: tema PWS tanpa data.
+	PWSHitung func(u loket.Unit, desa []loket.DesaOpsi, awal time.Time) pws.Hasil
 	// Aturan adalah aturan peringatan SKDR (naik atau satu kasus) dari data/klinis/skdr-aturan.csv; kosong: hanya ambang tetap.
 	Aturan       []AturanSKDR
 	Sistem       SumberSistem
