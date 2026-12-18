@@ -87,6 +87,9 @@ type Spesimen struct {
 	Pengirim string      `json:"pengirim,omitempty"` // dokter pengirim, boleh kosong
 	Tagihan  int         `json:"tagihan,omitempty"`  // retribusi menurut tarif Labkesda saat pendaftaran
 	Bayar    *Pembayaran `json:"bayar,omitempty"`
+	// Kondisi spesimen saat diterima (KMK 2011/2022 Standar MI 4) dan nilai rujukan per pemeriksaan pasien mandiri.
+	Kondisi string            `json:"kondisi,omitempty"`
+	Rujukan map[string]string `json:"rujukan,omitempty"`
 }
 
 // Pembayaran mencatat penerimaan retribusi tunai pasien mandiri. Nomor kuitansi = kode spesimen.
@@ -107,6 +110,12 @@ func (s Spesimen) salin() Spesimen {
 		c.Bayar = &b
 	}
 	c.Riwayat = append([]Langkah(nil), s.Riwayat...)
+	if s.Rujukan != nil {
+		c.Rujukan = make(map[string]string, len(s.Rujukan))
+		for k, v := range s.Rujukan {
+			c.Rujukan[k] = v
+		}
+	}
 	c.Hasil = make(map[string]string, len(s.Hasil))
 	for k, v := range s.Hasil {
 		c.Hasil[k] = v
@@ -281,20 +290,7 @@ func (s *Store) langkah(x *Spesimen, status, oleh, catatan string) {
 
 // Terima mencatat spesimen diterima di Labkesda (pemindaian barcode).
 func (s *Store) Terima(ctx context.Context, kode, olehNama string, oleh audit.Pelaku) (Spesimen, error) {
-	x, err := s.ubah(ctx, kode, func(x *Spesimen) error {
-		if x.Status != StatusDikirim {
-			return ErrStatus
-		}
-		if x.Mandiri && x.Bayar == nil {
-			return ErrBelumBayar
-		}
-		s.langkah(x, StatusDiterima, olehNama, "")
-		return nil
-	})
-	if err == nil {
-		s.rj.Lk.Catat(oleh, "UPDATE spesimen diterima", kode)
-	}
-	return x, err
+	return s.TerimaKondisi(ctx, kode, "", olehNama, oleh)
 }
 
 // Tolak menolak spesimen (mis. volume kurang, hemolisis) dengan alasan. Spesimen ditolak tidak berubah lagi dan dapat
@@ -377,6 +373,11 @@ func (s *Store) IsiHasil(ctx context.Context, kode string, nilai map[string]stri
 // Validasi menyelesaikan spesimen oleh PJ Laboratorium (PIN diperiksa pemanggil): hasil dikirim ke RME Puskesmas
 // pengirim sebagai hasil tervalidasi, lalu status menjadi SELESAI.
 func (s *Store) Validasi(ctx context.Context, kode, olehNama string, oleh audit.Pelaku) (Spesimen, error) {
+	return s.validasi(ctx, kode, "", olehNama, oleh)
+}
+
+// validasi menjalankan Validasi dengan catatan tambahan pada jejak langkah SELESAI.
+func (s *Store) validasi(ctx context.Context, kode, tambahan, olehNama string, oleh audit.Pelaku) (Spesimen, error) {
 	cur, ok := s.Ambil(kode)
 	if !ok {
 		return Spesimen{}, ErrTidakAda
@@ -396,11 +397,14 @@ func (s *Store) Validasi(ctx context.Context, kode, olehNama string, oleh audit.
 		if x.Status != StatusDiperiksa {
 			return ErrStatus
 		}
+		cat := "hasil dikirim ke RME " + x.UnitAsal
 		if x.Mandiri {
-			s.langkah(x, StatusSelesai, olehNama, "hasil diserahkan kepada pasien")
-		} else {
-			s.langkah(x, StatusSelesai, olehNama, "hasil dikirim ke RME "+x.UnitAsal)
+			cat = "hasil diserahkan kepada pasien"
 		}
+		if tambahan != "" {
+			cat += "; " + tambahan
+		}
+		s.langkah(x, StatusSelesai, olehNama, cat)
 		return nil
 	})
 	if err == nil {

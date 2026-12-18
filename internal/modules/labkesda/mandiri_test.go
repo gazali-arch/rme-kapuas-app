@@ -114,3 +114,55 @@ func TestHalamanPasienMandiri(t *testing.T) {
 		}
 	}
 }
+
+// Kondisi spesimen dan nilai rujukan tercatat, dan validasi menuntut seluruh butir daftar periksa (KMK 2011/2022).
+func TestCeklisKondisiDanRujukan(t *testing.T) {
+	b := siapkan(t)
+	ctx := context.Background()
+	oleh := audit.Pelaku{UserID: "u2", Peran: PeranLab, FacilityID: UnitLabkesda}
+	pas, _ := b.lk.PasienByID("P-0001")
+	sp, err := b.s.Mandiri(ctx, pas, "", []string{"LK-01"}, "Loket", oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.s.Bayar(ctx, sp.Kode, "Kasir", oleh); err != nil {
+		t.Fatal(err)
+	}
+	x, err := b.s.TerimaKondisi(ctx, sp.Kode, "  Hemolisis ringan ", "Analis", oleh)
+	if err != nil || x.Kondisi != "Hemolisis ringan" || !strings.Contains(x.Riwayat[len(x.Riwayat)-1].Catatan, "Hemolisis ringan") {
+		t.Fatalf("TerimaKondisi: %v %+v", err, x)
+	}
+	if _, err := b.s.AturRujukan(ctx, sp.Kode, map[string]string{"LK-01": strings.Repeat("9", 41)}, oleh); !errors.Is(err, ErrRujukan) {
+		t.Errorf("rujukan terlalu panjang: %v, want ErrRujukan", err)
+	}
+	if x, err = b.s.AturRujukan(ctx, sp.Kode, map[string]string{"LK-01": "70-139 mg/dL", "LK-99": "x"}, oleh); err != nil || x.Rujukan["LK-01"] != "70-139 mg/dL" || len(x.Rujukan) != 1 {
+		t.Fatalf("AturRujukan: %v %+v", err, x.Rujukan)
+	}
+	if _, err := b.s.IsiHasil(ctx, sp.Kode, map[string]string{"LK-01": "95 mg/dL"}, "", "Analis", oleh); err != nil {
+		t.Fatal(err)
+	}
+	semua := map[string]bool{}
+	for _, it := range CeklisValidasi {
+		semua[it.Kode] = true
+	}
+	kurang := map[string]bool{}
+	for k, v := range semua {
+		kurang[k] = v
+	}
+	delete(kurang, "ana2")
+	if _, err := b.s.ValidasiTerperiksa(ctx, sp.Kode, kurang, "PJ", oleh); !errors.Is(err, ErrCeklis) {
+		t.Fatalf("daftar periksa kurang satu butir: %v, want ErrCeklis", err)
+	}
+	if cur, _ := b.s.Ambil(sp.Kode); cur.Status != StatusDiperiksa {
+		t.Fatalf("status setelah ditolak = %s, want DIPERIKSA", cur.Status)
+	}
+	x, err = b.s.ValidasiTerperiksa(ctx, sp.Kode, semua, "PJ", oleh)
+	if err != nil || x.Status != StatusSelesai || !strings.Contains(x.Riwayat[len(x.Riwayat)-1].Catatan, VersiCeklis) {
+		t.Fatalf("ValidasiTerperiksa: %v %+v", err, x.Riwayat)
+	}
+	// Halaman spesimen memuat kondisi dan nilai rujukan.
+	code, body := b.get("/labkesda/spesimen/"+sp.Kode, sesi(PeranLab, UnitLabkesda))
+	if code != http.StatusOK || !strings.Contains(body, "Hemolisis ringan") || !strings.Contains(body, "70-139 mg/dL") {
+		t.Errorf("halaman spesimen = %d, harus memuat kondisi dan rujukan", code)
+	}
+}

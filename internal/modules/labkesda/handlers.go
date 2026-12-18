@@ -90,6 +90,7 @@ type page struct {
 	F, Err   map[string]string
 	DesaPil  []loket.DesaOpsi
 	Sensitif bool
+	Ceklis   []ItemCeklis
 }
 
 // Baris adalah satu spesimen pada daftar, dengan nama Puskesmas asal.
@@ -172,7 +173,7 @@ func pesan(err error) string {
 		return kapital(en.Error()) + "."
 	}
 	for _, aman := range []error{ErrTidakAda, ErrStatus, ErrBerubah, ErrTesKosong, ErrTesTidak, ErrKunjungan, ErrSudahDirujuk, ErrAlasan, ErrBelumLengkap,
-		ErrBelumBayar, ErrSudahBayar, ErrBukanMandiri, ErrPasienMandiri, ErrHasilPanjang,
+		ErrBelumBayar, ErrSudahBayar, ErrBukanMandiri, ErrPasienMandiri, ErrHasilPanjang, ErrCeklis, ErrRujukan,
 		auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi} {
 		if errors.Is(err, aman) {
 			return kapital(aman.Error()) + "."
@@ -228,7 +229,7 @@ func (h *Handler) halamanSpesimen(w http.ResponseWriter, r *http.Request, status
 		http.NotFound(w, r)
 		return
 	}
-	p.S, p.AsalNm = sp, h.asal(sp)
+	p.S, p.AsalNm, p.Ceklis = sp, h.asal(sp), CeklisValidasi
 	tarif := h.s.DaftarTarif()
 	for _, k := range sp.Tes {
 		if sp.Mandiri {
@@ -288,7 +289,7 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request, f func(kode strin
 
 func (h *Handler) terima(w http.ResponseWriter, r *http.Request) {
 	h.aksi(w, r, func(kode string) error {
-		_, err := h.s.Terima(r.Context(), kode, h.olehNama(r), h.oleh(r))
+		_, err := h.s.TerimaKondisi(r.Context(), kode, r.PostFormValue("kondisi"), h.olehNama(r), h.oleh(r))
 		return err
 	}, nil)
 }
@@ -312,7 +313,15 @@ func (h *Handler) nilaiForm(r *http.Request, kode string) map[string]string {
 
 func (h *Handler) hasil(w http.ResponseWriter, r *http.Request) {
 	h.aksi(w, r, func(kode string) error {
-		_, err := h.s.IsiHasil(r.Context(), kode, h.nilaiForm(r, kode), r.PostFormValue("catatan"), h.olehNama(r), h.oleh(r))
+		sp, err := h.s.IsiHasil(r.Context(), kode, h.nilaiForm(r, kode), r.PostFormValue("catatan"), h.olehNama(r), h.oleh(r))
+		if err != nil || !sp.Mandiri {
+			return err
+		}
+		rujukan := map[string]string{}
+		for _, k := range sp.Tes {
+			rujukan[k] = r.PostFormValue("r_" + k)
+		}
+		_, err = h.s.AturRujukan(r.Context(), kode, rujukan, h.oleh(r))
 		return err
 	}, nil)
 }
@@ -328,7 +337,11 @@ func (h *Handler) validasi(w http.ResponseWriter, r *http.Request) {
 				return fmt.Errorf("validasi hasil spesimen: %w", err)
 			}
 		}
-		_, err := h.s.Validasi(r.Context(), kode, h.olehNama(r), h.oleh(r))
+		dicentang := map[string]bool{}
+		for _, it := range CeklisValidasi {
+			dicentang[it.Kode] = r.PostFormValue("cek_"+it.Kode) == "1"
+		}
+		_, err := h.s.ValidasiTerperiksa(r.Context(), kode, dicentang, h.olehNama(r), h.oleh(r))
 		return err
 	}, nil)
 }
