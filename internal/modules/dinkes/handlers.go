@@ -6,12 +6,14 @@ package dinkes
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/integrations/kredensial"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/brankas"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
@@ -66,6 +68,8 @@ type Handler struct {
 	// Buka menyimpan pembukaan sementara laporan terkunci oleh Admin A-Dinkes (nil: tanpa fitur buka kunci).
 	Buka SumberPembukaan
 	Peta *publicportal.Wilayah
+	// Radar menghitung batch obat kedaluwarsa per Puskesmas (apotek.Store.RadarED); nil: kartu radar tidak tampil.
+	Radar func(units []string, now time.Time) ([]apotek.RadarUnit, error)
 	// Aturan adalah aturan peringatan SKDR (naik atau satu kasus) dari data/klinis/skdr-aturan.csv; kosong: hanya ambang tetap.
 	Aturan       []AturanSKDR
 	Sistem       SumberSistem
@@ -142,6 +146,7 @@ type page struct {
 	Brk      *halamanBrankas
 	Dini     *halamanDini
 	PetaDesa *halamanPetaDesa
+	Radar    RingkasRadar
 
 	// Buka kunci.
 	AdminBuka bool
@@ -178,6 +183,7 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 	p.Pengirim = h.PengirimTerpasang != nil && h.PengirimTerpasang()
 	_, p.Temuan = h.kumpulkan(r.Context())
 	p.Baik, p.Perhatian, p.Kritis = Ringkasan(p.Temuan)
+	p.Radar = h.susunRadar(p.Now)
 	h.catat(r, "VIEW A-Dinkes beranda", "")
 	h.render(w, "dinkes_beranda", p)
 }
@@ -215,4 +221,52 @@ func (h *Handler) susunKredensial(now time.Time) []BarisKredensial {
 		out = append(out, BarisKredensial{Unit: u, Status: h.Kredensial.Status(u.ID, now)})
 	}
 	return out
+}
+
+// BarisRadar adalah radar kedaluwarsa satu Puskesmas.
+type BarisRadar struct {
+	Unit loket.Unit
+	apotek.RadarUnit
+}
+
+// RingkasRadar meringkas obat kedaluwarsa dan mendekati kedaluwarsa di seluruh Puskesmas. Hanya angka obat, tanpa data pasien.
+type RingkasRadar struct {
+	Ada                 bool
+	Pesan               string
+	UnitBerisiko        int // Puskesmas dengan batch sudah kedaluwarsa
+	Kedaluwarsa, Kritis int
+	Teratas             []BarisRadar
+	TotalUnit           int
+}
+
+func (h *Handler) susunRadar(now time.Time) RingkasRadar {
+	if h.Radar == nil {
+		return RingkasRadar{}
+	}
+	ids := make([]string, 0, len(h.lk.Units))
+	nama := map[string]loket.Unit{}
+	for _, u := range h.lk.Units {
+		ids = append(ids, u.ID)
+		nama[u.ID] = u
+	}
+	hasil, err := h.Radar(ids, now)
+	if err != nil {
+		if errors.Is(err, apotek.ErrParameterLPLPO) {
+			return RingkasRadar{Ada: true, Pesan: "Ambang kedaluwarsa belum berlaku untuk bulan ini (parameter LPLPO berversi)."}
+		}
+		log.Printf("dinkes: radar kedaluwarsa: %v", err)
+		return RingkasRadar{Ada: true, Pesan: "Radar belum dapat dimuat."}
+	}
+	r := RingkasRadar{Ada: true, TotalUnit: len(hasil)}
+	for _, x := range hasil { // sudah terurut: kedaluwarsa terbanyak dulu
+		r.Kedaluwarsa += x.Kedaluwarsa
+		r.Kritis += x.Kritis
+		if x.Kedaluwarsa > 0 {
+			r.UnitBerisiko++
+		}
+		if x.Kedaluwarsa+x.Kritis > 0 && len(r.Teratas) < 5 {
+			r.Teratas = append(r.Teratas, BarisRadar{Unit: nama[x.Unit], RadarUnit: x})
+		}
+	}
+	return r
 }

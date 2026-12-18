@@ -11,6 +11,7 @@ import (
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/integrations/satusehat"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/manajemen"
@@ -211,5 +212,29 @@ func TestSinkronTanpaIsiPayload(t *testing.T) {
 	_, body := ambil(t, mux, "/dinkes/sinkron")
 	if !strings.Contains(body, unit.Nama) || !strings.Contains(body, "belum terpasang") {
 		t.Error("layar sinkron harus memuat nama Puskesmas dan keterangan pengirim belum terpasang")
+	}
+}
+
+func TestBerandaRadarKedaluwarsa(t *testing.T) {
+	h, lk, mux := siapkan(t)
+	if _, body := ambil(t, mux, "/dinkes"); strings.Contains(body, "Obat kedaluwarsa di Puskesmas") {
+		t.Fatal("kartu radar tidak boleh tampil tanpa sumber data")
+	}
+	h.Radar = func(ids []string, _ time.Time) ([]apotek.RadarUnit, error) {
+		out := make([]apotek.RadarUnit, 0, len(ids))
+		for _, id := range ids {
+			out = append(out, apotek.RadarUnit{Unit: id})
+		}
+		out[0].Kedaluwarsa, out[0].Kritis = 3, 1
+		out[1].Kritis = 2
+		return out, nil
+	}
+	code, body := ambil(t, mux, "/dinkes")
+	if code != http.StatusOK || !strings.Contains(body, "Obat kedaluwarsa di Puskesmas") || !strings.Contains(body, "3 kedaluwarsa, 1 kritis") || !strings.Contains(body, lk.Units[0].Nama) {
+		t.Fatalf("beranda dengan radar = %d", code)
+	}
+	h.Radar = func([]string, time.Time) ([]apotek.RadarUnit, error) { return nil, apotek.ErrParameterLPLPO }
+	if _, body := ambil(t, mux, "/dinkes"); !strings.Contains(body, "parameter LPLPO berversi") {
+		t.Error("galat parameter harus dijelaskan, bukan layar kosong")
 	}
 }

@@ -26,6 +26,21 @@
     <p class="muted small">{{if .Pengirim}}Pengirim ke SATUSEHAT terpasang.{{else}}Pengirim ke SATUSEHAT belum terpasang: pekerjaan menunggu konfigurasi, bukan gagal.{{end}}</p>
     <a class="btn btn-outline btn-sm" href="/dinkes/sinkron">{{icon "refresh-cw"}} Lihat per Puskesmas</a>
   </section>
+  {{if .Radar.Ada}}
+  <section class="card" aria-labelledby="h-ed">
+    <h2 id="h-ed">Obat kedaluwarsa di Puskesmas</h2>
+    {{if .Radar.Pesan}}<p class="form-note warn" role="note">{{.Radar.Pesan}}</p>{{else}}
+    <dl class="dk-ringkas">
+      <div><dt>Puskesmas dengan obat kedaluwarsa</dt><dd>{{.Radar.UnitBerisiko}}</dd></div>
+      <div><dt>Batch sudah kedaluwarsa</dt><dd>{{.Radar.Kedaluwarsa}}</dd></div>
+      <div><dt>Batch kritis</dt><dd>{{.Radar.Kritis}}</dd></div>
+    </dl>
+    {{if .Radar.Teratas}}<ul class="plain">{{range .Radar.Teratas}}<li class="small"><strong>{{.Unit.Nama}}</strong>: {{.Kedaluwarsa}} kedaluwarsa, {{.Kritis}} kritis</li>{{end}}</ul>
+    {{else}}<p class="muted small">Tidak ada batch kedaluwarsa atau kritis di {{.Radar.TotalUnit}} Puskesmas.</p>{{end}}
+    {{end}}
+    <p class="muted small">Dihitung dari stok Apotek tiap Puskesmas dengan ambang parameter LPLPO. Angka obat saja.</p>
+  </section>
+  {{end}}
   <section class="card" aria-labelledby="h-ks">
     <h2 id="h-ks">Kesehatan sistem</h2>
     <dl class="dk-ringkas">
