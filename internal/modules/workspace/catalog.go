@@ -91,11 +91,13 @@ var Catalog = []*Workspace{
 		Ringkas: "Jejaring 231 desa/kelurahan. Tablet atau HP lebih dulu, PWA offline-first.",
 		Peran:   []string{"nakes_pustu"},
 		Menu: []Modul{
-			{"layanan", "Layanan Desa Offline-first", "smartphone", "Satu akun per desa untuk Pustu, Polindes, dan Poskesdes; indikator koneksi permanen.", "1A", "rencana", "PRD 3.2", []string{"Sinkronisasi outbox saat ada sinyal dengan client_mutation_id", "Opsi biner Go dan SQLite untuk PC", "Identitas nakes pemeriksa tetap tercatat"}, "", ""},
+			{"layanan", "Layanan Desa Tanpa Sinyal", "smartphone", "Catat kunjungan rumah dan kunjungan baru di HP saat sinyal lambat atau hilang; terkirim saat tersambung.", "1A", "prototipe", "PRD 3.2", []string{"PWA dengan antrean IndexedDB dan client_mutation_id", "Draf disahkan dengan PIN setelah online", "Pemeriksaan, resep, dan retribusi tetap harus online", "Biner Go dan SQLite untuk PC ditunda"}, "", "/rme/pustu/luring"},
+			{"pws", "PWS Desa", "chart-column", "Capaian layanan per desa wilayah binaan dari kunjungan yang tercatat.", "1A", "prototipe", "PRD 11", []string{"Sembilan indikator ringkas, pasien unik per bulan", "Bukan PWS resmi: belum ada target dan kuadran"}, "", "/rme/pustu/pws"},
+			{"mingguan", "Rekap Mingguan", "calendar-days", "Rekap kunjungan dan kegiatan desa per minggu.", "1A", "prototipe", "PRD 3.2", []string{"Dasar laporan mingguan ke Puskesmas"}, "", "/rme/pustu/mingguan"},
 			{"stok", "Sub-stok Obat Desa", "package", "Stok obat desa terhubung ke Puskesmas induk.", "1A", "prototipe", "PRD 3.2", []string{"Pemakaian obat memotong sub-stok desa", "Riwayat pasien terpadu dengan Puskesmas induk"}, "", "/rme/pustu#h-obat"},
 			{"laporan", "Konfirmasi Laporan Desa", "file-text", "Pre-check data offline tertunda dan konfirmasi selesai bulan ini (tgl 1–3).", "1A", "rencana", "PRD 4.D.7", []string{"Rekap gabungan desa", "Tombol Konfirmasi Selesai Bulan Ini"}, "", ""},
 			{"impor", "Impor Excel", "file-text", "Unggah rekap kegiatan luar gedung dari template resmi.", "1A", "rencana", "PRD 4.D.4", []string{"Pratinjau hijau/kuning/merah", "Anti-duplikasi"}, "", ""},
-			{"tindak", "Daftar Tindak Lanjut PWS", "clipboard-list", "Sasaran belum terlayani di wilayah binaan untuk dibagi ke kader.", "1A–1B", "rencana", "PRD 12.5", []string{"Dari Lokmin ke Pustu ke kader per Posyandu", "Status berubah terlayani saat layanan tercatat"}, "", ""},
+			{"tindak", "Rekap Kader dan Pemantauan", "clipboard-list", "Rekap kegiatan kader dan pemantauan dari Pustu ke kader per Posyandu.", "1A–1B", "prototipe", "PRD 12.5", []string{"Daftar tindak lanjut memakai kode generik, tanpa diagnosis (AGENTS 11.7)", "Daftar sasaran belum terlayani otomatis dari mesin PWS lengkap menyusul"}, "", "/rme/pustu/rekap-kader"},
 		},
 	},
 	{
@@ -118,6 +120,7 @@ var Catalog = []*Workspace{
 			{"stok", "Stok Pusat", "warehouse", "Batch, ED, dan FEFO.", "1A", "prototipe", "PRD 3.4", []string{"Radar ED dan stok kritis GFK", "Radar 26 Puskesmas menyusul"}, "", "/gfk/stok"},
 			{"lplpo", "LPLPO 26 Puskesmas", "clipboard-list", "Permintaan dan pelaporan obat dari Puskesmas.", "1A", "prototipe", "PRD 3.4", []string{"Rekap permintaan 26 Puskesmas dari stok unit"}, "", "/gfk/lplpo"},
 			{"sbbk", "SBBK dan Distribusi", "truck", "SBBK PDF otomatis yang langsung menambah stok Puskesmas dan Pustu.", "1A", "prototipe", "PRD 3.4", []string{"Cetak HTML; PDF ber-QR via Typst menyusul"}, "", "/gfk/sbbk"},
+			{"radar", "Radar Kedaluwarsa", "triangle-alert", "Batch obat kedaluwarsa, kritis, dan mendekati ED di Apotek 26 Puskesmas.", "1A", "prototipe", "PRD 3.4", []string{"Hanya angka obat, tanpa data pasien", "Ambang dari parameter LPLPO berversi"}, "", "/gfk/radar"},
 			{"smile", "Integrasi SSL-SMILE", "refresh-cw", "Pertukaran data logistik obat nasional.", "2", "rencana", "PRD 3.4, 7", []string{}, "", ""},
 		},
 	},
@@ -128,6 +131,7 @@ var Catalog = []*Workspace{
 		Menu: []Modul{
 			{"spesimen", "Pelacakan Spesimen", "scan-line", "Diterima, Diperiksa, Validasi PJ, Selesai dengan kode spesimen.", "1A", "prototipe", "PRD 3.5", []string{"Parameter LOINC", "Pemindai barcode perangkat keras menyusul"}, "", "/labkesda"},
 			{"hasil", "Hasil dan Cetak", "file-text", "PDF ber-QR via Typst dan kirim otomatis ke RME pengirim.", "1A", "prototipe", "PRD 3.5", []string{"Hasil terkirim otomatis ke RME pengirim", "PDF ber-QR via Typst dan cek keaslian QR menyusul"}, "", "/labkesda"},
+			{"mandiri", "Pasien Mandiri", "user-round", "Pasien datang sendiri tanpa rujukan: daftar, retribusi tunai, ambil sampel, hasil, validasi.", "1A", "prototipe", "PRD 3.5", []string{"Tarif Labkesda menurut Perda 9/2025", "Kondisi spesimen, nilai rujukan, dan daftar periksa validasi (KMK 2011/2022)", "Cetak PDF hasil dan kirim WhatsApp menyusul"}, "", "/labkesda/mandiri"},
 			{"lis", "Integrasi Alat (LIS)", "server", "Disiapkan untuk pengembangan lanjutan.", "-", "rencana", "PRD 3.5", []string{}, "", ""},
 		},
 	},
@@ -137,6 +141,7 @@ var Catalog = []*Workspace{
 		Peran:   []string{"dinkes_bidang", "superadmin_it"},
 		Menu: []Modul{
 			{"dasbor", "Peringatan Dini dan GIS", "map", "SKDR/KLB, 12 indikator SPM, stunting, peta sebaran penyakit (hanya internal).", "1A", "prototipe", "PRD 3.6, 8B.G", []string{"Peta choropleth, tidak tampil di portal publik", "Tahap 1: W2/SKDR dan SPM Usia Produktif; indikator SPM lain dan stunting menunggu sumber data"}, "", "/dinkes/peringatan"},
+			{"petadesa", "Peta Desa", "map", "Batas 231 desa per kecamatan dengan tema penduduk, Posyandu, UPKDK, sekolah, dan capaian PWS.", "1A", "prototipe", "PRD 3.6", []string{"Peta dasar OpenStreetMap opsional", "Angka kecil pada tema PWS disamarkan", "Tidak ada data pasien"}, "", "/dinkes/peta-desa"},
 			{"sync", "Sync Monitoring Bridging", "refresh-cw", "Pantauan SATUSEHAT dan P-Care dengan tombol Kirim Ulang.", "1A", "prototipe", "PRD 3.6, 10", []string{"Tahap 1: jumlah antrean SATUSEHAT per Puskesmas, hanya baca", "Kirim Ulang dan P-Care menyusul"}, "", "/dinkes/sinkron"},
 			{"tutupbuku", "Tutup Buku 26 Puskesmas", "calendar-days", "Status VERIFIED_ON_TIME atau AUTO_LOCKED_SYSTEM.", "1A", "prototipe", "PRD 4.D.7", []string{"Status per Puskesmas", "Buka kunci sementara (1–7 hari, alasan wajib) hanya oleh Admin A-Dinkes dan tercatat"}, "", "/dinkes/tutup-buku"},
 			{"bridging", "Konfigurasi Bridging dan API", "key-round", "Kredensial tingkat kabupaten (Dukcapil). Akun PCare, SATUSEHAT, dan SISRUTE diisi Admin Puskesmas; statusnya di Sync Monitoring.", "1A", "rencana", "PRD 14, AGENTS 14", []string{"Token dienkripsi AES-256-GCM", "A-Dinkes hanya melihat status kredensial Puskesmas"}, "", ""},
