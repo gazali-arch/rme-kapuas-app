@@ -303,6 +303,14 @@ func TestHalamanPetaDesa(t *testing.T) {
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), publicportal.UbinHost+"/") || !strings.Contains(rec.Header().Get("Content-Security-Policy"), publicportal.UbinHost) {
 		t.Fatalf("peta desa OSM = %d, harus memuat ubin dan CSP khusus", rec.Code)
 	}
+	// Tema warna: tiap tema punya judul sendiri; tema tak dikenal kembali ke penduduk.
+	for tema, judul := range map[string]string{"posyandu": "jumlah Posyandu", "upkdk": "unit layanan kesehatan desa", "sekolah": "jumlah sekolah", "bukan-tema": "jumlah penduduk proyeksi"} {
+		rec = httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/dinkes/peta-desa?kec="+kec.Kode+"&tema="+tema, nil))
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), judul) {
+			t.Errorf("tema %q = %d, harus memuat %q", tema, rec.Code, judul)
+		}
+	}
 	// Kode kecamatan tidak dikenal jatuh ke kecamatan pertama, tidak galat.
 	rec = httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/dinkes/peta-desa?kec=bukan-kode", nil))
