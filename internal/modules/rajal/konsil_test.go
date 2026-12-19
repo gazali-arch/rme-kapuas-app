@@ -39,10 +39,10 @@ func TestCariICDKonsil(t *testing.T) {
 	// Dua penyakit Konsil dengan satu kode ICD-10 (kejang demam sederhana dan komplikata) sama-sama muncul.
 	var sederhana, komplikata bool
 	for _, h := range c.CariICD("kejang demam", 15) {
-		switch {
-		case h.Alias == "Kejang demam sederhana":
+		switch h.Alias {
+		case "Kejang demam sederhana":
 			sederhana = true
-		case h.Alias == "Kejang demam komplikata":
+		case "Kejang demam komplikata":
 			komplikata = h.Rujuk
 		}
 	}
