@@ -69,7 +69,7 @@ func PenapisanPMTBalita(bulan int, zBBU antropometri.Zona, adaBBU bool, zBBPB an
 		return nil
 	}
 	h.Pemeriksaan = pemeriksaanPMT
-	if stunting && !(adaBBPB && zBBPB == antropometri.BawahMin3) {
+	if stunting && (!adaBBPB || zBBPB != antropometri.BawahMin3) {
 		h.TindakLanjut += " Disertai stunting: rujuk ke RS untuk tata laksana stunting setelah selesai satu siklus PMT lokal."
 	}
 	return []HasilCKG{h}
