@@ -1,0 +1,23 @@
+kode,nama,kelompok,halaman
+sou,Normal / baik,kondisi,17
+ano,Anomali (pegshaped; micro; fusi; dan sebagainya),kondisi,17
+une,Un-erupted (belum erupsi),kondisi,17
+pre,Partial erupt (erupsi sebagian),kondisi,17
+non,Gigi tidak ada atau tidak diketahui ada atau tidak,kondisi,17
+nvt,Gigi non-vital,kondisi,17
+car,Karies,kondisi,18
+cfr,Fraktur mahkota,kondisi,18
+rrx,Sisa akar,kondisi,18
+mis,Gigi hilang,kondisi,19
+rct,Perawatan saluran akar,restorasi,17
+amf,Tambalan amalgam,restorasi,17
+cof,Tambalan komposit,restorasi,17
+fis,Pit dan fissure sealant,restorasi,17
+fmc,Full metal crown,restorasi,18
+poc,Porcelain crown,restorasi,18
+ipx,Implan,restorasi,19
+meb,Jembatan logam (metal bridge),protesa,19
+pob,Jembatan porcelain,protesa,19
+pon,Pontic,protesa,19
+frm,Gigi tiruan sebagian atau penuh: rangka (frame),protesa,19
+acr,Gigi tiruan sebagian atau penuh: akrilik,protesa,19

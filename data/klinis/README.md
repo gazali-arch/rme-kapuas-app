@@ -72,3 +72,5 @@ minggu ini minimal `ambang` kali minggu lalu; jenis `kasus`: minimal `ambang` ka
 (keputusan Zali, Desember 2026). Seluruh baris `diverifikasi=belum`: peringatannya tampil dengan tanda "Aturan usulan" sampai petugas
 surveilans Dinkes memeriksa. Penyakit yang kriterianya bukan hitungan sederhana (G jaundis klaster, Q antraks, R, S, T, U, V, W, Y, Z,
 AC) belum diisi dan perlu aturan dari Dinkes. Syarat tambahan jenis `naik`: minimal `ambang` kasus pada minggu ini (perlu konfirmasi).
+
+- `gigi-kondisi.csv`: daftar singkatan odontogram dari Panduan Rekam Medis Kedokteran Gigi (Kemenkes dan PDGI, 2015) hlm. 17-19; kolom `halaman` adalah nomor halaman cetak. `rct` dan `fis` dikelompokkan sebagai restorasi dan `pon` sebagai protesa menurut urutan panduan.

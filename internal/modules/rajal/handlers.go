@@ -300,6 +300,7 @@ type periksaPage struct {
 	LabTunggu bool              // ada order lab yang hasilnya belum divalidasi
 	PoCTIsi   []PoCTIsi         // kolom hasil PoCT yang harus diisi nakes Pustu
 	MTBS      *halamanMTBS      // bagian MTBS pada layanan Balita sakit di Pustu
+	Gigi      *halamanGigi      // rekam medis gigi dan odontogram pada Poli Gigi
 	Templates []Template
 	Warn      []Peringatan
 	Syarat    []string // syarat wajib yang belum dipenuhi (mis. resep tanpa dosis atau jumlah)
@@ -347,6 +348,9 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	d.LabHasil, d.LabOleh, d.LabTunggu = h.hasilLab(row.K.ID, e)
 	if kel, ok := PakaiMTBS(row.K, UmurBulan(row.P, b.Now)); ok {
 		d.MTBS = &halamanMTBS{Kelompok: kel, Domain: h.s.Cat.DomainKelompok(kel), Warna: WarnaMTBS, Pustu: row.K.TitikLayanan != ""}
+	}
+	if PakaiGigi(row.K) {
+		d.Gigi = h.s.Cat.halamanGigi(e, UmurBulan(row.P, b.Now))
 	}
 	if row.K.TitikLayanan != "" && h.PoCT != nil && d.LabHasil == nil {
 		sementara := h.PoCT.NilaiPoCT(row.K.ID)
@@ -952,6 +956,9 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	}
 	if kel, ok := PakaiMTBS(row.K, UmurBulan(row.P, b.Now)); ok {
 		warn = append(warn, h.s.Cat.PeringatanMTBS(e, kel, row.K.TitikLayanan != "")...)
+	}
+	if PakaiGigi(row.K) {
+		warn = append(warn, h.s.Cat.PeringatanGigi(e)...)
 	}
 	if _, _, tunggu := h.hasilLab(row.K.ID, e); tunggu {
 		warn = append(warn, Peringatan{"lab", "Order laboratorium belum ada hasil tervalidasi. Selesaikan sekarang bila hasil akan dibaca pada kunjungan kontrol.", "penunjang"})

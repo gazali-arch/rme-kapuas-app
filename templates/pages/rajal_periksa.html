@@ -162,6 +162,92 @@
 </details>
 {{end}}
 
+{{if .Gigi}}
+<!-- REKAM MEDIS GIGI -->
+<details class="card sec" id="gigi" open>
+  <summary class="sec-sum"><h2 id="h-gigi">Rekam medis gigi dan odontogram</h2></summary>
+  <div class="sec-body">
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/gigi" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <p class="muted small">Mengikuti Panduan Rekam Medis Kedokteran Gigi (Kemenkes dan PDGI, 2015). Penomoran gigi sistem FDI. Isi tiap gigi dengan singkatan dari daftar di bawah. Beberapa kondisi pada satu gigi dipisah tanda &quot;-&quot; (contoh <code>O cof-rct</code>). Karies dan tambalan ditulis dengan huruf permukaan besar di depan (M, O, D, V, L; contoh <code>MO amf</code>). Keterangan tambahan ditulis di antara tanda kutip. Aplikasi hanya memeriksa penulisan, bukan menentukan kondisi gigi.</p>
+    <datalist id="gigi-kode">{{range .Gigi.Kondisi}}<option value="{{.Kode}}">{{.Nama}}</option>{{end}}</datalist>
+
+    <h3 class="h-sub">Data medis yang perlu diperhatikan</h3>
+    <div class="row2">
+      <div><label class="form-label" for="gigi_gol_darah">Golongan darah</label><input class="form-input" id="gigi_gol_darah" name="gigi_gol_darah" maxlength="5" value="{{index .F "gigi_gol_darah"}}"></div>
+      <div><label class="form-label" for="gigi_td_sis">Tekanan darah (sistolik/diastolik)</label><span><input class="form-input" id="gigi_td_sis" name="gigi_td_sis" inputmode="numeric" maxlength="3" value="{{index .F "gigi_td_sis"}}" aria-label="Sistolik"> / <input class="form-input" name="gigi_td_dia" inputmode="numeric" maxlength="3" value="{{index .F "gigi_td_dia"}}" aria-label="Diastolik"></span></div>
+      <div><label class="form-label" for="gigi_td_kat">Kesan tekanan darah</label><select class="form-select" id="gigi_td_kat" name="gigi_td_kat"><option value="">–</option>{{range .Gigi.TDKat}}<option {{if eq . (index $.F "gigi_td_kat")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      {{range .Gigi.Medis}}{{$kd := .Kode}}<div><label class="form-label" for="gigi_mdk_{{.Kode}}">{{.Nama}}</label><select class="form-select" id="gigi_mdk_{{.Kode}}" name="gigi_mdk_{{.Kode}}"><option value="">–</option>{{range $.Gigi.AdaTidak}}<option {{if eq . (index $.F (printf "gigi_mdk_%s" $kd))}}selected{{end}}>{{.}}</option>{{end}}</select></div>{{end}}
+      <div><label class="form-label" for="gigi_alergi_obat">Alergi obat (Tidak Ada atau sebutkan)</label><input class="form-input" id="gigi_alergi_obat" name="gigi_alergi_obat" maxlength="200" value="{{index .F "gigi_alergi_obat"}}"></div>
+      <div><label class="form-label" for="gigi_alergi_makanan">Alergi makanan (Tidak Ada atau sebutkan)</label><input class="form-input" id="gigi_alergi_makanan" name="gigi_alergi_makanan" maxlength="200" value="{{index .F "gigi_alergi_makanan"}}"></div>
+    </div>
+
+    <h3 class="h-sub">Odontogram gigi tetap</h3>
+    <p class="muted small">Baris atas: gigi atas kanan ke kiri pasien (18–11, 21–28). Baris bawah: gigi bawah (48–41, 31–38).</p>
+    <table class="lk-tbl compact">
+      <thead><tr>{{range .Gigi.TetapAtas}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
+      <tbody>
+        <tr>{{range .Gigi.TetapAtas}}<td><input class="form-input" name="gigi_{{.}}" list="gigi-kode" maxlength="60" size="6" value="{{index $.F (printf "gigi_%s" .)}}" aria-label="Gigi {{.}}"></td>{{end}}</tr>
+        <tr>{{range .Gigi.TetapBw}}<td><input class="form-input" name="gigi_{{.}}" list="gigi-kode" maxlength="60" size="6" value="{{index $.F (printf "gigi_%s" .)}}" aria-label="Gigi {{.}}"></td>{{end}}</tr>
+      </tbody>
+      <tfoot><tr>{{range .Gigi.TetapBw}}<th scope="col">{{.}}</th>{{end}}</tr></tfoot>
+    </table>
+
+    <details {{if .Gigi.SusuTerbuka}}open{{end}}>
+      <summary class="small"><strong>Odontogram gigi susu</strong> (pasien anak)</summary>
+      <table class="lk-tbl compact">
+        <thead><tr>{{range .Gigi.SusuAtas}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
+        <tbody>
+          <tr>{{range .Gigi.SusuAtas}}<td><input class="form-input" name="gigi_{{.}}" list="gigi-kode" maxlength="60" size="6" value="{{index $.F (printf "gigi_%s" .)}}" aria-label="Gigi {{.}}"></td>{{end}}</tr>
+          <tr>{{range .Gigi.SusuBw}}<td><input class="form-input" name="gigi_{{.}}" list="gigi-kode" maxlength="60" size="6" value="{{index $.F (printf "gigi_%s" .)}}" aria-label="Gigi {{.}}"></td>{{end}}</tr>
+        </tbody>
+        <tfoot><tr>{{range .Gigi.SusuBw}}<th scope="col">{{.}}</th>{{end}}</tr></tfoot>
+      </table>
+    </details>
+
+    <details>
+      <summary class="small"><strong>Daftar singkatan odontogram</strong> (Panduan hlm. 17–19)</summary>
+      <table class="lk-tbl compact">
+        <thead><tr><th>Singkatan</th><th>Arti</th></tr></thead>
+        <tbody>{{range .Gigi.Kondisi}}<tr><td><code>{{.Kode}}</code></td><td>{{.Nama}}</td></tr>{{end}}</tbody>
+      </table>
+    </details>
+
+    <h3 class="h-sub">Pemeriksaan umum mulut</h3>
+    <div class="row2">
+      <div><label class="form-label" for="gigi_oklusi">Oklusi</label><select class="form-select" id="gigi_oklusi" name="gigi_oklusi"><option value="">–</option>{{range .Gigi.Oklusi}}<option {{if eq . (index $.F "gigi_oklusi")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="gigi_torus_palatinus">Torus palatinus</label><select class="form-select" id="gigi_torus_palatinus" name="gigi_torus_palatinus"><option value="">–</option>{{range .Gigi.TorusP}}<option {{if eq . (index $.F "gigi_torus_palatinus")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="gigi_torus_mandibularis">Torus mandibularis</label><select class="form-select" id="gigi_torus_mandibularis" name="gigi_torus_mandibularis"><option value="">–</option>{{range .Gigi.TorusM}}<option {{if eq . (index $.F "gigi_torus_mandibularis")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="gigi_palatum">Palatum</label><select class="form-select" id="gigi_palatum" name="gigi_palatum"><option value="">–</option>{{range .Gigi.Palatum}}<option {{if eq . (index $.F "gigi_palatum")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="gigi_diastema">Diastema</label><select class="form-select" id="gigi_diastema" name="gigi_diastema"><option value="">–</option>{{range .Gigi.AdaTidak}}<option {{if eq . (index $.F "gigi_diastema")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="gigi_diastema_ket">Diastema: letak dan lebar</label><input class="form-input" id="gigi_diastema_ket" name="gigi_diastema_ket" maxlength="200" value="{{index .F "gigi_diastema_ket"}}"></div>
+      <div><label class="form-label" for="gigi_anomali">Gigi anomali</label><select class="form-select" id="gigi_anomali" name="gigi_anomali"><option value="">–</option>{{range .Gigi.AdaTidak}}<option {{if eq . (index $.F "gigi_anomali")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="gigi_anomali_ket">Anomali: gigi dan bentuknya</label><input class="form-input" id="gigi_anomali_ket" name="gigi_anomali_ket" maxlength="200" value="{{index .F "gigi_anomali_ket"}}"></div>
+      <div><label class="form-label" for="gigi_lain">Lain-lain</label><input class="form-input" id="gigi_lain" name="gigi_lain" maxlength="300" value="{{index .F "gigi_lain"}}"></div>
+      <div><label class="form-label" for="gigi_foto">Jumlah foto (digital atau intraoral)</label><input class="form-input" id="gigi_foto" name="gigi_foto" inputmode="numeric" maxlength="3" value="{{index .F "gigi_foto"}}"></div>
+      <div><label class="form-label" for="gigi_rontgen">Jumlah foto rontgen (dental, PA, OPG, Ceph)</label><input class="form-input" id="gigi_rontgen" name="gigi_rontgen" inputmode="numeric" maxlength="3" value="{{index .F "gigi_rontgen"}}"></div>
+    </div>
+
+    <h3 class="h-sub">D, M, F</h3>
+    <p class="muted small">Hitungan otomatis dari odontogram gigi tetap: D {{.Gigi.DMF.D}}, M {{.Gigi.DMF.M}}, F {{.Gigi.DMF.F}}. Ini angka bantu. Gigi hilang karena sebab selain karies tidak dapat dibedakan oleh aplikasi, jadi dokter gigi mengisi angka akhir di bawah.</p>
+    <div class="row2">
+      <div><label class="form-label" for="gigi_d">D</label><input class="form-input" id="gigi_d" name="gigi_d" inputmode="numeric" maxlength="2" value="{{index .F "gigi_d"}}"></div>
+      <div><label class="form-label" for="gigi_m">M</label><input class="form-input" id="gigi_m" name="gigi_m" inputmode="numeric" maxlength="2" value="{{index .F "gigi_m"}}"></div>
+      <div><label class="form-label" for="gigi_f">F</label><input class="form-input" id="gigi_f" name="gigi_f" inputmode="numeric" maxlength="2" value="{{index .F "gigi_f"}}"></div>
+    </div>
+
+    <h3 class="h-sub">Tabel perawatan kunjungan ini</h3>
+    <p class="muted small">Keluhan atau diagnosis dan kode ICD-10 dicatat pada bagian Diagnosis di bawah. Paraf dokter gigi berupa tanda tangan elektronik saat pemeriksaan diselesaikan.</p>
+    <div class="row2">
+      <div><label class="form-label" for="gigi_rawat_gigi">Gigi yang dirawat</label><input class="form-input" id="gigi_rawat_gigi" name="gigi_rawat_gigi" maxlength="100" value="{{index .F "gigi_rawat_gigi"}}"></div>
+      <div><label class="form-label" for="gigi_rawat_perawatan">Perawatan</label><input class="form-input" id="gigi_rawat_perawatan" name="gigi_rawat_perawatan" maxlength="300" value="{{index .F "gigi_rawat_perawatan"}}"></div>
+      <div><label class="form-label" for="gigi_rawat_ket">Keterangan</label><input class="form-input" id="gigi_rawat_ket" name="gigi_rawat_ket" maxlength="300" value="{{index .F "gigi_rawat_ket"}}"></div>
+    </div>
+    <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan rekam medis gigi</button></div>
+  </fieldset></form>
+  </div>
+</details>
+{{end}}
+
 <!-- PENUNJANG -->
 <details class="card sec" id="penunjang" open>
   <summary class="sec-sum"><h2 id="h-pen">3. Pemeriksaan penunjang</h2>{{with index .Stat "penunjang"}}<span class="stat {{.Kelas}}" data-stat="penunjang">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
