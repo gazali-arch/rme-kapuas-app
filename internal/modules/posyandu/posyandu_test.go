@@ -453,7 +453,7 @@ func TestNilaiLansiaLengkap(t *testing.T) {
 		}
 		return Temuan{}, false
 	}
-	dasar := map[string]string{"lila": "24", "lb": "35", "gds": "110", "kol": "180", "skilas_kognitif": "Tidak terganggu", "skilas_depresi": "Tidak terganggu", "aks_skor": "20"}
+	dasar := map[string]string{"bb": "55", "lila": "24", "lb": "35", "gds": "110", "kol": "180", "skilas_kognitif": "Tidak terganggu", "skilas_depresi": "Tidak terganggu", "aks_skor": "20"}
 	_, errs := m.Validasi(Lansia, "L", dasar)
 	if len(errs) != 0 {
 		t.Fatalf("isian lansia yang wajar ditolak: %v", errs)
