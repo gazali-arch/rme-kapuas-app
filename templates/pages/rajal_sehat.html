@@ -37,6 +37,8 @@
       <div><span class="form-label">IMT (otomatis)</span><p class="mono imt">{{if .IMT}}{{.IMT}} kg/m²{{else}}—{{end}}</p></div>
     </div>
 
+    {{if .PMT}}{{range .PMT}}<div class="form-note warn" role="note"><strong>{{.Pemeriksaan}}</strong>: {{.Hasil}}{{if .Nilai}} ({{.Nilai}}){{end}}. {{.TindakLanjut}}</div>{{end}}{{end}}
+
     <h3>Layanan yang diberikan</h3>
     <div class="cek-grid" role="group" aria-label="Layanan">
       {{range .Layanan}}<label class="cek"><input type="checkbox" name="layanan" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}

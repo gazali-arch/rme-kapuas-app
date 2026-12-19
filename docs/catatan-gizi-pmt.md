@@ -1,0 +1,20 @@
+# Gizi: penapisan sasaran PMT pangan lokal
+
+Sumber: Keputusan Dirjen Kesehatan Primer dan Komunitas HK.02.02/B/576/2025, Petunjuk Teknis PMT Berbahan Pangan Lokal bagi Ibu Hamil dan Balita Bermasalah Gizi, edisi ketiga (repo referensi `juknis/gizi/`).
+
+## Yang dibuat (tahap 1, hanya penandaan)
+- **Balita 6-59 bulan (CKG Balita):** dari zona SD yang sudah dihitung (BB/U, BB/PB atau BB/TB, PB/U atau TB/U), aplikasi menampilkan sasaran PMT lokal.
+  - BB/PB atau BB/TB di bawah -3 SD: gizi buruk, bukan sasaran PMT lokal (tata laksana gizi buruk).
+  - BB/PB atau BB/TB -3 SD sampai kurang dari -2 SD: gizi kurang, PMT 56 hari.
+  - BB/U di bawah -2 SD tanpa wasting: BB kurang, PMT 28 hari.
+  - PB/U atau TB/U di bawah -2 SD: catatan rujuk ke RS untuk tata laksana stunting setelah satu siklus PMT (atau langsung bila tidak ada masalah gizi akut).
+- **Ibu hamil (Kunjungan Sehat, layanan ANC):** LiLA kurang dari 23,5 cm: risiko KEK. IMT kurang dari 18,5 pada usia kehamilan kurang dari 12 minggu: KEK. PMT minimal 120 hari, pemeriksaan dokter, konseling gizi, pemantauan BB bulanan, rujukan bila ada komplikasi atau Hb di bawah 10 g/dL.
+- Semua angka ambang ada di kode sebagai konstanta bernama dan diuji (`pmt.go`, `pmt_test.go`). Penandaan bersifat lunak: aplikasi tidak menetapkan diagnosis atau rujukan.
+
+## Belum dibuat dan perlu keputusan
+1. **Balita BB tidak naik (T), PMT 14 hari.** Memerlukan perbandingan penimbangan bulan ini dengan bulan lalu pada KMS. Data Posyandu per bulan belum terhubung ke kunjungan Puskesmas. Perlu kesepakatan sumber datanya (catatan Posyandu, atau riwayat timbang di aplikasi).
+2. **Pencatatan siklus PMT** (mulai, penimbangan mingguan, keberhasilan: BB naik minimal 50 g per kg per minggu, BB/U normal atau BB/PB normal, rujuk bila BB tidak naik dalam 14 hari). Ini modul pemantauan lintas kunjungan; belum dibuat.
+3. **Hb ibu hamil** tidak ada di layar Kunjungan Sehat, sehingga alur anemia (Hb 10-10,9: TTD; di bawah 10: rujuk) hanya disebut sebagai tindak lanjut.
+4. **Red flag dan penyakit penyerta** (juknis merujuk KMK 1936/2022 dan MTBS) dinilai dokter, bukan aplikasi.
+5. **Pelaporan PMT** dan pembiayaan (minimal 80% bahan, maksimal 20% penyelenggaraan) belum dibuat.
+6. **Juknis Pemantauan Praktik MP-ASI** (126 halaman) belum dipelajari untuk fitur.

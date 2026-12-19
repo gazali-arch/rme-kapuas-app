@@ -443,6 +443,7 @@ type sehatPage struct {
 	K1Pustu                                                      bool        // ANC K1 dicatat di Pustu: pengingat rujuk dokter
 	PTM                                                          *halamanPTM // layanan PTM dewasa atau Lansia di Pustu
 	KR                                                           *halamanKR  // layanan Kunjungan rumah di Pustu
+	PMT                                                          []HasilCKG  // penapisan sasaran PMT lokal ibu hamil (layanan ANC)
 }
 
 // halamanKR adalah data bagian kunjungan rumah pada layar Kunjungan Sehat.
@@ -492,6 +493,9 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 	}
 	d.KunjNeo, d.NeoSaran = KunjunganNeonatal, SaranKN(UmurHari(row.P, b.Now))
 	d.K1Pustu = RisikoK1Pustu(row.K, e.Fields)
+	if contains(e.Multi["layanan"], "anc") {
+		d.PMT = PenapisanPMTIbuHamil(e.Fields)
+	}
 	if KRAktif(row.K, e) {
 		k := &halamanKR{Cat: h.s.Cat.KR, Bahaya: e.Fields["kr_hasil"] == KRHasilTandaBahaya}
 		for _, x := range k.Cat.Kelompok {

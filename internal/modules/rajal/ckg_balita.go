@@ -241,8 +241,8 @@ func (c *Catalog) pertumbuhan(f map[string]string, jk string, bulan int) []Hasil
 			nilai("imt_u_anak", "Status gizi (IMT/U)", teksPersepuluhan(imt)+" kg/m²", z, err)
 		}
 	} else {
-		var zBBU, zBBPB antropometri.Zona
-		var adaBBU, adaBBPB bool
+		var zBBU, zBBPB, zPBU antropometri.Zona
+		var adaBBU, adaBBPB, adaPBU bool
 		if okB {
 			z, err := c.Antro.ZonaNilai(antropometri.BBU, jk, bulan, bb)
 			zBBU, adaBBU = nilai("bb_u", "Berat badan menurut umur (BB/U)", teksPersepuluhan(bb)+" kg", z, err)
@@ -253,7 +253,7 @@ func (c *Catalog) pertumbuhan(f map[string]string, jk string, bulan int) []Hasil
 				ind, nama = antropometri.TBU, "Tinggi badan menurut umur (TB/U)"
 			}
 			z, err := c.Antro.ZonaNilai(ind, jk, bulan, pj)
-			nilai("pb_u", nama, teksPj, z, err)
+			zPBU, adaPBU = nilai("pb_u", nama, teksPj, z, err)
 		}
 		if okB && okT {
 			ind, nama := antropometri.BBPB, "Berat badan menurut panjang badan (BB/PB)"
@@ -269,6 +269,7 @@ func (c *Catalog) pertumbuhan(f map[string]string, jk string, bulan int) []Hasil
 				nilai("imt_u_balita", "Indeks massa tubuh menurut umur (IMT/U)", teksPersepuluhan(imt)+" kg/m²", z, err)
 			}
 		}
+		out = append(out, PenapisanPMTBalita(bulan, zBBU, adaBBU, zBBPB, adaBBPB, zPBU, adaPBU)...)
 	}
 	if malnutrisi {
 		out = append(out, HasilCKG{Pemeriksaan: "Tuberkulosis (status malnutrisi)", Hasil: "Perlu pemeriksaan TB", Abnormal: true,
