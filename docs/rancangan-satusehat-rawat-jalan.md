@@ -108,3 +108,19 @@ Setiap tahap menambah satu `jenis` pekerjaan atau menambah isi Bundle yang sudah
 3. Pengiriman diagnosis sensitif (HIV, TB, jiwa berat) ke SATUSEHAT: dasar hukum dan persetujuan pasien; keputusan Dinkes.
 4. Pemetaan 8 wilayah temuan fisik ke 28 wilayah koleksi, dan apakah teks bebas anamnesis boleh dikirim.
 5. Siapa dokter Dinkes yang menyetujui tabel pemetaan terminologi (tahap D sampai F).
+
+## Tambahan: Variabel dan Resource FHIR resmi (Desember 2026)
+
+Zali mengunggah tiga lembar resmi "Variabel Resource" (Rawat Jalan, IGD, Rawat Inap) di repo referensi
+`satusehat/interoperabilitas/variabel-resource/` (CSV: bagian, variabel, resource, path FHIR). Rawat Jalan memuat 29 bagian
+(identitas, kunjungan, anamnesis, fisik, penunjang laboratorium dan radiologi, diagnosis, tindakan, peresepan,
+pengeluaran dan pemberian obat, rencana tindak lanjut, resume medis). Hal yang baru dibandingkan rancangan di atas:
+- **Pengkajian resep** (administrasi, farmasetik, klinis) dipetakan ke `QuestionnaireResponse`.
+- **Radiologi** memakai `ServiceRequest`, `ImagingStudy`, dan `Observation`; Puskesmas tanpa radiologi tidak mengirimnya.
+- **Pemberian obat** (`MedicationAdministration`) disebut terpisah dari pengeluaran obat (`MedicationDispense`).
+- **Pemeriksaan fisik head to toe** dipecah 28 bagian tubuh, masing-masing `Observation`; aplikasi saat ini mencatat
+  8 temuan ringkas (lihat pesan "Versi ringkas: 8 dari 26 bagian" di layar Fisik).
+- Bagian 6 sampai 9, 11, 13, 18 sampai 25 pada lembar hanya berupa judul tanpa resource; pemetaannya perlu dikonfirmasi
+  ke playbook resmi. Playbook (https://satusehat.kemkes.go.id/platform/docs/id/playbook/) tidak dapat dibuka dari
+  lingkungan agen; perlu salinan.
+Pemetaan terperinci per variabel ditunda sampai akun sandbox ada (lihat `daftar-keputusan.md`).
