@@ -2,6 +2,7 @@
 {{define "content"}}
 {{template "poli_head" .}}
 <nav class="filter" aria-label="Pilih poli">
+  <a class="chip-link" href="/rme/poli/tb">{{icon "clipboard-list"}} Pasien TB</a>
   {{range .Polis}}<a class="chip-link" href="/rme/poli?poli={{.Kode}}" {{if eq $.Poli .Kode}}aria-current="true"{{end}}>{{icon .Ikon}} {{.Nama}}{{with index $.Jumlah .Kode}} <span class="lk-num" title="Pasien aktif hari ini">{{.}}</span>{{end}}</a>{{end}}
 </nav>
 <section class="card" aria-label="Antrean poli hari ini">

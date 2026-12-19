@@ -1,0 +1,45 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title">
+    <h1>{{icon "stethoscope"}} Pasien TB di Puskesmas</h1>
+    <p class="muted small">{{.Unit.Nama}} · RME mencatat sementara. Pencatatan resmi kasus TB ada di SITB oleh pengelola program TB.</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="/rme/poli">Kembali ke antrean poli</a>
+</header>
+<section class="card" aria-label="Pilih periode">
+  <form method="get" action="/rme/poli/tb" class="row2">
+    <div><label class="form-label" for="dari">Dari tanggal</label><input class="form-input" type="date" id="dari" name="dari" value="{{.Dari}}"></div>
+    <div><label class="form-label" for="sampai">Sampai tanggal</label><input class="form-input" type="date" id="sampai" name="sampai" value="{{.Sampai}}"></div>
+    <div class="row-actions"><button class="btn btn-outline" type="submit">Tampilkan</button></div>
+  </form>
+  {{if .Galat}}<p class="field-err" role="alert">{{.Galat}}</p>{{end}}
+</section>
+{{if not .Galat}}
+<section class="card" aria-label="Daftar pasien TB">
+  {{if .Baris}}
+  <p class="muted small">{{len .Baris}} kunjungan, {{.BelumSITB}} belum ditandai tercatat di SITB. Data TB termasuk data sensitif; pembukaan daftar ini dicatat pada jejak aktivitas.</p>
+  <table class="lk-tbl compact">
+    <thead><tr><th>Tanggal</th><th>Pasien</th><th>NIK</th><th>Diagnosis TB</th><th>Hasil TCM</th><th>BTA</th><th>HIV</th><th>Klasifikasi</th><th>SITB</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Baris}}<tr>
+      <td>{{tgl .B.K.Daftar}}</td>
+      <td>{{.B.P.Nama}}<br><span class="muted small">{{.B.P.NoRM}}</span></td>
+      <td class="mono">{{.B.P.NIK}}</td>
+      <td>{{if .Dx}}{{.Dx}}{{else}}<span class="muted">Belum ada diagnosis TB</span>{{end}}</td>
+      <td>{{if .TCM}}{{.TCM}}{{else}}–{{end}}</td>
+      <td>{{if .BTA}}{{.BTA}}{{else}}–{{end}}</td>
+      <td>{{if .HIV}}{{.HIV}}{{else}}–{{end}}</td>
+      <td>{{if .Klasif}}{{.Klasif}}{{else}}–{{end}}</td>
+      <td>{{if .SITB}}<span class="chip st-ok">Sudah</span>{{else}}<span class="chip st-wait">Belum</span>{{end}}</td>
+      <td><a class="btn btn-ghost btn-xs" href="/rme/poli/periksa/{{.B.K.ID}}#tb">Buka</a></td>
+    </tr>{{end}}</tbody>
+  </table>
+  {{else}}
+  <div class="empty">
+    {{icon "search-x"}}
+    <p>Tidak ada kunjungan terduga atau pasien TB pada periode ini.</p>
+  </div>
+  {{end}}
+</section>
+{{end}}
+{{end}}

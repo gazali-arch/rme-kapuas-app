@@ -30,11 +30,11 @@ func TestPeringatanTB(t *testing.T) {
 		t.Errorf("tanpa Dx TB dan tanpa isian TB tidak ada peringatan: %q", kodeTB(got))
 	}
 	e := rajal.Encounter{Fields: map[string]string{}, Dx: []rajal.Dx{{Kode: "A15.0"}}}
-	if got := kodeTB(rajal.PeringatanTB(e)); got != "tb-bakteri,tb-hiv,tb-klasifikasi,tb-register" {
+	if got := kodeTB(rajal.PeringatanTB(e)); got != "tb-bakteri,tb-hiv,tb-klasifikasi,tb-sitb" {
 		t.Errorf("Dx TB tanpa isian = %q", got)
 	}
 	e.Fields = map[string]string{"tb_periksa": "TCM TB", "tb_hasil_tcm": "MTB terdeteksi, rifampisin resistan", "tb_hiv": "Hasil negatif dalam 2 bulan terakhir",
-		"tb_klasifikasi": "Terkonfirmasi bakteriologis", "tb_register": "ya"}
+		"tb_klasifikasi": "Terkonfirmasi bakteriologis", "tb_sitb": "ya"}
 	if got := kodeTB(rajal.PeringatanTB(e)); got != "tb-rr" {
 		t.Errorf("RR lengkap = %q", got)
 	}
