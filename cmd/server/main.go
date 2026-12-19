@@ -677,6 +677,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/poli/saran", Izin: auth.IzinPeriksa},
 		{Awalan: "/rme/poli/periksa", Izin: auth.IzinPeriksa},
 		{Awalan: "/rme/poli/V-", Izin: auth.IzinPeriksa},
+		{Awalan: "/rme/poli/tb", Izin: auth.IzinPeriksa}, // daftar pasien TB (data sensitif): hanya tenaga kesehatan pemeriksa
 		{Awalan: "/rme/apotek", Izin: auth.IzinApotek},
 		{Awalan: "/rme/lab", Izin: auth.IzinLab},
 		{Awalan: "/rme/ranap", Izin: auth.IzinIGD},           // rawat inap: dokter, perawat, bidan

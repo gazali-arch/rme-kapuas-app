@@ -2,7 +2,9 @@ package rajal
 
 import "strings"
 
-// Skrining dan pencatatan terduga TB serta kasus TB, mengikuti Pedoman Nasional Pelayanan Kedokteran (PNPK) Tata Laksana
+// Skrining dan pencatatan sementara terduga TB serta kasus TB. Pencatatan resmi kasus TB dilakukan pengelola program di
+// SITB (Sistem Informasi Tuberkulosis); RME hanya mencatat pasien TB yang berkunjung ke Puskesmas dan belum terhubung ke
+// SITB (bridging direncanakan kemudian). Mengikuti Pedoman Nasional Pelayanan Kedokteran (PNPK) Tata Laksana
 // Tuberkulosis 2019 (repo referensi juknis/tb), hlm. 14-24 (nomor cetak halaman). Aplikasi hanya mencatat dan
 // mengingatkan: tidak menetapkan diagnosis TB, klasifikasi, rejimen obat, ataupun dosis OAT. Dosis dan rejimen (termasuk
 // TB anak dan TB RO) mengikuti juknis dan keputusan dokter.
@@ -34,7 +36,7 @@ const (
 
 // KodeTB mengembalikan seluruh isian bagian TB (daftar putih penyimpanan).
 func (c *Catalog) KodeTB() []string {
-	out := []string{"tb_kontak", "tb_periksa", "tb_hasil_tcm", "tb_hasil_bta", "tb_foto", "tb_hiv", "tb_klasifikasi", "tb_register", "tb_catatan"}
+	out := []string{"tb_kontak", "tb_periksa", "tb_hasil_tcm", "tb_hasil_bta", "tb_foto", "tb_hiv", "tb_klasifikasi", "tb_sitb", "tb_catatan"}
 	for _, g := range GejalaTB {
 		out = append(out, "tb_g_"+g.Kode)
 	}
@@ -98,8 +100,8 @@ func PeringatanTB(e Encounter) []Peringatan {
 	if dx && f["tb_klasifikasi"] == "" {
 		w = append(w, Peringatan{"tb-klasifikasi", "Klasifikasi kasus TB (terkonfirmasi bakteriologis atau terdiagnosis klinis) belum dipilih.", "tb"})
 	}
-	if dx && f["tb_register"] != "ya" {
-		w = append(w, Peringatan{"tb-register", "Kasus TB belum ditandai tercatat pada register TB program TBC.", "tb"})
+	if dx && f["tb_sitb"] != "ya" {
+		w = append(w, Peringatan{"tb-sitb", "Kasus TB belum ditandai sudah dicatat di SITB (Sistem Informasi Tuberkulosis). RME hanya pencatat sementara; pencatatan resmi kasus TB ada di SITB.", "tb"})
 	}
 	return w
 }
