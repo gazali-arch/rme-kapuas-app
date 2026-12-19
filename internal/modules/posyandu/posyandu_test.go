@@ -442,3 +442,45 @@ func TestNaikTidakNaikKBM(t *testing.T) {
 		t.Errorf("KBM umur 30 bulan = %d, want 200", k)
 	}
 }
+
+func TestNilaiLansiaLengkap(t *testing.T) {
+	m := master(t)
+	cari := func(ts []Temuan, nama string) (Temuan, bool) {
+		for _, x := range ts {
+			if x.Pemeriksaan == nama {
+				return x, true
+			}
+		}
+		return Temuan{}, false
+	}
+	dasar := map[string]string{"lila": "24", "lb": "35", "gds": "110", "kol": "180", "skilas_kognitif": "Tidak terganggu", "skilas_depresi": "Tidak terganggu", "aks_skor": "20"}
+	_, errs := m.Validasi(Lansia, "L", dasar)
+	if len(errs) != 0 {
+		t.Fatalf("isian lansia yang wajar ditolak: %v", errs)
+	}
+	ts := m.Nilai(Lansia, "L", 800, dasar)
+	for _, nama := range []string{"Lingkar lengan atas (LILA)", "Lingkar betis", "Gula darah sewaktu", "Kolesterol total", "Skrining lansia sederhana (SKILAS)", "Kemandirian (AKS)"} {
+		x, ok := cari(ts, nama)
+		if !ok || x.Rujuk {
+			t.Errorf("%s: ada=%v rujuk=%v, want normal", nama, ok, x.Rujuk)
+		}
+	}
+	buruk := map[string]string{"lila": "22,9", "lb": "33", "gds": "210", "kol": "200", "skilas_pendengaran": "Tidak dapat diperiksa", "aks_skor": "11"}
+	ts = m.Nilai(Lansia, "L", 800, buruk)
+	for _, nama := range []string{"Lingkar lengan atas (LILA)", "Lingkar betis", "Gula darah sewaktu", "Kolesterol total", "Skrining lansia sederhana (SKILAS)", "Kemandirian (AKS)"} {
+		x, ok := cari(ts, nama)
+		if !ok || !x.Rujuk || x.Hasil != HasilRujuk {
+			t.Errorf("%s: ada=%v rujuk=%v, want perlu dirujuk", nama, ok, x.Rujuk)
+		}
+	}
+	// Lingkar betis memakai batas menurut jenis kelamin: 33 cm normal untuk perempuan, dirujuk untuk laki-laki.
+	if x, _ := cari(m.Nilai(Lansia, "P", 800, map[string]string{"lb": "33"}), "Lingkar betis"); x.Rujuk {
+		t.Error("lingkar betis 33 cm perempuan harus normal")
+	}
+	if _, errs := m.Validasi(Lansia, "L", map[string]string{"skilas_kognitif": "mungkin"}); errs["skilas_kognitif"] == "" {
+		t.Error("pilihan SKILAS di luar daftar harus ditolak")
+	}
+	if _, errs := m.Validasi(Lansia, "L", map[string]string{"aks_skor": "21"}); errs["aks_skor"] == "" {
+		t.Error("skor AKS di atas 20 harus ditolak")
+	}
+}

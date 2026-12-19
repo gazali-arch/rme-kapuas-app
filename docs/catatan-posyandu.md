@@ -96,6 +96,21 @@ Kesehatan (Pusdatin, berkas `172248141466aafb0645ec63.56962287.pdf`).
 - **Impor Excel** mengikuti Juknis Kualitas Data Pusdatin: tanggal ditulis DD/MM/YYYY (YYYY-MM-DD tetap diterima,
   mm/dd/yyyy ditolak), dan validitas "tanggal pengukuran tidak mendahului tanggal lahir" diperiksa per baris.
 
+## Tahap 6: Posyandu lansia lebih lengkap (Desember 2026)
+
+Rujukan: SPEC web-kesehatan-lansia di repo referensi (`repo-terkait/web-kesehatan-lansia`, Form 3 sampai 5, berasal dari Buku Kesehatan Lansia Kemenkes 2025 Bab 3A-3C).
+Isian pra-lansia dan lansia bertambah dari 5 menjadi 16: LiLA, lingkar betis, gula darah sewaktu, kolesterol total, enam domain SKILAS
+(Tidak terganggu, Terganggu, Tidak dapat diperiksa), dan skor AKS (0-20). Kader tetap hanya melihat "Normal" atau "Perlu dirujuk ke nakes".
+- LiLA kurang dari 23 cm, lingkar betis kurang dari 34 cm (laki-laki) atau 33 cm (perempuan), dan kolesterol 200 mg/dL atau lebih: dirujuk
+  (`data/posyandu/ambang.csv`).
+- Gula darah sewaktu memakai ambang CKG KMK 84/2026 yang sudah ada di aplikasi (140 mg/dL atau lebih dirujuk), bukan batas 200 pada SPEC.
+- Satu domain SKILAS terganggu atau tidak dapat diperiksa: dirujuk untuk asesmen lanjutan di Puskesmas.
+- AKS memakai kategori `aks-kategori.csv` (hanya skor 20 yang tidak dirujuk).
+
+Perlu konfirmasi: (1) ambang LiLA, lingkar betis, dan kolesterol diambil dari SPEC dan belum dicocokkan dengan halaman Buku Kesehatan Lansia
+(buku itu berupa gambar); (2) kader mengisi hasil tiap domain SKILAS dan jumlah skor AKS, belum butir-butir pertanyaannya (butir ada pada
+layar CKG lansia Puskesmas); (3) KB, imunisasi, dan kelompok dewasa 19-44 tahun masih menunggu format Posyandu ILP resmi Dinkes.
+
 ## Perlu konfirmasi
 
 1. **KBM**: angka dibaca dari gambar KMS Buku KIA 2024 (teks PDF tidak memuat tabelnya). Batas kolom 400 g (6–7 bulan)
