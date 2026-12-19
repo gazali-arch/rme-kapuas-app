@@ -9,3 +9,11 @@ versi,pemeriksaan,kelompok,umur_min_bulan,umur_maks_bulan,min,max,rujuk,sumber
 2026.2,lila,BALITA,0,5,110,9999,tidak,Buku KIA 2024 (PDF hlm. 66)
 2026.2,lila,BALITA,6,59,0,124,ya,Buku KIA 2024 (PDF hlm. 26 dan 66): usia 6-59 bulan gizi buruk kurang dari 11.5 cm dan gizi kurang 11.5-12.4 cm; keduanya diperiksa lanjut oleh tenaga kesehatan
 2026.2,lila,BALITA,6,59,125,9999,tidak,Buku KIA 2024 (PDF hlm. 26 dan 66): gizi baik 12.5 cm atau lebih
+2026.2,lila,LANSIA,540,1800,0,229,ya,SPEC web-kesehatan-lansia (Buku Kesehatan Lansia Kemenkes 2025 Bab 3A) dan butir SKILAS malnutrisi: LiLA kurang dari 23 cm. Perlu verifikasi terhadap buku
+2026.2,lila,LANSIA,540,1800,230,9999,tidak,SPEC web-kesehatan-lansia (Buku Kesehatan Lansia Kemenkes 2025 Bab 3A) dan butir SKILAS malnutrisi: LiLA kurang dari 23 cm. Perlu verifikasi terhadap buku
+2026.2,lb_L,LANSIA,540,1800,0,339,ya,SPEC web-kesehatan-lansia (Buku Kesehatan Lansia 2025 Bab 3A): lingkar betis kurang dari 34 cm laki-laki atau 33 cm perempuan menunjukkan penurunan massa otot. Perlu verifikasi terhadap buku
+2026.2,lb_L,LANSIA,540,1800,340,9999,tidak,SPEC web-kesehatan-lansia (Buku Kesehatan Lansia 2025 Bab 3A): lingkar betis kurang dari 34 cm laki-laki atau 33 cm perempuan menunjukkan penurunan massa otot. Perlu verifikasi terhadap buku
+2026.2,lb_P,LANSIA,540,1800,0,329,ya,SPEC web-kesehatan-lansia (Buku Kesehatan Lansia 2025 Bab 3A): lingkar betis kurang dari 34 cm laki-laki atau 33 cm perempuan menunjukkan penurunan massa otot. Perlu verifikasi terhadap buku
+2026.2,lb_P,LANSIA,540,1800,330,9999,tidak,SPEC web-kesehatan-lansia (Buku Kesehatan Lansia 2025 Bab 3A): lingkar betis kurang dari 34 cm laki-laki atau 33 cm perempuan menunjukkan penurunan massa otot. Perlu verifikasi terhadap buku
+2026.2,kol,LANSIA,540,1800,0,1999,tidak,SPEC web-kesehatan-lansia (Buku Kesehatan Lansia 2025 Bab 3A): kolesterol total 200 mg/dL atau lebih tinggi. Perlu verifikasi terhadap buku
+2026.2,kol,LANSIA,540,1800,2000,99999,ya,SPEC web-kesehatan-lansia (Buku Kesehatan Lansia 2025 Bab 3A): kolesterol total 200 mg/dL atau lebih tinggi. Perlu verifikasi terhadap buku

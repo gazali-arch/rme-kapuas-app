@@ -21,3 +21,14 @@ versi,kelompok,urut,kode,label,satuan,jenis,min,maks,wajib,jk,pilihan
 2026.1,LANSIA,3,lp,Lingkar perut,cm,desimal,40,200,tidak,semua,
 2026.1,LANSIA,4,td_sis,Tekanan darah sistolik,mmHg,bulat,50,260,tidak,semua,
 2026.1,LANSIA,5,td_dia,Tekanan darah diastolik,mmHg,bulat,30,160,tidak,semua,
+2026.2,LANSIA,6,lila,Lingkar lengan atas (LiLA),cm,desimal,10,60,tidak,semua,
+2026.2,LANSIA,7,lb,Lingkar betis,cm,desimal,15,70,tidak,semua,
+2026.2,LANSIA,8,gds,Gula darah sewaktu,mg/dL,bulat,20,800,tidak,semua,
+2026.2,LANSIA,9,kol,Kolesterol total,mg/dL,bulat,50,800,tidak,semua,
+2026.2,LANSIA,10,skilas_kognitif,SKILAS: penurunan kognitif,,pilihan,0,0,tidak,semua,Tidak terganggu|Terganggu|Tidak dapat diperiksa
+2026.2,LANSIA,11,skilas_mobilisasi,SKILAS: keterbatasan mobilisasi,,pilihan,0,0,tidak,semua,Tidak terganggu|Terganggu|Tidak dapat diperiksa
+2026.2,LANSIA,12,skilas_nutrisi,SKILAS: malnutrisi,,pilihan,0,0,tidak,semua,Tidak terganggu|Terganggu|Tidak dapat diperiksa
+2026.2,LANSIA,13,skilas_penglihatan,SKILAS: gangguan penglihatan,,pilihan,0,0,tidak,semua,Tidak terganggu|Terganggu|Tidak dapat diperiksa
+2026.2,LANSIA,14,skilas_pendengaran,SKILAS: gangguan pendengaran,,pilihan,0,0,tidak,semua,Tidak terganggu|Terganggu|Tidak dapat diperiksa
+2026.2,LANSIA,15,skilas_depresi,SKILAS: gejala depresi,,pilihan,0,0,tidak,semua,Tidak terganggu|Terganggu|Tidak dapat diperiksa
+2026.2,LANSIA,16,aks_skor,"Skor AKS (Indeks Barthel, 0-20)",poin,bulat,0,20,tidak,semua,

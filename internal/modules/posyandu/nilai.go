@@ -106,6 +106,7 @@ func (m *Master) Nilai(kelompok, jk string, bulan int, f map[string]string) []Te
 				out = append(out, sederhana("Lingkar perut", rajal.TeksPersepuluhan(lp)+" cm", a.Abnormal))
 			}
 		}
+		out = append(out, m.nilaiLansia(jk, bulan, f)...)
 	}
 	if n, ok := rajal.Persepuluhan(f["lila"]); ok {
 		if a, ok := m.ambang("lila", kelompok, bulan, n); ok {
@@ -117,6 +118,53 @@ func (m *Master) Nilai(kelompok, jk string, bulan int, f map[string]string) []Te
 	}
 	return out
 }
+
+// nilaiLansia menilai isian tambahan Posyandu lansia (Buku Kesehatan Lansia 2025 Bab 3): lingkar betis, gula darah
+// sewaktu (ambang CKG KMK 84/2026), kolesterol, SKILAS, dan AKS. Kader hanya melihat "Normal" atau "Perlu dirujuk".
+func (m *Master) nilaiLansia(jk string, bulan int, f map[string]string) []Temuan {
+	var out []Temuan
+	if lb, ok := rajal.Persepuluhan(f["lb"]); ok && (jk == "L" || jk == "P") {
+		if a, ok := m.ambang("lb_"+jk, Lansia, bulan, lb); ok {
+			out = append(out, sederhana("Lingkar betis", rajal.TeksPersepuluhan(lb)+" cm", a.Rujuk))
+		}
+	}
+	if g, err := strconv.Atoi(f["gds"]); err == nil {
+		if a, ok := m.Klinis.NilaiAmbang("gds", g*10); ok {
+			out = append(out, sederhana("Gula darah sewaktu", f["gds"]+" mg/dL", a.Abnormal))
+		}
+	}
+	if k, err := strconv.Atoi(f["kol"]); err == nil {
+		if a, ok := m.ambang("kol", Lansia, bulan, k*10); ok {
+			out = append(out, sederhana("Kolesterol total", f["kol"]+" mg/dL", a.Rujuk))
+		}
+	}
+	var diisi, terganggu int
+	for _, d := range DomainSKILAS {
+		switch f["skilas_"+d] {
+		case "":
+		case "Tidak terganggu":
+			diisi++
+		default: // terganggu atau tidak dapat diperiksa: dirujuk untuk asesmen lanjutan di Puskesmas
+			diisi++
+			terganggu++
+		}
+	}
+	if diisi > 0 {
+		out = append(out, sederhana("Skrining lansia sederhana (SKILAS)", strconv.Itoa(diisi)+" dari 6 domain diperiksa", terganggu > 0))
+	}
+	if s, err := strconv.Atoi(f["aks_skor"]); err == nil && m.Klinis.Lansia != nil {
+		for _, k := range m.Klinis.Lansia.Kategori {
+			if s >= k.Min && s <= k.Max {
+				out = append(out, sederhana("Kemandirian (AKS)", strconv.Itoa(s)+" dari 20", k.Abnormal))
+				break
+			}
+		}
+	}
+	return out
+}
+
+// DomainSKILAS adalah enam domain SKILAS (WHO ICOPE) sebagai akhiran kode isian skilas_*.
+var DomainSKILAS = []string{"kognitif", "mobilisasi", "nutrisi", "penglihatan", "pendengaran", "depresi"}
 
 func sederhana(nama, nilai string, rujuk bool) Temuan {
 	if rujuk {
