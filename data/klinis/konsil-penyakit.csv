@@ -1,0 +1,517 @@
+no,sistem,kategori,nama,icd10,keterangan
+1,Sistem Saraf,tuntas,Tension headache,G44.2,Tension-type headache (spesifik dari G44)
+2,Sistem Saraf,tuntas,Carpal tunnel syndrome,G56.0,Carpal tunnel syndrome
+3,Sistem Saraf,tuntas,Migren tanpa aura,G43.0,Migraine without aura
+4,Sistem Saraf,tuntas,Neuropati diabetes ringan,E14.4,Unspecified diabetes mellitus with neurological complications; alternatif G63.2*
+5,Sistem Saraf,tuntas,Vertigo (Benign paroxysmal positional vertigo),H81.1,Benign paroxysmal vertigo
+6,Sistem Saraf,tuntas,Bell's' palsy,G51.0,Bell's palsy (spesifik dari G51)
+7,Sistem Saraf,tuntas,Kejang demam sederhana,R56.0,Febrile convulsions
+8,Sistem Saraf,tuntas,Insomnia primer,G47.0,Disorders of initiating and maintaining sleep [insomnias]
+9,Sistem Saraf,tuntas,Tremor esensial,G25.0,Essential tremor
+10,Sistem Saraf,tatalaksana_awal_rujuk,Kejang demam komplikata,R56.0,Febrile convulsions (tidak dibedakan sederhana/komplikata di ICD-10 2010)
+11,Sistem Saraf,tatalaksana_awal_rujuk,Koma,R40.2,"Coma, unspecified"
+12,Sistem Saraf,tatalaksana_awal_rujuk,Kejang pada neonatus,P90,Convulsions of newborn
+13,Sistem Saraf,tatalaksana_awal_rujuk,Cluster headache,G44.0,Cluster headache syndrome
+14,Sistem Saraf,tatalaksana_awal_rujuk,Meningitis,G03.9,"Meningitis, unspecified"
+15,Sistem Saraf,tatalaksana_awal_rujuk,TIA,G45.9,"Transient cerebral ischaemic attack, unspecified"
+16,Sistem Saraf,tatalaksana_awal_rujuk,Ensefalitis,G04.9,"Encephalitis, myelitis and encephalomyelitis, unspecified"
+17,Sistem Saraf,tatalaksana_awal_rujuk,Infark serebral,I63.9,"Cerebral infarction, unspecified"
+18,Sistem Saraf,tatalaksana_awal_rujuk,Malaria serebral,B50.0,Plasmodium falciparum malaria with cerebral complications
+19,Sistem Saraf,tatalaksana_awal_rujuk,Hematom intraserebral,I61.9,"Intracerebral haemorrhage, unspecified"
+20,Sistem Saraf,tatalaksana_awal_rujuk,Neuritis vestibularis,H81.2,Vestibular neuronitis
+21,Sistem Saraf,tatalaksana_awal_rujuk,Perdarahan subarachnoid,I60.9,"Subarachnoid haemorrhage, unspecified"
+22,Sistem Saraf,tatalaksana_awal_rujuk,AIDS dengan komplikasi,B24,Unspecified HIV disease (dengan komplikasi sistemik/neurologis)
+23,Sistem Saraf,tatalaksana_awal_rujuk,Ensefalopati hipertensi,I67.4,Hypertensive encephalopathy
+24,Sistem Saraf,tatalaksana_awal_rujuk,Myelitis,G04.9,"Encephalitis, myelitis and encephalomyelitis, unspecified"
+25,Sistem Saraf,tatalaksana_awal_rujuk,Meniere's disease,H81.0,Meniere's disease
+26,Sistem Saraf,tatalaksana_awal_rujuk,Poliomielitis,A80.9,"Acute poliomyelitis, unspecified"
+27,Sistem Saraf,tatalaksana_awal_rujuk,Parkinson,G20,Parkinson's disease
+28,Sistem Saraf,tatalaksana_awal_rujuk,Complete spinal transection,S14.1,Other and unspecified injuries of cervical spinal cord / transection
+29,Sistem Saraf,tatalaksana_awal_rujuk,Epilepsi,G40.9,"Epilepsy, unspecified"
+30,Sistem Saraf,tatalaksana_awal_rujuk,Neurogenic bladder,N31.9,"Neuromuscular dysfunction of bladder, unspecified"
+31,Sistem Saraf,tatalaksana_awal_rujuk,Status epilepticus,G41.9,"Status epilepticus, unspecified"
+32,Sistem Saraf,tatalaksana_awal_rujuk,Acute medulla compression,G95.2,"Cord compression, unspecified"
+33,Sistem Saraf,tatalaksana_awal_rujuk,Nyeri neuropatik,R52.9,"Pain, unspecified (ICD-10 2010 belum memiliki kode spesifik nyeri neuropatik)"
+34,Sistem Saraf,tatalaksana_awal_rujuk,Radicular syndrome,M54.1,Radiculopathy
+35,Sistem Saraf,tatalaksana_awal_rujuk,Neuropati jeratan,G58.9,"Mononeuropathy, unspecified"
+36,Sistem Saraf,tatalaksana_awal_rujuk,Hernia nucleus pulposus (HNP),M51.2,Other specified intervertebral disc displacement (HNP)
+37,Sistem Saraf,tatalaksana_awal_rujuk,Neuropati simetris,G62.9,"Polyneuropathy, unspecified"
+38,Sistem Saraf,tatalaksana_awal_rujuk,Hematom/perdarahan epidural,S06.4,Epidural haemorrhage
+39,Sistem Saraf,tatalaksana_awal_rujuk,Guillain Barre syndrome,G61.0,Guillain-Barre syndrome
+40,Sistem Saraf,tatalaksana_awal_rujuk,Hematom/perdarahan subdural,S06.5,Traumatic subdural haemorrhage
+41,Sistem Saraf,tatalaksana_awal_rujuk,Miastenia gravis,G70.0,Myasthenia gravis
+42,Sistem Saraf,tatalaksana_awal_rujuk,Trauma Medula Spinalis,T09.3,"Injury of spinal cord, level unspecified"
+43,Sistem Saraf,tatalaksana_awal_rujuk,Krisis miastenik,G70.0,Myasthenia gravis (dengan krisis)
+44,Sistem Saraf,tatalaksana_awal_rujuk,Fraktur Basis Kranii,S02.1,Fracture of base of skull
+45,Sistem Saraf,tatalaksana_awal_rujuk,Amnesia pasca trauma,R41.3,Other amnesia
+46,Sistem Saraf,tatalaksana_awal_rujuk,"Nyeri nosiseptif, nyeri campur, nyeri rujukan",R52.9,"Pain, unspecified"
+47,Sistem Saraf,tatalaksana_awal_rujuk,Insomnia,G47.0,Disorders of initiating and maintaining sleep [insomnias]
+48,Sistem Saraf,tatalaksana_awal_rujuk,Rabies,A82.9,"Rabies, unspecified"
+49,Sistem Saraf,tatalaksana_awal_rujuk,Gangguan pergerakan lainnya,G25.9,"Extrapyramidal and movement disorder, unspecified"
+50,Sistem Saraf,tatalaksana_awal_rujuk,Ensefalopati,G93.4,"Encephalopathy, unspecified"
+51,Psikiatri,tuntas,Gangguan penyesuaian,F43.2,Adjustment disorders
+52,Psikiatri,tuntas,Gangguan depresi ringan - sedang,F32.0,Mild depressive episode (F32.1 untuk sedang)
+53,Psikiatri,tuntas,Gangguan kecemasan ringan,F41.1,Generalized anxiety disorder
+54,Psikiatri,tuntas,Ketergantungan nikotin,F17.2,"Mental and behavioural disorders due to use of tobacco, dependence syndrome"
+55,Psikiatri,tuntas,Sleep disorder ringan,G47.9,"Sleep disorder, unspecified"
+56,Psikiatri,tuntas,Insomnia,G47.0,Disorders of initiating and maintaining sleep [insomnias]
+57,Psikiatri,tuntas,Phobia spesifik,F40.2,Specific (isolated) phobias
+58,Psikiatri,tatalaksana_awal_rujuk,Gangguan panik,F41.0,Panic disorder [episodic paroxysmal anxiety]
+59,Psikiatri,tatalaksana_awal_rujuk,Gangguan waham,F22.0,Delusional disorder
+60,Psikiatri,tatalaksana_awal_rujuk,Obsessive Compulsive Disorder (OCD) ringan,F42.9,"Obsessive-compulsive disorder, unspecified"
+61,Psikiatri,tatalaksana_awal_rujuk,Gangguan skizoafektif,F25.9,"Schizoaffective disorder, unspecified"
+62,Psikiatri,tatalaksana_awal_rujuk,Post - traumatic Stress Disorder (PTSD),F43.1,Post-traumatic stress disorder
+63,Psikiatri,tatalaksana_awal_rujuk,Gangguan depresi mayor - resisten pengobatan,F32.2,Severe depressive episode without psychotic symptoms
+64,Psikiatri,tatalaksana_awal_rujuk,Acute stress disorder,F43.0,Acute stress reaction
+65,Psikiatri,tatalaksana_awal_rujuk,Gangguan kecemasan kronik,F41.1,Generalized anxiety disorder
+66,Psikiatri,tatalaksana_awal_rujuk,Gangguan depresi berat,F32.2,Severe depressive episode without psychotic symptoms
+67,Psikiatri,tatalaksana_awal_rujuk,Obsessive Compulsive Disorder (OCD) - berat,F42.9,"Obsessive-compulsive disorder, unspecified"
+68,Psikiatri,tatalaksana_awal_rujuk,Gangguan afektif bipolar,F31.9,"Bipolar affective disorder, unspecified"
+69,Psikiatri,tatalaksana_awal_rujuk,"Eating disorder (anorexia nervosa, bulimia)",F50.9,"Eating disorder, unspecified (F50.0 anoreksia, F50.2 bulimia)"
+70,Psikiatri,tatalaksana_awal_rujuk,Gangguan psikotik,F29,Unspecified nonorganic psychosis
+71,Psikiatri,tatalaksana_awal_rujuk,Gangguan somatisasi,F45.0,Somatization disorder
+72,Psikiatri,tatalaksana_awal_rujuk,Alcohol withdrawal syndrome,F10.3,"Mental and behavioural disorders due to use of alcohol, withdrawal state"
+73,Psikiatri,tatalaksana_awal_rujuk,Gangguan disosiatif,F44.9,"Dissociative [conversion] disorder, unspecified"
+74,Psikiatri,tatalaksana_awal_rujuk,Intoksikasi zat psikoaktif,F19.0,"Multiple drug use / psychoactive substances, acute intoxication"
+75,Psikiatri,tatalaksana_awal_rujuk,Gangguan kepribadian,F60.9,"Personality disorder, unspecified"
+76,Psikiatri,tatalaksana_awal_rujuk,Demensia dengan gejala tambahan,F03,Unspecified dementia
+77,Psikiatri,tatalaksana_awal_rujuk,Disfungsi sexual dan paraphilia,F52.9,Unspecified sexual dysfunction (F65.9 paraphilia)
+78,Psikiatri,tatalaksana_awal_rujuk,Delirium,F05.9,"Delirium, unspecified"
+79,Psikiatri,tatalaksana_awal_rujuk,Gangguan identitas gender,F64.9,"Gender identity disorder, unspecified"
+80,Psikiatri,tatalaksana_awal_rujuk,Ide/percobaan bunuh diri,R45.8,Other symptoms and signs involving emotional state (ide bunuh diri)
+81,Psikiatri,tatalaksana_awal_rujuk,Adiksi game/internet,F63.9,"Habit and impulse disorder, unspecified (ICD-10 2010 belum ada kode gaming disorder)"
+82,Psikiatri,tatalaksana_awal_rujuk,Self - harm behavior,X84,Intentional self-harm by unspecified means
+83,Psikiatri,tatalaksana_awal_rujuk,Child abuse/domestic violence,T74.9,"Maltreatment syndrome, unspecified"
+84,Psikiatri,tatalaksana_awal_rujuk,Skizofrenia,F20.9,"Schizophrenia, unspecified"
+85,Sistem Indera - Mata,tuntas,Miopia ringan,H52.1,Myopia
+86,Sistem Indera - Mata,tuntas,Benda asing di konjungtiva ringan,T15.1,Foreign body in conjunctival sac
+87,Sistem Indera - Mata,tuntas,Hipermetropia ringan,H52.0,Hypermetropia
+88,Sistem Indera - Mata,tuntas,"K onjungtivitis (bakteri, virus, alergi)",H10.9,"Conjunctivitis, unspecified"
+89,Sistem Indera - Mata,tuntas,Astigmatisme ringan,H52.2,Astigmatism
+90,Sistem Indera - Mata,tuntas,Mata kering,H04.1,Other disorders of lacrimal gland (dry eye syndrome)
+91,Sistem Indera - Mata,tuntas,Presbiopia,H52.4,Presbyopia
+92,Sistem Indera - Mata,tuntas,Episkleritis,H15.1,Episcleritis
+93,Sistem Indera - Mata,tuntas,Blefaritis,H01.0,Blepharitis
+94,Sistem Indera - Mata,tuntas,Perdarahan subkonjungtiva,H11.3,Conjunctival haemorrhage
+95,Sistem Indera - Mata,tuntas,Hordeolum,H00.0,Hordeolum and other deep inflammation of eyelid
+96,Sistem Indera - Mata,tuntas,chemical burn ringan,T26.6,Corrosion of cornea and conjunctival sac
+97,Sistem Indera - Mata,tatalaksana_awal_rujuk,L aserasi kelopak mata,S01.1,Open wound of eyelid and periocular area
+98,Sistem Indera - Mata,tatalaksana_awal_rujuk,E dema kornea,H18.2,Other corneal oedema
+99,Sistem Indera - Mata,tatalaksana_awal_rujuk,Perdarahan subkonjungtiva karena trauma,H11.3,Conjunctival haemorrhage
+100,Sistem Indera - Mata,tatalaksana_awal_rujuk,Keratokonjungtivitis sika,H16.2,Keratoconjunctivitis
+101,Sistem Indera - Mata,tatalaksana_awal_rujuk,Trauma kornea,S05.0,Injury of conjunctiva and corneal abrasion
+102,Sistem Indera - Mata,tatalaksana_awal_rujuk,Xerophtalmia,E50.7,Other ocular manifestations of vitamin A deficiency (xerophthalmia)
+103,Sistem Indera - Mata,tatalaksana_awal_rujuk,Luka bakar Kornea,T26.1,Burn of cornea and conjunctival sac
+104,Sistem Indera - Mata,tatalaksana_awal_rujuk,Masalah kornea terkait lensa kontak,H18.9,"Disorder of cornea, unspecified"
+105,Sistem Indera - Mata,tatalaksana_awal_rujuk,Benda asing di kornea,T15.0,Foreign body in cornea
+106,Sistem Indera - Mata,tatalaksana_awal_rujuk,Dakrioadenitis,H04.0,Dacryoadenitis
+107,Sistem Indera - Mata,tatalaksana_awal_rujuk,Anisometropia pada dewasa,H52.3,Anisometropia and aniseikonia
+108,Sistem Indera - Mata,tatalaksana_awal_rujuk,Glaukoma akut,H40.2,Primary angle-closure glaucoma (akut)
+109,Sistem Indera - Mata,tatalaksana_awal_rujuk,Keratitis,H16.9,"Keratitis, unspecified"
+110,Sistem Indera - Mata,tatalaksana_awal_rujuk,Glaukoma lainnya,H40.9,"Glaucoma, unspecified"
+111,Sistem Indera - Telinga,tuntas,Otitis eksterna,H60.9,"Otitis externa, unspecified"
+112,Sistem Indera - Telinga,tuntas,Epistaksis,R04.0,Epistaxis
+113,Sistem Indera - Telinga,tuntas,Otitis media serosa,H65.9,"Nonsuppurative otitis media, unspecified"
+114,Sistem Indera - Telinga,tuntas,Benda asing telinga,T16,Foreign body in ear
+115,Sistem Indera - Telinga,tuntas,Serumen prop,H61.2,Impacted cerumen
+116,Sistem Indera - Telinga,tuntas,Tinnitus ringan,H93.1,Tinnitus
+117,Sistem Indera - Telinga,tuntas,Vertigo posisional paroksismal jinak,H81.1,Benign paroxysmal vertigo
+118,Sistem Indera - Telinga,tuntas,Epistaksis ringan,R04.0,Epistaxis
+119,Sistem Indera - Telinga,tatalaksana_awal_rujuk,Otitis media akut,H66.9,"Otitis media, unspecified (catatan: daftar 144 memuat H67 yang merupakan kode asterisk)"
+120,Sistem Indera - Telinga,tatalaksana_awal_rujuk,Trauma tulang temporal,S02.1,Fracture of base of skull (mencakup tulang temporal)
+121,Sistem Indera - Telinga,tatalaksana_awal_rujuk,Otitis media kronik,H66.3,Other chronic suppurative otitis media
+122,Sistem Indera - Telinga,tatalaksana_awal_rujuk,Epistaksis sedang berat,R04.0,Epistaxis
+123,Sistem Indera - Telinga,tatalaksana_awal_rujuk,Mastoiditis akut,H70.0,Acute mastoiditis
+124,Sistem Indera - Telinga,tatalaksana_awal_rujuk,Miringitis bulosa,H73.0,Acute myringitis
+125,Sistem Indera - Telinga,tatalaksana_awal_rujuk,Sensorineural hearing loss,H90.5,"Sensorineural hearing loss, unspecified"
+126,Sistem Indera - Telinga,tatalaksana_awal_rujuk,Perforasi membran timpani,H72.9,"Perforation of tympanic membrane, unspecified"
+127,Sistem Indera - Telinga,tatalaksana_awal_rujuk,Labyrinthitis,H83.0,Labyrinthitis
+128,Sistem Indera - Telinga,tatalaksana_awal_rujuk,Otosklerosis,H80.9,"Otosclerosis, unspecified"
+129,Sistem Indera - Telinga,tatalaksana_awal_rujuk,Perforasi membran timpani,H72.9,"Perforation of tympanic membrane, unspecified"
+130,Sistem Indera - Telinga,tatalaksana_awal_rujuk,Presbiakusis,H91.1,Presbycusis
+131,Sistem Indera - Telinga,tatalaksana_awal_rujuk,Trauma akustik akut,H83.3,Noise effects on inner ear
+132,Sistem Indera - Hidung,tuntas,Rhinitis akut,J00,Acute nasopharyngitis [common cold] (J30.4 untuk rhinitis alergi)
+133,Sistem Indera - Hidung,tuntas,Epistaxis anterior,R04.0,Epistaxis
+134,Sistem Indera - Hidung,tuntas,Rhinitis Vasomotor,J30.0,Vasomotor rhinitis
+135,Sistem Indera - Hidung,tuntas,Sinusitis akut,J01.9,"Acute sinusitis, unspecified"
+136,Sistem Indera - Hidung,tuntas,Rhinitis Alergika,J30.4,"Allergic rhinitis, unspecified"
+137,Sistem Indera - Hidung,tuntas,Benda asing hidung,T17.1,Foreign body in nostril
+138,Sistem Indera - Hidung,tatalaksana_awal_rujuk,Rhinitis kronik,J31.0,Chronic rhinitis
+139,Sistem Indera - Hidung,tatalaksana_awal_rujuk,Epistaksis posterior,R04.0,Epistaxis
+140,Sistem Indera - Hidung,tatalaksana_awal_rujuk,Trauma hidung,S09.9,Unspecified injury of head (S02.2 jika fraktur hidung)
+141,Sistem Indera - Kepala dan Leher,tatalaksana_awal_rujuk,Tortikolis,M43.6,Torticollis
+142,Sistem Indera - Kepala dan Leher,tatalaksana_awal_rujuk,Laringotrakeobronkitis,J04.2,Acute laryngotracheitis
+143,Sistem Indera - Kepala dan Leher,tatalaksana_awal_rujuk,Abses Bezold,H70.0,Acute mastoiditis (komplikasi abses Bezold)
+144,Sistem Indera - Kepala dan Leher,tatalaksana_awal_rujuk,Benda asing laring dan orofaring,T17.3,Foreign body in larynx (T17.2 faring)
+145,Sistem Indera - Kepala dan Leher,tatalaksana_awal_rujuk,Stridor laring akut,R06.1,Stridor
+146,Sistem Indera - Kepala dan Leher,tatalaksana_awal_rujuk,Vocal cord dysfunction akut,J38.7,Other diseases of larynx
+147,Sistem Respirasi,tuntas,Flu musiman (seasonal flu),J11.1,"Influenza with other respiratory manifestations, virus not identified"
+148,Sistem Respirasi,tuntas,TB paru tanpa komplikasi,A15.0,"Tuberculosis of lung, confirmed by sputum microscopy (A16.2 tanpa konfirmasi)"
+149,Sistem Respirasi,tuntas,Pertusis,A37.9,"Whooping cough, unspecified"
+150,Sistem Respirasi,tuntas,TB Laten (Latent Tuberculosis Infection),R76.1,Abnormal reaction to tuberculin test (TB Laten)
+151,Sistem Respirasi,tuntas,Laringitis,J04.0,Acute laryngitis
+152,Sistem Respirasi,tuntas,Rujuk balik MDR TB,A15.0,"Tuberculosis of lung (catatan: ICD-10 2010 tidak punya kode U84.3, dapat ditambah Z86.1 jika riwayat)"
+153,Sistem Respirasi,tuntas,Asma bronkial,J45.9,"Asthma, unspecified"
+154,Sistem Respirasi,tuntas,Rhinitis,J30.4,"Allergic rhinitis, unspecified / J00 jika akut"
+155,Sistem Respirasi,tuntas,Bronkitis akut,J20.9,"Acute bronchitis, unspecified"
+156,Sistem Respirasi,tuntas,Benda asing di hidung,T17.1,Foreign body in nostril
+157,Sistem Respirasi,tuntas,Covid - 19,U07.1,"COVID-19, virus identified (U07.2 jika virus tidak teridentifikasi; tersedia di ICD-10 e-klaim)"
+158,Sistem Respirasi,tatalaksana_awal_rujuk,Flu burung,J09,Influenza due to certain identified influenza virus
+159,Sistem Respirasi,tatalaksana_awal_rujuk,Pneumonia jamur,B44.1,Other pulmonary aspergillosis / J17.2* pneumonia jamur
+160,Sistem Respirasi,tatalaksana_awal_rujuk,Laringitis kronik,J37.0,Chronic laryngitis
+161,Sistem Respirasi,tatalaksana_awal_rujuk,Pneumonia parasit,J17.3,Pneumonia in parasitic diseases
+162,Sistem Respirasi,tatalaksana_awal_rujuk,Sindroma Croup,J05.0,Acute obstructive laryngitis [croup]
+163,Sistem Respirasi,tatalaksana_awal_rujuk,Emboli paru,I26.9,Pulmonary embolism without mention of acute cor pulmonale
+164,Sistem Respirasi,tatalaksana_awal_rujuk,Trakeitis,J04.1,Acute tracheitis
+165,Sistem Respirasi,tatalaksana_awal_rujuk,Efusi pleura masif,J90,"Pleural effusion, not elsewhere classified"
+166,Sistem Respirasi,tatalaksana_awal_rujuk,Aspirasi,T17.9,"Foreign body in respiratory tract, part unspecified"
+167,Sistem Respirasi,tatalaksana_awal_rujuk,PPOK stabil,J44.9,"Chronic obstructive pulmonary disease, unspecified"
+168,Sistem Respirasi,tatalaksana_awal_rujuk,Benda asing di trakea,T17.4,Foreign body in trachea
+169,Sistem Respirasi,tatalaksana_awal_rujuk,PPOK eksaserbasi,J44.1,Chronic obstructive pulmonary disease with acute exacerbation
+170,Sistem Respirasi,tatalaksana_awal_rujuk,Status asmatikus,J46,Status asthmaticus
+171,Sistem Respirasi,tatalaksana_awal_rujuk,Edema paru,J81,Pulmonary oedema
+172,Sistem Respirasi,tatalaksana_awal_rujuk,Bronkitis kronis,J42,Unspecified chronic bronchitis
+173,Sistem Respirasi,tatalaksana_awal_rujuk,Pneumotoraks,J93.9,"Pneumothorax, unspecified"
+174,Sistem Respirasi,tatalaksana_awal_rujuk,Bronkopneumonia,J18.0,"Bronchopneumonia, unspecified"
+175,Sistem Respirasi,tatalaksana_awal_rujuk,Tension pneumotoraks,J93.0,Spontaneous tension pneumothorax
+176,Sistem Respirasi,tatalaksana_awal_rujuk,Pneumonia aspirasi,J69.0,Pneumonitis due to food and vomit
+177,Sistem Respirasi,tatalaksana_awal_rujuk,Hematotoraks,J94.2,Haemothorax
+178,Sistem Respirasi,tatalaksana_awal_rujuk,Hospital - Acquired Pneumonia (HAP),J18.9,"Pneumonia, unspecified"
+179,Sistem Respirasi,tatalaksana_awal_rujuk,Gagal napas,J96.9,"Respiratory failure, unspecified"
+180,Sistem Respirasi,tatalaksana_awal_rujuk,Community - Acquired Pneumonia (CAP),J18.9,"Pneumonia, unspecified"
+181,Sistem Respirasi,tatalaksana_awal_rujuk,ARDS,J80,Adult respiratory distress syndrome
+182,Sistem Respirasi,tatalaksana_awal_rujuk,"Pneumonia virus (SARS, H1N1, H5N",J12.9,"Viral pneumonia, unspecified"
+183,Sistem Respirasi,tatalaksana_awal_rujuk,Difteria,A36.9,"Diphtheria, unspecified"
+184,Sistem Respirasi,tatalaksana_awal_rujuk,Gawat nafas (respiratory distress),R06.0,Dyspnoea (gawat napas)
+185,Sistem Respirasi,tatalaksana_awal_rujuk,Faringitis,J02.9,"Acute pharyngitis, unspecified"
+186,Sistem Respirasi,tatalaksana_awal_rujuk,Bronkiolitis,J21.9,"Acute bronchiolitis, unspecified"
+187,Sistem Respirasi,tatalaksana_awal_rujuk,Tonsilitis,J03.9,"Acute tonsillitis, unspecified"
+188,Sistem Kardiovaskuler,tuntas,Palpitasi ringan,R00.2,Palpitations
+189,Sistem Kardiovaskuler,tuntas,Sinus takikardi,R00.0,"Tachycardia, unspecified"
+190,Sistem Kardiovaskuler,tuntas,Sinkop simple vasovagal,R55,Syncope and collapse
+191,Sistem Kardiovaskuler,tuntas,Sinus bradikardi,R00.1,"Bradycardia, unspecified"
+192,Sistem Kardiovaskuler,tuntas,Hipotensi ortostatik,I95.1,Orthostatic hypotension
+193,Sistem Kardiovaskuler,tuntas,Superficial thrombophlebitis ringan,I80.0,Phlebitis and thrombophlebitis of superficial vessels of lower extremities
+194,Sistem Kardiovaskuler,tuntas,Hipertensi derajat 1 tanpa komplikasi,I10,Essential (primary) hypertension
+195,Sistem Kardiovaskuler,tuntas,Hipertensi derajat 2 stabil,I10,Essential (primary) hypertension
+196,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,"Syok (septik, kardiogenik, neurogenik)",R57.9,"Shock, unspecified (R57.0 kardiogenik, R57.2 septik)"
+197,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Krisis hipertensi,I10,Essential (primary) hypertension (ICD-10 2010 belum memisahkan krisis hipertensi)
+198,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Sindrom koroner akut,I24.9,"Acute ischaemic heart disease, unspecified"
+199,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Trauma vaskular,T14.5,Injury of blood vessel(s) of unspecified body region
+200,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Gagal jantung akut,I50.9,"Heart failure, unspecified"
+201,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Radang dinding jantung,I40.9,Acute myocarditis / I30.9 pericarditis / I33.0 endocarditis
+202,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Cardiorespiratory arrest,I46.9,"Cardiac arrest, unspecified"
+203,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Obstructive Sleep Apnea,G47.3,Sleep apnoea
+204,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Bradikardi simtomatik,R00.1,"Bradycardia, unspecified"
+205,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Sindrom Koroner akut,I24.9,"Acute ischaemic heart disease, unspecified"
+206,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Takikardi,R00.0,"Tachycardia, unspecified"
+207,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Kelainan jantung kongenital,Q24.9,"Congenital malformation of heart, unspecified"
+208,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Fibrilasi atrial,I48,Atrial fibrillation and flutter
+209,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Gagal jantung,I50.9,"Heart failure, unspecified"
+210,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Fibrilasi ventrikular,I49.0,Ventricular fibrillation and flutter
+211,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Blue Child,Q24.9,"Congenital malformation of heart, unspecified (tetralogy of Fallot Q21.3)"
+212,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Atrial flutter,I48,Atrial fibrillation and flutter
+213,Sistem Kardiovaskuler,tatalaksana_awal_rujuk,Kor pulmonale akut,I26.0,Pulmonary embolism with mention of acute cor pulmonale
+214,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Infeksi pada umbilikus,P38,Omphalitis of newborn with or without mild haemorrhage
+215,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Askariasis,B77.9,"Ascariasis, unspecified"
+216,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Gastritis,K29.7,"Gastritis, unspecified"
+217,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Skistosomiasis,B65.9,"Schistosomiasis, unspecified"
+218,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,"Gastroenteritis (termasuk kolera, giardiasis)",A09,Other gastroenteritis and colitis of infectious and unspecified origin
+219,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Taeniasis,B68.9,"Taeniasis, unspecified"
+220,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Refluks gastroesofagus,K21.9,Gastro-oesophageal reflux disease without oesophagitis
+221,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Trichuriasis,B79,Trichuriasis
+222,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Demam tifoid,A01.0,Typhoid fever
+223,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Oxyuriasis,B80,Enterobiasis (oxyuriasis)
+224,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Intoleransi makanan,K90.4,"Malabsorption due to intolerance, not elsewhere classified"
+225,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Hepatitis A,B15.9,Hepatitis A without hepatic coma
+226,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Alergi makanan,T78.1,"Other adverse food reactions, not elsewhere classified"
+227,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Rujuk Balik Hepatitis C,B18.2,Chronic viral hepatitis C
+228,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Keracunan makanan,A05.9,"Bacterial foodborne intoxication, unspecified (catatan: daftar 144 memuat T47 yang keliru untuk obat GI)"
+229,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,"Disentri basiler, amuba",A06.0,Acute amoebic dysentery / A03.9 shigellosis
+230,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Penyakit Cacingan,B83.9,"Helminthiasis, unspecified"
+231,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Hemoroid grade 1 - 2,I84.9,Unspecified haemorrhoids without complication
+232,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tuntas,Strongiloidiasis,B78.9,"Strongyloidiasis, unspecified"
+233,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Lesi korosif esofagus,T28.6,Corrosion of oesophagus
+234,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Kolesistitis,K81.9,"Cholecystitis, unspecified"
+235,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Hernia strangulata/inkarserata,K46.0,Unspecified abdominal hernia with obstruction
+236,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Pankreatitis,K85.9,"Acute pancreatitis, unspecified"
+237,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Peritonitis,K65.9,"Peritonitis, unspecified"
+238,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Intususepsi,K56.1,Intussusception
+239,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Perforasi usus,K63.1,Perforation of intestine (nontraumatic)
+240,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Glositis,K14.0,Glossitis
+241,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Ileus obstruksi,K56.7,"Ileus, unspecified"
+242,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Divertikulitis/Divertikulosis,K57.9,"Diverticular disease of intestine, part unspecified"
+243,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Ileus paralitik,K56.0,Paralytic ileus
+244,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Kolitis,A09.9,Gastroenteritis and colitis of unspecified origin
+245,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Apendisitis akut,K35.8,"Acute appendicitis, other and unspecified (tersedia di ICD-10 e-klaim)"
+246,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Irritable Bowel Syndrome,K58.9,Irritable bowel syndrome without diarrhoea
+247,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Abses apendiks,K35.3,Acute appendicitis with localized peritonitis (abses)
+248,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Intususepsi atau invaginasi,K56.1,Intussusception
+249,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Demam tifoid dengan komplikasi,A01.0,Typhoid fever
+250,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,polip/adenoma,K63.5,Polyp of colon
+251,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Perdarahan gastrointestinal,K92.2,"Gastrointestinal haemorrhage, unspecified"
+252,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Proktitis,K62.8,Other specified diseases of anus and rectum (proctitis)
+253,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Keracunan racun alam,T62.9,"Toxic effect of noxious substance eaten as food, unspecified"
+254,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Abses (peri)anal,K61.0,Anal abscess
+255,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Keracunan insektisida,T60.9,"Toxic effect of pesticide, unspecified"
+256,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,"Prolaps rektum, anus",K62.3,Rectal prolapse
+257,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Hemoroid grade 3 - 4,I84.2,Internal haemorrhoids without complication (derajat 3-4)
+258,"Sistem Gastrointestinal, Hepatobilier, dan Pankreas",tatalaksana_awal_rujuk,Botulisme,A05.1,Botulism
+259,Sistem Ginjal dan Saluran Kemih,tuntas,Sistitis,N30.9,"Cystitis, unspecified"
+260,Sistem Ginjal dan Saluran Kemih,tuntas,Uretritis gonore tanpa komplikasi,A54.0,Gonococcal infection of lower genitourinary tract without periurethral or accessory gland abscess
+261,Sistem Ginjal dan Saluran Kemih,tuntas,Pielonefritis tanpa komplikasi,N12,"Tubulo-interstitial nephritis, not specified as acute or chronic (pielonefritis)"
+262,Sistem Ginjal dan Saluran Kemih,tuntas,Uretritis non - gonore tanpa komplikasi,N34.1,Nonspecific urethritis
+263,Sistem Ginjal dan Saluran Kemih,tuntas,Fimosis,N47,"Redundant prepuce, phimosis and paraphimosis"
+264,Sistem Ginjal dan Saluran Kemih,tuntas,Infeksi saluran kemih,N39.0,"Urinary tract infection, site not specified"
+265,Sistem Ginjal dan Saluran Kemih,tuntas,Parafimosis,N47,"Redundant prepuce, phimosis and paraphimosis"
+266,Sistem Ginjal dan Saluran Kemih,tuntas,Pielonefritis tanpa komplikasi,N12,Tubulo-interstitial nephritis (pielonefritis)
+267,Sistem Ginjal dan Saluran Kemih,tuntas,Gonore,A54.9,"Gonococcal infection, unspecified"
+268,Sistem Ginjal dan Saluran Kemih,tatalaksana_awal_rujuk,Acute kidney injury,N17.9,"Acute renal failure, unspecified"
+269,Sistem Ginjal dan Saluran Kemih,tatalaksana_awal_rujuk,Ruptur kandung kencing,S37.2,Injury of bladder
+270,Sistem Ginjal dan Saluran Kemih,tatalaksana_awal_rujuk,Torsio testis,N44,Torsion of testis
+271,Sistem Ginjal dan Saluran Kemih,tatalaksana_awal_rujuk,Ruptur ginjal,S37.0,Injury of kidney
+272,Sistem Ginjal dan Saluran Kemih,tatalaksana_awal_rujuk,Ruptur uretra,S37.3,Injury of urethra
+273,Sistem Ginjal dan Saluran Kemih,tatalaksana_awal_rujuk,Priapismus,N48.3,Priapism
+274,Sistem Reproduksi,tuntas,Antenatal care terpadu berdasarkan buku KIA,Z34.9,"Supervision of normal pregnancy, unspecified"
+275,Sistem Reproduksi,tuntas,Lesi pra kanker serviks (4),N87.9,"Dysplasia of cervix uteri, unspecified"
+276,Sistem Reproduksi,tuntas,Emesis gravidarum,O21.0,Mild hyperemesis gravidarum
+277,Sistem Reproduksi,tuntas,Infeksi virus Herpes tipe 2,A60.0,Herpesviral infection of genitalia and urogenital tract
+278,Sistem Reproduksi,tuntas,Abortus Insipien kurang dari 13 minggu,O03.4,Incomplete spontaneous abortion without complication
+279,Sistem Reproduksi,tuntas,Sifilis/ Ulkus durum,A51.0,Primary genital syphilis
+280,Sistem Reproduksi,tuntas,Abortus inkomplit kurang dari 13 minggu,O03.4,Incomplete spontaneous abortion without complication
+281,Sistem Reproduksi,tuntas,Vulvovaginitis candida,B37.3,Candidiasis of vulva and vagina
+282,Sistem Reproduksi,tuntas,Abortus komplit,O03.9,Complete or unspecified spontaneous abortion without complication
+283,Sistem Reproduksi,tuntas,Vaginosis bakterialis,N76.0,Acute vaginitis (bacterial vaginosis)
+284,Sistem Reproduksi,tuntas,Kecacingan pada kehamilan,O98.9,Unspecified maternal infectious or parasitic disease
+285,Sistem Reproduksi,tuntas,Servisitis,N72,Inflammatory disease of cervix uteri
+286,Sistem Reproduksi,tuntas,Infeksi saluran kemih pada kehamilan,O23.9,Other and unspecified genitourinary tract infection in pregnancy
+287,Sistem Reproduksi,tuntas,Sindrom duh (discharge) genital gonore dan non gonore,N76.0,Acute vaginitis / A54.0 gonore
+288,Sistem Reproduksi,tuntas,Discharge vagina pada kehamilan,O23.5,Infections of the genital tract in pregnancy
+289,Sistem Reproduksi,tuntas,Infeksi saluran kemih bagian bawah,N39.0,"Urinary tract infection, site not specified"
+290,Sistem Reproduksi,tuntas,Malaria pada kehamilan tanpa komplikasi,O98.6,"Protozoal diseases complicating pregnancy, childbirth and the puerperium"
+291,Sistem Reproduksi,tuntas,Vulvitis,N76.2,Acute vulvitis
+292,Sistem Reproduksi,tuntas,Tuberkulosis pada kehamilan,O98.0,"Tuberculosis complicating pregnancy, childbirth and the puerperium"
+293,Sistem Reproduksi,tuntas,Vaginitis,N76.0,Acute vaginitis
+294,Sistem Reproduksi,tuntas,Infeksi saluran nafas atas pada kehamilan,O99.5,Diseases of the respiratory system complicating pregnancy
+295,Sistem Reproduksi,tuntas,Vaginosis bakterialis,N76.0,Acute vaginitis (bacterial vaginosis)
+296,Sistem Reproduksi,tuntas,Gastroenteritis akut pada kehamilan,O99.6,Diseases of the digestive system complicating pregnancy
+297,Sistem Reproduksi,tuntas,Kehamilan normal,Z34.9,"Supervision of normal pregnancy, unspecified"
+298,Sistem Reproduksi,tuntas,Pertolongan Persalinan Normal,O80.9,"Single spontaneous delivery, unspecified"
+299,Sistem Reproduksi,tuntas,Aborsi spontan komplit,O03.9,Complete or unspecified spontaneous abortion without complication
+300,Sistem Reproduksi,tuntas,Hipotonia Uteri,O72.1,Other immediate postpartum haemorrhage (atonia/hipotonia uteri)
+301,Sistem Reproduksi,tuntas,Anemia defisiensi besi pada kehamilan,O99.0,Anaemia complicating pregnancy (catatan: daftar 144 memuat D52 defisiensi folat)
+302,Sistem Reproduksi,tuntas,Ruptur perineum derajat 1 - 2,O70.1,Second degree perineal laceration during delivery (O70.0 derajat 1)
+303,Sistem Reproduksi,tuntas,Ruptur perineum tingkat 1 - 2,O70.1,Second degree perineal laceration during delivery
+304,Sistem Reproduksi,tuntas,Retensio plasenta,O72.0,Third-stage haemorrhage (retensio plasenta)
+305,Sistem Reproduksi,tuntas,Mastitis,O91.2,Nonpurulent mastitis associated with childbirth
+306,Sistem Reproduksi,tuntas,Keluarga berencana masa nifas,Z30.9,"Contraceptive management, unspecified"
+307,Sistem Reproduksi,tatalaksana_awal_rujuk,Hiperemesis gravidarum,O21.0,Mild hyperemesis gravidarum
+308,Sistem Reproduksi,tatalaksana_awal_rujuk,Prolaps tali pusat,O69.0,Labour and delivery complicated by prolapse of cord
+309,Sistem Reproduksi,tatalaksana_awal_rujuk,Kehamilan ektopik terganggu,O00.9,"Ectopic pregnancy, unspecified"
+310,Sistem Reproduksi,tatalaksana_awal_rujuk,Persalinan preterm,O60.1,Preterm spontaneous labour with preterm delivery
+311,Sistem Reproduksi,tatalaksana_awal_rujuk,Abortus iminen,O20.0,Threatened abortion
+312,Sistem Reproduksi,tatalaksana_awal_rujuk,Disproporsi kepala panggul,O65.4,"Obstructed labour due to fetopelvic disproportion, unspecified"
+313,Sistem Reproduksi,tatalaksana_awal_rujuk,Abortus inkomplit minimal 13 minggu,O03.4,Incomplete spontaneous abortion without complication
+314,Sistem Reproduksi,tatalaksana_awal_rujuk,Distosia bahu,O66.0,Obstructed labour due to shoulder dystocia
+315,Sistem Reproduksi,tatalaksana_awal_rujuk,Mola hidatidosa,O01.9,"Hydatidiform mole, unspecified"
+316,Sistem Reproduksi,tatalaksana_awal_rujuk,Atonia uteri,O72.1,Other immediate postpartum haemorrhage (atonia uteri)
+317,Sistem Reproduksi,tatalaksana_awal_rujuk,Partus prematurus iminen,O60.0,Preterm labour without delivery
+318,Sistem Reproduksi,tatalaksana_awal_rujuk,Ruptur perineum derajat 3 - 4,O70.2,Third degree perineal laceration (O70.3 derajat 4)
+319,Sistem Reproduksi,tatalaksana_awal_rujuk,Solusio plasenta,O45.9,"Premature separation of placenta, unspecified"
+320,Sistem Reproduksi,tatalaksana_awal_rujuk,Laserasi vagina/serviks,O71.4,Obstetric high vaginal laceration alone (O71.3 serviks)
+321,Sistem Reproduksi,tatalaksana_awal_rujuk,Plasenta previa,O44.1,Placenta praevia with haemorrhage
+322,Sistem Reproduksi,tatalaksana_awal_rujuk,Retensio sisa plasenta,O72.2,Delayed and secondary postpartum haemorrhage
+323,Sistem Reproduksi,tatalaksana_awal_rujuk,Eklampsia,O15.9,"Eclampsia, unspecified as to time period"
+324,Sistem Reproduksi,tatalaksana_awal_rujuk,Inversio uteri,O71.2,Postpartum inversion of uterus
+325,Sistem Reproduksi,tatalaksana_awal_rujuk,Sindrom HELLP,O14.2,HELLP syndrome
+326,Sistem Reproduksi,tatalaksana_awal_rujuk,Hematoma vulva,O71.7,Obstetric haematoma of pelvis (vulva)
+327,Sistem Reproduksi,tatalaksana_awal_rujuk,Gawat janin,O68.9,"Labour and delivery complicated by fetal stress, unspecified"
+328,Sistem Reproduksi,tatalaksana_awal_rujuk,Perdarahan uterus abnormal berat,N93.9,"Abnormal uterine and vaginal bleeding, unspecified"
+329,Sistem Reproduksi,tatalaksana_awal_rujuk,Ketuban pecah dini,O42.9,"Premature rupture of membranes, unspecified"
+330,Sistem Reproduksi,tatalaksana_awal_rujuk,Torsi/ruptur kista ovarium,N83.5,"Torsion of ovary, ovarian pedicle and fallopian tube"
+331,Sistem Reproduksi,tatalaksana_awal_rujuk,Malpresentasi,O32.9,"Maternal care for malpresentation of fetus, unspecified"
+332,Sistem Reproduksi,tatalaksana_awal_rujuk,Abses kelenj ar Bartolini,N75.1,Abscess of Bartholin's gland
+333,Sistem Reproduksi,tatalaksana_awal_rujuk,Kala I memanjang,O63.0,Prolonged first stage (of labour)
+334,Sistem Reproduksi,tatalaksana_awal_rujuk,Vulnus pada vulva/vagina,S31.4,Open wound of vagina and vulva
+335,Sistem Reproduksi,tatalaksana_awal_rujuk,Partus tak maju,O66.9,"Obstructed labour, unspecified"
+336,Sistem Reproduksi,tatalaksana_awal_rujuk,Toxoplasmosis,B58.9,"Toxoplasmosis, unspecified"
+337,Sistem Reproduksi,tatalaksana_awal_rujuk,Partus lama,O63.9,"Long labour, unspecified"
+338,Sistem Reproduksi,tatalaksana_awal_rujuk,Kista Bartolini,N75.0,Cyst of Bartholin's gland
+339,Sistem Reproduksi,tatalaksana_awal_rujuk,Kala II tidak maju,O63.1,Prolonged second stage (of labour)
+340,Sistem Reproduksi,tatalaksana_awal_rujuk,Infertil wanita dan pria,N97.9,"Female infertility, unspecified (N46 pria)"
+341,"Sistem Endokrin, Metabolik, dan Nutrisi",tuntas,Diabetes melitus tipe 1 tanpa komplikasi,E10.9,Insulin-dependent diabetes mellitus without complications
+342,"Sistem Endokrin, Metabolik, dan Nutrisi",tuntas,Defisiensi mineral,E61.9,"Deficiency of nutrient element, unspecified (daftar 144 memuat E63)"
+343,"Sistem Endokrin, Metabolik, dan Nutrisi",tuntas,Diabetes mellitus tipe 2,E11.9,Non-insulin-dependent diabetes mellitus without complications
+344,"Sistem Endokrin, Metabolik, dan Nutrisi",tuntas,Dislipidemia,E78.5,"Hyperlipidaemia, unspecified (daftar 144 memuat R79)"
+345,"Sistem Endokrin, Metabolik, dan Nutrisi",tuntas,Hipoglikemia ringan,E16.2,"Hypoglycaemia, unspecified (daftar 144 memuat R57 syok)"
+346,"Sistem Endokrin, Metabolik, dan Nutrisi",tuntas,Hiperurisemia,E79.0,Hyperuricaemia without signs of inflammatory arthritis
+347,"Sistem Endokrin, Metabolik, dan Nutrisi",tuntas,Rujuk balik Hipertiroid,E05.9,"Thyrotoxicosis, unspecified"
+348,"Sistem Endokrin, Metabolik, dan Nutrisi",tuntas,Sindroma metabolic,E88.8,Other specified metabolic disorders
+349,"Sistem Endokrin, Metabolik, dan Nutrisi",tuntas,Rujuk balik Goiter,E04.9,"Nontoxic goitre, unspecified"
+350,"Sistem Endokrin, Metabolik, dan Nutrisi",tuntas,Malnutrisi energi - protein,E44.0,Moderate protein-energy malnutrition
+351,"Sistem Endokrin, Metabolik, dan Nutrisi",tuntas,Defisiensi vitamin,E56.9,"Vitamin deficiency, unspecified"
+352,"Sistem Endokrin, Metabolik, dan Nutrisi",tuntas,Obesitas,E66.9,"Obesity, unspecified"
+353,"Sistem Endokrin, Metabolik, dan Nutrisi",tatalaksana_awal_rujuk,Ketoasidosis diabetikum,E14.1,Unspecified diabetes mellitus with ketoacidosis
+354,"Sistem Endokrin, Metabolik, dan Nutrisi",tatalaksana_awal_rujuk,Tirotoksikosis,E05.9,"Thyrotoxicosis, unspecified"
+355,"Sistem Endokrin, Metabolik, dan Nutrisi",tatalaksana_awal_rujuk,Ulkus Gangrenosa,E14.5,Unspecified diabetes mellitus with peripheral circulatory complications
+356,"Sistem Endokrin, Metabolik, dan Nutrisi",tatalaksana_awal_rujuk,Cushing's disease,E24.9,"Cushing's syndrome, unspecified"
+357,"Sistem Endokrin, Metabolik, dan Nutrisi",tatalaksana_awal_rujuk,Hiperglikemia hiperosmolar non ketotik,E14.0,Unspecified diabetes mellitus with coma
+358,"Sistem Endokrin, Metabolik, dan Nutrisi",tatalaksana_awal_rujuk,Krisis adrenal,E27.2,Addisonian crisis
+359,"Sistem Endokrin, Metabolik, dan Nutrisi",tatalaksana_awal_rujuk,Hipoglikemia berat,E16.2,"Hypoglycaemia, unspecified"
+360,"Sistem Endokrin, Metabolik, dan Nutrisi",tatalaksana_awal_rujuk,Gangguan elektrolit karena metabolik,E87.8,"Other disorders of electrolyte and fluid balance, not elsewhere classified"
+361,"Sistem Endokrin, Metabolik, dan Nutrisi",tatalaksana_awal_rujuk,Stunting / perawakan pendek,E45,Retarded development following protein-energy malnutrition (stunting)
+362,Sistem Hemato dan Imunologi,tuntas,"Anemia defisiensi vitamin/mineral (Besi, B",D50.9,"Iron deficiency anaemia, unspecified"
+363,Sistem Hemato dan Imunologi,tuntas,Lupus eritematosus sistemik ringan dan remisi (rujuk,M32.9,"Systemic lupus erythematosus, unspecified"
+364,Sistem Hemato dan Imunologi,tuntas,"Demam dengue, DHF balik)",A91,Dengue haemorrhagic fever (A90 dengue fever)
+365,Sistem Hemato dan Imunologi,tuntas,Malaria tanpa komplikasi,B54,Unspecified malaria
+366,Sistem Hemato dan Imunologi,tuntas,Reaksi anafilaktik,T78.2,"Anaphylactic shock, unspecified"
+367,Sistem Hemato dan Imunologi,tuntas,Leptospirosis (tanpa komplikasi),A27.9,"Leptospirosis, unspecified"
+368,Sistem Hemato dan Imunologi,tuntas,Limfadenitis,I88.9,"Nonspecific lymphadenitis, unspecified"
+369,Sistem Hemato dan Imunologi,tatalaksana_awal_rujuk,Leishmaniasis dan tripanosomiasis,B55.9,"Leishmaniasis, unspecified"
+370,Sistem Hemato dan Imunologi,tatalaksana_awal_rujuk,Leptospirosis,A27.9,"Leptospirosis, unspecified"
+371,Sistem Hemato dan Imunologi,tatalaksana_awal_rujuk,Keganasan / kanker,C80.9,"Malignant neoplasm, primary site unspecified"
+372,Sistem Muskuloskeletal,tuntas,Artritis Gout,M10.9,"Gout, unspecified"
+373,Sistem Muskuloskeletal,tuntas,Ulkus pada tungkai,L97,"Ulcer of lower limb, not elsewhere classified"
+374,Sistem Muskuloskeletal,tuntas,Artritis Reumatoid rujuk balik,M06.9,"Rheumatoid arthritis, unspecified"
+375,Sistem Muskuloskeletal,tuntas,Lipoma,D17.9,"Benign lipomatous neoplasm, unspecified"
+376,Sistem Muskuloskeletal,tuntas,Ulkus ringan pada tungkai,L97,"Ulcer of lower limb, not elsewhere classified"
+377,Sistem Muskuloskeletal,tuntas,Osteoarthritis grade 1 dan 2,M19.9,"Arthrosis, unspecified"
+378,Sistem Muskuloskeletal,tuntas,Luka akut,T14.1,Open wound of unspecified body region
+379,Sistem Muskuloskeletal,tuntas,Nyeri sendi non spesifik,M25.5,Pain in joint
+380,Sistem Muskuloskeletal,tuntas,"Inflamasi ringan Otot, tendon dan ligamen",M67.9,"Disorder of synovium and tendon, unspecified"
+381,Sistem Muskuloskeletal,tuntas,Varises ringan,I83.9,Varicose veins of lower extremities without ulcer or inflammation
+382,Sistem Muskuloskeletal,tatalaksana_awal_rujuk,Osteoarthritis grade 3 dan 4,M19.9,"Arthrosis, unspecified"
+383,Sistem Muskuloskeletal,tatalaksana_awal_rujuk,Ruptur tendon Achilles,S86.0,Injury of Achilles tendon
+384,Sistem Muskuloskeletal,tatalaksana_awal_rujuk,Artritis septik,M00.9,"Pyogenic arthritis, unspecified"
+385,Sistem Muskuloskeletal,tatalaksana_awal_rujuk,Osteomielitis,M86.9,"Osteomyelitis, unspecified"
+386,Sistem Muskuloskeletal,tatalaksana_awal_rujuk,Artritis Psoriatik,L40.5,Arthropathic psoriasis
+387,Sistem Muskuloskeletal,tatalaksana_awal_rujuk,Sprain (ankle and muscle),S93.4,Sprain and strain of ankle
+388,Sistem Muskuloskeletal,tatalaksana_awal_rujuk,Fraktur terbuka/tertutup,T14.2,Fracture of unspecified body region
+389,Sistem Muskuloskeletal,tatalaksana_awal_rujuk,Ruptur ligamen lutut,S83.5,Sprain and strain involving (anterior)(posterior) cruciate ligament of knee
+390,Sistem Kulit dan Integumen,tuntas,Varisela,B01.9,Varicella without complication
+391,Sistem Kulit dan Integumen,tuntas,Ps oriasis vulgaris ringan,L40.0,Psoriasis vulgaris
+392,Sistem Kulit dan Integumen,tuntas,Herpes Zoster tanpa komplikasi,B02.9,Zoster without complication
+393,Sistem Kulit dan Integumen,tuntas,Miliaria,L74.3,"Miliaria, unspecified (daftar 144 memuat L30)"
+394,Sistem Kulit dan Integumen,tuntas,Morbili/ campak tanpa komplikasi,B05.9,Measles without complication
+395,Sistem Kulit dan Integumen,tuntas,A k ne vulgaris,L70.0,"teks tampak terpecah, cek PDF | Acne vulgaris"
+396,Sistem Kulit dan Integumen,tuntas,Herpes simpleks tanpa komplikasi,B00.9,"Herpesviral infection, unspecified"
+397,Sistem Kulit dan Integumen,tuntas,A k ne Scar,L90.5,"teks tampak terpecah, cek PDF | Scar conditions and fibrosis of skin"
+398,Sistem Kulit dan Integumen,tuntas,"Hand, mouth and foot disease",B08.4,Enteroviral vesicular stomatitis with exanthem
+399,Sistem Kulit dan Integumen,tuntas,Melasma,L81.1,Chloasma (melasma)
+400,Sistem Kulit dan Integumen,tuntas,Xerosis cutis,L85.3,Xerosis cutis
+401,Sistem Kulit dan Integumen,tuntas,Urtikaria,L50.9,"Urticaria, unspecified"
+402,Sistem Kulit dan Integumen,tuntas,Impetigo,L01.0,Impetigo [any organism] [any site]
+403,Sistem Kulit dan Integumen,tuntas,Clavus,L84,Corns and callosities
+404,Sistem Kulit dan Integumen,tuntas,Ektima,L08.0,Pyoderma (ecthyma)
+405,Sistem Kulit dan Integumen,tuntas,Kalus,L84,Corns and callosities
+406,Sistem Kulit dan Integumen,tuntas,Folikulitis,L73.9,"Follicular disorder, unspecified"
+407,Sistem Kulit dan Integumen,tuntas,"Vulnus laceratum, punctum",T14.1,Open wound of unspecified body region
+408,Sistem Kulit dan Integumen,tuntas,Paronikia,L03.0,Cellulitis of finger and toe (paronychia)
+409,Sistem Kulit dan Integumen,tuntas,Luka bakar derajat 1,T30.1,"Burn of first degree, body region unspecified"
+410,Sistem Kulit dan Integumen,tuntas,Lepra/Kusta Tanpa Komplikasi,A30.9,"Leprosy, unspecified"
+411,Sistem Kulit dan Integumen,tuntas,Melasma,L81.1,Chloasma (melasma)
+412,Sistem Kulit dan Integumen,tuntas,Sifilis primer dan laten,A51.0,Primary genital syphilis (A51.5 early latent)
+413,Sistem Kulit dan Integumen,tuntas,"Pediculosis capitis, pubis",B85.2,"Pediculosis, unspecified"
+414,Sistem Kulit dan Integumen,tuntas,Frambusia,A66.9,"Yaws, unspecified"
+415,Sistem Kulit dan Integumen,tuntas,Reaksi gigitan serangga,T63.4,Toxic effect of venom of other arthropods (daftar 144 memuat L25)
+416,Sistem Kulit dan Integumen,tuntas,Alopecia areat a,L63.9,"Alopecia areata, unspecified"
+417,Sistem Kulit dan Integumen,tuntas,Lentigo,L81.4,Other melanin hyperpigmentation
+418,Sistem Kulit dan Integumen,tuntas,Dishidrosis,L30.1,Dyshidrosis [pompholyx]
+419,Sistem Kulit dan Integumen,tuntas,Hiperpigmentasi pasca inflamasi,L81.0,Postinflammatory hyperpigmentation
+420,Sistem Kulit dan Integumen,tuntas,Dermatofitosis /TINEA,B35.9,"Dermatophytosis, unspecified"
+421,Sistem Kulit dan Integumen,tuntas,Hipopigmentasi pasca inflamasi,L81.5,"Leukoderma, not elsewhere classified"
+422,Sistem Kulit dan Integumen,tuntas,Kandidosis kutis,B37.2,Candidiasis of skin and nail
+423,Sistem Kulit dan Integumen,tuntas,Veruka vulgaris,B07,Viral warts
+424,Sistem Kulit dan Integumen,tuntas,Ingrown toenail,L60.0,Ingrowing nail
+425,Sistem Kulit dan Integumen,tuntas,Moluskum kontagiosum,B08.1,Molluscum contagiosum
+426,Sistem Kulit dan Integumen,tuntas,Hidradenitis supuratif,L73.2,Hidradenitis suppurativa
+427,Sistem Kulit dan Integumen,tuntas,Eritrasma,L08.1,Erythrasma
+428,Sistem Kulit dan Integumen,tuntas,Rosacea,L71.9,"Rosacea, unspecified"
+429,Sistem Kulit dan Integumen,tuntas,Erisipelas,A46,Erysipelas
+430,Sistem Kulit dan Integumen,tuntas,Skabies,B86,Scabies
+431,Sistem Kulit dan Integumen,tuntas,Skrofuloderma,A18.4,Tuberculosis of skin and subcutaneous tissue
+432,Sistem Kulit dan Integumen,tuntas,Cutaneus larva migran,B76.9,"Hookworm disease, unspecified (cutaneous larva migrans; daftar 144 memuat B74 filariasis)"
+433,Sistem Kulit dan Integumen,tuntas,Pitiriasis alba,L30.5,Pityriasis alba
+434,Sistem Kulit dan Integumen,tuntas,Filariasis tanpa komplikasi,B74.9,"Filariasis, unspecified"
+435,Sistem Kulit dan Integumen,tuntas,Pitiriasis rosea,L42,Pityriasis rosea
+436,Sistem Kulit dan Integumen,tuntas,"Dermatitis / Eczema (Termasuk atopik, seboroik, kontak,",L30.9,"Dermatitis, unspecified"
+437,Sistem Kulit dan Integumen,tuntas,Pitiriasis Versikolor,B36.0,Pityriasis versicolor
+438,Sistem Kulit dan Integumen,tuntas,Exanthematous drug,L27.0,Generalized skin eruption due to drugs and medicaments
+439,Sistem Kulit dan Integumen,tuntas,Cutaneus larva migran,B76.9,"Hookworm disease, unspecified (cutaneous larva migrans)"
+440,Sistem Kulit dan Integumen,tuntas,"Furunkel, karbunkel",L02.9,"Cutaneous abscess, furuncle and carbuncle, unspecified"
+441,Sistem Kulit dan Integumen,tuntas,Filariasis,B74.9,"Filariasis, unspecified"
+442,Sistem Kulit dan Integumen,tuntas,Kandidosis mukokutan ringan,B37.2,Candidiasis of skin and nail
+443,Sistem Kulit dan Integumen,tuntas,Pedikulosis kapitis,B85.0,Pediculosis due to Pediculus humanus capitis
+444,Sistem Kulit dan Integumen,tuntas,Folikulitis Superfisial,L73.9,"Follicular disorder, unspecified"
+445,Sistem Kulit dan Integumen,tuntas,Pedikulosis pubis,B85.3,Phthiriasis
+446,Sistem Kulit dan Integumen,tuntas,Lepra,A30.9,"Leprosy, unspecified"
+447,Sistem Kulit dan Integumen,tuntas,Skabies,B86,Scabies
+448,Sistem Kulit dan Integumen,tuntas,Tinea Kapitis,B35.0,Tinea barbae and tinea capitis
+449,Sistem Kulit dan Integumen,tuntas,Reaksi gigitan serangga,T63.4,Toxic effect of venom of other arthropods
+450,Sistem Kulit dan Integumen,tuntas,Tinea Barbae,B35.0,Tinea barbae and tinea capitis
+451,Sistem Kulit dan Integumen,tuntas,Dermatitis kontak iritan,L24.9,"Irritant contact dermatitis, unspecified cause"
+452,Sistem Kulit dan Integumen,tuntas,Tinea corporis,B35.4,Tinea corporis
+453,Sistem Kulit dan Integumen,tuntas,Dermatitis atopik (kecuali recalcitrant),L20.9,"Atopic dermatitis, unspecified"
+454,Sistem Kulit dan Integumen,tuntas,Tinea corporis,B35.4,Tinea corporis
+455,Sistem Kulit dan Integumen,tuntas,Dermatitis numularis,L30.0,Nummular dermatitis (daftar 144 memuat L20)
+456,Sistem Kulit dan Integumen,tuntas,Tinea manus,B35.2,Tinea manuum
+457,Sistem Kulit dan Integumen,tuntas,Napkin eczema,L22,Diaper [napkin] dermatitis
+458,Sistem Kulit dan Integumen,tuntas,Tinea unguium,B35.1,Tinea unguium
+459,Sistem Kulit dan Integumen,tuntas,Dermatitis seboroik,L21.9,"Seborrhoeic dermatitis, unspecified"
+460,Sistem Kulit dan Integumen,tuntas,Tinea cruris,B35.6,Tinea cruris
+461,Sistem Kulit dan Integumen,tuntas,Pitiriasis rosea,L42,Pityriasis rosea
+462,Sistem Kulit dan Integumen,tuntas,Tinea pedis,B35.3,Tinea pedis
+463,Sistem Kulit dan Integumen,tuntas,Dermatitis perioral,L71.0,Perioral dermatitis (daftar 144 memuat L30)
+464,Sistem Kulit dan Integumen,tuntas,"Exanthematous drug eruption, fixed drug eruption",L27.0,Generalized skin eruption due to drugs and medicaments
+465,Sistem Kulit dan Integumen,tuntas,Urtikaria akut,L50.9,"Urticaria, unspecified"
+466,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Eritroderma,L53.9,"Erythematous condition, unspecified (eritroderma)"
+467,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Luka bakar derajat 3,T30.3,"Burn of third degree, body region unspecified"
+468,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Dermatitis Kontak Alergika,L23.9,"Allergic contact dermatitis, unspecified cause"
+469,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Luka akibat trauma dingin,T35.7,Unspecified frostbite of unspecified site
+470,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Liken simpleks kronik/neurodermatitis,L28.0,Lichen simplex chronicus
+471,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Luka akibat bahan kimia,T30.4,"Corrosion of unspecified body region, unspecified degree"
+472,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Toxic epidermal necrolysis (TEN),L51.2,Toxic epidermal necrolysis [Lyell]
+473,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Luka akibat sengatan listrik,T75.4,Effects of electric current
+474,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Sindrom Stevens - Johnson (SSJ),L51.1,Bullous erythema multiforme (Stevens-Johnson syndrome)
+475,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Herpes zoster,B02.9,Zoster without complication
+476,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Drug Reaction Eosinophilia and Systemic Symptoms (DRESS),L27.0,Generalized skin eruption due to drugs and medicaments
+477,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Herpes simpleks,B00.9,"Herpesviral infection, unspecified"
+478,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Acute Generalized Exanthematous Pustulosis (AGEP),L27.0,Generalized skin eruption due to drugs and medicaments
+479,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Morbili/ campak,B05.9,Measles without complication
+480,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Angioedema,T78.3,Angioneurotic oedema
+481,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Kondiloma Akuminata,A63.0,Anogenital (venereal) warts
+482,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Vulnus perforatum/penetratum,T14.1,Open wound of unspecified body region
+483,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Psoriasis vulgaris sedang dan berat,L40.0,Psoriasis vulgaris
+484,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Luka bakar derajat 2 >10%,T31.1,Burns involving 10-19% of body surface
+485,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Vitiligo,L80,Vitiligo
+486,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Keganasan pada kulit,C44.9,"Malignant neoplasm of skin, unspecified"
+487,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Lupus eritematosus kulit,L93.0,Discoid lupus erythematosus
+488,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Sel ulitis,L03.9,"Cellulitis, unspecified"
+489,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Albino,E70.3,Albinism
+490,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Ulkus Piogenik,L98.4,"Chronic ulcer of skin, not elsewhere classified"
+491,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Sifilis Sekunder dengan penyulit,A51.3,Secondary syphilis of skin and mucous membranes
+492,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Post herpetic neuralgia,B02.2,Zoster with other nervous system involvement
+493,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Sifilis Tersier,A52.9,"Late syphilis, unspecified"
+494,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Telogen Effluvium,L65.0,Telogen effluvium
+495,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Xerosis Kutis,L85.3,Xerosis cutis
+496,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Abses multipel kelenjar keringat,L02.9,"Cutaneous abscess, furuncle and carbuncle, unspecified"
+497,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Pemphigus vulgaris,L10.0,Pemphigus vulgaris
+498,Sistem Kulit dan Integumen,tatalaksana_awal_rujuk,Kerion Celsi,B35.0,Tinea barbae and tinea capitis
+499,Sistem Kedokteran Forensik dan Medikolegal,tuntas,Kekerasan tumpul,T14.0,Superficial injury of unspecified body region (daftar 144 memuat S09 khusus kepala)
+500,Sistem Kedokteran Forensik dan Medikolegal,tuntas,Pemeriksaan luar jenazah,R99,Other ill-defined and unspecified causes of mortality
+501,Sistem Kedokteran Forensik dan Medikolegal,tuntas,Kekerasan tajam,T14.1,Open wound of unspecified body region (daftar 144 memuat S10 khusus leher)
+502,Sistem Kedokteran Forensik dan Medikolegal,tuntas,Surat Keterangan Kematian,R99,Other ill-defined and unspecified causes of mortality (administrasi kematian)
+503,Sistem Kedokteran Forensik dan Medikolegal,tuntas,Cedera dan kematian akibat kecelakaan lalu lintas,V89.2,"Person injured in unspecified motor-vehicle accident, traffic"
+504,Sistem Kedokteran Forensik dan Medikolegal,tatalaksana_awal_rujuk,Kejahatan terhadap kesusilaan,T74.2,Sexual abuse
+505,Sistem Kedokteran Forensik dan Medikolegal,tatalaksana_awal_rujuk,Tenggelam,T75.1,Drowning and nonfatal submersion
+506,Sistem Kedokteran Forensik dan Medikolegal,tatalaksana_awal_rujuk,Luka tembak,X95,Assault by other and unspecified firearm discharge
+507,Sistem Kedokteran Forensik dan Medikolegal,tatalaksana_awal_rujuk,Toksikologi forensik,T65.9,Toxic effect of unspecified substance
+508,Sistem Kedokteran Forensik dan Medikolegal,tatalaksana_awal_rujuk,Luka listrik dan petir,T75.4,Effects of electric current (T75.0 untuk petir)
+509,Sistem Kedokteran Forensik dan Medikolegal,tatalaksana_awal_rujuk,Identifikasi forensik,Z04.8,Examination and observation for other specified reasons
+510,Sistem Kedokteran Forensik dan Medikolegal,tatalaksana_awal_rujuk,Trauma kimia,T30.4,"Corrosion of unspecified body region, unspecified degree"
+511,Sistem Kedokteran Forensik dan Medikolegal,tatalaksana_awal_rujuk,Pengguguran kandungan,O06.9,"Unspecified abortion, complete or unspecified, without complication"
+512,Sistem Kedokteran Forensik dan Medikolegal,tatalaksana_awal_rujuk,Barotrauma,T70.2,Other and unspecified effects of high altitude (barotrauma)
+513,Sistem Kedokteran Forensik dan Medikolegal,tatalaksana_awal_rujuk,Kematian mendadak,R96.0,Instantaneous death
+514,Sistem Kedokteran Forensik dan Medikolegal,tatalaksana_awal_rujuk,Trauma suhu,T30.0,"Burn of unspecified body region, unspecified degree"
+515,Sistem Kedokteran Forensik dan Medikolegal,tatalaksana_awal_rujuk,Pembunuhan anak sendiri,Y09,Assault by unspecified means
+516,Sistem Kedokteran Forensik dan Medikolegal,tatalaksana_awal_rujuk,Asfiksia,T71,Asphyxiation

@@ -302,6 +302,7 @@ type periksaPage struct {
 	PoCTIsi   []PoCTIsi         // kolom hasil PoCT yang harus diisi nakes Pustu
 	MTBS      *halamanMTBS      // bagian MTBS pada layanan Balita sakit di Pustu
 	Gigi      *halamanGigi      // rekam medis gigi dan odontogram pada Poli Gigi
+	Konsil    []SistemKonsil    // pilihan penyakit menurut sistem tubuh (Konsil)
 	TB        *halamanTB        // skrining dan pencatatan terduga TB atau kasus TB
 	Templates []Template
 	Warn      []Peringatan
@@ -355,6 +356,7 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 		d.Gigi = h.s.Cat.halamanGigi(e, UmurBulan(row.P, b.Now))
 	}
 	d.TB = halamanTBDari(e)
+	d.Konsil = h.s.Cat.Konsil
 	if row.K.TitikLayanan != "" && h.PoCT != nil && d.LabHasil == nil {
 		sementara := h.PoCT.NilaiPoCT(row.K.ID)
 		for _, k := range e.Multi["lab"] {
@@ -765,7 +767,17 @@ func (h *Handler) dxTambah(w http.ResponseWriter, r *http.Request) {
 		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
 		return
 	}
-	h.ulang(w, r, h.s.TambahDx(r.PathValue("vid"), r.PostFormValue("kode"), r.PostFormValue("alias"), h.oleh(r)), "diagnosis")
+	kode, alias := r.PostFormValue("kode"), r.PostFormValue("alias")
+	if no := r.PostFormValue("pilih"); no != "" {
+		// Pilihan dari daftar Konsil menurut sistem tubuh: kode ICD-10 dan nama diambil dari katalog, bukan dari isian peramban.
+		p, ok := h.s.Cat.PenyakitKonsilNomor(no)
+		if !ok {
+			h.kosong(w, r, http.StatusBadRequest, "Pilihan penyakit tidak dikenal.")
+			return
+		}
+		kode, alias = p.ICD, p.Nama
+	}
+	h.ulang(w, r, h.s.TambahDx(r.PathValue("vid"), kode, alias, h.oleh(r)), "diagnosis")
 }
 
 func idx(r *http.Request) int {

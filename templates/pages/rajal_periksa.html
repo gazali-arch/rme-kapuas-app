@@ -338,6 +338,20 @@
   <label class="form-label" for="cari-icd">Cari diagnosis (kode atau nama)</label>
   <input class="form-input" id="cari-icd" type="search" autocomplete="off" placeholder="mis. hipertensi, J06, diabetes" data-suggest="/rme/poli/saran/icd?v={{.B.K.ID}}" data-suggest-target="hasil-icd">
   <div id="hasil-icd" class="saran-box" aria-live="polite"></div>
+  {{if .Konsil}}
+  <details class="konsil-box">
+    <summary class="small"><strong>Pilih penyakit menurut sistem tubuh</strong> (daftar Konsil; kode ICD-10 terisi otomatis)</summary>
+    <p class="muted small">Pemetaan ke ICD-10 berasal dari lembar kerja dokter dan belum ditetapkan resmi oleh Dinkes. "Rujuk" berarti kompetensi dokter layanan primer adalah tata laksana awal lalu rujuk. Dokter tetap menentukan dan meninjau diagnosis.</p>
+    {{range .Konsil}}
+    <details class="konsil-sistem">
+      <summary>{{.Nama}} <span class="muted small">({{len .Penyakit}})</span></summary>
+      <form method="post" action="/rme/poli/{{$.B.K.ID}}/dx"><ul class="saran">
+        {{range .Penyakit}}<li><button type="submit" name="pilih" value="{{.No}}" class="saran-btn"><span class="mono">{{.ICD}}</span> <span><strong>{{.Nama}}</strong></span>{{if .Rujuk}} <span class="chip st-wait" title="Tata laksana awal lalu rujuk">rujuk</span>{{end}}</button></li>{{end}}
+      </ul></form>
+    </details>
+    {{end}}
+  </details>
+  {{end}}
   <p class="form-label">Template SOAP dan paket resep (CONTOH)</p>
   <div class="tpl-row">
     {{range .Templates}}<form method="post" action="/rme/poli/{{$.B.K.ID}}/template"><input type="hidden" name="kode" value="{{.Kode}}"><button class="btn btn-outline btn-sm" type="submit" title="{{.Kode}}">{{.Nama}}</button></form>{{end}}
