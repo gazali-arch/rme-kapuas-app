@@ -952,3 +952,6 @@ html[data-theme="dark"] .m-koneksi[data-online="0"], html[data-theme="mixed"] .m
 html[data-theme="dark"] .gl0 { fill: #1e293b; background: #1e293b; }
 .gis-kotak { display: inline-block; width: 0.9rem; height: 0.9rem; border: 1px solid var(--border); border-radius: 0.2rem; vertical-align: middle; margin: 0 0.15rem 0 0.5rem; }
 .gis-legenda { display: flex; align-items: center; flex-wrap: wrap; }
+.konsil-box { margin: 0.5rem 0 1rem; }
+.konsil-sistem { margin-left: 0.75rem; }
+.konsil-sistem > summary { cursor: pointer; padding: 0.25rem 0; }

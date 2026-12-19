@@ -26,6 +26,8 @@ type HasilICD struct {
 	Kode, Display string
 	Alias         string // nama Indonesia yang cocok dengan pencarian, bila ada
 	Tuntas        bool   // termasuk 144 diagnosis yang harus tuntas di FKTP
+	Konsil        bool   // alias berasal dari daftar penyakit Konsil
+	Rujuk         bool   // penyakit Konsil kategori tata laksana awal lalu rujuk
 }
 
 // Obat adalah produk induk KFA (kode 92) yang tercantum dalam Fornas.
@@ -53,7 +55,10 @@ type PaketItem struct {
 // Frasa adalah satu pilihan isian cepat. Teks tetap dapat diubah petugas.
 type Frasa struct{ Label, Teks string }
 
-type alias struct{ nama, kode string }
+type alias struct {
+	nama, kode    string
+	konsil, rujuk bool
+}
 
 // Catalog menyimpan data rujukan klinis yang dimuat satu kali saat server mulai.
 type Catalog struct {
@@ -76,6 +81,7 @@ type Catalog struct {
 	MTBS          []DomainMTBS               // bagian pemeriksaan MTBS dan MTBM (data/klinis/mtbs-domain.csv)
 	Gigi          []KondisiGigi              // daftar singkatan odontogram (data/klinis/gigi-kondisi.csv)
 	ButirNeonatal []ButirKIA                 // butir layanan kunjungan neonatal (data/kia/neonatal.csv)
+	Konsil        []SistemKonsil             // penyakit Konsil menurut sistem tubuh (data/klinis/konsil-penyakit.csv)
 	Ambang        map[string][]Ambang        // ambang klasifikasi CKG berversi
 	Lansia        *lansia.Instrumen          // SKILAS dan AKS (CKG lansia)
 	Antro         *antropometri.Standar      // Standar Antropometri Anak (CKG balita dan sekolah)
@@ -135,6 +141,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 	for _, r := range rows {
 		c.tuntas[r["icd10_3karakter"]] = true
 		c.aliases = append(c.aliases, alias{nama: r["diagnosis"], kode: r["icd10_3karakter"]})
+	}
+	if err = loadKonsil(fsys, c); err != nil {
+		return nil, err
 	}
 	rows, err = readCSV(fsys, "data/terminologi/obat-fornas.csv")
 	if err != nil {
@@ -305,20 +314,31 @@ func (c *Catalog) CariICD(q string, limit int) []HasilICD {
 	}
 	var hits []hit
 	seen := map[string]bool{}
-	add := func(i *ICD, al string, score int) {
-		if seen[i.Kode] {
+	add := func(i *ICD, al string, score int, k alias) {
+		key := i.Kode
+		if k.konsil {
+			// Beberapa penyakit Konsil dapat memakai satu kode ICD-10 (mis. kejang demam sederhana dan komplikata):
+			// tiap nama tetap muncul sebagai pilihan sendiri.
+			key = i.Kode + "|" + al
+		}
+		if seen[key] || (!k.konsil && seen[i.Kode]) {
 			return
 		}
+		seen[key] = true
 		seen[i.Kode] = true
 		t := c.tuntas[head3(i.Kode)]
 		if t {
 			score -= 50
 		}
-		hits = append(hits, hit{HasilICD{Kode: i.Kode, Display: i.Display, Alias: al, Tuntas: t}, score})
+		hits = append(hits, hit{HasilICD{Kode: i.Kode, Display: i.Display, Alias: al, Tuntas: t, Konsil: k.konsil, Rujuk: k.rujuk}, score})
 	}
 	for _, a := range c.aliases {
 		if i, ok := c.icdByCode[a.kode]; ok && containsAll(strings.ToLower(a.nama), terms) {
-			add(i, a.nama, -100)
+			skor := -100
+			if a.konsil {
+				skor = -90 // setelah 144 diagnosis FKTP
+			}
+			add(i, a.nama, skor, a)
 		}
 	}
 	isKode := reKode.MatchString(kodeQ)
@@ -326,9 +346,9 @@ func (c *Catalog) CariICD(q string, limit int) []HasilICD {
 		i := &c.icd[k]
 		switch {
 		case isKode && strings.HasPrefix(i.Kode, kodeQ):
-			add(i, "", len(i.Kode))
+			add(i, "", len(i.Kode), alias{})
 		case wordPrefixAll(i.lower, terms):
-			add(i, "", 100+len(i.Kode))
+			add(i, "", 100+len(i.Kode), alias{})
 		}
 	}
 	sort.SliceStable(hits, func(a, b int) bool {

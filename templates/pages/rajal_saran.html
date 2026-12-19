@@ -1,7 +1,7 @@
 {{define "saran_icd"}}
 {{if .Hasil}}<ul class="saran">
   {{range .Hasil}}<li><form method="post" action="/rme/poli/{{$.VID}}/dx"><input type="hidden" name="kode" value="{{.Kode}}"><input type="hidden" name="alias" value="{{.Alias}}">
-    <button type="submit" class="saran-btn"><span class="mono">{{.Kode}}</span> <span>{{if .Alias}}<strong>{{.Alias}}</strong> · {{end}}{{.Display}}</span>{{if .Tuntas}} <span class="chip" title="Termasuk 144 diagnosis yang harus tuntas di FKTP">144 FKTP</span>{{end}}</button></form></li>{{end}}
+    <button type="submit" class="saran-btn"><span class="mono">{{.Kode}}</span> <span>{{if .Alias}}<strong>{{.Alias}}</strong> · {{end}}{{.Display}}</span>{{if .Tuntas}} <span class="chip" title="Termasuk 144 diagnosis yang harus tuntas di FKTP">144 FKTP</span>{{end}}{{if .Rujuk}} <span class="chip st-wait" title="Daftar Konsil: tata laksana awal lalu rujuk">rujuk</span>{{end}}</button></form></li>{{end}}
 </ul>{{else}}<p class="muted small">Tidak ada hasil untuk "{{.Q}}". Coba kode ICD-10 atau kata lain.</p>{{end}}
 {{end}}
 
