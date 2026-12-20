@@ -73,3 +73,10 @@ trigliserida, tekanan intraokular, dan risiko PTM. Hal yang **perlu konfirmasi**
 - Di Tabel 5, kode OV000161 terbaca "Demam 39°C"; tanda "≥" tampaknya hilang di PDF (OV000160 "Demam <39°C"). Disalin apa adanya. Huruf "é" pada "Guillain-Barré" juga hilang di PDF dan diperbaiki.
 - Lampiran menulis tanggal sunting "25 November 2026" (kemungkinan salah ketik). Kolom `versi` memakai 2026.11 mengikuti teks itu.
 - Layar imunisasi belum mencatat KIPI; gejala ini baru berguna setelah ada isiannya.
+
+## Padanan terminologi ANC
+
+`data/klinis/anc-komplikasi-icd10.csv` (59 kode komplikasi kehamilan). IMT sebelum hamil (Tabel 1) memakai `gizi-interpretasi-satusehat.csv`. Perlu konfirmasi:
+- Tabel 3 lampiran ("Pemetaan Perubahan Kode Modul Antenatal Care") tidak tersimpan di PDF.
+- Lampiran ANC tidak memuat kode untuk golongan darah, rhesus, hasil tes PPIA, dan pemeriksaan fisik ibu; kodenya (bila ada) ada di playbook atau lampiran lain.
+- Nama singkat lampiran disalin apa adanya (campur Indonesia dan Inggris, beberapa salah ketik).
