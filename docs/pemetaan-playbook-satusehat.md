@@ -70,3 +70,13 @@ trigliserida, tekanan intraokular, dan risiko PTM. Hal yang **perlu konfirmasi**
 - Tabel 3 lampiran ("Pemetaan Perubahan Kode Modul Antenatal Care") tidak tersimpan di PDF.
 - Lampiran ANC tidak memuat kode untuk golongan darah, rhesus, hasil tes PPIA, dan pemeriksaan fisik ibu; kodenya (bila ada) ada di playbook atau lampiran lain.
 - Nama singkat lampiran disalin apa adanya (campur Indonesia dan Inggris, beberapa salah ketik).
+
+## Isian terstruktur nifas dan neonatus
+
+`data/klinis/nifas-neonatus-isian.csv` menambah isian hasil pemeriksaan pada Kunjungan Sehat (di samping daftar tilik layanan). Perlu konfirmasi:
+- Nifas: pilihan "Produksi ASI" memakai Ada, Ada tapi sedikit, Tidak ada. Playbook PNC memuat tiga pilihan (OV000016, OV000017, dan satu lagi yang teksnya terpotong di PDF); kata untuk pilihan ketiga belum terbaca.
+- Nifas: pilihan "Kondisi payudara" memakai Normal, Bengkak, Kemerahan, Keluar cairan dari puting, sesuai kode SNOMED yang terbaca di playbook (breast normal, swelling, red breast, discharge from nipple). Kode per pilihan belum disalin karena urutannya tidak terbaca jelas.
+- Nifas: tanggal dan jam persalinan di playbook bertipe dateTime; layar baru mencatat tanggal.
+- Neonatus: APGAR, tanda vital bayi, dan berat badan saat kunjungan tidak diulang. APGAR ada di catatan persalinan (PONED); tanda vital dan berat badan memakai bagian tanda vital Kunjungan Sehat.
+- Neonatus: hasil TSH SHK belum dicatat (playbook SHK dan rujukan spesimen ke laboratorium rujukan).
+- Tidak ada ambang klinis baru. Peringatan hanya menandai isian yang dipilih petugas (misalnya tanda infeksi) dan kelengkapan data untuk SATUSEHAT.
