@@ -90,3 +90,13 @@ trigliserida, tekanan intraokular, dan risiko PTM. Hal yang **perlu konfirmasi**
 - Aplikasi belum mencatat kepala terhadap PAP dan letak janin (USG), jadi kodenya belum terpakai.
 - Kode versi 1.0 untuk "Masuk panggul" tertulis `0V000001` (angka nol, bukan huruf O) di lampiran; disalin apa adanya, kemungkinan salah ketik di sumber.
 - Lampiran Rujukan tidak memuat tanggal sunting; kolom `versi` memakai 2026.1 sebagai penanda salinan.
+
+## Isian terstruktur nifas dan neonatus
+
+`data/klinis/nifas-neonatus-isian.csv` menambah isian hasil pemeriksaan pada Kunjungan Sehat (di samping daftar tilik layanan). Perlu konfirmasi:
+- Nifas: pilihan "Produksi ASI" memakai Ada, Ada tapi sedikit, Tidak ada. Playbook PNC memuat tiga pilihan (OV000016, OV000017, dan satu lagi yang teksnya terpotong di PDF); kata untuk pilihan ketiga belum terbaca.
+- Nifas: pilihan "Kondisi payudara" memakai Normal, Bengkak, Kemerahan, Keluar cairan dari puting, sesuai kode SNOMED yang terbaca di playbook (breast normal, swelling, red breast, discharge from nipple). Kode per pilihan belum disalin karena urutannya tidak terbaca jelas.
+- Nifas: tanggal dan jam persalinan di playbook bertipe dateTime; layar baru mencatat tanggal.
+- Neonatus: APGAR, tanda vital bayi, dan berat badan saat kunjungan tidak diulang. APGAR ada di catatan persalinan (PONED); tanda vital dan berat badan memakai bagian tanda vital Kunjungan Sehat.
+- Neonatus: hasil TSH SHK belum dicatat (playbook SHK dan rujukan spesimen ke laboratorium rujukan).
+- Tidak ada ambang klinis baru. Peringatan hanya menandai isian yang dipilih petugas (misalnya tanda infeksi) dan kelengkapan data untuk SATUSEHAT.

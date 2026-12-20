@@ -122,3 +122,10 @@ AC) belum diisi dan perlu aturan dari Dinkes. Syarat tambahan jenis `naik`: mini
   transportasi ke pilihan "Transportasi rujukan" pada catatan persalinan (`data/poned/catatan-persalinan.csv`); uji memeriksa kunci itu ada di sana.
 - `anc-pemetaan-kode-v11.csv`: Lampiran Terminologi ANC Tabel 3 (pemetaan perubahan kode versi 1.0 ke 1.1): kepala terhadap PAP, presentasi, jumlah janin,
   letak janin, dan IMT sebelum hamil. Kirim kode versi 1.1 (SNOMED CT); kode versi 1.0 disimpan apa adanya hanya untuk membaca data lama.
+
+- `nifas-neonatus-isian.csv`: isian terstruktur hasil pemeriksaan nifas (16 isian, kode `pnc_*`) dan neonatal (28 isian, kode `neo_*`) pada
+  Kunjungan Sehat, mengikuti Playbook SATUSEHAT PNC (Tabel 2 dan 5) dan Neonatus beserta contoh payload Postman-nya (kolom `sumber`). Kolom
+  `jenis`: `angka` (bilangan bulat, `min` dan `maks`), `desimal` (satu angka di belakang koma; `min` dan `maks` dalam persepuluhan),
+  `pilihan` (daftar dipisah `;`), `tanggal` (`min` 0 = tidak boleh di masa depan, `maks` = batas hari ke belakang untuk pemeriksaan
+  kewajaran), `jam` (JJ:MM), `teks` (`maks` = panjang maksimum). Rentang adalah pemeriksaan kewajaran penulisan, bukan ambang klinis.
+  Daftar tilik layanan (`data/poned/nifas.csv`, `data/kia/neonatal.csv`) tetap dipakai untuk mencatat layanan yang diberikan dan untuk klaim.

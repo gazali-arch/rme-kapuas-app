@@ -90,6 +90,7 @@ type Catalog struct {
 	ANCKode              []KodeANC                  // pemetaan kode ANC versi 1.0 ke 1.1 (data/klinis/anc-pemetaan-kode-v11.csv)
 	GiziKode             []KodeGiziSatusehat        // kode pilihan asuhan gizi SATUSEHAT (data/klinis/gizi-kode-satusehat.csv)
 	MTBSPadanan          map[string][]PadananMTBS   // padanan klasifikasi MTBS ke SATUSEHAT (data/klinis/mtbs-padanan-satusehat.csv)
+	IsianKIA             []IsianKIA                 // isian terstruktur nifas dan neonatus (data/klinis/nifas-neonatus-isian.csv)
 	TBTCM                []LangkahTCM               // padanan hasil TCM TB ke SATUSEHAT (data/klinis/tb-tcm-satusehat.csv)
 	TBKode               []KodeTBSatusehat          // kode pilihan TB SATUSEHAT (data/klinis/tb-kode-satusehat.csv)
 	Gigi                 []KondisiGigi              // daftar singkatan odontogram (data/klinis/gigi-kondisi.csv)
@@ -212,6 +213,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if c.TBKode, err = loadKodeTB(fsys); err != nil {
+		return nil, err
+	}
+	if c.IsianKIA, err = loadIsianKIA(fsys); err != nil {
 		return nil, err
 	}
 	if c.TBTCM, err = loadTCM(fsys); err != nil {

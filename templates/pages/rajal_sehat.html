@@ -1,5 +1,17 @@
 {{define "layout"}}{{template "rme" .}}{{end}}
 {{define "ss"}}<abbr class="mikro" title="Dikirim ke SATUSEHAT">SS</abbr>{{end}}
+{{define "isian_kia"}}<div class="row2">
+  {{range .Isian}}{{$k := .Kode}}
+  <div><label class="form-label" for="{{$k}}">{{.Label}}{{if .Satuan}} <span class="muted small">({{.Satuan}})</span>{{end}}</label>
+    {{if eq .Jenis "pilihan"}}<select class="form-select" id="{{$k}}" name="{{$k}}" {{if index $.Err $k}}aria-invalid="true"{{end}}><option value="">–</option>{{range .Pilihan}}<option {{if eq . (index $.F $k)}}selected{{end}}>{{.}}</option>{{end}}</select>
+    {{else if eq .Jenis "tanggal"}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" type="date" value="{{index $.F $k}}" {{if index $.Err $k}}aria-invalid="true"{{end}}>
+    {{else if eq .Jenis "jam"}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" type="time" value="{{index $.F $k}}" {{if index $.Err $k}}aria-invalid="true"{{end}}>
+    {{else if eq .Jenis "teks"}}<input class="form-input" id="{{$k}}" name="{{$k}}" maxlength="{{.Maks}}" value="{{index $.F $k}}" {{if index $.Err $k}}aria-invalid="true"{{end}}>
+    {{else if eq .Jenis "desimal"}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" inputmode="decimal" value="{{index $.F $k}}" {{if index $.Err $k}}aria-invalid="true"{{end}}>
+    {{else}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" inputmode="numeric" value="{{index $.F $k}}" {{if index $.Err $k}}aria-invalid="true"{{end}}>{{end}}
+    {{with index $.Err $k}}<p class="field-err">{{.}}</p>{{end}}</div>
+  {{end}}
+</div>{{end}}
 {{define "content"}}
 {{template "poli_head" .}}
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
@@ -120,6 +132,11 @@
       <div><label class="form-label" for="nifas_lokhia">Lokhia</label>
         <select class="form-select" id="nifas_lokhia" name="nifas_lokhia"><option value="">Pilih</option>{{range .Lokhia}}<option {{if eq . (index $.F "nifas_lokhia")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
     </div>
+    <details class="konsil-sistem" {{if .NifasKIA.Terisi}}open{{end}}>
+      <summary><strong>Hasil pemeriksaan nifas (Playbook SATUSEHAT PNC)</strong></summary>
+      <p class="muted small">Tekanan darah, nadi, suhu, dan napas diisi pada tanda vital di atas. Isian bersifat catatan; tindak lanjut ditentukan bidan atau dokter.</p>
+      {{template "isian_kia" .NifasKIA}}
+    </details>
     <div class="cek-grid" role="group" aria-label="Layanan nifas yang diberikan">
       {{range .ButirNifas}}<label class="cek"><input type="checkbox" name="nifas_butir" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}
     </div>
@@ -137,6 +154,11 @@
       <div><label class="form-label" for="neo_asi">Pemberian minum</label>
         <select class="form-select" id="neo_asi" name="neo_asi"><option value="">Pilih</option>{{range list "ASI eksklusif" "ASI dan susu formula" "Susu formula"}}<option {{if eq . (index $.F "neo_asi")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
     </div>
+    <details class="konsil-sistem" {{if .NeoKIA.Terisi}}open{{end}}>
+      <summary><strong>Hasil pemeriksaan neonatal (Playbook SATUSEHAT Neonatus)</strong></summary>
+      <p class="muted small">Suhu, nadi, napas, dan berat badan saat kunjungan diisi pada tanda vital di atas. Isian bersifat catatan; tindak lanjut ditentukan bidan atau dokter.</p>
+      {{template "isian_kia" .NeoKIA}}
+    </details>
     <div class="cek-grid" role="group" aria-label="Layanan neonatal yang diberikan">
       {{range .ButirNeonatal}}<label class="cek"><input type="checkbox" name="neo_butir" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}
     </div>

@@ -129,6 +129,9 @@ func (c *Catalog) ValidasiSehat(f map[string]string, layanan []string, hari time
 	if contains(layanan, "neonatal") && !contains(KunjunganNeonatal, f["neo_kn"]) {
 		out["neo_kn"] = "Pilih kunjungan neonatal KN1–KN3."
 	}
+	for k, m := range c.ValidasiIsianKIA(f, hari) {
+		out[k] = m
+	}
 	if contains(layanan, "konseling") && strings.TrimSpace(f["konseling_topik"]) == "" {
 		out["konseling_topik"] = "Tulis topik konseling."
 	}
