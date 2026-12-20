@@ -150,6 +150,9 @@ func (c *Catalog) ValidasiSehat(f map[string]string, layanan []string, hari time
 		if v := f["anc_ttd"]; v != "" && !angkaAntara(v, 0, 120) {
 			out["anc_ttd"] = "Jumlah Tablet Tambah Darah 0–120."
 		}
+		for k, m := range validasiANCTambahan(f, hari) {
+			out[k] = m
+		}
 	}
 	return out
 }

@@ -1,0 +1,5 @@
+versi,kategori,imt_min,imt_max,kenaikan_min_kg,kenaikan_maks_kg,sumber
+2026.1,Kurus,0,184,12.5,18,Kepdirjen Kesmas Primer dan Komunitas HK.02.02/B/576/2025 Tabel 1.1 hlm. 14 (IMT < 18.5; kehamilan tunggal)
+2026.1,Normal,185,249,11.5,16,Kepdirjen 576/2025 Tabel 1.1 (IMT 18.5 - 24.9)
+2026.1,Gemuk,250,299,7,11.5,Kepdirjen 576/2025 Tabel 1.1 (IMT 25.0 - 29.9)
+2026.1,Obesitas,300,9999,5,9,Kepdirjen 576/2025 Tabel 1.1 (IMT 30.0 atau lebih; tabel menulis > 30.0)

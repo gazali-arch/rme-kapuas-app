@@ -30,3 +30,9 @@ atau menetapkan diagnosis gizi.
 
 Belum dimuat: pemberian makan enteral, data penanganan saat rawat inap gizi buruk, dan pemantauan MP-ASI. Pilihan jawaban selain Ya atau Tidak
 dan kode terminologi per variabel ada pada playbook dan belum dipetakan. Data keluarga (status hubungan, nama, telepon) belum dicatat.
+
+## Target kenaikan berat badan ibu hamil
+
+Kunjungan Sehat (layanan ANC) menampilkan IMT sebelum hamil (dari berat badan sebelum hamil dan tinggi badan) dan rentang kenaikan berat badan total kehamilan
+tunggal menurut Tabel 1.1 Kepdirjen 576/2025: kurus 12,5-18 kg, normal 11,5-16 kg, gemuk 7-11,5 kg, obesitas 5-9 kg (`data/klinis/kenaikan-bb-hamil.csv`). Tabel
+menulis obesitas "> 30,0"; aplikasi memasukkan IMT 30,0 ke obesitas. Kehamilan ganda belum dihitung (tabel memuat rentang tersendiri, belum dimuat).
