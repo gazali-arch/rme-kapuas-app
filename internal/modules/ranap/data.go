@@ -45,6 +45,7 @@ type Master struct {
 	// Data PONED (data/poned): catatan persalinan, isian bayi baru lahir, pilihan, layanan nifas, batas rujukan.
 	Catatan   []BagianIsian
 	BayiIsian []BagianIsian
+	PNCIsian  []BagianIsian // hasil pemeriksaan nifas (definisi bersama dengan Kunjungan Sehat)
 	Poned     map[string][]Opsi
 	Nifas     []Opsi
 	Batas     map[string]Batas

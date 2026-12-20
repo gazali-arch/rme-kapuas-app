@@ -132,18 +132,19 @@ func (b Bayi) NilaiApgar(menit string) *Penilaian {
 
 // KunjunganNifas adalah satu kunjungan nifas (KF1 sampai KF4).
 type KunjunganNifas struct {
-	Waktu      time.Time `json:"waktu"`
-	Ke         string    `json:"ke"`
-	Layanan    []string  `json:"layanan,omitempty"`
-	Sistolik   *int      `json:"sistolik,omitempty"`
-	Diastolik  *int      `json:"diastolik,omitempty"`
-	Nadi       *int      `json:"nadi,omitempty"`
-	Suhu       *int      `json:"suhu_persepuluhan,omitempty"`
-	RR         *int      `json:"rr,omitempty"`
-	Perdarahan *int      `json:"perdarahan_ml,omitempty"`
-	Lokhia     string    `json:"lokhia,omitempty"`
-	Catatan    string    `json:"catatan,omitempty"`
-	Oleh       string    `json:"oleh"`
+	Waktu      time.Time         `json:"waktu"`
+	Ke         string            `json:"ke"`
+	Layanan    []string          `json:"layanan,omitempty"`
+	Sistolik   *int              `json:"sistolik,omitempty"`
+	Diastolik  *int              `json:"diastolik,omitempty"`
+	Nadi       *int              `json:"nadi,omitempty"`
+	Suhu       *int              `json:"suhu_persepuluhan,omitempty"`
+	RR         *int              `json:"rr,omitempty"`
+	Perdarahan *int              `json:"perdarahan_ml,omitempty"`
+	Lokhia     string            `json:"lokhia,omitempty"`
+	Isian      map[string]string `json:"isian,omitempty"` // hasil pemeriksaan nifas (Playbook SATUSEHAT PNC)
+	Catatan    string            `json:"catatan,omitempty"`
+	Oleh       string            `json:"oleh"`
 }
 
 // SuhuTeks menampilkan suhu kunjungan nifas.
@@ -580,6 +581,7 @@ func (s *Store) SimpanSHK(ctx context.Context, id, unit string, idx int, in Isia
 type IsianNifas struct {
 	Waktu, Ke, Sistolik, Diastolik, Nadi, Suhu, RR, Perdarahan, Lokhia, Catatan string
 	Layanan                                                                     []string
+	Isian                                                                       map[string][]string // hasil pemeriksaan nifas, menurut Master.PNCIsian
 }
 
 // TambahNifas mencatat satu kunjungan nifas.
@@ -600,6 +602,19 @@ func (s *Store) TambahNifas(ctx context.Context, id, unit string, in IsianNifas,
 			return ErrPilihan
 		}
 		k.Layanan = append(k.Layanan, l)
+	}
+	isi, err := saringIsian(s.M.PNCIsian, in.Isian)
+	if err != nil {
+		return err
+	}
+	for kode, v := range isi {
+		if v == "" {
+			continue
+		}
+		if k.Isian == nil {
+			k.Isian = map[string]string{}
+		}
+		k.Isian[kode] = v
 	}
 	var ok [6]bool
 	k.Sistolik, ok[0] = angkaOpsional(in.Sistolik, 40, 300)

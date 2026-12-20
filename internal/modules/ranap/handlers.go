@@ -489,7 +489,7 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request) {
 			Lab: f("lab"), Status: f("status"), Hasil: f("hasil"), Pendukung: pend}, nama, oleh)
 	case "nifas":
 		err = h.s.TambahNifas(ctx, id, unit, IsianNifas{Waktu: f("waktu"), Ke: f("ke"), Sistolik: f("sistolik"), Diastolik: f("diastolik"), Nadi: f("nadi"),
-			Suhu: f("suhu"), RR: f("rr"), Perdarahan: f("perdarahan"), Lokhia: f("lokhia"), Catatan: f("catatan"), Layanan: r.PostForm["layanan"]}, nama, oleh)
+			Suhu: f("suhu"), RR: f("rr"), Perdarahan: f("perdarahan"), Lokhia: f("lokhia"), Catatan: f("catatan"), Layanan: r.PostForm["layanan"], Isian: awalan(r, "n_")}, nama, oleh)
 	case "pulang":
 		var t *TTD
 		if t, err = h.ttd(r); err == nil {

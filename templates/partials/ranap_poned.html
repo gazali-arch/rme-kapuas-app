@@ -114,7 +114,7 @@
 <details class="card sec" id="ps-nifas" open>
   {{template "ranap_sec_head" (list2 . "ps-nifas" "Kunjungan nifas (KF 1–4)")}}
   <div class="sec-body">
-  {{with $p}}{{range .Nifas}}<p class="small"><strong>{{$.M.LabelPoned "kunjungan_nifas" .Ke}}</strong> {{tgl .Waktu}} {{jam .Waktu}} · TD {{with .Sistolik}}{{.}}{{end}}/{{with .Diastolik}}{{.}}{{end}} · lokhia {{$.M.LabelPoned "lokhia" .Lokhia}} · layanan: {{range $j, $l := .Layanan}}{{if $j}}, {{end}}{{$.M.LabelNifas $l}}{{end}}{{with .Catatan}} · {{.}}{{end}} · {{.Oleh}}</p>{{end}}{{end}}
+  {{with $p}}{{range .Nifas}}<p class="small"><strong>{{$.M.LabelPoned "kunjungan_nifas" .Ke}}</strong> {{tgl .Waktu}} {{jam .Waktu}} · TD {{with .Sistolik}}{{.}}{{end}}/{{with .Diastolik}}{{.}}{{end}} · lokhia {{$.M.LabelPoned "lokhia" .Lokhia}} · layanan: {{range $j, $l := .Layanan}}{{if $j}}, {{end}}{{$.M.LabelNifas $l}}{{end}}{{range $kode, $v := .Isian}} · {{$.M.LabelPNC $kode}}: {{$v}}{{end}}{{with .Catatan}} · {{.}}{{end}} · {{.Oleh}}</p>{{range $.M.PeringatanNifas .}}<p class="form-note warn small" role="status">{{icon "info"}} {{.}}</p>{{end}}{{end}}{{end}}
   {{if not $kunci}}
   <form method="post" action="/rme/ranap/{{.R.ID}}/nifas" class="form-grid">
     <label class="form-label" for="nf-ke">Kunjungan</label><select class="form-select" id="nf-ke" name="ke">{{range index .M.Poned "kunjungan_nifas"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
@@ -123,6 +123,8 @@
     <label class="form-label" for="nf-nadi">Nadi / Suhu / RR</label><span class="row-actions"><input class="form-input mono" id="nf-nadi" name="nadi" inputmode="numeric" maxlength="3" placeholder="nadi"><input class="form-input mono" name="suhu" inputmode="decimal" maxlength="4" placeholder="suhu"><input class="form-input mono" name="rr" inputmode="numeric" maxlength="2" placeholder="RR"></span>
     <label class="form-label" for="nf-dar">Perdarahan (ml)</label><input class="form-input mono" id="nf-dar" name="perdarahan" inputmode="numeric" maxlength="5">
     <label class="form-label" for="nf-lok">Lokhia</label><select class="form-select" id="nf-lok" name="lokhia"><option value="">—</option>{{range index .M.Poned "lokhia"}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}</select>
+    {{range .M.PNCIsian}}<h4 class="wide">{{.Label}}</h4>{{range .Field}}
+    {{template "ranap_isian" (dict "D" $ "F" . "Pre" "n_" "Nilai" "" "Saran" "")}}{{end}}{{end}}
     <fieldset class="wide fs"><legend class="form-label">Pelayanan kesehatan ibu nifas</legend>
       {{range .M.Nifas}}<label class="small"><input type="checkbox" name="layanan" value="{{.Kode}}"> {{.Label}}</label><br>{{end}}
     </fieldset>
