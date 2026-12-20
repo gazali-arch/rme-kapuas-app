@@ -20,3 +20,12 @@ Farmasi, Rujukan, TTE, SHK, HIV, SMPK, Zoonosis/Rabies, UBM, IGD, Rawat Inap, kl
 
 Catatan penting: playbook TB memakai identifier SITB (`http://sys-ids.kemkes.go.id/sitb/{org-id}`). Jalur bridging ke SITB kemungkinan lewat SATUSEHAT.
 Pemetaan terperinci per variabel ditunda sampai akun sandbox SATUSEHAT tersedia (lihat `daftar-keputusan.md`).
+
+## Padanan terminologi PTM (Lampiran Skrining PTM)
+
+`data/klinis/ptm-interpretasi-satusehat.csv` memuat kode interpretasi IMT, lingkar pinggang, GDS, GDP, GD 2 jam PP, HbA1c, kolesterol total, HDL, LDL,
+trigliserida, tekanan intraokular, dan risiko PTM. Hal yang **perlu konfirmasi**:
+- Rentang IMT SATUSEHAT (normal sampai 25, obese mulai 27,1) berbeda dari ambang CKG layar (normal 18,5–22,9, obesitas I mulai 25). Layar tetap memakai CKG; kode SATUSEHAT dipilih dari angka mentah saat bridging.
+- Tekanan darah (Tabel 4) belum dimasukkan: cara memilih satu kategori dari sistolik dan diastolik belum jelas di lampiran.
+- Tabel 13–20 (asam urat dan lainnya) tidak ikut tersimpan di PDF; perlu PDF disimpan ulang dengan bagian lipatan terbuka.
+- Tabel 26 (kode ICD-10 Z12–Z13 untuk skrining normal) belum dipasang ke butir skrining.

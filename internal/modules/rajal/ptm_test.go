@@ -81,3 +81,35 @@ func TestKatalogDanSyaratKunjunganRumah(t *testing.T) {
 		t.Error("teks hasil")
 	}
 }
+
+func TestInterpretasiPTMSatusehat(t *testing.T) {
+	c := katalog(t)
+	cek := []struct {
+		param, jk string
+		nilai     int
+		kode      string
+		ok        bool
+	}{
+		{"imt", "", 169, "717933005", true}, {"imt", "", 170, "248342006", true},
+		{"imt", "", 184, "248342006", true}, {"imt", "", 185, "43664005", true},
+		{"imt", "", 250, "43664005", true}, {"imt", "", 251, "238131007", true},
+		{"imt", "", 271, "414915002", true},
+		{"lingkar_pinggang", "L", 899, "N", true}, {"lingkar_pinggang", "L", 900, "248311001", true},
+		{"lingkar_pinggang", "P", 799, "N", true}, {"lingkar_pinggang", "P", 800, "248311001", true},
+		{"gds", "", 1399, "N", true}, {"gds", "", 1400, "714628002", true}, {"gds", "", 2000, "73211009", true},
+		{"gdp", "", 699, "", false}, {"gdp", "", 700, "N", true}, {"gdp", "", 1260, "73211009", true},
+		{"hba1c", "", 56, "N", true}, {"hba1c", "", 57, "714628002", true}, {"hba1c", "", 65, "73211009", true},
+		{"hdl", "", 399, "L", true}, {"hdl", "", 400, "N", true},
+		{"ldl", "", 999, "N", true}, {"ldl", "", 1000, "OI000043", true}, {"ldl", "", 1900, "HH", true},
+		{"trigliserida", "", 4999, "H", true}, {"trigliserida", "", 5000, "HH", true},
+		{"tekanan_intraokular", "", 219, "N", true}, {"tekanan_intraokular", "", 220, "23986001", true},
+		{"risiko_ptm", "", 49, "723505004", true}, {"risiko_ptm", "", 50, "25594002", true}, {"risiko_ptm", "", 200, "723509005", true},
+		{"parameter_tak_ada", "", 1, "", false},
+	}
+	for _, x := range cek {
+		got, ok := c.InterpretasiPTMSatusehat(x.param, x.jk, x.nilai)
+		if ok != x.ok || got.Kode != x.kode {
+			t.Errorf("%s/%s %d = %q (ok=%v), want %q (ok=%v)", x.param, x.jk, x.nilai, got.Kode, ok, x.kode, x.ok)
+		}
+	}
+}

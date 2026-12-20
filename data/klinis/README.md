@@ -74,3 +74,10 @@ surveilans Dinkes memeriksa. Penyakit yang kriterianya bukan hitungan sederhana 
 AC) belum diisi dan perlu aturan dari Dinkes. Syarat tambahan jenis `naik`: minimal `ambang` kasus pada minggu ini (perlu konfirmasi).
 
 - `gigi-kondisi.csv`: daftar singkatan odontogram dari Panduan Rekam Medis Kedokteran Gigi (Kemenkes dan PDGI, 2015) hlm. 17-19; kolom `halaman` adalah nomor halaman cetak. `rct` dan `fis` dikelompokkan sebagai restorasi dan `pon` sebagai protesa menurut urutan panduan.
+
+- `ptm-interpretasi-satusehat.csv`: padanan interpretasi pengukuran PTM ke kode SATUSEHAT (SNOMED, HL7 v3 ObservationInterpretation,
+  clinical-term Kemkes) dari Lampiran Terminologi Skrining PTM (disunting 19 November 2024), Tabel 1–12, 22, dan 25. Rentang
+  memakai persepuluhan satuan dan **mengikuti lampiran SATUSEHAT, bukan ambang klinis layar** (`ambang-ckg.csv`). Keduanya
+  berbeda untuk IMT (lampiran: normal 18,5–25, gemuk 25,1–27, obese ≥27,1) dan GDP di bawah 70 mg/dL (tidak ada kode). Berkas
+  ini dipakai nanti pada bridging. Belum tercakup: tekanan darah (Tabel 4, rentang sistolik/diastolik gabungan, perlu konfirmasi
+  aturan penentuan), Tabel 13–20 (asam urat dan lainnya, tidak tersimpan di PDF), Tabel 21 dan 23–24 (bukan rentang angka).
