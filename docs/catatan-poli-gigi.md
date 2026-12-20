@@ -34,3 +34,7 @@ Belum sesuai: (1) daftar kode SNOMED keadaan gigi, restorasi, dan protesa pada L
 panduan rekam medis (car, amf, dan seterusnya) belum dipetakan ke kode; (2) skor DI dan CI diisi sebagai total, belum per gigi indeks; (3) batas skor
 interpretasi OHIS tidak tercantum pada playbook, jadi dipilih dokter gigi.
 
+## Padanan kode SATUSEHAT (Lampiran Terminologi Gigi, 26 Agustus 2024)
+
+`data/klinis/gigi-kondisi.csv` kini memuat padanan kode untuk 11 dari 22 singkatan: amf, cof, fis (bahan restorasi, lampiran 6), rct, fmc, poc, ipx, meb, pob, pon (restorasi, lampiran 7), dan acr (bahan protesa, lampiran 8). Kode meb dan pob memakai sistem kode Kemenkes (OV000094, OV000095), sisanya SNOMED CT. Singkatan keadaan gigi (sou, une, pre, non, nvt, car, cfr, rrx, mis, ano) belum punya padanan karena lampiran 5 (keadaan gigi) dan lampiran 4 (permukaan gigi) tidak ikut tersimpan pada PDF yang diunggah. Singkatan `frm` (gigi tiruan rangka) tidak ada padanannya pada lampiran; lampiran memakai prd (partial denture) dan fld (full denture). Pengiriman data ke SATUSEHAT belum dibuat; padanan ini baru berupa tabel acuan.
+

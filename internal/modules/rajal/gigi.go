@@ -21,6 +21,9 @@ const PoliGigi = "GIGI"
 type KondisiGigi struct {
 	Kode, Nama, Kelompok string
 	Halaman              int // nomor halaman cetak pada panduan
+	// Padanan pada Lampiran Terminologi Gigi SATUSEHAT (26 Agustus 2024); kosong bila belum ada pada berkas yang tersimpan.
+	SistemSatusehat, KodeSatusehat, PadananSatusehat string
+	LampiranSatusehat                                string
 }
 
 // Kelompok kondisi gigi pada daftar singkatan.
@@ -75,7 +78,11 @@ func loadGigi(fsys fs.FS) ([]KondisiGigi, error) {
 	out := make([]KondisiGigi, 0, len(rows))
 	for _, r := range rows {
 		hal, errHal := strconv.Atoi(r["halaman"])
-		k := KondisiGigi{Kode: r["kode"], Nama: r["nama"], Kelompok: r["kelompok"], Halaman: hal}
+		k := KondisiGigi{Kode: r["kode"], Nama: r["nama"], Kelompok: r["kelompok"], Halaman: hal, SistemSatusehat: r["sistem_satusehat"],
+			KodeSatusehat: r["kode_satusehat"], PadananSatusehat: r["padanan_satusehat"], LampiranSatusehat: r["lampiran_satusehat"]}
+		if (k.KodeSatusehat == "") != (k.SistemSatusehat == "") {
+			return nil, fmt.Errorf("gigi-kondisi.csv: baris %q memuat kode SATUSEHAT tanpa sistem atau sebaliknya", r["kode"])
+		}
 		if k.Kode == "" || k.Nama == "" || errHal != nil || ada[k.Kode] ||
 			(k.Kelompok != GigiKondisi && k.Kelompok != GigiRestorasi && k.Kelompok != GigiProtesa) {
 			return nil, fmt.Errorf("gigi-kondisi.csv: baris %q tidak valid", r["kode"])
