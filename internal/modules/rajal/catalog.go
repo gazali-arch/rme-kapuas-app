@@ -83,6 +83,7 @@ type Catalog struct {
 	ButirNeonatal []ButirKIA                 // butir layanan kunjungan neonatal (data/kia/neonatal.csv)
 	Konsil        []SistemKonsil             // penyakit Konsil menurut sistem tubuh (data/klinis/konsil-penyakit.csv)
 	Gizi          []BagianGizi               // isian asuhan gizi (data/klinis/gizi-asuhan.csv)
+	KenaikanBB    []KenaikanBBHamil          // kenaikan berat badan hamil menurut IMT (data/klinis/kenaikan-bb-hamil.csv)
 	Ambang        map[string][]Ambang        // ambang klasifikasi CKG berversi
 	Lansia        *lansia.Instrumen          // SKILAS dan AKS (CKG lansia)
 	Antro         *antropometri.Standar      // Standar Antropometri Anak (CKG balita dan sekolah)
@@ -147,6 +148,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if c.Gizi, err = loadGizi(fsys); err != nil {
+		return nil, err
+	}
+	if c.KenaikanBB, err = loadKenaikanBB(fsys); err != nil {
 		return nil, err
 	}
 	rows, err = readCSV(fsys, "data/terminologi/obat-fornas.csv")

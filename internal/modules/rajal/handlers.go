@@ -451,6 +451,8 @@ type sehatPage struct {
 	PTM                                                          *halamanPTM // layanan PTM dewasa atau Lansia di Pustu
 	KR                                                           *halamanKR  // layanan Kunjungan rumah di Pustu
 	PMT                                                          []HasilCKG  // penapisan sasaran PMT lokal ibu hamil (layanan ANC)
+	InfoANC                                                      InfoANC     // HPL, IMT sebelum hamil, dan target kenaikan berat badan
+	ANCOpsi                                                      ancOpsi
 }
 
 // halamanKR adalah data bagian kunjungan rumah pada layar Kunjungan Sehat.
@@ -502,6 +504,8 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 	d.K1Pustu = RisikoK1Pustu(row.K, e.Fields)
 	if contains(e.Multi["layanan"], "anc") {
 		d.PMT = PenapisanPMTIbuHamil(e.Fields)
+		d.InfoANC = h.s.Cat.InfoANCDari(e.Fields, b.Now)
+		d.ANCOpsi = opsiANC()
 	}
 	if KRAktif(row.K, e) {
 		k := &halamanKR{Cat: h.s.Cat.KR, Bahaya: e.Fields["kr_hasil"] == KRHasilTandaBahaya}

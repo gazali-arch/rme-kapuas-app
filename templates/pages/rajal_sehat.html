@@ -73,6 +73,45 @@
       {{range .ButirANC}}<label class="cek"><input type="checkbox" name="anc_butir" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}
     </div>
     <div><label class="form-label" for="anc_ket">Catatan ANC</label><input class="form-input" id="anc_ket" name="anc_ket" value="{{index .F "anc_ket"}}"></div>
+    {{if .ANCOpsi.GolDarah}}
+    <details class="konsil-sistem" {{if or .InfoANC.HPL .InfoANC.IMTPra}}open{{end}}>
+      <summary><strong>Data kehamilan dan pemeriksaan (Playbook SATUSEHAT ANC)</strong></summary>
+      <p class="muted small">Pilih layanan ANC lalu simpan agar bagian ini muncul. Hari perkiraan lahir dihitung dari HPHT (ditambah 280 hari). Target kenaikan berat badan menurut IMT sebelum hamil memakai Tabel 1.1 Kepdirjen 576/2025 untuk kehamilan tunggal. Hasil tes HIV, sifilis, dan hepatitis B tidak dicatat di sini.</p>
+      <div class="row2">
+        {{range $f := list "anc_gravida|Gravida (kehamilan ke)" "anc_partus|Partus (pernah melahirkan)" "anc_abortus|Abortus (pernah keguguran)" "anc_janin|Jumlah janin" "anc_tbj|Taksiran berat janin (gram)" "anc_gds|Gula darah sewaktu (mg/dL)"}}{{$k := index (split $f "|") 0}}
+        <div><label class="form-label" for="{{$k}}">{{index (split $f "|") 1}}</label><input class="form-input mono" id="{{$k}}" name="{{$k}}" value="{{index $.F $k}}" inputmode="numeric" {{if index $.Err $k}}aria-invalid="true"{{end}}>{{with index $.Err $k}}<p class="field-err">{{.}}</p>{{end}}</div>
+        {{end}}
+        <div><label class="form-label" for="anc_hpht">Hari pertama haid terakhir (HPHT)</label><input class="form-input mono" id="anc_hpht" name="anc_hpht" type="date" value="{{index .F "anc_hpht"}}" {{if index .Err "anc_hpht"}}aria-invalid="true"{{end}}>{{with index .Err "anc_hpht"}}<p class="field-err">{{.}}</p>{{end}}</div>
+        <div><span class="form-label">Hari perkiraan lahir (otomatis)</span><p class="mono imt">{{if .InfoANC.HPL}}{{.InfoANC.HPL}}{{else}}—{{end}}{{if .InfoANC.UsiaHPHTMgg}} <span class="muted small">(usia menurut HPHT {{.InfoANC.UsiaHPHTMgg}} minggu)</span>{{end}}</p></div>
+        <div><label class="form-label" for="anc_bb_pra">Berat badan sebelum hamil (kg)</label><input class="form-input mono" id="anc_bb_pra" name="anc_bb_pra" value="{{index .F "anc_bb_pra"}}" inputmode="decimal" {{if index .Err "anc_bb_pra"}}aria-invalid="true"{{end}}>{{with index .Err "anc_bb_pra"}}<p class="field-err">{{.}}</p>{{end}}</div>
+        <div><span class="form-label">IMT sebelum hamil dan target kenaikan berat badan</span><p class="mono imt">{{if .InfoANC.IMTPra}}{{.InfoANC.IMTPra}} kg/m² ({{.InfoANC.Kategori}}): {{.InfoANC.TargetKg}} kg total{{else}}—{{end}}</p></div>
+        <div><label class="form-label" for="anc_hb">Hemoglobin (g/dL)</label><input class="form-input mono" id="anc_hb" name="anc_hb" value="{{index .F "anc_hb"}}" inputmode="decimal" {{if index .Err "anc_hb"}}aria-invalid="true"{{end}}>{{with index .Err "anc_hb"}}<p class="field-err">{{.}}</p>{{end}}</div>
+        <div><label class="form-label" for="anc_goldar">Golongan darah</label><select class="form-select" id="anc_goldar" name="anc_goldar"><option value="">–</option>{{range .ANCOpsi.GolDarah}}<option {{if eq . (index $.F "anc_goldar")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+        <div><label class="form-label" for="anc_rhesus">Rhesus</label><select class="form-select" id="anc_rhesus" name="anc_rhesus"><option value="">–</option>{{range .ANCOpsi.Rhesus}}<option {{if eq . (index $.F "anc_rhesus")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+        <div><label class="form-label" for="anc_mt_diberi">Makanan tambahan bila LiLA kurang dari 23,5 cm</label><select class="form-select" id="anc_mt_diberi" name="anc_mt_diberi"><option value="">–</option>{{range .ANCOpsi.MT}}<option {{if eq . (index $.F "anc_mt_diberi")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+        <div><label class="form-label" for="anc_mt_jenis">Jenis makanan tambahan</label><input class="form-input" id="anc_mt_jenis" name="anc_mt_jenis" maxlength="100" value="{{index .F "anc_mt_jenis"}}"></div>
+        {{range $f := list "anc_buku_kia|Buku KIA diberikan" "anc_disabilitas|Penyandang disabilitas" "anc_kelas_ibu|Mengikuti kelas ibu hamil" "anc_usg|Tindakan USG kehamilan"}}{{$k := index (split $f "|") 0}}
+        <div><label class="form-label" for="{{$k}}">{{index (split $f "|") 1}}</label><select class="form-select" id="{{$k}}" name="{{$k}}"><option value="">–</option>{{range $.ANCOpsi.YaTidak}}<option {{if eq . (index $.F $k)}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+        {{end}}
+        {{range $f := list "anc_ppia_hiv|Skrining PPIA HIV" "anc_ppia_sifilis|Skrining PPIA sifilis" "anc_ppia_hepb|Skrining PPIA hepatitis B"}}{{$k := index (split $f "|") 0}}
+        <div><label class="form-label" for="{{$k}}">{{index (split $f "|") 1}} (status)</label><select class="form-select" id="{{$k}}" name="{{$k}}"><option value="">–</option>{{range $.ANCOpsi.Tes}}<option {{if eq . (index $.F $k)}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+        {{end}}
+        <div><label class="form-label" for="anc_protein_urin">Protein urin</label><select class="form-select" id="anc_protein_urin" name="anc_protein_urin"><option value="">–</option>{{range .ANCOpsi.ProteinUrin}}<option {{if eq . (index $.F "anc_protein_urin")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      </div>
+      <div class="cek-grid" role="group" aria-label="Pemantauan dan pendampingan (4 terlalu)">
+        <label class="cek"><input type="checkbox" name="anc_t_muda" value="ya" {{if eq (index .F "anc_t_muda") "ya"}}checked{{end}}> Terlalu muda (melahirkan di bawah 21 tahun)</label>
+        <label class="cek"><input type="checkbox" name="anc_t_rapat" value="ya" {{if eq (index .F "anc_t_rapat") "ya"}}checked{{end}}> Terlalu rapat (jarak kelahiran kurang dari 2 tahun)</label>
+        <label class="cek"><input type="checkbox" name="anc_t_tua" value="ya" {{if eq (index .F "anc_t_tua") "ya"}}checked{{end}}> Terlalu tua (hamil di atas 35 tahun)</label>
+        <label class="cek"><input type="checkbox" name="anc_t_sering" value="ya" {{if eq (index .F "anc_t_sering") "ya"}}checked{{end}}> Terlalu sering (anak lebih dari 3)</label>
+      </div>
+      <p class="form-label">Pemeriksaan fisik ibu</p>
+      <div class="row2">
+        {{range .ANCOpsi.Fisik}}{{$k := printf "anc_f_%s" .Kode}}
+        <div><label class="form-label" for="{{$k}}">{{.Nama}}</label><select class="form-select" id="{{$k}}" name="{{$k}}"><option value="">–</option>{{range $.ANCOpsi.FisikIbu}}<option {{if eq . (index $.F $k)}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+        {{end}}
+      </div>
+    </details>
+    {{end}}
 
     <h3>Nifas {{template "ss"}}</h3>
     <div class="row2">
