@@ -80,3 +80,13 @@ trigliserida, tekanan intraokular, dan risiko PTM. Hal yang **perlu konfirmasi**
 - Tabel 3 lampiran ("Pemetaan Perubahan Kode Modul Antenatal Care") tidak tersimpan di PDF.
 - Lampiran ANC tidak memuat kode untuk golongan darah, rhesus, hasil tes PPIA, dan pemeriksaan fisik ibu; kodenya (bila ada) ada di playbook atau lampiran lain.
 - Nama singkat lampiran disalin apa adanya (campur Indonesia dan Inggris, beberapa salah ketik).
+
+## Kode rujukan dan pemetaan kode ANC Tabel 3
+
+`rujukan-kode-satusehat.csv` (42 kode) dan `anc-pemetaan-kode-v11.csv` (11 baris), disalin dari berkas `.md` terminologi di repo referensi. Perlu konfirmasi:
+- Aplikasi belum punya isian jenis rujukan, rencana rawat, atau kelompok layanan rujukan; "Tujuan rujukan" masih teks bebas. Kode baru berguna setelah isian itu dibuat (lihat daftar kesenjangan di `docs/hasil-baca-playbook-dan-referensi.md`).
+- Transportasi: "Ambulans Puskesmas" dan "Ambulans desa" dipetakan ke Ambulans (49122002), "Perahu/klotok" ke Lain-lain (74964007). "Kendaraan keluarga" tidak dipetakan karena bisa mobil atau motor; "Tidak dirujuk" bukan transportasi.
+- Presentasi janin: Kepala, Bokong, Lintang dipetakan; "Belum teraba" tidak ada di lampiran.
+- Aplikasi belum mencatat kepala terhadap PAP dan letak janin (USG), jadi kodenya belum terpakai.
+- Kode versi 1.0 untuk "Masuk panggul" tertulis `0V000001` (angka nol, bukan huruf O) di lampiran; disalin apa adanya, kemungkinan salah ketik di sumber.
+- Lampiran Rujukan tidak memuat tanggal sunting; kolom `versi` memakai 2026.1 sebagai penanda salinan.

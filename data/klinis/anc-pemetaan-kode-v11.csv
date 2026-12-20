@@ -1,0 +1,12 @@
+versi,variabel,nilai,elemen_fhir,sistem_v10,kode_v10,padanan_v10,sistem_v11,kode_v11,padanan_v11,kunci_app
+2024.11,Indeks Massa Tubuh Sebelum Hamil,Normal,Observation.interpretation,http://terminology.kemkes.go.id/CodeSystem/clinical-term,BMI-Normal,Normal weight,http://snomed.info/sct,43664005,Normal weight,
+2024.11,Kepala Terhadap PAP,Kepala Terhadap PAP,Observation.code,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OC000002,Kepala Terhadap PAP,http://snomed.info/sct,249111004,Engagement of head,
+2024.11,Kepala Terhadap PAP,Masuk Panggul,Observation.valueCodeableConcept,http://terminology.kemkes.go.id/CodeSystem/clinical-term,0V000001,Masuk panggul,http://snomed.info/sct,249112006,Head engaged,
+2024.11,Kepala Terhadap PAP,Belum Masuk Panggul,Observation.valueCodeableConcept,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000002,Belum masuk panggul,http://snomed.info/sct,62098001,Head not engaged,
+2024.11,Presentasi,Presentasi Kepala,Observation.valueCodeableConcept,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000003,Presentasi Kepala,http://snomed.info/sct,1209182005,Cephalic fetal presentation,anc_presentasi=Kepala
+2024.11,Presentasi,Presentasi Bokong,Observation.valueCodeableConcept,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000004,Presentasi Bokong,http://snomed.info/sct,6096002,Breech presentation,anc_presentasi=Bokong
+2024.11,Presentasi,Letak Lintang,Observation.valueCodeableConcept,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000005,Letak Lintang,http://snomed.info/sct,288203005,Transverse/oblique lie,anc_presentasi=Lintang
+2024.11,Jumlah Janin,Jumlah Janin,Observation.code,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OC000003,Jumlah Janin,http://snomed.info/sct,246435002,Number of fetuses,anc_janin
+2024.11,Letak Janin,Letak Janin,Observation.code,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OC000004,Letak Janin (USG),http://snomed.info/sct,271692001,Presentation of fetus,
+2024.11,Letak Janin,Intrauteri,Observation.valueCodeableConcept,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000006,Intrauteri,http://snomed.info/sct,398236008,Intrauterine,
+2024.11,Letak Janin,Ekstrauteri,Observation.valueCodeableConcept,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000007,Ekstrauteri,http://snomed.info/sct,298109001,Ectopic,

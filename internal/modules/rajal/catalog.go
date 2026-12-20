@@ -86,6 +86,8 @@ type Catalog struct {
 	ImunisasiJenis       []JenisImunisasiSatusehat  // padanan jenis imunisasi ke CVX (data/klinis/imunisasi-jenis-satusehat.csv)
 	KIPIGejala           []GejalaKIPISatusehat      // gejala KIPI SATUSEHAT (data/klinis/kipi-gejala-satusehat.csv)
 	ANCKomplikasi        []KomplikasiANC            // komplikasi kehamilan menurut lampiran ANC SATUSEHAT (data/klinis/anc-komplikasi-icd10.csv)
+	RujukanKode          []KodeRujukan              // kode rujukan pasien SATUSEHAT (data/klinis/rujukan-kode-satusehat.csv)
+	ANCKode              []KodeANC                  // pemetaan kode ANC versi 1.0 ke 1.1 (data/klinis/anc-pemetaan-kode-v11.csv)
 	GiziKode             []KodeGiziSatusehat        // kode pilihan asuhan gizi SATUSEHAT (data/klinis/gizi-kode-satusehat.csv)
 	MTBSPadanan          map[string][]PadananMTBS   // padanan klasifikasi MTBS ke SATUSEHAT (data/klinis/mtbs-padanan-satusehat.csv)
 	TBTCM                []LangkahTCM               // padanan hasil TCM TB ke SATUSEHAT (data/klinis/tb-tcm-satusehat.csv)
@@ -225,6 +227,12 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if c.ANCKomplikasi, err = loadKomplikasiANC(fsys, c.icdByCode); err != nil {
+		return nil, err
+	}
+	if c.RujukanKode, err = loadKodeRujukan(fsys); err != nil {
+		return nil, err
+	}
+	if c.ANCKode, err = loadKodeANC(fsys); err != nil {
 		return nil, err
 	}
 	if c.KR, err = loadKR(fsys); err != nil {
