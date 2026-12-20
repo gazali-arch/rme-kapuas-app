@@ -83,6 +83,7 @@ type Catalog struct {
 	GiziInterpretasi     []InterpretasiSatusehat    // padanan interpretasi Gizi ke SATUSEHAT (data/klinis/gizi-interpretasi-satusehat.csv)
 	NeonatusInterpretasi []InterpretasiSatusehat    // padanan berat lahir dan z-score ke SATUSEHAT (data/klinis/neonatus-interpretasi-satusehat.csv)
 	PadananGiziAnak      []PadananGiziAnak          // kategori status gizi anak ke kode SATUSEHAT (data/klinis/status-gizi-anak-satusehat.csv)
+	ANCKomplikasi        []KomplikasiANC            // komplikasi kehamilan menurut lampiran ANC SATUSEHAT (data/klinis/anc-komplikasi-icd10.csv)
 	GiziKode             []KodeGiziSatusehat        // kode pilihan asuhan gizi SATUSEHAT (data/klinis/gizi-kode-satusehat.csv)
 	MTBSPadanan          map[string][]PadananMTBS   // padanan klasifikasi MTBS ke SATUSEHAT (data/klinis/mtbs-padanan-satusehat.csv)
 	TBKode               []KodeTBSatusehat          // kode pilihan TB SATUSEHAT (data/klinis/tb-kode-satusehat.csv)
@@ -209,6 +210,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if c.PTMInterpretasi, err = loadInterpretasiPTM(fsys); err != nil {
+		return nil, err
+	}
+	if c.ANCKomplikasi, err = loadKomplikasiANC(fsys, c.icdByCode); err != nil {
 		return nil, err
 	}
 	if c.KR, err = loadKR(fsys); err != nil {

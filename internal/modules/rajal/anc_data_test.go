@@ -58,3 +58,33 @@ func TestValidasiSehatANCTambahan(t *testing.T) {
 		t.Errorf("isian ANC tambahan = %d, want 34", n)
 	}
 }
+
+func TestKomplikasiKehamilanANC(t *testing.T) {
+	c := katalog(t)
+	if len(c.ANCKomplikasi) != 59 {
+		t.Fatalf("komplikasi kehamilan = %d, want 59 (lampiran ANC Tabel 2)", len(c.ANCKomplikasi))
+	}
+	var tri1, tri23 int
+	for _, x := range c.ANCKomplikasi {
+		if x.Trimester == "1" {
+			tri1++
+		} else {
+			tri23++
+		}
+	}
+	if tri1 != 16 || tri23 != 43 {
+		t.Errorf("trimester 1 = %d, trimester 2-3 = %d, want 16 dan 43", tri1, tri23)
+	}
+	for kode, deskripsi := range map[string]string{"O14.1": "Preeklampsia Berat (PEB)", "O20.0": "Abortus iminens", "O36.4": "IUFD", "O48": "Postterm > 42 mgg"} {
+		x, ok := c.KomplikasiKehamilan(kode)
+		if !ok || x.Deskripsi != deskripsi {
+			t.Errorf("%s = %+v (ok=%v), want %q", kode, x, ok, deskripsi)
+		}
+	}
+	if x, _ := c.KomplikasiKehamilan("O20.0"); x.Trimester != "1" {
+		t.Errorf("O20.0 trimester = %q, want 1", x.Trimester)
+	}
+	if _, ok := c.KomplikasiKehamilan("J06.9"); ok {
+		t.Error("J06.9 bukan komplikasi kehamilan")
+	}
+}

@@ -108,3 +108,6 @@ AC) belum diisi dan perlu aturan dari Dinkes. Syarat tambahan jenis `naik`: mini
   Berkas pertama memuat rentang berat badan lahir (gram, bilangan bulat) dan z-score (dikali 100) untuk BB/U, PB/U atau TB/U, dan
   BB/PB atau BB/TB, berkolom sama dengan `ptm-interpretasi-satusehat.csv`. Berkas kedua menghubungkan kategori status gizi anak di
   `status-gizi-anak.csv` ke kode lampiran; pemuat menolak kategori atau kode yang tidak ada. IMT/U tidak ada di lampiran ini.
+
+- `anc-komplikasi-icd10.csv`: 59 kode ICD-10 komplikasi atau penyulit kehamilan dari Lampiran Terminologi ANC SATUSEHAT (disunting 1 November 2024),
+  Tabel 2. Kolom `trimester` bernilai `1` atau `2-3` sesuai lampiran. Pemuat menolak kode yang tidak ada di `data/terminologi/icd10.csv`.
