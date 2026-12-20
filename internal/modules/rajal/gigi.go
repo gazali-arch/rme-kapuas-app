@@ -45,6 +45,10 @@ var (
 	OpsiPalatum     = []string{"Dalam", "Sedang", "Rendah"}
 	OpsiAdaTidak    = []string{"Tidak Ada", "Ada"}
 	OpsiTekananDrh  = []string{"Hipertensi", "Hipotensi", "Normal"}
+	OpsiRhesus      = []string{"Positif", "Negatif"}
+	OpsiHamilGigi   = []string{"Hamil", "Tidak hamil", "Tidak berlaku"}
+	// Interpretasi OHIS memakai tiga pilihan pada Playbook SATUSEHAT Gigi (hlm. 15); batas skor ditetapkan dokter gigi.
+	OpsiOHIS = []string{"Baik", "Sedang (cukup baik)", "Buruk"}
 )
 
 // KeluhanMedisGigi adalah butir "data medis yang perlu diperhatikan" pada lembar identitas (panduan hlm. 5).
@@ -92,7 +96,9 @@ func (c *Catalog) KodeGigi() []string {
 	out := []string{"gigi_gol_darah", "gigi_td_sis", "gigi_td_dia", "gigi_td_kat", "gigi_alergi_obat", "gigi_alergi_makanan",
 		"gigi_oklusi", "gigi_torus_palatinus", "gigi_torus_mandibularis", "gigi_palatum", "gigi_diastema", "gigi_diastema_ket",
 		"gigi_anomali", "gigi_anomali_ket", "gigi_lain", "gigi_d", "gigi_m", "gigi_f", "gigi_foto", "gigi_rontgen",
-		"gigi_rawat_gigi", "gigi_rawat_perawatan", "gigi_rawat_ket"}
+		"gigi_rawat_gigi", "gigi_rawat_perawatan", "gigi_rawat_ket",
+		// Variabel Playbook SATUSEHAT Gigi: rhesus, status kehamilan, OHIS, bahan restorasi dan protesa.
+		"gigi_rhesus", "gigi_hamil", "gigi_di", "gigi_ci", "gigi_ohis_interpretasi", "gigi_bahan_restorasi", "gigi_bahan_protesa"}
 	for _, k := range KeluhanMedisGigi {
 		out = append(out, "gigi_mdk_"+k.Kode)
 	}
@@ -183,6 +189,17 @@ func (c *Catalog) HitungDMF(f map[string]string) DMF {
 	return d
 }
 
+// TotalOHIS menjumlahkan skor debris indeks dan kalkulus indeks menjadi skor total OHIS (Playbook SATUSEHAT Gigi,
+// hlm. 14-15). Kosong bila salah satu skor belum diisi atau tidak sah. Interpretasi dipilih dokter gigi.
+func TotalOHIS(f map[string]string) string {
+	di, ok1 := Persepuluhan(f["gigi_di"])
+	ci, ok2 := Persepuluhan(f["gigi_ci"])
+	if !ok1 || !ok2 {
+		return ""
+	}
+	return teksPersepuluhan(di + ci)
+}
+
 // GigiTerisi menghitung jumlah gigi yang odontogramnya sudah diisi.
 func GigiTerisi(f map[string]string) int {
 	n := 0
@@ -220,6 +237,11 @@ func (c *Catalog) PeringatanGigi(e Encounter) []Peringatan {
 			}
 		}
 	}
+	for _, x := range []struct{ kode, nama string }{{"gigi_di", "Debris indeks"}, {"gigi_ci", "Kalkulus indeks"}} {
+		if v, ok := Persepuluhan(f[x.kode]); f[x.kode] != "" && (!ok || v > 30) {
+			w = append(w, Peringatan{"gigi-ohis-" + x.kode, x.nama + " (OHIS) harus angka 0 sampai 3 dengan satu angka di belakang koma.", "gigi"})
+		}
+	}
 	if f["gigi_alergi_obat"] == "" {
 		w = append(w, Peringatan{"gigi-alergi", "Alergi obat belum diisi pada data medis yang perlu diperhatikan.", "gigi"})
 	}
@@ -243,6 +265,9 @@ type halamanGigi struct {
 	SusuAtas, SusuBw   []string
 	SusuTerbuka        bool // gigi susu dibuka untuk pasien sampai 12 tahun atau bila sudah ada isian
 	DMF                DMF
+	TotalOHIS          string
+	Rhesus, Hamil      []string
+	OHIS               []string
 	Medis              []struct{ Kode, Nama string }
 	Oklusi, TorusP     []string
 	TorusM, Palatum    []string
@@ -252,7 +277,8 @@ type halamanGigi struct {
 func (c *Catalog) halamanGigi(e Encounter, umurBulan int) *halamanGigi {
 	h := &halamanGigi{Kondisi: c.Gigi, TetapAtas: GigiTetapAtas, TetapBw: GigiTetapBawah, SusuAtas: GigiSusuAtas, SusuBw: GigiSusuBawah,
 		DMF: c.HitungDMF(e.Fields), Medis: KeluhanMedisGigi, Oklusi: OpsiOklusi, TorusP: OpsiTorusPalat, TorusM: OpsiTorusMandib,
-		Palatum: OpsiPalatum, AdaTidak: OpsiAdaTidak, TDKat: OpsiTekananDrh}
+		Palatum: OpsiPalatum, AdaTidak: OpsiAdaTidak, TDKat: OpsiTekananDrh, TotalOHIS: TotalOHIS(e.Fields),
+		Rhesus: OpsiRhesus, Hamil: OpsiHamilGigi, OHIS: OpsiOHIS}
 	h.SusuTerbuka = umurBulan >= 0 && umurBulan < 13*12
 	for _, g := range append(append([]string{}, GigiSusuAtas...), GigiSusuBawah...) {
 		if strings.TrimSpace(e.Fields["gigi_"+g]) != "" {
