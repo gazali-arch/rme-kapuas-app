@@ -343,6 +343,46 @@
 </details>
 {{end}}
 
+{{if .Askep}}
+<!-- ASUHAN KEPERAWATAN (PROTOTIPE) -->
+<details class="card sec" id="askep" {{if .Askep.Aktif}}open{{end}}>
+  <summary class="sec-sum"><h2 id="h-askep">Asuhan keperawatan <span class="chip st-wait" title="Isi katalog adalah contoh awal, belum SDKI, SLKI, atau SIKI">Prototipe contoh</span> {{if .Askep.Dipilih}}<span class="chip st-ok">{{.Askep.Dipilih}} diagnosis</span>{{end}}</h2></summary>
+  <div class="sec-body">
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/askep" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <p class="form-note warn" role="note">Prototipe. Diagnosis, luaran, dan intervensi di bawah ini hanya <strong>contoh awal</strong> yang disusun agen AI dari pengetahuan umum keperawatan. Bukan SDKI, SLKI, atau SIKI, dan belum ditinjau perawat. Perawat memilih dan menyesuaikan sendiri; aplikasi tidak menetapkan diagnosis keperawatan.</p>
+    <div><label class="form-label" for="ak_pengkajian">1. Pengkajian (data subjektif dan objektif tambahan; tanda vital dan anamnesis ada pada bagian sebelumnya)</label><textarea class="form-input" id="ak_pengkajian" name="ak_pengkajian" rows="2" maxlength="1500">{{index .F "ak_pengkajian"}}</textarea></div>
+    <p class="form-label">2 sampai 6. Diagnosis, luaran, intervensi, implementasi, dan evaluasi (tandai diagnosis yang dipakai)</p>
+    {{range $d := .Askep.Katalog}}{{$p := printf "ak_%s_" $d.Kode}}
+    <details class="konsil-sistem" {{if eq (index $.F (printf "%spilih" $p)) "ya"}}open{{end}}>
+      <summary><strong>{{$d.Nama}}</strong>{{if eq (index $.F (printf "%spilih" $p)) "ya"}} <span class="chip st-ok">dipakai</span>{{end}}</summary>
+      <label class="check"><input type="checkbox" name="{{$p}}pilih" value="ya" {{if eq (index $.F (printf "%spilih" $p)) "ya"}}checked{{end}}> Pakai diagnosis keperawatan ini pada kunjungan ini</label>
+      <p class="muted small">Contoh tanda dan gejala: {{range $i, $t := $d.Tanda}}{{if $i}}; {{end}}{{$t.Teks}}{{end}}.</p>
+      <div class="row2">
+        <div><label class="form-label" for="{{$p}}penyebab">Berhubungan dengan (penyebab)</label><input class="form-input" id="{{$p}}penyebab" name="{{$p}}penyebab" maxlength="300" value="{{index $.F (printf "%spenyebab" $p)}}"></div>
+        <div><label class="form-label" for="{{$p}}bukti">Dibuktikan dengan (tanda dan gejala pasien)</label><input class="form-input" id="{{$p}}bukti" name="{{$p}}bukti" maxlength="300" value="{{index $.F (printf "%sbukti" $p)}}"></div>
+      </div>
+      <p class="form-label">Luaran yang diharapkan</p>
+      <div class="cek-grid" role="group" aria-label="Luaran {{$d.Nama}}">
+        {{range $d.Luaran}}<label class="cek"><input type="checkbox" name="{{$p}}luaran" value="{{.ID}}" {{if askepPilih (index $.E.Multi (printf "%sluaran" $p)) .ID}}checked{{end}}> {{.Teks}}</label>{{end}}
+      </div>
+      <div><label class="form-label" for="{{$p}}target">Target waktu pencapaian luaran</label><input class="form-input" id="{{$p}}target" name="{{$p}}target" maxlength="100" value="{{index $.F (printf "%starget" $p)}}"></div>
+      <p class="form-label">Intervensi</p>
+      <div class="cek-grid" role="group" aria-label="Intervensi {{$d.Nama}}">
+        {{range $d.Intervensi}}<label class="cek"><input type="checkbox" name="{{$p}}intervensi" value="{{.ID}}" {{if askepPilih (index $.E.Multi (printf "%sintervensi" $p)) .ID}}checked{{end}}> {{.Teks}}</label>{{end}}
+      </div>
+      <div><label class="form-label" for="{{$p}}implementasi">Implementasi (tindakan yang dilakukan dan respons pasien)</label><textarea class="form-input" id="{{$p}}implementasi" name="{{$p}}implementasi" rows="2" maxlength="1000">{{index $.F (printf "%simplementasi" $p)}}</textarea></div>
+      <div class="row2">
+        <div><label class="form-label" for="{{$p}}evaluasi">Evaluasi</label><select class="form-select" id="{{$p}}evaluasi" name="{{$p}}evaluasi"><option value="">–</option>{{range $.Askep.Evaluasi}}<option {{if eq . (index $.F (printf "%sevaluasi" $p))}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+        <div><label class="form-label" for="{{$p}}evaluasi_ket">Catatan evaluasi</label><input class="form-input" id="{{$p}}evaluasi_ket" name="{{$p}}evaluasi_ket" maxlength="500" value="{{index $.F (printf "%sevaluasi_ket" $p)}}"></div>
+      </div>
+    </details>
+    {{end}}
+    <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan asuhan keperawatan</button></div>
+  </fieldset></form>
+  </div>
+</details>
+{{end}}
+
 <!-- PENUNJANG -->
 <details class="card sec" id="penunjang" open>
   <summary class="sec-sum"><h2 id="h-pen">3. Pemeriksaan penunjang</h2>{{with index .Stat "penunjang"}}<span class="stat {{.Kelas}}" data-stat="penunjang">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>

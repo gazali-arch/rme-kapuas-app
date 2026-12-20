@@ -43,7 +43,7 @@ func (h *Handler) oleh(r *http.Request) audit.Pelaku { return auth.PelakuDari(r,
 
 // Funcs mengembalikan fungsi template khusus Rawat Jalan.
 func Funcs() template.FuncMap {
-	return template.FuncMap{"antibiotik": Antibiotik, "split": strings.Split,
+	return template.FuncMap{"antibiotik": Antibiotik, "split": strings.Split, "askepPilih": PilihAskep,
 		"list2": func(d any, k, l string) []any { return []any{d, k, l} }}
 }
 
@@ -304,6 +304,7 @@ type periksaPage struct {
 	Gigi      *halamanGigi      // rekam medis gigi dan odontogram pada Poli Gigi
 	Konsil    []SistemKonsil    // pilihan penyakit menurut sistem tubuh (Konsil)
 	Gizi      *halamanGizi      // asuhan gizi
+	Askep     *halamanAskep     // asuhan keperawatan (contoh)
 	TB        *halamanTB        // skrining dan pencatatan terduga TB atau kasus TB
 	Templates []Template
 	Warn      []Peringatan
@@ -359,6 +360,7 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	d.TB = halamanTBDari(e)
 	d.Konsil = h.s.Cat.Konsil
 	d.Gizi = &halamanGizi{Bagian: h.s.Cat.Gizi, Aktif: GiziTerisi(e.Fields)}
+	d.Askep = h.s.Cat.halamanAskep(e)
 	if row.K.TitikLayanan != "" && h.PoCT != nil && d.LabHasil == nil {
 		sementara := h.PoCT.NilaiPoCT(row.K.ID)
 		for _, k := range e.Multi["lab"] {
@@ -987,6 +989,7 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	}
 	warn = append(warn, PeringatanTB(e)...)
 	warn = append(warn, h.s.Cat.PeringatanGizi(e)...)
+	warn = append(warn, h.s.Cat.PeringatanAskep(e)...)
 	if _, _, tunggu := h.hasilLab(row.K.ID, e); tunggu {
 		warn = append(warn, Peringatan{"lab", "Order laboratorium belum ada hasil tervalidasi. Selesaikan sekarang bila hasil akan dibaca pada kunjungan kontrol.", "penunjang"})
 	}
