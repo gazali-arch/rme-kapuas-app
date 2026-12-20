@@ -12,10 +12,10 @@ func TestKatalogGizi(t *testing.T) {
 	if len(c.Gizi) != 9 {
 		t.Fatalf("bagian asuhan gizi = %d, want 9", len(c.Gizi))
 	}
-	if n := len(c.KodePilihanGizi()); n != 78 {
+	if n := len(c.KodeGizi()); n != 78 {
 		t.Errorf("isian asuhan gizi = %d, want 78", n)
 	}
-	for _, k := range c.KodePilihanGizi() {
+	for _, k := range c.KodeGizi() {
 		if !strings.HasPrefix(k, "gz_") {
 			t.Errorf("isian %q tanpa awalan gz_", k)
 		}
