@@ -1,13 +1,13 @@
 kode,nama,kelompok,halaman,sistem_satusehat,kode_satusehat,padanan_satusehat,lampiran_satusehat
 sou,Normal / baik,kondisi,17,,,,
-ano,Anomali (pegshaped; micro; fusi; dan sebagainya),kondisi,17,,,,
+ano,Anomali (pegshaped; micro; fusi; dan sebagainya),kondisi,17,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000091,Anomali,Postman Gigi
 une,Un-erupted (belum erupsi),kondisi,17,,,,
 pre,Partial erupt (erupsi sebagian),kondisi,17,,,,
 non,Gigi tidak ada atau tidak diketahui ada atau tidak,kondisi,17,,,,
-nvt,Gigi non-vital,kondisi,17,,,,
-car,Karies,kondisi,18,,,,
+nvt,Gigi non-vital,kondisi,17,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000092,Gigi Non-Vital,Postman Gigi
+car,Karies,kondisi,18,http://snomed.info/sct,80967001,Dental caries,Postman Gigi
 cfr,Fraktur mahkota,kondisi,18,,,,
-rrx,Sisa akar,kondisi,18,,,,
+rrx,Sisa akar,kondisi,18,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000093,Sisa Akar,Postman Gigi
 mis,Gigi hilang,kondisi,19,,,,
 rct,Perawatan saluran akar,restorasi,17,http://snomed.info/sct,706370006,Root canal post,7
 amf,Tambalan amalgam,restorasi,17,http://snomed.info/sct,256447001,Amalgam (silver) dental filling material,6

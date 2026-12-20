@@ -83,10 +83,13 @@ type Catalog struct {
 	GiziInterpretasi     []InterpretasiSatusehat    // padanan interpretasi Gizi ke SATUSEHAT (data/klinis/gizi-interpretasi-satusehat.csv)
 	NeonatusInterpretasi []InterpretasiSatusehat    // padanan berat lahir dan z-score ke SATUSEHAT (data/klinis/neonatus-interpretasi-satusehat.csv)
 	PadananGiziAnak      []PadananGiziAnak          // kategori status gizi anak ke kode SATUSEHAT (data/klinis/status-gizi-anak-satusehat.csv)
+	ImunisasiJenis       []JenisImunisasiSatusehat  // padanan jenis imunisasi ke CVX (data/klinis/imunisasi-jenis-satusehat.csv)
+	KIPIGejala           []GejalaKIPISatusehat      // gejala KIPI SATUSEHAT (data/klinis/kipi-gejala-satusehat.csv)
 	ANCKomplikasi        []KomplikasiANC            // komplikasi kehamilan menurut lampiran ANC SATUSEHAT (data/klinis/anc-komplikasi-icd10.csv)
 	GiziKode             []KodeGiziSatusehat        // kode pilihan asuhan gizi SATUSEHAT (data/klinis/gizi-kode-satusehat.csv)
 	MTBSPadanan          map[string][]PadananMTBS   // padanan klasifikasi MTBS ke SATUSEHAT (data/klinis/mtbs-padanan-satusehat.csv)
 	IsianKIA             []IsianKIA                 // isian terstruktur nifas dan neonatus (data/klinis/nifas-neonatus-isian.csv)
+	TBTCM                []LangkahTCM               // padanan hasil TCM TB ke SATUSEHAT (data/klinis/tb-tcm-satusehat.csv)
 	TBKode               []KodeTBSatusehat          // kode pilihan TB SATUSEHAT (data/klinis/tb-kode-satusehat.csv)
 	Gigi                 []KondisiGigi              // daftar singkatan odontogram (data/klinis/gigi-kondisi.csv)
 	ButirNeonatal        []ButirKIA                 // butir layanan kunjungan neonatal (data/kia/neonatal.csv)
@@ -186,6 +189,12 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 	if c.Vaksin, err = loadVaksin(fsys); err != nil {
 		return nil, err
 	}
+	if c.ImunisasiJenis, err = loadImunisasiJenis(fsys, c.Vaksin); err != nil {
+		return nil, err
+	}
+	if c.KIPIGejala, err = loadKIPI(fsys); err != nil {
+		return nil, err
+	}
 	if c.ButirANC, err = loadButir(fsys, "data/kia/anc.csv"); err != nil {
 		return nil, err
 	}
@@ -205,6 +214,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if c.IsianKIA, err = loadIsianKIA(fsys); err != nil {
+		return nil, err
+	}
+	if c.TBTCM, err = loadTCM(fsys); err != nil {
 		return nil, err
 	}
 	if c.Gigi, err = loadGigi(fsys); err != nil {

@@ -109,6 +109,11 @@ AC) belum diisi dan perlu aturan dari Dinkes. Syarat tambahan jenis `naik`: mini
   BB/PB atau BB/TB, berkolom sama dengan `ptm-interpretasi-satusehat.csv`. Berkas kedua menghubungkan kategori status gizi anak di
   `status-gizi-anak.csv` ke kode lampiran; pemuat menolak kategori atau kode yang tidak ada. IMT/U tidak ada di lampiran ini.
 
+- `imunisasi-jenis-satusehat.csv` dan `kipi-gejala-satusehat.csv`: padanan dari Lampiran Terminologi Imunisasi SATUSEHAT. Berkas pertama memuat
+  24 jenis imunisasi dengan kelompok CVX (Tabel 2; DPT-HB-Hib punya tiga kelompok dipisah `;`) dan nama CVX (Tabel 3, hanya lima jenis).
+  Kolom `kode_app` menghubungkan jenis ke vaksin di `vaksin-program.csv` (pemuat menolak kode yang tidak ada). Kode KFA produk (Tabel 1)
+  tidak disalin karena lampiran menyebutnya hanya contoh. Berkas kedua memuat 58 gejala KIPI (Lampiran 5).
+
 - `anc-komplikasi-icd10.csv`: 59 kode ICD-10 komplikasi atau penyulit kehamilan dari Lampiran Terminologi ANC SATUSEHAT (disunting 1 November 2024),
   Tabel 2. Kolom `trimester` bernilai `1` atau `2-3` sesuai lampiran. Pemuat menolak kode yang tidak ada di `data/terminologi/icd10.csv`.
 
