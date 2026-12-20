@@ -81,3 +81,9 @@ AC) belum diisi dan perlu aturan dari Dinkes. Syarat tambahan jenis `naik`: mini
   berbeda untuk IMT (lampiran: normal 18,5–25, gemuk 25,1–27, obese ≥27,1) dan GDP di bawah 70 mg/dL (tidak ada kode). Berkas
   ini dipakai nanti pada bridging. Belum tercakup: tekanan darah (Tabel 4, rentang sistolik/diastolik gabungan, perlu konfirmasi
   aturan penentuan), Tabel 13–20 (asam urat dan lainnya, tidak tersimpan di PDF), Tabel 21 dan 23–24 (bukan rentang angka).
+
+- `mtbs-padanan-satusehat.csv`: padanan klasifikasi MTBS (`mtbs-klasifikasi.csv`) ke kode SATUSEHAT dari Lampiran Terminologi
+  Manajemen Terpadu Balita Sakit, Tabel 1–9. Kolom `kondisi` terisi bila satu klasifikasi punya beberapa kode (demam menurut
+  endemisitas malaria, campak menurut lokasi komplikasi). Klasifikasi tanpa baris memang tidak ada di lampiran (gawat, batuk,
+  anemia, infeksi, ikterus, berat badan dan ASI). `HIV_S_3` ("Mungkin bukan infeksi HIV") tidak dipetakan karena lampiran hanya
+  memuat "Bukan infeksi HIV" untuk bayi muda; perlu konfirmasi.

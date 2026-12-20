@@ -80,6 +80,7 @@ type Catalog struct {
 	PTM             []SkriningPTM              // butir skrining PTM dewasa dan lansia (data/klinis/ptm-skrining.csv)
 	PTMInterpretasi []InterpretasiSatusehat    // padanan interpretasi PTM ke SATUSEHAT (data/klinis/ptm-interpretasi-satusehat.csv)
 	MTBS            []DomainMTBS               // bagian pemeriksaan MTBS dan MTBM (data/klinis/mtbs-domain.csv)
+	MTBSPadanan     map[string][]PadananMTBS   // padanan klasifikasi MTBS ke SATUSEHAT (data/klinis/mtbs-padanan-satusehat.csv)
 	Gigi            []KondisiGigi              // daftar singkatan odontogram (data/klinis/gigi-kondisi.csv)
 	ButirNeonatal   []ButirKIA                 // butir layanan kunjungan neonatal (data/kia/neonatal.csv)
 	Konsil          []SistemKonsil             // penyakit Konsil menurut sistem tubuh (data/klinis/konsil-penyakit.csv)
@@ -182,6 +183,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if c.MTBS, err = loadMTBS(fsys); err != nil {
+		return nil, err
+	}
+	if c.MTBSPadanan, err = loadPadananMTBS(fsys, c.MTBS); err != nil {
 		return nil, err
 	}
 	if c.Gigi, err = loadGigi(fsys); err != nil {

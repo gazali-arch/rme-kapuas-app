@@ -29,3 +29,11 @@ trigliserida, tekanan intraokular, dan risiko PTM. Hal yang **perlu konfirmasi**
 - Tekanan darah (Tabel 4) belum dimasukkan: cara memilih satu kategori dari sistolik dan diastolik belum jelas di lampiran.
 - Tabel 13–20 (asam urat dan lainnya) tidak ikut tersimpan di PDF; perlu PDF disimpan ulang dengan bagian lipatan terbuka.
 - Tabel 26 (kode ICD-10 Z12–Z13 untuk skrining normal) belum dipasang ke butir skrining.
+
+## Padanan terminologi MTBS
+
+`data/klinis/mtbs-padanan-satusehat.csv` memetakan 44 dari 66 klasifikasi MTBS ke kode lampiran. Perlu konfirmasi:
+- Demam dan campak: kode bergantung keadaan (endemisitas malaria, lokasi komplikasi campak), jadi satu klasifikasi punya lebih dari satu baris. Aplikasi belum menanyakan keadaan itu.
+- `HIV_S_3` belum dipetakan (lampiran tidak memuat padanan yang sama persis).
+- Lampiran menyebut tanggal sunting "25 November 2026" (kemungkinan salah ketik di sumber).
+- Rentang z-score Tabel 8 dan 9 tidak disalin; klasifikasi tumbuh tetap memakai standar antropometri aplikasi.
