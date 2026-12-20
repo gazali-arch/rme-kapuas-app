@@ -124,3 +124,13 @@ pengeluaran dan pemberian obat, rencana tindak lanjut, resume medis). Hal yang b
   ke playbook resmi. Playbook (https://satusehat.kemkes.go.id/platform/docs/id/playbook/) tidak dapat dibuka dari
   lingkungan agen; perlu salinan.
 Pemetaan terperinci per variabel ditunda sampai akun sandbox ada (lihat `daftar-keputusan.md`).
+
+## Tambahan: temuan dari berkas Master Data SATUSEHAT (Desember 2026)
+
+Sumber: `rme-kapuas-referensi/satusehat/masterdata/` (MPI, KFA, MSI, Master Wilayah; teks ekstraksi otomatis, belum diverifikasi).
+
+- **Alamat layanan.** Sandbox `https://api-satusehat-stg.dto.kemkes.go.id` dan produksi `https://api-satusehat.kemkes.go.id`. Otentikasi `oauth2/v1` (client_credentials). MPI memakai `fhir-r4/v1`; KFA memakai `kfa`, `kfa-v2`, dan `kfa-v3`; MSI memakai `masterdata`; Master Wilayah memakai `masterdata/v1` dan `masterdata/v2`.
+- **Satu kredensial, satu organisasi.** Dokumen MPI menyatakan Client ID dan Client Secret hanya dapat dipakai oleh satu Organization ID; pengiriman dengan Organization ID lain ditolak ("resource cannot be accessed due to business rule"). Ini mendukung AGENTS 14: kredensial dimiliki dan diisi tiap Puskesmas. Syarat memperoleh kredensial: sistem RME terverifikasi di SATUSEHAT Platform dan fasyankes sudah memutakhirkan data di DFO/REGFASYANKES (pekerjaan Dinkes).
+- **Pasien tanpa NIK.** Dapat dicari lewat nama (minimal tiga karakter, pencarian mirip), tanggal lahir (persis; format YYYY, YYYY-MM, atau YYYY-MM-DD), dan jenis kelamin; hasilnya nomor IHS dengan alamat tersamar. Data wajib unik. Jadi aturan teknis ada; keputusan kebijakan tentang pasien tanpa NIK (daftar-keputusan nomor 6) tetap pada Dinkes.
+- **Bayi baru lahir.** Identitas yang diterima hanya NIK atau NIK ibu; nama boleh nama generik fasyankes; ada nomor kartu keluarga Dukcapil, urutan kelahiran kembar, dan alamat orang tua. Aplikasi sudah menyimpan NIK ibu, nama ibu, dan nama wali (migrasi 00029).
+- **KFA, MSI, wilayah.** Dipakai sebagai acuan kode obat, fasilitas, dan wilayah; pemetaan wilayah fisik Kapuas ke kode SATUSEHAT tetap menunggu keputusan nomor 6.
