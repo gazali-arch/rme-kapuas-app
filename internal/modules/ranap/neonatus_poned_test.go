@@ -39,7 +39,7 @@ func TestKartuBayiFisikPerOrgan(t *testing.T) {
 
 	s, lk, u, r := rawatKebidanan(t)
 	ctx, oleh := context.Background(), audit.Sebagai("bidan")
-	lahir := lk.Now().Add(-50 * time.Hour).In(loket.WIB)
+	lahir := lk.Now().Add(-3 * time.Hour).In(loket.WIB)
 	in := ranap.IsianBayi{Lahir: lahir.Format(ranap.FormatWaktu), JK: "L", Jenis: "TUNGGAL", AnakKe: "1", Gestasi: "39", BB: "3200", PB: "49", LK: "34", Keadaan: "HIDUP"}
 	if err := s.TambahBayi(ctx, r.ID, u.ID, in, "Bd. Uji", oleh); err != nil {
 		t.Fatal(err)
