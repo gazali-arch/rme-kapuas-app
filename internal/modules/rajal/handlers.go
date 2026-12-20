@@ -318,6 +318,8 @@ type periksaPage struct {
 	Normal    map[string]string  // teks normal per temuan fisik
 
 	AlergiOpsi, KesadaranOpsi, PsikoOpsi, PrognosisOpsi, RTLOpsi, CaraOpsi, KondisiOpsi []string
+	RujukJenis, RujukPrioritas, RujukKelompok, RujukTransport                           []string // pilihan rujukan terstruktur (kode SATUSEHAT)
+	RujukErr                                                                            map[string]string
 
 	ObatPustu   []GrupObatPustu // daftar pelimpahan wewenang (kunjungan Pustu)
 	Dilimpahkan map[string]bool // KFA resep yang termasuk daftar pelimpahan
@@ -390,6 +392,9 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	}
 	d.AlergiOpsi, d.KesadaranOpsi, d.PsikoOpsi = OpsiAlergi, OpsiKesadaran, OpsiPsikologi
 	d.PrognosisOpsi, d.RTLOpsi, d.CaraOpsi, d.KondisiOpsi = OpsiPrognosis, OpsiRTL, OpsiCara, OpsiKondisi
+	d.RujukJenis, d.RujukPrioritas = h.s.Cat.OpsiRujukan(FRujukJenis), h.s.Cat.OpsiRujukan(FRujukPrioritas)
+	d.RujukKelompok, d.RujukTransport = h.s.Cat.OpsiRujukan(FRujukKelompok), h.s.Cat.OpsiRujukan(FRujukTransport)
+	d.RujukErr = h.s.Cat.ValidasiRujukan(e.Fields)
 	if row.K.TitikLayanan != "" {
 		d.RTLOpsi = OpsiRTLPustu
 		d.ObatPustu, d.Dilimpahkan, d.KetatPustu = h.s.Cat.KelompokObatPustu(), map[string]bool{}, map[string]bool{}
@@ -991,6 +996,7 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 		warn = append(warn, h.s.Cat.PeringatanGigi(e)...)
 	}
 	warn = append(warn, PeringatanTB(e)...)
+	warn = append(warn, h.s.Cat.PeringatanRujukan(e)...)
 	warn = append(warn, h.s.Cat.PeringatanKIA(e)...)
 	warn = append(warn, h.s.Cat.PeringatanGizi(e)...)
 	warn = append(warn, h.s.Cat.PeringatanAskep(e)...)

@@ -26,7 +26,7 @@ type KodeANC struct {
 	Sistem11, Kode11, Padanan11, KunciApp string
 }
 
-var kelompokRujukan = map[string]bool{"jenis_permintaan_rujukan": true, "transportasi_rujukan": true, "kategori_rencana_rujukan": true, "kelompok_layanan": true}
+var kelompokRujukan = map[string]bool{"jenis_permintaan_rujukan": true, "transportasi_rujukan": true, "kategori_rencana_rujukan": true, "kelompok_layanan": true, "prioritas_rujukan": true}
 
 func loadKodeRujukan(fsys fs.FS) ([]KodeRujukan, error) {
 	const nama = "rujukan-kode-satusehat.csv"

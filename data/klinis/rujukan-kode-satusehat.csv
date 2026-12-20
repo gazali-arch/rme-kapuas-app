@@ -11,11 +11,11 @@ versi,tabel_lampiran,kelompok,sistem_satusehat,kode_satusehat,padanan_satusehat,
 2026.1,2,transportasi_rujukan,http://snomed.info/sct,71783008,Car,Mobil,
 2026.1,2,transportasi_rujukan,http://snomed.info/sct,90748009,Motorcycle,Motor,
 2026.1,2,transportasi_rujukan,http://snomed.info/sct,74964007,Other,Lain-lain,catatan-persalinan.ambulans=Perahu/klotok
-2026.1,3,kategori_rencana_rujukan,http://snomed.info/sct,736271009,Outpatient care plan,Rencana Rawat - Rawat Jalan,
-2026.1,3,kategori_rencana_rujukan,http://snomed.info/sct,736353004,Inpatient care plan,Rencana Rawat - Rawat Inap,
-2026.1,3,kategori_rencana_rujukan,http://terminology.kemkes.go.id,TK000068,Emergency care plan,Rencana Rawat - IGD,
-2026.1,3,kategori_rencana_rujukan,http://snomed.info/sct,773430001,Obstetric care plan,Rencana Rawat - Maternal,
-2026.1,3,kategori_rencana_rujukan,http://snomed.info/sct,736282001,Neonatal critical care plan,Rencana Rawat - Neonatal,
+2026.1,3,kategori_rencana_rujukan,http://snomed.info/sct,736271009,Outpatient care plan,Rencana Rawat - Rawat Jalan,rujuk_jenis=Rujukan Rawat Jalan
+2026.1,3,kategori_rencana_rujukan,http://snomed.info/sct,736353004,Inpatient care plan,Rencana Rawat - Rawat Inap,rujuk_jenis=Rujukan Rawat Inap
+2026.1,3,kategori_rencana_rujukan,http://terminology.kemkes.go.id,TK000068,Emergency care plan,Rencana Rawat - IGD,rujuk_jenis=Rujukan Rawat Darurat
+2026.1,3,kategori_rencana_rujukan,http://snomed.info/sct,773430001,Obstetric care plan,Rencana Rawat - Maternal,rujuk_jenis=Rujukan Maternal
+2026.1,3,kategori_rencana_rujukan,http://snomed.info/sct,736282001,Neonatal critical care plan,Rencana Rawat - Neonatal,rujuk_jenis=Rujukan Neonatal
 2026.1,4,kelompok_layanan,http://terminology.kemkes.go.id,TK000562,Kelompok Layanan,,
 2026.1,4,kelompok_layanan,http://terminology.kemkes.go.id,TK000563,Kelompok Layanan Jantung dan Pembuluh Darah,,
 2026.1,4,kelompok_layanan,http://terminology.kemkes.go.id,TK000564,Kelompok Layanan Paru-Pernapasan,,
@@ -41,3 +41,7 @@ versi,tabel_lampiran,kelompok,sistem_satusehat,kode_satusehat,padanan_satusehat,
 2026.1,4,kelompok_layanan,http://terminology.kemkes.go.id,TK000584,Kelompok Layanan Gigi dan Mulut,,
 2026.1,4,kelompok_layanan,http://terminology.kemkes.go.id,TK000585,Kelompok Layanan Forensik,,
 2026.1,4,kelompok_layanan,http://terminology.kemkes.go.id,TK000586,Kelompok Layanan Rehabilitasi,,
+2026.1,0,prioritas_rujukan,http://hl7.org/fhir/request-priority,routine,Routine,Rutin,
+2026.1,0,prioritas_rujukan,http://hl7.org/fhir/request-priority,urgent,Urgent,Segera,
+2026.1,0,prioritas_rujukan,http://hl7.org/fhir/request-priority,asap,ASAP,Sangat segera,
+2026.1,0,prioritas_rujukan,http://hl7.org/fhir/request-priority,stat,Immediately - highest priority,Darurat,
