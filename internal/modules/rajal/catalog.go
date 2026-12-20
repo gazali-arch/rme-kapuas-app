@@ -62,39 +62,40 @@ type alias struct {
 
 // Catalog menyimpan data rujukan klinis yang dimuat satu kali saat server mulai.
 type Catalog struct {
-	icd           []ICD
-	icdByCode     map[string]*ICD
-	tuntas        map[string]bool // kode 3 karakter
-	aliases       []alias
-	obat          []Obat
-	obatByKfa     map[string]*Obat
-	Templates     []Template
-	paket         []PaketItem
-	Frasa         map[string][]Frasa         // per isian
-	Normal        map[string]string          // teks "normal" per isian temuan fisik
-	Vaksin        []Vaksin                   // vaksin program imunisasi (Kunjungan Sehat)
-	ButirANC      []ButirKIA                 // butir layanan ANC terpadu (data/kia/anc.csv)
-	ButirNifas    []ButirKIA                 // butir layanan nifas (data/poned/nifas.csv, Buku KIA)
-	ObatPustu     []ObatPustu                // daftar obat pelimpahan wewenang Pustu
-	KR            KatalogKR                  // pilihan isian kunjungan rumah Pustu (data/klinis/kunjungan-rumah.csv)
-	PTM           []SkriningPTM              // butir skrining PTM dewasa dan lansia (data/klinis/ptm-skrining.csv)
-	MTBS          []DomainMTBS               // bagian pemeriksaan MTBS dan MTBM (data/klinis/mtbs-domain.csv)
-	Gigi          []KondisiGigi              // daftar singkatan odontogram (data/klinis/gigi-kondisi.csv)
-	ButirNeonatal []ButirKIA                 // butir layanan kunjungan neonatal (data/kia/neonatal.csv)
-	Konsil        []SistemKonsil             // penyakit Konsil menurut sistem tubuh (data/klinis/konsil-penyakit.csv)
-	Gizi          []BagianGizi               // isian asuhan gizi (data/klinis/gizi-asuhan.csv)
-	KenaikanBB    []KenaikanBBHamil          // kenaikan berat badan hamil menurut IMT (data/klinis/kenaikan-bb-hamil.csv)
-	Askep         []DiagnosisAskep           // contoh asuhan keperawatan (data/klinis/askep-contoh.csv)
-	Ambang        map[string][]Ambang        // ambang klasifikasi CKG berversi
-	Lansia        *lansia.Instrumen          // SKILAS dan AKS (CKG lansia)
-	Antro         *antropometri.Standar      // Standar Antropometri Anak (CKG balita dan sekolah)
-	GiziAnak      map[string][]KategoriGizi  // kategori status gizi anak per kelompok indeks
-	Balita        []ItemBalita               // pemeriksaan pilihan CKG balita
-	AmbangSekolah map[string][]AmbangSekolah // ambang klasifikasi CKG Sekolah berversi
-	Sekolah       []ItemSekolah              // pemeriksaan pilihan CKG Sekolah
-	Lab           []LabDef                   // pemeriksaan laboratorium yang dapat dipesan
-	AturanPaket   []AturanPaketObat          // aturan usulan paket obat retribusi
-	Tindakan      []TindakanDef              // tindakan medis terstruktur
+	icd             []ICD
+	icdByCode       map[string]*ICD
+	tuntas          map[string]bool // kode 3 karakter
+	aliases         []alias
+	obat            []Obat
+	obatByKfa       map[string]*Obat
+	Templates       []Template
+	paket           []PaketItem
+	Frasa           map[string][]Frasa         // per isian
+	Normal          map[string]string          // teks "normal" per isian temuan fisik
+	Vaksin          []Vaksin                   // vaksin program imunisasi (Kunjungan Sehat)
+	ButirANC        []ButirKIA                 // butir layanan ANC terpadu (data/kia/anc.csv)
+	ButirNifas      []ButirKIA                 // butir layanan nifas (data/poned/nifas.csv, Buku KIA)
+	ObatPustu       []ObatPustu                // daftar obat pelimpahan wewenang Pustu
+	KR              KatalogKR                  // pilihan isian kunjungan rumah Pustu (data/klinis/kunjungan-rumah.csv)
+	PTM             []SkriningPTM              // butir skrining PTM dewasa dan lansia (data/klinis/ptm-skrining.csv)
+	PTMInterpretasi []InterpretasiSatusehat    // padanan interpretasi PTM ke SATUSEHAT (data/klinis/ptm-interpretasi-satusehat.csv)
+	MTBS            []DomainMTBS               // bagian pemeriksaan MTBS dan MTBM (data/klinis/mtbs-domain.csv)
+	Gigi            []KondisiGigi              // daftar singkatan odontogram (data/klinis/gigi-kondisi.csv)
+	ButirNeonatal   []ButirKIA                 // butir layanan kunjungan neonatal (data/kia/neonatal.csv)
+	Konsil          []SistemKonsil             // penyakit Konsil menurut sistem tubuh (data/klinis/konsil-penyakit.csv)
+	Gizi            []BagianGizi               // isian asuhan gizi (data/klinis/gizi-asuhan.csv)
+	KenaikanBB      []KenaikanBBHamil          // kenaikan berat badan hamil menurut IMT (data/klinis/kenaikan-bb-hamil.csv)
+	Askep           []DiagnosisAskep           // contoh asuhan keperawatan (data/klinis/askep-contoh.csv)
+	Ambang          map[string][]Ambang        // ambang klasifikasi CKG berversi
+	Lansia          *lansia.Instrumen          // SKILAS dan AKS (CKG lansia)
+	Antro           *antropometri.Standar      // Standar Antropometri Anak (CKG balita dan sekolah)
+	GiziAnak        map[string][]KategoriGizi  // kategori status gizi anak per kelompok indeks
+	Balita          []ItemBalita               // pemeriksaan pilihan CKG balita
+	AmbangSekolah   map[string][]AmbangSekolah // ambang klasifikasi CKG Sekolah berversi
+	Sekolah         []ItemSekolah              // pemeriksaan pilihan CKG Sekolah
+	Lab             []LabDef                   // pemeriksaan laboratorium yang dapat dipesan
+	AturanPaket     []AturanPaketObat          // aturan usulan paket obat retribusi
+	Tindakan        []TindakanDef              // tindakan medis terstruktur
 }
 
 func readCSV(fsys fs.FS, name string) ([]map[string]string, error) {
@@ -187,6 +188,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if c.PTM, err = loadPTM(fsys); err != nil {
+		return nil, err
+	}
+	if c.PTMInterpretasi, err = loadInterpretasiPTM(fsys); err != nil {
 		return nil, err
 	}
 	if c.KR, err = loadKR(fsys); err != nil {

@@ -1,0 +1,41 @@
+versi,parameter,jk,urut,sistem_satusehat,kode_satusehat,padanan_satusehat,label,min,max,satuan,tabel_lampiran
+2024.11,imt,,1,http://snomed.info/sct,717933005,Severe thinness in adulthood,Sangat kurus,0,169,kg/m2,1
+2024.11,imt,,2,http://snomed.info/sct,248342006,Underweight,Kurus,170,184,kg/m2,1
+2024.11,imt,,3,http://snomed.info/sct,43664005,Normal weight,Normal,185,250,kg/m2,1
+2024.11,imt,,4,http://snomed.info/sct,238131007,Overweight,Gemuk (Overweight),251,270,kg/m2,1
+2024.11,imt,,5,http://snomed.info/sct,414915002,Obese,Obese,271,99999,kg/m2,1
+2024.11,lingkar_pinggang,L,1,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,0,899,cm,2
+2024.11,lingkar_pinggang,L,2,http://snomed.info/sct,248311001,Central obesity,Obesitas Sentral,900,99999,cm,2
+2024.11,lingkar_pinggang,P,1,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,0,799,cm,3
+2024.11,lingkar_pinggang,P,2,http://snomed.info/sct,248311001,Central obesity,Obesitas Sentral,800,99999,cm,3
+2024.11,gds,,1,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,0,1399,mg/dL,5
+2024.11,gds,,2,http://snomed.info/sct,714628002,Pre-diabetes,Pre-diabetes,1400,1999,mg/dL,5
+2024.11,gds,,3,http://snomed.info/sct,73211009,Diabetes mellitus,Diabetes,2000,99999,mg/dL,5
+2024.11,gdp,,1,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,700,999,mg/dL,6
+2024.11,gdp,,2,http://snomed.info/sct,714628002,Pre-diabetes,Pre-diabetes,1000,1259,mg/dL,6
+2024.11,gdp,,3,http://snomed.info/sct,73211009,Diabetes mellitus,Diabetes,1260,99999,mg/dL,6
+2024.11,gd2pp,,1,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,700,1399,mg/dL,7
+2024.11,gd2pp,,2,http://snomed.info/sct,714628002,Pre-diabetes,Pre-diabetes,1400,1999,mg/dL,7
+2024.11,gd2pp,,3,http://snomed.info/sct,73211009,Diabetes mellitus,Diabetes,2000,99999,mg/dL,7
+2024.11,hba1c,,1,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,0,56,%,8
+2024.11,hba1c,,2,http://snomed.info/sct,714628002,Pre-diabetes,Pre-diabetes,57,64,%,8
+2024.11,hba1c,,3,http://snomed.info/sct,73211009,Diabetes mellitus,Diabetes,65,99999,%,8
+2024.11,kolesterol_total,,1,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,0,1999,mg/dL,9
+2024.11,kolesterol_total,,2,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,HU,Significantly high,Sedikit Tinggi (Borderline),2000,2399,mg/dL,9
+2024.11,kolesterol_total,,3,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,H,High,Tinggi,2400,99999,mg/dL,9
+2024.11,hdl,,1,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,L,Low,Rendah,0,399,mg/dL,10
+2024.11,hdl,,2,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,400,99999,mg/dL,10
+2024.11,ldl,,1,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,0,999,mg/dL,11
+2024.11,ldl,,2,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OI000043,LDL mendekati optimal,LDL mendekati optimal (near optimal),1000,1299,mg/dL,11
+2024.11,ldl,,3,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,HU,Significantly high,Sedikit Tinggi (Borderline),1300,1599,mg/dL,11
+2024.11,ldl,,4,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,H,High,Tinggi,1600,1899,mg/dL,11
+2024.11,ldl,,5,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,HH,Critical high,Sangat Tinggi,1900,99999,mg/dL,11
+2024.11,trigliserida,,1,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,0,1499,mg/dL,12
+2024.11,trigliserida,,2,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,HU,Significantly high,Sedikit Tinggi (Borderline),1500,1999,mg/dL,12
+2024.11,trigliserida,,3,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,H,High,Tinggi,2000,4999,mg/dL,12
+2024.11,trigliserida,,4,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,HH,Critical high,Sangat Tinggi,5000,99999,mg/dL,12
+2024.11,tekanan_intraokular,,1,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,100,219,mmHg,22
+2024.11,tekanan_intraokular,,2,http://snomed.info/sct,23986001,Glaucoma,Glaukoma,220,99999,mmHg,22
+2024.11,risiko_ptm,,1,http://snomed.info/sct,723505004,Low risk,Risiko rendah,0,49,%,25
+2024.11,risiko_ptm,,2,http://snomed.info/sct,25594002,Moderate risk of,Risiko sedang,50,199,%,25
+2024.11,risiko_ptm,,3,http://snomed.info/sct,723509005,High risk,Risiko tinggi,200,99999,%,25
