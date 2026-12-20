@@ -1,0 +1,15 @@
+versi,kelompok_app,hasil_app,parameter_satusehat,kode_satusehat
+2024.11,bb_u,Berat badan sangat kurang,bb_u,OI000007
+2024.11,bb_u,Berat badan kurang,bb_u,248342006
+2024.11,bb_u,Berat badan normal,bb_u,43664005
+2024.11,bb_u,Risiko berat badan lebih,bb_u,OI000010
+2024.11,pb_u,Sangat pendek,pb_tb_u,OI000011
+2024.11,pb_u,Pendek,pb_tb_u,444000005
+2024.11,pb_u,Normal,pb_tb_u,17489000
+2024.11,pb_u,Tinggi,pb_tb_u,83077003
+2024.11,bb_pb,Gizi buruk,bb_pb_tb,OI000001
+2024.11,bb_pb,Gizi kurang,bb_pb_tb,248325000
+2024.11,bb_pb,Gizi baik (normal),bb_pb_tb,248324001
+2024.11,bb_pb,Berisiko gizi lebih,bb_pb_tb,OI000004
+2024.11,bb_pb,Gizi lebih,bb_pb_tb,238131007
+2024.11,bb_pb,Obesitas,bb_pb_tb,414915002

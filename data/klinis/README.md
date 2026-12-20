@@ -103,3 +103,8 @@ AC) belum diisi dan perlu aturan dari Dinkes. Syarat tambahan jenis `naik`: mini
   bila pilihan itu sama satu lawan satu dengan pilihan layar TB (`Opsi*TB` di `tb.go`); pemuat menolak kunci yang tidak ada di layar.
   Teks lampiran disalin apa adanya. Aplikasi hanya mencatat sementara pasien TB (pencatatan resmi di SITB); berkas ini tidak menetapkan
   klasifikasi atau paduan OAT.
+
+- `neonatus-interpretasi-satusehat.csv` dan `status-gizi-anak-satusehat.csv`: padanan dari Lampiran Terminologi Neonatus (Tabel 1–4).
+  Berkas pertama memuat rentang berat badan lahir (gram, bilangan bulat) dan z-score (dikali 100) untuk BB/U, PB/U atau TB/U, dan
+  BB/PB atau BB/TB, berkolom sama dengan `ptm-interpretasi-satusehat.csv`. Berkas kedua menghubungkan kategori status gizi anak di
+  `status-gizi-anak.csv` ke kode lampiran; pemuat menolak kategori atau kode yang tidak ada. IMT/U tidak ada di lampiran ini.

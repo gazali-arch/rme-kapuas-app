@@ -1,0 +1,20 @@
+versi,parameter,jk,urut,sistem_satusehat,kode_satusehat,padanan_satusehat,label,min,max,satuan,tabel_lampiran
+2024.11,berat_lahir,,1,http://snomed.info/sct,276612004,Extremely low birth weight,BLASR (Bayi Berat Lahir Amat Sangat Rendah),0,999,g,1
+2024.11,berat_lahir,,2,http://snomed.info/sct,276611006,Very low birth weight infant,BBLSR (Bayi Berat Lahir Sangat Rendah),1000,1499,g,1
+2024.11,berat_lahir,,3,http://snomed.info/sct,276610007,Low birth weight infant,BBLR (Bayi Berat Lahir Rendah),1500,2499,g,1
+2024.11,berat_lahir,,4,http://snomed.info/sct,276712009,Normal birth weight,BBLC (Bayi Berat Lahir Cukup),2500,3999,g,1
+2024.11,berat_lahir,,5,http://snomed.info/sct,276613009,High birth weight,BBLB (Bayi Berat Lahir Besar),4000,99999,g,1
+2024.11,bb_u,,1,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OI000007,Berat Badan Sangat Kurang,Severely underweight,-99999,-301,{Zscore},2
+2024.11,bb_u,,2,http://snomed.info/sct,248342006,Underweight,Underweight,-300,-201,{Zscore},2
+2024.11,bb_u,,3,http://snomed.info/sct,43664005,Normal weight,Berat badan normal,-200,100,{Zscore},2
+2024.11,bb_u,,4,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OI000010,Risiko Berat Badan Lebih,Risiko berat badan lebih,101,99999,{Zscore},2
+2024.11,pb_tb_u,,1,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OI000011,Sangat Pendek,Severely stunted,-99999,-301,{Zscore},3
+2024.11,pb_tb_u,,2,http://snomed.info/sct,444000005,Short stature for age,Pendek,-300,-201,{Zscore},3
+2024.11,pb_tb_u,,3,http://snomed.info/sct,17489000,Body height normal for age,Normal,-200,300,{Zscore},3
+2024.11,pb_tb_u,,4,http://snomed.info/sct,83077003,Tall for age,Tinggi,301,99999,{Zscore},3
+2024.11,bb_pb_tb,,1,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OI000001,Gizi Buruk,Gizi Buruk,-99999,-301,{Zscore},4
+2024.11,bb_pb_tb,,2,http://snomed.info/sct,248325000,Undernourished,Gizi Kurang,-300,-201,{Zscore},4
+2024.11,bb_pb_tb,,3,http://snomed.info/sct,248324001,Well nourished,Well nourished,-200,100,{Zscore},4
+2024.11,bb_pb_tb,,4,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OI000004,Risiko Gizi Lebih,Risiko Gizi Lebih,101,200,{Zscore},4
+2024.11,bb_pb_tb,,5,http://snomed.info/sct,238131007,Overweight,Gizi Lebih,201,300,{Zscore},4
+2024.11,bb_pb_tb,,6,http://snomed.info/sct,414915002,Obese,Obesitas,301,99999,{Zscore},4
