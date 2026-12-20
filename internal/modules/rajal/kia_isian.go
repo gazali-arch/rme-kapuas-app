@@ -28,9 +28,14 @@ type IsianKIA struct {
 	Bagian, Kode, Label, Jenis, Satuan, Sumber string
 	Pilihan                                    []string
 	Min, Maks                                  int
+	DiPONED                                    bool // dipakai juga pada kunjungan nifas di modul PONED (kolom ranap bukan "tidak")
 }
 
 var jenisKIA = map[string]bool{"angka": true, "desimal": true, "pilihan": true, "tanggal": true, "jam": true, "teks": true}
+
+// MuatIsianKIA membaca isian terstruktur nifas dan neonatus dari data/klinis. Dipakai modul PONED agar kunjungan nifas
+// memakai definisi isian yang sama dengan Kunjungan Sehat.
+func MuatIsianKIA(fsys fs.FS) ([]IsianKIA, error) { return loadIsianKIA(fsys) }
 
 func loadIsianKIA(fsys fs.FS) ([]IsianKIA, error) {
 	const nama = "nifas-neonatus-isian.csv"
@@ -41,7 +46,8 @@ func loadIsianKIA(fsys fs.FS) ([]IsianKIA, error) {
 	out := make([]IsianKIA, 0, len(rows))
 	ada := map[string]bool{}
 	for _, r := range rows {
-		x := IsianKIA{Bagian: r["bagian"], Kode: r["kode"], Label: r["label"], Jenis: r["jenis"], Satuan: r["satuan"], Sumber: r["sumber"]}
+		x := IsianKIA{Bagian: r["bagian"], Kode: r["kode"], Label: r["label"], Jenis: r["jenis"], Satuan: r["satuan"], Sumber: r["sumber"],
+			DiPONED: r["ranap"] != "tidak"}
 		if r["pilihan"] != "" {
 			x.Pilihan = strings.Split(r["pilihan"], ";")
 		}
@@ -161,21 +167,7 @@ func (c *Catalog) PeringatanKIA(e Encounter) []Peringatan {
 		if f["pnc_tgl_persalinan"] == "" || f["pnc_gravida"] == "" || f["pnc_partus"] == "" || f["pnc_abortus"] == "" {
 			add("pnc-persalinan", "Nifas: tanggal persalinan, gravida, partus, dan abortus belum lengkap (diperlukan untuk SATUSEHAT PNC).")
 		}
-		if f["pnc_infeksi_perineum"] == "Ya" {
-			add("pnc-infeksi-perineum", "Nifas: tanda infeksi perineum tercatat. Tinjau tindak lanjut atau rujukan.")
-		}
-		if f["pnc_infeksi_sc"] == "Ya" {
-			add("pnc-infeksi-sc", "Nifas: tanda infeksi luka jahitan sectio caesaria tercatat. Tinjau tindak lanjut atau rujukan.")
-		}
-		if f["pnc_lokhia_bau"] == "Ya" {
-			add("pnc-lokhia-bau", "Nifas: lokhia berbau tercatat. Tinjau tindak lanjut atau rujukan.")
-		}
-		if v := f["pnc_payudara"]; v != "" && v != "Normal" {
-			add("pnc-payudara", "Nifas: kondisi payudara \""+strings.ToLower(v)+"\" tercatat. Tinjau tindak lanjut.")
-		}
-		if f["pnc_bak"] == "Tidak" {
-			add("pnc-bak", "Nifas: buang air kecil belum normal. Tinjau tindak lanjut.")
-		}
+		w = append(w, TandaNifas(f)...)
 	}
 	if contains(e.Multi["layanan"], "neonatal") {
 		if f["neo_bbl"] == "" {
@@ -210,4 +202,27 @@ func (c *Catalog) susunBlokKIA(bagian string, f, err map[string]string) blokKIA 
 		}
 	}
 	return b
+}
+
+// TandaNifas memberi peringatan lunak dari isian pemeriksaan nifas (tanda infeksi, lokhia berbau, payudara, buang air kecil).
+// Dipakai Kunjungan Sehat dan kunjungan nifas di modul PONED. Tidak ada ambang klinis: hanya isian yang dipilih petugas.
+func TandaNifas(f map[string]string) []Peringatan {
+	var w []Peringatan
+	add := func(k, pesan string) { w = append(w, Peringatan{k, pesan, "sehat"}) }
+	if f["pnc_infeksi_perineum"] == "Ya" {
+		add("pnc-infeksi-perineum", "Nifas: tanda infeksi perineum tercatat. Tinjau tindak lanjut atau rujukan.")
+	}
+	if f["pnc_infeksi_sc"] == "Ya" {
+		add("pnc-infeksi-sc", "Nifas: tanda infeksi luka jahitan sectio caesaria tercatat. Tinjau tindak lanjut atau rujukan.")
+	}
+	if f["pnc_lokhia_bau"] == "Ya" {
+		add("pnc-lokhia-bau", "Nifas: lokhia berbau tercatat. Tinjau tindak lanjut atau rujukan.")
+	}
+	if v := f["pnc_payudara"]; v != "" && v != "Normal" {
+		add("pnc-payudara", "Nifas: kondisi payudara \""+strings.ToLower(v)+"\" tercatat. Tinjau tindak lanjut.")
+	}
+	if f["pnc_bak"] == "Tidak" {
+		add("pnc-bak", "Nifas: buang air kecil belum normal. Tinjau tindak lanjut.")
+	}
+	return w
 }

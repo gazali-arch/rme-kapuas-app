@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 )
 
 // FieldIsian adalah satu isian formulir berbasis data (catatan persalinan, bayi baru lahir). Jenis: teks, baris,
@@ -63,6 +65,9 @@ func (m *Master) muatPoned(fsys fs.FS) error {
 	if m.BayiIsian, err = muatIsian(fsys, "data/poned/bayi.csv"); err != nil {
 		return err
 	}
+	if m.PNCIsian, err = muatPNCIsian(fsys); err != nil {
+		return err
+	}
 	rows, err := bacaCSV(fsys, "data/poned/pilihan.csv", 5)
 	if err != nil {
 		return err
@@ -105,6 +110,57 @@ func (m *Master) muatPoned(fsys fs.FS) error {
 		}
 	}
 	return nil
+}
+
+// muatPNCIsian memuat isian hasil pemeriksaan nifas dari definisi bersama dengan Kunjungan Sehat
+// (data/klinis/nifas-neonatus-isian.csv). Isian yang sudah punya tempat sendiri pada kunjungan nifas PONED (tanggal
+// persalinan dan gravida, partus, abortus dari catatan persalinan; jumlah perdarahan) dilewati lewat kolom ranap.
+func muatPNCIsian(fsys fs.FS) ([]BagianIsian, error) {
+	semua, err := rajal.MuatIsianKIA(fsys)
+	if err != nil {
+		return nil, fmt.Errorf("isian nifas untuk PONED: %w", err)
+	}
+	b := BagianIsian{Kode: "pnc", Label: "Hasil pemeriksaan nifas (Playbook SATUSEHAT PNC)"}
+	for _, x := range semua {
+		if x.Bagian != rajal.KIANifas || !x.DiPONED {
+			continue
+		}
+		f := FieldIsian{Kode: x.Kode, Label: x.Label, Pilihan: x.Pilihan, Sumber: ""}
+		switch x.Jenis {
+		case "pilihan":
+			f.Jenis = "pilihan"
+		case "teks":
+			f.Jenis = "baris"
+		default:
+			return nil, fmt.Errorf("nifas-neonatus-isian.csv: isian %q berjenis %q belum didukung pada kunjungan nifas PONED", x.Kode, x.Jenis)
+		}
+		b.Field = append(b.Field, f)
+	}
+	if len(b.Field) == 0 {
+		return nil, fmt.Errorf("nifas-neonatus-isian.csv: tidak ada isian nifas untuk PONED")
+	}
+	return []BagianIsian{b}, nil
+}
+
+// LabelPNC mengembalikan label isian hasil pemeriksaan nifas, atau kodenya bila tidak dikenal.
+func (m *Master) LabelPNC(kode string) string {
+	for _, b := range m.PNCIsian {
+		for _, f := range b.Field {
+			if f.Kode == kode {
+				return f.Label
+			}
+		}
+	}
+	return kode
+}
+
+// PeringatanNifas menyusun peringatan lunak dari isian hasil pemeriksaan satu kunjungan nifas.
+func (m *Master) PeringatanNifas(k KunjunganNifas) []string {
+	var out []string
+	for _, w := range rajal.TandaNifas(k.Isian) {
+		out = append(out, w.Pesan)
+	}
+	return out
 }
 
 // OpsiPoned mencari pilihan PONED.
