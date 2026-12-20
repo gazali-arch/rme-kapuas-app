@@ -27,6 +27,14 @@ var (
 	OpsiHasilBTA     = []string{"Negatif", "Positif"}
 	OpsiHIVTB        = []string{"Belum ditawarkan", "Tes HIV dilakukan, hasil negatif", "Tes HIV dilakukan, hasil positif", "Menolak tes", "Hasil negatif dalam 2 bulan terakhir"}
 	OpsiKlasifikasiB = []string{"Terkonfirmasi bakteriologis", "Terdiagnosis klinis"}
+	// Riwayat pengobatan menurut PNPK TB 2019 hlm. 16-17 (kasus baru, lalu kasus dengan riwayat pengobatan).
+	OpsiRiwayatTB  = []string{"Kasus baru (belum pernah mendapat OAT 1 bulan atau lebih)", "Kambuh", "Pengobatan setelah gagal", "Setelah loss to follow up", "Kasus lain-lain", "Riwayat pengobatan tidak diketahui"}
+	OpsiLokasiTB   = []string{"TB paru", "TB ekstra paru"}
+	OpsiYaTidakTB  = []string{"Ya", "Tidak", "Tidak diketahui"}
+	OpsiHamilTB    = []string{"Hamil", "Tidak hamil", "Tidak berlaku"}
+	OpsiTuberkulin = []string{"Positif", "Negatif", "Tidak dilakukan"}
+	// Hasil pengobatan menurut PNPK TB 2019 Tabel 3.3.
+	OpsiHasilAkhirTB = []string{"Sembuh", "Pengobatan lengkap", "Pengobatan gagal", "Meninggal", "Putus obat", "Tidak dievaluasi"}
 )
 
 const (
@@ -36,7 +44,10 @@ const (
 
 // KodeTB mengembalikan seluruh isian bagian TB (daftar putih penyimpanan).
 func (c *Catalog) KodeTB() []string {
-	out := []string{"tb_kontak", "tb_periksa", "tb_hasil_tcm", "tb_hasil_bta", "tb_foto", "tb_hiv", "tb_klasifikasi", "tb_sitb", "tb_catatan"}
+	out := []string{"tb_kontak", "tb_periksa", "tb_hasil_tcm", "tb_hasil_bta", "tb_foto", "tb_hiv", "tb_klasifikasi", "tb_sitb", "tb_catatan",
+		// Variabel Modul Tuberkulosis SATUSEHAT yang dicatat sementara di RME (playbook TB, Tabel 2).
+		"tb_riwayat", "tb_lokasi", "tb_dm", "tb_hamil", "tb_tcm_kode", "tb_tuberkulin", "tb_skor_anak", "tb_bcg",
+		"tb_hiv_edukasi_tgl", "tb_oat_panduan", "tb_oat_mulai", "tb_hasil_akhir", "tb_hasil_akhir_tgl"}
 	for _, g := range GejalaTB {
 		out = append(out, "tb_g_"+g.Kode)
 	}
@@ -100,6 +111,9 @@ func PeringatanTB(e Encounter) []Peringatan {
 	if dx && f["tb_klasifikasi"] == "" {
 		w = append(w, Peringatan{"tb-klasifikasi", "Klasifikasi kasus TB (terkonfirmasi bakteriologis atau terdiagnosis klinis) belum dipilih.", "tb"})
 	}
+	if dx && (f["tb_riwayat"] == "" || f["tb_lokasi"] == "") {
+		w = append(w, Peringatan{"tb-registrasi", "Data registrasi TB belum lengkap: riwayat pengobatan dan lokasi anatomis (paru atau ekstra paru) diperlukan untuk pencatatan di SITB.", "tb"})
+	}
 	if dx && f["tb_sitb"] != "ya" {
 		w = append(w, Peringatan{"tb-sitb", "Kasus TB belum ditandai sudah dicatat di SITB (Sistem Informasi Tuberkulosis). RME hanya pencatat sementara; pencatatan resmi kasus TB ada di SITB.", "tb"})
 	}
@@ -111,11 +125,14 @@ type halamanTB struct {
 	Gejala, Lain                                  []ButirTB
 	Aktif                                         bool // ada diagnosis TB atau isian TB: bagian dibuka
 	Periksa, HasilTCM, HasilBTA, HIV, Klasifikasi []string
+	Riwayat, Lokasi, YaTidak, Hamil, Tuberkulin   []string
+	HasilAkhir                                    []string
 	Utama                                         int
 }
 
 func halamanTBDari(e Encounter) *halamanTB {
 	return &halamanTB{Gejala: GejalaTB[:5], Lain: GejalaTB[5:], Aktif: DxTB(e.Dx) || TBTerisi(e.Fields),
 		Periksa: OpsiPeriksaTB, HasilTCM: OpsiHasilTCM, HasilBTA: OpsiHasilBTA, HIV: OpsiHIVTB, Klasifikasi: OpsiKlasifikasiB,
-		Utama: GejalaUtamaTB(e.Fields)}
+		Riwayat: OpsiRiwayatTB, Lokasi: OpsiLokasiTB, YaTidak: OpsiYaTidakTB, Hamil: OpsiHamilTB, Tuberkulin: OpsiTuberkulin,
+		HasilAkhir: OpsiHasilAkhirTB, Utama: GejalaUtamaTB(e.Fields)}
 }

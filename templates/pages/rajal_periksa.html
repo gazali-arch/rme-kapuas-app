@@ -181,6 +181,20 @@
       <div><label class="form-label" for="gigi_alergi_makanan">Alergi makanan (Tidak Ada atau sebutkan)</label><input class="form-input" id="gigi_alergi_makanan" name="gigi_alergi_makanan" maxlength="200" value="{{index .F "gigi_alergi_makanan"}}"></div>
     </div>
 
+    <div class="row2">
+      <div><label class="form-label" for="gigi_rhesus">Rhesus</label><select class="form-select" id="gigi_rhesus" name="gigi_rhesus"><option value="">–</option>{{range .Gigi.Rhesus}}<option {{if eq . (index $.F "gigi_rhesus")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="gigi_hamil">Status kehamilan</label><select class="form-select" id="gigi_hamil" name="gigi_hamil"><option value="">–</option>{{range .Gigi.Hamil}}<option {{if eq . (index $.F "gigi_hamil")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    </div>
+
+    <h3 class="h-sub">Oral Hygiene Index Simplified (OHIS)</h3>
+    <p class="muted small">Skor total debris indeks (DI) dan kalkulus indeks (CI), masing-masing 0 sampai 3. Skor total OHIS dijumlahkan otomatis. Interpretasi dipilih dokter gigi.</p>
+    <div class="row2">
+      <div><label class="form-label" for="gigi_di">Skor total debris indeks (DI)</label><input class="form-input mono" id="gigi_di" name="gigi_di" inputmode="decimal" maxlength="3" value="{{index .F "gigi_di"}}"></div>
+      <div><label class="form-label" for="gigi_ci">Skor total kalkulus indeks (CI)</label><input class="form-input mono" id="gigi_ci" name="gigi_ci" inputmode="decimal" maxlength="3" value="{{index .F "gigi_ci"}}"></div>
+      <div><span class="form-label">Skor total OHIS (otomatis)</span><p class="mono imt">{{if .Gigi.TotalOHIS}}{{.Gigi.TotalOHIS}}{{else}}—{{end}}</p></div>
+      <div><label class="form-label" for="gigi_ohis_interpretasi">Interpretasi OHIS</label><select class="form-select" id="gigi_ohis_interpretasi" name="gigi_ohis_interpretasi"><option value="">–</option>{{range .Gigi.OHIS}}<option {{if eq . (index $.F "gigi_ohis_interpretasi")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    </div>
+
     <h3 class="h-sub">Odontogram gigi tetap</h3>
     <p class="muted small">Baris atas: gigi atas kanan ke kiri pasien (18–11, 21–28). Baris bawah: gigi bawah (48–41, 31–38).</p>
     <table class="lk-tbl compact">
@@ -225,6 +239,11 @@
       <div><label class="form-label" for="gigi_lain">Lain-lain</label><input class="form-input" id="gigi_lain" name="gigi_lain" maxlength="300" value="{{index .F "gigi_lain"}}"></div>
       <div><label class="form-label" for="gigi_foto">Jumlah foto (digital atau intraoral)</label><input class="form-input" id="gigi_foto" name="gigi_foto" inputmode="numeric" maxlength="3" value="{{index .F "gigi_foto"}}"></div>
       <div><label class="form-label" for="gigi_rontgen">Jumlah foto rontgen (dental, PA, OPG, Ceph)</label><input class="form-input" id="gigi_rontgen" name="gigi_rontgen" inputmode="numeric" maxlength="3" value="{{index .F "gigi_rontgen"}}"></div>
+    </div>
+
+    <div class="row2">
+      <div><label class="form-label" for="gigi_bahan_restorasi">Bahan restorasi</label><input class="form-input" id="gigi_bahan_restorasi" name="gigi_bahan_restorasi" maxlength="200" value="{{index .F "gigi_bahan_restorasi"}}"></div>
+      <div><label class="form-label" for="gigi_bahan_protesa">Bahan protesa</label><input class="form-input" id="gigi_bahan_protesa" name="gigi_bahan_protesa" maxlength="200" value="{{index .F "gigi_bahan_protesa"}}"></div>
     </div>
 
     <h3 class="h-sub">D, M, F</h3>
@@ -272,6 +291,23 @@
       <div><label class="form-label" for="tb_foto">Foto toraks (ringkas)</label><input class="form-input" id="tb_foto" name="tb_foto" maxlength="300" value="{{index .F "tb_foto"}}"></div>
       <div><label class="form-label" for="tb_hiv">Status HIV</label><select class="form-select" id="tb_hiv" name="tb_hiv"><option value="">–</option>{{range .TB.HIV}}<option {{if eq . (index $.F "tb_hiv")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
       <div><label class="form-label" for="tb_klasifikasi">Klasifikasi kasus</label><select class="form-select" id="tb_klasifikasi" name="tb_klasifikasi"><option value="">–</option>{{range .TB.Klasifikasi}}<option {{if eq . (index $.F "tb_klasifikasi")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+    </div>
+    <h3 class="h-sub">Data registrasi dan pengobatan (untuk SITB)</h3>
+    <p class="muted small">Variabel Modul Tuberkulosis SATUSEHAT. Pilihan riwayat pengobatan dan hasil akhir mengikuti PNPK TB 2019. Panduan dan lama OAT ditetapkan dokter; RME hanya mencatat.</p>
+    <div class="row2">
+      <div><label class="form-label" for="tb_riwayat">Klasifikasi menurut riwayat pengobatan</label><select class="form-select" id="tb_riwayat" name="tb_riwayat"><option value="">–</option>{{range .TB.Riwayat}}<option {{if eq . (index $.F "tb_riwayat")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="tb_lokasi">Lokasi anatomis</label><select class="form-select" id="tb_lokasi" name="tb_lokasi"><option value="">–</option>{{range .TB.Lokasi}}<option {{if eq . (index $.F "tb_lokasi")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="tb_dm">Riwayat diabetes melitus</label><select class="form-select" id="tb_dm" name="tb_dm"><option value="">–</option>{{range .TB.YaTidak}}<option {{if eq . (index $.F "tb_dm")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="tb_hamil">Status kehamilan</label><select class="form-select" id="tb_hamil" name="tb_hamil"><option value="">–</option>{{range .TB.Hamil}}<option {{if eq . (index $.F "tb_hamil")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="tb_tcm_kode">Kode unik TCM</label><input class="form-input" id="tb_tcm_kode" name="tb_tcm_kode" maxlength="40" value="{{index .F "tb_tcm_kode"}}"></div>
+      <div><label class="form-label" for="tb_tuberkulin">Uji tuberkulin (anak)</label><select class="form-select" id="tb_tuberkulin" name="tb_tuberkulin"><option value="">–</option>{{range .TB.Tuberkulin}}<option {{if eq . (index $.F "tb_tuberkulin")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="tb_skor_anak">Jumlah skoring TBC anak</label><input class="form-input" id="tb_skor_anak" name="tb_skor_anak" inputmode="numeric" maxlength="2" value="{{index .F "tb_skor_anak"}}"></div>
+      <div><label class="form-label" for="tb_bcg">Imunisasi BCG (anak)</label><select class="form-select" id="tb_bcg" name="tb_bcg"><option value="">–</option>{{range .TB.YaTidak}}<option {{if eq . (index $.F "tb_bcg")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="tb_hiv_edukasi_tgl">Tanggal edukasi tes HIV</label><input class="form-input" type="date" id="tb_hiv_edukasi_tgl" name="tb_hiv_edukasi_tgl" value="{{index .F "tb_hiv_edukasi_tgl"}}"></div>
+      <div><label class="form-label" for="tb_oat_panduan">Panduan OAT (ditetapkan dokter)</label><input class="form-input" id="tb_oat_panduan" name="tb_oat_panduan" maxlength="100" value="{{index .F "tb_oat_panduan"}}"></div>
+      <div><label class="form-label" for="tb_oat_mulai">Tanggal mulai pengobatan</label><input class="form-input" type="date" id="tb_oat_mulai" name="tb_oat_mulai" value="{{index .F "tb_oat_mulai"}}"></div>
+      <div><label class="form-label" for="tb_hasil_akhir">Hasil akhir pengobatan</label><select class="form-select" id="tb_hasil_akhir" name="tb_hasil_akhir"><option value="">–</option>{{range .TB.HasilAkhir}}<option {{if eq . (index $.F "tb_hasil_akhir")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      <div><label class="form-label" for="tb_hasil_akhir_tgl">Tanggal akhir pengobatan</label><input class="form-input" type="date" id="tb_hasil_akhir_tgl" name="tb_hasil_akhir_tgl" value="{{index .F "tb_hasil_akhir_tgl"}}"></div>
     </div>
     <label class="check"><input type="checkbox" name="tb_sitb" value="ya" {{if eq (index .F "tb_sitb") "ya"}}checked{{end}}> Kasus sudah dicatat di SITB oleh pengelola program TB</label>
     <div><label class="form-label" for="tb_catatan">Catatan TB</label><textarea class="form-input" id="tb_catatan" name="tb_catatan" rows="2" maxlength="1000">{{index .F "tb_catatan"}}</textarea></div>

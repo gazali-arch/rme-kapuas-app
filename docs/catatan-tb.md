@@ -14,6 +14,15 @@ Pencatatan resmi kasus TB ada di SITB (Sistem Informasi Tuberkulosis) yang dikel
 
 **Daftar pasien TB** (`/rme/poli/tb`, tautan "Pasien TB" di antrean poli): kunjungan terduga atau pasien TB pada rentang tanggal (bawaan: bulan berjalan), lengkap dengan NIK, hasil TCM/BTA, status HIV, dan penanda SITB, supaya petugas dapat menyalin ke SITB. Data sensitif: hanya peran pemeriksa (dokter, dokter gigi, perawat, bidan, nakes Pustu di desanya), hanya Puskesmas sendiri, dan pembukaan daftar tercatat pada audit.
 
+## Penyesuaian dengan Playbook SATUSEHAT Tuberkulosis (Desember 2026)
+Playbook (repo referensi `satusehat/interoperabilitas/playbook-tuberkulosis.pdf`, disunting 15 Desember 2024) memakai identifier SITB pada contoh uji
+(`http://sys-ids.kemkes.go.id/sitb/{org-id}`), sehingga jalur bridging ke SITB kemungkinan lewat SATUSEHAT. Variabel tambahan yang kini dicatat:
+klasifikasi riwayat pengobatan, lokasi anatomis, riwayat DM, status kehamilan, kode unik TCM, uji tuberkulin, skoring TBC anak, imunisasi BCG,
+tanggal edukasi tes HIV, panduan OAT dan tanggal mulai (ditetapkan dokter), hasil akhir pengobatan dan tanggalnya. Pilihan riwayat pengobatan dan hasil
+akhir mengikuti PNPK TB 2019. Belum dicatat: kriteria terduga TB dan terduga RO (QuestionnaireResponse), hasil TCM XDR, LPA, biakan, uji kepekaan, PCR,
+register laboratorium (nomor, dokter pengirim, tanggal), bentuk OAT, dan data dosis harian. Kode terminologi tiap variabel ada pada playbook dan
+belum dipetakan.
+
 ## Sengaja tidak dibuat
 - Dosis OAT, rejimen, TPT, dan skoring TB anak. Tabelnya bukan teks yang terbaca andal, dan harus ditetapkan dokter atau juknis resmi.
 - Order TCM dan BTA ke laboratorium. Katalog lab aplikasi baru memuat pemeriksaan PoCT; TCM dan BTA perlu keputusan tingkat laboratorium dan alat di tiap Puskesmas.

@@ -21,3 +21,16 @@ Sumber: Panduan Rekam Medis Kedokteran Gigi (Kemenkes dan PDGI, 2015), `juknis/g
 - Hitungan D, M, F: gigi hilang tidak dibedakan sebabnya; gigi dengan karies dihitung D walau juga bertambal. Aturan ini asumsi agen, perlu dikonfirmasi drg.
 - Persetujuan tindakan (informed consent) dan penolakan tindakan pada panduan hlm. 22-25 belum dibuat.
 - Pemetaan kode singkatan ke SNOMED atau tindakan KPTL belum ada.
+
+## Penyesuaian dengan Playbook SATUSEHAT Gigi (Desember 2026)
+
+Playbook (repo referensi `satusehat/interoperabilitas/playbook-gigi.pdf`, disunting 2 Oktober 2025) memuat variabel yang kini dicatat:
+golongan darah, rhesus, status kehamilan, skor total debris indeks (DI), skor total kalkulus indeks (CI), skor total OHIS (dijumlahkan otomatis),
+interpretasi OHIS (Baik, Sedang atau cukup baik, Buruk), odontogram (nomor FDI, permukaan, keadaan gigi, bahan restorasi, restorasi, bahan protesa,
+protesa), oklusi, torus palatinus dan mandibularis, palatum, diastema, gigi anomali, kondisi gigi dan mulut lainnya, jumlah gigi decayed, missing,
+filled, dokter pemeriksa dan tanggal.
+
+Belum sesuai: (1) daftar kode SNOMED keadaan gigi, restorasi, dan protesa pada Lampiran 5-9 playbook tidak ada pada berkas yang tersimpan, jadi singkatan
+panduan rekam medis (car, amf, dan seterusnya) belum dipetakan ke kode; (2) skor DI dan CI diisi sebagai total, belum per gigi indeks; (3) batas skor
+interpretasi OHIS tidak tercantum pada playbook, jadi dipilih dokter gigi.
+

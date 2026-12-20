@@ -17,7 +17,7 @@ func TestKatalogGigi(t *testing.T) {
 	if n := len(rajal.SemuaGigi()); n != 52 {
 		t.Errorf("jumlah gigi FDI = %d, want 52 (32 tetap + 20 susu)", n)
 	}
-	if n := len(c.KodeGigi()); n != 52+6+23 {
+	if n := len(c.KodeGigi()); n != 52+6+23+7 {
 		t.Errorf("isian gigi = %d", n)
 	}
 	ada := map[string]bool{}
@@ -91,5 +91,26 @@ func TestPakaiGigi(t *testing.T) {
 	}
 	if rajal.PakaiGigi(loket.Kunjungan{PoliKode: "GIGI", TitikLayanan: "pustu"}) || rajal.PakaiGigi(loket.Kunjungan{PoliKode: "UMUM"}) {
 		t.Error("Pustu dan poli lain tidak memakai rekam medis gigi")
+	}
+}
+
+func TestOHISGigi(t *testing.T) {
+	c := katalog(t)
+	if got := rajal.TotalOHIS(map[string]string{"gigi_di": "1,2", "gigi_ci": "0,8"}); got != "2" {
+		t.Errorf("total OHIS 1,2 + 0,8 = %q, want 2", got)
+	}
+	if got := rajal.TotalOHIS(map[string]string{"gigi_di": "1,5", "gigi_ci": "0,3"}); got != "1,8" {
+		t.Errorf("total OHIS 1,5 + 0,3 = %q, want 1,8", got)
+	}
+	if got := rajal.TotalOHIS(map[string]string{"gigi_di": "1,5"}); got != "" {
+		t.Errorf("CI kosong, total harus kosong: %q", got)
+	}
+	e := rajal.Encounter{Fields: map[string]string{"gigi_alergi_obat": "Tidak Ada", "gigi_11": "sou", "gigi_di": "3,5", "gigi_ci": "abc"}}
+	var kode []string
+	for _, w := range c.PeringatanGigi(e) {
+		kode = append(kode, w.Kode)
+	}
+	if got := strings.Join(kode, ","); got != "gigi-ohis-gigi_di,gigi-ohis-gigi_ci" {
+		t.Errorf("peringatan OHIS = %q", got)
 	}
 }
