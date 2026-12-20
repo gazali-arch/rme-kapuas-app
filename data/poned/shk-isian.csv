@@ -1,0 +1,20 @@
+versi,bagian,bagian_label,kode,label,jenis,pilihan,sumber
+2026.1,sampel,Data sampel dan riwayat (rujukan spesimen),tgl_kirim,Waktu sampel dikirim,waktu,,Playbook SATUSEHAT SHK Tabel 2
+2026.1,sampel,Data sampel dan riwayat (rujukan spesimen),kelainan_jenis,Jenis kelainan bawaan bayi (bila ada),baris,,Playbook SATUSEHAT SHK Tabel 2
+2026.1,sampel,Data sampel dan riwayat (rujukan spesimen),penyakit_bayi,Riwayat penyakit bayi (bila bayi sakit),baris,,Playbook SATUSEHAT SHK Tabel 2
+2026.1,sampel,Data sampel dan riwayat (rujukan spesimen),obat_bayi,Jenis dan dosis obat yang diminum bayi,baris,,Playbook SATUSEHAT SHK Tabel 2; Postman SATUSEHAT SHK
+2026.1,sampel,Data sampel dan riwayat (rujukan spesimen),obat_ibu,Jenis dan dosis obat anti tiroid yang diminum ibu,baris,,Playbook SATUSEHAT SHK Tabel 2; Postman SATUSEHAT SHK
+2026.1,sampel,Data sampel dan riwayat (rujukan spesimen),transfusi_terakhir,Waktu terakhir ibu menerima transfusi darah,waktu,,Playbook SATUSEHAT SHK Tabel 2
+2026.1,penerimaan,Penerimaan sampel di laboratorium,tgl_terima,Waktu sampel diterima laboratorium,waktu,,Playbook SATUSEHAT SHK Tabel 2
+2026.1,penerimaan,Penerimaan sampel di laboratorium,kelayakan,Kelayakan sampel,pilihan,Layak;Tidak layak,Playbook SATUSEHAT SHK Tabel 2
+2026.1,penerimaan,Penerimaan sampel di laboratorium,alasan_tolak,Alasan sampel tidak layak,baris,,Playbook SATUSEHAT SHK Tabel 2
+2026.1,skrining,Hasil skrining awal TSH (bercak darah kering),tsh_tgl_periksa,Waktu pemeriksaan,waktu,,Playbook SATUSEHAT SHK Tabel 2
+2026.1,skrining,Hasil skrining awal TSH (bercak darah kering),tsh_nilai,TSH skrining (mIU/L),desimal,,Postman SATUSEHAT SHK (LOINC 29575-8)
+2026.1,skrining,Hasil skrining awal TSH (bercak darah kering),tsh_interp,Interpretasi TSH skrining (menurut laboratorium),pilihan,Normal;Tinggi;Rendah,"Postman SATUSEHAT SHK (v3 ObservationInterpretation N, H, L)"
+2026.1,skrining,Hasil skrining awal TSH (bercak darah kering),tsh_tgl_hasil,Waktu hasil keluar,waktu,,Playbook SATUSEHAT SHK Tabel 2
+2026.1,konfirmasi,Tes konfirmasi (serum),konf_tsh_nilai,TSH konfirmasi (mIU/L),desimal,,Postman SATUSEHAT SHK (LOINC 3016-3)
+2026.1,konfirmasi,Tes konfirmasi (serum),konf_tsh_interp,Interpretasi TSH konfirmasi,pilihan,Normal;Tinggi;Rendah,Postman SATUSEHAT SHK
+2026.1,konfirmasi,Tes konfirmasi (serum),konf_ft4_nilai,Free T4 konfirmasi (ng/dL),desimal,,Postman SATUSEHAT SHK (LOINC 83122-2)
+2026.1,konfirmasi,Tes konfirmasi (serum),konf_ft4_interp,Interpretasi Free T4 konfirmasi,pilihan,Normal;Tinggi;Rendah,Postman SATUSEHAT SHK
+2026.1,konfirmasi,Tes konfirmasi (serum),konf_tgl_hasil,Waktu hasil konfirmasi keluar,waktu,,Playbook SATUSEHAT SHK Tabel 2
+2026.1,diagnosis,Diagnosis akhir (ditetapkan dokter atau spesialis anak),diagnosis,Diagnosis akhir,pilihan,Belum ditetapkan;Bukan hipotiroid kongenital;Hipotiroid kongenital,Postman SATUSEHAT SHK (ICD-10 E03.1)

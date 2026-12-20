@@ -298,6 +298,7 @@ var (
 	ErrBukanUnitAsal = errors.New("kunjungan tidak ditemukan pada Puskesmas ini")
 	ErrAngka         = errors.New("isi dengan bilangan bulat")
 	ErrWaktu         = errors.New("isi tanggal dan jam dengan benar")
+	ErrDesimal       = errors.New("isi angka dengan paling banyak dua angka di belakang koma")
 )
 
 // Penyimpan menyimpan rawat inap secara permanen; ditulis lebih dulu, memori diubah bila penulisan berhasil.

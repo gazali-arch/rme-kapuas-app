@@ -276,5 +276,28 @@ func (m *Master) PeringatanBayi(b Bayi, now time.Time) []string {
 	} else if b.SHK.UmurJam < shk.Min || b.SHK.UmurJam > shk.Max {
 		out = append(out, fmt.Sprintf("Sampel SHK diambil pada umur %d jam, di luar anjuran %d–%d jam", b.SHK.UmurJam, shk.Min, shk.Max))
 	}
+	if b.SHK != nil {
+		out = append(out, peringatanHasilSHK(b.SHK)...)
+	}
+	return out
+}
+
+// peringatanHasilSHK menyusun peringatan dari data sampel dan hasil SHK. Interpretasi (normal, tinggi, rendah) berasal dari
+// laboratorium; aplikasi tidak membandingkan nilai dengan ambang.
+func peringatanHasilSHK(x *SHK) []string {
+	var out []string
+	i := x.Isian
+	if i["kelayakan"] == "Tidak layak" {
+		out = append(out, "Sampel SHK tidak layak: ambil sampel ulang dan catat pengirimannya (urutan pengiriman berikutnya)")
+	}
+	if (i["tsh_nilai"] != "" && i["tsh_interp"] == "") || (i["tsh_nilai"] == "" && i["tsh_interp"] != "") {
+		out = append(out, "Hasil TSH skrining belum lengkap: isi nilai dan interpretasi laboratorium")
+	}
+	if i["tsh_interp"] == "Tinggi" && i["konf_tsh_nilai"] == "" && i["konf_ft4_nilai"] == "" {
+		out = append(out, "TSH skrining tinggi: rujuk bayi untuk tes konfirmasi (TSH dan Free T4 serum) dan tata laksana oleh spesialis anak (KMK 84/2026 Juknis CKG)")
+	}
+	if i["diagnosis"] == "Hipotiroid kongenital" {
+		out = append(out, "Diagnosis hipotiroid kongenital tercatat: pastikan bayi dalam tata laksana spesialis anak")
+	}
 	return out
 }

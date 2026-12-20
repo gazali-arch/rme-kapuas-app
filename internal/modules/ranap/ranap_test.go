@@ -570,3 +570,108 @@ func TestKlaimRITP(t *testing.T) {
 		t.Errorf("ubah setelah siap = %v", err)
 	}
 }
+
+func TestSHKDataSampelDanHasil(t *testing.T) {
+	m := master(t)
+	if len(m.SHKIsian) != 5 {
+		t.Errorf("bagian isian SHK = %d, want 5 (sampel, penerimaan, skrining, konfirmasi, diagnosis)", len(m.SHKIsian))
+	}
+	n := 0
+	for _, b := range m.SHKIsian {
+		n += len(b.Field)
+	}
+	if n != 19 {
+		t.Errorf("isian SHK = %d, want 19", n)
+	}
+
+	s, lk, u, r := rawatKebidanan(t)
+	ctx, oleh := context.Background(), audit.Sebagai("bidan")
+	lahir := lk.Now().Add(-5 * time.Hour).In(loket.WIB)
+	in := ranap.IsianBayi{Lahir: lahir.Format(ranap.FormatWaktu), JK: "L", Jenis: "TUNGGAL", AnakKe: "1", Gestasi: "39", BB: "3200", PB: "49", LK: "34", Keadaan: "HIDUP"}
+	if err := s.TambahBayi(ctx, r.ID, u.ID, in, "Bd. Uji", oleh); err != nil {
+		t.Fatal(err)
+	}
+	waktu := func(jam int) string { return lahir.Add(time.Duration(jam) * time.Hour).Format(ranap.FormatWaktu) }
+	simpan := func(isi map[string][]string) error {
+		return s.SimpanSHKIsian(ctx, r.ID, u.ID, 0, isi, "Bd. Uji", oleh)
+	}
+	// Tanpa bukti pengambilan sampel, data sampel dan hasil ditolak.
+	if err := simpan(map[string][]string{"tsh_nilai": {"5"}}); !errors.Is(err, ranap.ErrSHKBelum) {
+		t.Errorf("hasil tanpa bukti sampel = %v", err)
+	}
+	if err := s.SimpanSHK(ctx, r.ID, u.ID, 0, ranap.IsianSHK{Diambil: waktu(1), Status: "DIAMBIL"}, "Bd. Uji", oleh); err != nil {
+		t.Fatal(err)
+	}
+	// Penulisan angka: paling banyak lima angka bulat dan dua angka di belakang koma.
+	for _, v := range []string{"1,234", "abc", "100000", "-1", "1,", ",5"} {
+		if err := simpan(map[string][]string{"tsh_nilai": {v}}); !errors.Is(err, ranap.ErrDesimal) {
+			t.Errorf("TSH %q = %v, want ErrDesimal", v, err)
+		}
+	}
+	if err := simpan(map[string][]string{"tsh_interp": {"Aneh"}}); !errors.Is(err, ranap.ErrPilihan) {
+		t.Errorf("interpretasi tak dikenal = %v", err)
+	}
+	if err := simpan(map[string][]string{"tgl_kirim": {waktu(0)}}); !errors.Is(err, ranap.ErrSHKUrutan) {
+		t.Errorf("waktu kirim sebelum waktu ambil = %v", err)
+	}
+	if err := simpan(map[string][]string{"tgl_kirim": {waktu(2)}, "tgl_terima": {waktu(1)}}); !errors.Is(err, ranap.ErrSHKUrutan) {
+		t.Errorf("waktu terima sebelum waktu kirim = %v", err)
+	}
+	isi := map[string][]string{"tgl_kirim": {waktu(2)}, "tgl_terima": {waktu(3)}, "kelayakan": {"Layak"}, "tsh_tgl_periksa": {waktu(3)},
+		"tsh_nilai": {"99999.99"}, "tsh_interp": {"Tinggi"}, "obat_ibu": {"Contoh obat"}}
+	if err := simpan(isi); err != nil {
+		t.Fatal(err)
+	}
+	x, _ := s.Get(r.ID)
+	b := x.Persalinan.Bayi[0]
+	if b.SHK.Isian["tsh_nilai"] != "99999,99" || b.SHK.Isian["tsh_interp"] != "Tinggi" || b.SHK.Isian["obat_ibu"] != "Contoh obat" {
+		t.Errorf("isian SHK = %v", b.SHK.Isian)
+	}
+	tinggi := func(b ranap.Bayi) bool {
+		for _, w := range m.PeringatanBayi(b, lk.Now()) {
+			if strings.Contains(w, "TSH skrining tinggi") {
+				return true
+			}
+		}
+		return false
+	}
+	if !tinggi(b) {
+		t.Errorf("TSH tinggi tanpa konfirmasi harus diberi peringatan: %v", m.PeringatanBayi(b, lk.Now()))
+	}
+	// Memperbarui bukti pengambilan tidak menghapus data hasil.
+	if err := s.SimpanSHK(ctx, r.ID, u.ID, 0, ranap.IsianSHK{Diambil: waktu(1), Status: "DIKIRIM"}, "Bd. Uji", oleh); err != nil {
+		t.Fatal(err)
+	}
+	x, _ = s.Get(r.ID)
+	if x.Persalinan.Bayi[0].SHK.Isian["tsh_nilai"] != "99999,99" {
+		t.Errorf("hasil hilang saat bukti sampel diperbarui: %v", x.Persalinan.Bayi[0].SHK.Isian)
+	}
+	// Tes konfirmasi mengosongkan peringatan; nilai kosong menghapus isian.
+	if err := simpan(map[string][]string{"konf_tgl_hasil": {waktu(4)}, "konf_ft4_nilai": {"1.1"}, "konf_ft4_interp": {"Rendah"}, "tsh_tgl_hasil": {""}}); err != nil {
+		t.Fatal(err)
+	}
+	x, _ = s.Get(r.ID)
+	b = x.Persalinan.Bayi[0]
+	if tinggi(b) || b.SHK.Isian["konf_ft4_nilai"] != "1,1" {
+		t.Errorf("setelah konfirmasi: %v", b.SHK.Isian)
+	}
+	if err := simpan(map[string][]string{"tsh_nilai": {""}, "tsh_interp": {""}}); err != nil {
+		t.Fatal(err)
+	}
+	x, _ = s.Get(r.ID)
+	if _, ada := x.Persalinan.Bayi[0].SHK.Isian["tsh_nilai"]; ada {
+		t.Error("nilai kosong harus menghapus isian")
+	}
+	// Sampel tidak layak diberi peringatan ambil ulang.
+	if err := simpan(map[string][]string{"kelayakan": {"Tidak layak"}, "alasan_tolak": {"Bercak kurang"}}); err != nil {
+		t.Fatal(err)
+	}
+	x, _ = s.Get(r.ID)
+	ulang := false
+	for _, w := range m.PeringatanBayi(x.Persalinan.Bayi[0], lk.Now()) {
+		ulang = ulang || strings.Contains(w, "tidak layak: ambil sampel ulang")
+	}
+	if !ulang {
+		t.Error("sampel tidak layak harus diberi peringatan")
+	}
+}

@@ -27,7 +27,7 @@ type Batas struct {
 	Satuan, Sumber string
 }
 
-var jenisIsian = map[string]bool{"teks": true, "baris": true, "angka": true, "waktu": true, "pilihan": true, "multi": true}
+var jenisIsian = map[string]bool{"teks": true, "baris": true, "angka": true, "desimal": true, "waktu": true, "pilihan": true, "multi": true}
 
 func muatIsian(fsys fs.FS, nama string) ([]BagianIsian, error) {
 	rows, err := bacaCSV(fsys, nama, 8)
@@ -61,6 +61,9 @@ func (m *Master) muatPoned(fsys fs.FS) error {
 		return err
 	}
 	if m.BayiIsian, err = muatIsian(fsys, "data/poned/bayi.csv"); err != nil {
+		return err
+	}
+	if m.SHKIsian, err = muatIsian(fsys, "data/poned/shk-isian.csv"); err != nil {
 		return err
 	}
 	rows, err := bacaCSV(fsys, "data/poned/pilihan.csv", 5)
@@ -185,6 +188,14 @@ func saringIsian(def []BagianIsian, form map[string][]string) (map[string]string
 						return nil, fmt.Errorf("%s: %w", f.Label, ErrAngka)
 					}
 				}
+			case "desimal":
+				if v != "" {
+					d, ok := normalDesimal(v)
+					if !ok {
+						return nil, fmt.Errorf("%s: %w", f.Label, ErrDesimal)
+					}
+					v = d
+				}
 			case "waktu":
 				if v != "" {
 					if _, err := time.Parse(FormatWaktu, v); err != nil {
@@ -200,6 +211,24 @@ func saringIsian(def []BagianIsian, form map[string][]string) (map[string]string
 		}
 	}
 	return out, nil
+}
+
+// normalDesimal memeriksa bilangan tidak negatif dengan paling banyak lima angka bulat dan dua angka di belakang koma
+// (titik atau koma), lalu mengembalikannya dengan koma desimal. Tidak ada perhitungan float: nilai hanya dicatat.
+func normalDesimal(v string) (string, bool) {
+	bulat, pecah, ada := strings.Cut(strings.ReplaceAll(strings.TrimSpace(v), ",", "."), ".")
+	if bulat == "" || len(bulat) > 5 || len(pecah) > 2 || (ada && pecah == "") {
+		return "", false
+	}
+	for _, r := range bulat + pecah {
+		if r < '0' || r > '9' {
+			return "", false
+		}
+	}
+	if ada {
+		return bulat + "," + pecah, true
+	}
+	return bulat, true
 }
 
 // Terpilih menyatakan apakah nilai multi (dipisah "; ") memuat pilihan p. Dipakai template.

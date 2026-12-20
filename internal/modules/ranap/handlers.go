@@ -338,7 +338,7 @@ var tabAksi = map[string]string{
 	"asesmen": "asesmen", "penilaian": "asesmen", "observasi": "observasi",
 	"cppt": "cppt", "verifikasi": "cppt", "obat": "cppt", "mar": "cppt", "henti": "cppt", "pulang": "pulang",
 	"catatan": "persalinan", "partograf": "persalinan", "kala4": "persalinan", "bayi": "persalinan", "bayi_isian": "persalinan",
-	"apgar": "persalinan", "skl": "persalinan", "shk": "persalinan", "nifas": "persalinan",
+	"apgar": "persalinan", "skl": "persalinan", "shk": "persalinan", "shk_isian": "persalinan", "nifas": "persalinan",
 }
 
 func (h *Handler) ttd(r *http.Request) (*TTD, error) {
@@ -487,6 +487,8 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request) {
 		}
 		err = h.s.SimpanSHK(ctx, id, unit, indeks(r), IsianSHK{Diambil: f("diambil"), Lokasi: f("lokasi"), Urutan: f("urutan"), NoSpesimen: f("no_spesimen"),
 			Lab: f("lab"), Status: f("status"), Hasil: f("hasil"), Pendukung: pend}, nama, oleh)
+	case "shk_isian":
+		err = h.s.SimpanSHKIsian(ctx, id, unit, indeks(r), awalan(r, "s_"), nama, oleh)
 	case "nifas":
 		err = h.s.TambahNifas(ctx, id, unit, IsianNifas{Waktu: f("waktu"), Ke: f("ke"), Sistolik: f("sistolik"), Diastolik: f("diastolik"), Nadi: f("nadi"),
 			Suhu: f("suhu"), RR: f("rr"), Perdarahan: f("perdarahan"), Lokhia: f("lokhia"), Catatan: f("catatan"), Layanan: r.PostForm["layanan"]}, nama, oleh)
@@ -510,7 +512,7 @@ var errBukanDokter = errors.New("verifikasi instruksi lisan hanya oleh dokter (D
 func pesan(err error) string {
 	aman := []error{ErrTidakAda, ErrTerkunci, ErrBukanSPR, ErrSudahMasuk, ErrBedTerpakai, ErrBedTidakAda, ErrWajib, ErrPilihan, ErrTTV,
 		ErrIndeks, ErrSudahVerif, ErrBukanLisan, ErrObatHenti, ErrPerluAPS, ErrDxPulang, ErrBukanRanap, ErrPasienTakAda, ErrBukanUnitAsal,
-		ErrJawaban, errBukanDokter, ErrAngka, ErrWaktu, ErrBukanKebidanan, ErrKlaimSiap, ErrKlaimBelumPulang, ErrKlaimTarif, ErrKlaimBelumLengkap, ErrKlaimNilai, ErrBayi, ErrSKLTerbit, ErrSKLData, ErrBayiMati, ErrSHKWaktu, ErrKosong, ErrBukanUGD, ErrUGDSelesai, ErrKategoriTriase, ErrKeluhan, auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi}
+		ErrJawaban, errBukanDokter, ErrAngka, ErrWaktu, ErrBukanKebidanan, ErrKlaimSiap, ErrKlaimBelumPulang, ErrKlaimTarif, ErrKlaimBelumLengkap, ErrKlaimNilai, ErrBayi, ErrSKLTerbit, ErrSKLData, ErrBayiMati, ErrSHKWaktu, ErrSHKBelum, ErrSHKUrutan, ErrDesimal, ErrKosong, ErrBukanUGD, ErrUGDSelesai, ErrKategoriTriase, ErrKeluhan, auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi}
 	for _, a := range aman {
 		if errors.Is(err, a) {
 			m := a.Error()

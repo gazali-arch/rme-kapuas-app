@@ -90,6 +90,16 @@
     </form>
     {{end}}
     </details>
+    <details class="sub" {{if $bayi.SHK}}{{if $bayi.SHK.Isian}}open{{end}}{{end}}><summary>Data sampel dan hasil SHK {{if not $bayi.SHK}}(catat bukti pengambilan sampel dulu){{end}}</summary>
+    {{if $bayi.SHK}}
+    <p class="muted small">Nilai dan interpretasi dicatat sesuai laporan laboratorium; aplikasi tidak menetapkan ambang normal. Diagnosis akhir ditetapkan dokter atau spesialis anak.</p>
+    <form method="post" action="/rme/ranap/{{$.R.ID}}/shk_isian" class="form-grid"><input type="hidden" name="idx" value="{{$bi}}"><fieldset class="wide fs">
+      {{range $.M.SHKIsian}}<h4 class="wide">{{.Label}}</h4>{{range .Field}}
+      {{template "ranap_isian" (dict "D" $ "F" . "Pre" "s_" "Nilai" (index $bayi.SHK.Isian .Kode) "Saran" "")}}{{end}}{{end}}
+      <div class="wide"><button class="btn btn-primary" type="submit">Simpan data sampel dan hasil</button></div>
+    </fieldset></form>
+    {{end}}
+    </details>
     {{end}}
   </div>
   {{end}}{{end}}
@@ -148,6 +158,7 @@
     {{else if eq $f.Jenis "pilihan"}}<select class="form-select" id="f-{{$id}}" name="{{$id}}"><option value="">—</option>{{range $f.Pilihan}}<option value="{{.}}" {{if eq $nilai .}}selected{{else if and (not $nilai) (eq $saran .)}}selected{{end}}>{{.}}</option>{{end}}</select>
     {{else if eq $f.Jenis "multi"}}<span class="pilih-triase">{{range $f.Pilihan}}<label class="small"><input type="checkbox" name="{{$id}}" value="{{.}}" {{if $d.M.Terpilih $nilai .}}checked{{end}}> {{.}}</label>{{end}}</span>
     {{else if eq $f.Jenis "waktu"}}<input class="form-input" id="f-{{$id}}" name="{{$id}}" type="datetime-local" value="{{$nilai}}">
+    {{else if eq $f.Jenis "desimal"}}<input class="form-input mono" id="f-{{$id}}" name="{{$id}}" inputmode="decimal" maxlength="8" value="{{$nilai}}">
     {{else if eq $f.Jenis "angka"}}<input class="form-input mono" id="f-{{$id}}" name="{{$id}}" inputmode="numeric" maxlength="7" value="{{if $nilai}}{{$nilai}}{{else}}{{$saran}}{{end}}">
     {{else}}<input class="form-input" id="f-{{$id}}" name="{{$id}}" maxlength="200" value="{{if $nilai}}{{$nilai}}{{else}}{{$saran}}{{end}}">{{end}}{{end}}
 {{define "ranap_partograf"}}

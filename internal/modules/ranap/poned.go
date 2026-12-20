@@ -90,6 +90,7 @@ type SHK struct {
 	UmurJam    int               `json:"umur_jam"`
 	Lokasi     string            `json:"lokasi"`
 	Pendukung  map[string]string `json:"pendukung,omitempty"`
+	Isian      map[string]string `json:"isian,omitempty"` // data sampel dan hasil (data/poned/shk-isian.csv)
 	Urutan     int               `json:"urutan"`
 	NoSpesimen string            `json:"no_spesimen,omitempty"`
 	Lab        string            `json:"lab_tujuan,omitempty"`
@@ -160,6 +161,8 @@ var (
 	ErrSKLData        = errors.New("lengkapi berat, panjang, dan nama ayah sebelum menerbitkan keterangan lahir")
 	ErrBayiMati       = errors.New("keterangan lahir dan SHK hanya untuk bayi lahir hidup")
 	ErrSHKWaktu       = errors.New("isi waktu pengambilan sampel SHK setelah waktu lahir")
+	ErrSHKBelum       = errors.New("catat dulu bukti pengambilan sampel SHK sebelum mengisi data sampel dan hasil")
+	ErrSHKUrutan      = errors.New("urutan waktu SHK tidak masuk akal: ambil, kirim, terima, periksa, lalu hasil keluar")
 	ErrKosong         = errors.New("isi paling sedikit satu nilai")
 )
 
@@ -531,6 +534,58 @@ var PendukungSHK = []struct{ Kode, Label string }{
 	{"sakit", "Bayi sakit"}, {"minum_obat", "Bayi minum obat"}, {"ibu_antitiroid", "Ibu konsumsi obat anti tiroid"},
 }
 
+// urutanWaktuSHK memeriksa waktu SHK yang terisi tidak mundur menurut urutan alur: diambil, dikirim, diterima lab,
+// diperiksa, hasil keluar, hasil konfirmasi. Isian yang kosong dilewati.
+func urutanWaktuSHK(diambil time.Time, isi map[string]string) bool {
+	akhir := diambil
+	for _, k := range []string{"tgl_kirim", "tgl_terima", "tsh_tgl_periksa", "tsh_tgl_hasil", "konf_tgl_hasil"} {
+		v := isi[k]
+		if v == "" {
+			continue
+		}
+		t, err := time.ParseInLocation(FormatWaktu, v, loket.WIB)
+		if err != nil || t.Before(akhir) {
+			return false
+		}
+		akhir = t
+	}
+	return true
+}
+
+// SimpanSHKIsian menyimpan data sampel dan hasil SHK satu bayi (isian dari data/poned/shk-isian.csv). Bukti pengambilan sampel
+// harus sudah dicatat. Aplikasi mencatat hasil dan interpretasi dari laboratorium; ambang nilai rujukan tidak ditetapkan di sini.
+func (s *Store) SimpanSHKIsian(ctx context.Context, id, unit string, idx int, form map[string][]string, nama string, oleh audit.Pelaku) error {
+	isi, err := saringIsian(s.M.SHKIsian, form)
+	if err != nil {
+		return err
+	}
+	return s.editPersalinan(ctx, id, unit, oleh, "UPDATE persalinan SHK hasil bayi "+strconv.Itoa(idx+1), func(_ *Rawat, p *Persalinan, now time.Time) error {
+		b, err := bayiKe(p, idx)
+		if err != nil {
+			return err
+		}
+		if b.SHK == nil {
+			return ErrSHKBelum
+		}
+		baru := map[string]string{}
+		for k, v := range b.SHK.Isian {
+			baru[k] = v
+		}
+		for k, v := range isi {
+			if v == "" {
+				delete(baru, k)
+			} else {
+				baru[k] = v
+			}
+		}
+		if !urutanWaktuSHK(b.SHK.Diambil, baru) {
+			return ErrSHKUrutan
+		}
+		b.SHK.Isian, b.SHK.Diubah, b.SHK.Oleh = baru, now, nama
+		return nil
+	})
+}
+
 // SimpanSHK mencatat atau memperbarui pengambilan sampel SHK satu bayi.
 func (s *Store) SimpanSHK(ctx context.Context, id, unit string, idx int, in IsianSHK, nama string, oleh audit.Pelaku) error {
 	if _, ok := s.M.OpsiPoned("shk_status", in.Status); !ok {
@@ -564,6 +619,9 @@ func (s *Store) SimpanSHK(ctx context.Context, id, unit string, idx int, in Isia
 		}
 		x := SHK{Diambil: diambil.Truncate(time.Minute), Lokasi: potong(in.Lokasi, maksBaris), Pendukung: pend, Urutan: 1,
 			NoSpesimen: potong(in.NoSpesimen, 60), Lab: potong(in.Lab, maksBaris), Status: in.Status, Hasil: potong(in.Hasil, maksBaris), Oleh: nama, Diubah: now}
+		if b.SHK != nil {
+			x.Isian = b.SHK.Isian // data sampel dan hasil tidak hilang saat bukti pengambilan diperbarui
+		}
 		if urut != nil {
 			x.Urutan = *urut
 		}
