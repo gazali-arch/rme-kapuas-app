@@ -114,3 +114,23 @@ func TestOHISGigi(t *testing.T) {
 		t.Errorf("peringatan OHIS = %q", got)
 	}
 }
+
+func TestPadananSatusehatGigi(t *testing.T) {
+	c := katalog(t)
+	k, ok := c.KondisiGigi("amf")
+	if !ok || k.KodeSatusehat != "256447001" || k.SistemSatusehat != "http://snomed.info/sct" {
+		t.Errorf("padanan amf = %+v", k)
+	}
+	if k, _ := c.KondisiGigi("meb"); k.KodeSatusehat != "OV000094" || !strings.Contains(k.SistemSatusehat, "terminology.kemkes.go.id") {
+		t.Errorf("padanan meb = %+v", k)
+	}
+	ada := 0
+	for _, x := range c.Gigi {
+		if x.KodeSatusehat != "" {
+			ada++
+		}
+	}
+	if ada != 11 {
+		t.Errorf("singkatan dengan padanan = %d, want 11 (keadaan gigi menunggu lampiran 4 dan 5)", ada)
+	}
+}
