@@ -199,6 +199,9 @@ func (s *Store) Simpan(vid, nama string, single map[string]string, multi map[str
 	if !ok && nama == "gigi" && s.Cat != nil {
 		b, ok = struct{ fields, multi []string }{fields: s.Cat.KodeGigi()}, true
 	}
+	if !ok && nama == "gizi" && s.Cat != nil {
+		b, ok = struct{ fields, multi []string }{fields: s.Cat.KodeGizi()}, true
+	}
 	if !ok && nama == "tb" && s.Cat != nil {
 		b, ok = struct{ fields, multi []string }{fields: s.Cat.KodeTB()}, true
 	}

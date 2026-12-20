@@ -1,0 +1,79 @@
+bagian,judul,kode,label,jenis,pilihan,satuan
+skrining_anak,Skrining risiko malnutrisi usia 18 tahun ke bawah,sk1_status_kurang,Status nutrisi kurang atau buruk secara klinis,pilihan,Ya|Tidak,
+skrining_anak,Skrining risiko malnutrisi usia 18 tahun ke bawah,sk1_bb_turun,Penurunan berat badan selama 1 bulan terakhir,pilihan,Ya|Tidak,
+skrining_anak,Skrining risiko malnutrisi usia 18 tahun ke bawah,sk1_bayi_tidak_naik,Bayi usia kurang dari 1 tahun: berat badan tidak naik selama 3 bulan terakhir,pilihan,Ya|Tidak,
+skrining_anak,Skrining risiko malnutrisi usia 18 tahun ke bawah,sk1_diare_muntah,"Ada diare, muntah, atau asupan makan berkurang",pilihan,Ya|Tidak,
+skrining_anak,Skrining risiko malnutrisi usia 18 tahun ke bawah,sk1_penyakit,Ada penyakit atau keadaan yang membuat pasien berisiko malnutrisi,pilihan,Ya|Tidak,
+skrining_anak,Skrining risiko malnutrisi usia 18 tahun ke bawah,sk1_hasil,Hasil skrining risiko malnutrisi,pilihan,Berisiko malnutrisi|Tidak berisiko,
+skrining_dewasa,Skrining risiko malnutrisi usia di atas 18 tahun,sk2_bb_turun,Penurunan berat badan yang tidak diinginkan dalam 6 bulan terakhir,pilihan,Ya|Tidak,
+skrining_dewasa,Skrining risiko malnutrisi usia di atas 18 tahun,sk2_besar_turun,Besar penurunan berat badan yang tidak diinginkan,teks,,
+skrining_dewasa,Skrining risiko malnutrisi usia di atas 18 tahun,sk2_asupan,Asupan makan berkurang karena tidak nafsu makan,pilihan,Ya|Tidak,
+skrining_dewasa,Skrining risiko malnutrisi usia di atas 18 tahun,sk2_hasil,Hasil skrining risiko malnutrisi,pilihan,Berisiko malnutrisi|Tidak berisiko,
+skrining_bumil,Skrining risiko malnutrisi ibu hamil,sk3_asupan,Asupan makan berkurang karena tidak nafsu makan,pilihan,Ya|Tidak,
+skrining_bumil,Skrining risiko malnutrisi ibu hamil,sk3_metabolisme,Ada gangguan metabolisme,pilihan,Ya|Tidak,
+skrining_bumil,Skrining risiko malnutrisi ibu hamil,sk3_bb_hamil,Pertambahan berat badan kurang atau lebih selama kehamilan,pilihan,Ya|Tidak,
+skrining_bumil,Skrining risiko malnutrisi ibu hamil,sk3_hb,Nilai Hb kurang dari 10 g/dL atau HCT kurang dari 30 persen,pilihan,Ya|Tidak,
+skrining_bumil,Skrining risiko malnutrisi ibu hamil,sk3_hasil,Hasil skrining risiko malnutrisi,pilihan,Berisiko malnutrisi|Tidak berisiko,
+antropometri,Antropometri tambahan (berat dan tinggi badan ada pada bagian Fisik),an_bb_adekuat,Kenaikan berat badan adekuat,pilihan,Ya|Tidak,
+antropometri,Antropometri tambahan (berat dan tinggi badan ada pada bagian Fisik),an_bb_turun_persen,Persentase penurunan berat badan,angka,,%
+antropometri,Antropometri tambahan (berat dan tinggi badan ada pada bagian Fisik),an_pb_telentang,Panjang badan (tinggi badan telentang),angka,,cm
+antropometri,Antropometri tambahan (berat dan tinggi badan ada pada bagian Fisik),an_tb_berdiri,Tinggi badan berdiri,angka,,cm
+antropometri,Antropometri tambahan (berat dan tinggi badan ada pada bagian Fisik),an_lk,Lingkar kepala,angka,,cm
+antropometri,Antropometri tambahan (berat dan tinggi badan ada pada bagian Fisik),an_lpinggang,Lingkar pinggang,angka,,cm
+antropometri,Antropometri tambahan (berat dan tinggi badan ada pada bagian Fisik),an_lperut,Lingkar perut,angka,,cm
+antropometri,Antropometri tambahan (berat dan tinggi badan ada pada bagian Fisik),an_lila,Lingkar lengan atas,angka,,cm
+antropometri,Antropometri tambahan (berat dan tinggi badan ada pada bagian Fisik),an_bbl,Berat badan lahir (bayi baru lahir),angka,,kg
+antropometri,Antropometri tambahan (berat dan tinggi badan ada pada bagian Fisik),an_pbl,Panjang badan lahir (bayi baru lahir),angka,,cm
+antropometri,Antropometri tambahan (berat dan tinggi badan ada pada bagian Fisik),an_imt_pra_hamil,Indeks massa tubuh sebelum hamil (ibu hamil),angka,,kg/m2
+antropometri,Antropometri tambahan (berat dan tinggi badan ada pada bagian Fisik),an_target_bb_hamil,Target kenaikan berat badan saat hamil (ibu hamil),teks,,
+fisik_gizi,Pemeriksaan fisik klinis terkait gizi,fg_kurus,Perawakan tampak kurus,pilihan,Ya|Tidak,
+fisik_gizi,Pemeriksaan fisik klinis terkait gizi,fg_otot,Kehilangan massa otot,pilihan,Ya|Tidak,
+fisik_gizi,Pemeriksaan fisik klinis terkait gizi,fg_lemak,Kehilangan lemak subkutan,pilihan,Ya|Tidak,
+fisik_gizi,Pemeriksaan fisik klinis terkait gizi,fg_cairan,Akumulasi cairan generalisata atau terlokalisir,pilihan,Ya|Tidak,
+fisik_gizi,Pemeriksaan fisik klinis terkait gizi,fg_edema,Pitting edema bilateral,pilihan,Ya|Tidak,
+fisik_gizi,Pemeriksaan fisik klinis terkait gizi,fg_retensi,Tanda-tanda retensi,pilihan,Ya|Tidak,
+fisik_gizi,Pemeriksaan fisik klinis terkait gizi,fg_mikro,Tanda-tanda defisiensi zat gizi mikro,pilihan,Ya|Tidak,
+fisik_gizi,Pemeriksaan fisik klinis terkait gizi,fg_diare,Diare,pilihan,Ya|Tidak,
+fisik_gizi,Pemeriksaan fisik klinis terkait gizi,fg_fungsional,Perubahan fungsional tubuh,pilihan,Ya|Tidak,
+fisik_gizi,Pemeriksaan fisik klinis terkait gizi,fg_kunyah,Kesulitan mengunyah,pilihan,Ya|Tidak,
+fisik_gizi,Pemeriksaan fisik klinis terkait gizi,fg_telan,Kesulitan menelan,pilihan,Ya|Tidak,
+fisik_gizi,Pemeriksaan fisik klinis terkait gizi,fg_anoreksia,Anoreksia,pilihan,Ya|Tidak,
+fisik_gizi,Pemeriksaan fisik klinis terkait gizi,fg_mual,Mual,pilihan,Ya|Tidak,
+fisik_gizi,Pemeriksaan fisik klinis terkait gizi,fg_muntah,Muntah,pilihan,Ya|Tidak,
+riwayat_gizi,Riwayat terkait gizi dan konsumsi makanan,rg_keluhan_makan,Keluhan makan (anamnesis),teks,,
+riwayat_gizi,Riwayat terkait gizi dan konsumsi makanan,rg_alergi_makanan,Alergi makanan,teks,,
+riwayat_gizi,Riwayat terkait gizi dan konsumsi makanan,rg_pola_sekarang,Pola makan saat ini,teks,,
+riwayat_gizi,Riwayat terkait gizi dan konsumsi makanan,rg_pola_dulu,Riwayat pola makan terdahulu,teks,,
+riwayat_gizi,Riwayat terkait gizi dan konsumsi makanan,rg_asupan_sakit,Asupan makan saat sakit,teks,,
+riwayat_gizi,Riwayat terkait gizi dan konsumsi makanan,rg_imd,"Inisiasi menyusu dini (IMD), bayi atau balita",pilihan,Ya|Tidak,
+riwayat_gizi,Riwayat terkait gizi dan konsumsi makanan,rg_asi,"Status menyusui (mendapat ASI), bayi atau balita",pilihan,Ya|Tidak,
+riwayat_gizi,Riwayat terkait gizi dan konsumsi makanan,rg_asi_eksklusif,"ASI eksklusif, bayi atau balita",pilihan,Ya|Tidak,
+riwayat_gizi,Riwayat terkait gizi dan konsumsi makanan,rg_mpasi,"Mendapat makanan pendamping ASI, bayi atau balita",pilihan,Ya|Tidak,
+masalah_gizi,Masalah gizi,mg_masalah,"Masalah gizi (diagnosis gizi, ditetapkan ahli gizi atau dokter)",teks,,
+intervensi,Intervensi atau tata laksana gizi,iv_tujuan,Tujuan intervensi gizi,teks,,
+intervensi,Intervensi atau tata laksana gizi,iv_rekomendasi_diet,Rekomendasi diet,teks,,
+intervensi,Intervensi atau tata laksana gizi,iv_instruksi_diet,Prinsip dan syarat diet (instruksi diet),teks,,
+intervensi,Intervensi atau tata laksana gizi,iv_jenis_diet,Jenis diet yang diberikan,teks,,
+intervensi,Intervensi atau tata laksana gizi,iv_bentuk,Bentuk makanan diet yang diberikan,teks,,
+intervensi,Intervensi atau tata laksana gizi,iv_energi,Kebutuhan energi,angka,,kkal
+intervensi,Intervensi atau tata laksana gizi,iv_karbo,Karbohidrat,angka,,g
+intervensi,Intervensi atau tata laksana gizi,iv_protein,Protein,angka,,g
+intervensi,Intervensi atau tata laksana gizi,iv_lemak,Lemak,angka,,g
+intervensi,Intervensi atau tata laksana gizi,iv_serat,Serat,angka,,g
+intervensi,Intervensi atau tata laksana gizi,iv_natrium,Natrium,angka,,mg
+intervensi,Intervensi atau tata laksana gizi,iv_edukasi,Edukasi gizi,teks,,
+intervensi,Intervensi atau tata laksana gizi,iv_konseling,Konseling gizi,teks,,
+balita_bermasalah,Gizi bermasalah pada balita,bm_gestasi,Usia gestasi saat lahir (minggu),angka,,minggu
+balita_bermasalah,Gizi bermasalah pada balita,bm_anak_ke,Anak ke,angka,,
+balita_bermasalah,Gizi bermasalah pada balita,bm_bersaudara,Dari berapa bersaudara,angka,,
+balita_bermasalah,Gizi bermasalah pada balita,bm_pekerjaan_ortu,Pekerjaan orang tua,teks,,
+balita_bermasalah,Gizi bermasalah pada balita,bm_komplikasi,Komplikasi medis,teks,,
+balita_bermasalah,Gizi bermasalah pada balita,bm_bawaan,Anak dengan kelainan bawaan,pilihan,Ya|Tidak,
+balita_bermasalah,Gizi bermasalah pada balita,bm_imunisasi,Riwayat imunisasi lengkap,pilihan,Ya|Tidak,
+balita_bermasalah,Gizi bermasalah pada balita,bm_dirawat_buruk,Riwayat dirawat dengan kasus gizi buruk,pilihan,Ya|Tidak,
+balita_bermasalah,Gizi bermasalah pada balita,bm_terapi_buruk,Pernah mendapat terapi gizi buruk,pilihan,Ya|Tidak,
+balita_bermasalah,Gizi bermasalah pada balita,bm_penyakit,Riwayat penyakit,teks,,
+balita_bermasalah,Gizi bermasalah pada balita,bm_gangguan_lain,Gangguan konsumsi dan gangguan fisik lainnya,teks,,
+balita_bermasalah,Gizi bermasalah pada balita,bm_air_bersih,Air bersih,pilihan,Ya|Tidak,
+balita_bermasalah,Gizi bermasalah pada balita,bm_jamban,Jamban sehat,pilihan,Ya|Tidak,
+balita_bermasalah,Gizi bermasalah pada balita,bm_rokok,Merokok di keluarga,pilihan,Ya|Tidak,

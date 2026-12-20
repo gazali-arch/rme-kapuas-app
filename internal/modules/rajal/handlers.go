@@ -303,6 +303,7 @@ type periksaPage struct {
 	MTBS      *halamanMTBS      // bagian MTBS pada layanan Balita sakit di Pustu
 	Gigi      *halamanGigi      // rekam medis gigi dan odontogram pada Poli Gigi
 	Konsil    []SistemKonsil    // pilihan penyakit menurut sistem tubuh (Konsil)
+	Gizi      *halamanGizi      // asuhan gizi
 	TB        *halamanTB        // skrining dan pencatatan terduga TB atau kasus TB
 	Templates []Template
 	Warn      []Peringatan
@@ -357,6 +358,7 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	}
 	d.TB = halamanTBDari(e)
 	d.Konsil = h.s.Cat.Konsil
+	d.Gizi = &halamanGizi{Bagian: h.s.Cat.Gizi, Aktif: GiziTerisi(e.Fields)}
 	if row.K.TitikLayanan != "" && h.PoCT != nil && d.LabHasil == nil {
 		sementara := h.PoCT.NilaiPoCT(row.K.ID)
 		for _, k := range e.Multi["lab"] {
@@ -980,6 +982,7 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 		warn = append(warn, h.s.Cat.PeringatanGigi(e)...)
 	}
 	warn = append(warn, PeringatanTB(e)...)
+	warn = append(warn, h.s.Cat.PeringatanGizi(e)...)
 	if _, _, tunggu := h.hasilLab(row.K.ID, e); tunggu {
 		warn = append(warn, Peringatan{"lab", "Order laboratorium belum ada hasil tervalidasi. Selesaikan sekarang bila hasil akan dibaca pada kunjungan kontrol.", "penunjang"})
 	}

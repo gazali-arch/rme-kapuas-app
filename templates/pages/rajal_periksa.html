@@ -281,6 +281,32 @@
 </details>
 {{end}}
 
+{{if .Gizi}}
+<!-- ASUHAN GIZI -->
+<details class="card sec" id="gizi" {{if .Gizi.Aktif}}open{{end}}>
+  <summary class="sec-sum"><h2 id="h-gizi">Asuhan gizi {{if .Gizi.Aktif}}<span class="chip st-ok">Terisi</span>{{end}}</h2></summary>
+  <div class="sec-body">
+  <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/gizi" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <p class="muted small">Mengikuti variabel Playbook SATUSEHAT Gizi. Aplikasi hanya mencatat; diagnosis gizi, kebutuhan zat gizi, dan diet ditetapkan ahli gizi atau dokter. Berat badan dan tinggi badan ada pada bagian Fisik. Untuk sasaran PMT lokal, lihat catatan pada CKG Balita dan Kunjungan Sehat.</p>
+    {{range .Gizi.Bagian}}
+    <details class="konsil-sistem">
+      <summary><strong>{{.Judul}}</strong></summary>
+      <div class="row2">
+        {{range .Isian}}{{$k := printf "gz_%s" .Kode}}
+        <div><label class="form-label" for="{{$k}}">{{.Label}}{{if .Satuan}} ({{.Satuan}}){{end}}</label>
+        {{if eq .Jenis "pilihan"}}<select class="form-select" id="{{$k}}" name="{{$k}}"><option value="">–</option>{{range .Pilihan}}<option {{if eq . (index $.F $k)}}selected{{end}}>{{.}}</option>{{end}}</select>
+        {{else if eq .Jenis "angka"}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" inputmode="decimal" maxlength="10" value="{{index $.F $k}}">
+        {{else}}<input class="form-input" id="{{$k}}" name="{{$k}}" maxlength="500" value="{{index $.F $k}}">{{end}}</div>
+        {{end}}
+      </div>
+    </details>
+    {{end}}
+    <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan asuhan gizi</button></div>
+  </fieldset></form>
+  </div>
+</details>
+{{end}}
+
 <!-- PENUNJANG -->
 <details class="card sec" id="penunjang" open>
   <summary class="sec-sum"><h2 id="h-pen">3. Pemeriksaan penunjang</h2>{{with index .Stat "penunjang"}}<span class="stat {{.Kelas}}" data-stat="penunjang">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
