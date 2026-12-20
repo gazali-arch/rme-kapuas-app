@@ -96,3 +96,10 @@ AC) belum diisi dan perlu aturan dari Dinkes. Syarat tambahan jenis `naik`: mini
   sakit, 37 diagnosis gizi dengan kode IDNT, jenis diet, bentuk makanan, rute enteral, riwayat penyakit, gangguan konsumsi, tanda
   komplikasi balita, MP-ASI, kesadaran, formula gizi buruk, pemeriksaan gizi buruk). `teks_lampiran` disalin dari lampiran; kolom
   `kunci_app` menghubungkan target kenaikan berat badan hamil ke kategori di `kenaikan-bb-hamil.csv` (rentang kg dan IMT cocok).
+
+- `tb-kode-satusehat.csv`: padanan pilihan bagian TB ke kode SATUSEHAT dari Lampiran Terminologi Tuberkulosis (disunting 8 September 2024),
+  Tabel 1–10 dan 17–21 (169 kode: asal rujukan, riwayat pengobatan, kriteria terduga TB RO, jenis pemeriksaan, jenis contoh uji,
+  hasil mikroskopis, paduan OAT dan 76 paduan pengobatan, tujuan perjanjian, hasil akhir pengobatan). Kolom `kunci_app` diisi hanya
+  bila pilihan itu sama satu lawan satu dengan pilihan layar TB (`Opsi*TB` di `tb.go`); pemuat menolak kunci yang tidak ada di layar.
+  Teks lampiran disalin apa adanya. Aplikasi hanya mencatat sementara pasien TB (pencatatan resmi di SITB); berkas ini tidak menetapkan
+  klasifikasi atau paduan OAT.

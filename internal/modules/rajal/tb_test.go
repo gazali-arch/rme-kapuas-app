@@ -62,3 +62,46 @@ func TestKodeTB(t *testing.T) {
 		t.Errorf("gejala utama = %d, want 2 (demam bukan gejala utama)", n)
 	}
 }
+
+func TestPadananSatusehatTB(t *testing.T) {
+	c := katalog(t)
+	// Setiap pilihan hasil akhir pengobatan di layar punya kode (Tabel 21 lampiran).
+	hasil := map[string]string{"Sembuh": "371001000", "Pengobatan lengkap": "182992009", "Pengobatan gagal": "CP000094",
+		"Meninggal": "419099009", "Putus obat": "399307001", "Tidak dievaluasi": "CP000096"}
+	for _, o := range rajal.OpsiHasilAkhirTB {
+		x, ok := c.KodeTBDariPilihan("hasil_akhir_pengobatan", o)
+		if !ok || x.Kode != hasil[o] {
+			t.Errorf("hasil akhir %q = %+v (ok=%v), want kode %s", o, x, ok, hasil[o])
+		}
+	}
+	riwayat := map[string]string{"Kambuh": "relapse", "Pengobatan setelah gagal": "failure", "Setelah loss to follow up": "loss-to-follow-up",
+		"Kasus lain-lain": "other", "Riwayat pengobatan tidak diketahui": "unknown"}
+	for o, want := range riwayat {
+		if x, ok := c.KodeTBDariPilihan("riwayat_pengobatan_tb", o); !ok || x.Kode != want {
+			t.Errorf("riwayat %q = %+v, want %s", o, x, want)
+		}
+	}
+	if x, ok := c.KodeTBDariPilihan("riwayat_pengobatan_tb", rajal.OpsiRiwayatTB[0]); !ok || x.Kode != "new" {
+		t.Errorf("kasus baru = %+v", x)
+	}
+	for o, want := range map[string]string{"TCM TB": "89371-9", "Mikroskopis BTA": "11545-1", "Biakan": "X099388"} {
+		if x, ok := c.KodeTBDariPilihan("jenis_pemeriksaan", o); !ok || x.Kode != want {
+			t.Errorf("pemeriksaan %q = %+v, want %s", o, x, want)
+		}
+	}
+	// Pilihan yang tidak sama satu lawan satu sengaja tanpa kode.
+	for _, o := range []string{"Belum diperiksa", "Dirujuk untuk TCM"} {
+		if _, ok := c.KodeTBDariPilihan("jenis_pemeriksaan", o); ok {
+			t.Errorf("%q tidak boleh punya kode", o)
+		}
+	}
+	if _, ok := c.KodeTBDariPilihan("hasil_mikroskopis", "Positif"); ok {
+		t.Error("BTA Positif di layar tidak membedakan 1+, 2+, 3+; tidak boleh dipetakan")
+	}
+	for kel, n := range map[string]int{"paduan_oat": 8, "bentuk_oat": 3, "paduan_pengobatan": 76, "riwayat_pengobatan_tb": 10,
+		"kriteria_terduga_tb_ro": 12, "jenis_contoh_uji": 9, "hasil_akhir_pengobatan": 6} {
+		if got := len(c.KodePilihanTB(kel)); got != n {
+			t.Errorf("kelompok %s = %d kode, want %d", kel, got, n)
+		}
+	}
+}
