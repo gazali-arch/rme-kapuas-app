@@ -12,10 +12,10 @@ func TestKatalogGizi(t *testing.T) {
 	if len(c.Gizi) != 9 {
 		t.Fatalf("bagian asuhan gizi = %d, want 9", len(c.Gizi))
 	}
-	if n := len(c.KodeGizi()); n != 78 {
+	if n := len(c.KodePilihanGizi()); n != 78 {
 		t.Errorf("isian asuhan gizi = %d, want 78", n)
 	}
-	for _, k := range c.KodeGizi() {
+	for _, k := range c.KodePilihanGizi() {
 		if !strings.HasPrefix(k, "gz_") {
 			t.Errorf("isian %q tanpa awalan gz_", k)
 		}
@@ -92,7 +92,7 @@ func TestPadananSatusehatGizi(t *testing.T) {
 	if got, _ := c.KodeKenaikanBBHamil("Kurus"); got.Kode != "OV000011" {
 		t.Errorf("kenaikan BB hamil kurus = %+v, want OV000011", got)
 	}
-	diag := c.KodeGizi("masalah_gizi")
+	diag := c.KodePilihanGizi("masalah_gizi")
 	if len(diag) != 37 {
 		t.Errorf("diagnosis gizi = %d, want 37", len(diag))
 	}
@@ -102,7 +102,7 @@ func TestPadananSatusehatGizi(t *testing.T) {
 		}
 	}
 	for kel, n := range map[string]int{"pitting_edema": 4, "asupan_saat_sakit": 4, "formula_gizi_buruk": 4, "kesadaran": 6, "jenis_mpasi": 8} {
-		if got := len(c.KodeGizi(kel)); got != n {
+		if got := len(c.KodePilihanGizi(kel)); got != n {
 			t.Errorf("kelompok %s = %d kode, want %d", kel, got, n)
 		}
 	}

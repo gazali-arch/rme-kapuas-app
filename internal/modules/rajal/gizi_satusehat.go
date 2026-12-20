@@ -52,8 +52,8 @@ func loadKodeGizi(fsys fs.FS, kenaikan []KenaikanBBHamil) ([]KodeGiziSatusehat, 
 	return out, nil
 }
 
-// KodeGizi mengembalikan semua pilihan berkode dalam satu kelompok (misalnya "masalah_gizi" atau "jenis_diet").
-func (c *Catalog) KodeGizi(kelompok string) []KodeGiziSatusehat {
+// KodePilihanGizi mengembalikan semua pilihan berkode dalam satu kelompok (misalnya "masalah_gizi" atau "jenis_diet").
+func (c *Catalog) KodePilihanGizi(kelompok string) []KodeGiziSatusehat {
 	var out []KodeGiziSatusehat
 	for _, x := range c.GiziKode {
 		if x.Kelompok == kelompok {
