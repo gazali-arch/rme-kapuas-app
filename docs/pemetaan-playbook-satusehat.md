@@ -56,3 +56,10 @@ trigliserida, tekanan intraokular, dan risiko PTM. Hal yang **perlu konfirmasi**
 - Lampiran Tabel 4 menulis tampilan "Kasus Baru" untuk kode `relapse` (berbeda dari Tabel 3, "Kasus Kambuh"), dan kode `history-of-close-contact with-TB-DR` memuat spasi. Keduanya disalin apa adanya; kemungkinan salah ketik di sumber.
 - CP000066 dan CP000067 bernama sama ("Paduan TPT 3HR KDT"), begitu juga CP000021 dan CP000022; disalin apa adanya.
 - Isian paduan OAT di layar (`tb_oat_panduan`) belum berupa pilihan; kode paduan baru berguna setelah itu.
+
+## Padanan terminologi Neonatus
+
+`data/klinis/neonatus-interpretasi-satusehat.csv` (19 rentang) dan `status-gizi-anak-satusehat.csv` (14 kategori). Perlu konfirmasi:
+- Lampiran Neonatus hanya memuat berat lahir dan indeks antropometri. Butir kunjungan neonatal di aplikasi (IMD, vitamin K1, salep mata, HB0, SHK, kanguru) tidak punya kode di lampiran ini; kodenya mungkin ada di playbook Imunisasi, SHK, atau PNC yang belum dibaca.
+- Singkatan "BLASR" (berat lahir amat sangat rendah) disalin dari sumber; kemungkinan BBLASR.
+- IMT/U tidak ada di lampiran ini.
