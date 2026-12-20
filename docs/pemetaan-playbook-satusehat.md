@@ -46,3 +46,13 @@ trigliserida, tekanan intraokular, dan risiko PTM. Hal yang **perlu konfirmasi**
 - Tabel 13 ("Penurunan berat badan 5%") kehilangan simbol pembanding di PDF; kemungkinan "≤5%".
 - Tabel 9 sampai 12 (panjang atau tinggi badan menurut umur, berat menurut panjang atau tinggi, IMT menurut umur, dan sebagian lingkar kepala) tidak tersimpan di PDF; hanya Tabel 8 yang terbaca. Tabel 29 (jenis formula enteral) hanya berisi aturan SNOMED, bukan daftar kode.
 - Daftar diagnosis gizi mungkin tidak lengkap karena lompatan halaman pada PDF.
+
+## Padanan terminologi TB
+
+`data/klinis/tb-kode-satusehat.csv` (169 kode). Perlu konfirmasi:
+- Tabel 11 (hasil pemeriksaan laboratorium, termasuk hasil TCM) dan Tabel 12–16 tidak tersimpan di PDF (hanya enam baris pekerjaan yang terpotong, tidak dimasukkan). Hasil TCM di layar belum bisa dikodekan sampai tabel itu ada.
+- BTA "Positif" di layar tidak membedakan 1+, 2+, 3+ seperti lampiran, jadi tidak dipetakan. Pilihan "Belum diperiksa" dan "Dirujuk untuk TCM" juga tanpa kode.
+- Layar hanya punya satu pilihan "Pengobatan setelah gagal"; lampiran membedakan gagal umum, gagal kategori 1, kategori 2, dan lini 2. Layar dipetakan ke kode umum `failure`.
+- Lampiran Tabel 4 menulis tampilan "Kasus Baru" untuk kode `relapse` (berbeda dari Tabel 3, "Kasus Kambuh"), dan kode `history-of-close-contact with-TB-DR` memuat spasi. Keduanya disalin apa adanya; kemungkinan salah ketik di sumber.
+- CP000066 dan CP000067 bernama sama ("Paduan TPT 3HR KDT"), begitu juga CP000021 dan CP000022; disalin apa adanya.
+- Isian paduan OAT di layar (`tb_oat_panduan`) belum berupa pilihan; kode paduan baru berguna setelah itu.
