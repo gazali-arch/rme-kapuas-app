@@ -455,6 +455,7 @@ type sehatPage struct {
 	PMT                                                          []HasilCKG  // penapisan sasaran PMT lokal ibu hamil (layanan ANC)
 	InfoANC                                                      InfoANC     // HPL, IMT sebelum hamil, dan target kenaikan berat badan
 	ANCOpsi                                                      ancOpsi
+	NifasKIA, NeoKIA                                             blokKIA // isian terstruktur nifas dan neonatus
 }
 
 // halamanKR adalah data bagian kunjungan rumah pada layar Kunjungan Sehat.
@@ -504,6 +505,8 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 	}
 	d.KunjNeo, d.NeoSaran = KunjunganNeonatal, SaranKN(UmurHari(row.P, b.Now))
 	d.K1Pustu = RisikoK1Pustu(row.K, e.Fields)
+	d.NifasKIA = h.s.Cat.susunBlokKIA(KIANifas, e.Fields, d.Err)
+	d.NeoKIA = h.s.Cat.susunBlokKIA(KIANeonatus, e.Fields, d.Err)
 	if contains(e.Multi["layanan"], "anc") {
 		d.PMT = PenapisanPMTIbuHamil(e.Fields)
 		d.InfoANC = h.s.Cat.InfoANCDari(e.Fields, b.Now)
@@ -988,6 +991,7 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 		warn = append(warn, h.s.Cat.PeringatanGigi(e)...)
 	}
 	warn = append(warn, PeringatanTB(e)...)
+	warn = append(warn, h.s.Cat.PeringatanKIA(e)...)
 	warn = append(warn, h.s.Cat.PeringatanGizi(e)...)
 	warn = append(warn, h.s.Cat.PeringatanAskep(e)...)
 	if _, _, tunggu := h.hasilLab(row.K.ID, e); tunggu {

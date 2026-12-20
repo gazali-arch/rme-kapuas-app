@@ -190,6 +190,10 @@ func (s *Store) edit(vid string, oleh audit.Pelaku, aksi string, fn func(e *Enco
 // Simpan menyimpan isian satu bagian formulir. Hanya isian yang ada di daftar putih bagian itu yang diterima.
 func (s *Store) Simpan(vid, nama string, single map[string]string, multi map[string][]string, oleh audit.Pelaku) error {
 	b, ok := bagian[nama]
+	if ok && nama == "sehat" && s.Cat != nil {
+		// Isian terstruktur nifas dan neonatus dimuat dari data, jadi ditambahkan pada daftar putih saat dipakai.
+		b.fields = append(append([]string(nil), b.fields...), s.Cat.KodeIsianKIA()...)
+	}
 	if !ok && nama == "geriatri" && s.Cat.Lansia != nil {
 		b, ok = struct{ fields, multi []string }{fields: s.Cat.Lansia.Kode()}, true
 	}
