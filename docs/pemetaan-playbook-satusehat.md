@@ -63,3 +63,13 @@ trigliserida, tekanan intraokular, dan risiko PTM. Hal yang **perlu konfirmasi**
 - Lampiran Neonatus hanya memuat berat lahir dan indeks antropometri. Butir kunjungan neonatal di aplikasi (IMD, vitamin K1, salep mata, HB0, SHK, kanguru) tidak punya kode di lampiran ini; kodenya mungkin ada di playbook Imunisasi, SHK, atau PNC yang belum dibaca.
 - Singkatan "BLASR" (berat lahir amat sangat rendah) disalin dari sumber; kemungkinan BBLASR.
 - IMT/U tidak ada di lampiran ini.
+
+## Padanan terminologi Imunisasi
+
+`data/klinis/imunisasi-jenis-satusehat.csv` (24 jenis, 12 terhubung ke vaksin aplikasi) dan `kipi-gejala-satusehat.csv` (58 gejala). Perlu konfirmasi:
+- Vaksin heksavalen (DPT-HB-Hib-IPV) tidak ada di lampiran, jadi belum punya kode CVX.
+- Nama CVX hanya diberikan lampiran untuk DPT-HB-Hib, OPV, IPV, Campak Rubella, dan MMR (Tabel 3). Jenis lain hanya punya kelompok CVX. Tabel 1 memuat nama CVX per produk (contoh), tetapi belum dipakai.
+- Lampiran 3 (Tabel 4, kode alasan imunisasi: IM-Dasar dan kode per dosis) hanya terbaca sebagian di PDF dan tidak disalin.
+- Di Tabel 5, kode OV000161 terbaca "Demam 39°C"; tanda "≥" tampaknya hilang di PDF (OV000160 "Demam <39°C"). Disalin apa adanya. Huruf "é" pada "Guillain-Barré" juga hilang di PDF dan diperbaiki.
+- Lampiran menulis tanggal sunting "25 November 2026" (kemungkinan salah ketik). Kolom `versi` memakai 2026.11 mengikuti teks itu.
+- Layar imunisasi belum mencatat KIPI; gejala ini baru berguna setelah ada isiannya.
