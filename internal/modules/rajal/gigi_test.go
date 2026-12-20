@@ -130,7 +130,7 @@ func TestPadananSatusehatGigi(t *testing.T) {
 			ada++
 		}
 	}
-	if ada != 11 {
-		t.Errorf("singkatan dengan padanan = %d, want 11 (keadaan gigi menunggu lampiran 4 dan 5)", ada)
+	if ada != 15 {
+		t.Errorf("singkatan dengan padanan = %d, want 15 (11 dari lampiran, 4 dari contoh Postman Gigi)", ada)
 	}
 }

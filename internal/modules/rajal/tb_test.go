@@ -105,3 +105,44 @@ func TestPadananSatusehatTB(t *testing.T) {
 		}
 	}
 }
+
+func TestTCMSatusehat(t *testing.T) {
+	c := katalog(t)
+	cek := map[string][]string{
+		"MTB tidak terdeteksi":                     {"88874-3/LA11883-8/NEG"},
+		"MTB terdeteksi, rifampisin sensitif":      {"88874-3/LA11882-0/", "89372-7/LA11883-8/X099770"},
+		"MTB terdeteksi, rifampisin resistan":      {"88874-3/LA11882-0/", "89372-7/LA11882-0/X099771"},
+		"MTB terdeteksi, rifampisin indeterminate": {"88874-3/LA11882-0/", "89372-7/LA11884-6/X099772"},
+	}
+	for hasil, want := range cek {
+		got, ok := c.TCMSatusehat(hasil)
+		if !ok || len(got) != len(want) {
+			t.Errorf("TCM %q = %d langkah (ok=%v), want %d", hasil, len(got), ok, len(want))
+			continue
+		}
+		for i, g := range got {
+			if s := g.KodePengamatan + "/" + g.KodeNilai + "/" + g.KodeInterpretasi; s != want[i] || g.AlasanKosong {
+				t.Errorf("TCM %q langkah %d = %s, want %s", hasil, i+1, s, want[i])
+			}
+		}
+	}
+	// Pilihan layar yang menggabungkan tiga keadaan tanpa hasil tidak boleh dipetakan ke satu kode.
+	if _, ok := c.TCMSatusehat("Tidak ada hasil, error, atau invalid"); ok {
+		t.Error("pilihan gabungan tanpa hasil tidak boleh dipetakan")
+	}
+	// Setiap pilihan layar selain pilihan gabungan punya padanan.
+	for _, o := range rajal.OpsiHasilTCM[:4] {
+		if _, ok := c.TCMSatusehat(o); !ok {
+			t.Errorf("pilihan %q tanpa padanan", o)
+		}
+	}
+	kosong := 0
+	for _, x := range c.TBTCM {
+		if x.AlasanKosong {
+			kosong++
+		}
+	}
+	if kosong != 3 {
+		t.Errorf("alasan kosong = %d, want 3 (invalid, error, tidak ada hasil)", kosong)
+	}
+}
