@@ -1,0 +1,25 @@
+versi,urut,jenis_lampiran,cvx_group_kode,cvx_group_display,cvx_kode,cvx_display,kode_app
+2026.11,1,Hepatitis B (HB),VG45,HepB,,,HB0
+2026.11,2,BCG,VG19,BCG,,,BCG
+2026.11,3,DPT-HB-Hib,VG45;VG17;VG107,HepB;HIB;DTAP,198,DTP-hepB-Hib Pentavalent Non-US,DPT-HB-HIB
+2026.11,4,OPV,VG89,POLIO,178,OPV bivalent,OPV
+2026.11,5,IPV,VG89,POLIO,10,IPV,IPV
+2026.11,6,Campak Rubella,VG03,MMR,04,M/R,MR
+2026.11,7,PCV,VG152,PneumoPCV,,,PCV
+2026.11,8,Rotavirus,VG122,ROTAVIRUS,,,ROTA
+2026.11,9,Japanese encephalitis (JE),VG129,Japanese encephalitis,,,JE
+2026.11,10,DT,VG107,DTAP,,,DT
+2026.11,11,Td,VG139,Td,,,TD
+2026.11,12,HPV,VG137,HPV,,,HPV
+2026.11,13,Meningitis meningokokus,VG108,MENING,,,
+2026.11,14,Yellow fever,VG184,YELLOWFEVER,,,
+2026.11,15,Rabies,VG90,RABIES,,,
+2026.11,16,PPV,VG33,PneumoPPV,,,
+2026.11,17,Influenza,VG88,FLU,,,
+2026.11,18,Varisela,VG21,VARICELLA,,,
+2026.11,19,MMR,VG03,MMR,03,MMR,
+2026.11,20,Tifoid,VG91,TYPHOID,,,
+2026.11,21,Hepatitis A,VG85,HepA,,,
+2026.11,22,Herpes zoster,VG188,ZOSTER,,,
+2026.11,23,Dengue,VG56,DENGUE,,,
+2026.11,24,COVID-19,VG213,COVID-19,,,

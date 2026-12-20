@@ -1,0 +1,59 @@
+versi,sistem_satusehat,kode_satusehat,padanan_satusehat,keterangan
+2026.11,http://snomed.info/sct,49727002,Cough,Batuk
+2026.11,http://snomed.info/sct,64531003,Nasal discharge,Pilek
+2026.11,http://snomed.info/sct,422587007,Nausea,Mual
+2026.11,http://snomed.info/sct,422400008,Vomiting,Muntah
+2026.11,http://snomed.info/sct,44169009,Loss of sense of smell,Hilang penciuman
+2026.11,http://snomed.info/sct,36955009,Loss of taste,Hilang pengecapan
+2026.11,http://snomed.info/sct,128540005,Hearing disorder,Gangguan pendengaran
+2026.11,http://snomed.info/sct,95677002,Disorder of vision,Gangguan penglihatan
+2026.11,http://snomed.info/sct,404640003,Dizziness,Pusing
+2026.11,http://snomed.info/sct,25064002,Headache,Sakit kepala
+2026.11,http://snomed.info/sct,81308009,Disorder of brain,"Ensefalopati, kelainan otak"
+2026.11,http://snomed.info/sct,443371007,Decreased level of consciousness,Penurunan kesadaran
+2026.11,http://snomed.info/sct,271594007,Syncope,Pingsan
+2026.11,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000160,Demam <39°C,Demam <39°C
+2026.11,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000161,Demam,39°C
+2026.11,http://snomed.info/sct,13791008,Asthenia,Lemas/ letih/ lesu
+2026.11,http://snomed.info/sct,271782001,Drowsy,Mengantuk
+2026.11,http://snomed.info/sct,367391008,Malaise,Malaise
+2026.11,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000171,Rewel,Rewel
+2026.11,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000166,Persistent inconsolable screaming,Jeritan terus-menerus yang tidak dapat dihibur
+2026.11,http://snomed.info/sct,48694002,Feeling anxious,Reaksi kecemasan
+2026.11,http://snomed.info/sct,267036007,Dyspnea,Sesak napas
+2026.11,http://snomed.info/sct,271681002,Stomach ache,Sakit perut
+2026.11,http://snomed.info/sct,62315008,Diarrhea,Diare
+2026.11,http://snomed.info/sct,18165001,Jaundice,Kuning/ikterus
+2026.11,http://snomed.info/sct,119419001,Cyanosis of skin,Kebiruan pada tubuh
+2026.11,http://snomed.info/sct,248456009,Shivering or rigors,Kedinginan/menggigil
+2026.11,http://snomed.info/sct,91175000,Seizure,Kejang
+2026.11,http://snomed.info/sct,41497008,Febrile convulsion,Kejang demam
+2026.11,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000163,Kemerahan anggota tubuh,Kemerahan anggota tubuh
+2026.11,http://snomed.info/sct,213338000,Injection site erythema,Kemerahan pada lokasi penyuntikan
+2026.11,http://snomed.info/sct,271807003,Eruption of skin,Ruam pada tubuh
+2026.11,http://snomed.info/sct,418290006,Itching,Gatal pada tubuh
+2026.11,http://snomed.info/sct,846686009,Injection site itching,Gatal pada lokasi penyuntikan
+2026.11,http://snomed.info/sct,95388000,Injection site pain,Nyeri pada lokasi penyuntikan
+2026.11,http://snomed.info/sct,68962001,Muscle pain,Nyeri otot/ mialgia
+2026.11,http://snomed.info/sct,57676002,Joint pain,Nyeri sendi
+2026.11,http://snomed.info/sct,29857009,Chest pain,Nyeri dada
+2026.11,http://snomed.info/sct,16331000,Heartburn,Nyeri ulu hati
+2026.11,http://snomed.info/sct,65124004,Swelling,Pembengkakan
+2026.11,http://snomed.info/sct,297142003,Foot swelling,Pembengkakan pada kaki
+2026.11,http://snomed.info/sct,271587009,Stiffness,Kaku
+2026.11,http://snomed.info/sct,55300003,Cramp,Keram
+2026.11,http://snomed.info/sct,44077006,Numbness,Kebas
+2026.11,http://snomed.info/sct,62507009,Pins and needles,Kesemutan
+2026.11,http://snomed.info/sct,30746006,Lymphadenopathy,Pembengkakan kelenjar getah bening
+2026.11,http://snomed.info/sct,213340005,Injection site swelling,Bengkak pada lokasi penyuntikan
+2026.11,http://snomed.info/sct,713514005,Muscle weakness of limb,Kelemahan anggota gerak
+2026.11,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000172,Perdarahan lain,Perdarahan lain
+2026.11,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000173,Perdarahan pada lokasi penyuntikan,Perdarahan pada lokasi penyuntikan
+2026.11,http://snomed.info/sct,39579001,Anaphylaxis,Anafilaksis
+2026.11,http://snomed.info/sct,890091002,Hypotonic-hyporesponsive episode,"Hypotonic, hyporesponsive episode (HHE)"
+2026.11,http://snomed.info/sct,302215000,Thrombocytopenic disorder,Trombositopenia
+2026.11,http://snomed.info/sct,40956001,Guillain-Barré syndrome,Sindrom Guillain Barre
+2026.11,http://snomed.info/sct,72893007,Brachial neuritis,Neuritis brakialis
+2026.11,http://snomed.info/sct,95383009,Injection site sterile abscess,Abses steril pada lokasi penyuntikan
+2026.11,http://snomed.info/sct,186478009,"Acute paralytic poliomyelitis, vaccine-associated",Vaccine-associated paralytic poliomyelitis (VAPP)
+2026.11,http://snomed.info/sct,74964007,Other,Lainnya
