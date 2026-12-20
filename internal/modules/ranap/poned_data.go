@@ -118,7 +118,7 @@ func (m *Master) muatPoned(fsys fs.FS) error {
 func muatPNCIsian(fsys fs.FS) ([]BagianIsian, error) {
 	semua, err := rajal.MuatIsianKIA(fsys)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("isian nifas untuk PONED: %w", err)
 	}
 	b := BagianIsian{Kode: "pnc", Label: "Hasil pemeriksaan nifas (Playbook SATUSEHAT PNC)"}
 	for _, x := range semua {
