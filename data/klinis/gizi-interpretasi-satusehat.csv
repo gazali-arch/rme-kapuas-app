@@ -1,0 +1,30 @@
+versi,parameter,jk,urut,sistem_satusehat,kode_satusehat,padanan_satusehat,label,min,max,satuan,tabel_lampiran
+2024.11,skrining_anak_bumil,,1,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000298,Risiko malnutrisi rendah,Risiko malnutrisi rendah,0,0,{score},1
+2024.11,skrining_anak_bumil,,2,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000299,Risiko malnutrisi sedang,Risiko malnutrisi sedang,1,3,{score},1
+2024.11,skrining_anak_bumil,,3,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000300,Risiko malnutrisi tinggi,Risiko malnutrisi tinggi,4,5,{score},1
+2024.11,skrining_dewasa,,1,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000298,Risiko malnutrisi rendah,Risiko malnutrisi rendah,0,1,{score},2
+2024.11,skrining_dewasa,,2,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000299,Risiko malnutrisi sedang,Risiko malnutrisi sedang,2,3,{score},2
+2024.11,skrining_dewasa,,3,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000300,Risiko malnutrisi tinggi,Risiko malnutrisi tinggi,4,5,{score},2
+2024.11,lingkar_pinggang,L,1,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,0,899,cm,3
+2024.11,lingkar_pinggang,L,2,http://snomed.info/sct,248311001,Central obesity,Obesitas Sentral,900,99999,cm,3
+2024.11,lingkar_pinggang,P,1,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,0,799,cm,4
+2024.11,lingkar_pinggang,P,2,http://snomed.info/sct,248311001,Central obesity,Obesitas Sentral,800,99999,cm,4
+2024.11,lila_balita_6_59_bulan,,1,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OI000001,Gizi Buruk,Gizi Buruk,0,114,cm,5
+2024.11,lila_balita_6_59_bulan,,2,http://snomed.info/sct,248325000,Undernourished,Gizi Kurang,115,124,cm,5
+2024.11,lila_balita_6_59_bulan,,3,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,125,99999,cm,5
+2024.11,lila_ibu_hamil,,1,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OI000018,Kurang Energi Kronis (KEK),Kurang Energi Kronis (KEK),0,229,cm,6
+2024.11,lila_ibu_hamil,,2,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OI000035,Risiko Kurang Energi Kronis (KEK),Risiko Kurang Energi Kronis (KEK),230,234,cm,6
+2024.11,lila_ibu_hamil,,3,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,N,Normal,Normal,235,99999,cm,6
+2024.11,imt_dewasa,,1,http://snomed.info/sct,717933005,Severe thinness in adulthood,Sangat kurus,0,169,kg/m2,7
+2024.11,imt_dewasa,,2,http://snomed.info/sct,248342006,Underweight,Kurus,170,184,kg/m2,7
+2024.11,imt_dewasa,,3,http://snomed.info/sct,43664005,Normal weight,Normal,185,250,kg/m2,7
+2024.11,imt_dewasa,,4,http://snomed.info/sct,238131007,Overweight,Gemuk,251,270,kg/m2,7
+2024.11,imt_dewasa,,5,http://snomed.info/sct,414915002,Obese,Obesitas,271,99999,kg/m2,7
+2024.11,bb_per_umur_0_5_tahun,,1,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OI000007,Berat Badan Sangat Kurang,Berat badan sangat kurang,-99999,-301,{Zscore},8
+2024.11,bb_per_umur_0_5_tahun,,2,http://snomed.info/sct,248342006,Underweight,Berat badan kurang,-300,-201,{Zscore},8
+2024.11,bb_per_umur_0_5_tahun,,3,http://snomed.info/sct,43664005,Normal weight,Berat badan normal,-200,100,{Zscore},8
+2024.11,bb_per_umur_0_5_tahun,,4,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OI000010,Risiko Berat Badan Lebih,Risiko berat badan lebih,101,99999,{Zscore},8
+2024.11,imt_sebelum_hamil,,1,http://snomed.info/sct,248342006,Underweight,Kurus,0,184,kg/m2,14
+2024.11,imt_sebelum_hamil,,2,http://snomed.info/sct,43664005,Normal weight,Normal,185,249,kg/m2,14
+2024.11,imt_sebelum_hamil,,3,http://snomed.info/sct,238131007,Overweight,Gemuk,250,299,kg/m2,14
+2024.11,imt_sebelum_hamil,,4,http://snomed.info/sct,414915002,Obese,Obesitas,300,99999,kg/m2,14

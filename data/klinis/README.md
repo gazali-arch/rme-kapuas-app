@@ -87,3 +87,12 @@ AC) belum diisi dan perlu aturan dari Dinkes. Syarat tambahan jenis `naik`: mini
   endemisitas malaria, campak menurut lokasi komplikasi). Klasifikasi tanpa baris memang tidak ada di lampiran (gawat, batuk,
   anemia, infeksi, ikterus, berat badan dan ASI). `HIV_S_3` ("Mungkin bukan infeksi HIV") tidak dipetakan karena lampiran hanya
   memuat "Bukan infeksi HIV" untuk bayi muda; perlu konfirmasi.
+
+- `gizi-interpretasi-satusehat.csv` dan `gizi-kode-satusehat.csv`: padanan asuhan gizi ke kode SATUSEHAT dari Lampiran Terminologi
+  Gizi (disunting 19 November 2024). Berkas pertama memuat rentang angka (skor skrining risiko malnutrisi, LiLA balita dan ibu
+  hamil, IMT dewasa, lingkar pinggang, berat badan menurut umur 0–5 tahun, IMT sebelum hamil) dengan kolom sama seperti
+  `ptm-interpretasi-satusehat.csv`. Satuan nilai: skor bulat; kg/m2 dan cm persepuluhan; z-score dikali 100 (-3,01 = -301).
+  Berkas kedua memuat pilihan berkode (riwayat penurunan berat badan, target kenaikan berat badan hamil, pitting edema, asupan saat
+  sakit, 37 diagnosis gizi dengan kode IDNT, jenis diet, bentuk makanan, rute enteral, riwayat penyakit, gangguan konsumsi, tanda
+  komplikasi balita, MP-ASI, kesadaran, formula gizi buruk, pemeriksaan gizi buruk). `teks_lampiran` disalin dari lampiran; kolom
+  `kunci_app` menghubungkan target kenaikan berat badan hamil ke kategori di `kenaikan-bb-hamil.csv` (rentang kg dan IMT cocok).

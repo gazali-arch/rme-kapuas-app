@@ -19,7 +19,11 @@ type InterpretasiSatusehat struct {
 }
 
 func loadInterpretasiPTM(fsys fs.FS) ([]InterpretasiSatusehat, error) {
-	const nama = "ptm-interpretasi-satusehat.csv"
+	return loadInterpretasi(fsys, "ptm-interpretasi-satusehat.csv")
+}
+
+// loadInterpretasi memuat berkas rentang interpretasi SATUSEHAT berkolom sama (PTM dan Gizi) dari data/klinis.
+func loadInterpretasi(fsys fs.FS, nama string) ([]InterpretasiSatusehat, error) {
 	rows, err := readCSV(fsys, "data/klinis/"+nama)
 	if err != nil {
 		return nil, err
@@ -55,7 +59,11 @@ func loadInterpretasiPTM(fsys fs.FS) ([]InterpretasiSatusehat, error) {
 // yang bergantung jenis kelamin (lingkar_pinggang) memakai jk "L" atau "P"; parameter lain mengabaikan jk. Hasil
 // di luar rentang lampiran (misalnya GDP di bawah 70 mg/dL) tidak punya padanan: ok=false.
 func (c *Catalog) InterpretasiPTMSatusehat(parameter, jk string, nilai int) (InterpretasiSatusehat, bool) {
-	for _, x := range c.PTMInterpretasi {
+	return cariInterpretasi(c.PTMInterpretasi, parameter, jk, nilai)
+}
+
+func cariInterpretasi(daftar []InterpretasiSatusehat, parameter, jk string, nilai int) (InterpretasiSatusehat, bool) {
+	for _, x := range daftar {
 		if x.Parameter != parameter || (x.JK != "" && x.JK != jk) {
 			continue
 		}
