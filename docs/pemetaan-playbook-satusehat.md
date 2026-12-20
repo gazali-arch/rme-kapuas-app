@@ -37,3 +37,12 @@ trigliserida, tekanan intraokular, dan risiko PTM. Hal yang **perlu konfirmasi**
 - `HIV_S_3` belum dipetakan (lampiran tidak memuat padanan yang sama persis).
 - Lampiran menyebut tanggal sunting "25 November 2026" (kemungkinan salah ketik di sumber).
 - Rentang z-score Tabel 8 dan 9 tidak disalin; klasifikasi tumbuh tetap memakai standar antropometri aplikasi.
+
+## Padanan terminologi Gizi
+
+`data/klinis/gizi-interpretasi-satusehat.csv` (29 rentang) dan `gizi-kode-satusehat.csv` (134 kode). Perlu konfirmasi:
+- Isian asuhan gizi di aplikasi sebagian besar berupa teks bebas (diagnosis gizi, jenis diet, bentuk makanan, riwayat penyakit). Kode baru bisa dipakai bila isian diubah menjadi pilihan; itu belum dikerjakan.
+- `fg_edema` di aplikasi berupa Ya/Tidak, sedangkan lampiran meminta derajat 1+, 2+, 3+ atau tidak ada edema.
+- Tabel 13 ("Penurunan berat badan 5%") kehilangan simbol pembanding di PDF; kemungkinan "≤5%".
+- Tabel 9 sampai 12 (panjang atau tinggi badan menurut umur, berat menurut panjang atau tinggi, IMT menurut umur, dan sebagian lingkar kepala) tidak tersimpan di PDF; hanya Tabel 8 yang terbaca. Tabel 29 (jenis formula enteral) hanya berisi aturan SNOMED, bukan daftar kode.
+- Daftar diagnosis gizi mungkin tidak lengkap karena lompatan halaman pada PDF.
