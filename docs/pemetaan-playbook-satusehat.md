@@ -63,3 +63,10 @@ trigliserida, tekanan intraokular, dan risiko PTM. Hal yang **perlu konfirmasi**
 - Lampiran Neonatus hanya memuat berat lahir dan indeks antropometri. Butir kunjungan neonatal di aplikasi (IMD, vitamin K1, salep mata, HB0, SHK, kanguru) tidak punya kode di lampiran ini; kodenya mungkin ada di playbook Imunisasi, SHK, atau PNC yang belum dibaca.
 - Singkatan "BLASR" (berat lahir amat sangat rendah) disalin dari sumber; kemungkinan BBLASR.
 - IMT/U tidak ada di lampiran ini.
+
+## Padanan terminologi ANC
+
+`data/klinis/anc-komplikasi-icd10.csv` (59 kode komplikasi kehamilan). IMT sebelum hamil (Tabel 1) memakai `gizi-interpretasi-satusehat.csv`. Perlu konfirmasi:
+- Tabel 3 lampiran ("Pemetaan Perubahan Kode Modul Antenatal Care") tidak tersimpan di PDF.
+- Lampiran ANC tidak memuat kode untuk golongan darah, rhesus, hasil tes PPIA, dan pemeriksaan fisik ibu; kodenya (bila ada) ada di playbook atau lampiran lain.
+- Nama singkat lampiran disalin apa adanya (campur Indonesia dan Inggris, beberapa salah ketik).
