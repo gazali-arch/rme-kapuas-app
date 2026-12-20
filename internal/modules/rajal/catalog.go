@@ -184,6 +184,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 	if c.MTBS, err = loadMTBS(fsys); err != nil {
 		return nil, err
 	}
+	if c.MTBSPadanan, err = loadPadananMTBS(fsys, c.MTBS); err != nil {
+		return nil, err
+	}
 	if c.Gigi, err = loadGigi(fsys); err != nil {
 		return nil, err
 	}

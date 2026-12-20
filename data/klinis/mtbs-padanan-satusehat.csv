@@ -1,0 +1,48 @@
+versi,klasifikasi,kondisi,sistem_satusehat,kode_satusehat,padanan_satusehat,tabel_lampiran
+2022.1,DIARE_S_1,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000214,Diare dehidrasi berat,2
+2022.1,DIARE_S_2,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000215,Diare dehidrasi ringan/sedang,2
+2022.1,DIARE_S_3,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000186,Diare tanpa dehidrasi,2
+2022.1,DIARE_M_1,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000214,Diare dehidrasi berat,2
+2022.1,DIARE_M_2,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000215,Diare dehidrasi ringan/sedang,2
+2022.1,DIARE_M_3,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000186,Diare tanpa dehidrasi,2
+2022.1,DIARE_S_4,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000217,Diare persisten berat,2
+2022.1,DIARE_S_5,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000218,Diare persisten,2
+2022.1,DIARE_S_6,,http://snomed.info/sct,46799006,Dysenteric diarrhea,2
+2022.1,HIV_S_1,,http://snomed.info/sct,165816005,Human immunodeficiency virus positive,1
+2022.1,HIV_S_2,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000187,Terpajan HIV: mungkin infeksi HIV,1
+2022.1,HIV_M_1,,http://snomed.info/sct,165816005,Human immunodeficiency virus positive,1
+2022.1,HIV_M_2,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000187,Terpajan HIV: mungkin infeksi HIV,1
+2022.1,HIV_M_3,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000188,Infeksi HIV tidak diketahui,1
+2022.1,HIV_M_4,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000189,Bukan infeksi HIV,1
+2022.1,DEMAM_1,endemis_malaria,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000223,Penyakit berat dengan demam,3
+2022.1,DEMAM_1,non_endemis_malaria,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000225,Penyakit berat dengan demam,3
+2022.1,DEMAM_2,endemis_malaria,http://snomed.info/sct,61462000,Malaria,3
+2022.1,DEMAM_3,endemis_malaria,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000224,Demam mungkin bukan malaria,3
+2022.1,DEMAM_4,non_endemis_malaria,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000226,Demam bukan malaria,3
+2022.1,CAMPAK_1,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000229,Campak dengan komplikasi berat,4
+2022.1,CAMPAK_2,mata,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000230,Campak dengan komplikasi pada mata,4
+2022.1,CAMPAK_2,mulut,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000231,Campak dengan komplikasi pada mulut,4
+2022.1,CAMPAK_2,mata_dan_mulut,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000232,Campak dengan komplikasi pada mata dan mulut,4
+2022.1,CAMPAK_3,,http://snomed.info/sct,14189004,Measles,4
+2022.1,DENGUE_1,,http://snomed.info/sct,20927009,Dengue hemorrhagic fever,5
+2022.1,DENGUE_2,,http://snomed.info/sct,722863008,Dengue with warning signs,5
+2022.1,DENGUE_3,,http://snomed.info/sct,722862003,Dengue without warning signs,5
+2022.1,DENGUE_4,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000129,Demam mungkin bukan dengue,5
+2022.1,TELINGA_1,,http://snomed.info/sct,52404001,Mastoiditis,6
+2022.1,TELINGA_2,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000241,Infeksi telinga akut,6
+2022.1,TELINGA_3,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000289,Infeksi telinga kronis,6
+2022.1,TELINGA_4,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000242,Tidak ada infeksi telinga,6
+2022.1,GIZI_1,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000254,Gizi buruk dengan komplikasi berat,7
+2022.1,GIZI_2,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000255,Gizi buruk tanpa komplikasi,7
+2022.1,GIZI_3,,http://snomed.info/sct,65404009,Undernutrition,7
+2022.1,GIZI_4,,http://snomed.info/sct,248324001,Well nourished,7
+2022.1,GIZI_5,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000258,Risiko Gizi Lebih,7
+2022.1,GIZI_6,,http://snomed.info/sct,302872003,Overnutrition,7
+2022.1,GIZI_7,,http://snomed.info/sct,414915002,Obese,7
+2022.1,TUMBUH_1,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OI000011,Sangat Pendek,8
+2022.1,TUMBUH_2,,http://snomed.info/sct,444000005,Short stature for age,8
+2022.1,TUMBUH_3,,http://snomed.info/sct,17489000,Body height normal for age,8
+2022.1,TUMBUH_4,,http://snomed.info/sct,83077003,Tall for age,8
+2022.1,TUMBUH_5,,http://snomed.info/sct,1145403003,Macrocephaly,9
+2022.1,TUMBUH_6,,http://snomed.info/sct,840673007,Normal head,9
+2022.1,TUMBUH_7,,http://snomed.info/sct,1148757008,Microcephaly,9

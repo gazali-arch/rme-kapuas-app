@@ -148,3 +148,29 @@ func TestPeringatanMTBSPuskesmasDanPakaiMTBS(t *testing.T) {
 		}
 	}
 }
+
+func TestPadananSatusehatMTBS(t *testing.T) {
+	c := katalog(t)
+	cek := map[string]string{"DIARE_S_2": "OV000215", "DIARE_M_3": "OV000186", "DIARE_S_6": "46799006", "HIV_M_4": "OV000189",
+		"DENGUE_2": "722863008", "TELINGA_3": "OV000289", "GIZI_4": "248324001", "TUMBUH_5": "1145403003"}
+	for k, want := range cek {
+		p := c.PadananSatusehatMTBS(k)
+		if len(p) != 1 || p[0].Kode != want {
+			t.Errorf("padanan %s = %+v, want kode %s", k, p, want)
+		}
+	}
+	if p := c.PadananSatusehatMTBS("DEMAM_1"); len(p) != 2 || p[0].Kondisi != "endemis_malaria" || p[1].Kondisi != "non_endemis_malaria" {
+		t.Errorf("DEMAM_1 harus punya dua kode menurut endemisitas malaria: %+v", p)
+	}
+	if p := c.PadananSatusehatMTBS("CAMPAK_2"); len(p) != 3 {
+		t.Errorf("CAMPAK_2 harus punya tiga kode (mata, mulut, keduanya): %+v", p)
+	}
+	for _, k := range []string{"GAWAT_1", "BATUK_2", "ANEMIA_1", "IKTERUS_2", "BB_ASI_1", "HIV_S_3"} {
+		if p := c.PadananSatusehatMTBS(k); len(p) != 0 {
+			t.Errorf("%s tidak ada di lampiran, kode tidak boleh diisi: %+v", k, p)
+		}
+	}
+	if len(c.MTBSPadanan) != 44 {
+		t.Errorf("klasifikasi dengan padanan = %d, want 44", len(c.MTBSPadanan))
+	}
+}
