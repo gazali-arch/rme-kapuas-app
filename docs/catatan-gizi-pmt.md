@@ -18,3 +18,15 @@ Sumber: Keputusan Dirjen Kesehatan Primer dan Komunitas HK.02.02/B/576/2025, Pet
 4. **Red flag dan penyakit penyerta** (juknis merujuk KMK 1936/2022 dan MTBS) dinilai dokter, bukan aplikasi.
 5. **Pelaporan PMT** dan pembiayaan (minimal 80% bahan, maksimal 20% penyelenggaraan) belum dibuat.
 6. **Juknis Pemantauan Praktik MP-ASI** (126 halaman) belum dipelajari untuk fitur.
+
+## Asuhan gizi (Playbook SATUSEHAT Gizi, Desember 2026)
+
+Bagian "Asuhan gizi" pada layar pemeriksaan (tertutup sampai diisi) mencatat 78 variabel dari Tabel 2 Playbook SATUSEHAT Gizi
+(`rme-kapuas-referensi/satusehat/interoperabilitas/playbook-gizi.pdf`), dimuat dari `data/klinis/gizi-asuhan.csv`:
+skrining risiko malnutrisi (usia 18 tahun ke bawah, di atas 18 tahun, ibu hamil), antropometri tambahan, pemeriksaan fisik klinis terkait gizi,
+riwayat gizi dan konsumsi makanan, masalah gizi, intervensi (tujuan, diet, kebutuhan energi dan zat gizi, edukasi, konseling), dan data balita
+bermasalah gizi. Berat badan dan tinggi badan memakai bagian Fisik. Aplikasi hanya mencatat dan memeriksa penulisan; tidak menghitung kebutuhan gizi
+atau menetapkan diagnosis gizi.
+
+Belum dimuat: pemberian makan enteral, data penanganan saat rawat inap gizi buruk, dan pemantauan MP-ASI. Pilihan jawaban selain Ya atau Tidak
+dan kode terminologi per variabel ada pada playbook dan belum dipetakan. Data keluarga (status hubungan, nama, telepon) belum dicatat.

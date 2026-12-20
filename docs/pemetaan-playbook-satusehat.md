@@ -1,0 +1,22 @@
+# Pemetaan Playbook SATUSEHAT ke modul aplikasi
+
+Sumber: halaman Playbook SATUSEHAT yang disimpan Zali sebagai PDF di repo referensi (`satusehat/interoperabilitas/playbook-*.pdf`, teks ekstraksi di `teks/`).
+Teks diekstrak otomatis dan belum diverifikasi; potongan contoh JSON dan lampiran terminologi (Lampiran kode SNOMED, LOINC, dan KFA) banyak yang tidak
+ikut tersimpan pada PDF. Dokumen ini hanya membandingkan **variabel** (apa yang dicatat), bukan kode terminologi.
+
+Playbook yang sudah dibandingkan: Gigi, Tuberkulosis, Gizi, MTBS, Skrining PTM, ANC, Imunisasi. Sisanya (Neonatus, INC, PNC, PKPR, Tumbuh Kembang,
+Farmasi, Rujukan, TTE, SHK, HIV, SMPK, Zoonosis/Rabies, UBM, IGD, Rawat Inap, klaim) belum dibaca.
+
+| Playbook | Modul aplikasi | Cakupan sekarang | Belum |
+|---|---|---|---|
+| Resume Medis Rawat Jalan (29 langkah) | Layar pemeriksaan rawat jalan | Identitas, kunjungan, anamnesis, fisik ringkas, penunjang lab, diagnosis, tindakan, resep, rencana tindak lanjut | Fisik 28 bagian tubuh, radiologi, pengkajian resep (QuestionnaireResponse), pemberian obat, resume medis (Composition), dan seluruh kode terminologi |
+| Gigi | Rekam medis gigi (Poli Gigi) | Golongan darah, rhesus, kehamilan, OHIS (DI, CI, total), odontogram, oklusi, torus, palatum, diastema, anomali, D/M/F | Kode SNOMED keadaan gigi dan restorasi (lampiran 5-9 tidak tersimpan), skor DI dan CI per gigi indeks |
+| Tuberkulosis | Bagian TB | Gejala, kriteria dasar, TCM, BTA, HIV, klasifikasi, riwayat pengobatan, lokasi, DM, kehamilan, OAT dan hasil akhir (catatan) | Kriteria terduga TB dan RO (QuestionnaireResponse), LPA, biakan, uji kepekaan, register laboratorium, dosis harian |
+| Gizi | Asuhan gizi, penapisan PMT | 78 variabel asuhan gizi (CSV), sasaran PMT | Enteral, rawat inap gizi buruk, MP-ASI, data keluarga |
+| MTBS | Bagan MTBS (Pustu dan Poli Anak) | Diperiksa, klasifikasi, warna per bagian; bayi muda | "Hasil" pemeriksaan per bagian, data keluarga, beberapa bagian bayi muda (HIV, ibu HIV) perlu dicocokkan |
+| Skrining PTM | Skrining PTM dewasa dan lansia | Antropometri, tekanan darah, gula darah, skrining dasar | Faktor risiko perilaku (rokok, gula, garam, minyak, buah dan sayur, aktivitas fisik, alkohol), visus Snellen, katarak, refraksi |
+| ANC | Kunjungan Sehat, layanan ANC | Kunjungan, usia kehamilan, TFU, DJJ, presentasi, TTD, status T, LiLA | Gravida, partus, abortus, HPHT, HPL, jarak kehamilan, golongan darah dan rhesus, makanan tambahan, 4 terlalu, pemeriksaan fisik ibu, TBJ, jumlah janin |
+| Imunisasi | Kunjungan Sehat, imunisasi | Jenis vaksin (13 jenis), dosis, batch | Kategori imunisasi, KIPI, sumber data, status sekolah, rute |
+
+Catatan penting: playbook TB memakai identifier SITB (`http://sys-ids.kemkes.go.id/sitb/{org-id}`). Jalur bridging ke SITB kemungkinan lewat SATUSEHAT.
+Pemetaan terperinci per variabel ditunda sampai akun sandbox SATUSEHAT tersedia (lihat `daftar-keputusan.md`).

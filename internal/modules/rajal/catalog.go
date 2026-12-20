@@ -82,6 +82,7 @@ type Catalog struct {
 	Gigi          []KondisiGigi              // daftar singkatan odontogram (data/klinis/gigi-kondisi.csv)
 	ButirNeonatal []ButirKIA                 // butir layanan kunjungan neonatal (data/kia/neonatal.csv)
 	Konsil        []SistemKonsil             // penyakit Konsil menurut sistem tubuh (data/klinis/konsil-penyakit.csv)
+	Gizi          []BagianGizi               // isian asuhan gizi (data/klinis/gizi-asuhan.csv)
 	Ambang        map[string][]Ambang        // ambang klasifikasi CKG berversi
 	Lansia        *lansia.Instrumen          // SKILAS dan AKS (CKG lansia)
 	Antro         *antropometri.Standar      // Standar Antropometri Anak (CKG balita dan sekolah)
@@ -143,6 +144,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		c.aliases = append(c.aliases, alias{nama: r["diagnosis"], kode: r["icd10_3karakter"]})
 	}
 	if err = loadKonsil(fsys, c); err != nil {
+		return nil, err
+	}
+	if c.Gizi, err = loadGizi(fsys); err != nil {
 		return nil, err
 	}
 	rows, err = readCSV(fsys, "data/terminologi/obat-fornas.csv")
