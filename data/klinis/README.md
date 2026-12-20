@@ -117,6 +117,12 @@ AC) belum diisi dan perlu aturan dari Dinkes. Syarat tambahan jenis `naik`: mini
 - `anc-komplikasi-icd10.csv`: 59 kode ICD-10 komplikasi atau penyulit kehamilan dari Lampiran Terminologi ANC SATUSEHAT (disunting 1 November 2024),
   Tabel 2. Kolom `trimester` bernilai `1` atau `2-3` sesuai lampiran. Pemuat menolak kode yang tidak ada di `data/terminologi/icd10.csv`.
 
+- `rujukan-kode-satusehat.csv`: 42 kode dari Lampiran Terminologi Rujukan SATUSEHAT (`rujukan-lampiran-terminologi.md`), Tabel 1–4: jenis permintaan rujukan (6),
+  transportasi rujukan (6), kategori rencana rujukan (5), dan kelompok layanan (25). Kolom `kunci_app` (bentuk `isian=pilihan`) menghubungkan
+  transportasi ke pilihan "Transportasi rujukan" pada catatan persalinan (`data/poned/catatan-persalinan.csv`); uji memeriksa kunci itu ada di sana.
+- `anc-pemetaan-kode-v11.csv`: Lampiran Terminologi ANC Tabel 3 (pemetaan perubahan kode versi 1.0 ke 1.1): kepala terhadap PAP, presentasi, jumlah janin,
+  letak janin, dan IMT sebelum hamil. Kirim kode versi 1.1 (SNOMED CT); kode versi 1.0 disimpan apa adanya hanya untuk membaca data lama.
+
 - `nifas-neonatus-isian.csv`: isian terstruktur hasil pemeriksaan nifas (16 isian, kode `pnc_*`) dan neonatal (28 isian, kode `neo_*`) pada
   Kunjungan Sehat, mengikuti Playbook SATUSEHAT PNC (Tabel 2 dan 5) dan Neonatus beserta contoh payload Postman-nya (kolom `sumber`). Kolom
   `jenis`: `angka` (bilangan bulat, `min` dan `maks`), `desimal` (satu angka di belakang koma; `min` dan `maks` dalam persepuluhan),

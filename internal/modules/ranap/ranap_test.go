@@ -570,3 +570,44 @@ func TestKlaimRITP(t *testing.T) {
 		t.Errorf("ubah setelah siap = %v", err)
 	}
 }
+
+// Kunci transportasi rujukan pada rujukan-kode-satusehat.csv harus menunjuk pilihan yang ada di catatan persalinan.
+func TestKodeRujukanSesuaiPilihanCatatanPersalinan(t *testing.T) {
+	m := master(t)
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pilihan []string
+	for _, b := range m.Catatan {
+		for _, f := range b.Field {
+			if f.Kode == "ambulans" {
+				pilihan = f.Pilihan
+			}
+		}
+	}
+	if len(pilihan) == 0 {
+		t.Fatal("isian ambulans pada catatan persalinan tidak ditemukan")
+	}
+	dipetakan := 0
+	for _, x := range cat.KodeRujukanKelompok("transportasi_rujukan") {
+		for _, k := range x.KunciApp {
+			nama, nilai, _ := strings.Cut(k, "=")
+			if nama != "catatan-persalinan.ambulans" {
+				t.Errorf("kunci_app %q bukan isian ambulans", k)
+				continue
+			}
+			ada := false
+			for _, p := range pilihan {
+				ada = ada || p == nilai
+			}
+			if !ada {
+				t.Errorf("pilihan %q tidak ada di catatan persalinan (%v)", nilai, pilihan)
+			}
+			dipetakan++
+		}
+	}
+	if dipetakan != 3 {
+		t.Errorf("pilihan transportasi yang dipetakan = %d, want 3", dipetakan)
+	}
+}
