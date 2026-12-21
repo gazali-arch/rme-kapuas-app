@@ -475,7 +475,7 @@ func (h *Handler) tvData(r *http.Request) tvPage {
 			dipanggil = diperiksa
 		}
 		page.Polis = append(page.Polis, tvPoli{
-			Nama: poli.NamaTV(), Dipanggil: dipanggil, Berikutnya: berikutnya,
+			Nama: poli.NamaPublik(), Dipanggil: dipanggil, Berikutnya: berikutnya,
 		})
 	}
 	return page

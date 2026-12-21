@@ -7,18 +7,18 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
 
-// TestPoliSensitifNamaTV: poli TB memakai nama generik di TV, poli lain tetap memakai namanya.
-func TestPoliSensitifNamaTV(t *testing.T) {
+// TestPoliSensitifNamaPublik: poli TB memakai nama generik di TV, poli lain tetap memakai namanya.
+func TestPoliSensitifNamaPublik(t *testing.T) {
 	tb, ok := loket.PoliByKode("TB")
 	if !ok || !tb.Sensitif {
 		t.Fatalf("poli TB harus bertanda Sensitif: %+v", tb)
 	}
-	if got := tb.NamaTV(); got != "Ruang Periksa" {
-		t.Errorf("NamaTV poli TB = %q, want Ruang Periksa", got)
+	if got := tb.NamaPublik(); got != "Ruang Periksa" {
+		t.Errorf("NamaPublik poli TB = %q, want Ruang Periksa", got)
 	}
 	umum, _ := loket.PoliByKode("UMUM")
-	if umum.Sensitif || umum.NamaTV() != "Poli Umum" {
-		t.Errorf("poli umum tidak boleh disamarkan: %q", umum.NamaTV())
+	if umum.Sensitif || umum.NamaPublik() != "Poli Umum" {
+		t.Errorf("poli umum tidak boleh disamarkan: %q", umum.NamaPublik())
 	}
 }
 
