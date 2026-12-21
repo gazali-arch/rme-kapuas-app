@@ -78,6 +78,7 @@ type Catalog struct {
 	ObatPustu            []ObatPustu                // daftar obat pelimpahan wewenang Pustu
 	KR                   KatalogKR                  // pilihan isian kunjungan rumah Pustu (data/klinis/kunjungan-rumah.csv)
 	PTM                  []SkriningPTM              // butir skrining PTM dewasa dan lansia (data/klinis/ptm-skrining.csv)
+	PTMFaktor            []FaktorRisikoPTM          // riwayat dan faktor risiko PTM (data/klinis/ptm-faktor-risiko.csv)
 	PTMInterpretasi      []InterpretasiSatusehat    // padanan interpretasi PTM ke SATUSEHAT (data/klinis/ptm-interpretasi-satusehat.csv)
 	MTBS                 []DomainMTBS               // bagian pemeriksaan MTBS dan MTBM (data/klinis/mtbs-domain.csv)
 	GiziInterpretasi     []InterpretasiSatusehat    // padanan interpretasi Gizi ke SATUSEHAT (data/klinis/gizi-interpretasi-satusehat.csv)
@@ -228,6 +229,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if c.PTMInterpretasi, err = loadInterpretasiPTM(fsys); err != nil {
+		return nil, err
+	}
+	if c.PTMFaktor, err = loadFaktorPTM(fsys); err != nil {
 		return nil, err
 	}
 	if c.ANCKomplikasi, err = loadKomplikasiANC(fsys, c.icdByCode); err != nil {

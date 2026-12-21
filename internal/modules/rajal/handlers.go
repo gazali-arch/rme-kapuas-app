@@ -460,7 +460,8 @@ type sehatPage struct {
 	PMT                                                          []HasilCKG  // penapisan sasaran PMT lokal ibu hamil (layanan ANC)
 	InfoANC                                                      InfoANC     // HPL, IMT sebelum hamil, dan target kenaikan berat badan
 	ANCOpsi                                                      ancOpsi
-	NifasKIA, NeoKIA                                             blokKIA // isian terstruktur nifas dan neonatus
+	NifasKIA, NeoKIA                                             blokKIA      // isian terstruktur nifas dan neonatus
+	Tinjau                                                       []Peringatan // peringatan lunak; tidak menghalangi penyelesaian
 }
 
 // halamanKR adalah data bagian kunjungan rumah pada layar Kunjungan Sehat.
@@ -480,6 +481,7 @@ type halamanPTM struct {
 	PerluTD2, PerluGDS bool
 	WajibGDS           bool
 	Ins                *lansia.Instrumen
+	Faktor             []FaktorRisikoPTM // riwayat dan faktor risiko PTM (Playbook SATUSEHAT Skrining PTM)
 	Geri               GeriatriCKG
 	Err                map[string]string
 }
@@ -512,6 +514,10 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 	d.K1Pustu = RisikoK1Pustu(row.K, e.Fields)
 	d.NifasKIA = h.s.Cat.susunBlokKIA(KIANifas, e.Fields, d.Err)
 	d.NeoKIA = h.s.Cat.susunBlokKIA(KIANeonatus, e.Fields, d.Err)
+	d.Tinjau = h.s.Cat.PeringatanKIA(e)
+	if PTMAktif(row.K, e) {
+		d.Tinjau = append(d.Tinjau, h.s.Cat.PeringatanFaktorPTM(e.Fields)...)
+	}
 	if contains(e.Multi["layanan"], "anc") {
 		d.PMT = PenapisanPMTIbuHamil(e.Fields)
 		d.InfoANC = h.s.Cat.InfoANCDari(e.Fields, b.Now)
@@ -530,6 +536,10 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 	if PTMAktif(row.K, e) {
 		umur := UmurTahun(row.P, b.Now)
 		p := &halamanPTM{Lansia: umur >= 60, Opsi: OpsiPTM, Err: ValidasiCKG(e.Fields)}
+		for k, v := range h.s.Cat.ValidasiFaktorPTM(e.Fields) {
+			p.Err[k] = v
+		}
+		p.Faktor = h.s.Cat.PTMFaktor
 		for _, x := range h.s.Cat.PTM {
 			if x.Jenis == PTMUkur {
 				p.Ukur = append(p.Ukur, x)
@@ -593,6 +603,9 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 			errs = h.s.Cat.ValidasiSehat(e.Fields, e.Multi["layanan"], b.Now)
 			if PTMAktif(row.K, e) {
 				for k, v := range ValidasiCKG(e.Fields) {
+					errs[k] = v
+				}
+				for k, v := range h.s.Cat.ValidasiFaktorPTM(e.Fields) {
 					errs[k] = v
 				}
 			}

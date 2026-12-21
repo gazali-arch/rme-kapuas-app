@@ -33,6 +33,13 @@
 </section>
 {{end}}
 
+{{if and .Tinjau (not .Kunci)}}
+<section class="card" role="status" aria-labelledby="h-tinjau">
+  <h2 id="h-tinjau">{{icon "info"}} Perlu ditinjau</h2>
+  <p class="muted small">Catatan ini tidak menghalangi penyelesaian kunjungan. Tindak lanjut ditentukan petugas.</p>
+  <ul>{{range .Tinjau}}<li>{{.Pesan}}{{if .Bagian}} <a href="#{{.Bagian}}">Lihat</a>{{end}}</li>{{end}}</ul>
+</section>
+{{end}}
 <section class="card sec" id="sehat" aria-labelledby="h-sehat">
   <h2 id="h-sehat">Kunjungan Sehat</h2>
   <p class="muted small">Layar ringkas tanpa diagnosis sakit. Bila ditemukan keluhan atau tanda bahaya, {{if .B.K.TitikLayanan}}daftarkan layanan Pengobatan terbatas atau Balita sakit (MTBS) di Pustu, atau rujuk ke Puskesmas{{else}}daftarkan pasien ke poli lain lewat Loket{{end}}.</p>
@@ -197,6 +204,14 @@
     </div>
     {{if .PerluTD2}}<p class="muted small">Pengukuran pertama ≥140/90 mmHg: ukur ulang setelah 3–5 menit. Yang dinilai adalah rerata dua pengukuran.</p>{{end}}
     {{if .PerluGDS}}<p class="muted small">GDS pertama ≥140 mg/dL: periksa ulang setelah 30 menit sampai 1 jam. Yang dinilai adalah pemeriksaan ulang.</p>{{end}}
+    <h4>Riwayat dan faktor risiko PTM {{template "ss"}}</h4>
+    <p class="muted small">Pertanyaan kuesioner Faktor Risiko PTM SATUSEHAT. Aplikasi hanya mencatat jawaban; tidak menghitung skor risiko.</p>
+    <div class="row2">
+      {{range .Faktor}}{{$k := .Isian}}{{$v := index $.F $k}}<div><label class="form-label" for="{{$k}}">{{.Label}}</label>
+        {{if eq .Jenis "pilihan"}}<select class="form-select" id="{{$k}}" name="{{$k}}" {{if index $.PTM.Err $k}}aria-invalid="true"{{end}}><option value="">Belum ditanyakan</option>{{range .Pilihan}}<option {{if eq $v .}}selected{{end}}>{{.}}</option>{{end}}</select>
+        {{else}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" inputmode="numeric" value="{{$v}}" {{if index $.PTM.Err $k}}aria-invalid="true"{{end}}>{{end}}
+        {{with index $.PTM.Err $k}}<p class="field-err">{{.}}</p>{{end}}</div>{{end}}
+    </div>
     <h4>Butir skrining lain</h4>
     <div class="row2">
       {{range .Catat}}{{$k := printf "ptm_%s" .Kode}}{{$v := index $.F $k}}<div><label class="form-label" for="{{$k}}">{{.Label}} <span class="muted small">hlm. {{.Halaman}}</span></label>
