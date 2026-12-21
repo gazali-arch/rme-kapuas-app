@@ -1,0 +1,12 @@
+versi,parameter,jk,urut,sistem_satusehat,kode_satusehat,padanan_satusehat,label,min,max,satuan,tabel_lampiran
+2025.06,fagerstrom,,1,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,L,Low,Ketergantungan rendah,0,3,{score},6
+2025.06,fagerstrom,,2,http://snomed.info/sct,1255665007,Moderate,Ketergantungan sedang,4,6,{score},6
+2025.06,fagerstrom,,3,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,H,High,Ketergantungan tinggi,7,10,{score},6
+2025.06,co,,1,http://snomed.info/sct,8392000,Non-smoker,Non smoker,0,6,{ppm},7
+2025.06,co,,2,http://snomed.info/sct,230060001,Light cigarette smoker,Light smoker,7,10,{ppm},7
+2025.06,co,,3,http://snomed.info/sct,77176002,Smoker,Smoker,11,20,{ppm},7
+2025.06,co,,4,http://snomed.info/sct,230063004,Heavy cigarette smoker,Heavy smoker,21,99999,{ppm},7
+2025.06,pennstate,,1,http://terminology.kemkes.go.id,TK000062,Tidak Tergantung,Tidak tergantung,0,3,{score},8
+2025.06,pennstate,,2,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,L,Low,Ketergantungan ringan,4,8,{score},8
+2025.06,pennstate,,3,http://snomed.info/sct,1255665007,Moderate,Ketergantungan sedang,9,12,{score},8
+2025.06,pennstate,,4,http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation,H,High,Ketergantungan berat,13,99999,{score},8

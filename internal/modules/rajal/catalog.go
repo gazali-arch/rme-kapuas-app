@@ -80,6 +80,7 @@ type Catalog struct {
 	PTM                  []SkriningPTM              // butir skrining PTM dewasa dan lansia (data/klinis/ptm-skrining.csv)
 	PTMVisus             []Visus                    // pilihan tajam penglihatan (data/klinis/ptm-visus.csv)
 	PTMMata              []FaktorRisikoPTM          // pemeriksaan mata dan telinga PTM (data/klinis/ptm-mata-telinga.csv)
+	UBM                  KatalogUBM                 // layanan Upaya Berhenti Merokok (data/klinis/ubm-*.csv)
 	PTMFaktor            []FaktorRisikoPTM          // riwayat dan faktor risiko PTM (data/klinis/ptm-faktor-risiko.csv)
 	PTMInterpretasi      []InterpretasiSatusehat    // padanan interpretasi PTM ke SATUSEHAT (data/klinis/ptm-interpretasi-satusehat.csv)
 	MTBS                 []DomainMTBS               // bagian pemeriksaan MTBS dan MTBM (data/klinis/mtbs-domain.csv)
@@ -234,6 +235,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if c.PTMFaktor, err = loadFaktorPTM(fsys); err != nil {
+		return nil, err
+	}
+	if c.UBM, err = loadUBM(fsys); err != nil {
 		return nil, err
 	}
 	if c.PTMVisus, err = loadVisus(fsys); err != nil {

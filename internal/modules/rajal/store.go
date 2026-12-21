@@ -196,6 +196,8 @@ func (s *Store) Simpan(vid, nama string, single map[string]string, multi map[str
 	if ok && nama == "sehat" && s.Cat != nil {
 		// Isian terstruktur nifas dan neonatus dimuat dari data, jadi ditambahkan pada daftar putih saat dipakai.
 		b.fields = append(append([]string(nil), b.fields...), s.Cat.KodeIsianKIA()...)
+		b.fields = append(b.fields, s.Cat.KodeUBMTunggal()...)
+		b.multi = append(append([]string(nil), b.multi...), s.Cat.KodeUBMGanda()...)
 	}
 	if !ok && nama == "geriatri" && s.Cat.Lansia != nil {
 		b, ok = struct{ fields, multi []string }{fields: s.Cat.Lansia.Kode()}, true

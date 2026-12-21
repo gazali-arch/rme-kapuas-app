@@ -185,6 +185,30 @@
     </div>
     <div><label class="form-label" for="neo_ket">Catatan neonatal</label><input class="form-input" id="neo_ket" name="neo_ket" value="{{index .F "neo_ket"}}"></div>
 
+    {{with .UBM}}
+    <h3 id="ubm">Upaya berhenti merokok (UBM) {{template "ss"}}</h3>
+    <p class="muted small">Isian mengikuti Playbook SATUSEHAT UBM dan Juknis Layanan Konseling UBM. Interpretasi skor dan kadar CO ditampilkan apa adanya dari lampiran playbook; keputusan konseling dan farmakoterapi oleh petugas.</p>
+    {{range .Hasil}}<p class="small">{{.Nama}} {{.Nilai}}: <strong>{{.Interpretasi}}</strong></p>{{end}}
+    {{range .Bagian}}
+    <details class="konsil-sistem" open>
+      <summary><strong>{{.Label}}</strong></summary>
+      <div class="row2">
+      {{range .Isian}}{{$k := .Isian}}{{if ne .Jenis "multi"}}
+        <div><label class="form-label" for="{{$k}}">{{.Label}}</label>
+          {{if eq .Jenis "pilihan"}}<select class="form-select" id="{{$k}}" name="{{$k}}" {{if index $.UBM.Err $k}}aria-invalid="true"{{end}}><option value="">–</option>{{range .Pilihan}}<option {{if eq . (index $.UBM.F $k)}}selected{{end}}>{{.}}</option>{{end}}</select>
+          {{else if eq .Jenis "tanggal"}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" type="date" value="{{index $.UBM.F $k}}" {{if index $.UBM.Err $k}}aria-invalid="true"{{end}}>
+          {{else}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" inputmode="numeric" value="{{index $.UBM.F $k}}" {{if index $.UBM.Err $k}}aria-invalid="true"{{end}}>{{end}}
+          {{with index $.UBM.Err $k}}<p class="field-err">{{.}}</p>{{end}}</div>
+      {{end}}{{end}}
+      </div>
+      {{range .Isian}}{{$k := .Isian}}{{if eq .Jenis "multi"}}
+      <p class="form-label">{{.Label}}</p>
+      <div class="cek-grid" role="group" aria-label="{{.Label}}">{{range .Pilihan}}<label class="cek"><input type="checkbox" name="{{$k}}" value="{{.}}" {{if $.UBM.Terpilih $k .}}checked{{end}}> {{.}}</label>{{end}}</div>
+      {{end}}{{end}}
+    </details>
+    {{end}}
+    {{end}}
+
     <h3>KB {{template "ss"}}</h3>
     <div class="row2">
       <div><label class="form-label" for="kb_metode">Metode</label>

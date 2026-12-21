@@ -25,6 +25,7 @@ var LayananSehat = []Pilihan{
 	{Nilai: "kb", Label: "KB"},
 	{Nilai: SubLayananPTM, Label: "Skrining PTM (dewasa dan lansia)"},
 	{Nilai: SubLayananKR, Label: "Kunjungan rumah"},
+	{Nilai: SubLayananUBM, Label: "Upaya berhenti merokok (UBM)"},
 	{Nilai: "konseling", Label: "Konseling"},
 }
 
@@ -110,6 +111,11 @@ func (c *Catalog) ValidasiSehat(f map[string]string, layanan []string, hari time
 			out["imun_ed"] = "Tanggal kedaluwarsa tidak valid."
 		case t.Before(time.Date(hari.Year(), hari.Month(), hari.Day(), 0, 0, 0, 0, time.UTC)):
 			out["imun_ed"] = "Vaksin sudah kedaluwarsa. Jangan diberikan; ganti dengan vial lain."
+		}
+	}
+	if contains(layanan, SubLayananUBM) {
+		for k, m := range c.ValidasiUBM(f, hari) {
+			out[k] = m
 		}
 	}
 	if contains(layanan, "imunisasi") {
