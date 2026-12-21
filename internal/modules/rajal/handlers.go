@@ -462,6 +462,8 @@ type sehatPage struct {
 	ANCOpsi                                                      ancOpsi
 	NifasKIA, NeoKIA                                             blokKIA      // isian terstruktur nifas dan neonatus
 	Tinjau                                                       []Peringatan // peringatan lunak; tidak menghalangi penyelesaian
+	OpsiKIPI                                                     []string
+	GejalaKIPI                                                   []Pilihan
 }
 
 // halamanKR adalah data bagian kunjungan rumah pada layar Kunjungan Sehat.
@@ -517,6 +519,8 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 	d.NifasKIA = h.s.Cat.susunBlokKIA(KIANifas, e.Fields, d.Err)
 	d.NeoKIA = h.s.Cat.susunBlokKIA(KIANeonatus, e.Fields, d.Err)
 	d.Tinjau = h.s.Cat.PeringatanKIA(e)
+	d.Tinjau = append(d.Tinjau, h.s.Cat.PeringatanKIPI(e)...)
+	d.OpsiKIPI, d.GejalaKIPI = OpsiKIPI, h.s.Cat.pilihanKIPI(e.Multi[FKIPIGejala])
 	if PTMAktif(row.K, e) {
 		d.Tinjau = append(d.Tinjau, h.s.Cat.PeringatanFaktorPTM(e.Fields)...)
 	}

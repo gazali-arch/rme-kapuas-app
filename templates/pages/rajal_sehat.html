@@ -71,6 +71,18 @@
       <div><label class="form-label" for="imun_batch">Nomor batch/lot</label><input class="form-input mono" id="imun_batch" name="imun_batch" value="{{index .F "imun_batch"}}" {{if index .Err "imun_batch"}}aria-invalid="true"{{end}}>{{with index .Err "imun_batch"}}<p class="field-err">{{.}}</p>{{end}}</div>
       <div><label class="form-label" for="imun_ed">Kedaluwarsa (ED)</label><input class="form-input mono" id="imun_ed" name="imun_ed" type="date" value="{{index .F "imun_ed"}}" {{if index .Err "imun_ed"}}aria-invalid="true"{{end}}>{{with index .Err "imun_ed"}}<p class="field-err">{{.}}</p>{{end}}</div>
     </div>
+    <details class="konsil-sistem" {{if index .F "imun_kipi"}}open{{end}}>
+      <summary><strong>KIPI (kejadian ikutan pasca imunisasi)</strong> {{template "ss"}}</summary>
+      <p class="muted small">Catat bila ada kejadian setelah imunisasi, baik terpantau petugas maupun dilaporkan pasien atau keluarga. Penilaian kausalitas dan pelaporan mengikuti pedoman surveilans KIPI.</p>
+      <div class="row2">
+        <div><label class="form-label" for="imun_kipi">Status KIPI</label><select class="form-select" id="imun_kipi" name="imun_kipi" {{if index .Err "imun_kipi"}}aria-invalid="true"{{end}}><option value="">Belum dicatat</option>{{range .OpsiKIPI}}<option {{if eq . (index $.F "imun_kipi")}}selected{{end}}>{{.}}</option>{{end}}</select>{{with index .Err "imun_kipi"}}<p class="field-err">{{.}}</p>{{end}}</div>
+        <div><label class="form-label" for="imun_kipi_waktu">Waktu kejadian</label><input class="form-input mono" id="imun_kipi_waktu" name="imun_kipi_waktu" type="datetime-local" value="{{index .F "imun_kipi_waktu"}}" {{if index .Err "imun_kipi_waktu"}}aria-invalid="true"{{end}}>{{with index .Err "imun_kipi_waktu"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      </div>
+      <div class="cek-grid" role="group" aria-label="Gejala KIPI">
+        {{range .GejalaKIPI}}<label class="cek"><input type="checkbox" name="imun_kipi_gejala" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}
+      </div>
+      <div><label class="form-label" for="imun_kipi_ket">Keterangan KIPI</label><input class="form-input" id="imun_kipi_ket" name="imun_kipi_ket" maxlength="300" value="{{index .F "imun_kipi_ket"}}" {{if index .Err "imun_kipi_ket"}}aria-invalid="true"{{end}}>{{with index .Err "imun_kipi_ket"}}<p class="field-err">{{.}}</p>{{end}}</div>
+    </details>
 
     <h3>ANC terpadu {{template "ss"}}</h3>
     {{if .K1Pustu}}<p class="form-note warn" role="alert">{{icon "info"}} K1 dicatat di Pustu. Rujuk ibu ke dokter Puskesmas untuk pemeriksaan K1 lengkap (Pedoman Kerja Pustu 2024).</p>{{end}}
