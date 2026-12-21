@@ -1,0 +1,11 @@
+versi,kode,link_id,label,jenis,pilihan,kode_pilihan,min,maks,sumber
+2025.12,merokok,1.1,Pernah merokok,pilihan,Ya;Tidak,,,,Playbook SATUSEHAT Skrining PTM (Questionnaire Q0013 butir 1.1; boolean)
+2025.12,batang,1.2,Rata-rata jumlah batang rokok per hari,angka,,,1,200,Playbook SATUSEHAT Skrining PTM (Q0013 butir 1.2; integer)
+2025.12,lama_merokok,1.3,Lama merokok (tahun),angka,,,0,90,Playbook SATUSEHAT Skrining PTM (Q0013 butir 1.3; integer)
+2025.12,asap_lain,1.5,Terpapar asap rokok orang lain dalam 1 bulan terakhir,pilihan,"Tidak;Ya, tidak setiap hari;Ya, setiap hari",QRI000014;QRI000015;QRI000016,,,Playbook SATUSEHAT Skrining PTM (Q0013 butir 1.5); Postman Skrining PTM
+2025.12,gula,1.6,Menambahkan gula lebih dari 4 sendok makan sehari,pilihan,"Tidak;Ya, tidak setiap hari;Ya, setiap hari",QRI000014;QRI000015;QRI000016,,,Playbook SATUSEHAT Skrining PTM (Q0013 butir 1.6); Postman Skrining PTM
+2025.12,garam,1.7,Menggunakan garam lebih dari 1 sendok teh sehari,pilihan,"Tidak;Ya, tidak setiap hari;Ya, setiap hari",QRI000014;QRI000015;QRI000016,,,Playbook SATUSEHAT Skrining PTM (Q0013 butir 1.7); Postman Skrining PTM
+2025.12,minyak,1.8,Makanan yang diolah dengan minyak lebih dari 5 sendok makan sehari,pilihan,"Tidak;Ya, tidak setiap hari;Ya, setiap hari",QRI000014;QRI000015;QRI000016,,,Playbook SATUSEHAT Skrining PTM (Q0013 butir 1.8); Postman Skrining PTM
+2025.12,sayur_buah,1.9,Makan sayur dan atau buah kurang dari 5 porsi sehari,pilihan,"Tidak;Ya, tidak setiap hari;Ya, setiap hari",QRI000014;QRI000015;QRI000016,,,Playbook SATUSEHAT Skrining PTM (Q0013 butir 1.9)
+2025.12,aktivitas,1.10,Aktivitas fisik kurang dari 30 menit sehari atau 150 menit seminggu,pilihan,"Tidak;Ya, tidak setiap hari;Ya, setiap hari",QRI000014;QRI000015;QRI000016,,,Playbook SATUSEHAT Skrining PTM (Q0013 butir 1.10); Postman Skrining PTM
+2025.12,alkohol,1.11,Konsumsi alkohol dalam 1 bulan terakhir,pilihan,"Tidak;Ya, tidak setiap hari;Ya, setiap hari",QRI000014;QRI000015;QRI000016,,,Playbook SATUSEHAT Skrining PTM (Q0013 butir 1.11); Postman Skrining PTM

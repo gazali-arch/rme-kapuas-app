@@ -55,7 +55,7 @@ func (c *Catalog) KodePTM() []string {
 			out = append(out, "ptm_"+s.Kode)
 		}
 	}
-	return out
+	return append(out, c.KodeFaktorPTM()...)
 }
 
 // LayananPTMLansia menyatakan kunjungan memakai layanan PTM dewasa atau Lansia di Pustu.
