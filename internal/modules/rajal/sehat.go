@@ -112,6 +112,11 @@ func (c *Catalog) ValidasiSehat(f map[string]string, layanan []string, hari time
 			out["imun_ed"] = "Vaksin sudah kedaluwarsa. Jangan diberikan; ganti dengan vial lain."
 		}
 	}
+	if contains(layanan, "imunisasi") {
+		for k, m := range c.ValidasiKIPI(f, hari) {
+			out[k] = m
+		}
+	}
 	if contains(layanan, "kb") {
 		if !contains(MetodeKB, f["kb_metode"]) {
 			out["kb_metode"] = "Pilih metode KB."
