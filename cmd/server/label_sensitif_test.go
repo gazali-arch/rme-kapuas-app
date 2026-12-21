@@ -1,11 +1,16 @@
 package main
 
 import (
+	"archive/zip"
+	"io"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 )
 
 // TestKasirDanTVTidakMembukaLabelSensitif: nama tes HIV tidak tampil pada layar kasir, kuitansi, dan rekap kasir;
@@ -48,7 +53,47 @@ func TestKasirDanTVTidakMembukaLabelSensitif(t *testing.T) {
 		t.Error("kuitansi tidak memuat uraian generik")
 	}
 
-	daftar("TB|Ns. Contoh H")
+	// xlsx rekap: isi berkas (xlsx berupa zip terkompresi, jadi cek byte mentah dan teks yang diekstrak).
+	today := time.Now().In(loket.WIB).Format("2006-01-02")
+	if code, xl, _ := lk.get(t, "/rme/loket/kasir/rekap.xlsx?tanggal="+today, nil); code != http.StatusOK {
+		t.Errorf("rekap.xlsx = %d", code)
+	} else {
+		if strings.Contains(xl, "HIV") {
+			t.Error("xlsx rekap memuat HIV (byte mentah)")
+		}
+		if zr, err := zip.NewReader(strings.NewReader(xl), int64(len(xl))); err == nil {
+			for _, f := range zr.File {
+				rc, err := f.Open()
+				if err != nil {
+					continue
+				}
+				isi, _ := io.ReadAll(rc)
+				_ = rc.Close()
+				if strings.Contains(string(isi), "HIV") {
+					t.Errorf("xlsx rekap memuat HIV di %s", f.Name)
+				}
+			}
+		}
+	}
+
+	tid := daftar("TB|Ns. Contoh H")
+	if code, body := lk.post(t, "/rme/loket/kasir/"+tid+"/item", url.Values{"kode": {"I.5.d"}, "qty": {"1"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("tambah tarif TB = %d: %.200s", code, body)
+	}
+	_, daftarKasir, _ := lk.get(t, "/rme/loket/kasir", nil)
+	_, detailTB, _ := lk.get(t, "/rme/loket/kasir/"+tid, nil)
+	if code, body := lk.post(t, "/rme/loket/kasir/"+tid+"/bayar", url.Values{"metode": {"Tunai"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("bayar TB = %d: %.200s", code, body)
+	}
+	_, kuitansiTB, _ := lk.get(t, "/rme/loket/kuitansi/"+tid, nil)
+	for nama, body := range map[string]string{"daftar kasir": daftarKasir, "detail kasir TB": detailTB, "kuitansi TB": kuitansiTB} {
+		if strings.Contains(body, "TB dan Paru") || strings.Contains(body, "Poli TB") {
+			t.Errorf("%s membuka nama poli TB", nama)
+		}
+	}
+	if !strings.Contains(detailTB, "Ruang Periksa") || !strings.Contains(kuitansiTB, "Ruang Periksa") {
+		t.Error("detail kasir/kuitansi TB tidak memuat nama generik")
+	}
 	for _, path := range []string{"/rme/loket/tv", "/rme/loket/tv/isi"} {
 		_, body, _ := lk.get(t, path, nil)
 		if !strings.Contains(body, "Ruang Periksa") {

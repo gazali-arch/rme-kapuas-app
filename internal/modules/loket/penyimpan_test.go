@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -178,5 +179,38 @@ func TestPenyimpanMempertahankanUrutanNomorKuitansiBatal(t *testing.T) {
 	}
 	if len(sesudahMuat.K.Bayar.Batal) != 1 || sesudahMuat.K.Bayar.Batal[0].NoKuitansi != noLama {
 		t.Errorf("riwayat batal setelah muat ulang = %+v", sesudahMuat.K.Bayar.Batal)
+	}
+}
+
+// penyimpanTarif menambahkan SumberTarif ke memPenyimpan.
+type penyimpanTarif struct {
+	*memPenyimpan
+	tarif []loket.Tarif
+}
+
+func (p penyimpanTarif) TarifBerlaku(context.Context, time.Time) ([]loket.Tarif, error) {
+	return p.tarif, nil
+}
+
+// TestPakaiPenyimpanMenolakTarifTanpaKodeSensitif: tarif dari database yang kehilangan kode sensitif ditolak
+// dan tarif aktif tidak berubah.
+func TestPakaiPenyimpanMenolakTarifTanpaKodeSensitif(t *testing.T) {
+	s := newStore(t)
+	awal := s.Tarif
+	var tanpa []loket.Tarif
+	for _, x := range awal {
+		if x.Kode != "I.3.d" {
+			tanpa = append(tanpa, x)
+		}
+	}
+	err := s.PakaiPenyimpan(context.Background(), penyimpanTarif{newMem(), tanpa}, false)
+	if err == nil || !strings.Contains(err.Error(), "I.3.d") {
+		t.Fatalf("err = %v, want galat menyebut I.3.d", err)
+	}
+	if len(s.Tarif) != len(awal) {
+		t.Error("tarif aktif berubah padahal pemuatan ditolak")
+	}
+	if err := s.PakaiPenyimpan(context.Background(), penyimpanTarif{newMem(), awal}, false); err != nil {
+		t.Errorf("tarif lengkap ditolak: %v", err)
 	}
 }
