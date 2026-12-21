@@ -103,6 +103,7 @@ type Catalog struct {
 	Gizi                 []BagianGizi               // isian asuhan gizi (data/klinis/gizi-asuhan.csv)
 	KenaikanBB           []KenaikanBBHamil          // kenaikan berat badan hamil menurut IMT (data/klinis/kenaikan-bb-hamil.csv)
 	Askep                []DiagnosisAskep           // contoh asuhan keperawatan (data/klinis/askep-contoh.csv)
+	SMPK                 KatalogSMPK                // Sertifikat Medis Penyebab Kematian (data/klinis/smpk-*.csv)
 	Ambang               map[string][]Ambang        // ambang klasifikasi CKG berversi
 	Lansia               *lansia.Instrumen          // SKILAS dan AKS (CKG lansia)
 	Antro                *antropometri.Standar      // Standar Antropometri Anak (CKG balita dan sekolah)
@@ -338,6 +339,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 			return nil, fmt.Errorf("paket resep %s: kode KFA %s tidak ada di daftar obat", it.Paket, it.Kfa)
 		}
 		c.paket = append(c.paket, it)
+	}
+	if c.SMPK, err = loadSMPK(fsys); err != nil {
+		return nil, err
 	}
 	return c, nil
 }

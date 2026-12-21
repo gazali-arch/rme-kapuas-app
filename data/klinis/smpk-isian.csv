@@ -1,0 +1,48 @@
+versi,bagian,bagian_label,kode,label,jenis,pilihan,min,maks,sistem_observasi,kode_observasi,sumber
+2026.1,informasi,Informasi kematian,waktu_meninggal,Tanggal dan jam meninggal,waktu,,-3650,0,http://loinc.org,81956-5,Postman 48; Pedoman SMPK 2022 butir 7
+2026.1,informasi,Informasi kematian,doa,Meninggal dalam perjalanan (DoA),pilihan,ya_tidak,,,http://snomed.info/sct,63238001,Postman 48; Pedoman SMPK 2022 butir 10
+2026.1,informasi,Informasi kematian,cara_mati,Kelompok penyebab kematian (cara mati),pilihan,cara_mati,,,http://loinc.org,69449-7,Postman 48; Pedoman SMPK 2022 butir 11
+2026.1,penyebab,Penyebab kematian,a_teks,I.a Penyebab langsung,teks,,0,200,http://loinc.org,79378-6,Postman 48; Pedoman SMPK 2022 5.3.1
+2026.1,penyebab,Penyebab kematian,a_icd,I.a Kode ICD-10,icd,,,,,,Postman 48 (verify-code)
+2026.1,penyebab,Penyebab kematian,a_interval,I.a Selang waktu sampai meninggal,angka,,0,9999,http://loinc.org,69440-6,Postman 48
+2026.1,penyebab,Penyebab kematian,a_satuan,I.a Satuan selang waktu,pilihan,satuan,,,,,Postman 48
+2026.1,penyebab,Penyebab kematian,b_teks,I.b Penyebab antara (yang menyebabkan a),teks,,0,200,http://loinc.org,79378-6,Postman 48; Pedoman SMPK 2022 5.3.1
+2026.1,penyebab,Penyebab kematian,b_icd,I.b Kode ICD-10,icd,,,,,,Postman 48 (verify-code)
+2026.1,penyebab,Penyebab kematian,b_interval,I.b Selang waktu b sampai a,angka,,0,9999,http://terminology.kemkes.go.id,TK000259,Postman 48
+2026.1,penyebab,Penyebab kematian,b_satuan,I.b Satuan selang waktu,pilihan,satuan,,,,,Postman 48
+2026.1,penyebab,Penyebab kematian,c_teks,I.c Penyebab antara (yang menyebabkan b),teks,,0,200,http://loinc.org,79378-6,Postman 48; Pedoman SMPK 2022 5.3.1
+2026.1,penyebab,Penyebab kematian,c_icd,I.c Kode ICD-10,icd,,,,,,Postman 48 (verify-code)
+2026.1,penyebab,Penyebab kematian,c_interval,I.c Selang waktu c sampai b,angka,,0,9999,http://terminology.kemkes.go.id,TK000260,Postman 48
+2026.1,penyebab,Penyebab kematian,c_satuan,I.c Satuan selang waktu,pilihan,satuan,,,,,Postman 48
+2026.1,penyebab,Penyebab kematian,d_teks,I.d Penyebab dasar,teks,,0,200,http://loinc.org,79378-6,Postman 48; Pedoman SMPK 2022 5.3.1
+2026.1,penyebab,Penyebab kematian,d_icd,I.d Kode ICD-10,icd,,,,,,Postman 48 (verify-code)
+2026.1,penyebab,Penyebab kematian,d_interval,I.d Selang waktu d sampai c,angka,,0,9999,http://terminology.kemkes.go.id,TK000261,Postman 48
+2026.1,penyebab,Penyebab kematian,d_satuan,I.d Satuan selang waktu,pilihan,satuan,,,,,Postman 48
+2026.1,penyebab,Penyebab kematian,lain1_teks,II. Kondisi lain yang berkontribusi (1),teks,,0,200,http://loinc.org,69441-4,Postman 48; Pedoman SMPK 2022 5.3.1
+2026.1,penyebab,Penyebab kematian,lain1_icd,II. Kode ICD-10 (1),icd,,,,,,Postman 48 (verify-code)
+2026.1,penyebab,Penyebab kematian,lain1_interval,II. Selang waktu sampai meninggal (1),angka,,0,9999,http://loinc.org,69440-6,Postman 48
+2026.1,penyebab,Penyebab kematian,lain1_satuan,II. Satuan selang waktu (1),pilihan,satuan,,,,,Postman 48
+2026.1,penyebab,Penyebab kematian,lain2_teks,II. Kondisi lain yang berkontribusi (2),teks,,0,200,http://loinc.org,69441-4,Postman 48; Pedoman SMPK 2022 5.3.1
+2026.1,penyebab,Penyebab kematian,lain2_icd,II. Kode ICD-10 (2),icd,,,,,,Postman 48 (verify-code)
+2026.1,penyebab,Penyebab kematian,lain2_interval,II. Selang waktu sampai meninggal (2),angka,,0,9999,http://loinc.org,69440-6,Postman 48
+2026.1,penyebab,Penyebab kematian,lain2_satuan,II. Satuan selang waktu (2),pilihan,satuan,,,,,Postman 48
+2026.1,lainnya,Data medis lainnya,operasi,Operasi dalam 4 minggu sebelum meninggal,pilihan,ya_tidak,,,http://terminology.kemkes.go.id,TK000267,Postman 48
+2026.1,lainnya,Data medis lainnya,tgl_operasi,Tanggal operasi,tanggal,,-3650,0,http://terminology.kemkes.go.id,TK000268,Postman 48
+2026.1,lainnya,Data medis lainnya,alasan_operasi,Alasan operasi,teks,,0,200,http://terminology.kemkes.go.id,TK000269,Postman 48
+2026.1,lainnya,Data medis lainnya,dasar_diagnosis,Dasar diagnosis penyebab kematian,multi,dasar_diagnosis,,,http://terminology.kemkes.go.id,TK000635,Postman 48
+2026.1,lainnya,Data medis lainnya,dasar_lainnya,Dasar diagnosis lainnya (tuliskan),teks,,0,200,,,Postman 48
+2026.1,lainnya,Data medis lainnya,autopsi,Hasil autopsi dipakai untuk SMPK,pilihan,ya_tidak,,,http://terminology.kemkes.go.id,TK000270,Postman 48
+2026.1,eksternal,"Penyebab eksternal (kecelakaan, kekerasan, keracunan)",tgl_kejadian,Tanggal kejadian,tanggal,,-3650,0,http://terminology.kemkes.go.id,TK000253,Postman 48
+2026.1,eksternal,"Penyebab eksternal (kecelakaan, kekerasan, keracunan)",uraian_kejadian,Uraian kejadian atau jenis racun,teks,,0,300,http://terminology.kemkes.go.id,TK000254,Postman 48; Pedoman SMPK 2022 butir 11
+2026.1,eksternal,"Penyebab eksternal (kecelakaan, kekerasan, keracunan)",tempat_kejadian,Tempat kejadian,pilihan,tempat_kejadian,,,http://terminology.kemkes.go.id,TK000255,Postman 48; Pedoman SMPK 2022 butir 11
+2026.1,perempuan,Kematian perempuan umur 10–54 tahun,hamil_1th,Hamil dalam 1 tahun terakhir,pilihan,ya_tidak,,,http://terminology.kemkes.go.id,TK000263,Postman 48; Pedoman SMPK 2022 butir 9
+2026.1,perempuan,Kematian perempuan umur 10–54 tahun,kondisi_hamil,Kondisi saat meninggal (bila pernah hamil),pilihan,kondisi_hamil,,,http://terminology.kemkes.go.id,TK000264,Postman 48; Pedoman SMPK 2022 butir 9
+2026.1,perempuan,Kematian perempuan umur 10–54 tahun,hamil_kontribusi,Kehamilan berkontribusi pada kematian,pilihan,ya_tidak,,,http://terminology.kemkes.go.id,TK000266,Postman 48
+2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,lahir_mati,Lahir mati,pilihan,ya_tidak,,,http://snomed.info/sct,237364002,Postman 48; Pedoman SMPK 2022 5.2.2
+2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,kembar,Lahir kembar,pilihan,kembar,,,http://loinc.org,45371-2,Postman 48; Pedoman SMPK 2022 5.2.2 butir 9
+2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,waktu_lahir,Tanggal dan jam lahir,waktu,,-3650,0,http://loinc.org,57715-5,Postman 48
+2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,lama_hidup,Lama bertahan hidup bila kurang dari 24 jam (jam),angka,,0,23,http://terminology.kemkes.go.id,TK000256,Postman 48
+2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,berat_lahir,Berat lahir (gram),angka,,100,7000,http://loinc.org,8339-4,Postman 48; Pedoman SMPK 2022 5.2.2 butir 10
+2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,usia_kehamilan,Umur kehamilan saat lahir (minggu),angka,,12,45,http://loinc.org,18185-9,Postman 48; Pedoman SMPK 2022 5.2.2 butir 11
+2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,usia_ibu,Umur ibu saat melahirkan (tahun),angka,,10,60,http://loinc.org,30525-0,Postman 48; Pedoman SMPK 2022 5.2.2 butir 12
+2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,kondisi_ibu,Kondisi ibu yang memengaruhi janin/neonatus (ICD-PM),pilihan,kondisi_ibu,,,http://terminology.kemkes.go.id,TK000257,Postman 48; ICD-PM
