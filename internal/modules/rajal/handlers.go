@@ -482,6 +482,8 @@ type halamanPTM struct {
 	WajibGDS           bool
 	Ins                *lansia.Instrumen
 	Faktor             []FaktorRisikoPTM // riwayat dan faktor risiko PTM (Playbook SATUSEHAT Skrining PTM)
+	Mata               []FaktorRisikoPTM // pemeriksaan mata dan telinga
+	Pinhole            []HasilPinhole
 	Geri               GeriatriCKG
 	Err                map[string]string
 }
@@ -540,6 +542,10 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 			p.Err[k] = v
 		}
 		p.Faktor = h.s.Cat.PTMFaktor
+		for k, v := range h.s.Cat.ValidasiMataTelinga(e.Fields) {
+			p.Err[k] = v
+		}
+		p.Mata, p.Pinhole = h.s.Cat.PTMMata, h.s.Cat.InterpretasiPinhole(e.Fields)
 		for _, x := range h.s.Cat.PTM {
 			if x.Jenis == PTMUkur {
 				p.Ukur = append(p.Ukur, x)
@@ -606,6 +612,9 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 					errs[k] = v
 				}
 				for k, v := range h.s.Cat.ValidasiFaktorPTM(e.Fields) {
+					errs[k] = v
+				}
+				for k, v := range h.s.Cat.ValidasiMataTelinga(e.Fields) {
 					errs[k] = v
 				}
 			}

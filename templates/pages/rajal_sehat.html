@@ -212,6 +212,14 @@
         {{else}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" inputmode="numeric" value="{{$v}}" {{if index $.PTM.Err $k}}aria-invalid="true"{{end}}>{{end}}
         {{with index $.PTM.Err $k}}<p class="field-err">{{.}}</p>{{end}}</div>{{end}}
     </div>
+    <h4>Pemeriksaan mata dan telinga {{template "ss"}}</h4>
+    <p class="muted small">Tajam penglihatan dengan Snellen tanpa koreksi; pinhole bila tajam penglihatan belum 6/6. Interpretasi pinhole mengikuti lampiran terminologi SATUSEHAT. Kesimpulan tetap dicatat pada butir "Skrining indra penglihatan" dan "Skrining indra pendengaran".</p>
+    <div class="row2">
+      {{range .Mata}}{{$k := printf "mt_%s" .Kode}}{{$v := index $.F $k}}<div><label class="form-label" for="{{$k}}">{{.Label}}</label>
+        <select class="form-select" id="{{$k}}" name="{{$k}}" {{if index $.PTM.Err $k}}aria-invalid="true"{{end}}><option value="">Belum diperiksa</option>{{range .Pilihan}}<option {{if eq $v .}}selected{{end}}>{{.}}</option>{{end}}</select>
+        {{with index $.PTM.Err $k}}<p class="field-err">{{.}}</p>{{end}}</div>{{end}}
+    </div>
+    {{range .Pinhole}}<p class="small">{{.Mata}}: pinhole {{.Nilai}}, menurut lampiran terminologi: <strong>{{.Interpretasi}}</strong></p>{{end}}
     <h4>Butir skrining lain</h4>
     <div class="row2">
       {{range .Catat}}{{$k := printf "ptm_%s" .Kode}}{{$v := index $.F $k}}<div><label class="form-label" for="{{$k}}">{{.Label}} <span class="muted small">hlm. {{.Halaman}}</span></label>
