@@ -15,7 +15,7 @@ func TestKatalogMTBS(t *testing.T) {
 	if len(muda) != 6 || len(balita) != 11 {
 		t.Fatalf("domain MTBM = %d, MTBS = %d, want 6 dan 11 (Postman 12 MTBS Prioritas)", len(muda), len(balita))
 	}
-	if n := len(c.KodeMTBS()); n != 2+3*17 {
+	if n := len(c.KodeMTBS()); n != 2+3*17+8 { // 8 pertanyaan kuesioner (mtbs-pertanyaan.csv)
 		t.Errorf("isian MTBS = %d", n)
 	}
 	if len(c.DomainKelompok("")) != 11 {
