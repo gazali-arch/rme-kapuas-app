@@ -24,6 +24,7 @@ func (hasherUji) Verify(p, enc string) (bool, error) {
 
 func testServer(t *testing.T) *httptest.Server {
 	t.Helper()
+	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env = "staging"
 	cfg.Version = "uji"
@@ -514,6 +515,7 @@ func TestDockEkosistemDanProfilUnit(t *testing.T) {
 }
 
 func TestDockMemakaiAlamatHTTPS(t *testing.T) {
+	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env, cfg.Version, cfg.DemoPassword = "staging", "uji", "demo"
 	cfg.URLEPKP, cfg.URLEBLUD = "https://epkp.contoh.go.id/", "javascript:alert(1)"

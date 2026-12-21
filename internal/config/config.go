@@ -2,6 +2,8 @@
 package config
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"strconv"
 )
@@ -47,9 +49,10 @@ type Config struct {
 	TypstMaks int
 }
 
-// Load membaca konfigurasi. Nilai bawaan cocok untuk prototipe lokal.
+// Load membaca konfigurasi. APP_ENV bawaan "production" (aman bila lupa diisi); lingkungan uji harus dinyatakan
+// eksplisit dengan APP_ENV=staging. Panggil Validasi sebelum server dijalankan.
 func Load() Config {
-	env := get("APP_ENV", "staging")
+	env := get("APP_ENV", "production")
 	totpBawaan := "wajib"
 	if env == "staging" {
 		totpBawaan = "mati"
@@ -81,6 +84,25 @@ func Load() Config {
 
 // Staging menyatakan apakah aplikasi berjalan di lingkungan uji.
 func (c Config) Staging() bool { return c.Env == "staging" }
+
+// Validasi menolak konfigurasi di luar staging yang tidak aman: tanpa APP_TOTP_KEY (kunci turunan akan jatuh ke
+// kunci uji atau acak) dan tanpa DATABASE_URL (data klinis hilang saat server mulai ulang). Pesan tidak memuat nilai rahasia.
+func (c Config) Validasi() error {
+	if c.Staging() {
+		return nil
+	}
+	var e []error
+	if c.TOTPKey == "" {
+		e = append(e, errors.New("APP_TOTP_KEY kosong: isi dengan kunci 32 byte base64 (mis. `openssl rand -base64 32`); untuk uji lokal jalankan dengan APP_ENV=staging"))
+	}
+	if c.DatabaseURL == "" {
+		e = append(e, errors.New("DATABASE_URL kosong: isi alamat PostgreSQL; tanpa itu data klinis hilang saat server mulai ulang. Untuk uji lokal jalankan dengan APP_ENV=staging"))
+	}
+	if len(e) == 0 {
+		return nil
+	}
+	return fmt.Errorf("konfigurasi %q tidak aman, server tidak dijalankan: %w", c.Env, errors.Join(e...))
+}
 
 func get(key, def string) string {
 	if v := os.Getenv(key); v != "" {

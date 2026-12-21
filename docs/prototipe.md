@@ -13,11 +13,13 @@ Artefak CI diberi nama `rme-prototipe-<nomor proses>`; pakai nomor terbesar.
 Butuh Go 1.26 atau lebih baru (https://go.dev/dl/). Di Windows PowerShell cukup `.\jalankan.ps1` (mengambil pembaruan lalu menjalankan).
 
 ```
-go run ./cmd/server
+APP_ENV=staging go run ./cmd/server      # PowerShell: $env:APP_ENV = "staging"; go run ./cmd/server
 ```
 
+`APP_ENV` bawaannya `production`; tanpa `APP_ENV=staging` server menolak start bila `APP_TOTP_KEY` atau `DATABASE_URL` kosong. Lihat `docs/catatan-env-bawaan.md`.
+
 Buka http://127.0.0.1:8080. Pengaturan lewat variabel lingkungan:
-`APP_ADDR` (bawaan `127.0.0.1:8080`), `APP_ENV` (bawaan `staging`),
+`APP_ADDR` (bawaan `127.0.0.1:8080`), `APP_ENV` (bawaan `production`; isi `staging` untuk uji lokal),
 `ALLOW_PUBLIC_INDEXING` (bawaan `false`), `FRAGMENT_TIMEOUT_MS` (bawaan `8000`),
 `APP_URL_EPKP`, `APP_URL_EBLUD`, `APP_URL_SIMUTU`, `APP_URL_SATUDATA` (alamat https aplikasi ekosistem untuk dock portal publik; bawaan e-PKP `https://pkp-puskesmas.vercel.app/login`, e-BLUD `https://blud-kapuas-uji.onrender.com/`; kosong = tombol "belum tersambung"),
 `DATABASE_URL` (kosong = jejak aktivitas di memori; diisi alamat PostgreSQL 16+ = migrasi otomatis dan jejak disimpan di `audit_logs`).

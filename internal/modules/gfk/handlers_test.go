@@ -56,6 +56,7 @@ func siapkan(t *testing.T) bengkel {
 	if err != nil {
 		t.Fatalf("NewRenderer: %v", err)
 	}
+	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env = "staging"
 	h := New(cfg, rend, farmasi, lk)

@@ -23,6 +23,7 @@ func TestUjiKoneksiSatuSehat(t *testing.T) {
 		_, _ = w.Write([]byte(`{"access_token":"token-uji","expires_in":"3000"}`))
 	}))
 	defer tiruan.Close()
+	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env, cfg.Version, cfg.DemoPassword = "staging", "uji", "demo"
 	cfg.SatuSehatAuthURL, cfg.SatuSehatFHIRURL = tiruan.URL, tiruan.URL

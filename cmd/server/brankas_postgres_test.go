@@ -39,6 +39,7 @@ func TestPostgresBrankasDanBidang(t *testing.T) {
 			t.Errorf("migrasi turun: %v", err)
 		}
 	})
+	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env, cfg.Version, cfg.DemoPassword, cfg.BrankasDir = "staging", "uji", "demo", t.TempDir()
 	if _, err := newHandler(cfg, hasherUji{}, pool); err != nil {
