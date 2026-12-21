@@ -149,7 +149,7 @@
       <thead><tr><th>Bagian</th><th>Diperiksa</th><th>Klasifikasi menurut bagan</th><th>Warna</th></tr></thead>
       <tbody>{{range .MTBS.Domain}}{{$k := .Kode}}<tr>
         <td>{{.Nama}}</td>
-        <td><select class="form-select form-select-sm" name="mtbs_{{$k}}_ada" aria-label="Diperiksa: {{.Nama}}"><option value="">–</option><option value="ya" {{if eq (index $.F (printf "mtbs_%s_ada" $k)) "ya"}}selected{{end}}>Ya</option><option value="tidak" {{if eq (index $.F (printf "mtbs_%s_ada" $k)) "tidak"}}selected{{end}}>Tidak</option></select></td>
+        <td><select class="form-select form-select-sm" name="mtbs_{{$k}}_ada" aria-label="Diperiksa: {{.Nama}}"><option value="">–</option><option value="ya" {{if eq (index $.F (printf "mtbs_%s_ada" $k)) "ya"}}selected{{end}}>Ya</option><option value="tidak" {{if eq (index $.F (printf "mtbs_%s_ada" $k)) "tidak"}}selected{{end}}>Tidak</option></select>{{range .Pertanyaan}}{{$q := printf "mtbs_%s_%s" $k .Kode}}<label class="small mtbs-tanya">{{.Label}}: <select class="form-select form-select-sm" name="{{$q}}"><option value="">–</option><option value="ya" {{if eq (index $.F $q) "ya"}}selected{{end}}>Ya</option><option value="tidak" {{if eq (index $.F $q) "tidak"}}selected{{end}}>Tidak</option></select></label>{{end}}</td>
         <td><input class="form-input" name="mtbs_{{$k}}_klas" list="mtbs-k-{{$k}}" maxlength="200" value="{{index $.F (printf "mtbs_%s_klas" $k)}}" aria-label="Klasifikasi: {{.Nama}}"></td>
         <td><select class="form-select form-select-sm" name="mtbs_{{$k}}_warna" aria-label="Warna: {{.Nama}}"><option value="">–</option>{{range $.MTBS.Warna}}<option {{if eq . (index $.F (printf "mtbs_%s_warna" $k))}}selected{{end}}>{{.}}</option>{{end}}</select></td>
       </tr>{{end}}</tbody>

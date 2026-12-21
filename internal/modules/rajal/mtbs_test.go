@@ -15,7 +15,7 @@ func TestKatalogMTBS(t *testing.T) {
 	if len(muda) != 6 || len(balita) != 11 {
 		t.Fatalf("domain MTBM = %d, MTBS = %d, want 6 dan 11 (Postman 12 MTBS Prioritas)", len(muda), len(balita))
 	}
-	if n := len(c.KodeMTBS()); n != 2+3*17 {
+	if n := len(c.KodeMTBS()); n != 2+3*17+8 { // 8 pertanyaan kuesioner (mtbs-pertanyaan.csv)
 		t.Errorf("isian MTBS = %d", n)
 	}
 	if len(c.DomainKelompok("")) != 11 {
@@ -170,7 +170,7 @@ func TestPadananSatusehatMTBS(t *testing.T) {
 			t.Errorf("%s tidak ada di lampiran, kode tidak boleh diisi: %+v", k, p)
 		}
 	}
-	if len(c.MTBSPadanan) != 44 {
-		t.Errorf("klasifikasi dengan padanan = %d, want 44", len(c.MTBSPadanan))
+	if len(c.MTBSPadanan) != 51 {
+		t.Errorf("klasifikasi dengan padanan = %d, want 51 (44 lampiran, 7 contoh Postman)", len(c.MTBSPadanan))
 	}
 }
