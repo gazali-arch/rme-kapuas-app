@@ -45,6 +45,7 @@ func TestPostgresAlurMasuk(t *testing.T) {
 		}
 	})
 
+	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env, cfg.Version, cfg.DemoPassword = "staging", "uji", "demo"
 	for i := 0; i < 2; i++ { // dua kali: salin akun contoh harus aman diulang
@@ -234,6 +235,7 @@ func TestPostgresTOTPKapus(t *testing.T) {
 			t.Errorf("migrasi turun: %v", err)
 		}
 	})
+	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env, cfg.Version, cfg.DemoPassword = "production", "uji", ""
 	cfg.TOTPMode, cfg.TOTPKey = "wajib", "dWppdWppdWppdWppdWppdWppdWppdWppdWppdWppdWo="

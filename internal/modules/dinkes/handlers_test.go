@@ -60,6 +60,7 @@ func siapkan(t *testing.T) (*Handler, *loket.Store, http.Handler) {
 	if err != nil {
 		t.Fatalf("NewRenderer: %v", err)
 	}
+	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env = "staging"
 	h := New(cfg, rend, lk)

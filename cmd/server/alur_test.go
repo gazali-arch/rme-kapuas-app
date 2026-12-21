@@ -49,6 +49,7 @@ func TestPostgresAlurLengkapSatuPuskesmas(t *testing.T) {
 			t.Errorf("migrasi turun: %v", err)
 		}
 	})
+	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env, cfg.Version, cfg.DemoPassword = "staging", "uji", "demo"
 	nyalakan := func() *httptest.Server {

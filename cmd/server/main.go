@@ -83,6 +83,9 @@ func main() {
 func run() error {
 	cfg := config.Load()
 	cfg.Version = version + " (aset " + assetFingerprint(rmekapuas.Assets) + ")"
+	if err := cfg.Validasi(); err != nil {
+		return fmt.Errorf("periksa konfigurasi: %w", err)
+	}
 
 	var pool *pgxpool.Pool
 	if cfg.DatabaseURL != "" {

@@ -522,6 +522,7 @@ func TestPustuPoCT(t *testing.T) {
 	if no == "" {
 		t.Fatal("hasil PoCT tervalidasi harus punya nomor dokumen lab")
 	}
+	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env = "staging"
 	pen := dokumen.NewPenanda(dokumen.Kunci(cfg, nil))

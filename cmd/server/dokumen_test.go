@@ -32,6 +32,7 @@ func ujiPDFdanVerifikasiSKL(t *testing.T, srv *httptest.Server, pr *klien, rid s
 	} else if code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "pdf=tidak") {
 		t.Errorf("tanpa Typst = %d %q, want kembali ke halaman cetak", code, h.Get("Location"))
 	}
+	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env = "staging"
 	pen := dokumen.NewPenanda(dokumen.Kunci(cfg, nil))
@@ -87,6 +88,7 @@ func ujiPDFdanVerifikasiLab(t *testing.T, srv *httptest.Server, l *klien, vid st
 	} else if code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "pdf=tidak") {
 		t.Errorf("PDF hasil lab tanpa Typst = %d %q", code, h.Get("Location"))
 	}
+	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env = "staging"
 	pen := dokumen.NewPenanda(dokumen.Kunci(cfg, nil))
@@ -150,6 +152,7 @@ func TestSuratKeteranganSehat(t *testing.T) {
 	if no == "" {
 		t.Fatal("layar CKG tanpa nomor Surat Keterangan Sehat")
 	}
+	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env = "staging"
 	pen := dokumen.NewPenanda(dokumen.Kunci(cfg, nil))
@@ -214,6 +217,7 @@ func TestSuratRujukan(t *testing.T) {
 	} else if code != http.StatusSeeOther || !strings.Contains(hh.Get("Location"), "pdf=tidak") {
 		t.Errorf("surat rujukan tanpa Typst = %d %q", code, hh.Get("Location"))
 	}
+	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env = "staging"
 	pen := dokumen.NewPenanda(dokumen.Kunci(cfg, nil))
