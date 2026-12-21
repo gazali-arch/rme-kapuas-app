@@ -13,13 +13,15 @@ import (
 func TestSMPKLayarPeriksa(t *testing.T) {
 	srv := testServer(t)
 	lk := masuk(t, srv, "loket1")
-	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0001", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	lk.get(t, "/rme/unit?u=pkm-mantangai", nil)
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
 	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
 	if m == nil {
 		t.Fatalf("daftar gagal: %q", h.Get("Location"))
 	}
 	vid := m[1]
 	dok := masuk(t, srv, "dokter1")
+	dok.get(t, "/rme/unit?u=pkm-mantangai", nil)
 	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
 	if _, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil); strings.Contains(page, `id="smpk"`) {
 		t.Fatal("isian SMPK tidak boleh tampil sebelum cara keluar Meninggal")
