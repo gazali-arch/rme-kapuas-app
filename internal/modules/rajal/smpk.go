@@ -15,6 +15,10 @@ import (
 // data/klinis/smpk-isian.csv, pilihan berkode dari data/klinis/smpk-kode.csv. Pilihan pedoman yang belum punya kode
 // pada contoh Postman dibiarkan tanpa kode (perlu konfirmasi) dan diberi peringatan lunak, tidak ditebak.
 // Bagian SMPK tampil bila cara keluar pemeriksaan = Meninggal.
+//
+// Notifikasi kematian ibu dan bayi (MPDN, Playbook SATUSEHAT Kematian Maternal dan Perinatal dan Postman 11) memakai
+// mesin isian yang sama (bagian mpdn_*): tampil untuk kematian perempuan yang sedang hamil, bersalin, atau nifas, dan
+// untuk kematian janin atau bayi sampai umur 28 hari. Kode ICD-MM dan ICD-PM dimuat dari data/terminologi.
 
 // CaraKeluarMeninggal adalah pilihan cara keluar yang memunculkan isian SMPK.
 const CaraKeluarMeninggal = "Meninggal"
@@ -28,12 +32,17 @@ const (
 	smpkPerempuanMin = 10
 	smpkPerempuanMax = 54
 	smpkPerinatalHr  = 7
+	// mpdnNeonatalHr: kematian neonatal adalah kematian bayi lahir hidup sebelum 28 hari (Playbook MPDN), jadi isian
+	// kematian bayi berlaku sampai umur 28 hari.
+	mpdnNeonatalHr = 29
 )
 
 // KodeSMPK adalah satu pilihan berkode SMPK. Kode kosong berarti padanan SATUSEHAT belum ada (perlu konfirmasi).
 type KodeSMPK struct {
 	Kelompok, Sistem, Kode, Padanan, Label, Sumber string
 	PenyebabLuar                                   bool // cara mati yang mewajibkan uraian penyebab eksternal
+	Maternal                                       bool // kondisi saat meninggal yang termasuk kematian ibu (MPDN)
+	LahirHidup                                     bool // jenis kematian bayi lahir hidup (MPDN)
 }
 
 // IsianSMPK adalah satu isian SMPK. Jenis: angka, pilihan, multi, tanggal, waktu (tanggal dan jam), teks, icd.
@@ -44,6 +53,14 @@ type IsianSMPK struct {
 	SistemObs, KodeObs                   string // kode Observation SATUSEHAT untuk isian ini (kosong untuk icd/satuan)
 	Pilihan                              []string
 	Min, Maks                            int
+}
+
+// Induk (untuk jenis icdmm dan icdpm) adalah kode isian kelompok yang membatasi kode detail.
+func (x IsianSMPK) Induk() string {
+	if x.Jenis == "icdmm" || x.Jenis == "icdpm" {
+		return x.Kelompok
+	}
+	return ""
 }
 
 // Isian mengembalikan nama isian formulir.
@@ -59,6 +76,49 @@ type BagianSMPK struct {
 type KatalogSMPK struct {
 	Bagian []BagianSMPK
 	Kode   []KodeSMPK
+	ICDMM  map[string]map[string]bool // kode ICD-10 per kelompok ICD-MM (GROUP-n)
+	ICDPM  map[string]map[string]bool // kode ICD-10 per subkelompok ICD-PM (A1, I3, N9, M4, ...)
+}
+
+// loadICDKematian memuat ICD-MM dan ICD-PM (data/terminologi) dan menambahkan kelompok pilihan icdmm_grup dan
+// icdpm_sebab (subkelompok sebab kematian A, I, N) ke daftar kode SMPK.
+func (k *KatalogSMPK) loadICDKematian(fsys fs.FS) error {
+	const sisMM, sisPM = "http://terminology.kemkes.go.id/CodeSystem/icd-10-mm", "http://terminology.kemkes.go.id/CodeSystem/icd-10-pm"
+	k.ICDMM, k.ICDPM = map[string]map[string]bool{}, map[string]map[string]bool{}
+	rows, err := readCSV(fsys, "data/terminologi/icd-mm.csv")
+	if err != nil {
+		return err
+	}
+	for _, r := range rows {
+		switch r["tingkat"] {
+		case "grup":
+			k.ICDMM[r["kode"]] = map[string]bool{}
+			k.Kode = append(k.Kode, KodeSMPK{Kelompok: "icdmm_grup", Sistem: sisMM, Kode: r["kode"], Padanan: r["display"], Label: r["kode"] + " " + r["display"], Sumber: "ICD-MM"})
+		case "kode":
+			if k.ICDMM[r["grup"]] == nil {
+				return fmt.Errorf("icd-mm.csv: kelompok %q belum didefinisikan untuk %s", r["grup"], r["kode"])
+			}
+			k.ICDMM[r["grup"]][r["kode"]] = true
+		}
+	}
+	if rows, err = readCSV(fsys, "data/terminologi/icd-pm.csv"); err != nil {
+		return err
+	}
+	for _, r := range rows {
+		switch r["tingkat"] {
+		case "subgrup":
+			k.ICDPM[r["kode"]] = map[string]bool{}
+			if r["grup"] != "M" {
+				k.Kode = append(k.Kode, KodeSMPK{Kelompok: "icdpm_sebab", Sistem: sisPM, Kode: r["kode"], Padanan: r["display"], Label: r["kode"] + " " + r["display"], Sumber: "ICD-PM"})
+			}
+		case "kode":
+			if k.ICDPM[r["subgrup"]] == nil {
+				return fmt.Errorf("icd-pm.csv: subkelompok %q belum didefinisikan untuk %s", r["subgrup"], r["kode"])
+			}
+			k.ICDPM[r["subgrup"]][r["kode"]] = true
+		}
+	}
+	return nil
 }
 
 func loadSMPK(fsys fs.FS) (KatalogSMPK, error) {
@@ -71,7 +131,7 @@ func loadSMPK(fsys fs.FS) (KatalogSMPK, error) {
 	ada := map[string]bool{}
 	for _, r := range rows {
 		x := KodeSMPK{Kelompok: r["kelompok"], Sistem: r["sistem_satusehat"], Kode: r["kode_satusehat"], Padanan: r["padanan_satusehat"],
-			Label: r["label"], Sumber: r["sumber"], PenyebabLuar: r["penyebab_luar"] == "ya"}
+			Label: r["label"], Sumber: r["sumber"], PenyebabLuar: r["tanda"] == "penyebab_luar", Maternal: r["tanda"] == "maternal", LahirHidup: r["tanda"] == "lahir_hidup"}
 		kunci := x.Kelompok + "|" + x.Label
 		tanpaKode := x.Kode == "" && x.Sistem == "" && strings.Contains(x.Sumber, "perlu konfirmasi")
 		if x.Kelompok == "" || x.Label == "" || ada[kunci] || (!tanpaKode && (x.Kode == "" || x.Sistem == "")) {
@@ -80,6 +140,13 @@ func loadSMPK(fsys fs.FS) (KatalogSMPK, error) {
 		ada[kunci] = true
 		kelompok[x.Kelompok] = append(kelompok[x.Kelompok], x.Label)
 		k.Kode = append(k.Kode, x)
+	}
+	nCSV := len(k.Kode)
+	if err := k.loadICDKematian(fsys); err != nil {
+		return k, err
+	}
+	for _, x := range k.Kode[nCSV:] {
+		kelompok[x.Kelompok] = append(kelompok[x.Kelompok], x.Label)
 	}
 	if rows, err = readCSV(fsys, "data/klinis/smpk-isian.csv"); err != nil {
 		return k, err
@@ -93,16 +160,21 @@ func loadSMPK(fsys fs.FS) (KatalogSMPK, error) {
 			x.Maks, e2 = strconv.Atoi(r["maks"])
 		}
 		if r["pilihan"] != "" {
-			x.Kelompok, x.Pilihan = r["pilihan"], kelompok[r["pilihan"]]
+			x.Kelompok = r["pilihan"]
+			if x.Jenis == "pilihan" || x.Jenis == "multi" {
+				x.Pilihan = kelompok[r["pilihan"]]
+			}
 		}
 		sah := x.Bagian != "" && x.Kode != "" && x.Label != "" && !adaIsian[x.Kode] && e1 == nil && e2 == nil && x.Min <= x.Maks
 		switch x.Jenis {
-		case "angka", "tanggal", "waktu", "teks":
+		case "angka", "desimal", "tanggal", "waktu", "teks":
 			sah = sah && r["pilihan"] == "" && r["maks"] != ""
 		case "pilihan", "multi":
 			sah = sah && len(x.Pilihan) > 0
-		case "icd":
+		case "icd", "kelainan":
 			sah = sah && r["pilihan"] == ""
+		case "icdmm", "icdpm":
+			sah = sah && r["pilihan"] != "" // kode isian kelompok induk; diperiksa setelah semua isian dimuat
 		default:
 			sah = false
 		}
@@ -115,6 +187,11 @@ func loadSMPK(fsys fs.FS) (KatalogSMPK, error) {
 		}
 		b := &k.Bagian[len(k.Bagian)-1]
 		b.Isian = append(b.Isian, x)
+	}
+	for _, x := range k.semua() {
+		if x.Induk() != "" && !adaIsian[x.Induk()] {
+			return k, fmt.Errorf("smpk-isian.csv: isian induk %q untuk %q tidak ada", x.Induk(), x.Kode)
+		}
 	}
 	return k, nil
 }
@@ -222,15 +299,94 @@ var labelSatuanUsia = map[string]string{"h": "jam", "d": "hari", "mo": "bulan", 
 
 // bagianSMPKBerlaku menyatakan bagian SMPK berlaku untuk pasien: perempuan hanya untuk perempuan umur 10–54 tahun,
 // perinatal hanya untuk umur 0–6 hari (atau bila umur tidak diketahui). Bagian lain selalu berlaku.
-func bagianSMPKBerlaku(bagian string, f map[string]string, p loket.Pasien, hari time.Time) bool {
+func (c *Catalog) bagianSMPKBerlaku(bagian string, f map[string]string, p loket.Pasien, hari time.Time) bool {
 	n, sat, ok := usiaSMPK(f, p, hari)
+	perempuan := p.JK == "P" && (!ok || (sat == "a" && n >= smpkPerempuanMin && n <= smpkPerempuanMax))
+	bayi := !ok || sat == "h" || (sat == "d" && n < mpdnNeonatalHr)
+	maternal := false
+	if x, ada := c.KodeSMPKDari("kondisi_hamil", f["smpk_kondisi_hamil"]); ada {
+		maternal = perempuan && x.Maternal
+	}
 	switch bagian {
 	case "perempuan":
-		return p.JK == "P" && (!ok || (sat == "a" && n >= smpkPerempuanMin && n <= smpkPerempuanMax))
-	case "perinatal":
-		return !ok || sat == "h" || (sat == "d" && n < smpkPerinatalHr)
+		return perempuan
+	case "perinatal", "mpdn_bayi":
+		return bayi
+	case "mpdn_ibu":
+		return maternal
+	case "mpdn_kehamilan":
+		return maternal || bayi
 	}
 	return true
+}
+
+// perinatalSMPK menyatakan kematian perinatal menurut Pedoman SMPK 5.2.2 (umur 0–6 hari atau umur tidak diketahui).
+func perinatalSMPK(f map[string]string, p loket.Pasien, hari time.Time) bool {
+	n, sat, ok := usiaSMPK(f, p, hari)
+	return !ok || sat == "h" || (sat == "d" && n < smpkPerinatalHr)
+}
+
+// UsiaMenitMPDN menghitung umur bayi saat meninggal dalam menit (Postman 11, lahir hidup) dari tanggal dan jam lahir dan
+// meninggal pada isian SMPK. ok=false bila salah satu belum diisi atau waktu meninggal sebelum lahir.
+func UsiaMenitMPDN(f map[string]string) (int, bool) {
+	lahir, ok1 := waktuSMPK(f["smpk_waktu_lahir"])
+	mati, ok2 := waktuSMPK(f["smpk_waktu_meninggal"])
+	if !ok1 || !ok2 || mati.Before(lahir) {
+		return 0, false
+	}
+	return int(mati.Sub(lahir) / time.Minute), true
+}
+
+// desimalPersepuluh membaca bilangan dengan paling banyak satu angka desimal (titik atau koma) sebagai persepuluhan,
+// tanpa float.
+func desimalPersepuluh(v string) (int, bool) {
+	v = strings.ReplaceAll(strings.TrimSpace(v), ",", ".")
+	bulat, pecahan, adaTitik := strings.Cut(v, ".")
+	if bulat == "" || (adaTitik && len(pecahan) != 1) {
+		return 0, false
+	}
+	n, err := strconv.Atoi(bulat)
+	if err != nil || n < 0 || strings.ContainsAny(bulat, "+-") {
+		return 0, false
+	}
+	d := 0
+	if adaTitik {
+		if d, err = strconv.Atoi(pecahan); err != nil || strings.ContainsAny(pecahan, "+-") {
+			return 0, false
+		}
+	}
+	return n*10 + d, true
+}
+
+// kodeICDKematian memeriksa kode detail ICD-MM/ICD-PM terhadap kelompok induk yang dipilih (bila ada).
+func (c *Catalog) kodeICDKematian(x IsianSMPK, v string, f map[string]string) string {
+	daftar := c.SMPK.ICDMM
+	if x.Jenis == "icdpm" {
+		daftar = c.SMPK.ICDPM
+	}
+	induk := f[prefiksSMPK+x.Induk()]
+	if g, ok := c.KodeSMPKDari(c.isianSMPK(x.Induk()).Kelompok, induk); ok {
+		if !daftar[g.Kode][v] {
+			return x.Label + ": kode tidak termasuk kelompok " + g.Kode + "."
+		}
+		return ""
+	}
+	for _, kode := range daftar {
+		if kode[v] {
+			return x.Label + ": pilih kelompoknya lebih dulu."
+		}
+	}
+	return x.Label + ": kode tidak dikenal."
+}
+
+// isianSMPK mengembalikan definisi isian SMPK menurut kode.
+func (c *Catalog) isianSMPK(kode string) IsianSMPK {
+	for _, x := range c.SMPK.semua() {
+		if x.Kode == kode {
+			return x
+		}
+	}
+	return IsianSMPK{}
 }
 
 // ValidasiSMPK memeriksa isian SMPK yang terisi (galat per isian). hari adalah hari layanan.
@@ -262,6 +418,23 @@ func (c *Catalog) ValidasiSMPK(f map[string]string, hari time.Time) map[string]s
 		case "icd":
 			if _, ok := c.ICD(strings.ToUpper(v)); !ok {
 				out[k] = x.Label + ": kode ICD-10 tidak dikenal."
+			}
+		case "icdmm", "icdpm":
+			if m := c.kodeICDKematian(x, strings.ToUpper(v), f); m != "" {
+				out[k] = m
+			}
+		case "kelainan":
+			v = strings.ToUpper(v)
+			ada := false
+			for _, kode := range c.SMPK.ICDPM {
+				ada = ada || kode[v]
+			}
+			if !ada || !strings.HasPrefix(v, "Q") {
+				out[k] = x.Label + ": isi kode ICD-PM kelainan bawaan (Q00–Q99)."
+			}
+		case "desimal":
+			if n, ok := desimalPersepuluh(v); !ok || n < x.Min*10 || n > x.Maks*10 {
+				out[k] = fmt.Sprintf("%s: isi angka %d sampai %d, paling banyak satu angka di belakang koma.", x.Label, x.Min, x.Maks)
 			}
 		case "tanggal", "waktu":
 			var t time.Time
@@ -343,12 +516,13 @@ func (c *Catalog) PeringatanSMPK(e Encounter, p loket.Pasien, hari time.Time) []
 	if len(e.Multi["smpk_dasar_diagnosis"]) == 0 {
 		add("smpk-dasar", "SMPK: dasar diagnosis penyebab kematian belum dipilih.")
 	}
-	if bagianSMPKBerlaku("perempuan", f, p, hari) && kosong("hamil_1th") {
+	if c.bagianSMPKBerlaku("perempuan", f, p, hari) && kosong("hamil_1th") {
 		add("smpk-perempuan", "SMPK: kematian perempuan umur 10–54 tahun; riwayat hamil 1 tahun terakhir belum diisi.")
 	}
-	if bagianSMPKBerlaku("perinatal", f, p, hari) && (kosong("lahir_mati") || kosong("berat_lahir")) {
+	if perinatalSMPK(f, p, hari) && (kosong("lahir_mati") || kosong("berat_lahir")) {
 		add("smpk-perinatal", "SMPK: kematian umur 0–6 hari; lahir mati atau berat lahir belum diisi.")
 	}
+	w = append(w, c.peringatanMPDN(e, p, hari)...)
 	for _, x := range c.SMPK.semua() {
 		if x.Kelompok == "" {
 			continue
@@ -366,6 +540,39 @@ func (c *Catalog) PeringatanSMPK(e Encounter, p loket.Pasien, hari time.Time) []
 	return w
 }
 
+// peringatanMPDN memberi peringatan lunak notifikasi kematian ibu dan bayi (MPDN).
+func (c *Catalog) peringatanMPDN(e Encounter, p loket.Pasien, hari time.Time) []Peringatan {
+	f := e.Fields
+	var w []Peringatan
+	add := func(k, pesan string) { w = append(w, Peringatan{k, pesan, "smpk"}) }
+	kosong := func(k string) bool { return strings.TrimSpace(f[prefiksSMPK+k]) == "" }
+	if c.bagianSMPKBerlaku("mpdn_ibu", f, p, hari) && (kosong("masa_kematian") || kosong("sebab_ibu_grup") || kosong("tempat_meninggal_ibu")) {
+		add("mpdn-ibu", "MPDN: kematian ibu; masa terjadi kematian, kelompok dugaan sebab (ICD-MM), atau jenis tempat meninggal belum diisi.")
+	}
+	if c.bagianSMPKBerlaku("mpdn_bayi", f, p, hari) {
+		if kosong("jenis_kematian") || kosong("sebab_bayi_subgrup") || kosong("tempat_meninggal_bayi") {
+			add("mpdn-bayi", "MPDN: kematian bayi; jenis kematian, kelompok dugaan sebab (ICD-PM), atau jenis tempat meninggal belum diisi.")
+		}
+		jenis, _ := c.KodeSMPKDari("jenis_kematian_bayi", f["smpk_jenis_kematian"])
+		switch {
+		case !kosong("jenis_kematian") && jenis.LahirHidup && (kosong("apgar1") || kosong("berat_meninggal")):
+			add("mpdn-lahir-hidup", "MPDN: bayi lahir hidup; skor APGAR menit ke-1 atau berat saat meninggal belum diisi.")
+		case !kosong("jenis_kematian") && !jenis.LahirHidup && kosong("maserasi"):
+			add("mpdn-maserasi", "MPDN: lahir mati; maserasi belum diisi.")
+		}
+		if !kosong("jenis_kematian") && !kosong("lahir_mati") && (f["smpk_lahir_mati"] == "Ya") == jenis.LahirHidup {
+			add("mpdn-jenis", "MPDN: jenis kematian bayi tidak sesuai dengan isian lahir mati pada SMPK; periksa keduanya.")
+		}
+	}
+	g, okG := strconv.Atoi(strings.TrimSpace(f["smpk_gravida"]))
+	pa, okP := strconv.Atoi(strings.TrimSpace(f["smpk_partus"]))
+	ab, okA := strconv.Atoi(strings.TrimSpace(f["smpk_abortus"]))
+	if okG == nil && okP == nil && okA == nil && pa+ab > g {
+		add("mpdn-gpa", "MPDN: jumlah partus dan abortus melebihi gravida; periksa riwayat kehamilan.")
+	}
+	return w
+}
+
 // halamanSMPK adalah data bagian SMPK pada layar pemeriksaan.
 type halamanSMPK struct {
 	Bagian []BagianSMPK
@@ -373,6 +580,7 @@ type halamanSMPK struct {
 	Multi  map[string][]string
 	Err    map[string]string
 	Usia   string // umur saat meninggal menurut Pedoman SMPK, kosong bila belum dapat dihitung
+	Menit  string // umur bayi saat meninggal dalam menit (MPDN), kosong bila waktu lahir atau meninggal belum diisi
 }
 
 // Terpilih menyatakan pilihan p tercentang pada isian ganda k. Dipakai templat.
@@ -385,12 +593,15 @@ func (c *Catalog) halamanSMPKDari(e Encounter, p loket.Pasien, hari time.Time) *
 	}
 	h := &halamanSMPK{F: e.Fields, Multi: e.Multi, Err: c.ValidasiSMPK(e.Fields, hari)}
 	for _, b := range c.SMPK.Bagian {
-		if bagianSMPKBerlaku(b.Kode, e.Fields, p, hari) {
+		if c.bagianSMPKBerlaku(b.Kode, e.Fields, p, hari) {
 			h.Bagian = append(h.Bagian, b)
 		}
 	}
 	if n, sat, ok := usiaSMPK(e.Fields, p, hari); ok {
 		h.Usia = strconv.Itoa(n) + " " + labelSatuanUsia[sat]
+	}
+	if m, ok := UsiaMenitMPDN(e.Fields); ok && c.bagianSMPKBerlaku("mpdn_bayi", e.Fields, p, hari) {
+		h.Menit = strconv.Itoa(m)
 	}
 	return h
 }

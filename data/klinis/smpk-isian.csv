@@ -38,11 +38,37 @@ versi,bagian,bagian_label,kode,label,jenis,pilihan,min,maks,sistem_observasi,kod
 2026.1,perempuan,Kematian perempuan umur 10–54 tahun,hamil_1th,Hamil dalam 1 tahun terakhir,pilihan,ya_tidak,,,http://terminology.kemkes.go.id,TK000263,Postman 48; Pedoman SMPK 2022 butir 9
 2026.1,perempuan,Kematian perempuan umur 10–54 tahun,kondisi_hamil,Kondisi saat meninggal (bila pernah hamil),pilihan,kondisi_hamil,,,http://terminology.kemkes.go.id,TK000264,Postman 48; Pedoman SMPK 2022 butir 9
 2026.1,perempuan,Kematian perempuan umur 10–54 tahun,hamil_kontribusi,Kehamilan berkontribusi pada kematian,pilihan,ya_tidak,,,http://terminology.kemkes.go.id,TK000266,Postman 48
-2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,lahir_mati,Lahir mati,pilihan,ya_tidak,,,http://snomed.info/sct,237364002,Postman 48; Pedoman SMPK 2022 5.2.2
-2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,kembar,Lahir kembar,pilihan,kembar,,,http://loinc.org,45371-2,Postman 48; Pedoman SMPK 2022 5.2.2 butir 9
-2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,waktu_lahir,Tanggal dan jam lahir,waktu,,-3650,0,http://loinc.org,57715-5,Postman 48
-2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,lama_hidup,Lama bertahan hidup bila kurang dari 24 jam (jam),angka,,0,23,http://terminology.kemkes.go.id,TK000256,Postman 48
-2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,berat_lahir,Berat lahir (gram),angka,,100,7000,http://loinc.org,8339-4,Postman 48; Pedoman SMPK 2022 5.2.2 butir 10
-2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,usia_kehamilan,Umur kehamilan saat lahir (minggu),angka,,12,45,http://loinc.org,18185-9,Postman 48; Pedoman SMPK 2022 5.2.2 butir 11
-2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,usia_ibu,Umur ibu saat melahirkan (tahun),angka,,10,60,http://loinc.org,30525-0,Postman 48; Pedoman SMPK 2022 5.2.2 butir 12
-2026.1,perinatal,Kematian janin dan bayi umur 0–6 hari,kondisi_ibu,Kondisi ibu yang memengaruhi janin/neonatus (ICD-PM),pilihan,kondisi_ibu,,,http://terminology.kemkes.go.id,TK000257,Postman 48; ICD-PM
+2026.1,perinatal,Data kelahiran (janin dan bayi sampai umur 28 hari),lahir_mati,Lahir mati,pilihan,ya_tidak,,,http://snomed.info/sct,237364002,Postman 48; Pedoman SMPK 2022 5.2.2
+2026.1,perinatal,Data kelahiran (janin dan bayi sampai umur 28 hari),kembar,Lahir kembar,pilihan,kembar,,,http://loinc.org,45371-2,Postman 48; Pedoman SMPK 2022 5.2.2 butir 9
+2026.1,perinatal,Data kelahiran (janin dan bayi sampai umur 28 hari),waktu_lahir,Tanggal dan jam lahir,waktu,,-3650,0,http://loinc.org,57715-5,Postman 48
+2026.1,perinatal,Data kelahiran (janin dan bayi sampai umur 28 hari),lama_hidup,Lama bertahan hidup bila kurang dari 24 jam (jam),angka,,0,23,http://terminology.kemkes.go.id,TK000256,Postman 48
+2026.1,perinatal,Data kelahiran (janin dan bayi sampai umur 28 hari),berat_lahir,Berat lahir (gram),angka,,100,7000,http://loinc.org,8339-4,Postman 48; Pedoman SMPK 2022 5.2.2 butir 10
+2026.1,perinatal,Data kelahiran (janin dan bayi sampai umur 28 hari),usia_kehamilan,Umur kehamilan saat lahir (minggu),angka,,12,45,http://loinc.org,18185-9,Postman 48; Pedoman SMPK 2022 5.2.2 butir 11
+2026.1,perinatal,Data kelahiran (janin dan bayi sampai umur 28 hari),usia_ibu,Umur ibu saat melahirkan (tahun),angka,,10,60,http://loinc.org,30525-0,Postman 48; Pedoman SMPK 2022 5.2.2 butir 12
+2026.1,perinatal,Data kelahiran (janin dan bayi sampai umur 28 hari),kondisi_ibu,Kondisi ibu yang memengaruhi janin/neonatus (ICD-PM),pilihan,kondisi_ibu,,,http://terminology.kemkes.go.id,TK000257,Postman 48; ICD-PM
+2026.1,mpdn_ibu,Notifikasi kematian ibu (MPDN),masa_kematian,Masa terjadi kematian ibu,pilihan,masa_kematian_ibu,,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OC000026,Postman 11; Playbook MPDN
+2026.1,mpdn_ibu,Notifikasi kematian ibu (MPDN),sebab_ibu_grup,Dugaan sebab kematian: kelompok ICD-MM,pilihan,icdmm_grup,,,http://loinc.org,79378-6,Postman 11; Playbook MPDN
+2026.1,mpdn_ibu,Notifikasi kematian ibu (MPDN),sebab_ibu_detail,Dugaan sebab kematian: kode ICD-10 (bila diketahui),icdmm,sebab_ibu_grup,,,http://terminology.kemkes.go.id,TK000021,Postman 11; Playbook MPDN
+2026.1,mpdn_ibu,Notifikasi kematian ibu (MPDN),tempat_meninggal_ibu,Jenis tempat meninggal,pilihan,jenis_tempat,,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OC000028,Postman 11; Playbook MPDN
+2026.1,mpdn_ibu,Notifikasi kematian ibu (MPDN),uk_ibu,Usia kehamilan (minggu),angka,,0,45,http://loinc.org,18185-9,Postman 11; Playbook MPDN
+2026.1,mpdn_kehamilan,Riwayat kehamilan ibu (MPDN),gravida,Gravida (jumlah kehamilan),angka,,1,30,http://loinc.org,11996-6,Postman 11; Playbook MPDN
+2026.1,mpdn_kehamilan,Riwayat kehamilan ibu (MPDN),partus,Partus (jumlah persalinan),angka,,0,30,http://loinc.org,11977-6,Postman 11; Playbook MPDN
+2026.1,mpdn_kehamilan,Riwayat kehamilan ibu (MPDN),abortus,Abortus (jumlah keguguran),angka,,0,30,http://loinc.org,69043-8,Postman 11; Playbook MPDN
+2026.1,mpdn_kehamilan,Riwayat kehamilan ibu (MPDN),jenis_kehamilan,Jenis kehamilan,pilihan,jenis_kehamilan,,,http://loinc.org,57722-1,Postman 11; Playbook MPDN
+2026.1,mpdn_kehamilan,Riwayat kehamilan ibu (MPDN),anak_hidup,Jumlah anak hidup,angka,,0,30,http://loinc.org,11638-4,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),jenis_kematian,Jenis kematian bayi,pilihan,jenis_kematian_bayi,,,http://loinc.org,64710-7,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),sebab_bayi_subgrup,Dugaan sebab kematian: kelompok ICD-PM,pilihan,icdpm_sebab,,,http://loinc.org,79378-6,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),sebab_bayi_detail,Dugaan sebab kematian: kode ICD-10 (bila diketahui),icdpm,sebab_bayi_subgrup,,,http://terminology.kemkes.go.id,TK000021,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),tempat_meninggal_bayi,Jenis tempat meninggal,pilihan,jenis_tempat,,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OC000028,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),maserasi,Maserasi (lahir mati),pilihan,maserasi,,,http://snomed.info/sct,198901003,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),janin_urutan,Janin yang meninggal (bayi kembar),pilihan,janin_urutan,,,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OC000029,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),kelainan_bawaan,Kelainan bawaan: kode ICD-PM Q00–Q99 (bila ada),kelainan,,,,http://snomed.info/sct,276654001,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),cara_persalinan,Cara persalinan,pilihan,cara_persalinan,,,http://loinc.org,57071-3,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),tempat_bersalin,Jenis tempat bersalin (lahir hidup),pilihan,jenis_tempat,,,http://loinc.org,72150-6,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),berat_meninggal,"Berat saat meninggal (gram, lahir hidup)",angka,,100,7000,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OC000030,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),panjang_meninggal,"Panjang badan saat meninggal (cm, lahir hidup)",desimal,,20,70,http://loinc.org,8302-2,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),lingkar_kepala,"Lingkar kepala (cm, lahir hidup)",desimal,,15,50,http://loinc.org,9843-4,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),apgar1,Skor APGAR menit ke-1 (lahir hidup),angka,,0,10,http://loinc.org,9272-6,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),apgar5,Skor APGAR menit ke-5 (lahir hidup),angka,,0,10,http://loinc.org,9274-2,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),apgar10,Skor APGAR menit ke-10 (lahir hidup),angka,,0,10,http://loinc.org,9271-8,Postman 11; Playbook MPDN
+2026.1,mpdn_bayi,Notifikasi kematian bayi (MPDN),lama_tinggal,Lama ibu tinggal di alamat domisili,pilihan,lama_tinggal,,,,,Postman 11; Playbook MPDN

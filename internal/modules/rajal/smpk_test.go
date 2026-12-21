@@ -12,14 +12,14 @@ import (
 
 func TestKatalogSMPK(t *testing.T) {
 	c := katalog(t)
-	if n := len(c.SMPK.Kode); n != 39 {
-		t.Errorf("kode SMPK = %d, mau 39", n)
+	if n := len(c.SMPK.Kode); n != 107 {
+		t.Errorf("kode SMPK = %d, mau 107 (74 CSV + 9 kelompok ICD-MM + 24 subkelompok ICD-PM)", n)
 	}
-	if n := len(c.SMPK.Bagian); n != 6 {
-		t.Errorf("bagian SMPK = %d, mau 6", n)
+	if n := len(c.SMPK.Bagian); n != 9 {
+		t.Errorf("bagian SMPK = %d, mau 9", n)
 	}
-	if n, m := len(c.KodeSMPKTunggal()), len(c.KodeSMPKGanda()); n != 46 || m != 1 {
-		t.Errorf("isian SMPK tunggal %d ganda %d, mau 46 dan 1", n, m)
+	if n, m := len(c.KodeSMPKTunggal()), len(c.KodeSMPKGanda()); n != 72 || m != 1 {
+		t.Errorf("isian SMPK tunggal %d ganda %d, mau 72 dan 1", n, m)
 	}
 	x, ok := c.KodeSMPKDari("cara_mati", "Sakit biasa/tua")
 	if !ok || x.Kode != "39104002" || x.PenyebabLuar {
@@ -149,7 +149,7 @@ func TestPeringatanSMPK(t *testing.T) {
 		t.Errorf("perempuan 75 tahun = %q", got)
 	}
 	bayi := loket.Pasien{JK: "L", TglLahir: time.Date(2026, 3, 8, 0, 0, 0, 0, time.UTC)}
-	if got := kode(bayi, lengkap(), dasar); got != "smpk-perinatal" {
+	if got := kode(bayi, lengkap(), dasar); got != "smpk-perinatal,mpdn-bayi" {
 		t.Errorf("bayi 2 hari = %q", got)
 	}
 	if w := c.PeringatanSMPK(rajal.Encounter{Fields: map[string]string{"cara_keluar": "Pulang"}}, dewasaL, hari); len(w) != 0 {

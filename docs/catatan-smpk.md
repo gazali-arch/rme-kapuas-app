@@ -11,7 +11,7 @@ Isian SMPK ada di layar pemeriksaan, di dalam bagian 8 (Prognosis, tindak lanjut
 
 Bagian yang tampil menyesuaikan pasien:
 - **Kematian perempuan** hanya untuk perempuan umur 10–54 tahun (Pedoman butir 9).
-- **Kematian janin dan bayi** hanya untuk umur 0–6 hari (Pedoman 5.2.2), atau bila tanggal lahir tidak diketahui.
+- **Data kelahiran (janin dan bayi)** untuk umur sampai 28 hari, atau bila tanggal lahir tidak diketahui. Pedoman 5.2.2 hanya mewajibkannya untuk umur 0–6 hari, sehingga peringatan SMPK hanya untuk 0–6 hari. Batas 28 hari mengikuti notifikasi kematian bayi (MPDN, lihat `docs/catatan-mpdn.md`).
 - Informasi kematian, penyebab kematian, data medis lainnya, dan penyebab eksternal selalu tampil.
 
 Umur saat meninggal dihitung otomatis menurut Pedoman butir 8: kurang dari 24 jam dalam jam, kurang dari 1 bulan dalam hari, 1–11 bulan dalam bulan, 1 tahun ke atas dalam tahun, dibulatkan ke bawah.

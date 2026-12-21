@@ -591,7 +591,8 @@
   <section class="konsil-sistem" id="smpk" aria-labelledby="h-smpk">
     <h3 id="h-smpk">Sertifikat Medis Penyebab Kematian (SMPK) {{template "ss"}}</h3>
     <p class="muted small">Isian mengikuti Pedoman Penulisan SMPK 2022 dan Use Case SATUSEHAT SMPK. Tuliskan penyebab berurutan: I.a penyebab langsung, lalu penyebab yang mendahuluinya sampai I.d penyebab dasar. Kode ICD-10 boleh dikosongkan; kode diverifikasi petugas pengkode.</p>
-    {{if .Usia}}<p class="small">Umur saat meninggal (otomatis): <strong class="mono">{{.Usia}}</strong></p>{{end}}
+    {{if .Usia}}<p class="small">Umur saat meninggal (otomatis): <strong class="mono">{{.Usia}}</strong>{{if .Menit}} · <span class="mono">{{.Menit}}</span> menit sejak lahir (MPDN){{end}}</p>{{end}}
+    <p class="muted small">Notifikasi kematian ibu (MPDN) muncul bila kondisi saat meninggal hamil, bersalin, atau nifas. Notifikasi kematian bayi muncul untuk janin dan bayi sampai umur 28 hari. Simpan SMPK agar bagian yang sesuai muncul.</p>
     <form method="post" action="/rme/poli/{{$.B.K.ID}}/simpan/smpk" data-autosave><fieldset class="fs" {{if $.Kunci}}disabled{{end}}>
     {{range .Bagian}}
       <h4 class="small">{{.Label}}</h4>
@@ -602,7 +603,8 @@
           {{else if eq .Jenis "tanggal"}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" type="date" value="{{index $.SMPK.F $k}}" {{if index $.SMPK.Err $k}}aria-invalid="true"{{end}}>
           {{else if eq .Jenis "waktu"}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" type="datetime-local" value="{{index $.SMPK.F $k}}" {{if index $.SMPK.Err $k}}aria-invalid="true"{{end}}>
           {{else if eq .Jenis "teks"}}<input class="form-input" id="{{$k}}" name="{{$k}}" maxlength="{{.Maks}}" value="{{index $.SMPK.F $k}}" {{if index $.SMPK.Err $k}}aria-invalid="true"{{end}}>
-          {{else if eq .Jenis "icd"}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" maxlength="8" placeholder="mis. K65.0" value="{{index $.SMPK.F $k}}" {{if index $.SMPK.Err $k}}aria-invalid="true"{{end}}>
+          {{else if or (eq .Jenis "icd") (eq .Jenis "icdmm") (eq .Jenis "icdpm") (eq .Jenis "kelainan")}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" maxlength="8" placeholder="{{if eq .Jenis "kelainan"}}mis. Q00{{else}}mis. K65.0{{end}}" value="{{index $.SMPK.F $k}}" {{if index $.SMPK.Err $k}}aria-invalid="true"{{end}}>
+          {{else if eq .Jenis "desimal"}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" inputmode="decimal" value="{{index $.SMPK.F $k}}" {{if index $.SMPK.Err $k}}aria-invalid="true"{{end}}>
           {{else}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" inputmode="numeric" value="{{index $.SMPK.F $k}}" {{if index $.SMPK.Err $k}}aria-invalid="true"{{end}}>{{end}}
           {{with index $.SMPK.Err $k}}<p class="field-err">{{.}}</p>{{end}}</div>
       {{end}}{{end}}
