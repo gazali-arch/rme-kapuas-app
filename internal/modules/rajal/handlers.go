@@ -463,6 +463,7 @@ type sehatPage struct {
 	NifasKIA, NeoKIA                                             blokKIA      // isian terstruktur nifas dan neonatus
 	Tinjau                                                       []Peringatan // peringatan lunak; tidak menghalangi penyelesaian
 	OpsiKIPI                                                     []string
+	UBM                                                          *halamanUBM // layanan upaya berhenti merokok
 	GejalaKIPI                                                   []Pilihan
 }
 
@@ -520,6 +521,10 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 	d.NeoKIA = h.s.Cat.susunBlokKIA(KIANeonatus, e.Fields, d.Err)
 	d.Tinjau = h.s.Cat.PeringatanKIA(e)
 	d.Tinjau = append(d.Tinjau, h.s.Cat.PeringatanKIPI(e)...)
+	d.Tinjau = append(d.Tinjau, h.s.Cat.PeringatanUBM(e)...)
+	if contains(e.Multi["layanan"], SubLayananUBM) {
+		d.UBM = &halamanUBM{Bagian: h.s.Cat.UBM.Bagian, F: e.Fields, Multi: e.Multi, Err: d.Err, Hasil: h.s.Cat.InterpretasiUBM(e.Fields)}
+	}
 	d.OpsiKIPI, d.GejalaKIPI = OpsiKIPI, h.s.Cat.pilihanKIPI(e.Multi[FKIPIGejala])
 	if PTMAktif(row.K, e) {
 		d.Tinjau = append(d.Tinjau, h.s.Cat.PeringatanFaktorPTM(e.Fields)...)

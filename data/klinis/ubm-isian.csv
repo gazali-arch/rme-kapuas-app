@@ -1,0 +1,37 @@
+versi,bagian,bagian_label,kode,label,jenis,pilihan,min,maks,sumber
+2025.06,awal,Konseling awal: status dan profil perokok,status_kunjungan,Asal kunjungan,pilihan,status_kunjungan,,,Playbook SATUSEHAT UBM
+2025.06,awal,Konseling awal: status dan profil perokok,tempat_tinggal,Tempat tinggal,pilihan,tempat_tinggal,,,Playbook SATUSEHAT UBM
+2025.06,awal,Konseling awal: status dan profil perokok,pekerjaan,Pekerjaan,pilihan,pekerjaan,,,Playbook SATUSEHAT UBM
+2025.06,awal,Konseling awal: status dan profil perokok,jenis_rokok,Jenis rokok yang dikonsumsi,pilihan,jenis_rokok,,,Playbook SATUSEHAT UBM
+2025.06,awal,Konseling awal: status dan profil perokok,usia_mulai,Usia mulai merokok (tahun),angka,,5,80,Playbook SATUSEHAT UBM
+2025.06,awal,Konseling awal: status dan profil perokok,lama_merokok,Lama merokok (tahun),angka,,0,90,Playbook SATUSEHAT UBM
+2025.06,awal,Konseling awal: status dan profil perokok,batang,Jumlah rokok per hari (batang),angka,,0,200,Playbook SATUSEHAT UBM
+2025.06,awal,Konseling awal: status dan profil perokok,alasan_mulai,Alasan mulai merokok,multi,alasan_mulai,,,Playbook SATUSEHAT UBM
+2025.06,awal,Konseling awal: status dan profil perokok,fagerstrom,Skor Fagerstrom (rokok konvensional),angka,,0,10,Playbook SATUSEHAT UBM
+2025.06,awal,Konseling awal: status dan profil perokok,pennstate,Skor Penn-State (rokok elektronik),angka,,0,20,Playbook SATUSEHAT UBM
+2025.06,awal,Konseling awal: status dan profil perokok,co,Kadar CO pernapasan (ppm),angka,,0,100,Playbook SATUSEHAT UBM
+2025.06,awal,Konseling awal: status dan profil perokok,serumah,Ada anggota serumah yang merokok,pilihan,Ya;Tidak,,,Playbook SATUSEHAT UBM
+2025.06,awal,Konseling awal: status dan profil perokok,gejala_tb,Gejala yang mengarah pada risiko TB,multi,gejala_tb,,,Playbook SATUSEHAT UBM
+2025.06,riwayat,Riwayat berhenti merokok sebelumnya,usaha,Jumlah usaha berhenti merokok sebelumnya,angka,,0,50,Playbook SATUSEHAT UBM
+2025.06,riwayat,Riwayat berhenti merokok sebelumnya,hari_bebas,Jumlah hari bebas rokok terlama,angka,,0,3650,Playbook SATUSEHAT UBM
+2025.06,riwayat,Riwayat berhenti merokok sebelumnya,metode_riwayat,Metode berhenti yang pernah dicoba,multi,metode,,,Playbook SATUSEHAT UBM
+2025.06,riwayat,Riwayat berhenti merokok sebelumnya,obat_riwayat,Obat berhenti merokok yang pernah dipakai,multi,obat,,,Playbook SATUSEHAT UBM
+2025.06,riwayat,Riwayat berhenti merokok sebelumnya,alasan_kembali,Alasan merokok kembali,multi,alasan_kembali,,,Playbook SATUSEHAT UBM
+2025.06,perilaku,Tingkat perilaku,kesiapan,Tingkat kesiapan berhenti merokok,pilihan,kesiapan,,,Playbook SATUSEHAT UBM
+2025.06,perilaku,Tingkat perilaku,motivasi,Tingkat motivasi berhenti merokok,pilihan,motivasi,,,Playbook SATUSEHAT UBM
+2025.06,perilaku,Tingkat perilaku,alasan_siap,Alasan siap berhenti,multi,alasan_siap,,,Playbook SATUSEHAT UBM
+2025.06,perilaku,Tingkat perilaku,alasan_tidak_siap,Alasan tidak siap berhenti,multi,alasan_tidak_siap,,,Playbook SATUSEHAT UBM
+2025.06,rencana,Rencana intervensi,metode_rencana,Rencana metode berhenti,pilihan,metode,,,Playbook SATUSEHAT UBM
+2025.06,rencana,Rencana intervensi,tgl_rencana,Rencana tanggal berhenti,tanggal,,-30,365,Playbook SATUSEHAT UBM
+2025.06,rencana,Rencana intervensi,terapi,Pilihan terapi,pilihan,Konseling saja;Konseling dan farmakoterapi,,,Playbook SATUSEHAT UBM
+2025.06,rencana,Rencana intervensi,obat_anjuran,Anjuran farmakoterapi,multi,obat,,,Playbook SATUSEHAT UBM
+2025.06,rencana,Rencana intervensi,program,Program,pilihan,Program intensif;Program lanjutan,,,Playbook SATUSEHAT UBM
+2025.06,monitoring,Monitoring (kunjungan ulang),status_kini,Status merokok saat ini,pilihan,Masih merokok;Tidak merokok;Merokok kembali,,,Playbook SATUSEHAT UBM
+2025.06,monitoring,Monitoring (kunjungan ulang),tgl_mulai_berhenti,Tanggal mulai berhenti,tanggal,,-3650,0,Playbook SATUSEHAT UBM
+2025.06,monitoring,Monitoring (kunjungan ulang),withdrawal,Gejala putus nikotin (withdrawal) yang dirasakan,multi,withdrawal,,,Playbook SATUSEHAT UBM
+2025.06,monitoring,Monitoring (kunjungan ulang),kendala,Kendala tidak bisa berhenti,multi,kendala,,,Playbook SATUSEHAT UBM
+2025.06,monitoring,Monitoring (kunjungan ulang),kebiasaan,Kebiasaan yang menjadi kendala,multi,kebiasaan,,,Playbook SATUSEHAT UBM
+2025.06,monitoring,Monitoring (kunjungan ulang),terapi_tambahan,Terapi tambahan di luar konseling,multi,terapi_tambahan,,,Playbook SATUSEHAT UBM
+2025.06,monitoring,Monitoring (kunjungan ulang),kendala_terberat,Kendala terberat,pilihan,kendala_terberat,,,Playbook SATUSEHAT UBM
+2025.06,monitoring,Monitoring (kunjungan ulang),output_intensif,Output program intensif,pilihan,output_intensif,,,Playbook SATUSEHAT UBM
+2025.06,monitoring,Monitoring (kunjungan ulang),output_lanjutan,Output program lanjutan (CAR),pilihan,output_lanjutan,,,Playbook SATUSEHAT UBM

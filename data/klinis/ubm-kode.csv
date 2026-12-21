@@ -1,0 +1,127 @@
+versi,kelompok,lampiran,sistem_satusehat,kode_satusehat,padanan_satusehat,label
+2025.06,status_kunjungan,3,http://terminology.hl7.org/CodeSystem/admit-source,hosp-trans,Transferred from other hospital,Rujukan eksternal
+2025.06,status_kunjungan,3,http://terminology.hl7.org/CodeSystem/admit-source,outp,From outpatient department,Rujukan internal
+2025.06,status_kunjungan,3,http://terminology.kemkes.go.id,TK000070,Posyandu,Posyandu
+2025.06,status_kunjungan,3,http://snomed.info/sct,185796008,Stop smoking monitoring telephone invite,Quitline
+2025.06,status_kunjungan,3,http://snomed.info/sct,1991000124105,Referred by self,Datang sendiri
+2025.06,status_kunjungan,3,http://snomed.info/sct,225323000,Smoking cessation education,Brief advice
+2025.06,tempat_tinggal,1,http://terminology.kemkes.go.id,TK000069,Rumah Orang Tua,Rumah orang tua
+2025.06,tempat_tinggal,1,http://snomed.info/sct,160943002,Lives in own home,Rumah sendiri
+2025.06,tempat_tinggal,1,http://snomed.info/sct,224212005,Home owned by family member,Rumah saudara
+2025.06,tempat_tinggal,1,http://snomed.info/sct,224213000,Lives in rented accommodation,Kontrakan
+2025.06,tempat_tinggal,1,http://snomed.info/sct,266939009,Lives in residential hostel,Asrama
+2025.06,tempat_tinggal,1,http://snomed.info/sct,74964007,Other,Lainnya
+2025.06,pekerjaan,2,http://snomed.info/sct,106540006,Laborer,Buruh
+2025.06,pekerjaan,2,http://snomed.info/sct,106304008,Teacher,Guru
+2025.06,pekerjaan,2,http://snomed.info/sct,106305009,University/higher education teacher,Dosen
+2025.06,pekerjaan,2,http://snomed.info/sct,444168002,Homemaker,Ibu rumah tangga
+2025.06,pekerjaan,2,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000430,Pegawai Swasta/ BUMN/ BUMD,Pegawai swasta/BUMN/BUMD
+2025.06,pekerjaan,2,http://snomed.info/sct,65853000,Student,Pelajar/mahasiswa
+2025.06,pekerjaan,2,http://snomed.info/sct,106388008,Farmer,Petani
+2025.06,pekerjaan,2,http://snomed.info/sct,36625000,Livestock worker,Peternak
+2025.06,pekerjaan,2,http://snomed.info/sct,106400003,Fisherman,Nelayan
+2025.06,pekerjaan,2,http://snomed.info/sct,236297007,Civil servant,PNS
+2025.06,pekerjaan,2,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000431,Siswa Berasrama,Siswa berasrama
+2025.06,pekerjaan,2,http://snomed.info/sct,236320001,Vehicle driver,Sopir
+2025.06,pekerjaan,2,http://snomed.info/sct,223366009,Healthcare professional,Tenaga profesional medis
+2025.06,pekerjaan,2,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000432,Tenaga Profesional Nonmedis,Tenaga profesional nonmedis
+2025.06,pekerjaan,2,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000433,TNI/ Polri,TNI/Polri
+2025.06,pekerjaan,2,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000434,Warga Binaan Pemasyarakatan,Warga binaan pemasyarakatan
+2025.06,pekerjaan,2,http://snomed.info/sct,160906004,Self-employed,Wiraswasta
+2025.06,pekerjaan,2,http://snomed.info/sct,741062008,Not in labor force,Tidak bekerja
+2025.06,pekerjaan,2,http://snomed.info/sct,261665006,Unknown,Tidak diketahui
+2025.06,jenis_rokok,4,http://snomed.info/sct,722496004,Cigarette,Rokok konvensional
+2025.06,jenis_rokok,4,http://snomed.info/sct,722498003,Electronic cigarette,Rokok elektronik
+2025.06,jenis_rokok,4,http://terminology.kemkes.go.id,TK000075,Keduanya,Rokok konvensional dan rokok elektronik
+2025.06,alasan_mulai,5,http://terminology.kemkes.go.id,TK000071,Ikut-ikutan teman,Ikut-ikutan teman
+2025.06,alasan_mulai,5,http://terminology.kemkes.go.id,TK000072,Pengaruh keluarga,Pengaruh keluarga
+2025.06,alasan_mulai,5,http://terminology.kemkes.go.id,TK000073,Rasa ingin tahu,Rasa ingin tahu
+2025.06,alasan_mulai,5,http://snomed.info/sct,225807009,Pressured by peers,Terpaksa oleh teman/lingkungan
+2025.06,alasan_mulai,5,http://terminology.kemkes.go.id,TK000074,Mengisi waktu luang,Mengisi waktu luang
+2025.06,alasan_mulai,5,http://snomed.info/sct,22497400,Feeling stressed,Menghilangkan stres
+2025.06,alasan_mulai,5,http://snomed.info/sct,74964007,Other,Lainnya
+2025.06,gejala_tb,9,http://snomed.info/sct,68154008,Chronic cough,Batuk lebih dari 2 minggu
+2025.06,gejala_tb,9,http://snomed.info/sct,422868009,Unexplained weight loss,Berat badan turun tanpa penyebab
+2025.06,gejala_tb,9,http://snomed.info/sct,36440009,Not gaining weight,Berat badan tidak naik
+2025.06,gejala_tb,9,http://snomed.info/sct,64379006,Decrease in appetite,Nafsu makan turun
+2025.06,gejala_tb,9,http://snomed.info/sct,77957000,Intermittent fever,Demam hilang timbul tanpa sebab yang jelas
+2025.06,gejala_tb,9,http://snomed.info/sct,42984000,Night sweats,Berkeringat malam hari tanpa kegiatan
+2025.06,gejala_tb,9,http://snomed.info/sct,30746006,Lymphadenopathy,Pembesaran kelenjar getah bening
+2025.06,obat,10,http://terminology.kemkes.go.id,TK000064,NRT gum,NRT gum
+2025.06,obat,10,http://snomed.info/sct,780005003,Product containing only nicotine in transdermal dose form,NRT patch
+2025.06,obat,10,http://snomed.info/sct,780004004,Product containing only nicotine in pulmonary dose form,NRT inhaler
+2025.06,obat,10,http://terminology.kemkes.go.id,TK000065,NRT spray,NRT spray
+2025.06,obat,10,http://terminology.kemkes.go.id,TK000066,NRT lozenge,NRT lozenge
+2025.06,obat,10,http://snomed.info/sct,387564004,Bupropion,Bupropion
+2025.06,obat,10,http://snomed.info/sct,428382005,Varenicline tartrate,Varenicline
+2025.06,alasan_kembali,11,http://snomed.info/sct,32709003,Addiction,Adiksi
+2025.06,alasan_kembali,11,http://snomed.info/sct,90275003,Habit,Kebiasaan
+2025.06,alasan_kembali,11,http://snomed.info/sct,129682006,Personal environment finding,Lingkungan
+2025.06,alasan_kembali,11,http://snomed.info/sct,162318009,"Life crisis, life event",Problematika hidup
+2025.06,alasan_kembali,11,http://snomed.info/sct,74964007,Other,Lainnya
+2025.06,kesiapan,12,http://snomed.info/sct,394873005,Not interested in stopping smoking,Pra-kontemplasi
+2025.06,kesiapan,12,http://snomed.info/sct,394871007,Thinking about stopping smoking,Kontemplasi
+2025.06,kesiapan,12,http://snomed.info/sct,394872000,Ready to stop smoking,Persiapan
+2025.06,kesiapan,12,http://snomed.info/sct,160617001,Stopped smoking,Aksi
+2025.06,kesiapan,12,http://snomed.info/sct,160612007,Keeps trying to stop smoking,Mempertahankan (maintenance)
+2025.06,motivasi,13,http://terminology.kemkes.go.id,TK000083,,Sudah memutuskan TIDAK akan berhenti merokok seumur hidup
+2025.06,motivasi,13,http://terminology.kemkes.go.id,TK000084,,TIDAK PERNAH berpikir untuk berhenti; tidak punya rencana
+2025.06,motivasi,13,http://terminology.kemkes.go.id,TK000085,,"PERNAH berpikir untuk berhenti, tetapi tidak punya rencana"
+2025.06,motivasi,13,http://terminology.kemkes.go.id,TK000086,,"TERKADANG berpikir untuk berhenti, tetapi tidak punya rencana"
+2025.06,motivasi,13,http://terminology.kemkes.go.id,TK000087,,"SERING berpikir untuk berhenti, tetapi tidak punya rencana"
+2025.06,motivasi,13,http://terminology.kemkes.go.id,TK000088,,BERENCANA berhenti dalam 6 bulan ke depan
+2025.06,motivasi,13,http://terminology.kemkes.go.id,TK000089,,Berencana berhenti dalam 30 hari ke depan
+2025.06,motivasi,13,http://terminology.kemkes.go.id,TK000090,,"Masih merokok, tetapi mau berubah; siap berhenti"
+2025.06,motivasi,13,http://terminology.kemkes.go.id,TK000091,,"Sudah berhenti, tetapi khawatir merokok kembali; butuh lingkungan tanpa asap rokok"
+2025.06,motivasi,13,http://terminology.kemkes.go.id,TK000092,,Sudah berhenti merokok
+2025.06,alasan_siap,14,http://terminology.kemkes.go.id,TK000094,Kondisi kesehatan,Kondisi kesehatan
+2025.06,alasan_siap,14,http://snomed.info/sct,31614008,Personal motivation,Motivasi diri sendiri
+2025.06,alasan_siap,14,http://terminology.kemkes.go.id,TK000095,Disarankan oleh keluarga/teman,Disarankan oleh keluarga/teman
+2025.06,alasan_siap,14,http://terminology.kemkes.go.id,TK000096,Tidak mampu beli/mahal,Tidak mampu beli/mahal
+2025.06,alasan_siap,14,http://snomed.info/sct,74964007,Other,Lainnya
+2025.06,metode,15,http://terminology.kemkes.go.id,TK000078,Seketika (cold turkey),Seketika (cold turkey)
+2025.06,metode,15,http://snomed.info/sct,134406006,Smoking reduced,Pengurangan
+2025.06,metode,15,http://terminology.kemkes.go.id,TK000079,Penundaan,Penundaan
+2025.06,alasan_tidak_siap,16,http://terminology.kemkes.go.id,TK000127,Lingkungan yang tidak mendukung,Lingkungan yang tidak mendukung
+2025.06,alasan_tidak_siap,16,http://terminology.kemkes.go.id,TK000128,Menganggap rokok memiliki manfaat untuk diri sendiri,Menganggap rokok memiliki manfaat untuk diri sendiri
+2025.06,alasan_tidak_siap,16,http://snomed.info/sct,74964007,Other,Lainnya
+2025.06,kendala,17,http://snomed.info/sct,32709003,Addiction,Adiksi
+2025.06,kendala,17,http://snomed.info/sct,90275003,Habit,Kebiasaan
+2025.06,kendala,17,http://snomed.info/sct,129682006,Personal environment finding,Lingkungan
+2025.06,kendala,17,http://snomed.info/sct,74964007,Other,Lainnya
+2025.06,withdrawal,18,http://terminology.kemkes.go.id,TK000099,Keinginan untuk merokok,Keinginan untuk merokok
+2025.06,withdrawal,18,http://snomed.info/sct,73595000,Stress,Perasaan tertekan
+2025.06,withdrawal,18,http://snomed.info/sct,225006001,Becomes angry very easily,Cepat marah
+2025.06,withdrawal,18,http://snomed.info/sct,224973000,Feeling frustrated,Frustrasi
+2025.06,withdrawal,18,http://snomed.info/sct,48694002,Anxiety,Mudah cemas
+2025.06,withdrawal,18,http://snomed.info/sct,60032008,Unable to concentrate,Kesulitan konsentrasi
+2025.06,withdrawal,18,http://snomed.info/sct,130987000,Acute confusion,Gelisah
+2025.06,withdrawal,18,http://snomed.info/sct,72405004,Increased appetite,Nafsu makan bertambah
+2025.06,withdrawal,18,http://snomed.info/sct,301345002,Difficulty sleeping,Susah tidur
+2025.06,withdrawal,18,http://terminology.kemkes.go.id,TK000100,Ketidaksabaran,Ketidaksabaran
+2025.06,withdrawal,18,http://terminology.kemkes.go.id,74964007,Other,Lainnya
+2025.06,kebiasaan,19,http://terminology.kemkes.go.id,TK000103,Bangun tidur mencari rokok,Bangun tidur mencari rokok
+2025.06,kebiasaan,19,http://terminology.kemkes.go.id,TK000104,Setelah makan merokok,Setelah makan merokok
+2025.06,kebiasaan,19,http://terminology.kemkes.go.id,TK000105,Nongkrong dengan teman,Nongkrong dengan teman
+2025.06,kebiasaan,19,http://snomed.info/sct,74964007,Other,Lainnya
+2025.06,terapi_tambahan,20,http://terminology.kemkes.go.id,QRI00004,Tidak ada,Tidak ada
+2025.06,terapi_tambahan,20,http://snomed.info/sct,19997007,Hypnotherapy,Hipnoterapi
+2025.06,terapi_tambahan,20,http://snomed.info/sct,44868003,Acupuncture,Akupunktur
+2025.06,terapi_tambahan,20,http://snomed.info/sct,231107005,Acupressure,Akupresur
+2025.06,terapi_tambahan,20,http://snomed.info/sct,713700008,Smoking cessation drug therapy,Farmakoterapi
+2025.06,terapi_tambahan,20,http://snomed.info/sct,74964007,Other,Lainnya
+2025.06,kendala_terberat,21,http://terminology.kemkes.go.id,QRI00004,Tidak ada,Tidak ada
+2025.06,kendala_terberat,21,http://snomed.info/sct,32709003,Addiction,Adiksi
+2025.06,kendala_terberat,21,http://snomed.info/sct,90275003,Habit,Kebiasaan
+2025.06,kendala_terberat,21,http://snomed.info/sct,129682006,Personal environment finding,Lingkungan
+2025.06,kendala_terberat,21,http://snomed.info/sct,74964007,Other,Lainnya
+2025.06,output_intensif,22,http://snomed.info/sct,390802008,Goal achieved,Waktu mulai berhenti (quit date)
+2025.06,output_intensif,22,http://snomed.info/sct,390801001,Goal not achieved,Gagal
+2025.06,output_intensif,22,http://terminology.kemkes.go.id,TK000114,Drop out,Drop out
+2025.06,output_lanjutan,23,http://terminology.kemkes.go.id,TK000108,CAR 3,CAR 3
+2025.06,output_lanjutan,23,http://terminology.kemkes.go.id,TK000109,CAR 6,CAR 6
+2025.06,output_lanjutan,23,http://terminology.kemkes.go.id,TK000110,CAR 9,CAR 9
+2025.06,output_lanjutan,23,http://terminology.kemkes.go.id,TK000111,CAR 12,CAR 12
+2025.06,output_lanjutan,23,http://terminology.kemkes.go.id,TK000112,Relapse,Relapse
+2025.06,output_lanjutan,23,http://terminology.kemkes.go.id,TK000113,Gagal,Gagal
+2025.06,output_lanjutan,23,http://terminology.kemkes.go.id,TK000114,Drop out,Drop out
