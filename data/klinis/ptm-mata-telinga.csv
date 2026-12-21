@@ -1,0 +1,13 @@
+versi,kode,link_id,label,jenis,pilihan,kode_pilihan,min,maks,sumber
+2025.12,visus_ka,mata,Tajam penglihatan mata kanan (Snellen tanpa koreksi),visus,,,,,Postman SATUSEHAT Skrining PTM (LOINC 79882-7)
+2025.12,visus_ki,mata,Tajam penglihatan mata kiri (Snellen tanpa koreksi),visus,,,,,Postman SATUSEHAT Skrining PTM (LOINC 79883-5)
+2025.12,pinhole_ka,mata,Tajam penglihatan dengan pinhole mata kanan,visus,,,,,Postman SATUSEHAT Skrining PTM (SNOMED 441841000)
+2025.12,pinhole_ki,mata,Tajam penglihatan dengan pinhole mata kiri,visus,,,,,Postman SATUSEHAT Skrining PTM (SNOMED 441841000)
+2025.12,shadow_ka,mata,Shadow test (senter) mata kanan,pilihan,Negatif;Positif,260385009;10828004,,,Playbook SATUSEHAT Skrining PTM (OC000154)
+2025.12,shadow_ki,mata,Shadow test (senter) mata kiri,pilihan,Negatif;Positif,260385009;10828004,,,Playbook SATUSEHAT Skrining PTM (OC000154)
+2025.12,berbisik_ka,telinga,Tes berbisik telinga kanan,pilihan,Normal;Gangguan pendengaran,275727004;300221005,,,Playbook SATUSEHAT Skrining PTM (SNOMED 247301006)
+2025.12,berbisik_ki,telinga,Tes berbisik telinga kiri,pilihan,Normal;Gangguan pendengaran,275727004;300221005,,,Playbook SATUSEHAT Skrining PTM (SNOMED 247301006)
+2025.12,serumen_ka,telinga,Serumen impaksi telinga kanan,pilihan,Tidak;Ya,,,,Postman SATUSEHAT Skrining PTM (SNOMED 18070006; boolean)
+2025.12,serumen_ki,telinga,Serumen impaksi telinga kiri,pilihan,Tidak;Ya,,,,Postman SATUSEHAT Skrining PTM (SNOMED 18070006; boolean)
+2025.12,omsk_ka,telinga,Otitis media supuratif kronik (congek) telinga kanan,pilihan,Tidak;Ya,,,,Postman SATUSEHAT Skrining PTM (SNOMED 1091181000119108; boolean)
+2025.12,omsk_ki,telinga,Otitis media supuratif kronik (congek) telinga kiri,pilihan,Tidak;Ya,,,,Postman SATUSEHAT Skrining PTM (SNOMED 1088571000119107; boolean)

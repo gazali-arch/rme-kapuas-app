@@ -1,0 +1,13 @@
+versi,urut,label,pembilang,penyebut,kode_lanjutan,padanan_lanjutan,interp_pinhole,kode_interp_pinhole,sumber
+2025.12,1,6/6,6,6,,,Kelainan refraksi,39021009,Lampiran Terminologi Skrining PTM Tabel 21 (pinhole 6/12 sampai 6/6)
+2025.12,2,6/9,6,9,,,Kelainan refraksi,39021009,Lampiran Terminologi Skrining PTM Tabel 21
+2025.12,3,6/12,6,12,,,Kelainan refraksi,39021009,Lampiran Terminologi Skrining PTM Tabel 21
+2025.12,4,6/18,6,18,,,Kelainan organik,OI000044,Lampiran Terminologi Skrining PTM Tabel 21 (pinhole 3/60 sampai kurang dari 6/12)
+2025.12,5,6/24,6,24,,,Kelainan organik,OI000044,Lampiran Terminologi Skrining PTM Tabel 21
+2025.12,6,6/36,6,36,,,Kelainan organik,OI000044,Lampiran Terminologi Skrining PTM Tabel 21
+2025.12,7,6/60,6,60,,,Kelainan organik,OI000044,Lampiran Terminologi Skrining PTM Tabel 21
+2025.12,8,3/60,3,60,,,Kelainan organik,OI000044,Lampiran Terminologi Skrining PTM Tabel 21
+2025.12,9,Hitung jari,,,422256009,Counts fingers - distance vision,,,Lampiran Terminologi Skrining PTM Tabel 23 (pemeriksaan lanjutan bila buta)
+2025.12,10,Lambaian tangan,,,260295004,Sees hand movements,,,Lampiran Terminologi Skrining PTM Tabel 23
+2025.12,11,Persepsi cahaya,,,260296003,Light perception,,,Lampiran Terminologi Skrining PTM Tabel 23
+2025.12,12,Tidak ada persepsi cahaya,,,63063006,"Visual acuity, no light perception",,,Lampiran Terminologi Skrining PTM Tabel 23
