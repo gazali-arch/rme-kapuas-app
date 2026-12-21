@@ -124,3 +124,40 @@ func (c *Catalog) KodePresentasiANC(pilihan string) (KodeANC, bool) {
 	}
 	return KodeANC{}, false
 }
+
+// OpsiANCKode mengembalikan pilihan satu isian ANC yang pilihannya berasal dari pemetaan kode ANC (kolom kunci_app
+// berbentuk "<isian>=<pilihan>"), menurut urutan lampiran. Dipakai untuk kepala terhadap PAP dan letak janin.
+func (c *Catalog) OpsiANCKode(isian string) []string {
+	var out []string
+	for _, x := range c.ANCKode {
+		if v, ok := strings.CutPrefix(x.KunciApp, isian+"="); ok {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// KodeANCDariPilihan mengembalikan pemetaan kode ANC untuk satu pilihan isian ANC (misalnya "anc_pap", "Masuk panggul").
+func (c *Catalog) KodeANCDariPilihan(isian, pilihan string) (KodeANC, bool) {
+	for _, x := range c.ANCKode {
+		if x.KunciApp == isian+"="+pilihan {
+			return x, true
+		}
+	}
+	return KodeANC{}, false
+}
+
+// validasiANCKode memeriksa isian ANC yang pilihannya berasal dari pemetaan kode (kepala terhadap PAP, letak janin).
+func (c *Catalog) validasiANCKode(f map[string]string) map[string]string {
+	out := map[string]string{}
+	label := map[string]string{"anc_pap": "Kepala terhadap PAP", "anc_letak_janin": "Letak janin (USG)"}
+	for _, k := range []string{"anc_pap", "anc_letak_janin"} {
+		if v := strings.TrimSpace(f[k]); v != "" && !contains(c.OpsiANCKode(k), v) {
+			out[k] = label[k] + ": pilih salah satu dari daftar."
+		}
+	}
+	if strings.TrimSpace(f["anc_letak_janin"]) != "" && f["anc_usg"] == "Tidak" && out["anc_letak_janin"] == "" {
+		out["anc_letak_janin"] = "Letak janin diisi, tetapi tindakan USG kehamilan dipilih \"Tidak\"."
+	}
+	return out
+}

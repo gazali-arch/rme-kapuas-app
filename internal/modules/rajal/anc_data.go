@@ -42,7 +42,7 @@ var (
 func KodeANCTambahan() []string {
 	out := []string{"anc_gravida", "anc_partus", "anc_abortus", "anc_hpht", "anc_bb_pra", "anc_goldar", "anc_rhesus", "anc_mt_diberi", "anc_mt_jenis",
 		"anc_buku_kia", "anc_janin", "anc_tbj", "anc_t_muda", "anc_t_rapat", "anc_t_tua", "anc_t_sering", "anc_hb", "anc_ppia_hiv", "anc_ppia_sifilis",
-		"anc_ppia_hepb", "anc_gds", "anc_protein_urin", "anc_disabilitas", "anc_kelas_ibu", "anc_usg"}
+		"anc_ppia_hepb", "anc_gds", "anc_protein_urin", "anc_disabilitas", "anc_kelas_ibu", "anc_usg", "anc_pap", "anc_letak_janin"}
 	for _, f := range FisikIbuANC {
 		out = append(out, "anc_f_"+f.Kode)
 	}
@@ -162,10 +162,11 @@ func validasiANCTambahan(f map[string]string, hari time.Time) map[string]string 
 // ancOpsi memuat daftar pilihan isian ANC tambahan untuk templat.
 type ancOpsi struct {
 	GolDarah, Rhesus, YaTidak, MT, Tes, ProteinUrin, FisikIbu []string
+	PAP, LetakJanin                                           []string // dari pemetaan kode ANC (Lampiran ANC Tabel 3)
 	Fisik                                                     []struct{ Kode, Nama string }
 }
 
-func opsiANC() ancOpsi {
-	return ancOpsi{GolDarah: OpsiGolDarah, Rhesus: OpsiRhesusANC, YaTidak: OpsiYaTidakANC, MT: OpsiMTANC, Tes: OpsiTesANC,
+func (c *Catalog) opsiANC() ancOpsi {
+	return ancOpsi{PAP: c.OpsiANCKode("anc_pap"), LetakJanin: c.OpsiANCKode("anc_letak_janin"), GolDarah: OpsiGolDarah, Rhesus: OpsiRhesusANC, YaTidak: OpsiYaTidakANC, MT: OpsiMTANC, Tes: OpsiTesANC,
 		ProteinUrin: OpsiProteinUrin, FisikIbu: OpsiFisikIbu, Fisik: FisikIbuANC}
 }

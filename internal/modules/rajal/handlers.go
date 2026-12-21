@@ -523,7 +523,7 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 	if contains(e.Multi["layanan"], "anc") {
 		d.PMT = PenapisanPMTIbuHamil(e.Fields)
 		d.InfoANC = h.s.Cat.InfoANCDari(e.Fields, b.Now)
-		d.ANCOpsi = opsiANC()
+		d.ANCOpsi = h.s.Cat.opsiANC()
 	}
 	if KRAktif(row.K, e) {
 		k := &halamanKR{Cat: h.s.Cat.KR, Bahaya: e.Fields["kr_hasil"] == KRHasilTandaBahaya}

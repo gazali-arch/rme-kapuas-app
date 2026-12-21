@@ -156,6 +156,9 @@ func (c *Catalog) ValidasiSehat(f map[string]string, layanan []string, hari time
 		for k, m := range validasiANCTambahan(f, hari) {
 			out[k] = m
 		}
+		for k, m := range c.validasiANCKode(f) {
+			out[k] = m
+		}
 	}
 	return out
 }

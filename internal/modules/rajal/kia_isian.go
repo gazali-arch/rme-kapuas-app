@@ -169,6 +169,14 @@ func (c *Catalog) PeringatanKIA(e Encounter) []Peringatan {
 		}
 		w = append(w, TandaNifas(f)...)
 	}
+	if contains(e.Multi["layanan"], "anc") {
+		if f["anc_letak_janin"] == "Ekstrauteri" {
+			add("anc-ekstrauteri", "ANC: letak janin ekstrauteri tercatat pada USG. Tinjau tindak lanjut atau rujukan segera.")
+		}
+		if f["anc_usg"] == "Ya" && f["anc_letak_janin"] == "" {
+			add("anc-letak-usg", "ANC: tindakan USG kehamilan dicatat, tetapi letak janin (intrauteri atau ekstrauteri) belum diisi.")
+		}
+	}
 	if contains(e.Multi["layanan"], "neonatal") {
 		if f["neo_bbl"] == "" {
 			add("neo-bbl", "Neonatal: berat badan lahir belum diisi (diperlukan untuk SATUSEHAT Neonatus dan untuk mengenali BBLR).")
