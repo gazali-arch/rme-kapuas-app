@@ -65,6 +65,11 @@ func (m *Master) muatPoned(fsys fs.FS) error {
 	if m.BayiIsian, err = muatIsian(fsys, "data/poned/bayi.csv"); err != nil {
 		return err
 	}
+	fisik, err := muatIsianBersama(fsys, rajal.KIANeonatus, "neo_fisik", "Pemeriksaan fisik bayi per organ (Postman SATUSEHAT Neonatus)")
+	if err != nil {
+		return err
+	}
+	m.BayiIsian = append(m.BayiIsian, fisik...)
 	if m.PNCIsian, err = muatPNCIsian(fsys); err != nil {
 		return err
 	}
@@ -116,13 +121,19 @@ func (m *Master) muatPoned(fsys fs.FS) error {
 // (data/klinis/nifas-neonatus-isian.csv). Isian yang sudah punya tempat sendiri pada kunjungan nifas PONED (tanggal
 // persalinan dan gravida, partus, abortus dari catatan persalinan; jumlah perdarahan) dilewati lewat kolom ranap.
 func muatPNCIsian(fsys fs.FS) ([]BagianIsian, error) {
+	return muatIsianBersama(fsys, rajal.KIANifas, "pnc", "Hasil pemeriksaan nifas (Playbook SATUSEHAT PNC)")
+}
+
+// muatIsianBersama mengambil isian satu bagian (nifas atau neonatus) dari definisi bersama dengan Kunjungan Sehat, hanya
+// yang ditandai dipakai di PONED (kolom ranap bukan "tidak"), sebagai satu bagian isian PONED.
+func muatIsianBersama(fsys fs.FS, bagian, kode, label string) ([]BagianIsian, error) {
 	semua, err := rajal.MuatIsianKIA(fsys)
 	if err != nil {
-		return nil, fmt.Errorf("isian nifas untuk PONED: %w", err)
+		return nil, fmt.Errorf("isian %s untuk PONED: %w", bagian, err)
 	}
-	b := BagianIsian{Kode: "pnc", Label: "Hasil pemeriksaan nifas (Playbook SATUSEHAT PNC)"}
+	b := BagianIsian{Kode: kode, Label: label}
 	for _, x := range semua {
-		if x.Bagian != rajal.KIANifas || !x.DiPONED {
+		if x.Bagian != bagian || !x.DiPONED {
 			continue
 		}
 		f := FieldIsian{Kode: x.Kode, Label: x.Label, Pilihan: x.Pilihan, Sumber: ""}
@@ -132,12 +143,12 @@ func muatPNCIsian(fsys fs.FS) ([]BagianIsian, error) {
 		case "teks":
 			f.Jenis = "baris"
 		default:
-			return nil, fmt.Errorf("nifas-neonatus-isian.csv: isian %q berjenis %q belum didukung pada kunjungan nifas PONED", x.Kode, x.Jenis)
+			return nil, fmt.Errorf("nifas-neonatus-isian.csv: isian %q berjenis %q belum didukung pada PONED", x.Kode, x.Jenis)
 		}
 		b.Field = append(b.Field, f)
 	}
 	if len(b.Field) == 0 {
-		return nil, fmt.Errorf("nifas-neonatus-isian.csv: tidak ada isian nifas untuk PONED")
+		return nil, fmt.Errorf("nifas-neonatus-isian.csv: tidak ada isian %s untuk PONED", bagian)
 	}
 	return []BagianIsian{b}, nil
 }

@@ -264,6 +264,9 @@ func (m *Master) PeringatanBayi(b Bayi, now time.Time) []string {
 	if !b.Hidup() {
 		return out
 	}
+	if organ := m.fisikTidakNormal(b); len(organ) > 0 {
+		out = append(out, "Pemeriksaan fisik tidak normal pada "+strings.Join(organ, ", ")+": tinjau tindak lanjut atau rujukan")
+	}
 	shk := m.Batas["shk_umur_jam"]
 	if b.SHK == nil {
 		umur := int(now.Sub(b.Lahir).Hours())
@@ -275,6 +278,19 @@ func (m *Master) PeringatanBayi(b Bayi, now time.Time) []string {
 		}
 	} else if b.SHK.UmurJam < shk.Min || b.SHK.UmurJam > shk.Max {
 		out = append(out, fmt.Sprintf("Sampel SHK diambil pada umur %d jam, di luar anjuran %d–%d jam", b.SHK.UmurJam, shk.Min, shk.Max))
+	}
+	return out
+}
+
+// fisikTidakNormal mengembalikan organ yang pemeriksaan fisiknya dicatat "Tidak normal" (isian neo_f_* pada kartu bayi).
+func (m *Master) fisikTidakNormal(b Bayi) []string {
+	var out []string
+	for _, bg := range m.BayiIsian {
+		for _, f := range bg.Field {
+			if strings.HasPrefix(f.Kode, "neo_f_") && b.Isian[f.Kode] == "Tidak normal" {
+				out = append(out, strings.ToLower(strings.TrimPrefix(f.Label, "Pemeriksaan fisik: ")))
+			}
+		}
 	}
 	return out
 }

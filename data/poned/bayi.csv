@@ -17,7 +17,7 @@ versi,bagian,bagian_label,kode,label,jenis,pilihan,sumber
 2026.1,esensial,Perawatan neonatal esensial (Postman Neonatus 05; Buku KIA hlm. 121),kanguru,Perawatan metode kanguru (BBLR),pilihan,Dilakukan;Tidak dilakukan;Bukan BBLR,
 2026.1,esensial,Perawatan neonatal esensial (Postman Neonatus 05; Buku KIA hlm. 121),golongan_darah,Golongan darah,pilihan,A;B;AB;O;Belum diperiksa,
 2026.1,esensial,Perawatan neonatal esensial (Postman Neonatus 05; Buku KIA hlm. 121),rhesus,Rhesus,pilihan,Positif;Negatif;Belum diperiksa,
-2026.1,esensial,Perawatan neonatal esensial (Postman Neonatus 05; Buku KIA hlm. 121),fisik_bayi,"Pemeriksaan fisik head to toe (kulit, kepala, mata, mulut, perut, punggung, anus, kelamin)",teks,,
+2026.1,esensial,Perawatan neonatal esensial (Postman Neonatus 05; Buku KIA hlm. 121),fisik_bayi,"Catatan pemeriksaan fisik head to toe (rincian bila ada yang tidak normal)",teks,,
 2026.1,skl,Data Keterangan Lahir (Buku KIA hlm. 112–113),nama_bayi,Diberi nama,baris,,
 2026.1,skl,Data Keterangan Lahir (Buku KIA hlm. 112–113),nama_ayah,Nama ayah,baris,,
 2026.1,skl,Data Keterangan Lahir (Buku KIA hlm. 112–113),nik_ayah,NIK ayah,baris,,

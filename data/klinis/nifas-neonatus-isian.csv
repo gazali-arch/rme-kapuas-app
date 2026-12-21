@@ -15,22 +15,22 @@ versi,bagian,kode,label,jenis,pilihan,min,maks,satuan,sumber,ranap
 2026.1,nifas,pnc_bak,Buang air kecil normal,pilihan,Ya;Tidak,,,,Playbook SATUSEHAT PNC Tabel 2 dan 5; Postman PNC (102834005),
 2026.1,nifas,pnc_bab,Sudah dapat buang air besar,pilihan,Ya;Tidak,,,,Playbook SATUSEHAT PNC Tabel 2 dan 5; Postman PNC (300375001),
 2026.1,nifas,pnc_konseling_bbl,Konseling perawatan bayi baru lahir,pilihan,Dilakukan;Tidak dilakukan,,,,Playbook SATUSEHAT PNC Tabel 2 dan 5; Postman PNC (408988007),
-2026.1,neonatus,neo_jam_lahir,Jam lahir,jam,,,,,Postman SATUSEHAT Neonatus (57715-5),
-2026.1,neonatus,neo_anak_ke,Anak ke,angka,,1,20,,Postman SATUSEHAT Neonatus (365475008),
-2026.1,neonatus,neo_gestasi,Usia gestasi saat lahir,angka,,20,45,minggu,Postman SATUSEHAT Neonatus (76516-4),
-2026.1,neonatus,neo_mtbm,Diperiksa dengan pendekatan MTBM (bayi muda),pilihan,Ya;Tidak,,,,Postman SATUSEHAT Neonatus (PC000003),
-2026.1,neonatus,neo_bbl,Berat badan lahir,angka,,300,7000,gram,Postman SATUSEHAT Neonatus (8339-4),
-2026.1,neonatus,neo_pbl,Panjang badan lahir,desimal,,200,650,cm,Postman SATUSEHAT Neonatus (89269-5),
-2026.1,neonatus,neo_lkl,Lingkar kepala lahir,desimal,,150,500,cm,Postman SATUSEHAT Neonatus (9843-4),
-2026.1,neonatus,neo_hb0,Imunisasi Hepatitis B (HB0),pilihan,Diberikan;Tidak diberikan,,,,Postman SATUSEHAT Neonatus,
-2026.1,neonatus,neo_vit_k,Vitamin K1,pilihan,Diberikan;Tidak diberikan,,,,Postman SATUSEHAT Neonatus (448883004),
-2026.1,neonatus,neo_salep_mata,Salep antibiotik mata,pilihan,Diberikan;Tidak diberikan,,,,Postman SATUSEHAT Neonatus (PC000002),
-2026.1,neonatus,neo_imd,Inisiasi menyusu dini (IMD),pilihan,Ya;Tidak,,,,Postman SATUSEHAT Neonatus (431868002),
-2026.1,neonatus,neo_imd_waktu,Waktu IMD,pilihan,Kurang dari 1 jam;Lebih dari 1 jam,,,,"Playbook SATUSEHAT Neonatus (OV000014, OV000015)",
-2026.1,neonatus,neo_resusitasi,Resusitasi neonatus,pilihan,Dilakukan;Tidak dilakukan,,,,Postman SATUSEHAT Neonatus (386412000),
-2026.1,neonatus,neo_kanguru,Perawatan metode kanguru,pilihan,Dilakukan;Tidak dilakukan;Bukan BBLR,,,,Postman SATUSEHAT Neonatus (386342003),
-2026.1,neonatus,neo_goldar,Golongan darah bayi,pilihan,A;B;AB;O,,,,Postman SATUSEHAT Neonatus (883-9),
-2026.1,neonatus,neo_rhesus,Rhesus bayi,pilihan,Positif;Negatif,,,,Postman SATUSEHAT Neonatus (10331-7),
+2026.1,neonatus,neo_jam_lahir,Jam lahir,jam,,,,,Postman SATUSEHAT Neonatus (57715-5),tidak
+2026.1,neonatus,neo_anak_ke,Anak ke,angka,,1,20,,Postman SATUSEHAT Neonatus (365475008),tidak
+2026.1,neonatus,neo_gestasi,Usia gestasi saat lahir,angka,,20,45,minggu,Postman SATUSEHAT Neonatus (76516-4),tidak
+2026.1,neonatus,neo_mtbm,Diperiksa dengan pendekatan MTBM (bayi muda),pilihan,Ya;Tidak,,,,Postman SATUSEHAT Neonatus (PC000003),tidak
+2026.1,neonatus,neo_bbl,Berat badan lahir,angka,,300,7000,gram,Postman SATUSEHAT Neonatus (8339-4),tidak
+2026.1,neonatus,neo_pbl,Panjang badan lahir,desimal,,200,650,cm,Postman SATUSEHAT Neonatus (89269-5),tidak
+2026.1,neonatus,neo_lkl,Lingkar kepala lahir,desimal,,150,500,cm,Postman SATUSEHAT Neonatus (9843-4),tidak
+2026.1,neonatus,neo_hb0,Imunisasi Hepatitis B (HB0),pilihan,Diberikan;Tidak diberikan,,,,Postman SATUSEHAT Neonatus,tidak
+2026.1,neonatus,neo_vit_k,Vitamin K1,pilihan,Diberikan;Tidak diberikan,,,,Postman SATUSEHAT Neonatus (448883004),tidak
+2026.1,neonatus,neo_salep_mata,Salep antibiotik mata,pilihan,Diberikan;Tidak diberikan,,,,Postman SATUSEHAT Neonatus (PC000002),tidak
+2026.1,neonatus,neo_imd,Inisiasi menyusu dini (IMD),pilihan,Ya;Tidak,,,,Postman SATUSEHAT Neonatus (431868002),tidak
+2026.1,neonatus,neo_imd_waktu,Waktu IMD,pilihan,Kurang dari 1 jam;Lebih dari 1 jam,,,,"Playbook SATUSEHAT Neonatus (OV000014, OV000015)",tidak
+2026.1,neonatus,neo_resusitasi,Resusitasi neonatus,pilihan,Dilakukan;Tidak dilakukan,,,,Postman SATUSEHAT Neonatus (386412000),tidak
+2026.1,neonatus,neo_kanguru,Perawatan metode kanguru,pilihan,Dilakukan;Tidak dilakukan;Bukan BBLR,,,,Postman SATUSEHAT Neonatus (386342003),tidak
+2026.1,neonatus,neo_goldar,Golongan darah bayi,pilihan,A;B;AB;O,,,,Postman SATUSEHAT Neonatus (883-9),tidak
+2026.1,neonatus,neo_rhesus,Rhesus bayi,pilihan,Positif;Negatif,,,,Postman SATUSEHAT Neonatus (10331-7),tidak
 2026.1,neonatus,neo_f_kulit,Pemeriksaan fisik: Kulit,pilihan,Normal;Tidak normal;Tidak diperiksa,,,,Postman SATUSEHAT Neonatus (10206-1),
 2026.1,neonatus,neo_f_kepala,Pemeriksaan fisik: Kepala,pilihan,Normal;Tidak normal;Tidak diperiksa,,,,Postman SATUSEHAT Neonatus (10199-8),
 2026.1,neonatus,neo_f_mata,Pemeriksaan fisik: Mata,pilihan,Normal;Tidak normal;Tidak diperiksa,,,,Postman SATUSEHAT Neonatus (10197-2),
@@ -39,7 +39,7 @@ versi,bagian,kode,label,jenis,pilihan,min,maks,satuan,sumber,ranap
 2026.1,neonatus,neo_f_punggung,Pemeriksaan fisik: Punggung,pilihan,Normal;Tidak normal;Tidak diperiksa,,,,Postman SATUSEHAT Neonatus (10192-3),
 2026.1,neonatus,neo_f_anus,Pemeriksaan fisik: Lubang anus,pilihan,Normal;Tidak normal;Tidak diperiksa,,,,Postman SATUSEHAT Neonatus (11388-6),
 2026.1,neonatus,neo_f_genital,Pemeriksaan fisik: Alat kelamin,pilihan,Normal;Tidak normal;Tidak diperiksa,,,,Postman SATUSEHAT Neonatus (11400-9),
-2026.1,neonatus,neo_shk,Skrining hipotiroid kongenital (SHK),pilihan,Dilakukan;Belum dilakukan;Menolak,,,,Postman SATUSEHAT Neonatus (400984005),
-2026.1,neonatus,neo_shk_tgl,Tanggal pengambilan sampel SHK,tanggal,,0,60,hari lalu,Postman SATUSEHAT Neonatus,
-2026.1,neonatus,neo_buku_kia,Balita menggunakan Buku KIA,pilihan,Ya;Tidak,,,,Postman SATUSEHAT Neonatus (TK000369),
-2026.1,neonatus,neo_kelas_ibu,Ibu mengikuti kelas ibu balita,pilihan,Ya;Tidak,,,,Postman SATUSEHAT Neonatus,
+2026.1,neonatus,neo_shk,Skrining hipotiroid kongenital (SHK),pilihan,Dilakukan;Belum dilakukan;Menolak,,,,Postman SATUSEHAT Neonatus (400984005),tidak
+2026.1,neonatus,neo_shk_tgl,Tanggal pengambilan sampel SHK,tanggal,,0,60,hari lalu,Postman SATUSEHAT Neonatus,tidak
+2026.1,neonatus,neo_buku_kia,Balita menggunakan Buku KIA,pilihan,Ya;Tidak,,,,Postman SATUSEHAT Neonatus (TK000369),tidak
+2026.1,neonatus,neo_kelas_ibu,Ibu mengikuti kelas ibu balita,pilihan,Ya;Tidak,,,,Postman SATUSEHAT Neonatus,tidak
