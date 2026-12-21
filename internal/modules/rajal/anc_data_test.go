@@ -54,7 +54,7 @@ func TestValidasiSehatANCTambahan(t *testing.T) {
 			t.Errorf("galat %s tidak muncul", k)
 		}
 	}
-	if n := len(rajal.KodeANCTambahan()); n != 25+9 {
+	if n := len(rajal.KodeANCTambahan()); n != 27+9 {
 		t.Errorf("isian ANC tambahan = %d, want 36 (termasuk kepala terhadap PAP dan letak janin)", n)
 	}
 }
