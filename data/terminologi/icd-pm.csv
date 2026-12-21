@@ -1,0 +1,883 @@
+tingkat,grup,subgrup,kode,display
+grup,A,,A,ANTEPARTUM DEATH
+subgrup,A,A1,A1,"Congenital malformations, deformations and chromosomal abnormalities"
+kode,A,A1,Q00,Anencephaly and similar malformations
+kode,A,A1,Q01,Encephalocele
+kode,A,A1,Q02,Microcephaly
+kode,A,A1,Q03,Congenital hydrocephalus
+kode,A,A1,Q04,Other congenital malformations of brain
+kode,A,A1,Q05,Spina bifida
+kode,A,A1,Q06,Other congenital malformations of spinal cord
+kode,A,A1,Q07,Other congenital malformations of nervous system
+kode,A,A1,Q10,"Congenital malformations of eyelid, lacrimal apparatus and orbit"
+kode,A,A1,Q11,"Anophthalmos, microphthalmos and macrophthalmos"
+kode,A,A1,Q12,Congenital lens malformations
+kode,A,A1,Q13,Congenital malformations of anterior segment of eye
+kode,A,A1,Q14,Congenital malformations of posterior segment of eye
+kode,A,A1,Q15,Other congenital malformations of eye
+kode,A,A1,Q16,Congenital malformations of ear causing impairment of hearing
+kode,A,A1,Q17,Other congenital malformations of ear
+kode,A,A1,Q18,Other congenital malformations of face and neck
+kode,A,A1,Q20,Congenital malformations of cardiac chambers and connections
+kode,A,A1,Q21,Congenital malformations of cardiac septa
+kode,A,A1,Q22,Congenital malformations of pulmonary and tricuspid valves
+kode,A,A1,Q23,Congenital malformations of aortic and mitral valves
+kode,A,A1,Q24,Other congenital malformations of heart
+kode,A,A1,Q25,Congenital malformations of great arteries
+kode,A,A1,Q26,Congenital malformations of great veins
+kode,A,A1,Q27,Other congenital malformations of peripheral vascular system
+kode,A,A1,Q28,Other congenital malformations of circulatory system
+kode,A,A1,Q30,Congenital malformations of nose
+kode,A,A1,Q31,Congenital malformations of larynx
+kode,A,A1,Q32,Congenital malformations of trachea and bronchus
+kode,A,A1,Q33,Congenital malformations of lung
+kode,A,A1,Q34,Other congenital malformations of respiratory system
+kode,A,A1,Q36,Cleft lip
+kode,A,A1,Q37,Cleft palate with cleft lip
+kode,A,A1,Q38,"Other congenital malformations of tongue, mouth and pharynx"
+kode,A,A1,Q39,Congenital malformations of oesophagus
+kode,A,A1,Q40,Other congenital malformations of upper alimentary tract
+kode,A,A1,Q41,"Congenital absence, atresia and stenosis of small intestine"
+kode,A,A1,Q42,"Congenital absence, atresia and stenosis of large intestine"
+kode,A,A1,Q43,Other congenital malformations of intestine
+kode,A,A1,Q44,"Congenital malformations of gallbladder, bile ducts and liver"
+kode,A,A1,Q45,Other congenital malformations of digestive system
+kode,A,A1,Q50,"Congenital malformations of ovaries, fallopian tubes and broad ligame"
+kode,A,A1,Q51,Congenital malformations of uterus and cervix
+kode,A,A1,Q52,Other congenital malformations of female genitalia
+kode,A,A1,Q53,Undescended testicle
+kode,A,A1,Q54,Hypospadias
+kode,A,A1,Q55,Other congenital malformations of male genital organs
+kode,A,A1,Q56,Indeterminate sex and pseudohermaphroditism
+kode,A,A1,Q60,Renal agenesis and other reduction defects of kidney
+kode,A,A1,Q61,Cystic kidney disease
+kode,A,A1,Q62,Congenital obstructive defects of renal pelvis and congenital malform
+kode,A,A1,Q63,Other congenital malformations of kidney
+kode,A,A1,Q64,Other congenital malformations of urinary system
+kode,A,A1,Q65,Congenital deformities of hip
+kode,A,A1,Q66,Congenital deformities of feet
+kode,A,A1,Q67,"Congenital musculoskeletal deformities of head, face, spine and chest"
+kode,A,A1,Q68,Other congenital musculoskeletal deformities
+kode,A,A1,Q69,Polydactyly
+kode,A,A1,Q70,Syndactyly
+kode,A,A1,Q71,Reduction defects of upper limb
+kode,A,A1,Q72,Reduction defects of lower limb
+kode,A,A1,Q73,Reduction defects of unspecified limb
+kode,A,A1,Q74,Other congenital malformations of limb(s)
+kode,A,A1,Q75,Other congenital malformations of skull and face bones
+kode,A,A1,Q76,Congenital malformations of spine and bony thorax
+kode,A,A1,Q77,Osteochondrodysplasia with defects of growth of tubular bones and spi
+kode,A,A1,Q78,Other osteochondrodysplasias
+kode,A,A1,Q79,"Congenital malformations of the musculoskeletal system, not elsewhere"
+kode,A,A1,Q80,Congenital ichthyosis
+kode,A,A1,Q81,Epidermolysis bullosa
+kode,A,A1,Q82,Other congenital malformations of skin
+kode,A,A1,Q83,Congenital malformations of breast
+kode,A,A1,Q84,Other congenital malformations of integument
+kode,A,A1,Q85,"Phakomatoses, not elsewhere classified"
+kode,A,A1,Q86,"Congenital malformation syndromes due to known exogenous causes, not"
+kode,A,A1,Q87,Other specified congenital malformation syndromes affecting multiple
+kode,A,A1,Q89,"Other congenital malformations, not elsewhere classified"
+kode,A,A1,Q90,Down syndrome
+kode,A,A1,Q91,Edwards syndrome and Patau syndrome
+kode,A,A1,Q92,"Other trisomies and partial trisomies of the autosomes, not elsewhere"
+kode,A,A1,Q93,"Monosomies and deletions from the autosomes, not elsewhere classified"
+kode,A,A1,Q95,"Balanced rearrangements and structural markers, not elsewhere classif"
+kode,A,A1,Q96,Turner syndrome
+kode,A,A1,Q97,"Other sex chromosome abnormalities, female phenotype, not elsewhere classified"
+kode,A,A1,Q98,"Other sex chromosome abnormalities, male phenotype, not elsewhere classified"
+kode,A,A1,Q99,"Other chromosome abnormalities, not elsewhere classified"
+subgrup,A,A2,A2,Infection
+kode,A,A2,A50,Congenital syphilis
+kode,A,A2,A50.0,"Early congenital syphilis, symptomatic"
+kode,A,A2,A50.1,"Early congenital syphilis, latent"
+kode,A,A2,A50.2,"Early congenital syphilis, unspecified"
+kode,A,A2,A50.9,"Congenital syphilis, unspecified"
+kode,A,A2,P35,Congenital viral diseases
+kode,A,A2,P35.0,Congenital rubella syndrome
+kode,A,A2,P35.1,Congenital cytomegalovirus infection
+kode,A,A2,P35.2,Congenital herpesviral [herpes simplex] infection
+kode,A,A2,P35.3,Congenital viral hepatitis
+kode,A,A2,P35.8,Other congenital viral diseases
+kode,A,A2,P35.9,"Congenital viral disease, unspecified"
+kode,A,A2,P37,Other congenital infectious and parasitic diseases
+kode,A,A2,P37.0,Congenital tuberculosis
+kode,A,A2,P37.1,Congenital toxoplasmosis
+kode,A,A2,P37.3,Congenital falciparum malaria
+kode,A,A2,P37.4,Other congenital malaria
+kode,A,A2,P37.8,Other specified congenital infectious and parasitic diseases
+kode,A,A2,P37.9,"Congenital infectious and parasitic disease, unspecified"
+kode,A,A2,P39,Other infections specific to the perinatal period
+kode,A,A2,P39.2,"Intra-amniotic infection of fetus, not elsewhere classified"
+kode,A,A2,P39.8,Other specified infections specific to the perinatal period
+kode,A,A2,P39.9,"Infection specific to the perinatal period, unspecified"
+subgrup,A,A3,A3,Antepartum hypoxia / Acute antepartum event
+kode,A,A3,P20,Intrauterine hypoxia
+kode,A,A3,P20.0,Intrauterine hypoxia first noted before onset of labour
+kode,A,A3,P20.9,"Intrauterine hypoxia, unspecified"
+subgrup,A,A4,A4,Other specified antepartum disorder
+kode,A,A4,P50,Fetal blood loss
+kode,A,A4,P50.0,Fetal blood loss from vasa praevia
+kode,A,A4,P50.1,Fetal blood loss from ruptured cord
+kode,A,A4,P50.2,Fetal blood loss from placenta
+kode,A,A4,P50.3,Haemorrhage into co-twin
+kode,A,A4,P50.4,Haemorrhage into maternal circulation
+kode,A,A4,P50.5,Fetal blood loss from cut end of co-twin’s cord
+kode,A,A4,P50.8,Other fetal blood loss
+kode,A,A4,P50.9,"Fetal blood loss, unspecified"
+kode,A,A4,P52,Intracranial nontraumatic haemorrhage of fetus and newborn
+kode,A,A4,P52.0,"Intraventricular (nontraumatic) haemorrhage, grade 1, of fetus and newborn"
+kode,A,A4,P52.1,"Intraventricular (nontraumatic) haemorrhage, grade 2, of fetus and newborn"
+kode,A,A4,P52.2,"Intraventricular (nontraumatic) haemorrhage, grade 3 and grade 4, of fetus and newborn"
+kode,A,A4,P52.3,Unspecified intraventricular (nontraumatic) haemorrhage of fetus and newborn
+kode,A,A4,P52.4,Intracerebral (nontraumatic) haemorrhage of fetus and newborn
+kode,A,A4,P52.5,Subarachnoid (nontraumatic) haemorrhage of fetus and newborn
+kode,A,A4,P52.6,Cerebellar (nontraumatic) and posterior fossa haemorrhage of fetus and newborn
+kode,A,A4,P52.8,Other intracranial (nontraumatic) haemorrhages of fetus and newborn
+kode,A,A4,P52.9,"Intracranial (nontraumatic) haemorrhage of fetus and newborn, unspecified"
+kode,A,A4,P55,Haemolytic disease of fetus and newborn
+kode,A,A4,P55.0,Rhesus isoimmunization of fetus and newborn
+kode,A,A4,P55.1,ABO isoimmunization of fetus and newborn
+kode,A,A4,P55.8,Other haemolytic diseases of fetus and newborn
+kode,A,A4,P55.9,"Haemolytic disease of fetus and newborn, unspecified"
+kode,A,A4,P56,Hydrops fetalis due to haemolytic disease
+kode,A,A4,P56.0,Hydrops fetalis due to isoimmunization
+kode,A,A4,P56.9,Hydrops fetalis due to other and unspecified haemolytic disease
+kode,A,A4,P60,Disseminated intravascular coagulation of fetus and newborn
+kode,A,A4,P61,Other perinatal haematological disorders
+kode,A,A4,P61.3,Congenital anaemia from fetal blood loss
+kode,A,A4,P61.4,"Other congenital anaemias, not elsewhere classified"
+kode,A,A4,P61.8,Other specified perinatal haematological disorders
+kode,A,A4,P61.9,"Perinatal haematological disorder, unspecified"
+kode,A,A4,P75,Meconium ileus in cystic fibrosis
+kode,A,A4,P77,Necrotizing enterocolitis of fetus and newborn
+kode,A,A4,P83,Other conditions of integument specific to fetus and newborn
+kode,A,A4,P83.2,Hydrops fetalis not due to haemolytic disease
+kode,A,A4,P83.3,Other and unspecified oedema specific to fetus and newborn
+kode,A,A4,P83.8,Other specified conditions of integument specific to fetus and newborn
+kode,A,A4,P83.9,"Condition of integument specific to fetus and newborn, unspecified"
+kode,A,A4,P96,Other conditions originating in the perinatal period
+kode,A,A4,P96.0,Congenital renal failure
+kode,A,A4,P96.4,"Termination of pregnancy, affecting fetus and newborn"
+kode,A,A4,P96.5,"Complications of intrauterine procedures, not elsewhere classified"
+kode,A,A4,P96.8,Other specified conditions originating in the perinatal period
+kode,A,A4,P96.9,"Condition originating in the perinatal period, unspecified"
+subgrup,A,A5,A5,Disorders related to length of gestation and fetal growth
+kode,A,A5,P05,Slow fetal growth and fetal malnutrition
+kode,A,A5,P05.0,Light for gestational age
+kode,A,A5,P05.1,Small for gestational age
+kode,A,A5,P05.2,Fetal malnutrition without mention of light or small for gestational age
+kode,A,A5,P05.9,"Slow fetal growth, unspecified"
+kode,A,A5,P08,Disorders related to long gestation and high birth weight
+kode,A,A5,P08.0,Exceptionally large baby
+kode,A,A5,P08.1,Other heavy for gestational age infants
+kode,A,A5,P08.2,"Post-term infant, not heavy for gestational age"
+subgrup,A,A6,A6,Fetal death of unspecified cause / Antepartum death of unspecified cause
+kode,A,A6,P95,Fetal death of unspecified cause
+grup,I,,I,INTRAPARTUM DEATH
+subgrup,I,I1,I1,"Congenital malformations, deformations and chromosomal abnormalities"
+kode,I,I1,Q00-Q07,Congenital malformations of the nervous system
+kode,I,I1,Q00,Anencephaly and similar malformations
+kode,I,I1,Q01,Encephalocele
+kode,I,I1,Q02,Microcephaly
+kode,I,I1,Q03,Congenital hydrocephalus
+kode,I,I1,Q04,Other congenital malformations of brain
+kode,I,I1,Q05,Spina bifida
+kode,I,I1,Q06,Other congenital malformations of spinal cord
+kode,I,I1,Q07,Other congenital malformations of nervous system
+kode,I,I1,Q10-Q18,"Congenital malformations of eye, ear, face and neck"
+kode,I,I1,Q10,"Congenital malformations of eyelid, lacrimal apparatus and orbit"
+kode,I,I1,Q11,"Anophthalmos, microphthalmos and macrophthalmos"
+kode,I,I1,Q12,Congenital lens malformations
+kode,I,I1,Q13,Congenital malformations of anterior segment of eye
+kode,I,I1,Q14,Congenital malformations of posterior segment of eye
+kode,I,I1,Q15,Other congenital malformations of eye
+kode,I,I1,Q16,Congenital malformations of ear causing impairment of hearing
+kode,I,I1,Q17,Other congenital malformations of ear
+kode,I,I1,Q18,Other congenital malformations of face and neck
+kode,I,I1,Q20-Q28,Congenital malformations of the circulatory system
+kode,I,I1,Q20,Congenital malformations of cardiac chambers and connections
+kode,I,I1,Q21,Congenital malformations of cardiac septa
+kode,I,I1,Q22,Congenital malformations of pulmonary and tricuspid valves
+kode,I,I1,Q23,Congenital malformations of aortic and mitral valves
+kode,I,I1,Q24,Other congenital malformations of heart
+kode,I,I1,Q25,Congenital malformations of great arteries
+kode,I,I1,Q26,Congenital malformations of great veins
+kode,I,I1,Q27,Other congenital malformations of peripheral vascular system
+kode,I,I1,Q28,Other congenital malformations of circulatory system
+kode,I,I1,Q30-Q34,Congenital malformations of the respiratory system
+kode,I,I1,Q30,Congenital malformations of nose
+kode,I,I1,Q31,Congenital malformations of larynx
+kode,I,I1,Q32,Congenital malformations of trachea and bronchus
+kode,I,I1,Q33,Congenital malformations of lung
+kode,I,I1,Q34,Other congenital malformations of respiratory system
+kode,I,I1,Q36-Q37,Cleft lip and cleft palate
+kode,I,I1,Q36,Cleft lip
+kode,I,I1,Q37,Cleft palate with cleft lip
+kode,I,I1,Q38-Q45,Other congenital malformations of the digestive system
+kode,I,I1,Q38,"Other congenital malformations of tongue, mouth and pharynx"
+kode,I,I1,Q39,Congenital malformations of oesophagus
+kode,I,I1,Q40,Other congenital malformations of upper alimentary tract
+kode,I,I1,Q41,"Congenital absence, atresia and stenosis of small intestine"
+kode,I,I1,Q42,"Congenital absence, atresia and stenosis of large intestine"
+kode,I,I1,Q43,Other congenital malformations of intestine
+kode,I,I1,Q44,"Congenital malformations of gallbladder, bile ducts and liver"
+kode,I,I1,Q45,Other congenital malformations of digestive system
+kode,I,I1,Q50-Q56,Congenital malformations of genital organs
+kode,I,I1,Q50,"Congenital malformations of ovaries, fallopian tubes and broad ligame"
+kode,I,I1,Q51,Congenital malformations of uterus and cervix
+kode,I,I1,Q52,Other congenital malformations of female genitalia
+kode,I,I1,Q53,Undescended testicle
+kode,I,I1,Q54,Hypospadias
+kode,I,I1,Q55,Other congenital malformations of male genital organs
+kode,I,I1,Q56,Indeterminate sex and pseudohermaphroditism
+kode,I,I1,Q60-Q64,Congenital malformations of the urinary system
+kode,I,I1,Q60,Renal agenesis and other reduction defects of kidney
+kode,I,I1,Q61,Cystic kidney disease
+kode,I,I1,Q62,Congenital obstructive defects of renal pelvis and congenital malform
+kode,I,I1,Q63,Other congenital malformations of kidney
+kode,I,I1,Q64,Other congenital malformations of urinary system
+kode,I,I1,Q65-Q79,Congenital malformations and deformations of the musculoskeletal system
+kode,I,I1,Q65,Congenital deformities of hip
+kode,I,I1,Q66,Congenital deformities of feet
+kode,I,I1,Q67,"Congenital musculoskeletal deformities of head, face, spine and chest"
+kode,I,I1,Q68,Other congenital musculoskeletal deformities
+kode,I,I1,Q69,Polydactyly
+kode,I,I1,Q70,Syndactyly
+kode,I,I1,Q71,Reduction defects of upper limb
+kode,I,I1,Q72,Reduction defects of lower limb
+kode,I,I1,Q73,Reduction defects of unspecified limb
+kode,I,I1,Q74,Other congenital malformations of limb(s)
+kode,I,I1,Q75,Other congenital malformations of skull and face bones
+kode,I,I1,Q76,Congenital malformations of spine and bony thorax
+kode,I,I1,Q77,Osteochondrodysplasia with defects of growth of tubular bones and spi
+kode,I,I1,Q78,Other osteochondrodysplasias
+kode,I,I1,Q79,"Congenital malformations of the musculoskeletal system, not elsewhere"
+kode,I,I1,Q80-Q89,Other congenital malformations
+kode,I,I1,Q80,Congenital ichthyosis
+kode,I,I1,Q81,Epidermolysis bullosa
+kode,I,I1,Q82,Other congenital malformations of skin
+kode,I,I1,Q83,Congenital malformations of breast
+kode,I,I1,Q84,Other congenital malformations of integument
+kode,I,I1,Q85,"Phakomatoses, not elsewhere classified"
+kode,I,I1,Q86,"Congenital malformation syndromes due to known exogenous causes, not"
+kode,I,I1,Q87,Other specified congenital malformation syndromes affecting multiple
+kode,I,I1,Q89,"Other congenital malformations, not elsewhere classified"
+kode,I,I1,Q90-Q99,"Chromosomal abnormalities, not elsewhere classified"
+kode,I,I1,Q90,Down syndrome
+kode,I,I1,Q91,Edwards syndrome and Patau syndrome
+kode,I,I1,Q92,"Other trisomies and partial trisomies of the autosomes, not elsewhere"
+kode,I,I1,Q93,"Monosomies and deletions from the autosomes, not elsewhere classified"
+kode,I,I1,Q95,"Balanced rearrangements and structural markers, not elsewhere classif"
+kode,I,I1,Q96,Turner syndrome
+kode,I,I1,Q97,"Other sex chromosome abnormalities, female phenotype, not elsewhere classified"
+kode,I,I1,Q98,"Other sex chromosome abnormalities, male phenotype, not elsewhere classified"
+kode,I,I1,Q99,"Other chromosome abnormalities, not elsewhere classified"
+subgrup,I,I2,I2,Disorders related to length of gestation and fetal growth
+kode,I,I2,P10,Intracranial laceration and haemorrhage due to birth injury
+kode,I,I2,P10.0,Subdural haemorrhage due to birth injury
+kode,I,I2,P10.1,Cerebral haemorrhage due to birth injury
+kode,I,I2,P10.2,Intraventricular haemorrhage due to birth injury
+kode,I,I2,P10.3,Subarachnoid haemorrhage due to birth injury
+kode,I,I2,P10.4,Tentorial tear due to birth injury
+kode,I,I2,P10.8,Other intracranial lacerations and haemorrhages due to birth injury
+kode,I,I2,P10.9,Unspecified intracranial laceration and haemorrhage due to birth injury
+kode,I,I2,P11,Other birth injuries to central nervous system
+kode,I,I2,P11.0,Cerebral oedema due to birth injury
+kode,I,I2,P11.1,Other specified brain damage due to birth injury
+kode,I,I2,P11.2,Unspecified brain damage due to birth injury
+kode,I,I2,P11.5,Birth injury to spine and spinal cord
+kode,I,I2,P11.9,"Birth injury to central nervous system, unspecified"
+kode,I,I2,P12,Birth injury to scalp
+kode,I,I2,P12.0,Cephalhaematoma due to birth injury
+kode,I,I2,P12.1,Chignon due to birth injury
+kode,I,I2,P12.2,Epicranial subaponeurotic haemorrhage due to birth injury
+kode,I,I2,P12.3,Bruising of scalp due to birth injury
+kode,I,I2,P12.4,Monitoring injury of scalp of newborn
+kode,I,I2,P12.8,Other birth injuries to scalp
+kode,I,I2,P12.9,"Birth injury to scalp, unspecified"
+kode,I,I2,P13,Birth injury to skeleton
+kode,I,I2,P13.0,Fracture of skull due to birth injury
+kode,I,I2,P13.1,Other birth injuries to skull
+kode,I,I2,P13.2,Birth injury to femur
+kode,I,I2,P13.3,Birth injury to other long bones
+kode,I,I2,P13.4,Fracture of clavicle due to birth injury
+kode,I,I2,P13.8,Birth injuries to other parts of skeleton
+kode,I,I2,P13.9,"Birth injury to skeleton, unspecified"
+kode,I,I2,P15,Other birth injuries
+kode,I,I2,P15.0,Birth injury to liver
+kode,I,I2,P15.1,Birth injury to spleen
+kode,I,I2,P15.2,Sternomastoid injury due to birth injury
+kode,I,I2,P15.8,Other specified birth injuries
+kode,I,I2,P15.9,"Birth injury, unspecified"
+subgrup,I,I3,I3,Acute intrapartum event
+kode,I,I3,P20,Intrauterine hypoxia
+kode,I,I3,P20.1,Intrauterine hypoxia first noted during labour and delivery
+kode,I,I3,P20.9,"Intrauterine hypoxia, unspecified"
+subgrup,I,I4,I4,Infection
+kode,I,I4,P35,Congenital viral diseases
+kode,I,I4,P35.0,Congenital rubella syndrome
+kode,I,I4,P35.1,Congenital cytomegalovirus infection
+kode,I,I4,P35.2,Congenital herpesviral [herpes simplex] infection
+kode,I,I4,P35.3,Congenital viral hepatitis
+kode,I,I4,P35.8,Other congenital viral diseases
+kode,I,I4,P35.9,"Congenital viral disease, unspecified"
+kode,I,I4,P37,Other congenital infectious and parasitic diseases
+kode,I,I4,P37.0,Congenital tuberculosis
+kode,I,I4,P37.1,Congenital toxoplasmosis
+kode,I,I4,P37.3,Congenital falciparum malaria
+kode,I,I4,P37.4,Other congenital malaria
+kode,I,I4,P37.8,Other specified congenital infectious and parasitic diseases
+kode,I,I4,P37.9,"Congenital infectious and parasitic disease, unspecified"
+kode,I,I4,P39,Other infections specific to the perinatal period
+kode,I,I4,P39.2,"Intra-amniotic infection of fetus, not elsewhere classified"
+kode,I,I4,P39.8,Other specified infections specific to the perinatal period
+kode,I,I4,P39.9,"Infection specific to the perinatal period, unspecified"
+subgrup,I,I5,I5,Other specified intrapartum disorder
+kode,I,I5,P50,Fetal blood loss
+kode,I,I5,P50.0,Fetal blood loss from vasa praevia
+kode,I,I5,P50.1,Fetal blood loss from ruptured cord
+kode,I,I5,P50.2,Fetal blood loss from placenta
+kode,I,I5,P50.3,Haemorrhage into co-twin
+kode,I,I5,P50.4,Haemorrhage into maternal circulation
+kode,I,I5,P50.5,Fetal blood loss from cut end of co-twin’s cord
+kode,I,I5,P50.8,Other fetal blood loss
+kode,I,I5,P50.9,"Fetal blood loss, unspecified"
+kode,I,I5,P52,Intracranial nontraumatic haemorrhage of fetus and newborn
+kode,I,I5,P52.0,"Intraventricular (nontraumatic) haemorrhage, grade 1, of fetus and newborn"
+kode,I,I5,P52.1,"Intraventricular (nontraumatic) haemorrhage, grade 2, of fetus and newborn"
+kode,I,I5,P52.2,"Intraventricular (nontraumatic) haemorrhage, grade 3 and grade 4, of fetus and newborn"
+kode,I,I5,P52.3,Unspecified intraventricular (nontraumatic) haemorrhage of fetus and newborn
+kode,I,I5,P52.4,Intracerebral (nontraumatic) haemorrhage of fetus and newborn
+kode,I,I5,P52.5,Subarachnoid (nontraumatic) haemorrhage of fetus and newborn
+kode,I,I5,P52.6,Cerebellar (nontraumatic) and posterior fossa haemorrhage of fetus and newborn
+kode,I,I5,P52.8,Other intracranial (nontraumatic) haemorrhages of fetus and newborn
+kode,I,I5,P52.9,"Intracranial (nontraumatic) haemorrhage of fetus and newborn, unspecified"
+kode,I,I5,P55,Haemolytic disease of fetus and newborn
+kode,I,I5,P55.0,Rhesus isoimmunization of fetus and newborn
+kode,I,I5,P55.1,ABO isoimmunization of fetus and newborn
+kode,I,I5,P55.8,Other haemolytic diseases of fetus and newborn
+kode,I,I5,P55.9,"Haemolytic disease of fetus and newborn, unspecified"
+kode,I,I5,P56,Hydrops fetalis due to haemolytic disease
+kode,I,I5,P56.0,Hydrops fetalis due to isoimmunization
+kode,I,I5,P56.9,Hydrops fetalis due to other and unspecified haemolytic disease
+kode,I,I5,P60,Disseminated intravascular coagulation of fetus and newborn
+kode,I,I5,P61,Other perinatal haematological disorders
+kode,I,I5,P61.3,Congenital anaemia from fetal blood loss
+kode,I,I5,P61.4,"Other congenital anaemias, not elsewhere classified"
+kode,I,I5,P61.8,Other specified perinatal haematological disorders
+kode,I,I5,P61.9,"Perinatal haematological disorder, unspecified"
+kode,I,I5,P96,Other conditions originating in the perinatal period
+kode,I,I5,P96.0,Congenital renal failure
+kode,I,I5,P96.4,"Termination of pregnancy, affecting fetus and newborn"
+kode,I,I5,P96.5,"Complications of intrauterine procedures, not elsewhere classified"
+kode,I,I5,P96.8,Other specified conditions originating in the perinatal period
+kode,I,I5,P96.9,"Condition originating in the perinatal period, unspecified"
+subgrup,I,I6,I6,Disorders related to fetal growth
+kode,I,I6,P05,Slow fetal growth and fetal malnutrition
+kode,I,I6,P05.0,Light for gestational age
+kode,I,I6,P05.1,Small for gestational age
+kode,I,I6,P05.2,Fetal malnutrition without mention of light or small for gestational age
+kode,I,I6,P05.9,"Slow fetal growth, unspecified"
+kode,I,I6,P07,"Disorders related to short gestation and low birth weight, not elsewhere classified"
+kode,I,I6,P07.0,Extremely low birth weight
+kode,I,I6,P07.1,Other low birth weight
+kode,I,I6,P07.2,Extreme immaturity
+kode,I,I6,P07.3,Other preterm infants
+kode,I,I6,P08,Disorders related to long gestation and high birth weight
+kode,I,I6,P08.0,Exceptionally large baby
+kode,I,I6,P08.1,Other heavy for gestational age infants
+kode,I,I6,P08.2,"Post-term infant, not heavy for gestational age"
+subgrup,I,I7,I7,Intrapartum death of unspecified cause
+kode,I,I7,P95,Fetal death of unspecified cause
+grup,N,,N,NEONATAL DEATH
+subgrup,N,N1,N1,"Congenital malformations, deformations and chromosomal abnormalities"
+kode,N,N1,Q00,Anencephaly and similar malformations
+kode,N,N1,Q01,Encephalocele
+kode,N,N1,Q02,Microcephaly
+kode,N,N1,Q03,Congenital hydrocephalus
+kode,N,N1,Q04,Other congenital malformations of brain
+kode,N,N1,Q05,Spina bifida
+kode,N,N1,Q06,Other congenital malformations of spinal cord
+kode,N,N1,Q07,Other congenital malformations of nervous system
+kode,N,N1,Q10,"Congenital malformations of eyelid, lacrimal apparatus and orbit"
+kode,N,N1,Q11,"Anophthalmos, microphthalmos and macrophthalmos"
+kode,N,N1,Q12,Congenital lens malformations
+kode,N,N1,Q13,Congenital malformations of anterior segment of eye
+kode,N,N1,Q14,Congenital malformations of posterior segment of eye
+kode,N,N1,Q15,Other congenital malformations of eye
+kode,N,N1,Q16,Congenital malformations of ear causing impairment of hearing
+kode,N,N1,Q17,Other congenital malformations of ear
+kode,N,N1,Q18,Other congenital malformations of face and neck
+kode,N,N1,Q20,Congenital malformations of cardiac chambers and connections
+kode,N,N1,Q21,Congenital malformations of cardiac septa
+kode,N,N1,Q22,Congenital malformations of pulmonary and tricuspid valves
+kode,N,N1,Q23,Congenital malformations of aortic and mitral valves
+kode,N,N1,Q24,Other congenital malformations of heart
+kode,N,N1,Q25,Congenital malformations of great arteries
+kode,N,N1,Q26,Congenital malformations of great veins
+kode,N,N1,Q27,Other congenital malformations of peripheral vascular system
+kode,N,N1,Q28,Other congenital malformations of circulatory system
+kode,N,N1,Q30,Congenital malformations of nose
+kode,N,N1,Q31,Congenital malformations of larynx
+kode,N,N1,Q32,Congenital malformations of trachea and bronchus
+kode,N,N1,Q33,Congenital malformations of lung
+kode,N,N1,Q34,Other congenital malformations of respiratory system
+kode,N,N1,Q36,Cleft lip
+kode,N,N1,Q37,Cleft palate with cleft lip
+kode,N,N1,Q38,"Other congenital malformations of tongue, mouth and pharynx"
+kode,N,N1,Q39,Congenital malformations of oesophagus
+kode,N,N1,Q40,Other congenital malformations of upper alimentary tract
+kode,N,N1,Q41,"Congenital absence, atresia and stenosis of small intestine"
+kode,N,N1,Q42,"Congenital absence, atresia and stenosis of large intestine"
+kode,N,N1,Q43,Other congenital malformations of intestine
+kode,N,N1,Q44,"Congenital malformations of gallbladder, bile ducts and liver"
+kode,N,N1,Q45,Other congenital malformations of digestive system
+kode,N,N1,Q50,"Congenital malformations of ovaries, fallopian tubes and broad ligame"
+kode,N,N1,Q51,Congenital malformations of uterus and cervix
+kode,N,N1,Q52,Other congenital malformations of female genitalia
+kode,N,N1,Q53,Undescended testicle
+kode,N,N1,Q54,Hypospadias
+kode,N,N1,Q55,Other congenital malformations of male genital organs
+kode,N,N1,Q56,Indeterminate sex and pseudohermaphroditism
+kode,N,N1,Q60,Renal agenesis and other reduction defects of kidney
+kode,N,N1,Q61,Cystic kidney disease
+kode,N,N1,Q62,Congenital obstructive defects of renal pelvis and congenital malform
+kode,N,N1,Q63,Other congenital malformations of kidney
+kode,N,N1,Q64,Other congenital malformations of urinary system
+kode,N,N1,Q65,Congenital deformities of hip
+kode,N,N1,Q66,Congenital deformities of feet
+kode,N,N1,Q67,"Congenital musculoskeletal deformities of head, face, spine and chest"
+kode,N,N1,Q68,Other congenital musculoskeletal deformities
+kode,N,N1,Q69,Polydactyly
+kode,N,N1,Q70,Syndactyly
+kode,N,N1,Q71,Reduction defects of upper limb
+kode,N,N1,Q72,Reduction defects of lower limb
+kode,N,N1,Q73,Reduction defects of unspecified limb
+kode,N,N1,Q74,Other congenital malformations of limb(s)
+kode,N,N1,Q75,Other congenital malformations of skull and face bones
+kode,N,N1,Q76,Congenital malformations of spine and bony thorax
+kode,N,N1,Q77,Osteochondrodysplasia with defects of growth of tubular bones and spi
+kode,N,N1,Q78,Other osteochondrodysplasias
+kode,N,N1,Q79,"Congenital malformations of the musculoskeletal system, not elsewhere"
+kode,N,N1,Q80,Congenital ichthyosis
+kode,N,N1,Q81,Epidermolysis bullosa
+kode,N,N1,Q82,Other congenital malformations of skin
+kode,N,N1,Q83,Congenital malformations of breast
+kode,N,N1,Q84,Other congenital malformations of integument
+kode,N,N1,Q85,"Phakomatoses, not elsewhere classified"
+kode,N,N1,Q86,"Congenital malformation syndromes due to known exogenous causes, not"
+kode,N,N1,Q87,Other specified congenital malformation syndromes affecting multiple
+kode,N,N1,Q89,"Other congenital malformations, not elsewhere classified"
+kode,N,N1,Q90,Down syndrome
+kode,N,N1,Q91,Edwards syndrome and Patau syndrome
+kode,N,N1,Q92,"Other trisomies and partial trisomies of the autosomes, not elsewhere"
+kode,N,N1,Q93,"Monosomies and deletions from the autosomes, not elsewhere classified"
+kode,N,N1,Q95,"Balanced rearrangements and structural markers, not elsewhere classif"
+kode,N,N1,Q96,Turner syndrome
+kode,N,N1,Q97,"Other sex chromosome abnormalities, female phenotype, not elsewhere classified"
+kode,N,N1,Q98,"Other sex chromosome abnormalities, male phenotype, not elsewhere classified"
+kode,N,N1,Q99,"Other chromosome abnormalities, not elsewhere classified"
+subgrup,N,N2,N2,Disorders related to length of gestation and fetal growth
+kode,N,N2,P05,Slow fetal growth and fetal malnutrition
+kode,N,N2,P05.0,Light for gestational age
+kode,N,N2,P05.1,Small for gestational age
+kode,N,N2,P05.2,Fetal malnutrition without mention of light or small for gestational age
+kode,N,N2,P05.9,"Slow fetal growth, unspecified"
+kode,N,N2,P08,Disorders related to long gestation and high birth weight
+kode,N,N2,P08.0,Exceptionally large baby
+kode,N,N2,P08.1,Other heavy for gestational age infants
+kode,N,N2,P08.2,"Post-term infant, not heavy for gestational age"
+subgrup,N,N3,N3,Birth trauma
+kode,N,N3,P10,Intracranial laceration and haemorrhage due to birth injury
+kode,N,N3,P10.0,Subdural haemorrhage due to birth injury
+kode,N,N3,P10.1,Cerebral haemorrhage due to birth injury
+kode,N,N3,P10.2,Intraventricular haemorrhage due to birth injury
+kode,N,N3,P10.3,Subarachnoid haemorrhage due to birth injury
+kode,N,N3,P10.4,Tentorial tear due to birth injury
+kode,N,N3,P10.8,Other intracranial lacerations and haemorrhages due to birth injury
+kode,N,N3,P10.9,Unspecified intracranial laceration and haemorrhage due to birth injury
+kode,N,N3,P11,Other birth injuries to central nervous system
+kode,N,N3,P11.0,Cerebral oedema due to birth injury
+kode,N,N3,P11.1,Other specified brain damage due to birth injury
+kode,N,N3,P11.2,Unspecified brain damage due to birth injury
+kode,N,N3,P11.5,Birth injury to spine and spinal cord
+kode,N,N3,P11.9,"Birth injury to central nervous system, unspecified"
+kode,N,N3,P12,Birth injury to scalp
+kode,N,N3,P12.0,Cephalhaematoma due to birth injury
+kode,N,N3,P12.1,Chignon due to birth injury
+kode,N,N3,P12.2,Epicranial subaponeurotic haemorrhage due to birth injury
+kode,N,N3,P12.3,Bruising of scalp due to birth injury
+kode,N,N3,P12.4,Monitoring injury of scalp of newborn
+kode,N,N3,P12.8,Other birth injuries to scalp
+kode,N,N3,P12.9,"Birth injury to scalp, unspecified"
+kode,N,N3,P13,Birth injury to skeleton
+kode,N,N3,P13.0,Fracture of skull due to birth injury
+kode,N,N3,P13.1,Other birth injuries to skull
+kode,N,N3,P13.2,Birth injury to femur
+kode,N,N3,P13.3,Birth injury to other long bones
+kode,N,N3,P13.4,Fracture of clavicle due to birth injury
+kode,N,N3,P13.8,Birth injuries to other parts of skeleton
+kode,N,N3,P13.9,"Birth injury to skeleton, unspecified"
+kode,N,N3,P14,Birth injury to peripheral nervous system
+kode,N,N3,P14.0,Erb paralysis due to birth injury
+kode,N,N3,P14.1,Klumpke paralysis due to birth injury
+kode,N,N3,P14.2,Phrenic nerve paralysis due to birth injury
+kode,N,N3,P14.3,Other brachial plexus birth injuries
+kode,N,N3,P14.8,Birth injuries to other parts of peripheral nervous system
+kode,N,N3,P14.9,"Birth injury to peripheral nervous system, unspecified"
+kode,N,N3,P15,Other birth injuries
+kode,N,N3,P15.0,Birth injury to liver
+kode,N,N3,P15.1,Birth injury to spleen
+kode,N,N3,P15.2,Sternomastoid injury due to birth injury
+kode,N,N3,P15.3,Birth injury to eye
+kode,N,N3,P15.4,Birth injury to face
+kode,N,N3,P15.5,Birth injury to external genitalia
+kode,N,N3,P15.6,Subcutaneous fat necrosis due to birth injury
+kode,N,N3,P15.8,Other specified birth injuries
+kode,N,N3,P15.9,"Birth injury, unspecified"
+subgrup,N,N4,N4,Complications of intrapartum events
+kode,N,N4,P20,Intrauterine hypoxia
+kode,N,N4,P20.1,Intrauterine hypoxia first noted during labour and delivery
+kode,N,N4,P20.9,"Intrauterine hypoxia, unspecified"
+kode,N,N4,P21,Birth asphyxia
+kode,N,N4,P21.0,Severe birth asphyxia
+kode,N,N4,P21.1,Mild and moderate birth asphyxia
+kode,N,N4,P21.9,"Birth asphyxia, unspecified"
+subgrup,N,N5,N5,Convulsions and disorders of cerebral status
+kode,N,N5,P90,Convulsions of newborn
+kode,N,N5,P91,Other disturbances of cerebral status of newborn
+kode,N,N5,P91.0,Neonatal cerebral ischaemia
+kode,N,N5,P91.1,Acquired periventricular cysts of newborn
+kode,N,N5,P91.2,Neonatal cerebral leukomalacia
+kode,N,N5,P91.3,Neonatal cerebral irritability
+kode,N,N5,P91.4,Neonatal cerebral depression
+kode,N,N5,P91.5,Neonatal coma
+kode,N,N5,P91.6,Hypoxic ischaemic encephalopathy of newborn
+kode,N,N5,P91.8,Other specified disturbances of cerebral status of newborn
+kode,N,N5,P91.9,"Disturbance of cerebral status of newborn, unspecified"
+subgrup,N,N6,N6,Infection
+kode,N,N6,A33,Tetanus neonatorum
+kode,N,N6,A50,Congenital syphilis
+kode,N,N6,A50.0,"Early congenital syphilis, symptomatic"
+kode,N,N6,A50.1,"Early congenital syphilis, latent"
+kode,N,N6,A50.2,"Early congenital syphilis, unspecified"
+kode,N,N6,A50.9,"Congenital syphilis, unspecified"
+kode,N,N6,G00,"Bacterial meningitis, not elsewhere classified"
+kode,N,N6,G00.0,Haemophilus meningitis
+kode,N,N6,G00.1,Pneumococcal meningitis
+kode,N,N6,G00.2,Streptococcal meningitis
+kode,N,N6,G00.3,Staphylococcal meningitis
+kode,N,N6,G00.8,Other bacterial meningitis
+kode,N,N6,G00.9,"Bacterial meningitis, unspecified"
+kode,N,N6,G01,Meningitis in bacterial diseases classified elsewhere
+kode,N,N6,G02,Meningitis in other infectious and parasitic diseases classified elsewhere
+kode,N,N6,G02.0,Meningitis in viral diseases classified elsewhere
+kode,N,N6,G02.1,Meningitis in mycoses
+kode,N,N6,G02.8,Meningitis in other specified infectious and parasitic diseases classified elsewhere
+kode,N,N6,G03,Meningitis due to other and unspecified causes
+kode,N,N6,G03.0,Nonpyogenic meningitis
+kode,N,N6,G03.1,Chronic meningitis
+kode,N,N6,G03.2,Benign recurrent meningitis [Mollaret]
+kode,N,N6,G03.8,Meningitis due to other specified causes
+kode,N,N6,G03.9,"Meningitis, unspecified"
+kode,N,N6,G04,"Encephalitis, myelitis and encephalomyelitis"
+kode,N,N6,G04.0,Acute disseminated encephalitis
+kode,N,N6,G04.1,Tropical spastic paraplegia
+kode,N,N6,G04.2,"Bacterial meningoencephalitis and meningomyelitis, not elsewhere classified"
+kode,N,N6,G04.8,"Other encephalitis, myelitis and encephalomyelitis"
+kode,N,N6,G04.9,"Encephalitis, myelitis and encephalomyelitis, unspecified"
+kode,N,N6,G05,"Encephalitis, myelitis and encephalomyelitis in diseases classified elsewhere"
+kode,N,N6,G05.0,"Encephalitis, myelitis and encephalomyelitis in bacterial diseases classified elsewhere"
+kode,N,N6,G05.1,"Encephalitis, myelitis and encephalomyelitis in viral diseases classified elsewhere"
+kode,N,N6,G05.2,"Encephalitis, myelitis and encephalomyelitis in other infectious and parasitic diseases classified elsewhere"
+kode,N,N6,G06,Intracranial and intraspinal abscess and granuloma
+kode,N,N6,G06.0,Intracranial abscess and granuloma
+kode,N,N6,G06.1,Intraspinal abscess and granuloma
+kode,N,N6,G06.2,"Extradural and subdural abscess, unspecified"
+kode,N,N6,G07,Intracranial and intraspinal abscess and granuloma in diseases classified elsewhere
+kode,N,N6,G08,Intracranial and intraspinal phlebitis and thrombophlebitis
+kode,N,N6,G09,Sequelae of inflammatory diseases of central nervous system
+kode,N,N6,P23,Congenital pneumonia
+kode,N,N6,P23.0,Congenital pneumonia due to viral agent
+kode,N,N6,P23.1,Congenital pneumonia due to Chlamydia
+kode,N,N6,P23.2,Congenital pneumonia due to staphylococcus
+kode,N,N6,P23.3,"Congenital pneumonia due to streptococcus, group B"
+kode,N,N6,P23.4,Congenital pneumonia due to Escherichia coli
+kode,N,N6,P23.5,Congenital pneumonia due to Pseudomonas
+kode,N,N6,P23.6,Congenital pneumonia due to other bacterial agents
+kode,N,N6,P23.8,Congenital pneumonia due to other organisms
+kode,N,N6,P23.9,"Congenital pneumonia, unspecified"
+kode,N,N6,P35,Congenital viral diseases
+kode,N,N6,P35.0,Congenital rubella syndrome
+kode,N,N6,P35.1,Congenital cytomegalovirus infection
+kode,N,N6,P35.2,Congenital herpesviral [herpes simplex] infection
+kode,N,N6,P35.3,Congenital viral hepatitis
+kode,N,N6,P35.8,Other congenital viral diseases
+kode,N,N6,P35.9,"Congenital viral disease, unspecified"
+kode,N,N6,P36,Bacterial sepsis of newborn
+kode,N,N6,P36.0,"Sepsis of newborn due to streptococcus, group B"
+kode,N,N6,P36.1,Sepsis of newborn due to other and unspecified streptococci
+kode,N,N6,P36.2,Sepsis of newborn due to Staphylococcus aureus
+kode,N,N6,P36.3,Sepsis of newborn due to other and unspecified staphylococci
+kode,N,N6,P36.4,Sepsis of newborn due to Escherichia coli
+kode,N,N6,P36.5,Sepsis of newborn due to anaerobes
+kode,N,N6,P36.8,Other bacterial sepsis of newborn
+kode,N,N6,P36.9,"Bacterial sepsis of newborn, unspecified"
+kode,N,N6,P37,Other congenital infectious and parasitic diseases
+kode,N,N6,P37.0,Congenital tuberculosis
+kode,N,N6,P37.1,Congenital toxoplasmosis
+kode,N,N6,P37.2,Neonatal (disseminated) listeriosis
+kode,N,N6,P37.3,Congenital falciparum malaria
+kode,N,N6,P37.4,Other congenital malaria
+kode,N,N6,P37.5,Neonatal candidiasis
+kode,N,N6,P37.8,Other specified congenital infectious and parasitic diseases
+kode,N,N6,P37.9,"Congenital infectious and parasitic disease, unspecified"
+kode,N,N6,P38,Omphalitis of newborn with or without mild haemorrhage
+kode,N,N6,P39,Other infections specific to the perinatal period
+kode,N,N6,P39.0,Neonatal infective mastitis
+kode,N,N6,P39.1,Neonatal conjunctivitis and dacryocystitis
+kode,N,N6,P39.2,"Intra-amniotic infection of fetus, not elsewhere classified"
+kode,N,N6,P39.3,Neonatal urinary tract infection
+kode,N,N6,P39.4,Neonatal skin infection
+kode,N,N6,P39.8,Other specified infections specific to the perinatal period
+kode,N,N6,P39.9,"Infection specific to the perinatal period, unspecified"
+subgrup,N,N7,N7,Respiratory and cardiovascular disorders
+kode,N,N7,P22,Respiratory distress of newborn
+kode,N,N7,P22.0,Respiratory distress syndrome of newborn
+kode,N,N7,P22.1,Transient tachypnoea of newborn
+kode,N,N7,P22.8,Other respiratory distress of newborn
+kode,N,N7,P22.9,"Respiratory distress of newborn, unspecified"
+kode,N,N7,P24,Neonatal aspiration syndromes
+kode,N,N7,P24.0,Neonatal aspiration of meconium
+kode,N,N7,P24.1,Neonatal aspiration of amniotic fluid and mucus
+kode,N,N7,P24.2,Neonatal aspiration of blood
+kode,N,N7,P24.3,Neonatal aspiration of milk and regurgitated food
+kode,N,N7,P24.8,Other neonatal aspiration syndromes
+kode,N,N7,P24.9,"Neonatal aspiration syndrome, unspecified"
+kode,N,N7,P25,Interstitial emphysema and related conditions originating in the perinatal period
+kode,N,N7,P25.0,Interstitial emphysema originating in the perinatal period
+kode,N,N7,P25.1,Pneumothorax originating in the perinatal period
+kode,N,N7,P25.2,Pneumomediastinum originating in the perinatal period
+kode,N,N7,P25.3,Pneumopericardium originating in the perinatal period
+kode,N,N7,P25.8,Other conditions related to interstitial emphysema originating in the perinatal period
+kode,N,N7,P26,Pulmonary haemorrhage originating in the perinatal period
+kode,N,N7,P26.0,Tracheobronchial haemorrhage originating in the perinatal period
+kode,N,N7,P26.1,Massive pulmonary haemorrhage originating in the perinatal period
+kode,N,N7,P26.8,Other pulmonary haemorrhages originating in the perinatal period
+kode,N,N7,P26.9,Unspecified pulmonary haemorrhage originating in the perinatal period
+kode,N,N7,P27,Chronic respiratory disease originating in the perinatal period
+kode,N,N7,P27.0,Wilson-Mikity syndrome
+kode,N,N7,P27.1,Bronchopulmonary dysplasia originating in the perinatal period
+kode,N,N7,P27.8,Other chronic respiratory diseases originating in the perinatal period
+kode,N,N7,P27.9,Unspecified chronic respiratory disease originating in the perinatal period
+kode,N,N7,P28,Other respiratory conditions originating in the perinatal period
+kode,N,N7,P28.0,Primary atelectasis of newborn
+kode,N,N7,P28.1,Other and unspecified atelectasis of newborn
+kode,N,N7,P28.2,Cyanotic attacks of newborn
+kode,N,N7,P28.3,Primary sleep apnoea of newborn
+kode,N,N7,P28.4,Other apnoea of newborn
+kode,N,N7,P28.5,Respiratory failure of newborn
+kode,N,N7,P28.8,Other specified respiratory conditions of newborn
+kode,N,N7,P28.9,"Respiratory condition of newborn, unspecified"
+kode,N,N7,P29,Cardiovascular disorders originating in the perinatal period
+kode,N,N7,P29.0,Neonatal cardiac failure
+kode,N,N7,P29.1,Neonatal cardiac dysrhythmia
+kode,N,N7,P29.2,Neonatal hypertension
+kode,N,N7,P29.3,Persistent fetal circulation
+kode,N,N7,P29.4,Transient myocardial ischaemia of newborn
+kode,N,N7,P29.8,Other cardiovascular disorders originating in the perinatal period
+kode,N,N7,P29.9,"Cardiovascular disorder originating in the perinatal period, unspecified"
+subgrup,N,N8,N8,Other neonatal conditions
+kode,N,N8,P50,Fetal blood loss
+kode,N,N8,P50.0,Fetal blood loss from vasa praevia
+kode,N,N8,P50.1,Fetal blood loss from ruptured cord
+kode,N,N8,P50.2,Fetal blood loss from placenta
+kode,N,N8,P50.3,Haemorrhage into co-twin
+kode,N,N8,P50.4,Haemorrhage into maternal circulation
+kode,N,N8,P50.5,Fetal blood loss from cut end of co-twin’s cord
+kode,N,N8,P50.8,Other fetal blood loss
+kode,N,N8,P50.9,"Fetal blood loss, unspecified"
+kode,N,N8,P51,Umbilical haemorrhage of newborn
+kode,N,N8,P51.0,Massive umbilical haemorrhage of newborn
+kode,N,N8,P51.8,Other umbilical haemorrhages of newborn
+kode,N,N8,P51.9,"Umbilical haemorrhage of newborn, unspecified"
+kode,N,N8,P52,Intracranial nontraumatic haemorrhage of fetus and newborn
+kode,N,N8,P52.0,"Intraventricular (nontraumatic) haemorrhage, grade 1, of fetus and newborn"
+kode,N,N8,P52.1,"Intraventricular (nontraumatic) haemorrhage, grade 2, of fetus and newborn"
+kode,N,N8,P52.2,"Intraventricular (nontraumatic) haemorrhage, grade 3, and grade 4 of fetus and newborn"
+kode,N,N8,P52.3,Unspecified intraventricular (nontraumatic) haemorrhage of fetus and newborn
+kode,N,N8,P52.4,Intracerebral (nontraumatic) haemorrhage of fetus and newborn
+kode,N,N8,P52.5,Subarachnoid (nontraumatic) haemorrhage of fetus and newborn
+kode,N,N8,P52.6,Cerebellar (nontraumatic) and posterior fossa haemorrhage of fetus and newborn
+kode,N,N8,P52.8,Other intracranial (nontraumatic) haemorrhages of fetus and newborn
+kode,N,N8,P52.9,"Intracranial (nontraumatic) haemorrhage of fetus and newborn, unspecified"
+kode,N,N8,P53,Haemorrhagic disease of fetus and newborn
+kode,N,N8,P54,Other neonatal haemorrhages
+kode,N,N8,P54.0,Neonatal haematemesis
+kode,N,N8,P54.1,Neonatal melaena
+kode,N,N8,P54.2,Neonatal rectal haemorrhage
+kode,N,N8,P54.3,Other neonatal gastrointestinal haemorrhage
+kode,N,N8,P54.4,Neonatal adrenal haemorrhage
+kode,N,N8,P54.5,Neonatal cutaneous haemorrhage
+kode,N,N8,P54.6,Neonatal vaginal haemorrhage
+kode,N,N8,P54.8,Other specified neonatal haemorrhages
+kode,N,N8,P54.9,"Neonatal haemorrhage, unspecified"
+kode,N,N8,P55,Haemolytic disease of fetus and newborn
+kode,N,N8,P55.0,Rhesus isoimmunization of fetus and newborn
+kode,N,N8,P55.1,ABO isoimmunization of fetus and newborn
+kode,N,N8,P55.8,Other haemolytic diseases of fetus and newborn
+kode,N,N8,P55.9,"Haemolytic disease of fetus and newborn, unspecified"
+kode,N,N8,P56,Hydrops fetalis due to haemolytic disease
+kode,N,N8,P56.0,Hydrops fetalis due to isoimmunization
+kode,N,N8,P56.9,Hydrops fetalis due to other and unspecified haemolytic disease
+kode,N,N8,P57,Kernicterus
+kode,N,N8,P57.0,Kernicterus due to isoimmunization
+kode,N,N8,P57.8,Other specified kernicterus
+kode,N,N8,P57.9,"Kernicterus, unspecified"
+kode,N,N8,P58,Neonatal jaundice due to other excessive haemolysis
+kode,N,N8,P58.0,Neonatal jaundice due to bruising
+kode,N,N8,P58.1,Neonatal jaundice due to bleeding
+kode,N,N8,P58.2,Neonatal jaundice due to infection
+kode,N,N8,P58.3,Neonatal jaundice due to polycythaemia
+kode,N,N8,P58.4,Neonatal jaundice due to drugs or toxins transmitted from mother or given to newborn
+kode,N,N8,P58.5,Neonatal jaundice due to swallowed maternal blood
+kode,N,N8,P58.8,Neonatal jaundice due to other specified excessive haemolysis
+kode,N,N8,P58.9,"Neonatal jaundice due to excessive haemolysis, unspecified"
+kode,N,N8,P59,Neonatal jaundice from other and unspecified causes
+kode,N,N8,P59.0,Neonatal jaundice associated with preterm delivery
+kode,N,N8,P59.1,Inspissated bile syndrome
+kode,N,N8,P59.2,Neonatal jaundice from other and unspecified hepatocellular damage
+kode,N,N8,P59.3,Neonatal jaundice from breast-milk inhibitor
+kode,N,N8,P59.8,Neonatal jaundice from other specified causes
+kode,N,N8,P59.9,"Neonatal jaundice, unspecified"
+kode,N,N8,P61.0,Transient neonatal thrombocytopenia
+kode,N,N8,P61.1,Polycythaemia neonatorum
+kode,N,N8,P61.2,Anaemia of prematurity
+kode,N,N8,P61.3,Congenital anaemia from fetal blood loss
+kode,N,N8,P61.4,"Other congenital anaemias, not elsewhere classified"
+kode,N,N8,P61.5,Transient neonatal neutropenia
+kode,N,N8,P61.6,Other transient neonatal disorders of coagulation
+kode,N,N8,P61.8,Other specified perinatal haematological disorders
+kode,N,N8,P61.9,"Perinatal haematological disorder, unspecified"
+kode,N,N8,P75,Meconium ileus in cystic fibrosis
+kode,N,N8,P76,Other intestinal obstruction of newborn
+kode,N,N8,P76.0,Meconium plug syndrome
+kode,N,N8,P76.1,Transitory ileus of newborn
+kode,N,N8,P76.2,Intestinal obstruction due to inspissated milk
+kode,N,N8,P76.8,Other specified intestinal obstruction of newborn
+kode,N,N8,P76.9,"Intestinal obstruction of newborn, unspecified"
+kode,N,N8,P77,Necrotizing enterocolitis of fetus and newborn
+kode,N,N8,P78,Other perinatal digestive system disorders
+kode,N,N8,P78.0,Perinatal intestinal perforation
+kode,N,N8,P78.1,Other neonatal peritonitis
+kode,N,N8,P78.2,Neonatal haematemesis and melaena due to swallowed maternal blood
+kode,N,N8,P78.3,Noninfective neonatal diarrhoea
+kode,N,N8,P78.8,Other specified perinatal digestive system disorders
+kode,N,N8,P78.9,"Perinatal digestive system disorder, unspecified"
+kode,N,N8,P80,Hypothermia of newborn
+kode,N,N8,P80.0,Cold injury syndrome
+kode,N,N8,P80.8,Other hypothermia of newborn
+kode,N,N8,P81,Other disturbances of temperature regulation of newborn
+kode,N,N8,P81.0,Environmental hyperthermia of newborn
+kode,N,N8,P81.8,Other specified disturbances of temperature regulation of newborn
+kode,N,N8,P81.9,"Disturbance of temperature regulation of newborn, unspecified"
+kode,N,N8,P83,Other conditions of integument specific to fetus and newborn
+kode,N,N8,P83.0,Sclerema neonatorum
+kode,N,N8,P83.1,Neonatal erythema toxicum
+kode,N,N8,P83.2,Hydrops fetalis not due to haemolytic disease
+kode,N,N8,P83.3,Other and unspecified oedema specific to fetus and newborn
+kode,N,N8,P83.8,Other specified conditions of integument specific to fetus and newborn
+kode,N,N8,P83.9,"Condition of integument specific to fetus and newborn, unspecified"
+kode,N,N8,P92,Feeding problems of newborn
+kode,N,N8,P92.0,Vomiting in newborn
+kode,N,N8,P92.1,Regurgitation and rumination in newborn
+kode,N,N8,P92.2,Slow feeding of newborn
+kode,N,N8,P92.3,Underfeeding of newborn
+kode,N,N8,P92.4,Overfeeding of newborn
+kode,N,N8,P92.5,Neonatal difficulty in feeding at breast
+kode,N,N8,P92.8,Other feeding problems of newborn
+kode,N,N8,P92.9,"Feeding problem of newborn, unspecified"
+kode,N,N8,P93,Reactions and intoxications due to drugs administered to fetus and newborn
+kode,N,N8,P94,Disorders of muscle tone of newborn
+kode,N,N8,P94.0,Transient neonatal myasthenia gravis
+kode,N,N8,P94.1,Congenital hypertonia
+kode,N,N8,P94.2,Congenital hypotonia
+kode,N,N8,P94.8,Other disorders of muscle tone of newborn
+kode,N,N8,P94.9,"Disorder of muscle tone of newborn, unspecified"
+subgrup,N,N9,N9,Low birth weight and prematurity
+kode,N,N9,P07,"Disorders related to short gestation and low birth weight, not elsewhere classified"
+kode,N,N9,P07.0,Extremely low birth weight
+kode,N,N9,P07.1,Other low birth weight
+kode,N,N9,P07.2,Extreme immaturity
+kode,N,N9,P07.3,Other preterm infants
+subgrup,N,N10,N10,Miscellaneous
+kode,N,N10,P96.4,"Termination of pregnancy, affecting fetus and newborn"
+subgrup,N,N11,N11,Neonatal death of unspecified cause
+kode,N,N11,P96,Other conditions originating in the perinatal period
+kode,N,N11,P96.0,Congenital renal failure
+kode,N,N11,P96.1,Neonatal withdrawal symptoms from maternal use of drugs of addiction
+kode,N,N11,P96.2,Withdrawal symptoms from therapeutic use of drugs in newborn
+kode,N,N11,P96.4,"Termination of pregnancy, affecting fetus and newborn"
+kode,N,N11,P96.5,"Complications of intrauterine procedures, not elsewhere classified"
+kode,N,N11,P96.8,Other specified conditions originating in the perinatal period
+kode,N,N11,P96.9,"Condition originating in the perinatal period, unspecified"
+grup,M,,M,MATERNAL CONDITION
+subgrup,M,M1,M1,"Complications of placenta, cord and membranes"
+kode,M,M1,P02,"Fetus and newborn affected by complications of placenta, cord and membranes"
+kode,M,M1,P02.0,Fetus and newborn affected by placenta praevia
+kode,M,M1,P02.1,Fetus and newborn affected by other forms of placental separation and haemorrhage
+kode,M,M1,P02.2,Fetus and newborn affected by other and unspecified morphological and functional abnormalties of placenta
+kode,M,M1,P02.3,Fetus and newborn affected by placental transfusion syndromes
+kode,M,M1,P02.4,Fetus and newborn affected by prolapsed cord
+kode,M,M1,P02.5,Fetus and newborn affected by other compression of umbilical cord
+kode,M,M1,P02.6,Fetus and newborn affected by other and unspecified conditions of umbilical cord
+kode,M,M1,P02.7,Fetus and newborn affected by chorioamnionitis
+kode,M,M1,P02.8,Fetus and newborn affected by other abnormalities of membranes
+kode,M,M1,P02.9,"Fetus and newborn affected by abnormality of membranes, unspecified"
+subgrup,M,M2,M2,Maternal complications of pregnancy
+kode,M,M2,P01,Fetus and newborn affected by maternal complications of pregnancy
+kode,M,M2,P01.0,Fetus and newborn affected by incompetent cervix
+kode,M,M2,P01.1,Fetus and newborn affected by premature rupture of membranes
+kode,M,M2,P01.2,Fetus and newborn affected by oligohydramnios
+kode,M,M2,P01.3,Fetus and newborn affected by polyhydramnios
+kode,M,M2,P01.4,Fetus and newborn affected by ectopic pregnancy
+kode,M,M2,P01.5,Fetus and newborn affected by multiple pregnancy
+kode,M,M2,P01.6,Fetus and newborn affected by maternal death
+kode,M,M2,P01.7,Fetus and newborn affected by malpresentation before labour
+kode,M,M2,P01.8,Fetus and newborn affected by other maternal complications of pregnancy
+kode,M,M2,P01.9,"Fetus and newborn affected by maternal complication of pregnancy, unspecified"
+subgrup,M,M3,M3,Other complications of labour and delivery
+kode,M,M3,P03,Fetus and newborn affected by other complications of labour and delivery
+kode,M,M3,P03.0,Fetus and newborn affected by breech delivery and extraction
+kode,M,M3,P03.1,"Fetus and newborn affected by other malpresentation, malposition and disproportion during labour and delivery"
+kode,M,M3,P03.2,Fetus and newborn affected by forceps delivery
+kode,M,M3,P03.3,Fetus and newborn affected by delivery by vacuum extractor [ventouse]
+kode,M,M3,P03.4,Fetus and newborn affected by caesarean delivery
+kode,M,M3,P03.5,Fetus and newborn affected by precipitate delivery
+kode,M,M3,P03.6,Fetus and newborn affected by abnormal uterine contractions
+kode,M,M3,P03.8,Fetus and newborn affected by other specified complications of labour and delivery
+kode,M,M3,P03.9,"Fetus and newborn affected by complication of labour and delivery, unspecified"
+subgrup,M,M4,M4,Maternal medical and surgical conditions
+kode,M,M4,P00,Fetus and newborn affected by maternal conditions that may be unrelated to present pregnancy
+kode,M,M4,P00.0,Fetus and newborn affected by maternal hypertensive disorders
+kode,M,M4,P00.1,Fetus and newborn affected by maternal renal and urinary tract diseases
+kode,M,M4,P00.2,Fetus and newborn affected by maternal infectious and parasitic diseases
+kode,M,M4,P00.3,Fetus and newborn affected by other maternal circulatory and respiratory diseases
+kode,M,M4,P00.4,Fetus and newborn affected by maternal nutritional disorders
+kode,M,M4,P00.5,Fetus and newborn affected by maternal injury
+kode,M,M4,P00.6,Fetus and newborn affected by surgical procedure on mother
+kode,M,M4,P00.7,"Fetus and newborn affected by other medical procedures on mother, not else where classified"
+kode,M,M4,P00.8,Fetus and newborn affected by other maternal conditions
+kode,M,M4,P00.9,Fetus and newborn affected by unspecified maternal condition
+kode,M,M4,P04,Fetus and newborn affected by noxious influences transmitted via placenta or breast-milk
+kode,M,M4,P04.0,"Fetus and newborn affected by maternal anaesthesia and analgesia in pregnancy, labour and delivery"
+kode,M,M4,P04.1,Fetus and newborn affected by other maternal medication
+kode,M,M4,P04.2,Fetus and newborn affected by maternal use of tobacco
+kode,M,M4,P04.3,Fetus and newborn affected by maternal use of alcohol
+kode,M,M4,P04.4,Fetus and newborn affected by maternal use of drugs of addiction
+kode,M,M4,P04.5,Fetus and newborn affected by maternal use of nutritional chemical substances
+kode,M,M4,P04.6,Fetus and newborn affected by maternal exposure to environmental chemical substances
+kode,M,M4,P04.8,Fetus and newborn affected by other maternal noxious influences
+kode,M,M4,P04.9,"Fetus and newborn affected by maternal noxious influence, unspecified"
+subgrup,M,M5,M5,No maternal condition identified

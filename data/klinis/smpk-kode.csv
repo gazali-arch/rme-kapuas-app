@@ -1,11 +1,11 @@
-versi,kelompok,sistem_satusehat,kode_satusehat,padanan_satusehat,label,penyebab_luar,sumber
+versi,kelompok,sistem_satusehat,kode_satusehat,padanan_satusehat,label,tanda,sumber
 2026.1,ya_tidak,http://snomed.info/sct,373066001,Yes,Ya,,Postman 48
 2026.1,ya_tidak,http://snomed.info/sct,373067005,No,Tidak,,Postman 48
 2026.1,cara_mati,http://snomed.info/sct,39104002,Illness,Sakit biasa/tua,,Postman 48; label Pedoman SMPK 2022 butir 11
 2026.1,cara_mati,,,,Wabah penyakit,,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
-2026.1,cara_mati,http://loinc.org,LA18034-1,Accident,"Kecelakaan (lalu lintas, jatuh, kerja, keracunan)",ya,Postman 48; label Pedoman SMPK 2022 butir 11
-2026.1,cara_mati,,,,Kriminalitas,ya,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
-2026.1,cara_mati,,,,Bunuh diri,ya,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
+2026.1,cara_mati,http://loinc.org,LA18034-1,Accident,"Kecelakaan (lalu lintas, jatuh, kerja, keracunan)",penyebab_luar,Postman 48; label Pedoman SMPK 2022 butir 11
+2026.1,cara_mati,,,,Kriminalitas,penyebab_luar,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
+2026.1,cara_mati,,,,Bunuh diri,penyebab_luar,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
 2026.1,cara_mati,,,,Lainnya,,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
 2026.1,tempat_kejadian,http://snomed.info/sct,264362003,Home,Rumah,,Postman 48
 2026.1,tempat_kejadian,http://snomed.info/sct,272509006,Freeway,Jalan raya,,Postman 48 contoh kasus 3; padanan label perlu konfirmasi
@@ -16,9 +16,9 @@ versi,kelompok,sistem_satusehat,kode_satusehat,padanan_satusehat,label,penyebab_
 2026.1,tempat_kejadian,,,,Pertanian/kebun,,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
 2026.1,tempat_kejadian,,,,Tidak tahu,,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
 2026.1,tempat_kejadian,,,,Lainnya,,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
-2026.1,kondisi_hamil,,,,Sedang hamil,,Pedoman SMPK 2022 butir 9; kode perlu konfirmasi
-2026.1,kondisi_hamil,,,,Bersalin,,Pedoman SMPK 2022 butir 9; kode perlu konfirmasi
-2026.1,kondisi_hamil,http://snomed.info/sct,255410009,Maternal postpartum,Nifas,,Postman 48
+2026.1,kondisi_hamil,,,,Sedang hamil,maternal,Pedoman SMPK 2022 butir 9; kode perlu konfirmasi
+2026.1,kondisi_hamil,,,,Bersalin,maternal,Pedoman SMPK 2022 butir 9; kode perlu konfirmasi
+2026.1,kondisi_hamil,http://snomed.info/sct,255410009,Maternal postpartum,Nifas,maternal,Postman 48
 2026.1,kondisi_hamil,,,,"Tidak sedang hamil, bersalin, atau nifas",,Pedoman SMPK 2022 butir 9; kode perlu konfirmasi
 2026.1,kembar,,,,"Ya, kembar dua",,Pedoman SMPK 2022 butir 9 perinatal; kode perlu konfirmasi
 2026.1,kembar,,,,"Ya, kembar lebih dari dua",,Pedoman SMPK 2022 butir 9 perinatal; kode perlu konfirmasi
@@ -38,3 +38,38 @@ versi,kelompok,sistem_satusehat,kode_satusehat,padanan_satusehat,label,penyebab_
 2026.1,satuan,http://unitsofmeasure.org,wk,week,Minggu,,Postman 48
 2026.1,satuan,http://unitsofmeasure.org,mo,month,Bulan,,Postman 48
 2026.1,satuan,http://unitsofmeasure.org,a,year,Tahun,,Postman 48
+2026.1,masa_kematian_ibu,http://snomed.info/sct,1156679005,Maternal antenatal period,Saat hamil,,Lampiran Terminologi MPDN Tabel 1
+2026.1,masa_kematian_ibu,http://snomed.info/sct,1156682000,Maternal intrapartum period,Saat melahirkan,,Lampiran Terminologi MPDN Tabel 1
+2026.1,masa_kematian_ibu,http://snomed.info/sct,255410009,Maternal postpartum,Nifas/pasca keguguran,,Lampiran Terminologi MPDN Tabel 1
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/organization-type,OT000006,Rumah Sakit Pemerintah,RS Pemerintah,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/organization-type,OT000007,Rumah Sakit Swasta,RS Swasta,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/organization-type,102,Pusat Kesehatan Masyarakat,Puskesmas,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/organization-type,OT000002,Pustu,Puskesmas Pembantu,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/organization-type,OT000010,Klinik Medis Utama,Klinik Medis Utama,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/organization-type,OT000011,Klinik Medis Pratama,Klinik Medis Pratama,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/organization-type,101,Tempat Praktik Mandiri Tenaga Kesehatan,Dokter Praktik Mandiri,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/organization-type,OT000004,Bidan Praktek Mandiri,Bidan Praktik Mandiri,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/organization-type,OT000008,Rumah Bersalin,Rumah Bersalin,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/organization-type,OT000001,Polindes,Poskesdes/Polindes/Poskes,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_tempat,http://snomed.info/sct,264362003,Home (environment),Rumah,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3); label tampilan kosong di lampiran
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/location-type,LT000007,Rumah Dukun,Rumah dukun/penolong tradisional,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/location-type,LT000008,Dalam perjalanan dari rumah/ masyarakat,Dalam perjalanan dari rumah/masyarakat,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/location-type,LT000009,Dalam perjalanan ke faskes lain,Dalam perjalanan ke faskes,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/location-type,LT000010,Tempat Meninggal Lainnya,Lainnya,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_tempat,http://terminology.kemkes.go.id/CodeSystem/location-type,LT000011,Belum Tahu Jenis Tempat Meninggal,Belum tahu,,Lampiran Terminologi MPDN Tabel 4 (Lampiran 3)
+2026.1,jenis_kematian_bayi,http://snomed.info/sct,237361005,Antepartum fetal death,Lahir mati (sebelum persalinan),lahir_mati,Postman 11
+2026.1,jenis_kematian_bayi,,,,Lahir mati saat persalinan (intrapartum),lahir_mati,Playbook MPDN; kode perlu konfirmasi
+2026.1,jenis_kematian_bayi,http://snomed.info/sct,276506001,Newborn death,"Lahir hidup, meninggal sebelum umur 28 hari",lahir_hidup,Postman 11
+2026.1,maserasi,,,,Tidak ada maserasi,,Playbook MPDN; kode perlu konfirmasi
+2026.1,maserasi,,,,Maserasi tingkat satu,,Playbook MPDN; kode perlu konfirmasi
+2026.1,maserasi,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000049,Maserasi Tingkat Dua,Maserasi tingkat dua,,Postman 11
+2026.1,maserasi,,,,Maserasi tingkat tiga,,Playbook MPDN; kode perlu konfirmasi
+2026.1,janin_urutan,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OV000398,Janin yang meninggal adalah janin yang lahir pada urutan pertama,Urutan pertama,,Postman 11
+2026.1,janin_urutan,,,,Urutan kedua atau sesudahnya,,Playbook MPDN; kode perlu konfirmasi
+2026.1,cara_persalinan,http://snomed.info/sct,289259007,Vaginal delivery,Persalinan pervaginam,,Postman 11; Playbook MPDN
+2026.1,cara_persalinan,,,,Seksio sesarea,,Playbook MPDN (pilihan dapat disesuaikan); kode perlu konfirmasi
+2026.1,cara_persalinan,,,,Lainnya,,Playbook MPDN (pilihan dapat disesuaikan); kode perlu konfirmasi
+2026.1,jenis_kehamilan,http://snomed.info/sct,237244005,Single pregnancy,Tunggal,,Postman 11
+2026.1,jenis_kehamilan,,,,Kembar,,Playbook MPDN; kode perlu konfirmasi
+2026.1,lama_tinggal,http://terminology.kemkes.go.id/CodeSystem/clinical-term,QRI000031,6 bulan ke atas,6 bulan ke atas,,"Postman 11; playbook menulis QRI000030, perlu konfirmasi"
+2026.1,lama_tinggal,,,,Kurang dari 6 bulan,,Playbook MPDN; kode perlu konfirmasi
