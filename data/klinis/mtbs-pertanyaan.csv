@@ -1,0 +1,9 @@
+versi,domain,kode,label,link_id,sumber
+2025.12,DIARE_M,keluhan,Bayi diare,Q0011 3.1.1,Postman SATUSEHAT MTBS Prioritas (QuestionnaireResponse Q0011)
+2025.12,BB_MINUM,ibu_hiv,Ibu HIV positif dan tidak menyusui,Q0011 6.1,Postman SATUSEHAT MTBS Prioritas (QuestionnaireResponse Q0011)
+2025.12,BATUK,keluhan,Anak batuk dan/atau sukar bernapas,Q0027 2.1.1,Postman SATUSEHAT MTBS Prioritas (QuestionnaireResponse Q0027)
+2025.12,DIARE_S,keluhan,Anak diare,Q0027 3.1.1,Postman SATUSEHAT MTBS Prioritas (QuestionnaireResponse Q0027)
+2025.12,DEMAM,keluhan,Anak demam,Q0027 4.1.1,Postman SATUSEHAT MTBS Prioritas (QuestionnaireResponse Q0027)
+2025.12,DEMAM,malaria,Pemeriksaan malaria dilakukan,Q0027 4.1.1.1,Postman SATUSEHAT MTBS Prioritas (QuestionnaireResponse Q0027)
+2025.12,CAMPAK,keluhan,Anak campak saat ini,Q0027 5.1.1,Postman SATUSEHAT MTBS Prioritas (QuestionnaireResponse Q0027)
+2025.12,TUMBUH,bawah2,Anak berumur kurang dari 2 tahun,Q0027 9.1.1,Postman SATUSEHAT MTBS Prioritas (QuestionnaireResponse Q0027)

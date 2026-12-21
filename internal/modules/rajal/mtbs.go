@@ -18,8 +18,18 @@ import (
 // DomainMTBS adalah satu bagian pemeriksaan MTBS atau MTBM (bayi muda).
 type DomainMTBS struct {
 	Kode, Kelompok, Nama, Contoh, Sumber string
-	Klasifikasi                          []KlasMTBS // pilihan klasifikasi menurut Bagan MTBS 2022
+	KodeObservasi                        string           // kode Observation klasifikasi pada SATUSEHAT (kosong untuk status pertumbuhan)
+	Klasifikasi                          []KlasMTBS       // pilihan klasifikasi menurut Bagan MTBS 2022
+	Pertanyaan                           []PertanyaanMTBS // pertanyaan kuesioner SATUSEHAT (Ya atau Tidak) pada bagian ini
 }
+
+// PertanyaanMTBS adalah satu pertanyaan Ya atau Tidak pada kuesioner MTBS SATUSEHAT (Q0011 bayi muda, Q0027 balita).
+type PertanyaanMTBS struct {
+	Kode, Label, LinkID string
+}
+
+// Isian mengembalikan nama isian formulir pertanyaan pada domain d.
+func (q PertanyaanMTBS) Isian(domain string) string { return "mtbs_" + domain + "_" + q.Kode }
 
 // KlasMTBS adalah satu klasifikasi pada Bagan MTBS 2022 (juknis/mtbs/bagan-mtbs-2022.pdf pada repo referensi).
 // Warna klasifikasi tidak disimpan karena tidak terbaca dari teks PDF; nakes memilih warna menurut bagan.
@@ -49,7 +59,7 @@ func loadMTBS(fsys fs.FS) ([]DomainMTBS, error) {
 	out := make([]DomainMTBS, 0, len(rows))
 	ada := map[string]bool{}
 	for _, r := range rows {
-		d := DomainMTBS{Kode: r["kode"], Kelompok: r["kelompok"], Nama: r["nama"], Contoh: r["contoh"], Sumber: r["sumber"]}
+		d := DomainMTBS{Kode: r["kode"], Kelompok: r["kelompok"], Nama: r["nama"], Contoh: r["contoh"], Sumber: r["sumber"], KodeObservasi: r["kode_observasi"]}
 		if d.Kode == "" || d.Nama == "" || ada[d.Kode] || (d.Kelompok != KelompokMTBM && d.Kelompok != KelompokMTBS) {
 			return nil, fmt.Errorf("mtbs-domain.csv: baris %q tidak valid", d.Kode)
 		}
@@ -69,6 +79,20 @@ func loadMTBS(fsys fs.FS) ([]DomainMTBS, error) {
 		}
 		kodeKlas[r["kode"]] = true
 		out[i].Klasifikasi = append(out[i].Klasifikasi, KlasMTBS{Kode: r["kode"], Nama: r["nama"], Versi: r["versi"], Halaman: hal})
+	}
+	tanya, err := readCSV(fsys, "data/klinis/mtbs-pertanyaan.csv")
+	if err != nil {
+		return nil, err
+	}
+	adaTanya := map[string]bool{}
+	for _, r := range tanya {
+		i, ok := idx[r["domain"]]
+		kunci := r["domain"] + "|" + r["kode"]
+		if !ok || r["kode"] == "" || r["label"] == "" || r["link_id"] == "" || adaTanya[kunci] || r["kode"] == "ada" || r["kode"] == "klas" || r["kode"] == "warna" {
+			return nil, fmt.Errorf("mtbs-pertanyaan.csv: baris %q tidak valid", kunci)
+		}
+		adaTanya[kunci] = true
+		out[i].Pertanyaan = append(out[i].Pertanyaan, PertanyaanMTBS{Kode: r["kode"], Label: r["label"], LinkID: r["link_id"]})
 	}
 	return out, nil
 }
@@ -101,6 +125,9 @@ func (c *Catalog) KodeMTBS() []string {
 	out := []string{"mtbs_kia", "mtbs_catatan"}
 	for _, d := range c.MTBS {
 		out = append(out, "mtbs_"+d.Kode+"_ada", "mtbs_"+d.Kode+"_klas", "mtbs_"+d.Kode+"_warna")
+		for _, q := range d.Pertanyaan {
+			out = append(out, q.Isian(d.Kode))
+		}
 	}
 	return out
 }
@@ -147,6 +174,11 @@ func (c *Catalog) PeringatanMTBS(e Encounter, kelompok string, pustu bool) []Per
 		}
 		if klas == "" || !contains(WarnaMTBS, warna) {
 			w = append(w, Peringatan{"mtbs-lengkap-" + d.Kode, "MTBS " + d.Nama + ": klasifikasi dan warna belum diisi.", "mtbs"})
+		}
+		for _, q := range d.Pertanyaan {
+			if v := f[q.Isian(d.Kode)]; v != "ya" && v != "tidak" {
+				w = append(w, Peringatan{"mtbs-tanya-" + d.Kode + "-" + q.Kode, "MTBS " + d.Nama + ": jawab \"" + q.Label + "\" (diperlukan untuk kuesioner SATUSEHAT MTBS).", "mtbs"})
+			}
 		}
 		if warna == "Merah" {
 			merah++

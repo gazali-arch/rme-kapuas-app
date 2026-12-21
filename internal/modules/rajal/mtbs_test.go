@@ -170,7 +170,7 @@ func TestPadananSatusehatMTBS(t *testing.T) {
 			t.Errorf("%s tidak ada di lampiran, kode tidak boleh diisi: %+v", k, p)
 		}
 	}
-	if len(c.MTBSPadanan) != 44 {
-		t.Errorf("klasifikasi dengan padanan = %d, want 44", len(c.MTBSPadanan))
+	if len(c.MTBSPadanan) != 51 {
+		t.Errorf("klasifikasi dengan padanan = %d, want 51 (44 lampiran, 7 contoh Postman)", len(c.MTBSPadanan))
 	}
 }
