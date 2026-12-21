@@ -1,0 +1,26 @@
+versi,bagian,bagian_label,kode,label,jenis,pilihan,kode_observasi,sumber
+2026.1,kajian,Kajian faktor risiko dan tanda klinis,alasan,Alasan pemeriksaan,pilihan,alasan,,Playbook Modul HIV v1.0; Postman 36
+2026.1,kajian,Kajian faktor risiko dan tanda klinis,hamil,Status hamil (perempuan),pilihan,ya_tidak,http://loinc.org|82810-3,Playbook Modul HIV v1.0; Postman 36
+2026.1,kajian,Kajian faktor risiko dan tanda klinis,trimester,Trimester kehamilan (bila hamil),pilihan,trimester,http://loinc.org|32418-6,Playbook Modul HIV v1.0; Postman 36
+2026.1,kajian,Kajian faktor risiko dan tanda klinis,populasi,Kelompok populasi,multi,populasi,http://terminology.kemkes.go.id|TK000034,Playbook Modul HIV v1.0; Postman 36
+2026.1,kajian,Kajian faktor risiko dan tanda klinis,seks_vaginal,Hubungan seks vaginal berisiko,pilihan,ya_tidak,http://terminology.kemkes.go.id|TK000053,Playbook Modul HIV v1.0; Postman 36
+2026.1,kajian,Kajian faktor risiko dan tanda klinis,seks_anal,Anal seks berisiko,pilihan,ya_tidak,http://terminology.kemkes.go.id|TK000054,Playbook Modul HIV v1.0; Postman 36
+2026.1,kajian,Kajian faktor risiko dan tanda klinis,suntik,Bergantian peralatan suntik,pilihan,ya_tidak,http://snomed.info/sct|228395002,Playbook Modul HIV v1.0; Postman 36
+2026.1,kajian,Kajian faktor risiko dan tanda klinis,transfusi,Riwayat transfusi darah,pilihan,ya_tidak,http://snomed.info/sct|161664006,Playbook Modul HIV v1.0; Postman 36
+2026.1,kajian,Kajian faktor risiko dan tanda klinis,ibu_anak,Transmisi ibu ke anak,pilihan,ya_tidak,http://snomed.info/sct|1290740005,Playbook Modul HIV v1.0; Postman 36
+2026.1,kajian,Kajian faktor risiko dan tanda klinis,jendela,Periode jendela,pilihan,ya_tidak,http://snomed.info/sct|1290194006,Playbook Modul HIV v1.0; Postman 36
+2026.1,kajian,Kajian faktor risiko dan tanda klinis,keluhan,Keluhan IMS,multi,keluhan,,Playbook Modul HIV v1.0; Postman 36
+2026.1,kajian,Kajian faktor risiko dan tanda klinis,penyakit,Penyakit terkait pasien,multi,penyakit,,Playbook Modul HIV v1.0; Postman 36
+2026.1,kajian,Kajian faktor risiko dan tanda klinis,tanda,Tanda klinis IMS,multi,tanda,,Playbook Modul HIV v1.0; Postman 36
+2026.1,kajian,Kajian faktor risiko dan tanda klinis,fisik,Pemeriksaan fisik,multi,fisik,http://loinc.org|29544-4,Playbook Modul HIV v1.0; Postman 36
+2026.1,tes,Pemeriksaan penunjang (rapid),jenis_tes,Jenis pemeriksaan,pilihan,jenis_tes,,Playbook Modul HIV v1.0; Postman 36
+2026.1,tes,Pemeriksaan penunjang (rapid),spesimen,Jenis spesimen,pilihan,spesimen,,Playbook Modul HIV v1.0; Postman 36
+2026.1,tes,Pemeriksaan penunjang (rapid),r1,R1 (HIV 1 & 2),pilihan,hasil_r1,http://loinc.org|69668-2,Playbook Modul HIV v1.0; Postman 36
+2026.1,tes,Pemeriksaan penunjang (rapid),r1_ulang,R1 ulang bila R1 invalid,pilihan,hasil_r1,http://loinc.org|69668-2,Playbook Modul HIV v1.0; Postman 36
+2026.1,tes,Pemeriksaan penunjang (rapid),r2,R2 (HIV 1 + 2),pilihan,hasil_r23,http://loinc.org|80387-4,Playbook Modul HIV v1.0; Postman 36
+2026.1,tes,Pemeriksaan penunjang (rapid),r1_konfirmasi,R1 ulang bila R2 non reaktif,pilihan,hasil_r1,http://loinc.org|69668-2,Playbook Modul HIV v1.0; Postman 36
+2026.1,tes,Pemeriksaan penunjang (rapid),r3,R3 (HIV 1 + 2),pilihan,hasil_r23,http://loinc.org|80387-4,Playbook Modul HIV v1.0; Postman 36
+2026.1,tes,Pemeriksaan penunjang (rapid),tpha,Sifilis rapid/TPHA,pilihan,hasil_sifilis,http://loinc.org|8041-6,Playbook Modul HIV v1.0; Postman 36
+2026.1,tes,Pemeriksaan penunjang (rapid),rpr,RPR kualitatif,pilihan,hasil_sifilis,http://loinc.org|20507-0,Playbook Modul HIV v1.0; Postman 36
+2026.1,tes,Pemeriksaan penunjang (rapid),rpr_titer,Titer RPR (mis. 1:8),titer,,http://loinc.org|31147-2,Playbook Modul HIV v1.0; Postman 36
+2026.1,tes,Pemeriksaan penunjang (rapid),vdrl,VDRL kualitatif,pilihan,hasil_sifilis,http://loinc.org|5292-8,Playbook Modul HIV v1.0; Postman 36

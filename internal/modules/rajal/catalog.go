@@ -104,6 +104,7 @@ type Catalog struct {
 	KenaikanBB           []KenaikanBBHamil          // kenaikan berat badan hamil menurut IMT (data/klinis/kenaikan-bb-hamil.csv)
 	Askep                []DiagnosisAskep           // contoh asuhan keperawatan (data/klinis/askep-contoh.csv)
 	SMPK                 KatalogSMPK                // Sertifikat Medis Penyebab Kematian (data/klinis/smpk-*.csv)
+	HIV                  KatalogHIV                 // konseling dan tes HIV serta skrining IMS (data/klinis/hiv-*.csv)
 	Ambang               map[string][]Ambang        // ambang klasifikasi CKG berversi
 	Lansia               *lansia.Instrumen          // SKILAS dan AKS (CKG lansia)
 	Antro                *antropometri.Standar      // Standar Antropometri Anak (CKG balita dan sekolah)
@@ -341,6 +342,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		c.paket = append(c.paket, it)
 	}
 	if c.SMPK, err = loadSMPK(fsys); err != nil {
+		return nil, err
+	}
+	if c.HIV, err = loadHIV(fsys); err != nil {
 		return nil, err
 	}
 	return c, nil

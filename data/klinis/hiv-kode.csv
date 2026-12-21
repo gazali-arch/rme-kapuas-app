@@ -1,0 +1,81 @@
+versi,kelompok,sistem_satusehat,kode_satusehat,padanan_satusehat,label,jk_tidak_boleh,sumber
+2026.1,alasan,http://snomed.info/sct,171128005,Venereal disease screening,Skrining IMS/HIV,,Playbook Modul HIV v1.0 Lampiran 8
+2026.1,alasan,http://terminology.kemkes.go.id/CodeSystem/clinical-term,SRR000007,Pemeriksaan Diagnosis,Sakit (diagnosis),,Playbook Modul HIV v1.0 Lampiran 8
+2026.1,alasan,http://terminology.kemkes.go.id/CodeSystem/clinical-term,SRR000008,Follow Up,Follow up pengobatan,,Playbook Modul HIV v1.0 Lampiran 8
+2026.1,ya_tidak,http://snomed.info/sct,373066001,Yes,Ya,,Postman 36 (valueBoolean true)
+2026.1,ya_tidak,http://snomed.info/sct,373067005,No,Tidak,,Postman 36 (valueBoolean false)
+2026.1,trimester,http://loinc.org,32418-6,Obstetric trimester Stated,Trimester 1,,Postman 36 (valueInteger)
+2026.1,trimester,http://loinc.org,32418-6,Obstetric trimester Stated,Trimester 2,,Postman 36 (valueInteger)
+2026.1,trimester,http://loinc.org,32418-6,Obstetric trimester Stated,Trimester 3,,Postman 36 (valueInteger)
+2026.1,populasi,http://snomed.info/sct,449344001,Sex worker,WPS (wanita pekerja seks),L,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,populasi,http://snomed.info/sct,226034001,Injecting drug user,Penasun,,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,populasi,http://snomed.info/sct,255409004,Pregnant woman,Ibu hamil,L,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,populasi,http://snomed.info/sct,56717001,Tuberculosis,Penyakit TB,,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,populasi,http://snomed.info/sct,8098009,Sexually transmitted infectious disease (disorder),Penyakit IMS,,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,populasi,http://snomed.info/sct,128241005,Inflammatory disease of liver,Penyakit hepatitis,,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,populasi,http://terminology.kemkes.go.id,TK000036,Pasangan ODHIV,Pasangan ODHIV,,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,populasi,http://terminology.kemkes.go.id,TK000037,Pasangan Risti,Pasangan risti,,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,populasi,http://terminology.kemkes.go.id,TK000038,Anak ODHIV,Anak ODHIV,,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,populasi,http://snomed.info/sct,105568001,In prison,WBP (warga binaan pemasyarakatan),,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,populasi,http://snomed.info/sct,54986009,Engaged to be married,Calon pengantin,,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,populasi,http://snomed.info/sct,788159003,Client of prostitutes,Pelanggan PS,,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,populasi,http://terminology.kemkes.go.id,TK000035,Waria,Waria,P,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,populasi,http://snomed.info/sct,472986005,Sexually active with men,LSL,P,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,populasi,http://terminology.kemkes.go.id,TK000039,Populasi Umum,Populasi umum,,Playbook Modul HIV v1.0 Lampiran 4
+2026.1,keluhan,http://snomed.info/sct,271939006,Vaginal discharge,Duh tubuh,,Playbook Modul HIV v1.0 Lampiran 3
+2026.1,keluhan,http://snomed.info/sct,267802000,Pruritus of genital organs,Gatal,,Playbook Modul HIV v1.0 Lampiran 3
+2026.1,keluhan,http://snomed.info/sct,49650001,Dysuria,Kencing sakit,,Playbook Modul HIV v1.0 Lampiran 3
+2026.1,keluhan,http://snomed.info/sct,21522001,Abdominal pain,Nyeri perut,,Playbook Modul HIV v1.0 Lampiran 3
+2026.1,keluhan,http://snomed.info/sct,283096002,Scratch of genitalia,Lecet,,Playbook Modul HIV v1.0 Lampiran 3
+2026.1,keluhan,http://snomed.info/sct,339008,Blister,Bintil sakit,,Playbook Modul HIV v1.0 Lampiran 3
+2026.1,keluhan,http://snomed.info/sct,56208002,Ulcer,Luka/ulkus,,Playbook Modul HIV v1.0 Lampiran 3
+2026.1,penyakit,http://snomed.info/sct,427099000,Active tuberculosis,TB,,Playbook Modul HIV v1.0 Lampiran 5
+2026.1,penyakit,http://snomed.info/sct,703938007,Inflammatory dermatosis,Dermatitis,,Playbook Modul HIV v1.0 Lampiran 5
+2026.1,penyakit,http://snomed.info/sct,23513009,Herpesvirus infection,Herpes,,Playbook Modul HIV v1.0 Lampiran 5
+2026.1,penyakit,http://snomed.info/sct,76272004,Syphilis,Sifilis,,Playbook Modul HIV v1.0 Lampiran 5
+2026.1,penyakit,http://snomed.info/sct,128241005,Inflammatory disease of liver,Hepatitis,,Playbook Modul HIV v1.0 Lampiran 5
+2026.1,penyakit,http://snomed.info/sct,62315008,Diarrhea,Diare,,Playbook Modul HIV v1.0 Lampiran 5
+2026.1,penyakit,http://snomed.info/sct,186946009,Lymphogranuloma venereum,LGV,,Playbook Modul HIV v1.0 Lampiran 5
+2026.1,penyakit,http://snomed.info/sct,187192000,Toxoplasmosis,Toksoplasmosis,,Playbook Modul HIV v1.0 Lampiran 5
+2026.1,penyakit,http://snomed.info/sct,79740000,Candidiasis of mouth,Kandidiasis orofaringeal,,Playbook Modul HIV v1.0 Lampiran 5
+2026.1,penyakit,http://snomed.info/sct,415125002,Pneumocystosis pneumonia,PCP,,Playbook Modul HIV v1.0 Lampiran 5
+2026.1,penyakit,http://snomed.info/sct,238108007,Cachexia,Wasting syndrome,,Playbook Modul HIV v1.0 Lampiran 5
+2026.1,penyakit,http://snomed.info/sct,8098009,Sexually transmitted infectious disease,IMS lainnya,,Playbook Modul HIV v1.0 Lampiran 5
+2026.1,tanda,http://snomed.info/sct,20036005,Cervical discharge,Duh tubuh serviks,,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,21522001,Abdominal pain,Nyeri perut,,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,283096002,Scratch of genitalia,Lecet,,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,339008,Blister,Bintil sakit,,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,56208002,Ulcer,Luka/ulkus,,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,363564008,Vegetation,Vegetasi,,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,11585000,Bubo,Bubo,,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,289818008,Pain on movement of cervix,Nyeri goyang serviks,,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,249661007,Discharge from anus,Duh tubuh anus (DTA),,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,246679005,Discharge from eye,Duh tubuh mata,,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,289894009,Menstrual bleeding present,Menstruasi,,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,9957009,Urethral discharge,Duh tubuh uretra (DTU),,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,271939006,Vaginal discharge,Duh tubuh vagina (DTV),,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,19672005,Condyloma,Jengger,,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,300848003,Mass of body structure,Benjolan,,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,tanda,http://snomed.info/sct,271687003,Swelling of scrotum,Pembengkakan skrotum,,Playbook Modul HIV v1.0 Lampiran 6
+2026.1,fisik,http://snomed.info/sct,21522001,Abdominal pain,Nyeri perut,,Playbook Modul HIV v1.0 Lampiran 7
+2026.1,fisik,http://snomed.info/sct,283096002,Scratch of genitalia,Lecet,,Playbook Modul HIV v1.0 Lampiran 7
+2026.1,fisik,http://snomed.info/sct,339008,Blister,Bintil sakit,,Playbook Modul HIV v1.0 Lampiran 7
+2026.1,fisik,http://snomed.info/sct,56208002,Ulcer,Luka/ulkus,,Playbook Modul HIV v1.0 Lampiran 7
+2026.1,jenis_tes,http://terminology.kemkes.go.id/CodeSystem/examination,X099419,Pemeriksaan HIV Diagnostik,"Rapid HIV diagnostik (R1, R2, R3)",,Playbook Modul HIV v1.0 Lampiran 9
+2026.1,jenis_tes,http://terminology.kemkes.go.id/CodeSystem/examination,X099420,Pemeriksaan HIV + Sifilis,Rapid combo HIV dan sifilis,,Playbook Modul HIV v1.0 Lampiran 9
+2026.1,spesimen,http://snomed.info/sct,119297000,Blood specimen,Darah,,Playbook Modul HIV v1.0 Lampiran 10
+2026.1,spesimen,http://snomed.info/sct,119361006,Plasma,Plasma,,Playbook Modul HIV v1.0 Lampiran 10
+2026.1,spesimen,http://snomed.info/sct,119364003,Serum,Serum,,Playbook Modul HIV v1.0 Lampiran 10
+2026.1,spesimen,http://snomed.info/sct,258580003,Whole blood specimen,Whole blood,,Playbook Modul HIV v1.0 Lampiran 10
+2026.1,hasil_r1,http://loinc.org,LA18330-3,HIV-1 reactive,Reaktif,,Postman 36 (Observation 69668-2)
+2026.1,hasil_r1,http://loinc.org,LA15256-3,Nonreactive,Non reaktif,,Postman 36
+2026.1,hasil_r1,http://loinc.org,LA15841-2,Invalid,Invalid,,Postman 36
+2026.1,hasil_r23,http://loinc.org,LA18332-9,HIV Reactive (Undifferentiated),Reaktif,,Postman 36 (Observation 80387-4)
+2026.1,hasil_r23,http://loinc.org,LA15256-3,Nonreactive,Non reaktif,,Postman 36
+2026.1,hasil_r23,http://loinc.org,LA15841-2,Invalid,Invalid,,Postman 36 (contoh invalid pada R1)
+2026.1,hasil_sifilis,http://snomed.info/sct,11214006,Reactive,Reaktif,,Postman 36 (TPHA/RPR/VDRL)
+2026.1,hasil_sifilis,http://snomed.info/sct,131194007,Non-Reactive,Non reaktif,,Postman 36
+2026.1,hasil_sifilis,http://loinc.org,LA15841-2,Invalid,Invalid,,Postman 36
+2026.1,kesimpulan,http://loinc.org,LA6576-8,Positive,Positif,,Postman 36 (DiagnosticReport); Playbook HIV tabel kesimpulan R1–R3
+2026.1,kesimpulan,http://loinc.org,LA9663-1,Inconclusive,Inkonklusif,,Postman 36; Playbook HIV
+2026.1,kesimpulan,http://loinc.org,LA6577-6,Negative,Negatif,,Postman 36; Playbook HIV
