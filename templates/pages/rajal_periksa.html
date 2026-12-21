@@ -579,7 +579,7 @@
       <div><label class="form-label" for="kondisi_keluar">Kondisi saat meninggalkan Puskesmas {{template "ss"}}</label>
         <select class="form-select" id="kondisi_keluar" name="kondisi_keluar"><option value="">Pilih</option>{{range .KondisiOpsi}}<option {{if eq . (index $.F "kondisi_keluar")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
       <div><label class="form-label" for="cara_keluar">Cara keluar {{template "ss"}} {{template "jkn"}}</label>
-        <select class="form-select" id="cara_keluar" name="cara_keluar"><option value="">Pilih</option>{{range .CaraOpsi}}<option {{if eq . (index $.F "cara_keluar")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+        <select class="form-select" id="cara_keluar" name="cara_keluar"><option value="">Pilih</option>{{range .CaraOpsi}}<option {{if eq . (index $.F "cara_keluar")}}selected{{end}}>{{.}}</option>{{end}}</select>{{if not .SMPK}}<p class="muted small">Bila pasien meninggal: pilih Meninggal, lalu klik Simpan bagian ini untuk membuka isian SMPK.</p>{{end}}</div>
     </div>
     <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan bagian ini</button></div>
   </fieldset></form>
@@ -587,6 +587,35 @@
   {{if .NoRujukan}}<p class="row-actions"><a class="btn btn-primary" href="/rme/poli/periksa/{{.B.K.ID}}/surat-rujukan">{{icon "file-text"}} Unduh Surat Rujukan (PDF ber-QR)</a> <span class="muted small">No. <span class="mono">{{.NoRujukan}}</span></span></p>
   {{else if and .Kunci (eq (index .F "rtl") "Rujuk ke FKRTL")}}<p class="muted small">Surat Rujukan diterbitkan bila pemeriksaan ditandatangani dokter dan tujuan rujukan terisi.</p>{{end}}
   {{if and .Unit.Ranap (not .B.K.TitikLayanan)}}{{if eq (index .F "rtl") "Rujuk ke rawat inap"}}<p class="form-note ok" role="status">{{icon "hospital"}} Pasien ini menunggu diterima di Rawat Inap. <a class="btn btn-primary btn-sm" href="/rme/igd?tab=ranap">Buka Rawat Inap untuk menerima pasien</a></p>{{else}}<p class="muted small">Untuk merawat inap pasien: pilih rencana tindak lanjut <strong>Rujuk ke rawat inap</strong>, lalu buka <a href="/rme/igd?tab=ranap">Rawat Inap</a> dan klik <strong>Terima di rawat inap</strong>.</p>{{end}}{{end}}
+  {{with .SMPK}}
+  <section class="konsil-sistem" id="smpk" aria-labelledby="h-smpk">
+    <h3 id="h-smpk">Sertifikat Medis Penyebab Kematian (SMPK) {{template "ss"}}</h3>
+    <p class="muted small">Isian mengikuti Pedoman Penulisan SMPK 2022 dan Use Case SATUSEHAT SMPK. Tuliskan penyebab berurutan: I.a penyebab langsung, lalu penyebab yang mendahuluinya sampai I.d penyebab dasar. Kode ICD-10 boleh dikosongkan; kode diverifikasi petugas pengkode.</p>
+    {{if .Usia}}<p class="small">Umur saat meninggal (otomatis): <strong class="mono">{{.Usia}}</strong></p>{{end}}
+    <form method="post" action="/rme/poli/{{$.B.K.ID}}/simpan/smpk" data-autosave><fieldset class="fs" {{if $.Kunci}}disabled{{end}}>
+    {{range .Bagian}}
+      <h4 class="small">{{.Label}}</h4>
+      <div class="row2">
+      {{range .Isian}}{{$k := .Isian}}{{if ne .Jenis "multi"}}
+        <div><label class="form-label" for="{{$k}}">{{.Label}}{{if .KodeObs}} {{template "ss"}}{{end}}</label>
+          {{if eq .Jenis "pilihan"}}<select class="form-select" id="{{$k}}" name="{{$k}}" {{if index $.SMPK.Err $k}}aria-invalid="true"{{end}}><option value="">–</option>{{range .Pilihan}}<option {{if eq . (index $.SMPK.F $k)}}selected{{end}}>{{.}}</option>{{end}}</select>
+          {{else if eq .Jenis "tanggal"}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" type="date" value="{{index $.SMPK.F $k}}" {{if index $.SMPK.Err $k}}aria-invalid="true"{{end}}>
+          {{else if eq .Jenis "waktu"}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" type="datetime-local" value="{{index $.SMPK.F $k}}" {{if index $.SMPK.Err $k}}aria-invalid="true"{{end}}>
+          {{else if eq .Jenis "teks"}}<input class="form-input" id="{{$k}}" name="{{$k}}" maxlength="{{.Maks}}" value="{{index $.SMPK.F $k}}" {{if index $.SMPK.Err $k}}aria-invalid="true"{{end}}>
+          {{else if eq .Jenis "icd"}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" maxlength="8" placeholder="mis. K65.0" value="{{index $.SMPK.F $k}}" {{if index $.SMPK.Err $k}}aria-invalid="true"{{end}}>
+          {{else}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" inputmode="numeric" value="{{index $.SMPK.F $k}}" {{if index $.SMPK.Err $k}}aria-invalid="true"{{end}}>{{end}}
+          {{with index $.SMPK.Err $k}}<p class="field-err">{{.}}</p>{{end}}</div>
+      {{end}}{{end}}
+      </div>
+      {{range .Isian}}{{$k := .Isian}}{{if eq .Jenis "multi"}}
+      <p class="form-label">{{.Label}} {{template "ss"}}</p>
+      <div class="cek-grid" role="group" aria-label="{{.Label}}">{{range .Pilihan}}<label class="cek"><input type="checkbox" name="{{$k}}" value="{{.}}" {{if $.SMPK.Terpilih $k .}}checked{{end}}> {{.}}</label>{{end}}</div>
+      {{end}}{{end}}
+    {{end}}
+    <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan SMPK</button></div>
+    </fieldset></form>
+  </section>
+  {{end}}
   {{if not .Kunci}}
   <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="selesai-row">
     {{template "pin_ttd"}}

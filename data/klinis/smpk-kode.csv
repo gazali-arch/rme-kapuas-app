@@ -1,0 +1,40 @@
+versi,kelompok,sistem_satusehat,kode_satusehat,padanan_satusehat,label,penyebab_luar,sumber
+2026.1,ya_tidak,http://snomed.info/sct,373066001,Yes,Ya,,Postman 48
+2026.1,ya_tidak,http://snomed.info/sct,373067005,No,Tidak,,Postman 48
+2026.1,cara_mati,http://snomed.info/sct,39104002,Illness,Sakit biasa/tua,,Postman 48; label Pedoman SMPK 2022 butir 11
+2026.1,cara_mati,,,,Wabah penyakit,,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
+2026.1,cara_mati,http://loinc.org,LA18034-1,Accident,"Kecelakaan (lalu lintas, jatuh, kerja, keracunan)",ya,Postman 48; label Pedoman SMPK 2022 butir 11
+2026.1,cara_mati,,,,Kriminalitas,ya,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
+2026.1,cara_mati,,,,Bunuh diri,ya,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
+2026.1,cara_mati,,,,Lainnya,,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
+2026.1,tempat_kejadian,http://snomed.info/sct,264362003,Home,Rumah,,Postman 48
+2026.1,tempat_kejadian,http://snomed.info/sct,272509006,Freeway,Jalan raya,,Postman 48 contoh kasus 3; padanan label perlu konfirmasi
+2026.1,tempat_kejadian,,,,Jalan (bukan jalan raya),,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
+2026.1,tempat_kejadian,,,,Sekolah/kampus,,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
+2026.1,tempat_kejadian,,,,Daerah industri/konstruksi,,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
+2026.1,tempat_kejadian,,,,Tempat umum,,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
+2026.1,tempat_kejadian,,,,Pertanian/kebun,,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
+2026.1,tempat_kejadian,,,,Tidak tahu,,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
+2026.1,tempat_kejadian,,,,Lainnya,,Pedoman SMPK 2022 butir 11; kode perlu konfirmasi
+2026.1,kondisi_hamil,,,,Sedang hamil,,Pedoman SMPK 2022 butir 9; kode perlu konfirmasi
+2026.1,kondisi_hamil,,,,Bersalin,,Pedoman SMPK 2022 butir 9; kode perlu konfirmasi
+2026.1,kondisi_hamil,http://snomed.info/sct,255410009,Maternal postpartum,Nifas,,Postman 48
+2026.1,kondisi_hamil,,,,"Tidak sedang hamil, bersalin, atau nifas",,Pedoman SMPK 2022 butir 9; kode perlu konfirmasi
+2026.1,kembar,,,,"Ya, kembar dua",,Pedoman SMPK 2022 butir 9 perinatal; kode perlu konfirmasi
+2026.1,kembar,,,,"Ya, kembar lebih dari dua",,Pedoman SMPK 2022 butir 9 perinatal; kode perlu konfirmasi
+2026.1,kembar,http://snomed.info/sct,373067005,No,Tidak kembar,,Postman 48
+2026.1,kondisi_ibu,http://terminology.kemkes.go.id/CodeSystem/icd-10-pm,M1,"Complications of placenta, cord and membranes","M1 Komplikasi plasenta, tali pusat, dan selaput ketuban",,Postman 48; ICD-PM (master-data/terminologi/icd)
+2026.1,kondisi_ibu,http://terminology.kemkes.go.id/CodeSystem/icd-10-pm,M2,Maternal complications of pregnancy,M2 Komplikasi kehamilan pada ibu,,ICD-PM (master-data/terminologi/icd)
+2026.1,kondisi_ibu,http://terminology.kemkes.go.id/CodeSystem/icd-10-pm,M3,Other complications of labour and delivery,M3 Komplikasi lain persalinan,,ICD-PM (master-data/terminologi/icd)
+2026.1,kondisi_ibu,http://terminology.kemkes.go.id/CodeSystem/icd-10-pm,M4,Maternal medical and surgical conditions,M4 Kondisi medis dan bedah ibu,,ICD-PM (master-data/terminologi/icd)
+2026.1,kondisi_ibu,http://terminology.kemkes.go.id/CodeSystem/icd-10-pm,M5,No maternal condition identified,M5 Tidak ada kondisi ibu yang teridentifikasi,,ICD-PM (master-data/terminologi/icd)
+2026.1,dasar_diagnosis,http://snomed.info/sct,129465004,Medical record,Rekam medis,,Postman 48
+2026.1,dasar_diagnosis,http://terminology.kemkes.go.id,TK000636,Pemeriksaan luar,Pemeriksaan luar,,Postman 48
+2026.1,dasar_diagnosis,http://snomed.info/sct,5785009,Forensic autopsy,Autopsi forensik,,Postman 48
+2026.1,dasar_diagnosis,http://terminology.kemkes.go.id,TK000637,Autopsi klinis,Autopsi klinis,,Postman 48
+2026.1,dasar_diagnosis,http://snomed.info/sct,74964007,Other,Lainnya,,Postman 48
+2026.1,satuan,http://unitsofmeasure.org,h,hour,Jam,,Postman 48
+2026.1,satuan,http://unitsofmeasure.org,d,day,Hari,,Postman 48
+2026.1,satuan,http://unitsofmeasure.org,wk,week,Minggu,,Postman 48
+2026.1,satuan,http://unitsofmeasure.org,mo,month,Bulan,,Postman 48
+2026.1,satuan,http://unitsofmeasure.org,a,year,Tahun,,Postman 48
