@@ -70,6 +70,22 @@ func loadTarif(fsys fs.FS) ([]Tarif, error) {
 	return out, nil
 }
 
+// loadTarifSensitif membaca kode tarif sensitif (HIV, sifilis, hepatitis, TB, NAPZA). Kode ini tidak boleh tampil
+// dengan nama tesnya kepada Kasir (AGENTS.md Bagian 3, aturan pemisahan data).
+func loadTarifSensitif(fsys fs.FS) (map[string]bool, error) {
+	rows, err := readCSV(fsys, "data/tarif/tarif-sensitif.csv")
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]bool, len(rows))
+	for _, r := range rows {
+		if r["kode"] != "" {
+			out[r["kode"]] = true
+		}
+	}
+	return out, nil
+}
+
 func loadUnits(fsys fs.FS) ([]Unit, error) {
 	rows, err := readCSV(fsys, "data/wilayah/puskesmas.csv")
 	if err != nil {
@@ -142,7 +158,7 @@ var daftarPoli = []Poli{
 	{Kode: "ANAK", Nama: "Poli Anak (MTBS)", Prefix: "M", Ikon: "hand-heart", Nakes: []string{"Ns. Contoh E"}, Dokter: false, Jenis: "Sakit"},
 	{Kode: "GIGI", Nama: "Poli Gigi dan Mulut", Prefix: "G", Ikon: "tooth", Nakes: []string{"drg. Contoh F"}, Dokter: true, Jenis: "Sakit"},
 	{Kode: "PTM", Nama: "Poli PTM dan Lansia", Prefix: "P", Ikon: "activity", Nakes: []string{"dr. Contoh A", "Ns. Contoh G"}, Dokter: true, Jenis: "Sakit"},
-	{Kode: "TB", Nama: "Poli TB dan Paru", Prefix: "T", Ikon: "bug", Nakes: []string{"Ns. Contoh H"}, Dokter: false, Jenis: "Sakit"},
+	{Kode: "TB", Nama: "Poli TB dan Paru", Prefix: "T", Ikon: "bug", Nakes: []string{"Ns. Contoh H"}, Dokter: false, Jenis: "Sakit", Sensitif: true},
 	{Kode: "SEHAT", Nama: "Layanan Sehat dan CKG", Prefix: "S", Ikon: "badge-check", Nakes: []string{"Ns. Contoh E", "Bd. Contoh C", "ATLM Contoh I"}, Dokter: false, Jenis: "Sehat",
 		Keterangan: "Dilayani perawat, bidan, dan ATLM. Tidak memakai kuota dokter."},
 	{Kode: "UGD", Nama: "UGD dan PONED", Prefix: "D", Ikon: "ambulance", Nakes: []string{"dr. Jaga Contoh", "Ns. Jaga Contoh", "Bd. Jaga Contoh"}, Dokter: true, Jenis: "Sakit", HanyaRanap: true, Duapuluhempat: true,

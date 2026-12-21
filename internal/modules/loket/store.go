@@ -20,8 +20,9 @@ type Store struct {
 	Units     []Unit
 	Desa      []DesaOpsi
 	Tarif     []Tarif
-	Titik     []TitikLayanan // titik layanan jejaring desa (Pustu, Polindes, Poskesdes)
-	Posyandu  []PosyanduOpsi // Posyandu (data/wilayah/posyandu.csv)
+	sensitif  map[string]bool // kode tarif sensitif (data/tarif/tarif-sensitif.csv); uraiannya disamarkan di layar Kasir
+	Titik     []TitikLayanan  // titik layanan jejaring desa (Pustu, Polindes, Poskesdes)
+	Posyandu  []PosyanduOpsi  // Posyandu (data/wilayah/posyandu.csv)
 	pasien    map[string]*Pasien
 	kunjungan map[string]*Kunjungan
 	urutan    []string // ID kunjungan menurut waktu daftar
@@ -57,8 +58,12 @@ func NewStore(fsys fs.FS) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	sensitif, err := loadTarifSensitif(fsys)
+	if err != nil {
+		return nil, err
+	}
 	s := &Store{
-		Units: units, Desa: desa, Tarif: tarif, Titik: titik, Posyandu: pos,
+		Units: units, Desa: desa, Tarif: tarif, sensitif: sensitif, Titik: titik, Posyandu: pos,
 		pasien: map[string]*Pasien{}, kunjungan: map[string]*Kunjungan{},
 		seqNomor: map[string]int{}, seqKw: map[string]int{}, unitOf: map[string]string{},
 		Now:   func() time.Time { return time.Now().In(WIB) },
@@ -408,4 +413,56 @@ func nakesSah(p Poli, nakes string) bool {
 		}
 	}
 	return false
+}
+
+// UraianGenerikLab menggantikan nama tes sensitif pada tampilan Kasir.
+const UraianGenerikLab = "Pemeriksaan laboratorium"
+
+// NamaTV adalah nama poli pada TV ruang tunggu. Poli sensitif memakai nama generik.
+func (p Poli) NamaTV() string {
+	if p.Sensitif {
+		return "Ruang Periksa"
+	}
+	return p.Nama
+}
+
+// UraianTampil mengembalikan uraian tarif untuk layar petugas non-klinis. Tarif sensitif disamarkan; kode, tarif,
+// dan jumlah tidak berubah dan data tersimpan tidak disentuh.
+func (s *Store) UraianTampil(kode, uraian string) string {
+	if s.sensitif[kode] {
+		return UraianGenerikLab
+	}
+	return uraian
+}
+
+// TarifTampil menyalin tarif dengan uraian yang aman ditampilkan.
+func (s *Store) TarifTampil(t Tarif) Tarif {
+	t.Uraian = s.UraianTampil(t.Kode, t.Uraian)
+	return t
+}
+
+func (s *Store) itemTampil(in []Item) []Item {
+	if in == nil {
+		return nil
+	}
+	out := make([]Item, len(in))
+	for i, it := range in {
+		it.Uraian = s.UraianTampil(it.Kode, it.Uraian)
+		out[i] = it
+	}
+	return out
+}
+
+// Tampilkan mengembalikan salinan baris untuk layar/kuitansi Kasir dengan uraian sensitif disamarkan.
+func (s *Store) Tampilkan(b Baris) Baris {
+	b.K.Bayar.Items = s.itemTampil(b.K.Bayar.Items)
+	if len(b.K.Bayar.Batal) > 0 {
+		batal := make([]KuitansiBatal, len(b.K.Bayar.Batal))
+		copy(batal, b.K.Bayar.Batal)
+		for i := range batal {
+			batal[i].Items = s.itemTampil(batal[i].Items)
+		}
+		b.K.Bayar.Batal = batal
+	}
+	return b
 }

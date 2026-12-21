@@ -113,6 +113,7 @@ type Poli struct {
 	HanyaRanap    bool   // hanya ada pada Puskesmas Rawat Inap
 	Jejaring      bool   // layanan titik jejaring desa (Pustu/UPKDK), bukan poli di gedung Puskesmas
 	Duapuluhempat bool   // layanan 24 jam
+	Sensitif      bool   // poli P2M/sensitif (TB): namanya tidak boleh tampil di TV ruang tunggu
 	Keterangan    string
 }
 
