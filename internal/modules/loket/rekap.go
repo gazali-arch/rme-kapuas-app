@@ -91,7 +91,7 @@ func (s *Store) Rekap(u Unit, tanggal time.Time) RekapHarian {
 		r.Tarif = append(r.Tarif, TarifRekap{
 			Kelompok: tarif.Kelompok,
 			Kode:     tarif.Kode,
-			Uraian:   tarif.Uraian,
+			Uraian:   s.UraianTampil(tarif.Kode, tarif.Uraian),
 		})
 		if _, ok := kelompokIndex[tarif.Kelompok]; !ok {
 			kelompokIndex[tarif.Kelompok] = len(r.Kelompok)

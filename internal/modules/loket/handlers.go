@@ -475,7 +475,7 @@ func (h *Handler) tvData(r *http.Request) tvPage {
 			dipanggil = diperiksa
 		}
 		page.Polis = append(page.Polis, tvPoli{
-			Nama: poli.Nama, Dipanggil: dipanggil, Berikutnya: berikutnya,
+			Nama: poli.NamaTV(), Dipanggil: dipanggil, Berikutnya: berikutnya,
 		})
 	}
 	return page
@@ -667,7 +667,7 @@ func (h *Handler) tarifGrup() []tarifGrup {
 		if len(out) == 0 || out[len(out)-1].Label != t.Kelompok {
 			out = append(out, tarifGrup{Label: t.Kelompok})
 		}
-		out[len(out)-1].Tarifs = append(out[len(out)-1].Tarifs, t)
+		out[len(out)-1].Tarifs = append(out[len(out)-1].Tarifs, h.store.TarifTampil(t))
 	}
 	return out
 }
@@ -678,6 +678,7 @@ func (h *Handler) detailPage(r *http.Request, vid string) (kasirDetailPage, bool
 	if !ok || h.store.UnitKunjungan(vid) != b.Unit.ID {
 		return kasirDetailPage{pageBase: b}, false
 	}
+	row = h.store.Tampilkan(row)
 	now := b.Now.In(WIB)
 	d := kasirDetailPage{
 		pageBase: b, B: row, Grup: h.tarifGrup(), Final: row.K.Bayar.Status != "BELUM",
@@ -693,7 +694,7 @@ func (h *Handler) detailPage(r *http.Request, vid string) (kasirDetailPage, bool
 			if !ok {
 				continue
 			}
-			bu := BarisUsulan{Usulan: u, Uraian: t.Uraian, Tarif: t.Tarif}
+			bu := BarisUsulan{Usulan: u, Uraian: h.store.UraianTampil(t.Kode, t.Uraian), Tarif: t.Tarif}
 			for _, it := range row.K.Bayar.Items {
 				if it.Kode == u.Kode && it.Qty >= u.Qty {
 					bu.Masuk = true

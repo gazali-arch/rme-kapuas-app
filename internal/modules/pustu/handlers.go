@@ -307,7 +307,7 @@ func (h *Handler) kuitansi(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/rme/pustu?galat="+urlQuery("Kuitansi belum tersedia untuk kunjungan ini."), http.StatusSeeOther)
 		return
 	}
-	d.B = b
+	d.B = h.lk.Tampilkan(b)
 	h.render(w, http.StatusOK, "pustu_kuitansi", d)
 }
 
