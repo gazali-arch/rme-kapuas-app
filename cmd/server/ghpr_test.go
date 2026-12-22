@@ -30,7 +30,16 @@ func TestGHPRLayarPeriksa(t *testing.T) {
 	if strings.Contains(page, `id="ghpr" open`) {
 		t.Error("bagian GHPR kosong harus tertutup")
 	}
-	isian := url.Values{"ghpr_hewan": {"Monyet"}, "ghpr_tgl_gigitan": {"2023-08-31T08:00"}, "ghpr_cuci_mandiri_tgl": {"2023-08-31T07:00"}, "ghpr_lokasi_luka": {"Wajah"}, "ghpr_kategori_luka": {"Kategori 3"}}
+	salah := url.Values{"ghpr_hewan": {"Monyet"}, "ghpr_tgl_gigitan": {"2023-08-31T08:00"}, "ghpr_cuci_mandiri_tgl": {"2023-08-31T07:00"}, "ghpr_lokasi_luka": {"Wajah"}, "ghpr_kategori_luka": {"Kategori 3"}}
+	code, tolak := dok.post(t, "/rme/poli/"+vid+"/simpan/ghpr", salah, nil)
+	if code != http.StatusUnprocessableEntity || !strings.Contains(tolak, "Cuci luka mandiri tidak dapat lebih awal dari waktu kejadian gigitan") {
+		t.Fatalf("simpan ghpr dengan isian salah = %d, harus ditolak dengan galat per isian", code)
+	}
+	_, page, _ = dok.get(t, "/rme/poli/periksa/"+vid, nil)
+	if strings.Contains(page, `id="ghpr" open`) {
+		t.Error("isian GHPR yang ditolak tidak boleh tersimpan")
+	}
+	isian := url.Values{"ghpr_hewan": {"Monyet"}, "ghpr_tgl_gigitan": {"2023-08-31T08:00"}, "ghpr_cuci_mandiri_tgl": {"2023-08-31T09:00"}, "ghpr_lokasi_luka": {"Wajah"}, "ghpr_kategori_luka": {"Kategori 3"}}
 	if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/ghpr", isian, nil); code != http.StatusSeeOther {
 		t.Fatalf("simpan ghpr = %d", code)
 	}
@@ -38,7 +47,7 @@ func TestGHPRLayarPeriksa(t *testing.T) {
 	if !strings.Contains(page, `id="ghpr" open`) {
 		t.Error("bagian GHPR terisi harus terbuka")
 	}
-	for _, mau := range []string{`value="2023-08-31T08:00"`, "Cuci luka mandiri tidak dapat lebih awal dari waktu kejadian gigitan."} {
+	for _, mau := range []string{`value="2023-08-31T08:00"`} {
 		if !strings.Contains(page, mau) {
 			t.Errorf("layar tanpa %q", mau)
 		}

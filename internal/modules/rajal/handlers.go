@@ -624,7 +624,12 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 			if errors.Is(err, ErrTerkunci) {
 				status = http.StatusConflict
 			}
-			h.tulisJSON(w, status, autosaveResp{Pesan: strings.ToUpper(err.Error()[:1]) + err.Error()[1:] + "."})
+			var galat *GalatBagian
+			var perIsian map[string]string
+			if errors.As(err, &galat) {
+				perIsian = galat.Err
+			}
+			h.tulisJSON(w, status, autosaveResp{Pesan: strings.ToUpper(err.Error()[:1]) + err.Error()[1:] + ".", Err: perIsian})
 			return
 		}
 		e := h.s.Get(row.K.ID)
@@ -721,6 +726,12 @@ func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		r.PostForm["lab"] = poct
+	}
+	if row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid")); ok {
+		if g := h.s.Cat.PeriksaSimpan(row.K, nama, single, r.PostForm); g != nil {
+			h.ulang(w, r, g, nama)
+			return
+		}
 	}
 	err := h.s.Simpan(r.PathValue("vid"), nama, single, r.PostForm, h.oleh(r))
 	h.ulang(w, r, err, nama)
