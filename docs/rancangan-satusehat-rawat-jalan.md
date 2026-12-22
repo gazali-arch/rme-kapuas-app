@@ -106,6 +106,7 @@ Setiap tahap menambah satu `jenis` pekerjaan atau menambah isi Bundle yang sudah
 1. Akun sandbox SATUSEHAT dan Puskesmas percontohan.
 2. Aturan pasien tanpa NIK (anak kecil, pasien darurat).
 3. Pengiriman diagnosis sensitif (HIV, TB, jiwa berat) ke SATUSEHAT: dasar hukum dan persetujuan pasien; keputusan Dinkes.
+   Catatan awal (belum diverifikasi) di `catatan-consent-satusehat.md`: pengiriman RME adalah kewajiban tanpa consent pasien; tetap perlu konfirmasi Dinkes untuk aturan khusus diagnosis sensitif.
 4. Pemetaan 8 wilayah temuan fisik ke 28 wilayah koleksi, dan apakah teks bebas anamnesis boleh dikirim.
 5. Siapa dokter Dinkes yang menyetujui tabel pemetaan terminologi (tahap D sampai F).
 

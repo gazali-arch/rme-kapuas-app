@@ -172,6 +172,9 @@ func pesan(err error) string {
 	if errors.As(err, &en) {
 		return kapital(en.Error()) + "."
 	}
+	if errors.Is(err, auth.ErrPINKosong) {
+		return "Isi PIN tanda tangan."
+	}
 	for _, aman := range []error{ErrTidakAda, ErrStatus, ErrBerubah, ErrTesKosong, ErrTesTidak, ErrKunjungan, ErrSudahDirujuk, ErrAlasan, ErrBelumLengkap,
 		ErrBelumBayar, ErrSudahBayar, ErrBukanMandiri, ErrPasienMandiri, ErrHasilPanjang, ErrCeklis, ErrRujukan,
 		auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi} {

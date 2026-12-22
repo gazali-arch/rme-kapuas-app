@@ -10,7 +10,8 @@ import (
 )
 
 func TestUnitMenurutPenugasan(t *testing.T) {
-	s := auth.Session{Penugasan: []auth.Penugasan{{Peran: "perawat", FacilityID: "pkm-palingkau"}}}
+	pen := auth.Penugasan{Peran: "perawat", FacilityID: "pkm-palingkau"}
+	s := auth.Session{Penugasan: []auth.Penugasan{pen}, Aktif: pen}
 	if !s.BolehUnit("pkm-palingkau") || s.BolehUnit("pkm-mantangai") {
 		t.Fatal("BolehUnit harus mengikuti penugasan")
 	}
@@ -30,7 +31,9 @@ func TestUnitMenurutPenugasan(t *testing.T) {
 	if got := minta("", &s); got != "pkm-palingkau" {
 		t.Errorf("tanpa cookie harus memakai Puskesmas penugasan, dapat %q", got)
 	}
-	bebas := auth.Session{Penugasan: []auth.Penugasan{{Peran: "dokter"}}}
+	auth.IzinkanKlinisTanpaUnit(true)
+	t.Cleanup(func() { auth.IzinkanKlinisTanpaUnit(false) })
+	bebas := auth.Session{UserID: "demo-dokter1", Penugasan: []auth.Penugasan{{Peran: "dokter"}}, Aktif: auth.Penugasan{Peran: "dokter"}}
 	if got := minta("pkm-mantangai", &bebas); got != "pkm-mantangai" {
 		t.Errorf("akun tanpa batas Puskesmas memakai pilihan cookie, dapat %q", got)
 	}

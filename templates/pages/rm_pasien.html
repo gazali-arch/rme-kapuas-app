@@ -60,7 +60,7 @@
       {{with .TTD}}<p class="small ttd-rm">{{icon "badge-check"}} {{if $e.TTDSah}}Ditandatangani{{else}}<strong>Tanda tangan tidak sah</strong> (isi berubah){{end}} oleh {{.Nama}} · {{jam .Waktu}} · <span class="mono" title="{{.Sidik}}">{{.SidikPendek}}…</span></p>{{end}}
       {{if .DiUnit}}<p class="small"><a href="/rme/poli/periksa/{{.B.K.ID}}">Buka kunjungan</a></p>{{end}}
       {{else}}
-      <p class="muted small">{{icon "lock"}} Rincian tertutup (kunjungan di Puskesmas lain).</p>
+      <p class="muted small">{{icon "lock"}} {{if .LuarDesa}}Rincian tertutup (kunjungan di luar desa penugasan Anda).{{else}}Rincian tertutup (kunjungan di Puskesmas lain).{{end}}</p>
       {{end}}
     </li>
     {{end}}
