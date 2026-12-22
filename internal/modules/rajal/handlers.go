@@ -429,6 +429,7 @@ func (h *Handler) periksa(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := h.halaman(r, row, b)
+	h.catatAksesSensitif(r, row.K.ID, d.E, d.LabHasil)
 	if d.E.BolehRujukan() {
 		d.NoRujukan = NomorRujukan(b.Unit, row)
 	}
@@ -1263,6 +1264,29 @@ func (h *Handler) hasilCKG(row loket.Baris, now time.Time, e Encounter) ([]Hasil
 		abn = abn || h.s.Cat.Geriatri(e.Fields).Abnormal()
 	}
 	return hs, abn
+}
+
+// catatAksesSensitif mencatat satu entri audit VIEW bila layar pemeriksaan memuat bagian sensitif (HIV, TB, atau
+// hasil lab tervalidasi yang sensitif). Target hanya menyebut kunjungan dan jenis bagian, tanpa isi atau nilai.
+func (h *Handler) catatAksesSensitif(r *http.Request, vid string, e Encounter, hasil []HasilLabRingkas) {
+	var jenis []string
+	if HIVTerisi(e) {
+		jenis = append(jenis, "HIV")
+	}
+	if TBTerisi(e.Fields) {
+		jenis = append(jenis, "TB")
+	}
+	if len(hasil) > 0 {
+		for _, k := range e.Multi["lab"] {
+			if l, ok := h.s.Cat.LabByKode(k); ok && l.Sensitif {
+				jenis = append(jenis, "lab sensitif")
+				break
+			}
+		}
+	}
+	if len(jenis) > 0 {
+		h.s.Lk.Catat(h.oleh(r), "VIEW layar periksa", vid+" bagian sensitif: "+strings.Join(jenis, ", "))
+	}
 }
 
 // hasilLab mengembalikan hasil laboratorium tervalidasi, nama analis, dan apakah ada order yang belum divalidasi.
