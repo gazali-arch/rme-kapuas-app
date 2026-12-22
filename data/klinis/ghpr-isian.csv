@@ -1,0 +1,24 @@
+versi,bagian,bagian_label,kode,label,jenis,pilihan,kode_observasi,sumber
+2026.1,anamnesis,Anamnesis,hewan,Hewan penggigit,pilihan,hewan,http://loinc.org|95376-0,Postman 46 GHPR (Observation Hewan Penular Rabies Penggigit)
+2026.1,anamnesis,Anamnesis,provokasi,Hewan diprovokasi sebelum menggigit,pilihan,ya_tidak,http://terminology.kemkes.go.id|TK000123,Postman 46 GHPR (Observation Penyebab Hewan Menggigit)
+2026.1,anamnesis,Anamnesis,riwayat_gigitan_tgl,Tanggal pernah digigit sebelumnya,tanggal,,http://terminology.kemkes.go.id|TK000122,Postman 46 GHPR (Observation Riwayat GHPR Sebelumnya)
+2026.1,anamnesis,Anamnesis,riwayat_var,Pernah mendapat VAR sebelumnya,pilihan,ya_tidak,,Postman 46 Riwayat VAR (hanya GET Immunization; perlu konfirmasi: tidak ada kode isian)
+2026.1,anamnesis,Anamnesis,pekerjaan,Pekerjaan,pilihan,pekerjaan,http://loinc.org|85658-3,Postman 46 GHPR (Observation Pekerjaan)
+2026.1,anamnesis,Anamnesis,gejala,Keluhan,multi,gejala,,Postman 46 GHPR (Condition Keluhan Utama dan Keluhan Penyerta)
+2026.1,anamnesis,Anamnesis,cuci_mandiri,Cuci luka mandiri 15 menit dengan air mengalir dan sabun,pilihan,ya_tidak,,"Postman 46 (QuestionnaireResponse Cuci Luka Mandiri Q0028, linkId 1.1)"
+2026.1,anamnesis,Anamnesis,cuci_mandiri_tgl,Waktu cuci luka mandiri,tanggaljam,,,"Postman 46 (QuestionnaireResponse Cuci Luka Mandiri, linkId 1.2)"
+2026.1,anamnesis,Anamnesis,cuci_mandiri_kategori,Kategori waktu cuci luka mandiri,pilihan,kategori_waktu_cuci,,"Postman 46 (QuestionnaireResponse Cuci Luka Mandiri, linkId 1.3)"
+2026.1,luka,Skrining luka,lokasi_luka,Lokasi luka,multi,lokasi_luka,,"Postman 46 (Observation Skrining Luka, bodySite)"
+2026.1,luka,Skrining luka,kategori_luka,Kategori luka,pilihan,kategori_luka,http://terminology.kemkes.go.id|TK000117,Postman 46 GHPR (Observation Skrining Luka)
+2026.1,luka,Skrining luka,luka_multipel,Luka lebih dari satu,pilihan,ya_tidak,http://snomed.info/sct|57028002,Postman 46 GHPR (Observation Skrining Luka)
+2026.1,luka,Skrining luka,tgl_gigitan,Waktu kejadian gigitan,tanggaljam,,http://terminology.kemkes.go.id|TK000121,Postman 46 GHPR (Observation Skrining Luka)
+2026.1,luka,Skrining luka,alamat_kejadian,Alamat kejadian gigitan,teks,,http://terminology.kemkes.go.id/CodeSystem/location-type|LT000012,"Postman 46 (Observation Skrining Luka, contained Location; kode wilayah administratif belum ditangkap: perlu konfirmasi)"
+2026.1,tindakan,Tindakan dan imunisasi VAR,cuci_faskes,Cuci luka di fasyankes,pilihan,ya_tidak,http://snomed.info/sct|225150002,Postman 46 GHPR (Procedure Cuci Luka di Fasyankes)
+2026.1,tindakan,Tindakan dan imunisasi VAR,sar,Serum anti rabies (SAR) diberikan,pilihan,ya_tidak,http://snomed.info/sct|117085001,Postman 46 GHPR (Procedure Pemberian SAR)
+2026.1,tindakan,Tindakan dan imunisasi VAR,var,Vaksin anti rabies (VAR) diberikan,pilihan,ya_tidak,http://hl7.org/fhir/sid/icd-9-cm|99.44,Postman 46 GHPR (Procedure Pemberian VAR)
+2026.1,tindakan,Tindakan dan imunisasi VAR,var_ke,VAR pemberian ke,pilihan,var_ke,,"Postman 46 (Immunization VAR ke 1, 2, 3)"
+2026.1,tindakan,Tindakan dan imunisasi VAR,var_lokasi,Lokasi suntik VAR,multi,var_lokasi,http://terminology.hl7.org/CodeSystem/v3-ActSite,Postman 46 GHPR (Immunization VAR ke 1 dosis 1 dan 2)
+2026.1,tindakan,Tindakan dan imunisasi VAR,var_vaksin,Vaksin,pilihan,var_vaksin,http://sys-ids.kemkes.go.id/kfa|93001589,Postman 46 GHPR (Immunization VAR)
+2026.1,tindakan,Tindakan dan imunisasi VAR,var_lot,Nomor lot vaksin,teks,,,"Postman 46 GHPR (Immunization VAR, lotNumber)"
+2026.1,tindakan,Tindakan dan imunisasi VAR,var_kadaluarsa,Tanggal kedaluwarsa vaksin,tanggal,,,"Postman 46 GHPR (Immunization VAR, expirationDate)"
+2026.1,lain,Variasi kasus,waktu_kematian,Waktu kematian (bila pasien meninggal),tanggaljam,,http://loinc.org|81956-5,Postman 46 (Variasi Kasus: Observation Waktu Kematian)
