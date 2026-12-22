@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
 // Rekam Medis Pasien: riwayat kunjungan satu pasien seperti map rekam medis kertas. Rincian kunjungan di Puskesmas
@@ -65,6 +66,7 @@ type EntriRM struct {
 	UnitNama            string
 	DiUnit              bool // kunjungan di Puskesmas aktif
 	Rinci               bool // rincian boleh ditampilkan
+	LuarDesa            bool // ditutup untuk peran Pustu karena di luar desa penugasan
 	Pita                Pita
 	Jenis               string
 	Keluhan             string
@@ -151,11 +153,10 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 		if utf8.RuneCountInString(alasan) < MinAlasanLintas {
 			d.ErrAlas = "Tulis alasan minimal 10 huruf, mis. \"pasien rujukan, perlu riwayat obat\"."
 			lintas, status = false, http.StatusUnprocessableEntity
-		} else {
-			h.s.Lk.Catat(h.oleh(r), "VIEW_CROSS_FACILITY_RECORD", "pasien="+p.ID+" alasan="+alasan)
 		}
 	}
 	d.Lintas = lintas
+	dibuka := 0 // kunjungan di Puskesmas lain yang rinciannya benar-benar ditampilkan
 	nama := map[string]string{}
 	for _, u := range h.s.Lk.Units {
 		nama[u.ID] = u.Nama
@@ -166,7 +167,7 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 		// Nakes Pustu hanya melihat rincian kunjungan di titik layanan desanya, juga pada rekam medis lintas.
 		luarDesa := e.Rinci && !h.bolehKunjungan(r, x.K)
 		if luarDesa {
-			e.Rinci = false
+			e.Rinci, e.LuarDesa = false, true
 		}
 		e.Pita = PitaKunjungan(x.K.PoliKode, d.Umur)
 		if !e.Rinci {
@@ -177,6 +178,9 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 			return
 		}
 		h.isiEntri(&e, x.Baris, enc)
+		if !e.DiUnit {
+			dibuka++
+		}
 		d.Entri = append(d.Entri, e)
 	}
 	dimuat := map[string]bool{}
@@ -203,6 +207,9 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 		}
 		sort.SliceStable(d.Entri, func(i, j int) bool { return d.Entri[i].B.K.Daftar.After(d.Entri[j].B.K.Daftar) })
 	}
+	if lintas && (dibuka > 0 || !h.peranPustu(r)) {
+		h.s.Lk.Catat(h.oleh(r), "VIEW_CROSS_FACILITY_RECORD", "pasien="+p.ID+" alasan="+alasan)
+	}
 	tautan := func(tahun int) string {
 		v := url.Values{"tahun": {strconv.Itoa(tahun)}}
 		if d.Kembali != "" {
@@ -215,6 +222,12 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 		d.Tautan = append(d.Tautan, TautanTahun{N: t, URL: "/rme/poli/rm/" + p.ID + "?" + tautan(t), Aktif: t == d.Tahun})
 	}
 	h.render(w, status, "rm_pasien", "layout", d)
+}
+
+// peranPustu menyatakan peran aktif adalah nakes Pustu (dibatasi desa penugasan).
+func (h *Handler) peranPustu(r *http.Request) bool {
+	sess, ok := auth.FromContext(r.Context())
+	return ok && auth.Boleh(sess.Aktif.Peran, auth.IzinPustu)
 }
 
 // TautanTahun adalah satu pilihan rentang riwayat.
