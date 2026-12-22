@@ -604,7 +604,7 @@ func (h *Handler) cekQR(w http.ResponseWriter, r *http.Request) {
 	if len(kode) > 40 {
 		kode = kode[:40]
 	}
-	d := qrData{Kode: kode, Kosong: kode == "", Valid: strings.EqualFold(kode, "DEMO-123456")}
+	d := qrData{Kode: kode, Kosong: kode == "", Valid: h.cfg.Staging() && strings.EqualFold(kode, "DEMO-123456")}
 	if h.dok != nil && !d.Kosong && !d.Valid {
 		if in, ok := h.dok.Cari(kode); ok {
 			d.Doc = &in

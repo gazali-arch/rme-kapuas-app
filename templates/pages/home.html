@@ -9,11 +9,11 @@
 <section class="info-grid">
   <div class="card">
     <h2>Cek Keaslian Dokumen (QR)</h2>
-    <p class="muted small">Untuk surat keterangan dan hasil laboratorium. Kode contoh untuk mencoba: <code>DEMO-123456</code></p>
+    <p class="muted small">Untuk surat keterangan dan hasil laboratorium.{{if .Staging}} Kode contoh untuk mencoba: <code>DEMO-123456</code>{{end}}</p>
     <form id="qr-form" action="/public/cek-qr" method="get" class="qr-form">
       <label class="form-label" for="qr-kode">Kode verifikasi</label>
       <div class="row">
-        <input id="qr-kode" class="form-input" name="kode" maxlength="40" autocomplete="off" placeholder="Contoh: DEMO-123456">
+        <input id="qr-kode" class="form-input" name="kode" maxlength="40" autocomplete="off" placeholder="{{if .Staging}}Contoh: DEMO-123456{{else}}Kode pada surat{{end}}">
         <button class="btn btn-primary" type="submit">Periksa</button>
       </div>
     </form>
