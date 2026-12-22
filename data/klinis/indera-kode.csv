@@ -1,0 +1,50 @@
+versi,kelompok,sistem_satusehat,kode_satusehat,padanan_satusehat,label,sumber
+2026.1,ya_tidak,,,valueBoolean true,Ya,"Postman 31 dan 32 (nilai boolean, tanpa kode)"
+2026.1,ya_tidak,,,valueBoolean false,Tidak,"Postman 31 dan 32 (nilai boolean, tanpa kode)"
+2026.1,ht_stadium,http://snomed.info/sct,827068008,Stage 2 hypertension,Hipertensi stadium 2,Postman 32 Registrasi Telinga (Observation Riwayat Hipertensi)
+2026.1,ht_stadium,,,,Hipertensi stadium 1,perlu konfirmasi: tidak ada kode di Postman 31 dan 32
+2026.1,fundus_hasil,http://snomed.info/sct,34071009,Mature,Mature,"Postman 31 Registrasi Mata (Observation Refleks Fundus, valueCodeableConcept)"
+2026.1,fundus_hasil,,,,Hasil lain (tulis pada catatan),perlu konfirmasi: tidak ada kode di Postman 31 dan 32
+2026.1,tindakan_mata,http://hl7.org/fhir/sid/icd-9-cm,13.6,Other cataract extraction,Operasi pengangkatan katarak,Postman 31 Registrasi Mata (Procedure Tindakan Pada Mata; kategori SNOMED 54885007)
+2026.1,tindakan_mata,,,,Tindakan lain (tulis pada catatan pemeriksaan),perlu konfirmasi: tidak ada kode di Postman 31 dan 32
+2026.1,anatomi_alat,http://terminology.kemkes.go.id,TK000140,Lampu Kepala,Lampu kepala,Postman 32 Registrasi Telinga (Jenis Pemeriksaan Anatomi)
+2026.1,anatomi_alat,http://terminology.kemkes.go.id,TK000143,Otoskopi,Otoskopi,Postman 32 Registrasi Telinga (Jenis Pemeriksaan Anatomi)
+2026.1,anatomi_alat,http://snomed.info/sct,76517002,Endoscopy of ear,Endoskopi telinga,Postman 32 Registrasi Telinga (Jenis Pemeriksaan Anatomi)
+2026.1,anatomi_alat,http://snomed.info/sct,445974009,Microscopy of middle ear,Mikroskopi telinga tengah,Postman 32 Registrasi Telinga (Jenis Pemeriksaan Anatomi)
+2026.1,anatomi_hasil,http://terminology.kemkes.go.id,TK000134,Belum dapat dinilai,Belum dapat dinilai,"Postman 32 Registrasi Telinga (Jenis Pemeriksaan Anatomi, valueCodeableConcept)"
+2026.1,anatomi_hasil,http://snomed.info/sct,80327007,Serous otitis media,Otitis media serosa,"Postman 32 Registrasi Telinga (Jenis Pemeriksaan Anatomi, valueCodeableConcept)"
+2026.1,anatomi_hasil,,,,Hasil lain (tulis pada catatan),perlu konfirmasi: tidak ada kode di Postman 31 dan 32
+2026.1,fungsi_alat,http://terminology.kemkes.go.id,TK000136,Garpu Tala,Garpu tala,Postman 32 Registrasi Telinga (Jenis Pemeriksaan Fungsi)
+2026.1,fungsi_alat,http://snomed.info/sct,252623004,Oto-acoustic emission test,OAE (emisi otoakustik),Postman 32 Registrasi Telinga (Jenis Pemeriksaan Fungsi)
+2026.1,fungsi_alat,http://snomed.info/sct,102972004,"Brain stem auditory evoked potential, function",BERA,Postman 32 Registrasi Telinga (Jenis Pemeriksaan Fungsi)
+2026.1,fungsi_alat,http://snomed.info/sct,91573000,Tympanometry testing,Timpanometri,Postman 32 Registrasi Telinga (Jenis Pemeriksaan Fungsi)
+2026.1,fungsi_alat,http://snomed.info/sct,21727005,Audiometry,Audiometri,Postman 32 Registrasi Telinga (Jenis Pemeriksaan Fungsi)
+2026.1,tipe_ka,http://snomed.info/sct,1010236009,Conductive hearing loss of right ear,Tuli konduktif,Postman 32 Registrasi Telinga (Tipe Gangguan Dengar Telinga Kanan)
+2026.1,tipe_ka,http://snomed.info/sct,77507001,Mixed conductive AND sensorineural hearing loss,Tuli campuran,Postman 32 Registrasi Telinga (Tipe Gangguan Dengar Telinga Kiri; kode tidak menyebut sisi)
+2026.1,tipe_ka,,,,Tuli sensorineural,perlu konfirmasi: tidak ada kode di Postman 31 dan 32
+2026.1,tipe_ki,http://snomed.info/sct,1010238005,Conductive hearing loss of left ear,Tuli konduktif,Postman 32 Registrasi Telinga (Tipe Gangguan Dengar Telinga Kiri)
+2026.1,tipe_ki,http://snomed.info/sct,77507001,Mixed conductive AND sensorineural hearing loss,Tuli campuran,Postman 32 Registrasi Telinga (Tipe Gangguan Dengar Telinga Kiri)
+2026.1,tipe_ki,,,,Tuli sensorineural,perlu konfirmasi: tidak ada kode di Postman 31 dan 32
+2026.1,ambang_tingkat,http://snomed.info/sct,737048006,Moderate acquired hearing loss,Gangguan dengar sedang didapat,"Postman 32 Registrasi Telinga (Ambang Dengar, interpretation)"
+2026.1,ambang_tingkat,http://snomed.info/sct,3561000119106,Severe hearing loss,Gangguan dengar berat,"Postman 32 Registrasi Telinga (Ambang Dengar, interpretation)"
+2026.1,ambang_tingkat,,,,Tingkat lain,perlu konfirmasi: tidak ada kode di Postman 31 dan 32
+2026.1,tindakan_telinga,http://hl7.org/fhir/sid/icd-9-cm,00.1,Pharmaceuticals,Peresepan obat telinga,Postman 32 Registrasi Telinga (Procedure Tindakan Pada Telinga; kategori SNOMED 33633005)
+2026.1,tindakan_telinga,http://hl7.org/fhir/sid/icd-9-cm,95.48,Fitting of hearing aid,Pemasangan alat bantu dengar,Postman 32 Registrasi Telinga (Procedure Tindakan Pada Telinga)
+2026.1,tindakan_telinga,http://hl7.org/fhir/sid/icd-9-cm,20.42,Radical mastoidectomny,Mastoidektomi radikal,Postman 32 Registrasi Telinga (ServiceRequest dan Procedure Mastoidectomy; KPTL 12384.LA020.KM007)
+2026.1,tindakan_telinga,,,,Tindakan lain (tulis pada catatan pemeriksaan),perlu konfirmasi: tidak ada kode di Postman 31 dan 32
+2026.1,tatalaksana,http://snomed.info/sct,40274000,General outpatient clinic admission,Rawat jalan umum,Postman 32 Registrasi Telinga (Observation Tatalaksana Gangguan Pendengaran)
+2026.1,tatalaksana,http://snomed.info/sct,387713003,Surgical procedure,Tindakan bedah,Postman 32 Registrasi Telinga (Observation Tatalaksana Gangguan Pendengaran)
+2026.1,tatalaksana,http://snomed.info/sct,108250004,Hearing therapy AND/OR auditory rehabilitation,Terapi dengar atau rehabilitasi auditori,Postman 32 Registrasi Telinga (Observation Tatalaksana Gangguan Pendengaran)
+2026.1,akhir_pengobatan,http://snomed.info/sct,182992009,Treatment completed,Pengobatan selesai,Postman 32 Registrasi Telinga (CarePlan Akhir Pengobatan Telinga)
+2026.1,akhir_pengobatan,http://snomed.info/sct,266714009,Previous treatment continue,Pengobatan berlanjut,Postman 32 Registrasi Telinga (CarePlan Akhir Pengobatan Telinga)
+2026.1,akhir_pengobatan,,,,Putus berobat,"perlu konfirmasi: deskripsi CarePlan di Postman 32 menyebut putus berobat, tetapi tidak ada kodenya"
+2026.1,kasus_mata,,,kategori rekapitulasi tanpa kode,Katarak,Permenkes 82/2020 Lampiran (kasus yang direkap Puskesmas)
+2026.1,kasus_mata,,,kategori rekapitulasi tanpa kode,Kelainan refraksi,Permenkes 82/2020 Lampiran (kasus yang direkap Puskesmas)
+2026.1,kasus_mata,,,kategori rekapitulasi tanpa kode,Glaukoma,Permenkes 82/2020 Lampiran (kasus yang direkap Puskesmas)
+2026.1,kasus_mata,,,kategori rekapitulasi tanpa kode,Retinopati diabetik,Permenkes 82/2020 Lampiran (kasus yang direkap Puskesmas)
+2026.1,kasus_mata,,,kategori rekapitulasi tanpa kode,Kebutaan pada anak,Permenkes 82/2020 Lampiran (kasus yang direkap Puskesmas)
+2026.1,kasus_mata,,,kategori rekapitulasi tanpa kode,Low vision,Permenkes 82/2020 Lampiran (kasus yang direkap Puskesmas)
+2026.1,kasus_telinga,,,kategori rekapitulasi tanpa kode,Tuli kongenital,Permenkes 82/2020 Lampiran (kasus yang direkap Puskesmas)
+2026.1,kasus_telinga,,,kategori rekapitulasi tanpa kode,Gangguan pendengaran akibat bising,Permenkes 82/2020 Lampiran (kasus yang direkap Puskesmas)
+2026.1,kasus_telinga,,,kategori rekapitulasi tanpa kode,Gangguan pendengaran akibat obat ototoksik,Permenkes 82/2020 Lampiran (kasus yang direkap Puskesmas)
+2026.1,kasus_telinga,,,kategori rekapitulasi tanpa kode,Presbikusis,Permenkes 82/2020 Lampiran (kasus yang direkap Puskesmas)

@@ -105,6 +105,7 @@ type Catalog struct {
 	Askep                []DiagnosisAskep           // contoh asuhan keperawatan (data/klinis/askep-contoh.csv)
 	SMPK                 KatalogSMPK                // Sertifikat Medis Penyebab Kematian (data/klinis/smpk-*.csv)
 	GHPR                 KatalogGHPR                // gigitan hewan penular rabies (data/klinis/ghpr-*.csv)
+	Indera               KatalogIndera              // registrasi mata dan telinga (data/klinis/indera-*.csv)
 	HIV                  KatalogHIV                 // konseling dan tes HIV serta skrining IMS (data/klinis/hiv-*.csv)
 	Ambang               map[string][]Ambang        // ambang klasifikasi CKG berversi
 	Lansia               *lansia.Instrumen          // SKILAS dan AKS (CKG lansia)
@@ -349,6 +350,9 @@ func LoadCatalog(fsys fs.FS) (*Catalog, error) {
 		return nil, err
 	}
 	if c.GHPR, err = loadGHPR(fsys); err != nil {
+		return nil, err
+	}
+	if c.Indera, err = loadIndera(fsys, c.PTMVisus); err != nil {
 		return nil, err
 	}
 	return c, nil

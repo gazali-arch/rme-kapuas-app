@@ -376,6 +376,36 @@
 </details>
 {{end}}
 
+{{with .Indera}}
+<!-- REGISTRASI MATA DAN TELINGA -->
+<details class="card sec" id="indera" {{if .Aktif}}open{{end}}>
+  <summary class="sec-sum"><h2 id="h-indera">Registrasi mata dan telinga {{if .Aktif}}<span class="chip st-wait">Terisi</span>{{end}}</h2></summary>
+  <div class="sec-body">
+  <form method="post" action="/rme/poli/{{$.B.K.ID}}/simpan/indera" data-autosave><fieldset class="fs" {{if $.Kunci}}disabled{{end}}>
+    <p class="muted small">Mengikuti Postman SATUSEHAT 31 (Registrasi Mata) dan 32 (Registrasi Telinga). Bagian ini hanya mencatat variabel tambahan. Tajam penglihatan tanpa koreksi, pinhole, pemeriksaan lanjutan bila buta, shadow test, tes berbisik, serumen, dan OMSK sudah ada di skrining PTM. Aplikasi tidak menafsirkan tekanan intraokular, ambang dengar, atau tajam penglihatan, dan tidak menyarankan diagnosis.</p>
+    {{$bag := ""}}
+    {{range .Isian}}{{$k := .Isian}}
+      {{if ne .Bagian $bag}}{{if $bag}}</div>{{end}}{{$bag = .Bagian}}<h3 class="h-sub">{{.BagianLabel}}</h3><div class="row2">{{end}}
+      {{if eq .Jenis "multi"}}
+        <div><p class="form-label">{{.Label}}{{if .KodeObs}} {{template "ss"}}{{end}}</p>
+          <div class="cek-grid" role="group" aria-label="{{.Label}}">{{range .Pilihan}}<label class="cek"><input type="checkbox" name="{{$k}}" value="{{.}}" {{if $.Indera.Terpilih $k .}}checked{{end}}> {{.}}</label>{{end}}</div>
+          {{with index $.Indera.Err $k}}<p class="field-err">{{.}}</p>{{end}}</div>
+      {{else}}
+        <div><label class="form-label" for="{{$k}}">{{.Label}}{{if .Satuan}} <span class="muted small">({{.Satuan}})</span>{{end}}{{if .KodeObs}} {{template "ss"}}{{end}}</label>
+          {{if eq .Jenis "tanggaljam"}}<input class="form-input" type="datetime-local" id="{{$k}}" name="{{$k}}" value="{{index $.Indera.F $k}}" {{if index $.Indera.Err $k}}aria-invalid="true"{{end}}>
+          {{else if eq .Jenis "teks"}}<input class="form-input" id="{{$k}}" name="{{$k}}" maxlength="{{.Maks}}" value="{{index $.Indera.F $k}}" {{if index $.Indera.Err $k}}aria-invalid="true"{{end}}>
+          {{else if eq .Jenis "icd"}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" maxlength="{{.Maks}}" placeholder="mis. H26.9" autocomplete="off" value="{{index $.Indera.F $k}}" {{if index $.Indera.Err $k}}aria-invalid="true"{{end}}>
+          {{else if .Angka}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" inputmode="decimal" maxlength="8" value="{{index $.Indera.F $k}}" {{if index $.Indera.Err $k}}aria-invalid="true"{{end}}>
+          {{else}}<select class="form-select" id="{{$k}}" name="{{$k}}" {{if index $.Indera.Err $k}}aria-invalid="true"{{end}}><option value="">–</option>{{range .Pilihan}}<option {{if eq . (index $.Indera.F $k)}}selected{{end}}>{{.}}</option>{{end}}</select>{{end}}
+          {{with index $.Indera.Err $k}}<p class="field-err">{{.}}</p>{{end}}</div>
+      {{end}}
+    {{end}}{{if $bag}}</div>{{end}}
+    <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan bagian registrasi mata dan telinga</button></div>
+  </fieldset></form>
+  </div>
+</details>
+{{end}}
+
 {{if .Gizi}}
 <!-- ASUHAN GIZI -->
 <details class="card sec" id="gizi" {{if .Gizi.Aktif}}open{{end}}>
