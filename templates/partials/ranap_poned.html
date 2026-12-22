@@ -48,6 +48,7 @@
     {{range $.M.PeringatanBayi $bayi $.Now}}<br><span class="chip st-no">{{icon "info"}} {{.}}</span>{{end}}
     {{range $m := $.Menit}}{{with $bayi.NilaiApgar $m}}<br><span class="chip {{if .Alert}}st-no{{else}}st-ok{{end}}">APGAR {{$m}} menit: {{.Total}} ({{.Kategori}})</span>{{end}}{{end}}
     {{if $bayi.SKL}}<br><span class="chip st-ok">{{icon "badge-check"}} Keterangan Lahir {{$bayi.SKL.No}}</span>{{end}}
+    {{if $bayi.Hidup}}{{with $.M.SiapKirimKelahiran $bayi "" $.Now}}<br>{{if .Siap}}<span class="chip st-ok">{{icon "badge-check"}} Data kelahiran siap kirim SATUSEHAT</span>{{else}}<span class="chip st-do">{{icon "info"}} Data kelahiran belum siap kirim: {{range $i, $g := .Kurang}}{{if $i}}; {{end}}{{$g.Pesan}}{{end}}</span>{{end}}{{range .Peringatan}}<br><span class="chip st-do">{{icon "info"}} {{.}}</span>{{end}}{{end}}{{end}}
     {{if $bayi.SHK}}<br><span class="chip st-do">Sampel SHK: {{$.M.LabelPoned "shk_status" $bayi.SHK.Status}} (umur {{$bayi.SHK.UmurJam}} jam)</span>{{end}}
     {{if $bayi.Hidup}}<div class="row-actions"><a class="btn btn-sm btn-ghost" href="/rme/ranap/{{$.R.ID}}/skl/{{$bi}}">{{icon "file-text"}} Keterangan Lahir</a></div>{{end}}
 

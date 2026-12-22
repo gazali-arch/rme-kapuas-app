@@ -513,7 +513,12 @@ func pesan(err error) string {
 	}
 	aman := []error{ErrTidakAda, ErrTerkunci, ErrBukanSPR, ErrSudahMasuk, ErrBedTerpakai, ErrBedTidakAda, ErrWajib, ErrPilihan, ErrTTV,
 		ErrIndeks, ErrSudahVerif, ErrBukanLisan, ErrObatHenti, ErrPerluAPS, ErrDxPulang, ErrBukanRanap, ErrPasienTakAda, ErrBukanUnitAsal,
-		ErrJawaban, errBukanDokter, ErrAngka, ErrWaktu, ErrBukanKebidanan, ErrKlaimSiap, ErrKlaimBelumPulang, ErrKlaimTarif, ErrKlaimBelumLengkap, ErrKlaimNilai, ErrBayi, ErrSKLTerbit, ErrSKLData, ErrBayiMati, ErrSHKWaktu, ErrKosong, ErrBukanUGD, ErrUGDSelesai, ErrKategoriTriase, ErrKeluhan, auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi}
+		ErrJawaban, errBukanDokter, ErrAngka, ErrWaktu, ErrBukanKebidanan, ErrKlaimSiap, ErrKlaimBelumPulang, ErrKlaimTarif, ErrKlaimBelumLengkap, ErrKlaimNilai, ErrBayi, ErrSKLTerbit, ErrSKLData, ErrBayiMati, ErrSHKWaktu, ErrNamaBayiDraf, ErrNIKKelahiran, ErrNomorTRX, ErrKosong, ErrBukanUGD, ErrUGDSelesai, ErrKategoriTriase, ErrKeluhan, auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi}
+	for _, a := range []error{ErrNIKKelahiran, ErrNomorTRX} { // galat per kolom: sertakan nama isian
+		if errors.Is(err, a) {
+			return err.Error() + "."
+		}
+	}
 	for _, a := range aman {
 		if errors.Is(err, a) {
 			m := a.Error()

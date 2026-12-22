@@ -49,6 +49,8 @@ type Master struct {
 	Poned     map[string][]Opsi
 	Nifas     []Opsi
 	Batas     map[string]Batas
+	// Kelahiran adalah kode SATUSEHAT Data Kelahiran per variabel (data/poned/kelahiran-satusehat.csv).
+	Kelahiran map[string]KodeKelahiran
 }
 
 // kelompok pilihan yang wajib ada.
