@@ -417,11 +417,14 @@ func (h *Handler) periksa(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if ModeSehat(row.K) {
-		h.render(w, http.StatusOK, "rajal_sehat", "layout", h.halamanSehat(row, b))
+		d := h.halamanSehat(row, b)
+		h.catatAksesSensitifKunjungan(r, row.K.ID, d.E)
+		h.render(w, http.StatusOK, "rajal_sehat", "layout", d)
 		return
 	}
 	if ModeCKG(row.K) {
 		d := h.halamanCKG(row, b)
+		h.catatAksesSensitifKunjungan(r, row.K.ID, d.E)
 		if v := r.URL.Query().Get("pdf"); v == "tidak" || v == "gagal" || v == "syarat" {
 			d.PDF = v
 		}
@@ -1287,6 +1290,13 @@ func (h *Handler) catatAksesSensitif(r *http.Request, vid string, e Encounter, h
 	if len(jenis) > 0 {
 		h.s.Lk.Catat(h.oleh(r), "VIEW layar periksa", vid+" bagian sensitif: "+strings.Join(jenis, ", "))
 	}
+}
+
+// catatAksesSensitifKunjungan mencatat audit VIEW untuk layar Kunjungan Sehat dan CKG dengan aturan yang sama
+// seperti layar periksa biasa.
+func (h *Handler) catatAksesSensitifKunjungan(r *http.Request, vid string, e Encounter) {
+	hasil, _, _ := h.hasilLab(vid, e)
+	h.catatAksesSensitif(r, vid, e, hasil)
 }
 
 // hasilLab mengembalikan hasil laboratorium tervalidasi, nama analis, dan apakah ada order yang belum divalidasi.
