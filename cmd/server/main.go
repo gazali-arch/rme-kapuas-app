@@ -661,7 +661,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	peng.Routes(mux)
 
 	// Seluruh /rme/ wajib masuk. Izin diperiksa menurut peran aktif; awalan terpanjang menang (AGENTS 3.2).
-	handler := authSvc.Wajib(mux, "/rme/", []auth.Aturan{
+	handler := authSvc.Wajib(galatRamah(mux, rend), "/rme/", []auth.Aturan{
 		{Awalan: "/rme/unit", Izin: auth.IzinPengaturan},
 		{Awalan: auth.JalurSandi, Izin: ""}, // setiap akun yang masuk boleh mengganti kata sandinya
 		{Awalan: auth.JalurTOTP, Izin: ""},

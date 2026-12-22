@@ -22,6 +22,8 @@ type PenyimpanPIN interface {
 var (
 	ErrPINBelumAda = errors.New("PIN tanda tangan belum diatur; atur di Pengaturan → PIN tanda tangan")
 	ErrPINSalah    = errors.New("PIN tanda tangan tidak sesuai")
+	// ErrPINKosong membungkus ErrPINSalah agar pemeriksa lama tetap menganggapnya aman ditampilkan.
+	ErrPINKosong   = fmt.Errorf("isi PIN tanda tangan: %w", ErrPINSalah)
 	ErrPINDiblokir = errors.New("PIN salah 5 kali; coba lagi 15 menit lagi")
 	ErrPINFormat   = errors.New("PIN harus 6 digit angka dan tidak boleh berurutan atau berulang (mis. 123456, 111111)")
 )
@@ -101,6 +103,9 @@ func (s *Service) PunyaPIN(sess Session) bool {
 func (s *Service) CekPIN(sess Session, oleh audit.Pelaku, pin string) error {
 	if s.perPIN.Terblokir(sess.UserID) {
 		return ErrPINDiblokir
+	}
+	if strings.TrimSpace(pin) == "" {
+		return ErrPINKosong
 	}
 	p, err := s.penyimpanPIN()
 	if err != nil {
