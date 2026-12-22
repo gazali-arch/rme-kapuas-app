@@ -114,6 +114,9 @@ func (m *Master) muatPoned(fsys fs.FS) error {
 			return fmt.Errorf("poned/batas.csv: %s tidak ada", k)
 		}
 	}
+	if err := m.muatKelahiran(fsys); err != nil {
+		return fmt.Errorf("data kelahiran: %w", err)
+	}
 	return nil
 }
 

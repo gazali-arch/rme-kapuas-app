@@ -1,0 +1,20 @@
+versi,variabel,resource,sistem,kode,tampilan,sumber_app
+2026.1,jam_lahir,Observation,http://loinc.org,57715-5,Birth time,Bayi.Lahir (waktu lahir)
+2026.1,berat_lahir,Observation,http://loinc.org,8339-4,Birth weight Measured,Bayi.BB
+2026.1,panjang_lahir,Observation,http://loinc.org,89269-5,Body height Measured --at birth,Bayi.PB
+2026.1,lokasi_lahir,Observation,http://loinc.org,72150-6,Delivery location,Unit Puskesmas (nilai: organization-type 102)
+2026.1,lokasi_lahir_nilai,Observation,http://terminology.kemkes.go.id/CodeSystem/organization-type,102,Pusat Kesehatan Masyarakat,tetap untuk Puskesmas
+2026.1,penolong,Observation,http://terminology.kemkes.go.id/CodeSystem/clinical-term,OC000013,Penolong Persalinan,Catatan persalinan: penolong
+2026.1,penolong_dokter,Observation,http://snomed.info/sct,309343006,Physician Occupation,nilai contoh Postman untuk dokter; nilai bidan perlu konfirmasi
+2026.1,anak_ke,Observation,http://snomed.info/sct,365475008,Place in family order,Bayi.AnakKe
+2026.1,golongan_darah,Observation,http://loinc.org,883-9,ABO group [Type] in Blood,isian bayi golongan_darah
+2026.1,golongan_darah_rhesus,Observation,http://loinc.org,882-1,ABO and Rh group [Type] in Blood,isian bayi golongan_darah dan rhesus
+2026.1,ayah,RelatedPerson,http://terminology.hl7.org/CodeSystem/v3-RoleCode,NFTH,natural father,isian bayi nama_ayah dan nik_ayah
+2026.1,pelapor,RelatedPerson,http://terminology.kemkes.go.id,pelapor-kelahiran,Pelapor Kelahiran,isian bayi pelapor_nama dan pelapor_nik
+2026.1,tgl_lapor,Observation,http://terminology.kemkes.go.id,tgl-lapor-kelahiran,Tanggal lapor kelahiran,isian bayi tgl_lapor
+2026.1,saksi,RelatedPerson,http://terminology.kemkes.go.id,saksi-kelahiran,Saksi Kelahiran,isian bayi saksi1/saksi2 dan nik_saksi1/nik_saksi2
+2026.1,dok_buku_nikah,DocumentReference,http://terminology.kemkes.go.id,dokumen-buku-nikah,Dokumen Buku Nikah,isian bayi dok_buku_nikah
+2026.1,dok_surat_lahir,DocumentReference,http://terminology.kemkes.go.id,surat-lahir,Surat Keterangan Lahir,SKL yang diterbitkan
+2026.1,dok_surat_kuasa,DocumentReference,http://terminology.kemkes.go.id,surat-kuasa,Surat Kuasa,isian bayi dok_surat_kuasa
+2026.1,task_akta_lahir,Task,http://snomed.info/sct,444561001,Birth certificate,Task akta lahir (belum dikirim; outbox belum ada)
+2026.1,task_nomor_transaksi,Task,http://sys-ids.kemkes.go.id/task/transaction-number,TRX-,Awalan nomor transaksi balikan Task (format TRX-TahunBulanTanggal-GenerateNumber),isian bayi nomor_trx diisi petugas

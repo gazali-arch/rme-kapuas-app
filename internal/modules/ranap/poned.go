@@ -414,6 +414,9 @@ func (s *Store) SimpanBayi(ctx context.Context, id, unit string, idx int, form m
 	if err != nil {
 		return err
 	}
+	if g := s.M.ValidasiKelahiran(isi); len(g) > 0 {
+		return fmt.Errorf("%s: %w", s.M.labelBayi(g[0].Kolom), galatKelahiran(g[0].Kolom))
+	}
 	kunci := map[string]bool{}
 	for _, b := range s.M.BayiIsian {
 		if b.Kode == bagianSKL {
@@ -429,6 +432,20 @@ func (s *Store) SimpanBayi(ctx context.Context, id, unit string, idx int, form m
 		}
 		if b.Isian == nil {
 			b.Isian = map[string]string{}
+		}
+		if nomor, ok := isi["nomor_trx"]; ok && nomor != "" && nomor != b.Isian["nomor_trx"] {
+			nama := b.Isian["nama_bayi"]
+			if v, ada := isi["nama_bayi"]; ada {
+				nama = v
+			}
+			if nama == "" {
+				if pb, ok := s.Lk.PasienByID(b.PasienID); ok {
+					nama = pb.Nama
+				}
+			}
+			if NamaBayiDraf(nama) {
+				return ErrNamaBayiDraf
+			}
 		}
 		for k, v := range isi {
 			if b.SKL != nil && kunci[k] && b.Isian[k] != v {
