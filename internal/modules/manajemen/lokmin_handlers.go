@@ -17,6 +17,9 @@ import (
 var pesanLokmin = []error{ErrTerkunci, ErrTidakAda, ErrIsian, ErrJenisLokmin, ErrWaktuLokmin, ErrNotulenKurang, ErrBukanKapus, ErrPIN, ErrTautan}
 
 func pesanAmanLokmin(err error) string {
+	if errors.Is(err, auth.ErrPINKosong) {
+		return "Isi PIN tanda tangan."
+	}
 	for _, a := range pesanLokmin {
 		if errors.Is(err, a) {
 			m := a.Error()
