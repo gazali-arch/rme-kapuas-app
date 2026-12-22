@@ -217,6 +217,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	if sandi == "" && cfg.Staging() {
 		sandi = "demo"
 	}
+	auth.IzinkanKlinisTanpaUnit(cfg.Staging())
 	mem := auth.NewMemUsers()
 	if sandi != "" {
 		if mem, err = auth.DemoUsers(hasher, sandi); err != nil {
