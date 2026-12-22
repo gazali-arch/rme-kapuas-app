@@ -18,8 +18,12 @@ Tampil di bagian "Perawatan esensial dan data Keterangan Lahir" pada kartu bayi.
 `TRX-` (format `TRX-TahunBulanTanggal-GenerateNumber`), diisi petugas dari balikan Task. Galat tampil per kolom.
 
 ## Aturan AGENTS 8B.G.1
-`SiapKirimKelahiran` (kelahiran.go) menolak kesiapan bila nama bayi draf ("By. Ny." atau "Bayi Nyonya", tidak peka huruf besar,
-termasuk nama kosong). `SimpanBayi` juga menolak menyimpan `nomor_trx` selama nama bayi masih draf. Peringatan lunak: SKL belum
+`SiapKirimKelahiran` (kelahiran.go) menolak kesiapan bila nama bayi draf. Nama draf: setelah normalisasi (huruf kecil, titik jadi
+spasi, spasi ganda dirapikan) diawali token "by" atau "bayi" yang diikuti token tepat "ny" atau "nyonya" ("By. Ny. Sari", "Bayi Ny Sari",
+"BY.NY.", "Bayi Nyonya"); nama kosong juga draf. Nama asli seperti "By Nyoman" bukan draf. `SimpanBayi` menolak menyimpan `nomor_trx`
+selama nama bayi masih draf, dan menolak mengubah nama kembali menjadi draf saat `nomor_trx` sudah terisi. Kesiapan ini hanya untuk
+pengiriman SATUSEHAT; penerbitan SKL tidak diblokir olehnya. Validasi NIK/TRX di `SimpanBayi` hanya untuk nilai yang berubah dari yang
+tersimpan, jadi nilai lama (mis. NIK ayah teks bebas) yang dikirim ulang tidak ditolak. Peringatan lunak: SKL belum
 terbit, status buku nikah/surat kuasa belum dicatat, lewat 60 hari sejak lahir (UU 24/2013).
 
 ## Task akta lahir

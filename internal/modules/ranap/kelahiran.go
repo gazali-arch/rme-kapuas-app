@@ -61,19 +61,15 @@ func (m *Master) AwalanTRX() string {
 	return awalanTRXDasar
 }
 
-// NamaBayiDraf menyatakan nama masih berupa draf pendaftaran ("By. Ny. ..." atau "Bayi Nyonya ..."), tidak peka huruf besar.
-// Nama kosong juga dianggap draf karena belum ada nama untuk dikirim.
+// NamaBayiDraf menyatakan nama masih berupa draf pendaftaran: setelah normalisasi (huruf kecil, titik jadi spasi, spasi dirapikan)
+// diawali token "by" atau "bayi" yang diikuti token tepat "ny" atau "nyonya" (mis. "By. Ny. Sari", "BY.NY.", "Bayi Nyonya").
+// Nama asli seperti "By Nyoman" bukan draf. Nama kosong dianggap draf karena belum ada nama untuk dikirim.
 func NamaBayiDraf(nama string) bool {
-	n := strings.ToLower(strings.Join(strings.Fields(nama), " "))
-	if n == "" {
+	t := strings.Fields(strings.ToLower(strings.ReplaceAll(nama, ".", " ")))
+	if len(t) == 0 {
 		return true
 	}
-	for _, d := range []string{"by. ny.", "by.ny.", "by ny", "bayi nyonya", "bayi ny."} {
-		if strings.HasPrefix(n, d) {
-			return true
-		}
-	}
-	return false
+	return len(t) >= 2 && (t[0] == "by" || t[0] == "bayi") && (t[1] == "ny" || t[1] == "nyonya")
 }
 
 // nikSah menyatakan NIK 16 digit angka.

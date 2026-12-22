@@ -414,9 +414,6 @@ func (s *Store) SimpanBayi(ctx context.Context, id, unit string, idx int, form m
 	if err != nil {
 		return err
 	}
-	if g := s.M.ValidasiKelahiran(isi); len(g) > 0 {
-		return fmt.Errorf("%s: %w", s.M.labelBayi(g[0].Kolom), galatKelahiran(g[0].Kolom))
-	}
 	kunci := map[string]bool{}
 	for _, b := range s.M.BayiIsian {
 		if b.Kode == bagianSKL {
@@ -433,7 +430,23 @@ func (s *Store) SimpanBayi(ctx context.Context, id, unit string, idx int, form m
 		if b.Isian == nil {
 			b.Isian = map[string]string{}
 		}
-		if nomor, ok := isi["nomor_trx"]; ok && nomor != "" && nomor != b.Isian["nomor_trx"] {
+		// Hanya nilai yang berubah dari yang tersimpan yang divalidasi; nilai lama (mis. NIK teks bebas) yang dikirim ulang lolos.
+		berubah := map[string]string{}
+		for k, v := range isi {
+			if v != b.Isian[k] {
+				berubah[k] = v
+			}
+		}
+		if g := s.M.ValidasiKelahiran(berubah); len(g) > 0 {
+			return fmt.Errorf("%s: %w", s.M.labelBayi(g[0].Kolom), galatKelahiran(g[0].Kolom))
+		}
+		// Nomor TRX efektif (baru atau tersimpan) tidak boleh berdampingan dengan nama draf, termasuk bila nama diubah kembali ke draf.
+		nomor := b.Isian["nomor_trx"]
+		if v, ok := isi["nomor_trx"]; ok {
+			nomor = v
+		}
+		_, namaDikirim := isi["nama_bayi"]
+		if nomor != "" && (berubah["nomor_trx"] != "" || namaDikirim) {
 			nama := b.Isian["nama_bayi"]
 			if v, ada := isi["nama_bayi"]; ada {
 				nama = v

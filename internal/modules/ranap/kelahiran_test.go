@@ -38,6 +38,8 @@ func TestNamaBayiDraf(t *testing.T) {
 	for n, want := range map[string]bool{
 		"By. Ny. Sari": true, "by. ny. sari": true, "BY. NY. SARI": true, "  By.  Ny. Sari": true, "Bayi Nyonya Sari": true,
 		"bayi nyonya sari": true, "": true, "   ": true, "Aisyah Putri": false, "Bayu Nyoman": false,
+		"By Nyoman": false, "By. Nyoman Sari": false, "Bayi Nyoman": false, "Bayi Ny Sari": true, "By. Ny Sari": true, "BY.NY.": true,
+		"Bayi Nyonya": true, "by.ny.sari": true, "By": false, "Bayi": false,
 	} {
 		if got := ranap.NamaBayiDraf(n); got != want {
 			t.Errorf("NamaBayiDraf(%q) = %v, want %v", n, got, want)
@@ -138,5 +140,40 @@ func TestSimpanKelahiranValidasiDanTRX(t *testing.T) {
 	x, _ := s.Get(r.ID)
 	if b := x.Persalinan.Bayi[0]; b.Isian["nomor_trx"] != "TRX-20260310-0001" || b.Isian["pelapor_nik"] != "9271060312000001" {
 		t.Errorf("isian tidak tersimpan: %v", b.Isian)
+	}
+}
+
+func TestSimpanBayiNIKHanyaYangBerubah(t *testing.T) {
+	s, lk, u, r := rawatKebidanan(t)
+	ctx, oleh := context.Background(), audit.Sebagai("bidan")
+	lahir := lk.Now().Add(-3 * time.Hour).In(loket.WIB)
+	in := ranap.IsianBayi{Lahir: lahir.Format(ranap.FormatWaktu), JK: "P", Jenis: "TUNGGAL", AnakKe: "1", Gestasi: "39", BB: "3200", PB: "49", LK: "34", Keadaan: "HIDUP"}
+	if err := s.TambahBayi(ctx, r.ID, u.ID, in, "Bd. Uji", oleh); err != nil {
+		t.Fatal(err)
+	}
+	// Nilai lama teks bebas disimpan lewat jalur data yang sudah ada sebelum aturan 16 digit.
+	x, _ := s.Get(r.ID)
+	if err := s.SimpanBayi(ctx, r.ID, u.ID, 0, map[string][]string{"nama_ayah": {"Ardi"}}, oleh); err != nil {
+		t.Fatal(err)
+	}
+	_ = x
+	if err := s.SimpanBayiIsianMentah(ctx, r.ID, u.ID, 0, "nik_ayah", "62 03 01"); err != nil {
+		t.Fatal(err)
+	}
+	err := s.SimpanBayi(ctx, r.ID, u.ID, 0, map[string][]string{"nik_ayah": {"62 03 01"}, "nama_ayah": {"Ardianto"}}, oleh)
+	if err != nil {
+		t.Fatalf("nilai lama tak berubah ditolak: %v", err)
+	}
+	err = s.SimpanBayi(ctx, r.ID, u.ID, 0, map[string][]string{"nik_ayah": {"123"}}, oleh)
+	if !errors.Is(err, ranap.ErrNIKKelahiran) {
+		t.Errorf("NIK baru tak valid = %v", err)
+	}
+	// Nama diubah kembali ke draf saat TRX sudah terisi.
+	if err := s.SimpanBayi(ctx, r.ID, u.ID, 0, map[string][]string{"nama_bayi": {"Aisyah Putri"}, "nomor_trx": {"TRX-20260310-0001"}}, oleh); err != nil {
+		t.Fatal(err)
+	}
+	err = s.SimpanBayi(ctx, r.ID, u.ID, 0, map[string][]string{"nama_bayi": {"Bayi Ny Sari"}}, oleh)
+	if !errors.Is(err, ranap.ErrNamaBayiDraf) {
+		t.Errorf("nama kembali draf dengan TRX = %v", err)
 	}
 }
