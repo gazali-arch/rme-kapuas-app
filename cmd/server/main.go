@@ -249,6 +249,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		return nil, fmt.Errorf("siapkan autentikasi: %w", err)
 	}
 	authSvc.Audit = store.Catat
+	auth.PaksaSecure(!cfg.Staging())
 	authSvc.TOTP = pengaturTOTP
 	if pool != nil {
 		authSvc.Sessions.PakaiPenyimpan(&auth.PgSesi{Pool: pool})

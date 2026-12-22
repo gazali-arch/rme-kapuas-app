@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
@@ -253,11 +254,20 @@ func (s *Service) Keluar(id string) {
 // CookieSesi adalah nama cookie sesi.
 const CookieSesi = "rme-sesi"
 
-// Aman menyatakan apakah permintaan datang lewat HTTPS, langsung atau melalui proxy (Caddy) yang memasang
-// X-Forwarded-Proto. Dipakai untuk atribut Secure pada cookie: wajib di produksi (HTTPS), tetapi tidak dapat dipasang
-// pada uji lokal lewat http://127.0.0.1 karena peramban dan klien uji tidak akan mengirim cookie Secure lewat HTTP.
+// paksaSecure memaksa atribut Secure pada semua cookie yang memakai Aman. Diisi sekali saat server mulai
+// (PaksaSecure); di luar staging nilainya true.
+var paksaSecure atomic.Bool
+
+// PaksaSecure menetapkan apakah cookie wajib Secure walau permintaan tampak bukan HTTPS (mis. proxy tidak
+// meneruskan X-Forwarded-Proto). Panggil dengan !cfg.Staging() sebelum server menerima permintaan.
+func PaksaSecure(v bool) { paksaSecure.Store(v) }
+
+// Aman menyatakan apakah cookie harus Secure: selalu bila PaksaSecure(true) (di luar staging), selain itu bila
+// permintaan datang lewat HTTPS, langsung atau melalui proxy (Caddy) yang memasang X-Forwarded-Proto. Di staging
+// atribut Secure tidak dipasang pada http://127.0.0.1 karena peramban dan klien uji tidak mengirim cookie Secure
+// lewat HTTP.
 func Aman(r *http.Request) bool {
-	return r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+	return paksaSecure.Load() || r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
 }
 
 // Pasang menulis cookie sesi: HttpOnly dan SameSite=Strict (AGENTS 3.7); Secure bila lewat HTTPS.

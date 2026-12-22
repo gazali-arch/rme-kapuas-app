@@ -10,6 +10,11 @@ import (
 // CookieUnit menyimpan pilihan Puskesmas. Nilainya hanya dipakai bila akun memang ditugaskan di Puskesmas itu.
 const CookieUnit = "rme-unit"
 
+// PasangUnit menulis cookie pilihan Puskesmas: HttpOnly, SameSite=Strict, dan Secure menurut Aman.
+func PasangUnit(w http.ResponseWriter, r *http.Request, unitID string) {
+	http.SetCookie(w, &http.Cookie{Name: CookieUnit, Value: unitID, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: Aman(r), MaxAge: 86400 * 30}) // #nosec G124 -- Secure mengikuti Aman
+}
+
 // klinisTanpaUnit mengizinkan peran klinis tanpa Puskesmas (akun contoh staging dibuat tanpa Puskesmas). Diatur sekali
 // saat server mulai lewat IzinkanKlinisTanpaUnit; bawaan false (produksi menolak).
 var klinisTanpaUnit atomic.Bool
