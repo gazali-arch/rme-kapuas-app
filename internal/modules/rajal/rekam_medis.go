@@ -163,9 +163,16 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 	tambah := func(x loket.BarisUnit, enc Encounter) {
 		e := EntriRM{B: x.Baris, UnitNama: nama[x.UnitID], DiUnit: x.UnitID == b.Unit.ID, Jenis: x.K.Jenis, Waktu: x.K.Daftar}
 		e.Rinci = e.DiUnit || lintas
+		// Nakes Pustu hanya melihat rincian kunjungan di titik layanan desanya, juga pada rekam medis lintas.
+		luarDesa := e.Rinci && !h.bolehKunjungan(r, x.K)
+		if luarDesa {
+			e.Rinci = false
+		}
 		e.Pita = PitaKunjungan(x.K.PoliKode, d.Umur)
 		if !e.Rinci {
-			d.Lain++
+			if !luarDesa {
+				d.Lain++ // kunjungan Pustu di luar desa tidak dapat dibuka dengan alasan, jadi tidak dihitung
+			}
 			d.Entri = append(d.Entri, e)
 			return
 		}

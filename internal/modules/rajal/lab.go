@@ -198,6 +198,7 @@ func (c *Catalog) LabByKode(kode string) (LabDef, bool) {
 type HasilLabRingkas struct {
 	Nama, Nilai, Satuan, Rujukan, Tanda string
 	Kritis                              bool
+	Sensitif                            bool // dari katalog lab; hanya diberi label di rekam medis, hasil tidak disembunyikan
 }
 
 // PengisiPoCT mengisi dan membaca hasil PoCT yang dikerjakan nakes Pustu sendiri (dipenuhi modul lab). Hasil langsung

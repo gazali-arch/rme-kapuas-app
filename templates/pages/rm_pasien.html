@@ -53,7 +53,7 @@
         {{with .Vaksin}}<dt>Imunisasi</dt><dd>{{.}}</dd>{{end}}
         {{if .Resep}}<dt>Obat</dt><dd><ul class="plain">{{range .Resep}}<li>{{.Nama}}{{with .Dosis}} · {{.}}{{end}}{{with .Aturan}} · {{.}}{{end}} · <span class="mono">{{.Jumlah}}</span></li>{{end}}</ul></dd>{{end}}
         {{with .Rencana}}<dt>Rencana</dt><dd>{{.}}</dd>{{end}}
-        {{if .Lab}}<dt>Hasil lab</dt><dd><ul class="plain">{{range .Lab}}<li>{{.Nama}} <span class="mono">{{.Nilai}}</span>{{with .Satuan}} {{.}}{{end}} {{template "lab_tanda" .Tanda}}</li>{{end}}</ul>{{with .LabOleh}}<span class="muted small">Divalidasi {{.}}</span>{{end}}</dd>{{end}}
+        {{if .Lab}}<dt>Hasil lab</dt><dd><ul class="plain">{{range .Lab}}<li>{{.Nama}} <span class="mono">{{.Nilai}}</span>{{with .Satuan}} {{.}}{{end}} {{template "lab_tanda" .Tanda}}{{if .Sensitif}} <span class="muted small">sensitif</span>{{end}}</li>{{end}}</ul>{{with .LabOleh}}<span class="muted small">Divalidasi {{.}}</span>{{end}}</dd>{{end}}
         {{if .Hasil}}<dt>Hasil CKG</dt><dd><ul class="plain">{{range .Hasil}}<li>{{.Pemeriksaan}}{{with .Nilai}} <span class="mono small">{{.}}</span>{{end}}: {{if .Abnormal}}<span class="chip st-wait">{{.Hasil}}</span>{{else}}<span class="chip st-ok">{{.Hasil}}</span>{{end}}</li>{{end}}</ul></dd>{{end}}
       </dl>
       {{if and (not .Keluhan) (not .Dx) (not .Resep) (not .Hasil) (not .Lab) (not .TindakanTerstruktur) (not .TTV) (not .Vaksin)}}<p class="muted small">Belum ada isian pemeriksaan.</p>{{end}}
