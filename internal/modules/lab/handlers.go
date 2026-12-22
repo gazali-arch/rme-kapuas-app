@@ -263,6 +263,9 @@ func pesan(err error) string {
 	if errors.As(err, &en) {
 		return strings.ToUpper(en.Error()[:1]) + en.Error()[1:] + "."
 	}
+	if errors.Is(err, auth.ErrPINKosong) {
+		return "Isi PIN tanda tangan."
+	}
 	for _, aman := range []error{ErrTervalidasi, ErrTanpaOrder, ErrBelumLengkap, auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi} {
 		if errors.Is(err, aman) {
 			m := aman.Error()

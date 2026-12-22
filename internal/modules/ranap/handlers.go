@@ -508,6 +508,9 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request) {
 var errBukanDokter = errors.New("verifikasi instruksi lisan hanya oleh dokter (DPJP)")
 
 func pesan(err error) string {
+	if errors.Is(err, auth.ErrPINKosong) {
+		return "Isi PIN tanda tangan."
+	}
 	aman := []error{ErrTidakAda, ErrTerkunci, ErrBukanSPR, ErrSudahMasuk, ErrBedTerpakai, ErrBedTidakAda, ErrWajib, ErrPilihan, ErrTTV,
 		ErrIndeks, ErrSudahVerif, ErrBukanLisan, ErrObatHenti, ErrPerluAPS, ErrDxPulang, ErrBukanRanap, ErrPasienTakAda, ErrBukanUnitAsal,
 		ErrJawaban, errBukanDokter, ErrAngka, ErrWaktu, ErrBukanKebidanan, ErrKlaimSiap, ErrKlaimBelumPulang, ErrKlaimTarif, ErrKlaimBelumLengkap, ErrKlaimNilai, ErrBayi, ErrSKLTerbit, ErrSKLData, ErrBayiMati, ErrSHKWaktu, ErrKosong, ErrBukanUGD, ErrUGDSelesai, ErrKategoriTriase, ErrKeluhan, auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi}

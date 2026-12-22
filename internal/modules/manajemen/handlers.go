@@ -304,6 +304,9 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request) {
 				pesan = a.Error()
 			}
 		}
+		if errors.Is(err, auth.ErrPINKosong) {
+			pesan = "isi PIN tanda tangan"
+		}
 		if pesan == "" {
 			log.Printf("perencanaan P1: %v", err)
 			pesan = "perubahan belum tersimpan karena gangguan; coba lagi"
