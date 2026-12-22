@@ -20,9 +20,9 @@ setelah ganti peran diabaikan, dan `UnitID` jatuh ke Puskesmas peran aktif.
 ## Pilihan untuk peran klinis tanpa Puskesmas
 Penugasan klinis tanpa `FacilityID` di produksi adalah data salah (akan lolos ke semua Puskesmas), jadi ditolak.
 Akun contoh `DemoUsers` memang dibuat tanpa Puskesmas dan banyak tes memakai `/rme/unit?u=pkm-mantangai`, jadi
-dibiarkan. Penanda akun contoh adalah awalan ID `demo-`. Sesi disimpan di database tanpa bidang tambahan, sehingga
-bidang bendera di `Session` akan hilang setelah server mulai ulang. `DemoUsers` hanya dipanggil saat
-`APP_ENV=staging`. Akun database sebaiknya tidak memakai ID berawalan `demo-`.
+dibiarkan hanya di staging: server memanggil `auth.IzinkanKlinisTanpaUnit(cfg.Staging())` saat mulai. Penanda awal
+berupa awalan ID `demo-` dibatalkan karena akun contoh yang disalin ke PostgreSQL memakai ID baru (uji `migrasi`
+gagal di CI).
 
 ## Batas yang diketahui
 - `Sessions.SetPeran` memilih penugasan pertama dengan kode peran yang sama. Bila satu akun punya peran yang sama di

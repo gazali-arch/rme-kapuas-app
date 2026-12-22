@@ -39,12 +39,14 @@ func TestUnitMengikutiPeranAktif(t *testing.T) {
 
 func TestUnitTanpaPuskesmas(t *testing.T) {
 	klinis := auth.Session{UserID: "u-2", Aktif: auth.Penugasan{Peran: "dokter"}}
+	auth.IzinkanKlinisTanpaUnit(false)
 	if klinis.BolehUnit("pkm-a") {
-		t.Error("peran klinis tanpa Puskesmas (akun nyata) harus ditolak")
+		t.Error("produksi: peran klinis tanpa Puskesmas harus ditolak")
 	}
-	contoh := auth.Session{UserID: "demo-dokter1", Aktif: auth.Penugasan{Peran: "dokter"}}
-	if !contoh.BolehUnit("pkm-a") {
-		t.Error("akun contoh staging harus tetap bebas memilih unit")
+	auth.IzinkanKlinisTanpaUnit(true)
+	t.Cleanup(func() { auth.IzinkanKlinisTanpaUnit(false) })
+	if !klinis.BolehUnit("pkm-a") {
+		t.Error("staging: akun contoh tanpa Puskesmas harus tetap bebas memilih unit")
 	}
 	dinkes := auth.Session{UserID: "u-3", Aktif: auth.Penugasan{Peran: "dinkes_bidang"}}
 	if !dinkes.BolehUnit("pkm-a") {

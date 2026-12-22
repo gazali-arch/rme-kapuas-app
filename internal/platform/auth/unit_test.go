@@ -31,6 +31,8 @@ func TestUnitMenurutPenugasan(t *testing.T) {
 	if got := minta("", &s); got != "pkm-palingkau" {
 		t.Errorf("tanpa cookie harus memakai Puskesmas penugasan, dapat %q", got)
 	}
+	auth.IzinkanKlinisTanpaUnit(true)
+	t.Cleanup(func() { auth.IzinkanKlinisTanpaUnit(false) })
 	bebas := auth.Session{UserID: "demo-dokter1", Penugasan: []auth.Penugasan{{Peran: "dokter"}}, Aktif: auth.Penugasan{Peran: "dokter"}}
 	if got := minta("pkm-mantangai", &bebas); got != "pkm-mantangai" {
 		t.Errorf("akun tanpa batas Puskesmas memakai pilihan cookie, dapat %q", got)

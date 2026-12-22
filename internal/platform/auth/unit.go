@@ -2,7 +2,7 @@ package auth
 
 import (
 	"net/http"
-	"strings"
+	"sync/atomic"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
@@ -10,11 +10,13 @@ import (
 // CookieUnit menyimpan pilihan Puskesmas. Nilainya hanya dipakai bila akun memang ditugaskan di Puskesmas itu.
 const CookieUnit = "rme-unit"
 
-// awalanIDContoh adalah awalan ID akun yang dibuat DemoUsers (hanya APP_ENV=staging). Akun dari database memakai ID lain.
-const awalanIDContoh = "demo-"
+// klinisTanpaUnit mengizinkan peran klinis tanpa Puskesmas (akun contoh staging dibuat tanpa Puskesmas). Diatur sekali
+// saat server mulai lewat IzinkanKlinisTanpaUnit; bawaan false (produksi menolak).
+var klinisTanpaUnit atomic.Bool
 
-// akunContoh menyatakan apakah sesi milik akun contoh staging.
-func (s Session) akunContoh() bool { return strings.HasPrefix(s.UserID, awalanIDContoh) }
+// IzinkanKlinisTanpaUnit diatur true hanya di lingkungan uji (APP_ENV=staging). Akun contoh yang disalin ke database
+// memakai ID baru, sehingga penanda harus berasal dari lingkungan, bukan dari ID akun.
+func IzinkanKlinisTanpaUnit(boleh bool) { klinisTanpaUnit.Store(boleh) }
 
 // BolehUnit menyatakan apakah peran AKTIF boleh bekerja di Puskesmas id (AGENTS 3.6: izin hanya dari peran aktif).
 // Penugasan peran lain milik akun yang sama tidak dihitung.
@@ -27,7 +29,7 @@ func (s Session) BolehUnit(id string) bool {
 		return a.FacilityID == id
 	}
 	if Boleh(a.Peran, IzinPeriksa) {
-		return s.akunContoh()
+		return klinisTanpaUnit.Load()
 	}
 	return true
 }
