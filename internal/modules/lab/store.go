@@ -319,7 +319,7 @@ func (s *Store) HasilTervalidasi(vid string) ([]rajal.HasilLabRingkas, string, b
 	var out []rajal.HasilLabRingkas
 	for _, x := range h.Item {
 		d, _ := s.rj.Cat.LabByKode(x.Kode)
-		out = append(out, rajal.HasilLabRingkas{Nama: d.Nama, Nilai: x.Nilai, Satuan: d.Satuan, Rujukan: d.TeksRujukan(jk), Tanda: x.Tanda, Kritis: rajal.Kritis(x.Tanda)})
+		out = append(out, rajal.HasilLabRingkas{Nama: d.Nama, Nilai: x.Nilai, Satuan: d.Satuan, Rujukan: d.TeksRujukan(jk), Tanda: x.Tanda, Kritis: rajal.Kritis(x.Tanda), Sensitif: d.Sensitif})
 	}
 	return out, h.ValidOleh, true
 }
