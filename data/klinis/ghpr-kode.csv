@@ -1,0 +1,41 @@
+versi,kelompok,sistem_satusehat,kode_satusehat,padanan_satusehat,label,sumber
+2026.1,hewan,http://snomed.info/sct,54121002,Monkey,Monyet,Postman 46 GHPR (Hewan Penular Rabies Penggigit)
+2026.1,hewan,,,,Anjing,perlu konfirmasi: tidak ada kode di Postman 46 maupun playbook GHPR
+2026.1,hewan,,,,Kucing,perlu konfirmasi: tidak ada kode di Postman 46 maupun playbook GHPR
+2026.1,hewan,,,,Hewan lain,perlu konfirmasi: tidak ada kode di Postman 46 maupun playbook GHPR
+2026.1,ya_tidak,,,valueBoolean true,Ya,"Postman 46 GHPR (nilai boolean, tanpa kode)"
+2026.1,ya_tidak,,,valueBoolean false,Tidak,"Postman 46 GHPR (nilai boolean, tanpa kode)"
+2026.1,kategori_waktu_cuci,http://terminology.kemkes.go.id,TK000124,<12 jam,Kurang dari 12 jam,"Postman 46 GHPR (QuestionnaireResponse Cuci Luka Mandiri, linkId 1.3)"
+2026.1,kategori_waktu_cuci,,,,12 jam atau lebih,perlu konfirmasi: tidak ada kode di Postman 46 maupun playbook GHPR
+2026.1,pekerjaan,http://snomed.info/sct,36625000,Livestock worker,Pekerja peternakan,Postman 46 GHPR (Observation Pekerjaan)
+2026.1,pekerjaan,,,,Pekerjaan lain,perlu konfirmasi: tidak ada kode di Postman 46 maupun playbook GHPR
+2026.1,gejala,http://snomed.info/sct,225944008,Wound tenderness,Nyeri pada luka,Postman 46 GHPR (Condition Keluhan Utama)
+2026.1,gejala,http://snomed.info/sct,404640003,Dizziness,Pusing,Postman 46 GHPR (Condition Keluhan Penyerta)
+2026.1,gejala,http://snomed.info/sct,386661006,Fever,Demam,Postman 46 GHPR (Condition Keluhan Penyerta)
+2026.1,lokasi_luka,http://snomed.info/sct,89545001,Face structure,Wajah,Postman 46 GHPR (Observation Skrining Luka (Wajah))
+2026.1,lokasi_luka,http://snomed.info/sct,14975008,Forearm structure,Lengan bawah,Postman 46 GHPR (Observation Skrining Luka (Tangan))
+2026.1,lokasi_luka,,,,Lokasi lain,perlu konfirmasi: tidak ada kode di Postman 46 maupun playbook GHPR
+2026.1,kategori_luka,,,,Kategori 1,perlu konfirmasi: tidak ada kode di Postman 46 maupun playbook GHPR. Postman 46 hanya memuat kategori 3; aplikasi tidak menjabarkan atau menyarankan kategori
+2026.1,kategori_luka,,,,Kategori 2,perlu konfirmasi: tidak ada kode di Postman 46 maupun playbook GHPR. Postman 46 hanya memuat kategori 3; aplikasi tidak menjabarkan atau menyarankan kategori
+2026.1,kategori_luka,http://terminology.kemkes.go.id,TK000120,Animal bite/rabies wound category 3,Kategori 3,Postman 46 GHPR (Observation Skrining Luka)
+2026.1,var_ke,,,protocolApplied.doseNumberPositiveInt 1 dan 2 (dua suntikan pada hari yang sama),VAR ke-1 (Hari 0),Postman 46 GHPR (Immunization VAR ke 1 (Hari 0) - dosis 1 dan dosis 2)
+2026.1,var_ke,,,protocolApplied.doseNumberPositiveInt 3,VAR ke-2 (Hari 7),Postman 46 GHPR (Variasi Kasus: Immunization VAR ke 2 (Hari 7) - dosis 3)
+2026.1,var_ke,,,protocolApplied.doseNumberPositiveInt 4,VAR ke-3 (Hari 21-28),Postman 46 GHPR (Variasi Kasus: Immunization VAR ke 3 (Hari 21-28) - dosis 4)
+2026.1,var_lokasi,http://terminology.hl7.org/CodeSystem/v3-ActSite,LUA,left upper arm,Lengan atas kiri,Postman 46 GHPR (Immunization VAR ke 1 dosis 1)
+2026.1,var_lokasi,http://terminology.hl7.org/CodeSystem/v3-ActSite,RUA,right upper arm,Lengan atas kanan,Postman 46 GHPR (Immunization VAR ke 1 dosis 2)
+2026.1,var_vaksin,http://sys-ids.kemkes.go.id/kfa,93001589,"Vaksin Lyssavirus rabies Wistar Strain Pm-1503-3M 3,25 IU Serbuk Injeksi (VERORAB)","VERORAB (Wistar Strain Pm-1503-3M 3,25 IU serbuk injeksi)","Postman 46 GHPR (Immunization VAR; padanan lain: KFA VG90 RABIES, CVX 18)"
+2026.1,var_vaksin,,,,Vaksin lain,perlu konfirmasi: tidak ada kode di Postman 46 maupun playbook GHPR
+2026.1,ref_var,http://hl7.org/fhir/sid/cvx,18,"rabies, intramuscular injection",Vaksin rabies CVX,Postman 46 GHPR (Immunization VAR)
+2026.1,ref_var,http://sys-ids.kemkes.go.id/kfa,VG90,RABIES,Vaksin rabies KFA VG90,Postman 46 GHPR (Immunization VAR)
+2026.1,ref_var,http://www.whocc.no/atc,inj.intramuscular,Injection Intramuscular,Rute intramuskular,Postman 46 GHPR (Immunization VAR; MedicationRequest SAR)
+2026.1,ref_var,http://terminology.kemkes.go.id/CodeSystem/immunization-reason,IM-Khusus,Imunisasi Program Khusus,Alasan imunisasi VAR,Postman 46 GHPR (Immunization VAR)
+2026.1,ref_var,http://snomed.info/sct,107733003,Introduction procedure,Kategori prosedur pemberian VAR,Postman 46 GHPR (Procedure Pemberian VAR)
+2026.1,ref_var,http://hl7.org/fhir/sid/icd-9-cm,99.44,Vaccination against rabies,Kode prosedur ICD-9-CM pemberian VAR,Postman 46 GHPR (Procedure Pemberian VAR)
+2026.1,ref_sar,http://snomed.info/sct,117085001,"Administration of Rabies immune globulin, human",Prosedur pemberian SAR,Postman 46 GHPR (Procedure Pemberian SAR)
+2026.1,ref_sar,http://hl7.org/fhir/sid/icd-9-cm,99.29,Injection or infusion of other therapeutic or prophylactic substance,Kode prosedur ICD-9-CM pemberian SAR,Postman 46 GHPR (Procedure Pemberian SAR)
+2026.1,ref_sar,http://sys-ids.kemkes.go.id/kfa,93001637,"Serum Anti Lysavirus Rabies Human Immunoglobulin 300 IU/mL Larutan Injeksi (HYPERRAB, 1 mL)",Produk SAR HYPERRAB 1 mL,"Postman 46 GHPR (MedicationRequest, MedicationDispense, MedicationAdministration)"
+2026.1,ref_sar,http://sys-ids.kemkes.go.id/kfa,91000705,"Rabies Immune Globulin, Human",Zat aktif SAR,Postman 46 GHPR (MedicationRequest)
+2026.1,ref_dx,http://hl7.org/fhir/sid/icd-10,Z20.3,Contact with and exposure to rabies,Diagnosis kontak dan pajanan rabies,Postman 46 GHPR (Condition Diagnosis; ServiceRequest Rawat Inap)
+2026.1,ref_luka,http://snomed.info/sct,57028002,Multiple wounds,Luka multipel,Postman 46 GHPR (Observation Skrining Luka)
+2026.1,ref_luka,http://terminology.kemkes.go.id/CodeSystem/location-type,LT000012,Alamat kejadian gigitan hewan penular rabies,Alamat kejadian gigitan,"Postman 46 GHPR (Observation Skrining Luka, contained Location)"
+2026.1,ref_cuci,http://snomed.info/sct,225150002,Cleaning wound,Cuci luka di fasyankes,Postman 46 GHPR (Procedure Cuci Luka di Fasyankes; kategori SNOMED 385942004 Wound care management)

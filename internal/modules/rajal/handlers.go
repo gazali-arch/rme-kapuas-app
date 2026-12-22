@@ -307,6 +307,7 @@ type periksaPage struct {
 	Askep     *halamanAskep     // asuhan keperawatan (contoh)
 	TB        *halamanTB        // skrining dan pencatatan terduga TB atau kasus TB
 	SMPK      *halamanSMPK      // Sertifikat Medis Penyebab Kematian bila cara keluar Meninggal
+	GHPR      *halamanGHPR      // gigitan hewan penular rabies
 	HIV       *halamanHIV       // konseling dan tes HIV serta skrining IMS (data sensitif)
 	Templates []Template
 	Warn      []Peringatan
@@ -367,6 +368,7 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	d.Askep = h.s.Cat.halamanAskep(e)
 	d.SMPK = h.s.Cat.halamanSMPKDari(e, row.P, b.Now)
 	d.HIV = h.s.Cat.halamanHIVDari(e, row.P)
+	d.GHPR = h.s.Cat.halamanGHPRDari(e)
 	if row.K.TitikLayanan != "" && h.PoCT != nil && d.LabHasil == nil {
 		sementara := h.PoCT.NilaiPoCT(row.K.ID)
 		for _, k := range e.Multi["lab"] {
@@ -1041,6 +1043,7 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	warn = append(warn, h.s.Cat.PeringatanAskep(e)...)
 	warn = append(warn, h.s.Cat.PeringatanSMPK(e, row.P, b.Now)...)
 	warn = append(warn, h.s.Cat.PeringatanHIV(e, row.P)...)
+	warn = append(warn, h.s.Cat.PeringatanGHPR(e)...)
 	if _, _, tunggu := h.hasilLab(row.K.ID, e); tunggu {
 		warn = append(warn, Peringatan{"lab", "Order laboratorium belum ada hasil tervalidasi. Selesaikan sekarang bila hasil akan dibaca pada kunjungan kontrol.", "penunjang"})
 	}
