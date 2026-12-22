@@ -5,7 +5,7 @@
 {{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
 <section class="card pasien-bar" aria-label="Kunjungan">
   <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.NoRM}}</span></div>
-  <div class="small">{{.B.K.Nomor}} · {{.B.Poli.Nama}} · {{.B.K.Jenis}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
+  <div class="small">{{.B.K.Nomor}} · {{.B.Poli.NamaPublik}} · {{.B.K.Jenis}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
   <div>{{template "bayar_chip" .B.K.Bayar.Status}}</div>
 </section>
 <section class="card" aria-labelledby="h-rinci">

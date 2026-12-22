@@ -10,7 +10,7 @@
     {{range .Baris}}{{if ne .K.Status "BATAL"}}
     <tr>
       <td class="mono"><strong>{{.K.Nomor}}</strong></td>
-      <td>{{template "nama_pasien" .P}}<br><span class="muted small">{{.Poli.Nama}}</span></td>
+      <td>{{template "nama_pasien" .P}}<br><span class="muted small">{{.Poli.NamaPublik}}</span></td>
       <td>{{if eq .K.Penjamin "BPJS"}}BPJS{{else}}Umum{{end}}</td>
       <td class="r mono">{{rupiah .K.Bayar.Total}}</td>
       <td>{{template "bayar_chip" .K.Bayar.Status}}</td>

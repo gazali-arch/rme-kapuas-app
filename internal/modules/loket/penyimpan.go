@@ -88,6 +88,9 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool)
 		if len(tarif) == 0 {
 			return fmt.Errorf("muat tarif: tidak ada tarif yang berlaku pada %s", s.Now().Format("2006-01-02"))
 		}
+		if err := periksaSensitif(s.sensitif, tarif); err != nil {
+			return fmt.Errorf("muat tarif: %w", err)
+		}
 		s.Tarif = tarif
 	}
 	pas, kun, err := p.Muat(ctx, s.Now().Add(-JendelaMuat))

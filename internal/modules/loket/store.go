@@ -62,6 +62,9 @@ func NewStore(fsys fs.FS) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := periksaSensitif(sensitif, tarif); err != nil {
+		return nil, err
+	}
 	s := &Store{
 		Units: units, Desa: desa, Tarif: tarif, sensitif: sensitif, Titik: titik, Posyandu: pos,
 		pasien: map[string]*Pasien{}, kunjungan: map[string]*Kunjungan{},
@@ -418,8 +421,8 @@ func nakesSah(p Poli, nakes string) bool {
 // UraianGenerikLab menggantikan nama tes sensitif pada tampilan Kasir.
 const UraianGenerikLab = "Pemeriksaan laboratorium"
 
-// NamaTV adalah nama poli pada TV ruang tunggu. Poli sensitif memakai nama generik.
-func (p Poli) NamaTV() string {
+// NamaPublik adalah nama poli pada TV ruang tunggu dan layar kasir. Poli sensitif memakai nama generik.
+func (p Poli) NamaPublik() string {
 	if p.Sensitif {
 		return "Ruang Periksa"
 	}

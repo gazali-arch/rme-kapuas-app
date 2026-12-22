@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 	_ "time/tzdata" // zona waktu tertanam agar Asia/Jakarta tersedia di semua mesin
 )
@@ -84,6 +85,26 @@ func loadTarifSensitif(fsys fs.FS) (map[string]bool, error) {
 		}
 	}
 	return out, nil
+}
+
+// periksaSensitif memastikan setiap kode tarif sensitif ada di tarif aktif. Kode yang hilang membuat penyamaran
+// berhenti diam-diam, jadi server menolak start.
+func periksaSensitif(sensitif map[string]bool, tarif []Tarif) error {
+	ada := make(map[string]bool, len(tarif))
+	for _, t := range tarif {
+		ada[t.Kode] = true
+	}
+	var hilang []string
+	for k := range sensitif {
+		if !ada[k] {
+			hilang = append(hilang, k)
+		}
+	}
+	if len(hilang) > 0 {
+		sort.Strings(hilang)
+		return fmt.Errorf("kode tarif sensitif tidak ada di tarif aktif: %s", strings.Join(hilang, ", "))
+	}
+	return nil
 }
 
 func loadUnits(fsys fs.FS) ([]Unit, error) {
