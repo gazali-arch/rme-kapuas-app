@@ -78,15 +78,22 @@ masuk ulang setelah pembaruan. Tetap lakukan di luar jam sibuk karena layanan be
 
 ## 5. Cadangan
 
-Layanan `cadangan` menyimpan salinan database harian di `deploy/cadangan/` selama 14 hari. Layanan `uji-pulih`
-otomatis berjalan pada awal bulan berikutnya, memulihkan cadangan terbaru ke database sementara pada PostgreSQL yang
-sama, memeriksa tabel inti dan jumlah barisnya, lalu menghapus database sementara. Proses ini tidak menyalin isi
-cadangan ke luar server atau menampilkannya ke log. Hanya status, nama berkas, dan jumlah baris disimpan di
-`deploy/cadangan/uji-pulih-terakhir.txt`.
+Layanan `cadangan` membuat dua berkas per hari di `deploy/cadangan/`: dump database (`rme-*.dump.age`) dan arsip
+tar volume `brankasdata` (`brankas-*.tar.age`). Keduanya dienkripsi dengan kunci publik age (`BACKUP_AGE_RECIPIENT`
+di `.env`), jadi server tidak menyimpan kunci pembuka. Bila variabel kosong, cadangan tetap dibuat tanpa enkripsi
+(`.dump`/`.tar`) dan log layanan memberi peringatan. Salinan lokal disimpan `BACKUP_RETENSI_HARI` hari (bawaan 14).
+Salinan di luar server dengan retensi panjang belum ditentukan; lihat `docs/catatan-cadangan.md`.
+
+Layanan `uji-pulih` berjalan pada awal bulan berikutnya: memeriksa cadangan terbaru, memulihkannya ke database
+sementara, memeriksa tabel inti, jumlah baris, dan trigger penolak ubah/hapus, lalu menghapus database sementara.
+Tanpa kunci pembuka di server, uji ini hanya memeriksa kepala berkas age dan berstatus `SEBAGIAN`. Uji pulih penuh
+dilakukan dengan kunci pembuka sesuai `docs/catatan-cadangan.md`. Isi cadangan tidak ditampilkan ke log.
 
 ```bash
 cd ~/rme-kapuas-app/deploy
-# Jalankan uji secara manual bila diperlukan
+# Lihat peringatan/galat cadangan
+sudo docker compose --env-file .env logs cadangan | tail -20
+# Jalankan uji manual (status SEBAGIAN bila tanpa kunci pembuka)
 sudo docker compose --env-file .env exec -T uji-pulih /usr/local/bin/uji-pulih.sh
 # Lihat ringkasan (metadata dan jumlah baris saja)
 cat cadangan/uji-pulih-terakhir.txt

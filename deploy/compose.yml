@@ -53,26 +53,38 @@ services:
     depends_on:
       - app
 
-  # Cadangan harian format custom pg_dump, disimpan 14 hari di folder deploy/cadangan.
-  # Salin juga ke tempat lain (aturan 3-2-1); cadangan di server yang sama tidak menolong bila server hilang.
+  # Cadangan harian: pg_dump -Fc dan tar volume brankas, dienkripsi dengan kunci PUBLIK age (BACKUP_AGE_RECIPIENT).
+  # Kunci pembuka tidak ada di server. Bila BACKUP_AGE_RECIPIENT kosong, cadangan tetap dibuat tanpa enkripsi dan
+  # log memberi peringatan. Disimpan lokal BACKUP_RETENSI_HARI hari (bawaan 14) di deploy/cadangan.
+  # Salinan di luar server dengan retensi panjang belum ditentukan: lihat docs/catatan-cadangan.md.
   cadangan:
-    image: postgres:16
+    build:
+      context: .
+      dockerfile: cadangan.Dockerfile
+    image: rme-kapuas-cadangan:local
     restart: unless-stopped
     environment:
       PGHOST: db
       PGUSER: rme
       PGDATABASE: rme
       PGPASSWORD: ${DB_PASSWORD}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_RETENSI_HARI: ${BACKUP_RETENSI_HARI:-14}
     volumes:
       - ./cadangan:/cadangan
-    entrypoint: ["sh", "-c", "while true; do pg_dump -Fc -f /cadangan/rme-$$(date +%Y%m%d-%H%M).dump && find /cadangan -name '*.dump' -mtime +14 -delete; sleep 86400; done"]
+      - brankasdata:/data/brankas:ro
+      - ./cadangan.sh:/usr/local/bin/cadangan.sh:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/cadangan.sh"]
     depends_on:
       db:
         condition: service_healthy
 
   # Uji pulih lokal bulanan; hanya ringkasan status dan jumlah baris yang disimpan.
   uji-pulih:
-    image: postgres:16
+    build:
+      context: .
+      dockerfile: cadangan.Dockerfile
+    image: rme-kapuas-cadangan:local
     restart: unless-stopped
     environment:
       PGHOST: db
