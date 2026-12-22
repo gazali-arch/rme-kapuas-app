@@ -1,0 +1,21 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Judul}} · SIKDA-RME Kab. Kapuas</title>
+  <link rel="icon" href="data:,">
+  <script src="/static/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="app">
+<main class="container">
+  <div class="card empty" role="alert">
+    {{icon "search-x"}}
+    <h1>{{.Judul}}</h1>
+    <p class="muted">{{.Pesan}}</p>
+    <a class="btn btn-primary" href="{{.Tujuan}}">{{.Tombol}}</a>
+  </div>
+</main>
+</body>
+</html>{{end}}

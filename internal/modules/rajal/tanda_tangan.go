@@ -110,6 +110,9 @@ func (h *Handler) tandaTangan(r *http.Request, unitID, pasienID string) (*TandaT
 
 // pesanTTD mengubah galat tanda tangan menjadi pesan layar.
 func pesanTTD(err error) string {
+	if errors.Is(err, auth.ErrPINKosong) {
+		return "Isi PIN tanda tangan."
+	}
 	for _, aman := range []error{auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, ErrTanpaSesi} {
 		if errors.Is(err, aman) {
 			return aman.Error() + "."
