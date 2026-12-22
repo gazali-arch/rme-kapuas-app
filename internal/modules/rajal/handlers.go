@@ -36,6 +36,9 @@ type Handler struct {
 	Lab PembacaLab
 	// PoCT menyimpan hasil PoCT yang dikerjakan nakes Pustu. nil: kolom hasil PoCT tidak tampil (uji unit).
 	PoCT PengisiPoCT
+
+	// redamView mencegah entri audit VIEW sensitif yang sama dicatat berulang (lihat JendelaAuditView).
+	redamView peredamAudit
 }
 
 // oleh mengembalikan pelaku aksi untuk jejak aktivitas: akun, peran aktif, dan Puskesmas.
@@ -1271,6 +1274,7 @@ func (h *Handler) hasilCKG(row loket.Baris, now time.Time, e Encounter) ([]Hasil
 
 // catatAksesSensitif mencatat satu entri audit VIEW bila layar pemeriksaan memuat bagian sensitif (HIV, TB, atau
 // hasil lab tervalidasi yang sensitif). Target hanya menyebut kunjungan dan jenis bagian, tanpa isi atau nilai.
+// Entri yang sama dari pelaku yang sama tidak dicatat ulang selama JendelaAuditView.
 func (h *Handler) catatAksesSensitif(r *http.Request, vid string, e Encounter, hasil []HasilLabRingkas) {
 	var jenis []string
 	if HIVTerisi(e) {
@@ -1288,7 +1292,16 @@ func (h *Handler) catatAksesSensitif(r *http.Request, vid string, e Encounter, h
 		}
 	}
 	if len(jenis) > 0 {
-		h.s.Lk.Catat(h.oleh(r), "VIEW layar periksa", vid+" bagian sensitif: "+strings.Join(jenis, ", "))
+		pelaku := h.oleh(r)
+		id := pelaku.UserID
+		if id == "" {
+			id = pelaku.Username
+		}
+		bagian := strings.Join(jenis, ", ")
+		if !h.redamView.perlu(id + "|" + vid + "|" + bagian) {
+			return
+		}
+		h.s.Lk.Catat(pelaku, "VIEW layar periksa", vid+" bagian sensitif: "+bagian)
 	}
 }
 

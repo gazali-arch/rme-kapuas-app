@@ -22,3 +22,13 @@ Temuan audit (Sedang): membuka layar pemeriksaan yang memuat data sensitif tidak
 ## Tes
 
 `cmd/server/audit_sensitif_test.go`.
+
+## Peredaman entri VIEW berulang
+
+- Entri VIEW yang sama (pelaku `UserID` + kunjungan + jenis bagian sensitif) tidak dicatat ulang selama `JendelaAuditView` (`internal/modules/rajal/audit_ringkas.go`). Dengan ini muat ulang halaman tidak membanjiri jejak.
+- Nilai jendela 30 menit, sama dengan idle timeout sesi petugas (AGENTS 3.7): satu sesi aktif dihitung satu akses, akses setelah sesi kedaluwarsa dicatat lagi.
+- Pelaku lain, kunjungan lain, atau jenis bagian lain tetap menghasilkan entri baru.
+- Penyimpanan berupa peta di memori per `Handler`, dilindungi mutex, dibatasi 10.000 kunci (kunci kedaluwarsa dibuang lebih dulu). Setelah restart server, akses pertama dicatat lagi.
+- Ini hanya mengurangi duplikasi VIEW. Tidak ada entri `audit_logs` yang dihapus.
+- Jam dapat disuntik (`peredamAudit.sekarang`) untuk tes; tes: `internal/modules/rajal/audit_ringkas_test.go`.
+- Bagian "Batas" di atas: baris "Setiap muat ulang halaman menambah satu entri" digantikan oleh aturan ini.
