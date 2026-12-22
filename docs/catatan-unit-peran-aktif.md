@@ -37,3 +37,8 @@ gagal di CI).
 4. Ganti kembali ke dokter dengan cookie masih B: layar kembali ke A.
 5. Staging: masuk `dokter1`, buka `/rme/unit?u=pkm-mantangai`, harus berhasil. Masuk `dinkes1`: tetap bisa.
 6. Produksi: akun klinis tanpa Puskesmas tidak bisa memilih unit apa pun.
+
+## Revisi (uji migrasi CI)
+Di PostgreSQL, akun contoh ditugaskan di semua Puskesmas dengan peran yang sama (satu baris `user_roles` per
+Puskesmas). Aturan akhir: unit boleh dipilih bila ada penugasan dengan **kode peran yang sama dengan peran aktif** di
+unit itu. Penugasan peran lain tidak dihitung, jadi dokter@A + kapus@B tetap tidak bisa memakai B sebagai dokter.

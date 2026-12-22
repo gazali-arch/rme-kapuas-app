@@ -38,7 +38,7 @@ func TestUnitMengikutiPeranAktif(t *testing.T) {
 }
 
 func TestUnitTanpaPuskesmas(t *testing.T) {
-	klinis := auth.Session{UserID: "u-2", Aktif: auth.Penugasan{Peran: "dokter"}}
+	klinis := auth.Session{UserID: "u-2", Penugasan: []auth.Penugasan{{Peran: "dokter"}}, Aktif: auth.Penugasan{Peran: "dokter"}}
 	auth.IzinkanKlinisTanpaUnit(false)
 	if klinis.BolehUnit("pkm-a") {
 		t.Error("produksi: peran klinis tanpa Puskesmas harus ditolak")
@@ -48,8 +48,19 @@ func TestUnitTanpaPuskesmas(t *testing.T) {
 	if !klinis.BolehUnit("pkm-a") {
 		t.Error("staging: akun contoh tanpa Puskesmas harus tetap bebas memilih unit")
 	}
-	dinkes := auth.Session{UserID: "u-3", Aktif: auth.Penugasan{Peran: "dinkes_bidang"}}
+	dinkes := auth.Session{UserID: "u-3", Penugasan: []auth.Penugasan{{Peran: "dinkes_bidang"}}, Aktif: auth.Penugasan{Peran: "dinkes_bidang"}}
 	if !dinkes.BolehUnit("pkm-a") {
 		t.Error("peran non-klinis lingkup kabupaten tetap tidak dibatasi")
+	}
+}
+
+func TestUnitPeranSamaBeberapaPuskesmas(t *testing.T) {
+	a := auth.Penugasan{Peran: "dokter", FacilityID: "pkm-a"}
+	s := auth.Session{UserID: "u-4", Penugasan: []auth.Penugasan{a, {Peran: "dokter", FacilityID: "pkm-b"}, {Peran: "kapus", FacilityID: "pkm-c"}}, Aktif: a}
+	if !s.BolehUnit("pkm-b") {
+		t.Error("dokter yang ditugaskan di A dan B boleh memilih B")
+	}
+	if s.BolehUnit("pkm-c") {
+		t.Error("penugasan kapus di C tidak boleh dipakai saat peran aktif dokter")
 	}
 }

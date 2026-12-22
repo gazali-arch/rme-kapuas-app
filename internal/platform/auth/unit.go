@@ -20,18 +20,23 @@ func IzinkanKlinisTanpaUnit(boleh bool) { klinisTanpaUnit.Store(boleh) }
 
 // BolehUnit menyatakan apakah peran AKTIF boleh bekerja di Puskesmas id (AGENTS 3.6: izin hanya dari peran aktif).
 // Penugasan peran lain milik akun yang sama tidak dihitung.
-//   - Penugasan aktif ber-Puskesmas: hanya Puskesmas itu.
+//   - Hanya penugasan dengan kode peran yang sama dengan peran aktif yang dihitung; satu akun boleh memegang peran yang
+//     sama di beberapa Puskesmas (akun contoh di PostgreSQL ditugaskan di semua Puskesmas).
 //   - Penugasan aktif tanpa Puskesmas (lingkup kabupaten): tidak dibatasi untuk peran non-klinis. Peran dengan
 //     IzinPeriksa tanpa Puskesmas ditolak, kecuali akun contoh staging yang memang dibuat tanpa Puskesmas.
 func (s Session) BolehUnit(id string) bool {
-	a := s.Aktif
-	if a.FacilityID != "" {
-		return a.FacilityID == id
+	for _, p := range s.Penugasan {
+		if p.Peran != s.Aktif.Peran {
+			continue // penugasan peran lain milik akun yang sama tidak dihitung (AGENTS 3.6)
+		}
+		if p.FacilityID == id {
+			return true
+		}
+		if p.FacilityID == "" && (!Boleh(p.Peran, IzinPeriksa) || klinisTanpaUnit.Load()) {
+			return true
+		}
 	}
-	if Boleh(a.Peran, IzinPeriksa) {
-		return klinisTanpaUnit.Load()
-	}
-	return true
+	return false
 }
 
 // unitUtama mengembalikan Puskesmas penugasan aktif, atau kosong bila peran aktif tidak dibatasi.
