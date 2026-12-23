@@ -61,9 +61,14 @@ func (h *Handler) kelahiran(l Lingkup, awal, akhir time.Time) []KelahiranF19 {
 }
 
 // HitungF19 menyusun daftar kelahiran lingkup pada bulan. penuh menentukan identitas ditampilkan lengkap atau
-// disamarkan.
-func (h *Handler) HitungF19(l Lingkup, awal time.Time, penuh bool) []BarisF19 {
+// disamarkan. samarSensitif menyamarkan baris yang ibunya punya riwayat kunjungan sensitif (TB, HIV, poli sensitif)
+// hanya dengan karakter awal, untuk peran non-klinis.
+func (h *Handler) HitungF19(l Lingkup, awal time.Time, penuh, samarSensitif bool) []BarisF19 {
 	var out []BarisF19
+	var sens map[string]bool
+	if samarSensitif {
+		sens = h.pasienSensitif(l, awal.AddDate(0, 1, 0))
+	}
 	for _, x := range h.kelahiran(l, awal, awal.AddDate(0, 1, 0)) {
 		ibu, _ := h.rj.Lk.PasienByID(x.IbuID)
 		nama := strings.TrimSpace(x.NamaBayi)
@@ -72,12 +77,19 @@ func (h *Handler) HitungF19(l Lingkup, awal time.Time, penuh bool) []BarisF19 {
 		}
 		wilayah := "Desa " + ibu.Desa + ", Kec. " + h.kecamatan(ibu.Desa) + ", Kab. Kapuas, Kalimantan Tengah"
 		b := BarisF19{JK: x.JK, NKK: "–", Lahir: x.Lahir.In(loket.WIB), Gestasi: "–", BBTB: "–", Hasil: "Normal"}
-		if penuh {
+		switch {
+		case sens[x.IbuID]:
+			b.Nama, b.Orangtua = loket.SamarkanNamaAwal(nama), loket.SamarkanNamaAwal(ibu.Nama)
+			if a := strings.TrimSpace(x.NamaAyah); a != "" {
+				b.Orangtua += " dan " + loket.SamarkanNamaAwal(a)
+			}
+			b.Alamat = loket.SamarkanAlamatAwal(ibu.Alamat + ", " + wilayah)
+		case penuh:
 			b.Nama, b.Orangtua, b.Alamat = nama, ibu.Nama, ibu.Alamat+", "+wilayah
 			if a := strings.TrimSpace(x.NamaAyah); a != "" {
 				b.Orangtua += " dan " + a
 			}
-		} else {
+		default:
 			b.Nama, b.Orangtua, b.Alamat = loket.Pasien{Nama: nama}.NamaSamar(), ibu.NamaSamar(), wilayah
 			if a := strings.TrimSpace(x.NamaAyah); a != "" {
 				b.Orangtua += " dan " + loket.Pasien{Nama: a}.NamaSamar()
@@ -129,7 +141,7 @@ func (h *Handler) formulir19(w http.ResponseWriter, r *http.Request) {
 	d.Lingkup, d.Lingkups = h.lingkup(r, b.Unit)
 	d.Kueri = kueri(d.Bulan, d.Lingkup)
 	d.Penuh = identitasPenuh(r, d.Lingkup)
-	d.Baris = h.HitungF19(d.Lingkup, awal, d.Penuh)
+	d.Baris = h.HitungF19(d.Lingkup, awal, d.Penuh, samarkanSensitif(r))
 	h.rj.Lk.Catat(h.oleh(r), "VIEW Formulir 19 data kelahiran ("+jenisIdentitas(d.Penuh)+")", b.Unit.ID+" "+d.Bulan+" "+d.Lingkup.Kode)
 	if err := h.r.Render(w, http.StatusOK, "laporan_f19", "layout", d); err != nil {
 		log.Printf("render laporan_f19: %v", err)
@@ -142,7 +154,7 @@ func (h *Handler) formulir19XLSX(w http.ResponseWriter, r *http.Request) {
 	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
 	lk, _ := h.lingkup(r, b.Unit)
 	penuh := identitasPenuh(r, lk)
-	data, err := BuatXLSXF19(lk.Label, periode(awal), h.HitungF19(lk, awal, penuh))
+	data, err := BuatXLSXF19(lk.Label, periode(awal), h.HitungF19(lk, awal, penuh, samarkanSensitif(r)))
 	if err != nil {
 		log.Printf("Formulir 19 xlsx: %v", err)
 		http.Error(w, "Formulir 19 belum dapat disusun. Coba lagi.", http.StatusInternalServerError)

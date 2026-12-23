@@ -49,7 +49,9 @@ func umurTahunF15(p loket.Pasien, tgl time.Time) string {
 }
 
 // HitungF15 menyusun daftar kematian lingkup pada bulan: pemeriksaan selesai dengan cara keluar "Meninggal".
-func (h *Handler) HitungF15(l Lingkup, awal time.Time, penuh bool) []BarisF15 {
+// samarSensitif menyamarkan baris sensitif (TB, HIV, poli sensitif) hanya dengan karakter awal, termasuk diagnosisnya,
+// untuk peran non-klinis; baris biasa tidak berubah.
+func (h *Handler) HitungF15(l Lingkup, awal time.Time, penuh, samarSensitif bool) []BarisF15 {
 	var out []BarisF15
 	for _, b := range h.kunjungan(l, awal, awal.AddDate(0, 1, 0)) {
 		e := h.rj.Get(b.K.ID)
@@ -59,9 +61,18 @@ func (h *Handler) HitungF15(l Lingkup, awal time.Time, penuh bool) []BarisF15 {
 		x := BarisF15{Umur: umurTahunF15(b.P, b.K.Daftar), JK: b.P.JK, Tanggal: e.SelesaiAt.In(loket.WIB),
 			Tempat: h.rj.Lk.UnitByID(h.rj.Lk.UnitKunjungan(b.K.ID)).Nama + " (" + b.Poli.Nama + ")"}
 		desa := "Desa " + b.P.Desa + ", Kec. " + h.kecamatan(b.P.Desa) + ", Kab. Kapuas, Kalimantan Tengah"
-		if penuh {
+		sensitif := samarSensitif && (b.Poli.Sensitif || DxSensitif(e.Dx))
+		switch {
+		case sensitif:
+			x.NIK, x.Nama = loket.SamarkanNIKAwal(b.P.NIK), loket.SamarkanNamaAwal(b.P.Nama)
+			x.Alamat = loket.SamarkanAlamatAwal(b.P.Alamat + ", " + desa)
+			x.Tempat = h.rj.Lk.UnitByID(h.rj.Lk.UnitKunjungan(b.K.ID)).Nama + " (" + b.Poli.NamaPublik() + ")"
+			x.Diagnosa, x.ICD = teksDiagnosisSensitif, "—"
+			out = append(out, x)
+			continue
+		case penuh:
 			x.NIK, x.Nama, x.Alamat = b.P.NIK, b.P.Nama, b.P.Alamat+", "+desa
-		} else {
+		default:
 			x.NIK, x.Nama, x.Alamat = b.P.NIKMask(), b.P.NamaSamar(), desa
 		}
 		if len(e.Dx) > 0 {
@@ -94,7 +105,7 @@ func (h *Handler) formulir15(w http.ResponseWriter, r *http.Request) {
 	d.Lingkup, d.Lingkups = h.lingkup(r, b.Unit)
 	d.Kueri = kueri(d.Bulan, d.Lingkup)
 	d.Penuh = identitasPenuh(r, d.Lingkup)
-	d.Baris = h.HitungF15(d.Lingkup, awal, d.Penuh)
+	d.Baris = h.HitungF15(d.Lingkup, awal, d.Penuh, samarkanSensitif(r))
 	jenis := "samar"
 	if d.Penuh {
 		jenis = "lengkap"
@@ -111,7 +122,7 @@ func (h *Handler) formulir15XLSX(w http.ResponseWriter, r *http.Request) {
 	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
 	lk, _ := h.lingkup(r, b.Unit)
 	penuh := identitasPenuh(r, lk)
-	data, err := BuatXLSXF15(lk.Label, periode(awal), h.HitungF15(lk, awal, penuh))
+	data, err := BuatXLSXF15(lk.Label, periode(awal), h.HitungF15(lk, awal, penuh, samarkanSensitif(r)))
 	if err != nil {
 		log.Printf("Formulir 15 xlsx: %v", err)
 		http.Error(w, "Formulir 15 belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
