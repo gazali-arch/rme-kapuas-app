@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/antropometri"
 	"github.com/gazali-arch/rme-kapuas-app/internal/lansia"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 )
@@ -64,28 +65,9 @@ func loadAmbang(fsys fs.FS) (map[string][]Ambang, error) {
 }
 
 // Persepuluhan membaca angka desimal (koma atau titik, satu angka di belakang koma) menjadi persepuluhan bulat,
-// mis. "18,5" -> 185, "120" -> 1200. Tidak memakai float (AGENTS 12.3).
-func Persepuluhan(s string) (int, bool) {
-	s = strings.TrimSpace(strings.ReplaceAll(s, ",", "."))
-	if s == "" {
-		return 0, false
-	}
-	bulat, pecah, ada := strings.Cut(s, ".")
-	if len(pecah) > 1 || (ada && pecah == "") {
-		return 0, false
-	}
-	b, err := strconv.Atoi(bulat)
-	if err != nil || b < 0 {
-		return 0, false
-	}
-	p := 0
-	if pecah != "" {
-		if p, err = strconv.Atoi(pecah); err != nil {
-			return 0, false
-		}
-	}
-	return b*10 + p, true
-}
+// mis. "18,5" -> 185, "120" -> 1200. Tanpa tanda, tanpa luapan, tanpa float (AGENTS 12.3); aturan lengkap ada di
+// antropometri.Persepuluhan.
+func Persepuluhan(s string) (int, bool) { return antropometri.Persepuluhan(s) }
 
 func teksPersepuluhan(n int) string {
 	if n%10 == 0 {
