@@ -216,6 +216,9 @@ func (c *Catalog) PeringatanGHPR(e Encounter) []Peringatan {
 	f := e.Fields
 	var w []Peringatan
 	add := func(k, pesan string) { w = append(w, Peringatan{k, pesan, "ghpr"}) }
+	if len(c.GalatIsian("ghpr", e.Fields, e.Multi)) > 0 {
+		add("ghpr-galat", "GHPR: ada isian yang belum benar (lihat tanda galat di bawah kolom).")
+	}
 	if f["ghpr_hewan"] == "" {
 		add("ghpr-hewan", "GHPR: hewan penggigit belum dipilih.")
 	}

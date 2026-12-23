@@ -3,12 +3,16 @@ package rajal
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"html/template"
 	"log"
+	"mime"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/lansia"
@@ -20,7 +24,9 @@ import (
 )
 
 const (
-	peranCadangan = "dokter" // dipakai hanya bila tidak ada sesi (uji unit)
+	batasBadanSimpan = 1 << 20  // 1 MiB: batas badan kiriman simpan bagian
+	batasIsianSimpan = 4000     // karakter per isian tunggal
+	peranCadangan    = "dokter" // dipakai hanya bila tidak ada sesi (uji unit)
 )
 
 // Handler melayani layar Rawat Jalan pada ruang kerja RME Puskesmas.
@@ -716,14 +722,53 @@ func jangkar(s string) string {
 	return s
 }
 
-func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+// tolakSimpan menjawab penolakan awal simpan bagian: JSON untuk simpan otomatis (JS membaca JSON), halaman biasa untuk
+// tombol Simpan.
+func (h *Handler) tolakSimpan(w http.ResponseWriter, r *http.Request, status int, pesan string) {
+	if r.Header.Get("X-Autosave") == "1" {
+		h.tulisJSON(w, status, autosaveResp{Pesan: pesan})
 		return
 	}
+	h.kosong(w, r, status, pesan)
+}
+
+func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
+	// Hanya urlencoded yang dikenal (semua formulir bagian dan simpan otomatis memakainya). Jenis lain, termasuk JSON
+	// dan multipart, membuat PostForm kosong dan akan mengosongkan bagian.
+	if jenis, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || jenis != "application/x-www-form-urlencoded" {
+		h.tolakSimpan(w, r, http.StatusUnsupportedMediaType, "Jenis isi formulir tidak didukung.")
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, batasBadanSimpan)
+	if err := r.ParseForm(); err != nil {
+		var terlalu *http.MaxBytesError
+		if errors.As(err, &terlalu) {
+			h.tolakSimpan(w, r, http.StatusRequestEntityTooLarge, "Kiriman terlalu besar, belum disimpan.")
+			return
+		}
+		h.tolakSimpan(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	kunci := make([]string, 0, len(r.PostForm))
+	for k := range r.PostForm {
+		kunci = append(kunci, k)
+	}
+	sort.Strings(kunci)
 	single := map[string]string{}
-	for k, v := range r.PostForm {
-		if len(v) > 0 && len(v[0]) <= 4000 {
+	for _, k := range kunci {
+		v := r.PostForm[k]
+		for _, nilai := range v {
+			if utf8.RuneCountInString(nilai) > batasIsianSimpan && !h.s.Get(r.PathValue("vid")).Selesai {
+				// Jangan membuang diam-diam: nilai lama akan tertimpa kosong tanpa pemberitahuan.
+				nama := []rune(k)
+				if len(nama) > 60 {
+					nama = nama[:60]
+				}
+				h.ulang(w, r, fmt.Errorf("isian %q terlalu panjang (paling banyak %d karakter), belum disimpan", string(nama), batasIsianSimpan), r.PathValue("bagian"))
+				return
+			}
+		}
+		if len(v) > 0 {
 			single[k] = v[0]
 		}
 	}
