@@ -341,8 +341,8 @@ func TestDinkesAksesLintasTanpaDataPasien(t *testing.T) {
 			t.Fatalf("kontrol: Formulir 15 kapus1 (HTML dan sel xlsx) harus memuat NIK utuh")
 		}
 	}
-	// Kunjungan rumah: baris data harus ada untuk kapus1, dalam bentuk apa pun (lengkap atau berawalan 3 huruf),
-	// supaya tes tidak bergantung pada PR penyamaran yang mungkin sudah masuk.
+	// Kunjungan rumah: baris data harus ada untuk kapus1, dalam bentuk lengkap atau berawalan 3 huruf (baris sensitif
+	// Kapus disamarkan sejak #264), sehingga tes ini tidak bergantung pada isi penyamaran.
 	code, kr, _ := kp.get(t, "/rme/laporan/kunjungan-rumah", nil)
 	if code != http.StatusOK || !strings.Contains(kr, "<tr") || (!strings.Contains(kr, "Ahmad Fauzi Dummy") && !strings.Contains(kr, "Ahm")) {
 		t.Fatalf("kontrol: kapus1 kunjungan-rumah = %d, harus memuat baris dengan nama contoh (lengkap atau berawalan Ahm)", code)
