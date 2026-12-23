@@ -56,22 +56,37 @@ type Standar struct {
 // ErrDiLuarTabel dikembalikan bila umur atau panjang/tinggi badan di luar rentang tabel.
 var ErrDiLuarTabel = errors.New("di luar rentang tabel standar")
 
-// Persepuluhan membaca angka dengan paling banyak satu angka di belakang koma/titik menjadi persepuluhan bulat.
+// MaksBulatPersepuluhan adalah bagian bulat terbesar yang diterima Persepuluhan. Batas ini menjamin hasil
+// (paling banyak 10_000_009) dan perkalian lanjutan di pemanggil (mis. IMT: bb*1_000_000) tidak meluap int64.
+const MaksBulatPersepuluhan = 1_000_000
+
+// Persepuluhan membaca angka tak bertanda dengan paling banyak satu angka di belakang koma/titik menjadi
+// persepuluhan bulat ("18,5" -> 185). Hanya digit 0-9: tanda '+'/'-', spasi di dalam, huruf, dan bagian pecah
+// lebih dari satu digit ditolak. Bagian bulat di atas MaksBulatPersepuluhan ditolak (tanpa luapan). Spasi di
+// tepi dibuang. Tanpa float.
 func Persepuluhan(s string) (int, bool) {
 	s = strings.TrimSpace(strings.ReplaceAll(s, ",", "."))
 	bulat, pecah, ada := strings.Cut(s, ".")
-	if s == "" || len(pecah) > 1 || (ada && pecah == "") {
+	if bulat == "" || len(pecah) > 1 || (ada && pecah == "") {
 		return 0, false
 	}
-	b, err := strconv.Atoi(bulat)
-	if err != nil || b < 0 {
-		return 0, false
+	b := 0
+	for i := 0; i < len(bulat); i++ {
+		c := bulat[i]
+		if c < '0' || c > '9' {
+			return 0, false
+		}
+		b = b*10 + int(c-'0')
+		if b > MaksBulatPersepuluhan {
+			return 0, false
+		}
 	}
 	p := 0
 	if pecah != "" {
-		if p, err = strconv.Atoi(pecah); err != nil {
+		if pecah[0] < '0' || pecah[0] > '9' {
 			return 0, false
 		}
+		p = int(pecah[0] - '0')
 	}
 	return b*10 + p, true
 }
