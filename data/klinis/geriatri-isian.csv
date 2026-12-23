@@ -1,0 +1,24 @@
+versi,bagian,bagian_label,kode,label,jenis,pilihan,satuan,maks,kode_observasi,sumber
+2026.1,kognitif,Penurunan kognitif,minicog_ingat,Mini-Cog: mengingat tiga kata,pilihan,minicog_ingat,,,http://loinc.org|72234-8,Postman 42 Geriatri (Observation MiniCog)
+2026.1,kognitif,Penurunan kognitif,cdt_angka,CDT: semua angka jam terisi,pilihan,ya_tidak,,,http://loinc.org|79106-1,"Postman 42 Geriatri (Observation CDT-4, komponen; valueBoolean)"
+2026.1,kognitif,Penurunan kognitif,cdt_jarum,CDT: jarum menunjuk pukul 11.10,pilihan,ya_tidak,,,http://loinc.org|79107-9,"Postman 42 Geriatri (Observation CDT-4, komponen; valueBoolean)"
+2026.1,kognitif,Penurunan kognitif,cdt_skor,CDT: skor,bulat,,skor,2,http://loinc.org|79150-9,"Postman 42 Geriatri (Observation CDT-4, valueQuantity). perlu konfirmasi: skor 0 atau 2 dari web-kesehatan-lansia/SPEC.md 6.4; nama CDT-4 di Postman"
+2026.1,kognitif,Penurunan kognitif,cdt_interp,CDT: interpretasi,pilihan,cdt_interp,,,,"Postman 42 Geriatri (Observation CDT-4, interpretation)"
+2026.1,kognitif,Penurunan kognitif,minicog_total,Mini-Cog: skor total (0 sampai 5),bulat,,skor,5,http://loinc.org|72233-0,Postman 42 Geriatri (Observation Hasil Total MiniCog). Rentang web-kesehatan-lansia/SPEC.md 6.4
+2026.1,kognitif,Penurunan kognitif,minicog_interp,Mini-Cog: interpretasi,pilihan,interp_minicog,,,,"Postman 42 Geriatri (Observation Hasil Total MiniCog, interpretation)"
+2026.1,kognitif,Penurunan kognitif,amt_total,AMT: skor total (0 sampai 10),bulat,,skor,10,http://snomed.info/sct|446840000,Postman 42 Geriatri (Observation Hasil Total AMT). perlu konfirmasi: rentang dari 10 butir Kuesioner AMT (Q0043); ambang dan interpretasi tidak ada di sumber
+2026.1,kognitif,Penurunan kognitif,ad8_total,AD8-INA: skor total (0 sampai 8),bulat,,skor,8,http://loinc.org|71722-3,Postman 42 Geriatri (Observation Hasil Total AD8-INA). Rentang web-kesehatan-lansia/SPEC.md 6.4
+2026.1,kognitif,Penurunan kognitif,ad8_interp,AD8-INA: interpretasi,pilihan,interp_ad8,,,,"Postman 42 Geriatri (Observation Hasil Total AD8-INA, interpretation)"
+2026.1,mobilitas,Keterbatasan mobilitas,sppb_total,SPPB: skor total (0 sampai 12),bulat,,skor,12,http://snomed.info/sct|714283000,Postman 42 Geriatri (Observation SPBB). Rentang web-kesehatan-lansia/SPEC.md 6.5
+2026.1,mobilitas,Keterbatasan mobilitas,sppb_interp,SPPB: interpretasi,pilihan,interp_sppb,,,,"Postman 42 Geriatri (Observation SPBB, interpretation)"
+2026.1,nutrisi,Malnutrisi dan sarkopenia,mnasf_total,MNA-SF: skor total (0 sampai 14),bulat,,skor,14,http://terminology.kemkes.go.id|TK000195,Postman 42 Geriatri (Observation Hasil Total MNA-SF). Rentang web-kesehatan-lansia/SPEC.md 6.6
+2026.1,nutrisi,Malnutrisi dan sarkopenia,mnasf_interp,MNA-SF: interpretasi,pilihan,interp_mnasf,,,,"Postman 42 Geriatri (Observation Hasil Total MNA-SF, interpretation)"
+2026.1,nutrisi,Malnutrisi dan sarkopenia,lingkar_betis,Lingkar betis,desimal1,,cm,1000,http://loinc.org|8283-4,"Postman 42 Geriatri (Observation Lingkar Betis, valueQuantity cm)"
+2026.1,nutrisi,Malnutrisi dan sarkopenia,sarc_total,SARC-CalF: skor total (0 sampai 20),bulat,,skor,20,http://terminology.kemkes.go.id|TK000249,Postman 42 Geriatri (Observation Hasil Total SARC Calf). Rentang web-kesehatan-lansia/SPEC.md 6.2
+2026.1,nutrisi,Malnutrisi dan sarkopenia,sarc_interp,SARC-CalF: interpretasi,pilihan,interp_sarc,,,,"Postman 42 Geriatri (Observation Hasil Total SARC Calf, interpretation)"
+2026.1,kerentaan,Status fungsional dan kerentaan,iadl_total,IADL Lawton: skor total (0 sampai 8),bulat,,skor,8,http://loinc.org|69337-4,Postman 42 Geriatri (Observation IADL Lawton). Rentang web-kesehatan-lansia/SPEC.md 6.1
+2026.1,kerentaan,Status fungsional dan kerentaan,iadl_interp,IADL Lawton: interpretasi,pilihan,interp_iadl,,,,"Postman 42 Geriatri (Observation IADL Lawton, interpretation)"
+2026.1,kerentaan,Status fungsional dan kerentaan,rapuh_total,RAPUH: skor total (0 sampai 5),bulat,,skor,5,http://terminology.kemkes.go.id|TK000235,Postman 42 Geriatri (Observation Hasil Total Skrining Rapuh). Rentang web-kesehatan-lansia/SPEC.md 6.3
+2026.1,kerentaan,Status fungsional dan kerentaan,rapuh_interp,RAPUH: interpretasi,pilihan,interp_rapuh,,,,"Postman 42 Geriatri (Observation Hasil Total Skrining Rapuh, interpretation)"
+2026.1,pendengaran,Pendengaran (garputala),presbikusis_ka,Suspek presbikusis telinga kanan,pilihan,ya_tidak,,,http://terminology.kemkes.go.id/CodeSystem/clinical-term|OC000151,"Postman 42 Geriatri (Observation Telinga Kanan, bodySite SNOMED 25577004; valueBoolean)"
+2026.1,pendengaran,Pendengaran (garputala),presbikusis_ki,Suspek presbikusis telinga kiri,pilihan,ya_tidak,,,http://terminology.kemkes.go.id/CodeSystem/clinical-term|OC000151,"Postman 42 Geriatri (Observation Telinga Kiri, bodySite SNOMED 89644007; valueBoolean)"

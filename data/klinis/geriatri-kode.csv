@@ -1,0 +1,27 @@
+versi,kelompok,sistem_satusehat,kode_satusehat,padanan_satusehat,label,sumber
+2026.1,ya_tidak,,,valueBoolean true,Ya,"Postman 42 Geriatri (nilai boolean, tanpa kode)"
+2026.1,ya_tidak,,,valueBoolean false,Tidak,"Postman 42 Geriatri (nilai boolean, tanpa kode)"
+2026.1,minicog_ingat,http://terminology.kemkes.go.id,TK000168,Benar 2 kata,Benar 2 kata,Postman 42 Geriatri (Observation MiniCog)
+2026.1,minicog_ingat,,,,Benar 0 kata,perlu konfirmasi: kode tidak ada di Postman 42 (hanya contoh Benar 2 kata). Rentang 0 sampai 3: web-kesehatan-lansia/SPEC.md 6.4
+2026.1,minicog_ingat,,,,Benar 1 kata,perlu konfirmasi: kode tidak ada di Postman 42 (hanya contoh Benar 2 kata). Rentang 0 sampai 3: web-kesehatan-lansia/SPEC.md 6.4
+2026.1,minicog_ingat,,,,Benar 3 kata,perlu konfirmasi: kode tidak ada di Postman 42 (hanya contoh Benar 2 kata). Rentang 0 sampai 3: web-kesehatan-lansia/SPEC.md 6.4
+2026.1,cdt_interp,http://terminology.kemkes.go.id,TK000171,Gambar jam benar/tepat,Gambar jam benar atau tepat,"Postman 42 Geriatri (Observation CDT-4, interpretation). Nilai normal 2 poin: web-kesehatan-lansia/SPEC.md 6.4"
+2026.1,cdt_interp,,,,Gambar jam tidak benar atau tidak tepat,perlu konfirmasi: kode tidak ada di Postman 42. Abnormal 0 poin: web-kesehatan-lansia/SPEC.md 6.4
+2026.1,interp_minicog,http://snomed.info/sct,38369006,At increased risk for cognitive impairment,Kemungkinan gangguan kognitif,"Postman 42 Geriatri (Observation Hasil Total MiniCog). perlu konfirmasi padanan: contoh Postman memakai kode ini pada skor 4, padahal ambang sumber 0 sampai 2"
+2026.1,interp_minicog,,,,Kemungkinan tidak ada gangguan kognitif,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.4
+2026.1,interp_ad8,http://snomed.info/sct,698464007,At risk of dementia,Curiga gangguan kognitif atau demensia,Postman 42 Geriatri (Observation Hasil Total AD8-INA)
+2026.1,interp_ad8,,,,Normal,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.4
+2026.1,interp_sppb,http://snomed.info/sct,82971005,Limited mobility,Mobilitas terbatas,Postman 42 Geriatri (Observation SPBB)
+2026.1,interp_sppb,,,,Mobilitas normal,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.5
+2026.1,interp_mnasf,http://snomed.info/sct,129845004,At risk for malnutrition,Berisiko malnutrisi,"Postman 42 Geriatri (Observation Hasil Total MNA-SF). perlu konfirmasi padanan: contoh Postman memakai kode ini pada skor 4, padahal ambang sumber 0 sampai 7 adalah Malnutrisi"
+2026.1,interp_mnasf,,,,Malnutrisi,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.6
+2026.1,interp_mnasf,,,,Status gizi normal,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.6
+2026.1,interp_rapuh,http://terminology.kemkes.go.id,TK000238,Sindroma Kerapuhan,Sindrom kerapuhan,Postman 42 Geriatri (Observation Hasil Total Skrining Rapuh)
+2026.1,interp_rapuh,,,,Pra-kerapuhan,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.3
+2026.1,interp_rapuh,,,,Tidak ada kerapuhan,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.3
+2026.1,interp_sarc,http://terminology.kemkes.go.id,TK000250,Terdapat kemungkinan sarkopenia,Risiko sarkopenia,Postman 42 Geriatri (Observation Hasil Total SARC Calf)
+2026.1,interp_sarc,,,,Tidak berisiko sarkopenia,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.2
+2026.1,interp_iadl,http://loinc.org,LA12302-8,Independent,Independen atau mandiri,Postman 42 Geriatri (Observation IADL Lawton)
+2026.1,interp_iadl,,,,Dikerjakan oleh orang lain,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.1
+2026.1,interp_iadl,,,,Perlu bantuan sepanjang waktu,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.1
+2026.1,interp_iadl,,,,Perlu bantuan sesekali,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.1

@@ -1,0 +1,20 @@
+{{define "geriatri_lanjut"}}
+<!-- SKRINING GERIATRI LANJUTAN -->
+<details class="card sec" id="geriatri_lanjut" {{if .Aktif}}open{{end}}>
+  <summary class="sec-sum"><h2 id="h-geriatri_lanjut">Skrining geriatri lanjutan {{if .Aktif}}<span class="chip st-wait">Terisi</span>{{end}}</h2></summary>
+  <div class="sec-body">
+  <form method="post" action="{{.Aksi}}" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
+    <p class="muted small">Mengikuti Postman SATUSEHAT 42 (Geriatri). Dikerjakan bila SKILAS menunjukkan masalah atau menurut kondisi pasien. Bagian ini hanya mencatat skor total dan interpretasi yang ditetapkan petugas; aplikasi tidak menghitung skor dan hanya memberi peringatan bila interpretasi tidak sesuai dengan ambang sumber. Visus mata ada di skrining PTM; skor AKS ada di skrining geriatri.</p>
+    {{$bag := ""}}
+    {{range .Isian}}{{$k := .Isian}}
+      {{if ne .Bagian $bag}}{{if $bag}}</div>{{end}}{{$bag = .Bagian}}<h3 class="h-sub">{{.BagianLabel}}</h3><div class="row2">{{end}}
+      <div><label class="form-label" for="{{$k}}">{{.Label}}{{if .Satuan}} ({{.Satuan}}){{end}}{{if .KodeObs}} <abbr class="mikro" title="Dikirim ke SATUSEHAT">SS</abbr>{{end}}</label>
+        {{if .Angka}}<input class="form-input mono" id="{{$k}}" name="{{$k}}" inputmode="decimal" maxlength="8" value="{{index $.F $k}}" {{if index $.Err $k}}aria-invalid="true"{{end}}>
+        {{else}}<select class="form-select" id="{{$k}}" name="{{$k}}" {{if index $.Err $k}}aria-invalid="true"{{end}}><option value="">–</option>{{range .Pilihan}}<option {{if eq . (index $.F $k)}}selected{{end}}>{{.}}</option>{{end}}</select>{{end}}
+        {{with index $.Err $k}}<p class="field-err">{{.}}</p>{{end}}</div>
+    {{end}}{{if $bag}}</div>{{end}}
+    <div class="row-actions simpan-manual"><button class="btn btn-outline" type="submit">Simpan bagian geriatri lanjutan</button></div>
+  </fieldset></form>
+  </div>
+</details>
+{{end}}

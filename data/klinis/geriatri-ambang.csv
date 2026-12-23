@@ -1,0 +1,19 @@
+versi,instrumen,min,max,interpretasi,sumber
+2026.1,minicog,0,2,Kemungkinan gangguan kognitif,web-kesehatan-lansia/SPEC.md 6.4
+2026.1,minicog,3,5,Kemungkinan tidak ada gangguan kognitif,web-kesehatan-lansia/SPEC.md 6.4
+2026.1,ad8,0,1,Normal,web-kesehatan-lansia/SPEC.md 6.4
+2026.1,ad8,2,8,Curiga gangguan kognitif atau demensia,web-kesehatan-lansia/SPEC.md 6.4
+2026.1,sppb,0,9,Mobilitas terbatas,web-kesehatan-lansia/SPEC.md 6.5
+2026.1,sppb,10,12,Mobilitas normal,web-kesehatan-lansia/SPEC.md 6.5
+2026.1,mnasf,0,7,Malnutrisi,web-kesehatan-lansia/SPEC.md 6.6
+2026.1,mnasf,8,11,Berisiko malnutrisi,web-kesehatan-lansia/SPEC.md 6.6
+2026.1,mnasf,12,14,Status gizi normal,web-kesehatan-lansia/SPEC.md 6.6
+2026.1,rapuh,0,0,Tidak ada kerapuhan,web-kesehatan-lansia/SPEC.md 6.3
+2026.1,rapuh,1,2,Pra-kerapuhan,web-kesehatan-lansia/SPEC.md 6.3
+2026.1,rapuh,3,5,Sindrom kerapuhan,web-kesehatan-lansia/SPEC.md 6.3
+2026.1,sarc,0,10,Tidak berisiko sarkopenia,web-kesehatan-lansia/SPEC.md 6.2
+2026.1,sarc,11,20,Risiko sarkopenia,web-kesehatan-lansia/SPEC.md 6.2
+2026.1,iadl,0,0,Dikerjakan oleh orang lain,web-kesehatan-lansia/SPEC.md 6.1
+2026.1,iadl,1,1,Perlu bantuan sepanjang waktu,web-kesehatan-lansia/SPEC.md 6.1
+2026.1,iadl,2,2,Perlu bantuan sesekali,web-kesehatan-lansia/SPEC.md 6.1
+2026.1,iadl,3,8,Independen atau mandiri,web-kesehatan-lansia/SPEC.md 6.1

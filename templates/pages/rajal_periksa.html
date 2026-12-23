@@ -406,6 +406,8 @@
 </details>
 {{end}}
 
+{{with .Geriatri}}{{template "geriatri_lanjut" .}}{{end}}
+
 {{if .Gizi}}
 <!-- ASUHAN GIZI -->
 <details class="card sec" id="gizi" {{if .Gizi.Aktif}}open{{end}}>
