@@ -273,7 +273,7 @@
   <summary class="sec-sum"><h2 id="h-tb">Skrining dan pencatatan TB {{if .TB.Aktif}}<span class="chip st-wait">Terduga atau kasus TB</span>{{end}}</h2></summary>
   <div class="sec-body">
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/tb" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
-    <p class="muted small">Mengikuti PNPK Tata Laksana Tuberkulosis 2019. RME ini pencatat sementara pasien TB yang berkunjung; pencatatan resmi ada di SITB. Bagian ini mencatat gejala, pemeriksaan bakteriologis, status HIV, dan klasifikasi. Aplikasi tidak menetapkan diagnosis TB, rejimen, atau dosis OAT. Data TB termasuk data sensitif.</p>
+    <p class="muted small">Mengikuti PNPK Tata Laksana Tuberkulosis 2019. RME ini pencatat sementara pasien TB yang berkunjung; pencatatan resmi ada di SITB. Bagian ini mencatat gejala, pemeriksaan bakteriologis,{{if .TB.BolehHIV}} status HIV,{{end}} dan klasifikasi. Aplikasi tidak menetapkan diagnosis TB, rejimen, atau dosis OAT. Data TB termasuk data sensitif.</p>
     <h3 class="h-sub">Gejala utama TB paru ({{.TB.Utama}} dari 5 ditandai)</h3>
     <div class="cek-grid" role="group" aria-label="Gejala utama TB">
       {{range .TB.Gejala}}<label class="cek"><input type="checkbox" name="tb_g_{{.Kode}}" value="ya" {{if eq (index $.F (printf "tb_g_%s" .Kode)) "ya"}}checked{{end}}> {{.Nama}}</label>{{end}}
@@ -289,7 +289,7 @@
       <div><label class="form-label" for="tb_hasil_tcm">Hasil TCM TB</label><select class="form-select" id="tb_hasil_tcm" name="tb_hasil_tcm"><option value="">–</option>{{range .TB.HasilTCM}}<option {{if eq . (index $.F "tb_hasil_tcm")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
       <div><label class="form-label" for="tb_hasil_bta">Hasil mikroskopis BTA</label><select class="form-select" id="tb_hasil_bta" name="tb_hasil_bta"><option value="">–</option>{{range .TB.HasilBTA}}<option {{if eq . (index $.F "tb_hasil_bta")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
       <div><label class="form-label" for="tb_foto">Foto toraks (ringkas)</label><input class="form-input" id="tb_foto" name="tb_foto" maxlength="300" value="{{index .F "tb_foto"}}"></div>
-      <div><label class="form-label" for="tb_hiv">Status HIV</label><select class="form-select" id="tb_hiv" name="tb_hiv"><option value="">–</option>{{range .TB.HIV}}<option {{if eq . (index $.F "tb_hiv")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+      {{if .TB.BolehHIV}}<div><label class="form-label" for="tb_hiv">Status HIV</label><select class="form-select" id="tb_hiv" name="tb_hiv"><option value="">–</option>{{range .TB.HIV}}<option {{if eq . (index $.F "tb_hiv")}}selected{{end}}>{{.}}</option>{{end}}</select></div>{{end}}
       <div><label class="form-label" for="tb_klasifikasi">Klasifikasi kasus</label><select class="form-select" id="tb_klasifikasi" name="tb_klasifikasi"><option value="">–</option>{{range .TB.Klasifikasi}}<option {{if eq . (index $.F "tb_klasifikasi")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
     </div>
     <h3 class="h-sub">Data registrasi dan pengobatan (untuk SITB)</h3>
@@ -303,7 +303,7 @@
       <div><label class="form-label" for="tb_tuberkulin">Uji tuberkulin (anak)</label><select class="form-select" id="tb_tuberkulin" name="tb_tuberkulin"><option value="">–</option>{{range .TB.Tuberkulin}}<option {{if eq . (index $.F "tb_tuberkulin")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
       <div><label class="form-label" for="tb_skor_anak">Jumlah skoring TBC anak</label><input class="form-input" id="tb_skor_anak" name="tb_skor_anak" inputmode="numeric" maxlength="2" value="{{index .F "tb_skor_anak"}}"></div>
       <div><label class="form-label" for="tb_bcg">Imunisasi BCG (anak)</label><select class="form-select" id="tb_bcg" name="tb_bcg"><option value="">–</option>{{range .TB.YaTidak}}<option {{if eq . (index $.F "tb_bcg")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
-      <div><label class="form-label" for="tb_hiv_edukasi_tgl">Tanggal edukasi tes HIV</label><input class="form-input" type="date" id="tb_hiv_edukasi_tgl" name="tb_hiv_edukasi_tgl" value="{{index .F "tb_hiv_edukasi_tgl"}}"></div>
+      {{if .TB.BolehHIV}}<div><label class="form-label" for="tb_hiv_edukasi_tgl">Tanggal edukasi tes HIV</label><input class="form-input" type="date" id="tb_hiv_edukasi_tgl" name="tb_hiv_edukasi_tgl" value="{{index .F "tb_hiv_edukasi_tgl"}}"></div>{{end}}
       <div><label class="form-label" for="tb_oat_panduan">Panduan OAT (ditetapkan dokter)</label><input class="form-input" id="tb_oat_panduan" name="tb_oat_panduan" maxlength="100" value="{{index .F "tb_oat_panduan"}}"></div>
       <div><label class="form-label" for="tb_oat_mulai">Tanggal mulai pengobatan</label><input class="form-input" type="date" id="tb_oat_mulai" name="tb_oat_mulai" value="{{index .F "tb_oat_mulai"}}"></div>
       <div><label class="form-label" for="tb_hasil_akhir">Hasil akhir pengobatan</label><select class="form-select" id="tb_hasil_akhir" name="tb_hasil_akhir"><option value="">–</option>{{range .TB.HasilAkhir}}<option {{if eq . (index $.F "tb_hasil_akhir")}}selected{{end}}>{{.}}</option>{{end}}</select></div>
@@ -345,7 +345,9 @@
   </fieldset></form>
   </div>
 </details>
-{{end}}
+{{else}}{{if .KhususTertutup}}
+<p class="muted small" role="note">Sebagian bagian khusus tidak tersedia untuk peran atau kunjungan ini.</p>
+{{end}}{{end}}
 
 {{with .GHPR}}
 <!-- GIGITAN HEWAN PENULAR RABIES (GHPR) -->

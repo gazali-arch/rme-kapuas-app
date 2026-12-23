@@ -3,6 +3,7 @@ package rajal
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -179,9 +180,6 @@ func (s *Store) edit(vid string, oleh audit.Pelaku, aksi string, fn func(e *Enco
 		return ErrTerkunci
 	}
 	baru := salinEnc(e)
-	if baru.PemeriksaID == "" && bisaMenetapkan(oleh) {
-		baru.PemeriksaID = oleh.UserID
-	}
 	if err := fn(&baru); err != nil {
 		return err
 	}
@@ -195,6 +193,13 @@ func (s *Store) edit(vid string, oleh audit.Pelaku, aksi string, fn func(e *Enco
 
 // Simpan menyimpan isian satu bagian formulir. Hanya isian yang ada di daftar putih bagian itu yang diterima.
 func (s *Store) Simpan(vid, nama string, single map[string]string, multi map[string][]string, oleh audit.Pelaku) error {
+	return s.SimpanTahan(vid, nama, single, multi, oleh, nil)
+}
+
+// SimpanTahan seperti Simpan, tetapi isian yang tercantum di tahan tidak ditulis: nilai tersimpan dipertahankan
+// (bukan dikosongkan). Penahanan terjadi di dalam kunci yang sama dengan penulisan, jadi tidak ada celah balapan
+// antara membaca nilai lama dan menyimpan.
+func (s *Store) SimpanTahan(vid, nama string, single map[string]string, multi map[string][]string, oleh audit.Pelaku, tahan []string) error {
 	b, ok := bagian[nama]
 	if ok && nama == "akhir" {
 		b.fields = append(append([]string(nil), b.fields...), KodeIsianRujukan()...)
@@ -253,9 +258,15 @@ func (s *Store) Simpan(vid, nama string, single map[string]string, multi map[str
 	}
 	return s.edit(vid, oleh, "UPDATE pemeriksaan "+nama, func(e *Encounter) error {
 		for _, f := range b.fields {
+			if slices.Contains(tahan, f) {
+				continue
+			}
 			e.Fields[f] = strings.TrimSpace(single[f])
 		}
 		for _, f := range b.multi {
+			if slices.Contains(tahan, f) {
+				continue
+			}
 			e.Multi[f] = append([]string(nil), multi[f]...)
 		}
 		return nil

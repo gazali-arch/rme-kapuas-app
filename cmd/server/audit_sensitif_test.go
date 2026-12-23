@@ -68,4 +68,26 @@ func TestAuditLayarPeriksaSensitif(t *testing.T) {
 	if n := jumlah(biasa); n != 1 {
 		t.Errorf("kunjungan lain tercatat %d kali, want 1", n)
 	}
+
+	// Kontrol negatif: peran atau kunjungan yang tidak berhak tidak menambah entri VIEW HIV. Perawat membuka kedua
+	// kunjungan (layar tanpa bagian HIV), dan dokter lain (bukan pemeriksa) membukanya juga.
+	perawat := masuk(t, srv, "perawat1")
+	perawat.get(t, "/rme/unit?u=pkm-mantangai", nil)
+	lain := masuk(t, srv, "kapus1")
+	sebagaiDokterKedua(t, lain)
+	for _, v := range []string{biasa, sensitif} {
+		perawat.get(t, "/rme/poli/periksa/"+v, nil)
+		lain.get(t, "/rme/poli/periksa/"+v, nil)
+	}
+	_, jejak, _ = masuk(t, srv, "admin1").get(t, "/rme/admin/jejak", nil)
+	for _, v := range []string{biasa, sensitif} {
+		if n := strings.Count(jejak, v+" bagian sensitif: HIV"); n != 1 {
+			t.Errorf("kunjungan %s: entri VIEW HIV = %d setelah dibuka perawat dan dokter lain, want tetap 1", v, n)
+		}
+	}
+	for _, baris := range strings.Split(jejak, "<tr>") {
+		if strings.Contains(baris, "VIEW layar periksa") && (strings.Contains(baris, "perawat1") || strings.Contains(baris, "kapus1")) {
+			t.Errorf("entri VIEW HIV bagi yang tidak berhak: %q", baris)
+		}
+	}
 }

@@ -256,15 +256,18 @@ func (h *Handler) mulai(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// Pemeriksa ditetapkan lebih dulu: bila gagal, status kunjungan tidak berubah dan Mulai dapat diulang.
+	if st := row.K.Status; st == "MENUNGGU" || st == "DIPANGGIL" || st == "DIPERIKSA" {
+		if err := h.s.TetapkanPemeriksa(row.K.ID, h.oleh(r)); err != nil && !errors.Is(err, ErrTerkunci) {
+			h.kosong(w, r, http.StatusInternalServerError, "Pemeriksa belum tercatat, coba lagi.")
+			return
+		}
+	}
 	if row.K.Status == "MENUNGGU" || row.K.Status == "DIPANGGIL" {
 		if err := h.s.Lk.UbahStatus(row.K.ID, "DIPERIKSA", h.oleh(r)); err != nil {
 			h.kosong(w, r, http.StatusConflict, err.Error())
 			return
 		}
-	}
-	if err := h.s.TetapkanPemeriksa(row.K.ID, h.oleh(r)); err != nil && !errors.Is(err, ErrTerkunci) {
-		h.kosong(w, r, http.StatusInternalServerError, "Pemeriksa belum tercatat, coba lagi.")
-		return
 	}
 	http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID, http.StatusSeeOther)
 }
@@ -323,17 +326,19 @@ type periksaPage struct {
 	GHPR      *halamanGHPR      // gigitan hewan penular rabies
 	Anthrax   *halamanAnthrax   // antraks (zoonosis)
 	Indera    *halamanIndera    // registrasi mata dan telinga
-	HIV       *halamanHIV       // konseling dan tes HIV serta skrining IMS (data sensitif)
-	Templates []Template
-	Warn      []Peringatan
-	Syarat    []string // syarat wajib yang belum dipenuhi (mis. resep tanpa dosis atau jumlah)
-	Kunci     bool
-	PORISPA   bool
-	Stat      map[string]Stat    // ringkasan status tiap bagian
-	Jump      []JumpItem         // pintasan ke bagian
-	Dipakai   []Template         // template contoh yang sudah diterapkan
-	Frasa     map[string][]Frasa // isian cepat per kolom
-	Normal    map[string]string  // teks normal per temuan fisik
+	// KhususTertutup: ada bagian khusus yang tidak ditampilkan bagi pemakai ini; layar hanya memberi keterangan netral.
+	KhususTertutup bool
+	HIV            *halamanHIV // konseling dan tes HIV serta skrining IMS (data sensitif)
+	Templates      []Template
+	Warn           []Peringatan
+	Syarat         []string // syarat wajib yang belum dipenuhi (mis. resep tanpa dosis atau jumlah)
+	Kunci          bool
+	PORISPA        bool
+	Stat           map[string]Stat    // ringkasan status tiap bagian
+	Jump           []JumpItem         // pintasan ke bagian
+	Dipakai        []Template         // template contoh yang sudah diterapkan
+	Frasa          map[string][]Frasa // isian cepat per kolom
+	Normal         map[string]string  // teks normal per temuan fisik
 
 	AlergiOpsi, KesadaranOpsi, PsikoOpsi, PrognosisOpsi, RTLOpsi, CaraOpsi, KondisiOpsi []string
 	RujukJenis, RujukPrioritas, RujukKelompok, RujukTransport                           []string // pilihan rujukan terstruktur (kode SATUSEHAT)
@@ -377,12 +382,14 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	if PakaiGigi(row.K) {
 		d.Gigi = h.s.Cat.halamanGigi(e, UmurBulan(row.P, b.Now))
 	}
-	d.TB = halamanTBDari(e)
+	boleh := h.bolehHIVReq(r, row, e)
+	d.TB = halamanTBDari(e, boleh)
+	d.KhususTertutup = !boleh
 	d.Konsil = h.s.Cat.Konsil
 	d.Gizi = &halamanGizi{Bagian: h.s.Cat.Gizi, Aktif: GiziTerisi(e.Fields)}
 	d.Askep = h.s.Cat.halamanAskep(e)
 	d.SMPK = h.s.Cat.halamanSMPKDari(e, row.P, b.Now)
-	if h.bolehHIVReq(r, row, e) {
+	if boleh {
 		d.HIV = h.s.Cat.halamanHIVDari(e, row.P)
 	}
 	d.GHPR = h.s.Cat.halamanGHPRDari(e)
@@ -807,7 +814,15 @@ func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	err := h.s.Simpan(r.PathValue("vid"), nama, single, r.PostForm, h.oleh(r))
+	// Bagi yang tidak berhak atas data HIV, isian status HIV di bagian TB tidak dikirim formulir dan, bila dikirim
+	// juga, diabaikan: nilai tersimpan dipertahankan.
+	var tahan []string
+	if nama == "tb" {
+		if row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid")); !ok || !h.bolehHIVReq(r, row, h.s.Get(row.K.ID)) {
+			tahan = isianTBHIV
+		}
+	}
+	err := h.s.SimpanTahan(r.PathValue("vid"), nama, single, r.PostForm, h.oleh(r), tahan)
 	h.ulang(w, r, err, nama)
 }
 
@@ -821,7 +836,15 @@ func (h *Handler) izinSimpanHIV(w http.ResponseWriter, r *http.Request) bool {
 	if h.bolehHIVReq(r, row, h.s.Get(row.K.ID)) {
 		return true
 	}
-	h.s.Lk.Catat(h.oleh(r), "DENIED simpan bagian HIV", row.K.ID)
+	// Penolakan berulang (simpan otomatis tiap beberapa detik) diredam dengan jendela yang sama seperti VIEW.
+	pelaku := h.oleh(r)
+	id := pelaku.UserID
+	if id == "" {
+		id = pelaku.Username
+	}
+	if h.redamView.perlu("DENIED|" + id + "|" + row.K.ID + "|HIV") {
+		h.s.Lk.Catat(pelaku, "DENIED simpan bagian HIV", row.K.ID)
+	}
 	h.tolakSimpan(w, r, http.StatusForbidden, "Bagian HIV hanya untuk dokter pemeriksa kunjungan ini atau petugas Poli TB.")
 	return false
 }
@@ -1141,7 +1164,7 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	if PakaiGigi(row.K) {
 		warn = append(warn, h.s.Cat.PeringatanGigi(e)...)
 	}
-	warn = append(warn, PeringatanTB(e)...)
+	warn = append(warn, PeringatanTBAkses(e, h.bolehHIVReq(r, row, e))...)
 	warn = append(warn, h.s.Cat.PeringatanRujukan(e)...)
 	warn = append(warn, h.s.Cat.PeringatanKIA(e)...)
 	warn = append(warn, h.s.Cat.PeringatanGizi(e)...)

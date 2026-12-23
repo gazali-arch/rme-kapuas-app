@@ -38,14 +38,37 @@ func (h *Handler) bolehHIVReq(r *http.Request, row loket.Baris, enc Encounter) b
 	return ok && bolehHIV(sess, row, enc)
 }
 
-// TetapkanPemeriksa mencatat dokter pertama yang memulai atau mengisi kunjungan sebagai pemeriksa. Peran lain tidak
-// menetapkan, dan pemeriksa yang sudah ada tidak diganti. Pencatatan masuk jejak audit (tanpa isi pemeriksaan).
+// isianTBHIV adalah isian bagian TB yang memuat status HIV. Hanya yang lolos bolehHIV boleh melihat dan mengubahnya.
+var isianTBHIV = []string{"tb_hiv", "tb_hiv_edukasi_tgl"}
+
+// TetapkanPemeriksa mencatat dokter yang menekan Mulai sebagai pemeriksa kunjungan. Hanya peran dokter yang
+// menetapkan, dan pemeriksa yang sudah ada tidak diganti. Pemeriksaan dan penulisan terjadi dalam satu kunci, jadi dua
+// dokter yang menekan Mulai bersamaan menghasilkan satu pemeriksa. Satu-satunya jalan penetapan: simpan bagian
+// formulir tidak menetapkan pemeriksa. Penetapan masuk jejak audit (tanpa isi pemeriksaan).
 func (s *Store) TetapkanPemeriksa(vid string, oleh audit.Pelaku) error {
-	if !bisaMenetapkan(oleh) || s.Get(vid).PemeriksaID != "" {
+	if !bisaMenetapkan(oleh) {
 		return nil
 	}
-	// edit menetapkan PemeriksaID lewat kaitan di dalamnya; fn kosong cukup.
-	return s.edit(vid, oleh, "UPDATE pemeriksa", func(*Encounter) error { return nil })
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, ok := s.enc[vid]
+	if !ok {
+		e = newEncounter(vid)
+	}
+	if e.Selesai {
+		return ErrTerkunci
+	}
+	if e.PemeriksaID != "" {
+		return nil
+	}
+	baru := salinEnc(e)
+	baru.PemeriksaID = oleh.UserID
+	if err := s.simpanEnc(baru); err != nil {
+		return err
+	}
+	s.enc[vid] = &baru
+	s.Lk.Catat(oleh, "UPDATE pemeriksa", vid)
+	return nil
 }
 
 func bisaMenetapkan(oleh audit.Pelaku) bool {

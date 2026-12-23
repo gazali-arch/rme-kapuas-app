@@ -87,6 +87,9 @@ func (h *Handler) daftarTB(w http.ResponseWriter, r *http.Request) {
 			if !h.bolehKunjungan(r, x.B.K) {
 				continue
 			}
+			if !h.bolehHIVReq(r, x.B, h.s.Get(x.B.K.ID)) {
+				x.HIV = "" // kolom status HIV disamarkan: sama dengan sel kosong
+			}
 			if !x.SITB {
 				d.BelumSITB++
 			}
