@@ -1,6 +1,7 @@
 package rajal_test
 
 import (
+	"fmt"
 	"io/fs"
 	"strings"
 	"testing"
@@ -253,8 +254,17 @@ type timpaFS struct {
 }
 
 func (f timpaFS) Open(nama string) (fs.File, error) {
+	var (
+		b   fs.File
+		err error
+	)
 	if nama == f.nama {
-		return fstest.MapFS{nama: {Data: []byte(f.isi)}}.Open(nama)
+		b, err = fstest.MapFS{nama: {Data: []byte(f.isi)}}.Open(nama)
+	} else {
+		b, err = f.FS.Open(nama)
 	}
-	return f.FS.Open(nama)
+	if err != nil {
+		return nil, fmt.Errorf("buka %s: %w", nama, err)
+	}
+	return b, nil
 }
