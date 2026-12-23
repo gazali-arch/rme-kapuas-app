@@ -65,12 +65,21 @@ func DxTB(dx []Dx) bool {
 	return false
 }
 
-// TBTerisi menyatakan ada isian TB yang diisi petugas.
-func TBTerisi(f map[string]string) bool {
+// TBTerisi menyatakan ada isian TB yang diisi petugas (termasuk status HIV).
+func TBTerisi(f map[string]string) bool { return TBTerisiAkses(f, true) }
+
+// TBTerisiAkses seperti TBTerisi; bila hiv false (pemakai tidak berhak atas data HIV), isian status HIV
+// (isianTBHIV) tidak dihitung. Kunjungan yang hanya berisi status HIV tidak dianggap berisi bagian TB bagi mereka,
+// sehingga keberadaan status HIV tidak bocor lewat bagian TB yang terbuka, daftar TB, peringatan, atau audit.
+func TBTerisiAkses(f map[string]string, hiv bool) bool {
 	for k, v := range f {
-		if strings.HasPrefix(k, "tb_") && strings.TrimSpace(v) != "" {
-			return true
+		if !strings.HasPrefix(k, "tb_") || strings.TrimSpace(v) == "" {
+			continue
 		}
+		if !hiv && contains(isianTBHIV, k) {
+			continue
+		}
+		return true
 	}
 	return false
 }
@@ -95,7 +104,7 @@ func PeringatanTB(e Encounter) []Peringatan { return PeringatanTBAkses(e, true) 
 func PeringatanTBAkses(e Encounter, hiv bool) []Peringatan {
 	f := e.Fields
 	dx := DxTB(e.Dx)
-	if !dx && !TBTerisi(f) {
+	if !dx && !TBTerisiAkses(f, hiv) {
 		return nil
 	}
 	var w []Peringatan
@@ -136,7 +145,7 @@ type halamanTB struct {
 }
 
 func halamanTBDari(e Encounter, bolehHIV bool) *halamanTB {
-	return &halamanTB{BolehHIV: bolehHIV, Gejala: GejalaTB[:5], Lain: GejalaTB[5:], Aktif: DxTB(e.Dx) || TBTerisi(e.Fields),
+	return &halamanTB{BolehHIV: bolehHIV, Gejala: GejalaTB[:5], Lain: GejalaTB[5:], Aktif: DxTB(e.Dx) || TBTerisiAkses(e.Fields, bolehHIV),
 		Periksa: OpsiPeriksaTB, HasilTCM: OpsiHasilTCM, HasilBTA: OpsiHasilBTA, HIV: OpsiHIVTB, Klasifikasi: OpsiKlasifikasiB,
 		Riwayat: OpsiRiwayatTB, Lokasi: OpsiLokasiTB, YaTidak: OpsiYaTidakTB, Hamil: OpsiHamilTB, Tuberkulin: OpsiTuberkulin,
 		HasilAkhir: OpsiHasilAkhirTB, Utama: GejalaUtamaTB(e.Fields)}

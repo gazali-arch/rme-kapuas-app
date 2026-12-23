@@ -28,6 +28,10 @@
 
 {{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Pemeriksaan selesai {{jam .E.SelesaiAt}} dan terkunci. Perubahan hanya lewat addendum (belum tersedia di prototipe).</p>{{template "ttd_info" .E}}{{end}}
 
+{{if .BisaJadiPemeriksa}}
+<form method="post" action="/rme/poli/{{.B.K.ID}}/pemeriksa" class="row-actions"><button class="btn btn-ghost btn-sm" type="submit" title="Dicatat di jejak audit; tidak dapat diganti setelah ditetapkan">Saya dokter pemeriksa kunjungan ini</button></form>
+{{end}}
+
 {{if .Syarat}}
 <section class="card soft-warn" role="alert" aria-labelledby="h-syarat">
   <h2 id="h-syarat">{{icon "info"}} Belum dapat diselesaikan</h2>

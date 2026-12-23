@@ -70,3 +70,20 @@ func TestPemeriksaIDTahanJSONB(t *testing.T) {
 		t.Fatalf("payload lama = %+v, %v", lama, err)
 	}
 }
+
+func TestTBTerisiAkses(t *testing.T) {
+	hanyaHIV := map[string]string{"tb_hiv": "Menolak tes", "tb_hiv_edukasi_tgl": "2026-01-02", "tb_periksa": "  "}
+	if !TBTerisiAkses(hanyaHIV, true) || !TBTerisi(hanyaHIV) {
+		t.Error("yang berhak: isian status HIV harus dihitung")
+	}
+	if TBTerisiAkses(hanyaHIV, false) {
+		t.Error("yang tak berhak: isian status HIV tidak boleh dihitung")
+	}
+	hanyaHIV["tb_catatan"] = "x"
+	if !TBTerisiAkses(hanyaHIV, false) {
+		t.Error("isian TB lain harus tetap dihitung")
+	}
+	if got := PeringatanTBAkses(Encounter{Fields: map[string]string{"tb_hiv": "Menolak tes"}}, false); got != nil {
+		t.Errorf("peringatan TB bagi yang tak berhak untuk kunjungan hanya-tb_hiv = %v", got)
+	}
+}

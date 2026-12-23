@@ -65,6 +65,7 @@ func New(cfg config.Config, r *web.Renderer, s *Store) *Handler {
 func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/poli", h.antrean)
 	mux.HandleFunc("POST /rme/poli/{vid}/mulai", h.jaga(h.mulai))
+	mux.HandleFunc("POST /rme/poli/{vid}/pemeriksa", h.jaga(h.jadiPemeriksa))
 	mux.HandleFunc("GET /rme/poli/periksa/{vid}", h.jaga(h.periksa))
 	mux.HandleFunc("POST /rme/poli/{vid}/simpan/{bagian}", h.jaga(h.simpan))
 	mux.HandleFunc("POST /rme/poli/{vid}/poct", h.jaga(h.poctSimpan))
@@ -272,6 +273,47 @@ func (h *Handler) mulai(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID, http.StatusSeeOther)
 }
 
+// bisaJadiPemeriksa menyatakan sesi adalah dokter (IzinPeriksa), kunjungan sedang diperiksa, belum selesai, dan belum
+// punya pemeriksa. Dipakai untuk menampilkan tombol dan menjaga handler jadiPemeriksa.
+func (h *Handler) bisaJadiPemeriksa(r *http.Request, row loket.Baris, e Encounter) bool {
+	sess, ok := auth.FromContext(r.Context())
+	return ok && auth.Boleh(sess.Aktif.Peran, auth.IzinPeriksa) && sess.Aktif.Peran == peranPemeriksaHIV && sess.UserID != "" &&
+		row.K.Status == "DIPERIKSA" && !e.Selesai && e.PemeriksaID == ""
+}
+
+// jadiPemeriksa: dokter menetapkan dirinya sebagai pemeriksa pada kunjungan yang sudah dimulai perawat. Hanya
+// memanggil TetapkanPemeriksa (tercatat di audit "UPDATE pemeriksa"); tidak bisa merebut dari pemeriksa yang ada.
+func (h *Handler) jadiPemeriksa(w http.ResponseWriter, r *http.Request) {
+	row, _, ok := h.muat(w, r)
+	if !ok {
+		return
+	}
+	sess, ada := auth.FromContext(r.Context())
+	if !ada || !auth.Boleh(sess.Aktif.Peran, auth.IzinPeriksa) || sess.Aktif.Peran != peranPemeriksaHIV || sess.UserID == "" {
+		h.kosong(w, r, http.StatusForbidden, "Hanya dokter yang dapat menjadi pemeriksa kunjungan.")
+		return
+	}
+	e := h.s.Get(row.K.ID)
+	if row.K.Status != "DIPERIKSA" || e.Selesai {
+		h.kosong(w, r, http.StatusConflict, "Pemeriksa hanya dapat ditetapkan pada kunjungan yang sedang diperiksa.")
+		return
+	}
+	if e.PemeriksaID != "" && e.PemeriksaID != sess.UserID {
+		h.kosong(w, r, http.StatusConflict, "Kunjungan ini sudah memiliki dokter pemeriksa.")
+		return
+	}
+	if err := h.s.TetapkanPemeriksa(row.K.ID, h.oleh(r)); err != nil {
+		h.kosong(w, r, http.StatusInternalServerError, "Pemeriksa belum tercatat, coba lagi.")
+		return
+	}
+	// Balapan: dokter lain bisa menetapkan di antara pemeriksaan dan penulisan; nilai akhir yang menentukan.
+	if h.s.Get(row.K.ID).PemeriksaID != sess.UserID {
+		h.kosong(w, r, http.StatusConflict, "Kunjungan ini sudah memiliki dokter pemeriksa.")
+		return
+	}
+	http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID, http.StatusSeeOther)
+}
+
 // ---------- Layar pemeriksaan ----------
 
 // Rencana tindak lanjut khusus kunjungan Pustu.
@@ -328,17 +370,19 @@ type periksaPage struct {
 	Indera    *halamanIndera    // registrasi mata dan telinga
 	// KhususTertutup: ada bagian khusus yang tidak ditampilkan bagi pemakai ini; layar hanya memberi keterangan netral.
 	KhususTertutup bool
-	HIV            *halamanHIV // konseling dan tes HIV serta skrining IMS (data sensitif)
-	Templates      []Template
-	Warn           []Peringatan
-	Syarat         []string // syarat wajib yang belum dipenuhi (mis. resep tanpa dosis atau jumlah)
-	Kunci          bool
-	PORISPA        bool
-	Stat           map[string]Stat    // ringkasan status tiap bagian
-	Jump           []JumpItem         // pintasan ke bagian
-	Dipakai        []Template         // template contoh yang sudah diterapkan
-	Frasa          map[string][]Frasa // isian cepat per kolom
-	Normal         map[string]string  // teks normal per temuan fisik
+	// BisaJadiPemeriksa: dokter yang belum menjadi pemeriksa melihat tombol "Saya dokter pemeriksa kunjungan ini".
+	BisaJadiPemeriksa bool
+	HIV               *halamanHIV // konseling dan tes HIV serta skrining IMS (data sensitif)
+	Templates         []Template
+	Warn              []Peringatan
+	Syarat            []string // syarat wajib yang belum dipenuhi (mis. resep tanpa dosis atau jumlah)
+	Kunci             bool
+	PORISPA           bool
+	Stat              map[string]Stat    // ringkasan status tiap bagian
+	Jump              []JumpItem         // pintasan ke bagian
+	Dipakai           []Template         // template contoh yang sudah diterapkan
+	Frasa             map[string][]Frasa // isian cepat per kolom
+	Normal            map[string]string  // teks normal per temuan fisik
 
 	AlergiOpsi, KesadaranOpsi, PsikoOpsi, PrognosisOpsi, RTLOpsi, CaraOpsi, KondisiOpsi []string
 	RujukJenis, RujukPrioritas, RujukKelompok, RujukTransport                           []string // pilihan rujukan terstruktur (kode SATUSEHAT)
@@ -385,6 +429,7 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	boleh := h.bolehHIVReq(r, row, e)
 	d.TB = halamanTBDari(e, boleh)
 	d.KhususTertutup = !boleh
+	d.BisaJadiPemeriksa = h.bisaJadiPemeriksa(r, row, e)
 	d.Konsil = h.s.Cat.Konsil
 	d.Gizi = &halamanGizi{Bagian: h.s.Cat.Gizi, Aktif: GiziTerisi(e.Fields)}
 	d.Askep = h.s.Cat.halamanAskep(e)
@@ -1412,7 +1457,7 @@ func (h *Handler) catatAksesSensitif(r *http.Request, vid string, e Encounter, h
 	if hivTampil { // setiap pembukaan bagian HIV yang diizinkan dicatat, juga bila masih kosong
 		jenis = append(jenis, "HIV")
 	}
-	if TBTerisi(e.Fields) {
+	if TBTerisiAkses(e.Fields, hivTampil) { // bagi yang tak berhak atas HIV, isian status HIV bukan penanda bagian TB
 		jenis = append(jenis, "TB")
 	}
 	if len(hasil) > 0 {

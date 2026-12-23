@@ -20,6 +20,7 @@ type BarisTB struct {
 	TCM, BTA string
 	HIV      string
 	SITB     bool
+	BolehHIV bool // pemakai berhak atas status HIV pada baris ini (tidak ditampilkan ke templat)
 }
 
 type tbDaftarPage struct {
@@ -41,16 +42,22 @@ func tglIsian(s string, bawaan time.Time) (time.Time, bool) {
 	return t, err == nil
 }
 
-// BarisPasienTB menyaring kunjungan yang memuat diagnosis TB atau bagian TB yang diisi.
-func (s *Store) BarisPasienTB(baris []loket.Baris) []BarisTB {
+// BarisPasienTB menyaring kunjungan yang memuat diagnosis TB atau bagian TB yang diisi. boleh menentukan per
+// kunjungan apakah pemakai berhak atas status HIV: bila tidak, isian status HIV tidak dihitung sebagai isian TB (kunjungan
+// yang hanya berisi status HIV tidak ikut daftar) dan kolom HIV dikosongkan. boleh nil berarti berhak.
+func (s *Store) BarisPasienTB(baris []loket.Baris, boleh func(loket.Baris, Encounter) bool) []BarisTB {
 	var out []BarisTB
 	for _, b := range baris {
 		e := s.Get(b.K.ID)
-		if !DxTB(e.Dx) && !TBTerisi(e.Fields) {
+		hiv := boleh == nil || boleh(b, e)
+		if !DxTB(e.Dx) && !TBTerisiAkses(e.Fields, hiv) {
 			continue
 		}
 		r := BarisTB{B: b, Klasif: e.Fields["tb_klasifikasi"], TCM: e.Fields["tb_hasil_tcm"], BTA: e.Fields["tb_hasil_bta"],
-			HIV: e.Fields["tb_hiv"], SITB: e.Fields["tb_sitb"] == "ya"}
+			SITB: e.Fields["tb_sitb"] == "ya", BolehHIV: hiv}
+		if hiv {
+			r.HIV = e.Fields["tb_hiv"]
+		}
 		for _, d := range e.Dx {
 			if DxTB([]Dx{d}) {
 				r.Dx = d.Kode + " " + d.Display
@@ -83,19 +90,30 @@ func (h *Handler) daftarTB(w http.ResponseWriter, r *http.Request) {
 	}
 	d.Dari, d.Sampai = dari.Format("2006-01-02"), sampai.Format("2006-01-02")
 	if d.Galat == "" {
-		for _, x := range h.s.BarisPasienTB(h.s.Lk.KunjunganPeriode(b.Unit, dari, sampai.AddDate(0, 0, 1))) {
+		bolehBaris := func(row loket.Baris, e Encounter) bool { return h.bolehHIVReq(r, row, e) }
+		hivTampil := false
+		for _, x := range h.s.BarisPasienTB(h.s.Lk.KunjunganPeriode(b.Unit, dari, sampai.AddDate(0, 0, 1)), bolehBaris) {
 			if !h.bolehKunjungan(r, x.B.K) {
 				continue
 			}
-			if !h.bolehHIVReq(r, x.B, h.s.Get(x.B.K.ID)) {
-				x.HIV = "" // kolom status HIV disamarkan: sama dengan sel kosong
-			}
+			hivTampil = hivTampil || x.BolehHIV
 			if !x.SITB {
 				d.BelumSITB++
 			}
 			d.Baris = append(d.Baris, x)
 		}
-		h.s.Lk.Catat(h.oleh(r), "VIEW daftar pasien TB", b.Unit.ID)
+		pelaku := h.oleh(r)
+		h.s.Lk.Catat(pelaku, "VIEW daftar pasien TB", b.Unit.ID)
+		// Kolom status HIV tampil bagi yang berhak: satu entri tanpa isi, diredam seperti VIEW sensitif lain.
+		if hivTampil {
+			id := pelaku.UserID
+			if id == "" {
+				id = pelaku.Username
+			}
+			if h.redamView.perlu("daftarTB|" + id + "|" + b.Unit.ID + "|HIV") {
+				h.s.Lk.Catat(pelaku, "VIEW daftar pasien TB, kolom status HIV", b.Unit.ID)
+			}
+		}
 	}
 	status := http.StatusOK
 	if d.Galat != "" {
