@@ -82,6 +82,33 @@ func (q *Queries) PengajuanLPLPOSejak(ctx context.Context, sejak time.Time) ([]P
 	return items, nil
 }
 
+const sBBKByNomor = `-- name: SBBKByNomor :one
+SELECT nomor, asal, tujuan, dibuat_at, oleh, item FROM sbbk WHERE nomor = $1
+`
+
+type SBBKByNomorRow struct {
+	Nomor    string
+	Asal     string
+	Tujuan   string
+	DibuatAt time.Time
+	Oleh     string
+	Item     []byte
+}
+
+func (q *Queries) SBBKByNomor(ctx context.Context, nomor string) (SBBKByNomorRow, error) {
+	row := q.db.QueryRow(ctx, sBBKByNomor, nomor)
+	var i SBBKByNomorRow
+	err := row.Scan(
+		&i.Nomor,
+		&i.Asal,
+		&i.Tujuan,
+		&i.DibuatAt,
+		&i.Oleh,
+		&i.Item,
+	)
+	return i, err
+}
+
 const sBBKSejak = `-- name: SBBKSejak :many
 SELECT nomor, asal, tujuan, dibuat_at, oleh, item FROM sbbk WHERE dibuat_at >= $1 ORDER BY dibuat_at DESC, id DESC
 `

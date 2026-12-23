@@ -65,6 +65,7 @@ type Penyimpan interface {
 	MuatDistribusi(ctx context.Context, sejak time.Time) ([]Distribusi, error)
 	KirimSBBK(ctx context.Context, sb SBBK) (string, []int64, error)
 	MuatSBBK(ctx context.Context, sejak time.Time) ([]SBBK, error)
+	SBBKByNomor(ctx context.Context, nomor string) (SBBK, bool, error)
 	SimpanPengajuanLPLPO(ctx context.Context, p PengajuanLPLPO) error
 	SetujuiPengajuanLPLPO(ctx context.Context, p PengajuanLPLPO) error
 	MuatPengajuanLPLPO(ctx context.Context, sejak time.Time) ([]PengajuanLPLPO, error)
