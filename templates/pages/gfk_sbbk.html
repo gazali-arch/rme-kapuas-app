@@ -26,7 +26,7 @@
   {{if .Daftar}}
   <div class="tabel-geser"><table class="lk-tbl compact">
     <thead><tr><th>Nomor</th><th>Waktu</th><th>Tujuan</th><th class="r">Jenis batch</th><th class="r">Satuan</th><th>Oleh</th></tr></thead>
-    <tbody>{{range .Daftar}}<tr><td class="mono small"><a href="/gfk/sbbk/cetak?nomor={{.Nomor}}">{{.Nomor}}</a></td><td class="small">{{tgl .Waktu}} {{jam .Waktu}}</td><td class="small">{{.Tujuan}}</td><td class="r num">{{len .Item}}</td><td class="r num">{{.Total}}</td><td class="small">{{.Oleh}}</td></tr>{{end}}</tbody>
+    <tbody>{{range .Daftar}}<tr><td class="mono small"><a href="/gfk/sbbk/cetak?nomor={{urlquery .Nomor}}">{{.Nomor}}</a></td><td class="small">{{tgl .Waktu}} {{jam .Waktu}}</td><td class="small">{{with index $.NamaUnit .Tujuan}}{{.}}{{else}}{{.Tujuan}}{{end}}</td><td class="r num">{{len .Item}}</td><td class="r num">{{.Total}}</td><td class="small">{{.Oleh}}</td></tr>{{end}}</tbody>
   </table></div>
   {{else}}<p class="muted small">Belum ada SBBK.</p>{{end}}
 </section>
