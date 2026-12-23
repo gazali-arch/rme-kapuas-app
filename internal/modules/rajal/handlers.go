@@ -634,6 +634,13 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 		}
 		e := h.s.Get(row.K.ID)
 		errs := Validasi(e.Fields)
+		if !ModeSehat(row.K) && !ModeCKG(row.K) {
+			for _, bag := range []string{"ghpr", "indera"} {
+				for k, v := range h.s.Cat.GalatIsian(bag, e.Fields, e.Multi) {
+					errs[k] = v
+				}
+			}
+		}
 		if ModeSehat(row.K) {
 			errs = h.s.Cat.ValidasiSehat(e.Fields, e.Multi["layanan"], b.Now)
 			if PTMAktif(row.K, e) {
@@ -684,6 +691,10 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 	}
 	if err != nil {
 		d := h.halaman(r, row, b)
+		var galat *GalatBagian
+		if errors.As(err, &galat) {
+			h.timpaIsian(&d, galat)
+		}
 		d.Pesan = strings.ToUpper(err.Error()[:1]) + err.Error()[1:] + "."
 		status := http.StatusUnprocessableEntity
 		if errors.Is(err, ErrTerkunci) {
@@ -727,8 +738,15 @@ func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
 		}
 		r.PostForm["lab"] = poct
 	}
-	if row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid")); ok {
-		if g := h.s.Cat.PeriksaSimpan(row.K, nama, single, r.PostForm); g != nil {
+	// Pemeriksaan terkunci dijawab ErrTerkunci oleh Simpan, jadi pemeriksaan isian hanya untuk yang masih terbuka.
+	if row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid")); ok && !h.s.Get(row.K.ID).Selesai {
+		var g *GalatBagian
+		if r.Header.Get("X-Autosave") == "1" {
+			g = TolakJenisKunjungan(row.K, nama) // simpan otomatis tetap menyimpan isian setengah jadi; galat tampil di bawah kolom
+		} else {
+			g = h.s.Cat.PeriksaSimpan(row.K, nama, single, r.PostForm)
+		}
+		if g != nil {
 			h.ulang(w, r, g, nama)
 			return
 		}
@@ -1347,4 +1365,34 @@ func removeStr(xs []string, x string) []string {
 		}
 	}
 	return out
+}
+
+// timpaIsian menampilkan isian yang ditolak (bukan data tersimpan) pada bagian terkait, lengkap dengan galat per
+// kolom, supaya yang sudah diketik petugas tidak hilang.
+func (h *Handler) timpaIsian(d *periksaPage, g *GalatBagian) {
+	if g.Err == nil {
+		return
+	}
+	e := d.E
+	f := make(map[string]string, len(e.Fields)+len(g.Single))
+	for k, v := range e.Fields {
+		f[k] = v
+	}
+	for k, v := range g.Single {
+		f[k] = v
+	}
+	m := make(map[string][]string, len(e.Multi)+len(g.Multi))
+	for k, v := range e.Multi {
+		m[k] = v
+	}
+	for k, v := range g.Multi {
+		m[k] = v
+	}
+	e.Fields, e.Multi = f, m
+	switch g.Bagian {
+	case "ghpr":
+		d.GHPR = h.s.Cat.halamanGHPRDari(e)
+	case "indera":
+		d.Indera = h.s.Cat.halamanInderaDari(e)
+	}
 }

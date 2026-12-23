@@ -56,6 +56,9 @@ func TestUjiCelahAuditHIVKunjunganSehat(t *testing.T) {
 	if code, _ := p.post(t, "/rme/poli/"+vid+"/simpan/hiv", isian, nil); code != http.StatusUnprocessableEntity {
 		t.Fatalf("simpan hiv pada Kunjungan Sehat = %d, harus ditolak (422)", code)
 	}
+	if code, auto := p.post(t, "/rme/poli/"+vid+"/simpan/hiv", isian, map[string]string{"X-Autosave": "1"}); code != http.StatusUnprocessableEntity || !strings.Contains(auto, "hanya untuk kunjungan sakit") {
+		t.Errorf("simpan otomatis hiv pada Kunjungan Sehat = %d %s, harus 422", code, auto)
+	}
 	if n := jumlah(); n != 0 {
 		t.Errorf("simpan (POST) mencatat VIEW: %d", n)
 	}
