@@ -242,24 +242,28 @@ func (pg *Postgres) KirimSBBK(ctx context.Context, sb SBBK) (string, []int64, er
 	ket := "SBBK " + nomor
 	ids := make([]int64, len(sb.Item))
 	for i, it := range sb.Item {
+		j, err := jmlCek(it.Jumlah)
+		if err != nil {
+			return "", nil, err
+		}
 		src, err := q.CariBatchObat(ctx, kueri.CariBatchObatParams{FacilityID: sb.Asal, Lokasi: LokasiApotek, KfaKode: it.KFA, Batch: it.Batch})
 		if err != nil || src.ID != it.SumberID {
 			return "", nil, ErrStokBerubah
 		}
-		if _, err := q.KurangiStokObat(ctx, kueri.KurangiStokObatParams{Jumlah: jml(it.Jumlah), ID: src.ID, FacilityID: sb.Asal, Lokasi: LokasiApotek}); err != nil {
+		if _, err := q.KurangiStokObat(ctx, kueri.KurangiStokObatParams{Jumlah: j, ID: src.ID, FacilityID: sb.Asal, Lokasi: LokasiApotek}); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return "", nil, ErrStokBerubah
 			}
 			return "", nil, fmt.Errorf("potong stok GFK: %w", err)
 		}
 		keluar := ket + " ke " + sb.Tujuan
-		if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: src.ID, FacilityID: sb.Asal, Jumlah: jml(-it.Jumlah), Jenis: JenisKeluarSBBK, Oleh: sb.Oleh, Keterangan: &keluar}); err != nil {
+		if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: src.ID, FacilityID: sb.Asal, Jumlah: -j, Jenis: JenisKeluarSBBK, Oleh: sb.Oleh, Keterangan: &keluar}); err != nil {
 			return "", nil, fmt.Errorf("catat mutasi keluar: %w", err)
 		}
 		dst, err := q.CariBatchObat(ctx, kueri.CariBatchObatParams{FacilityID: sb.Tujuan, Lokasi: LokasiApotek, KfaKode: it.KFA, Batch: it.Batch})
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
-			if ids[i], err = q.TambahStokObat(ctx, kueri.TambahStokObatParams{FacilityID: sb.Tujuan, KfaKode: it.KFA, Nama: it.Nama, Batch: it.Batch, Ed: it.ED, Jumlah: jml(it.Jumlah), Lokasi: LokasiApotek}); err != nil {
+			if ids[i], err = q.TambahStokObat(ctx, kueri.TambahStokObatParams{FacilityID: sb.Tujuan, KfaKode: it.KFA, Nama: it.Nama, Batch: it.Batch, Ed: it.ED, Jumlah: j, Lokasi: LokasiApotek}); err != nil {
 				return "", nil, fmt.Errorf("tambah stok tujuan: %w", err)
 			}
 		case err != nil:
@@ -268,13 +272,16 @@ func (pg *Postgres) KirimSBBK(ctx context.Context, sb SBBK) (string, []int64, er
 			if hariKe(dst.Ed) != hariKe(it.ED) {
 				return "", nil, ErrEDBeda
 			}
+			if _, err := jmlCek(int(dst.Jumlah) + it.Jumlah); err != nil {
+				return "", nil, err
+			}
 			ids[i] = dst.ID
-			if _, err := q.TambahJumlahStok(ctx, kueri.TambahJumlahStokParams{Tambah: jml(it.Jumlah), ID: dst.ID, FacilityID: sb.Tujuan}); err != nil {
+			if _, err := q.TambahJumlahStok(ctx, kueri.TambahJumlahStokParams{Tambah: j, ID: dst.ID, FacilityID: sb.Tujuan}); err != nil {
 				return "", nil, fmt.Errorf("tambah jumlah stok tujuan: %w", err)
 			}
 		}
 		masuk := ket + " dari " + sb.Asal
-		if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: ids[i], FacilityID: sb.Tujuan, Jumlah: jml(it.Jumlah), Jenis: JenisMasuk, Oleh: sb.Oleh, Keterangan: &masuk}); err != nil {
+		if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: ids[i], FacilityID: sb.Tujuan, Jumlah: j, Jenis: JenisMasuk, Oleh: sb.Oleh, Keterangan: &masuk}); err != nil {
 			return "", nil, fmt.Errorf("catat mutasi masuk: %w", err)
 		}
 	}

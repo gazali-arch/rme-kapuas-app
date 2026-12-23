@@ -55,6 +55,9 @@ var (
 	ErrKFAFormat     = errors.New("kode KFA tidak ada di katalog resmi; kosongkan bila perlu konfirmasi")
 	ErrBatchBentrok  = errors.New("kombinasi kode KFA dan nomor batch sudah dipakai baris stok lain")
 	ErrEditKosong    = errors.New("tidak ada perubahan pada nama obat, kode KFA, maupun jumlah")
+	ErrJenisKoreksi  = errors.New("pilih jenis koreksi stok yang sah")
+	ErrEDFormat      = errors.New("isi tanggal kedaluwarsa dengan format YYYY-MM-DD")
+	ErrBatasJumlah   = errors.New("jumlah stok melebihi batas yang diizinkan (maks. 1.000.000)")
 )
 
 var reBatch = regexp.MustCompile(`^[A-Z0-9][A-Z0-9./-]{0,29}$`)
@@ -181,13 +184,15 @@ func (s *Store) Koreksi(ctx context.Context, unit string, id int64, fisik int, j
 	if b == nil || strings.HasPrefix(b.Lokasi, "kirim:") {
 		return ErrBatchTidak
 	}
-	if jenis == JenisKeluarED {
+	switch jenis {
+	case JenisKeluarED:
 		if !b.Kedaluwarsa(s.Now()) {
 			return ErrBelumED
 		}
 		fisik = 0
-	} else {
-		jenis = JenisKoreksi
+	case JenisKoreksi:
+	default:
+		return ErrJenisKoreksi
 	}
 	selisih := fisik - b.Jumlah
 	if selisih == 0 {

@@ -84,7 +84,7 @@ VALUES (@id, @facility_id, @desa_kode, 'DIKIRIM', @isi, @dikirim_oleh, @dikirim_
 -- name: TerimaDistribusiObat :execrows
 -- Serah terima: hanya distribusi yang masih DIKIRIM.
 UPDATE distribusi_obat SET status = 'DITERIMA', diterima_oleh = @diterima_oleh, diterima_at = @diterima_at
- WHERE id = @id AND facility_id = @facility_id AND status = 'DIKIRIM';
+ WHERE id = @id AND facility_id = @facility_id AND desa_kode = @desa_kode AND status = 'DIKIRIM';
 
 -- name: DistribusiObatSejak :many
 SELECT id, facility_id, desa_kode, status, isi, dikirim_oleh, dikirim_at,
