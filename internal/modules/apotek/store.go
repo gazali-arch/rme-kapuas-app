@@ -64,6 +64,7 @@ type Penyimpan interface {
 	MuatDistribusi(ctx context.Context, sejak time.Time) ([]Distribusi, error)
 	KirimSBBK(ctx context.Context, sb SBBK) (string, []int64, error)
 	MuatSBBK(ctx context.Context, sejak time.Time) ([]SBBK, error)
+	SBBKByNomor(ctx context.Context, nomor string) (SBBK, bool, error)
 }
 
 // Galat penyerahan yang boleh ditampilkan.

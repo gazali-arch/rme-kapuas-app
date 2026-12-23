@@ -11,3 +11,6 @@ VALUES (@nomor, @tahun, @urut, @asal, @tujuan, @dibuat_at, @oleh, @item);
 
 -- name: SBBKSejak :many
 SELECT nomor, asal, tujuan, dibuat_at, oleh, item FROM sbbk WHERE dibuat_at >= @sejak ORDER BY dibuat_at DESC, id DESC;
+
+-- name: SBBKByNomor :one
+SELECT nomor, asal, tujuan, dibuat_at, oleh, item FROM sbbk WHERE nomor = @nomor;

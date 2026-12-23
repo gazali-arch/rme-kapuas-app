@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"sort"
 	"time"
 
@@ -89,16 +90,35 @@ func (s *Store) SBBKTerbaru(tujuan string, batas int) []SBBK {
 	return out
 }
 
-// SBBKByNomor mengembalikan satu SBBK menurut nomornya.
+// SBBKByNomor mengembalikan satu SBBK menurut nomornya. Bila tidak ada di memori (misalnya lebih dari 90 hari
+// setelah server dimulai ulang) dan PostgreSQL tersambung, fallback membaca langsung dari database.
 func (s *Store) SBBKByNomor(nomor string) (SBBK, bool) {
+	if nomor == "" {
+		return SBBK{}, false
+	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	for _, x := range s.sbbk {
 		if x.Nomor == nomor {
+			s.mu.Unlock()
 			return salinSBBK(*x), true
 		}
 	}
-	return SBBK{}, false
+	pg := s.simpan
+	s.mu.Unlock()
+	if pg == nil {
+		return SBBK{}, false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	x, ok, err := pg.SBBKByNomor(ctx, nomor)
+	if err != nil {
+		log.Printf("apotek: fallback SBBKByNomor %q: %v", nomor, err) // #nosec G706 -- nilai dikutip (%q)
+		return SBBK{}, false
+	}
+	if !ok {
+		return SBBK{}, false
+	}
+	return salinSBBK(x), true
 }
 
 // KirimSBBK memotong stok Apotek GFK (FEFO, batch kedaluwarsa tidak dipakai) dan menambah stok Apotek Puskesmas
@@ -283,4 +303,20 @@ func (pg *Postgres) MuatSBBK(ctx context.Context, sejak time.Time) ([]SBBK, erro
 		out = append(out, x)
 	}
 	return out, nil
+}
+
+// SBBKByNomor membaca satu SBBK langsung dari PostgreSQL (termasuk yang lebih lama dari jendela muat 90 hari).
+func (pg *Postgres) SBBKByNomor(ctx context.Context, nomor string) (SBBK, bool, error) {
+	r, err := kueri.New(pg.Pool).SBBKByNomor(ctx, nomor)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return SBBK{}, false, nil
+		}
+		return SBBK{}, false, fmt.Errorf("cari SBBK %s: %w", nomor, err)
+	}
+	x := SBBK{Nomor: r.Nomor, Asal: r.Asal, Tujuan: r.Tujuan, Waktu: r.DibuatAt, Oleh: r.Oleh}
+	if err := json.Unmarshal(r.Item, &x.Item); err != nil {
+		return SBBK{}, false, fmt.Errorf("baca item SBBK %s: %w", r.Nomor, err)
+	}
+	return x, true, nil
 }
