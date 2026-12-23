@@ -15,8 +15,20 @@ func TestLoginIlustrasiKapuas(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("login = %d", code)
 	}
-	if !strings.Contains(page, `<section class="login-hero" aria-hidden="true">`) || !strings.Contains(page, `src="/static/img/login-kapuas.webp" width="1400" height="1470"`) {
-		t.Error("layar login tanpa panel ilustrasi penuh berdimensi tetap")
+	if !strings.Contains(page, `<section class="login-hero" aria-hidden="true"></section>`) {
+		t.Error("layar login tanpa panel ilustrasi")
+	}
+	if strings.Contains(page, "login-kapuas.webp") {
+		t.Error("ilustrasi harus lewat CSS (hanya layar lebar), bukan <img> yang ikut terunduh di HP")
+	}
+	// Gambar dipasang hanya di dalam @media layar lebar, supaya HP tidak mengunduhnya.
+	_, css, _ := k.get(t, "/static/css/app.css", nil)
+	media := strings.Index(css, "@media (min-width: 769px) {\n  .login-hero { background: url(\"/static/img/login-kapuas.webp\")")
+	if media < 0 {
+		t.Error("gambar login tidak berada di dalam @media (min-width: 769px)")
+	}
+	if strings.Count(css, "login-kapuas.webp") != 1 {
+		t.Error("gambar login dirujuk lebih dari satu kali di CSS")
 	}
 	// Sapaan pindah ke panel kanan, di atas kartu masuk.
 	kepala, kartu := strings.Index(page, `class="login-kepala"`), strings.Index(page, `id="login-frame"`)
@@ -32,5 +44,10 @@ func TestLoginIlustrasiKapuas(t *testing.T) {
 	}
 	if n := len(isi); n == 0 || n > 200*1024 {
 		t.Errorf("ukuran ilustrasi %d byte, mau di bawah 200 KB", n)
+	}
+	// Layar Lupa kata sandi memakai tata letak yang sama.
+	code, lupa, _ := k.get(t, "/login/rme/lupa-sandi", nil)
+	if code != http.StatusOK || !strings.Contains(lupa, `<section class="login-hero" aria-hidden="true"></section>`) || !strings.Contains(lupa, `class="login-kepala"`) {
+		t.Errorf("layar lupa sandi = %d, tanpa tata letak login baru", code)
 	}
 }

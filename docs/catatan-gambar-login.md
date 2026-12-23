@@ -15,13 +15,15 @@
 - Resolusi penuh 1400 × 1470 dipertahankan, PNG 3,7 MB diubah ke WebP mutu 75 (sekitar 153 KB).
 
 ## Tampilan (revisi 23 Desember 2026, permintaan Zali: seperti Jaksimpus)
-- Panel kiri berisi ilustrasi penuh setinggi layar (`object-fit: cover`). Panel kiri sedikit lebih lebar dari kanan (1,15 : 1).
-- Sapaan, lambang, nama portal, dan tombol kembali pindah ke panel kanan, di atas kartu masuk. Hak cipta di bawah kartu. Layar Lupa kata sandi memakai tata letak yang sama.
+- Panel kiri berisi ilustrasi penuh setinggi layar, dipasang sebagai latar CSS (`background-size: cover`) dan tetap di tempat (`position: sticky`) saat panel kanan digulir. Panel kiri sedikit lebih lebar dari kanan (1,15 : 1).
 - Gambar hampir persegi (0,95 : 1), sama dengan bentuk panel kiri pada layar 1280 × 720 sampai 1920 × 1080, sehingga hampir tidak ada bagian terpotong. Titik fokus di tengah.
-- Latar teal tampil selama gambar belum termuat, jadi sinyal lemah tidak menampilkan panel kosong putih. Tinggi dan lebar ditetapkan, tanpa geser tata letak.
-- Layar di bawah 768 px (HP): panel gambar disembunyikan; sapaan tetap di atas kartu.
-- Mode gelap: gambar diredupkan (`brightness(0.82)`).
-- Pengecualian kedua dari AGENTS.md bagian 4: sapaan kini di sisi kanan, bukan kiri (keputusan Zali).
+- Sapaan, lambang (tinggi 52 px), nama portal, dan tombol kembali di panel kanan, di atas kartu masuk. Hak cipta di bawah kartu. Layar Lupa kata sandi memakai tata letak yang sama.
+- Layar 768 px ke bawah (HP): panel gambar disembunyikan, dan gambar **tidak diunduh** karena hanya dipasang di dalam `@media (min-width: 769px)`.
+- Latar teal tampil selama gambar belum termuat. Tidak ada geser tata letak (ukuran panel ditentukan grid, bukan gambar).
+- Mode gelap: panel diredupkan (`brightness(0.82)`).
+- Kontras: tombol kembali dan lencana nama portal memakai teal gelap `#115e59` di tema Light dan Campuran (6,2 sampai 7,3 : 1 terhadap latar), teal terang di tema Gelap (6,8 sampai 7,6 : 1). Semua di atas batas WCAG AA 4,5 : 1.
+- Di layar 1366 × 768 dengan Captcha dan pita uji coba tampil, panel kanan mungkin perlu sedikit digulir; gambar kiri tetap di tempat.
+- Pengecualian dari AGENTS.md bagian 4 atas keputusan Zali: ilustrasi raster (bukan SVG), dan sapaan di sisi kanan.
 - Belum dicek di peramban oleh agen (Playwright belum tersedia di sandbox); diuji lewat HTTP.
 
-Berkas: `static/img/login-kapuas.webp`, `templates/pages/login.html`, `templates/pages/login_lupa.html`, `static/css/app.css`. Tes: `cmd/server/login_gambar_test.go`.
+Berkas: `static/img/login-kapuas.webp` (dirujuk dari CSS), `templates/pages/login.html`, `templates/pages/login_lupa.html`, `static/css/app.css`. Tes: `cmd/server/login_gambar_test.go`.
