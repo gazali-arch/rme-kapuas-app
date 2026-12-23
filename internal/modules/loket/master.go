@@ -167,26 +167,27 @@ func (s *Store) PasienDiLuarJangkauan(u Unit, p Pasien) bool {
 const (
 	AksiBukaPasienLuar = "VIEW detail pasien luar wilayah"
 	AksiBukaDaftarLuar = "VIEW formulir daftar pasien luar wilayah"
-	akhiranJendelaKunj = " (90 hari)"
 )
 
-// CatatBukaPasienLuar mencatat pembukaan detail pasien di luar jangkauan unit. Target hanya ID pasien dan penanda
-// bahwa penilaian memakai kunjungan 90 hari terakhir. aksi adalah salah satu AksiBuka*. Pembukaan berulang oleh
-// pelaku yang sama atas pasien dan jenis yang sama diredam selama JendelaAuditView. Penulisan ke jejak dilakukan
+// CatatBukaPasienLuar mencatat pembukaan detail pasien di luar jangkauan unit. Target hanya ID pasien (penilaian
+// memakai kunjungan 90 hari terakhir di memori; lihat docs/catatan-loket-lintas.md). aksi adalah salah satu AksiBuka*. Pembukaan berulang oleh
+// pelaku yang sama atas pasien dan jenis yang sama diredam selama JendelaAuditBuka. Penulisan ke jejak dilakukan
 // di luar kunci s.mu.
 func (s *Store) CatatBukaPasienLuar(oleh audit.Pelaku, u Unit, p Pasien, aksi string) {
 	if !s.PasienDiLuarJangkauan(u, p) {
 		return
 	}
-	if !s.redamBuka.perlu(oleh.UserID+"|"+oleh.Username+"|"+oleh.FacilityID+"|"+p.ID+"|"+aksi, s.Now()) {
+	kunci := oleh.UserID + "|" + oleh.Username + "|" + oleh.FacilityID + "|" + p.ID + "|" + aksi
+	if !s.redamBuka.perlu(kunci, s.Now()) {
 		return
 	}
 	s.mu.Lock()
-	pencatat, e := s.audit, s.entri(oleh, aksi, p.ID+akhiranJendelaKunj)
+	pencatat, e := s.audit, s.entri(oleh, aksi, p.ID)
 	s.mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	if err := pencatat.Catat(ctx, e); err != nil {
+		s.redamBuka.lepas(kunci) // gagal tulis: pembukaan berikutnya tetap dicoba dicatat
 		log.Printf("jejak aktivitas tidak tercatat: %v", err)
 	}
 }

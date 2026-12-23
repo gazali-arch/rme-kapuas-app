@@ -44,11 +44,11 @@ func jejakLuar(t *testing.T, k *klien, unit string) []barisLuar {
 	return out
 }
 
-// hitung menghitung baris dengan aksi tepat dan target tepat (target diawali pid, sisanya penanda 90 hari).
+// hitung menghitung baris dengan aksi tepat dan target tepat (target tepat ID pasien).
 func hitungLuar(baris []barisLuar, aksi, pid string) int {
 	n := 0
 	for _, b := range baris {
-		if b.Aksi == aksi && strings.HasPrefix(b.Target, pid) {
+		if b.Aksi == aksi && b.Target == pid {
 			n++
 		}
 	}
@@ -73,8 +73,8 @@ func TestAuditDaftarFormPasienLuarWilayah(t *testing.T) {
 		t.Errorf("entri %q P-0001 = %d, want 1", aksiDaftarLuar, n)
 	}
 	for _, b := range j {
-		if b.Aksi == aksiDaftarLuar && b.Target != "P-0001 (90 hari)" {
-			t.Errorf("target audit = %q, want ID pasien + penanda 90 hari tanpa data pasien", b.Target)
+		if b.Aksi == aksiDaftarLuar && b.Target != "P-0001" {
+			t.Errorf("target audit = %q, want hanya ID pasien", b.Target)
 		}
 	}
 
