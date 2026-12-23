@@ -247,6 +247,9 @@ func (s *Store) SimpanTahan(vid, nama string, single map[string]string, multi ma
 	if !ok && nama == "indera" && s.Cat != nil {
 		b, ok = struct{ fields, multi []string }{fields: s.Cat.KodeInderaTunggal(), multi: s.Cat.KodeInderaGanda()}, true
 	}
+	if !ok && nama == BagianGeriLanjut && s.Cat != nil {
+		b, ok = struct{ fields, multi []string }{fields: s.Cat.KodeGeriTunggal()}, true
+	}
 	if !ok && nama == "smpk" && s.Cat != nil {
 		b, ok = struct{ fields, multi []string }{fields: s.Cat.KodeSMPKTunggal(), multi: s.Cat.KodeSMPKGanda()}, true
 	}

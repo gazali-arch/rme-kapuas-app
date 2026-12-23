@@ -291,6 +291,7 @@
   {{if .Geri.Positif}}<p>Penurunan kapasitas intrinsik, lanjutkan pemeriksaan:</p>
   <ul>{{range .Geri.Positif}}<li><strong>{{.Domain}}</strong>: {{.TindakLanjut}}</li>{{end}}</ul>
   {{else if .Geri.SKILASLengkap}}<p><span class="chip st-ok">SKILAS: tidak ada penurunan kapasitas intrinsik</span></p>{{end}}
+  {{with $.Geriatri}}{{template "geriatri_lanjut" .}}{{end}}
   {{end}}
   {{end}}
 

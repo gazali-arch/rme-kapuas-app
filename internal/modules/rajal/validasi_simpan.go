@@ -27,6 +27,12 @@ var bagianSakit = map[string]string{
 	"anthrax": "antraks (anthrax)",
 }
 
+// bagianLintas adalah bagian bervalidasi isian yang berlaku pada semua jenis kunjungan (tidak ditolak pada Kunjungan Sehat
+// atau CKG), berikut namanya pada pesan galat. Geriatri lanjutan berlaku pada lansia di layar sakit maupun Sehat.
+var bagianLintas = map[string]string{
+	BagianGeriLanjut: "skrining geriatri lanjutan",
+}
+
 // TolakJenisKunjungan menolak bagian khusus kunjungan sakit pada Kunjungan Sehat atau CKG. Hasil nil berarti boleh.
 func TolakJenisKunjungan(k loket.Kunjungan, nama string) *GalatBagian {
 	label, dijaga := bagianSakit[nama]
@@ -44,6 +50,8 @@ func (c *Catalog) GalatIsian(nama string, single map[string]string, multi map[st
 		return c.ValidasiGHPR(single, multi)
 	case "indera":
 		return c.ValidasiIndera(single, multi)
+	case BagianGeriLanjut:
+		return c.ValidasiGeriLanjut(single)
 	case "anthrax":
 		return c.ValidasiAnthrax(single, multi)
 	}
@@ -70,6 +78,10 @@ func (c *Catalog) PeriksaSimpan(k loket.Kunjungan, nama string, single map[strin
 	for _, isian := range kunci {
 		pesan = append(pesan, strings.TrimRight(errs[isian], "."))
 	}
-	return &GalatBagian{Pesan: "Bagian " + bagianSakit[nama] + " belum disimpan. Perbaiki dulu: " + strings.Join(pesan, "; "),
+	label := bagianSakit[nama]
+	if l, ok := bagianLintas[nama]; ok {
+		label = l
+	}
+	return &GalatBagian{Pesan: "Bagian " + label + " belum disimpan. Perbaiki dulu: " + strings.Join(pesan, "; "),
 		Err: errs, Bagian: nama, Single: single, Multi: multi}
 }
