@@ -304,22 +304,23 @@ type periksaPage struct {
 	IMT       string
 	Edukasi   []Pilihan
 	Lab       []Pilihan
-	Tindakan  []TindakanDef     // katalog tindakan untuk pilihan
-	LabHasil  []HasilLabRingkas // hasil laboratorium tervalidasi
-	LabOleh   string            // analis yang memvalidasi
-	LabTunggu bool              // ada order lab yang hasilnya belum divalidasi
-	PoCTIsi   []PoCTIsi         // kolom hasil PoCT yang harus diisi nakes Pustu
-	MTBS      *halamanMTBS      // bagian MTBS pada layanan Balita sakit di Pustu
-	Gigi      *halamanGigi      // rekam medis gigi dan odontogram pada Poli Gigi
-	Konsil    []SistemKonsil    // pilihan penyakit menurut sistem tubuh (Konsil)
-	Gizi      *halamanGizi      // asuhan gizi
-	Askep     *halamanAskep     // asuhan keperawatan (contoh)
-	TB        *halamanTB        // skrining dan pencatatan terduga TB atau kasus TB
-	SMPK      *halamanSMPK      // Sertifikat Medis Penyebab Kematian bila cara keluar Meninggal
-	GHPR      *halamanGHPR      // gigitan hewan penular rabies
-	Anthrax   *halamanAnthrax   // antraks (zoonosis)
-	Indera    *halamanIndera    // registrasi mata dan telinga
-	HIV       *halamanHIV       // konseling dan tes HIV serta skrining IMS (data sensitif)
+	Tindakan  []TindakanDef      // katalog tindakan untuk pilihan
+	LabHasil  []HasilLabRingkas  // hasil laboratorium tervalidasi
+	LabOleh   string             // analis yang memvalidasi
+	LabTunggu bool               // ada order lab yang hasilnya belum divalidasi
+	PoCTIsi   []PoCTIsi          // kolom hasil PoCT yang harus diisi nakes Pustu
+	MTBS      *halamanMTBS       // bagian MTBS pada layanan Balita sakit di Pustu
+	Gigi      *halamanGigi       // rekam medis gigi dan odontogram pada Poli Gigi
+	Konsil    []SistemKonsil     // pilihan penyakit menurut sistem tubuh (Konsil)
+	Gizi      *halamanGizi       // asuhan gizi
+	Askep     *halamanAskep      // asuhan keperawatan (contoh)
+	TB        *halamanTB         // skrining dan pencatatan terduga TB atau kasus TB
+	SMPK      *halamanSMPK       // Sertifikat Medis Penyebab Kematian bila cara keluar Meninggal
+	GHPR      *halamanGHPR       // gigitan hewan penular rabies
+	Anthrax   *halamanAnthrax    // antraks (zoonosis)
+	Indera    *halamanIndera     // registrasi mata dan telinga
+	Geriatri  *halamanGeriLanjut // skrining geriatri lanjutan (hanya lansia, atau bila sudah terisi)
+	HIV       *halamanHIV        // konseling dan tes HIV serta skrining IMS (data sensitif)
 	Templates []Template
 	Warn      []Peringatan
 	Syarat    []string // syarat wajib yang belum dipenuhi (mis. resep tanpa dosis atau jumlah)
@@ -382,6 +383,9 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	d.GHPR = h.s.Cat.halamanGHPRDari(e)
 	d.Anthrax = h.s.Cat.halamanAnthraxDari(e)
 	d.Indera = h.s.Cat.halamanInderaDari(e)
+	if UmurTahun(row.P, b.Now) >= 60 || GeriLanjutTerisi(e) {
+		d.Geriatri = h.s.Cat.halamanGeriLanjutDari(e, "/rme/poli/"+row.K.ID+"/simpan/"+BagianGeriLanjut, e.Selesai)
+	}
 	if row.K.TitikLayanan != "" && h.PoCT != nil && d.LabHasil == nil {
 		sementara := h.PoCT.NilaiPoCT(row.K.ID)
 		for _, k := range e.Multi["lab"] {
@@ -477,11 +481,12 @@ type sehatPage struct {
 	KunjNeo                                                      []string
 	NeoSaran                                                     string // saran KN menurut umur hari, kosong di luar 0–28 hari
 	Lokhia                                                       []string
-	K1Pustu                                                      bool        // ANC K1 dicatat di Pustu: pengingat rujuk dokter
-	PTM                                                          *halamanPTM // layanan PTM dewasa atau Lansia di Pustu
-	KR                                                           *halamanKR  // layanan Kunjungan rumah di Pustu
-	PMT                                                          []HasilCKG  // penapisan sasaran PMT lokal ibu hamil (layanan ANC)
-	InfoANC                                                      InfoANC     // HPL, IMT sebelum hamil, dan target kenaikan berat badan
+	K1Pustu                                                      bool               // ANC K1 dicatat di Pustu: pengingat rujuk dokter
+	PTM                                                          *halamanPTM        // layanan PTM dewasa atau Lansia di Pustu
+	Geriatri                                                     *halamanGeriLanjut // skrining geriatri lanjutan untuk lansia
+	KR                                                           *halamanKR         // layanan Kunjungan rumah di Pustu
+	PMT                                                          []HasilCKG         // penapisan sasaran PMT lokal ibu hamil (layanan ANC)
+	InfoANC                                                      InfoANC            // HPL, IMT sebelum hamil, dan target kenaikan berat badan
 	ANCOpsi                                                      ancOpsi
 	NifasKIA, NeoKIA                                             blokKIA      // isian terstruktur nifas dan neonatus
 	Tinjau                                                       []Peringatan // peringatan lunak; tidak menghalangi penyelesaian
@@ -592,6 +597,7 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 		if p.Lansia {
 			p.Ins = h.s.Cat.Lansia
 			p.Geri = h.s.Cat.Geriatri(e.Fields)
+			d.Geriatri = h.s.Cat.halamanGeriLanjutDari(e, "/rme/poli/"+row.K.ID+"/simpan/"+BagianGeriLanjut, e.Selesai)
 		}
 		d.PTM = p
 		for k, v := range p.Err {
@@ -599,6 +605,14 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 				d.Err[k] = v
 			}
 		}
+	}
+	// Bagian geriatri lanjutan hanya dirender pada layanan PTM lansia. Tanpa bagian itu di halaman, peringatannya tetap
+	// tampil tetapi tanpa tautan "Lihat", supaya tidak menaut ke anchor yang tidak ada.
+	for _, w := range h.s.Cat.PeringatanGeriLanjut(e) {
+		if d.Geriatri == nil {
+			w.Bagian = ""
+		}
+		d.Tinjau = append(d.Tinjau, w)
 	}
 	return d
 }
@@ -674,7 +688,18 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 				errs = ValidasiCKG(e.Fields)
 			}
 		}
-		h.tulisJSON(w, http.StatusOK, autosaveResp{OK: true, Waktu: h.s.Lk.Now().Format("15.04"), Stat: statusBagian(e, errs, ISPANonPneumonia(e.Dx)), Err: errs})
+		// Galat geriatri lanjutan (gl_) ditampilkan di bawah kolomnya, tetapi tidak dihitung pada lencana Fisik: bagian ini
+		// punya tombol simpan dan tinjauan sendiri. (ghpr, indera, dan anthrax di atas memang ikut menentukan lencana.)
+		statErrs := make(map[string]string, len(errs))
+		for k, v := range errs {
+			statErrs[k] = v
+		}
+		if !ModeCKG(row.K) {
+			for k, v := range h.s.Cat.GalatIsian(BagianGeriLanjut, e.Fields, e.Multi) {
+				errs[k] = v
+			}
+		}
+		h.tulisJSON(w, http.StatusOK, autosaveResp{OK: true, Waktu: h.s.Lk.Now().Format("15.04"), Stat: statusBagian(e, statErrs, ISPANonPneumonia(e.Dx)), Err: errs})
 		return
 	}
 	if err != nil && ModeCKG(row.K) {
@@ -1127,6 +1152,7 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	warn = append(warn, h.s.Cat.PeringatanGHPR(e)...)
 	warn = append(warn, h.s.Cat.PeringatanAnthrax(e)...)
 	warn = append(warn, h.s.Cat.PeringatanIndera(e)...)
+	warn = append(warn, h.s.Cat.PeringatanGeriLanjut(e)...)
 	if _, _, tunggu := h.hasilLab(row.K.ID, e); tunggu {
 		warn = append(warn, Peringatan{"lab", "Order laboratorium belum ada hasil tervalidasi. Selesaikan sekarang bila hasil akan dibaca pada kunjungan kontrol.", "penunjang"})
 	}
@@ -1442,6 +1468,8 @@ func (h *Handler) timpaIsian(d *periksaPage, g *GalatBagian) {
 		d.GHPR = h.s.Cat.halamanGHPRDari(e)
 	case "indera":
 		d.Indera = h.s.Cat.halamanInderaDari(e)
+	case BagianGeriLanjut:
+		d.Geriatri = h.s.Cat.halamanGeriLanjutDari(e, "/rme/poli/"+d.B.K.ID+"/simpan/"+BagianGeriLanjut, d.Kunci)
 	case "anthrax":
 		d.Anthrax = h.s.Cat.halamanAnthraxDari(e)
 	}
