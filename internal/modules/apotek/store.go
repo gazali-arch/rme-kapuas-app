@@ -56,6 +56,7 @@ type Penyimpan interface {
 	Serahkan(ctx context.Context, p Penyerahan, visitedAt time.Time) error
 	Terima(ctx context.Context, b Batch, keterangan, oleh string) (int64, error)
 	Koreksi(ctx context.Context, unit string, id int64, lama, baru int, jenis, alasan, oleh string) error
+	EditCepat(ctx context.Context, unit string, id int64, nama, kfa string, lama, baru int, alasan, oleh string) error
 	MutasiTerbaru(ctx context.Context, unit string, sejak time.Time, batas int) ([]Mutasi, error)
 	RekapMutasi(ctx context.Context, unit string, awal, akhir time.Time) ([]RekapMutasi, error)
 	RekapPemakaian(ctx context.Context, unit string, sejak, sampai time.Time) ([]PemakaianObat, error)

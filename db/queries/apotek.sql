@@ -41,6 +41,12 @@ RETURNING jumlah;
 UPDATE stok_obat SET jumlah = @baru, updated_at = now() WHERE id = @id AND facility_id = @facility_id AND jumlah = @lama
 RETURNING id;
 
+-- name: EditCepatStokObat :one
+-- Edit cepat nama obat, kode KFA, dan jumlah fisik dengan penguncian optimis pada jumlah lama (khusus stok utama, bukan Pustu/transit).
+UPDATE stok_obat SET nama = @nama, kfa_kode = @kfa_kode, jumlah = @baru, updated_at = now()
+ WHERE id = @id AND facility_id = @facility_id AND lokasi = '' AND jumlah = @lama
+RETURNING id;
+
 -- name: MutasiStokTerbaru :many
 SELECT m.id, s.kfa_kode, s.nama, s.batch, m.jumlah, m.jenis, m.oleh, coalesce(m.keterangan, '')::text AS keterangan,
        coalesce(m.encounter_id, '')::text AS encounter_id, m.waktu

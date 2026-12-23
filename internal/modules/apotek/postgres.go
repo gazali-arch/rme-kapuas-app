@@ -9,6 +9,7 @@ import (
 
 	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -166,6 +167,41 @@ func (pg *Postgres) Koreksi(ctx context.Context, unit string, id int64, lama, ba
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("simpan koreksi: %w", err)
+	}
+	return nil
+}
+
+// EditCepat memperbarui nama obat, kode KFA, dan jumlah fisik dengan penguncian optimis.
+// Bila jumlah berubah, mutasi KOREKSI ikut dicatat dalam transaksi yang sama.
+func (pg *Postgres) EditCepat(ctx context.Context, unit string, id int64, nama, kfa string, lama, baru int, alasan, oleh string) error {
+	tx, err := pg.Pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("mulai transaksi: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := kueri.New(tx)
+	_, err = q.EditCepatStokObat(ctx, kueri.EditCepatStokObatParams{
+		Nama: nama, KfaKode: kfa, Baru: jml(baru), ID: id, FacilityID: unit, Lama: jml(lama),
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrStokBerubah
+	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		return ErrBatchBentrok
+	}
+	if err != nil {
+		return fmt.Errorf("edit cepat stok: %w", err)
+	}
+	if baru != lama {
+		if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{
+			StokID: id, FacilityID: unit, Jumlah: jml(baru - lama), Jenis: JenisKoreksi, Oleh: oleh, Keterangan: &alasan,
+		}); err != nil {
+			return fmt.Errorf("catat mutasi edit cepat: %w", err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("simpan edit cepat: %w", err)
 	}
 	return nil
 }

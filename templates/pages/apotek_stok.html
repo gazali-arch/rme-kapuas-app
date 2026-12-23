@@ -4,17 +4,30 @@
 {{if .Berhasil}}<p class="form-note ok" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
 <section class="card" aria-labelledby="h-stok">
-  <div class="row-actions between"><h2 id="h-stok">Stok obat {{.Unit.Nama}}</h2><a class="btn btn-primary btn-sm" href="/rme/apotek/terima">{{icon "truck"}} Terima obat</a></div>
-  <p class="muted small">Per batch. Kuning: kedaluwarsa dalam 90 hari. Merah: sudah kedaluwarsa (tidak dipakai, keluarkan dan kembalikan ke GFK). Stok opname: isi jumlah fisik dan alasan; selisih tercatat di riwayat mutasi.</p>
+  <div class="row-actions between">
+    <h2 id="h-stok">Stok obat {{.Unit.Nama}}</h2>
+    <div class="row-actions">
+      <a class="btn btn-outline btn-sm" href="/rme/apotek/stok/template.xlsx" download>{{icon "file-text"}} Unduh template</a>
+      <a class="btn btn-outline btn-sm" href="/rme/apotek/stok/impor">{{icon "file-text"}} Impor Excel</a>
+      <a class="btn btn-primary btn-sm" href="/rme/apotek/terima">{{icon "truck"}} Terima obat</a>
+    </div>
+  </div>
+  <p class="muted small">Per batch. Kuning: kedaluwarsa dalam 90 hari. Merah: sudah kedaluwarsa (tidak dipakai, keluarkan dan kembalikan ke GFK). Klik 2x pada baris obat (atau buka menu Aksi) untuk edit cepat nama, kode KFA, atau jumlah fisik.</p>
   {{if .Stok}}
   <table class="lk-tbl compact">
     <thead><tr><th>Obat</th><th>Batch</th><th>Kedaluwarsa</th><th class="r">Jumlah</th><th><span class="sr">Aksi</span></th></tr></thead>
-    <tbody>{{range .Stok}}{{$h := .SisaHari $.Now}}<tr>
-      <td>{{.Nama}}<br><span class="mono small muted">KFA {{.KFA}}</span></td>
+    <tbody>{{range .Stok}}{{$h := .SisaHari $.Now}}<tr data-edit-cepat>
+      <td>{{.Nama}}<br>{{if .KFA}}<span class="mono small muted">KFA {{.KFA}}</span>{{else}}<span class="chip st-wait">Perlu konfirmasi</span>{{end}}</td>
       <td class="mono small">{{.Batch}}</td>
       <td>{{iso .ED}} {{if lt $h 0}}<span class="chip st-no">Kedaluwarsa</span>{{else if le $h 90}}<span class="chip st-wait">{{$h}} hari lagi</span>{{end}}</td>
       <td class="r num">{{.Jumlah}}</td>
-      <td class="small"><details class="stok-aksi" {{if eq .ID $.ErrID}}open{{end}}><summary>{{if and (lt $h 0) (gt .Jumlah 0)}}Keluarkan / koreksi{{else}}Koreksi{{end}}</summary>
+      <td class="small"><details class="stok-aksi" {{if eq .ID $.ErrID}}open{{end}}><summary>{{if and (lt $h 0) (gt .Jumlah 0)}}Keluarkan / edit{{else}}Edit / koreksi{{end}}</summary>
+        <form method="post" action="/rme/apotek/stok/{{.ID}}/edit-cepat" class="form-stack">
+          <input class="form-input" name="nama" value="{{.Nama}}" maxlength="150" placeholder="nama obat" aria-label="Nama obat" data-edit-fokus required>
+          <input class="form-input mono" name="kfa" value="{{.KFA}}" maxlength="30" placeholder="kode KFA (kosong = perlu konfirmasi)" aria-label="Kode KFA">
+          <input class="form-input mono" name="fisik" value="{{.Jumlah}}" inputmode="numeric" placeholder="jumlah fisik" aria-label="Jumlah fisik" required>
+          <input class="form-input" name="alasan" maxlength="200" placeholder="alasan (wajib min. 5 huruf bila jumlah berubah)" aria-label="Alasan perubahan">
+          <button class="btn btn-primary btn-sm" type="submit">Simpan edit cepat</button></form>
         {{if and (lt $h 0) (gt .Jumlah 0)}}<form method="post" action="/rme/apotek/stok/{{.ID}}/koreksi" class="form-stack">
           <input type="hidden" name="jenis" value="KELUAR_ED">
           <input class="form-input" name="alasan" value="Kedaluwarsa, dikembalikan ke GFK" maxlength="200" aria-label="Alasan" required>
@@ -44,4 +57,5 @@
   </table>
   {{else}}<p class="muted small">Belum ada mutasi tercatat.</p>{{end}}
 </section>
+<script src="/static/js/gfk-edit.js"></script>
 {{end}}

@@ -39,17 +39,22 @@ var SumberPenerimaan = []string{"GFK Kabupaten", "Hibah/program", "Pengadaan BLU
 
 // Galat pengelolaan stok yang boleh ditampilkan.
 var (
-	ErrBatchFormat  = errors.New("nomor batch 1–30 karakter: huruf, angka, titik, garis miring, atau tanda hubung")
-	ErrEDLewat      = errors.New("tanggal kedaluwarsa sudah lewat; obat kedaluwarsa tidak boleh diterima")
-	ErrEDBeda       = errors.New("batch ini sudah tercatat dengan tanggal kedaluwarsa berbeda; periksa kembali nomor batch dan ED")
-	ErrJumlahTerima = errors.New("jumlah diterima harus 1 sampai 100.000")
-	ErrSumber       = errors.New("pilih sumber penerimaan")
-	ErrObat         = errors.New("pilih obat dari katalog")
-	ErrAlasan       = errors.New("tulis alasan minimal 5 huruf")
-	ErrJumlahFisik  = errors.New("jumlah fisik harus 0 sampai 100.000")
-	ErrTanpaUbah    = errors.New("jumlah fisik sama dengan stok tercatat; tidak ada yang diubah")
-	ErrBatchTidak   = errors.New("batch tidak ditemukan di Puskesmas ini")
-	ErrBelumED      = errors.New("batch belum kedaluwarsa; gunakan koreksi stok opname bila jumlahnya tidak sesuai")
+	ErrBatchFormat   = errors.New("nomor batch 1–30 karakter: huruf, angka, titik, garis miring, atau tanda hubung")
+	ErrEDLewat       = errors.New("tanggal kedaluwarsa sudah lewat; obat kedaluwarsa tidak boleh diterima")
+	ErrEDBeda        = errors.New("batch ini sudah tercatat dengan tanggal kedaluwarsa berbeda; periksa kembali nomor batch dan ED")
+	ErrJumlahTerima  = errors.New("jumlah diterima harus 1 sampai 100.000")
+	ErrSumber        = errors.New("pilih sumber penerimaan")
+	ErrObat          = errors.New("pilih obat dari katalog")
+	ErrAlasan        = errors.New("tulis alasan minimal 5 huruf")
+	ErrJumlahFisik   = errors.New("jumlah fisik harus 0 sampai 100.000")
+	ErrTanpaUbah     = errors.New("jumlah fisik sama dengan stok tercatat; tidak ada yang diubah")
+	ErrBatchTidak    = errors.New("batch tidak ditemukan di Puskesmas ini")
+	ErrBelumED       = errors.New("batch belum kedaluwarsa; gunakan koreksi stok opname bila jumlahnya tidak sesuai")
+	ErrBatchNamaBeda = errors.New("nomor batch sudah dipakai obat lain tanpa kode KFA; isi kode KFA atau bedakan nomor batch")
+	ErrNamaObat      = errors.New("nama obat 1–150 karakter wajib diisi")
+	ErrKFAFormat     = errors.New("kode KFA tidak ada di katalog resmi; kosongkan bila perlu konfirmasi")
+	ErrBatchBentrok  = errors.New("kombinasi kode KFA dan nomor batch sudah dipakai baris stok lain")
+	ErrEditKosong    = errors.New("tidak ada perubahan pada nama obat, kode KFA, maupun jumlah")
 )
 
 var reBatch = regexp.MustCompile(`^[A-Z0-9][A-Z0-9./-]{0,29}$`)
@@ -62,6 +67,9 @@ type PenerimaanStok struct {
 	Jumlah          int
 	Sumber, Dokumen string
 	OlehNama        string
+	// IzinkanTanpaKFA: dipakai impor Excel longgar agar obat yang belum punya kode KFA resmi tetap masuk
+	// dengan kode kosong dan ditandai "perlu konfirmasi".
+	IzinkanTanpaKFA bool
 }
 
 func (s *Store) catatMutasi(m Mutasi) {
@@ -84,8 +92,10 @@ func (s *Store) batch(unit string, id int64) *Batch {
 func (s *Store) Terima(ctx context.Context, q PenerimaanStok, oleh audit.Pelaku) (Batch, error) {
 	q.Batch = strings.ToUpper(strings.TrimSpace(q.Batch))
 	q.Dokumen = strings.TrimSpace(q.Dokumen)
+	q.Nama = strings.Join(strings.Fields(q.Nama), " ")
+	q.KFA = strings.TrimSpace(q.KFA)
 	switch {
-	case q.KFA == "" || q.Nama == "":
+	case q.Nama == "" || (!q.IzinkanTanpaKFA && q.KFA == ""):
 		return Batch{}, ErrObat
 	case !reBatch.MatchString(q.Batch):
 		return Batch{}, ErrBatchFormat
@@ -93,6 +103,9 @@ func (s *Store) Terima(ctx context.Context, q PenerimaanStok, oleh audit.Pelaku)
 		return Batch{}, ErrEDLewat
 	case q.Jumlah < 1 || q.Jumlah > 100_000:
 		return Batch{}, ErrJumlahTerima
+	}
+	if utf8.RuneCountInString(q.Nama) > 150 {
+		q.Nama = string([]rune(q.Nama)[:150])
 	}
 	sah := false
 	for _, x := range SumberPenerimaan {
@@ -117,6 +130,9 @@ func (s *Store) Terima(ctx context.Context, q PenerimaanStok, oleh audit.Pelaku)
 		if b.KFA == q.KFA && b.Batch == q.Batch && b.Lokasi == LokasiApotek {
 			ada = b
 		}
+	}
+	if ada != nil && q.KFA == "" && !strings.EqualFold(ada.Nama, q.Nama) {
+		return Batch{}, ErrBatchNamaBeda
 	}
 	if ada != nil && hariKe(ada.ED) != hariKe(q.ED) {
 		return Batch{}, ErrEDBeda
@@ -185,6 +201,64 @@ func (s *Store) Koreksi(ctx context.Context, unit string, id int64, fisik int, j
 	b.Jumlah = fisik
 	s.catatMutasi(Mutasi{Unit: b.Unit, Waktu: s.Now(), KFA: b.KFA, Nama: b.Nama, Batch: b.Batch, Jumlah: selisih, Jenis: jenis, Oleh: olehNama, Keterangan: alasan})
 	s.rj.Lk.Catat(oleh, "UPDATE stok obat "+jenis, fmt.Sprintf("%s %s %+d", b.KFA, b.Batch, selisih))
+	return nil
+}
+
+// EditCepat memperbarui nama obat, kode KFA (boleh kosong bila perlu konfirmasi; bila diisi harus ada di katalog resmi),
+// dan jumlah fisik satu batch. Perubahan jumlah dicatat sebagai mutasi KOREKSI.
+func (s *Store) EditCepat(ctx context.Context, unit string, id int64, nama, kfa string, fisik int, alasan, olehNama string, oleh audit.Pelaku) error {
+	nama = strings.Join(strings.Fields(nama), " ")
+	kfa = strings.TrimSpace(kfa)
+	alasan = strings.Join(strings.Fields(alasan), " ")
+	if nama == "" || utf8.RuneCountInString(nama) > 150 {
+		return ErrNamaObat
+	}
+	if kfa != "" {
+		if _, ok := s.rj.Cat.Obat(kfa); !ok {
+			return ErrKFAFormat
+		}
+	}
+	if fisik < 0 || fisik > 100_000 {
+		return ErrJumlahFisik
+	}
+	if utf8.RuneCountInString(alasan) > 200 {
+		alasan = string([]rune(alasan)[:200])
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	b := s.batch(unit, id)
+	if b == nil || b.Lokasi != LokasiApotek {
+		return ErrBatchTidak
+	}
+	if b.Nama == nama && b.KFA == kfa && b.Jumlah == fisik {
+		return ErrEditKosong
+	}
+	for _, x := range s.stok[unit] {
+		if x.ID != id && x.Lokasi == b.Lokasi && x.KFA == kfa && x.Batch == b.Batch {
+			return ErrBatchBentrok
+		}
+	}
+	selisih := fisik - b.Jumlah
+	if selisih != 0 && utf8.RuneCountInString(alasan) < 5 {
+		return ErrAlasan
+	}
+	if alasan == "" {
+		alasan = "Edit cepat identitas obat"
+	}
+	if s.simpan != nil {
+		if err := s.simpan.EditCepat(ctx, unit, id, nama, kfa, b.Jumlah, fisik, alasan, olehNama); err != nil {
+			return fmt.Errorf("simpan edit cepat: %w", err)
+		}
+	}
+	b.Nama, b.KFA, b.Jumlah = nama, kfa, fisik
+	if selisih != 0 {
+		s.catatMutasi(Mutasi{Unit: b.Unit, Waktu: s.Now(), KFA: b.KFA, Nama: b.Nama, Batch: b.Batch, Jumlah: selisih, Jenis: JenisKoreksi, Oleh: olehNama, Keterangan: alasan})
+	}
+	kfaLog := b.KFA
+	if kfaLog == "" {
+		kfaLog = "tanpa-kfa"
+	}
+	s.rj.Lk.Catat(oleh, "UPDATE edit cepat stok", fmt.Sprintf("%s %s %+d", kfaLog, b.Batch, selisih))
 	return nil
 }
 

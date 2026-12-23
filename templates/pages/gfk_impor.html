@@ -1,0 +1,46 @@
+{{define "layout"}}{{template "logistics" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "file-text"}} Impor Excel stok GFK</h1><p class="muted small">Unduh template, isi daftar obat, lalu unggah untuk diperiksa sebelum disimpan</p></div>
+  <a class="btn btn-ghost btn-sm" href="/gfk/stok">Kembali ke stok</a>
+</header>
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{if .Impor}}
+<section class="card" aria-labelledby="h-pratinjau">
+  <h2 id="h-pratinjau">Pratinjau impor · {{.Impor.NamaBerkas}}</h2>
+  <p class="muted small">Berkas sudah dibaca lalu dihapus dari server. Belum ada stok yang berubah.</p>
+  <p><span class="chip st-ok">Hijau {{.Impor.JumlahHijau}}</span> <span class="chip st-wait">Kuning {{.Impor.JumlahKuning}}</span> <span class="chip st-no">Merah {{.Impor.JumlahMerah}}</span></p>
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Baris</th><th>Obat</th><th>KFA</th><th>Batch</th><th>ED</th><th class="r">Jumlah</th><th>Status</th></tr></thead>
+    <tbody>{{range .Impor.Baris}}<tr>
+      <td class="mono">{{.Nomor}}</td>
+      <td>{{if .Nama}}{{.Nama}}{{else}}<span class="muted">–</span>{{end}}</td>
+      <td class="mono small">{{if .KFA}}{{.KFA}}{{else}}<span class="chip st-wait">Perlu konfirmasi</span>{{end}}</td>
+      <td class="mono small">{{.Batch}}</td>
+      <td class="mono small">{{.ED}}</td>
+      <td class="r mono">{{.Jumlah}}</td>
+      <td>{{if eq .Status "hijau"}}<span class="chip st-ok">Siap</span>{{else if eq .Status "kuning"}}<span class="chip st-wait">Periksa</span>{{else}}<span class="chip st-no">Ditolak</span>{{end}}
+        {{range .Pesan}}<br><span class="small">{{.}}</span>{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{if .ImporToken}}
+  <form method="post" action="/gfk/stok/impor/simpan" class="row-actions">
+    <input type="hidden" name="token" value="{{.ImporToken}}">
+    <button class="btn btn-primary" type="submit">Simpan {{.Impor.JumlahSiap}} baris hijau dan kuning</button>
+    <a class="btn btn-ghost" href="/gfk/stok/impor">Batal</a>
+  </form>
+  <p class="muted small">Baris merah tidak disimpan. Obat tanpa kode KFA resmi tetap tersimpan dan ditandai "Perlu konfirmasi" untuk diedit cepat klik 2x di halaman stok. Pratinjau berlaku 30 menit.</p>
+  {{else}}<p class="form-note warn" role="alert">Tidak ada baris yang dapat disimpan. Perbaiki berkas lalu unggah ulang.</p>{{end}}
+</section>
+{{end}}
+<section class="card" aria-labelledby="h-impor">
+  <h2 id="h-impor">{{icon "file-text"}} Unggah berkas stok (.xlsx)</h2>
+  <p class="muted small">Pengisian longgar: kode KFA boleh kosong atau menyusul lewat edit cepat klik 2x. Ukuran maksimal 5 MB. Tanpa data pasien.</p>
+  <div class="row-actions"><a class="btn btn-outline btn-sm" href="/gfk/stok/template.xlsx" download>{{icon "file-text"}} Unduh template Excel</a></div>
+  <form method="post" action="/gfk/stok/impor/pratinjau" enctype="multipart/form-data" class="form-grid">
+    <div class="field wide"><label class="form-label" for="berkas">Berkas Excel (.xlsx)</label>
+      <input class="form-input" id="berkas" name="berkas" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></div>
+    <div class="row-actions wide"><button class="btn btn-primary" type="submit">Periksa berkas</button></div>
+  </form>
+</section>
+{{end}}
