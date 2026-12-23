@@ -32,7 +32,7 @@ sudo docker compose --env-file .env up -d --build
 
 Buka `https://<DOMAIN>`. Sertifikat HTTPS dibuat otomatis dalam 1–2 menit.
 
-Dengan `APP_ENV=production` tidak ada akun contoh dan tidak ada data pasien contoh. Akun dibuat Tim IT (langkah 3).
+Dengan `APP_ENV=production` TOTP selalu wajib (bila `APP_TOTP=mati` sampai ke server lewat cara lain, server menolak start; compose bawaan tidak meneruskan variabel ini) dan tidak ada akun contoh dan tidak ada data pasien contoh. Akun dibuat Tim IT (langkah 3).
 
 ## 3. Membuat akun petugas
 
