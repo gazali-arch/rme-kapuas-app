@@ -61,17 +61,25 @@ func (m *Master) AwalanTRX() string {
 	return awalanTRXDasar
 }
 
-// NamaBayiDraf menyatakan nama masih berupa draf pendaftaran ("By. Ny. ..." atau "Bayi Nyonya ..."), tidak peka huruf besar.
-// Nama kosong juga dianggap draf karena belum ada nama untuk dikirim.
+// NamaBayiDraf menyatakan nama masih berupa draf pendaftaran ("By. Ny. ...", "Bayi Nyonya ...", "Baby Ibu ..."),
+// tidak peka huruf besar, titik, atau spasi ganda. Draf berarti kata pertama by/bayi/baby/bayinya diikuti kata
+// ny/nyonya/ibu/mrs. Nama kosong juga dianggap draf karena belum ada nama untuk dikirim.
 func NamaBayiDraf(nama string) bool {
-	n := strings.ToLower(strings.Join(strings.Fields(nama), " "))
-	if n == "" {
+	kata := strings.Fields(strings.ToLower(strings.ReplaceAll(nama, ".", " ")))
+	if len(kata) == 0 {
 		return true
 	}
-	for _, d := range []string{"by. ny.", "by.ny.", "by ny", "bayi nyonya", "bayi ny."} {
-		if strings.HasPrefix(n, d) {
-			return true
-		}
+	if len(kata) < 2 {
+		return false
+	}
+	switch kata[0] {
+	case "by", "bayi", "bayinya", "baby":
+	default:
+		return false
+	}
+	switch kata[1] {
+	case "ny", "nyonya", "ibu", "mrs":
+		return true
 	}
 	return false
 }
