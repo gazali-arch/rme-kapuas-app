@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
@@ -128,6 +129,9 @@ func (pg *Postgres) Terima(ctx context.Context, b Batch, keterangan, oleh string
 	case err != nil:
 		return 0, fmt.Errorf("cari batch: %w", err)
 	default:
+		if b.KFA == "" && !strings.EqualFold(ada.Nama, b.Nama) {
+			return 0, ErrBatchNamaBeda
+		}
 		if hariKe(ada.Ed) != hariKe(b.ED) {
 			return 0, ErrEDBeda
 		}

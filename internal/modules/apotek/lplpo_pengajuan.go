@@ -153,9 +153,11 @@ func (s *Store) AjukanLPLPO(ctx context.Context, unit, bulan, catatan, olehNama 
 		s.lplpoPengajuan = map[string]*PengajuanLPLPO{}
 	}
 	k := kunciPengajuan(unit, bulanKey)
-	if ada, ok := s.lplpoPengajuan[k]; ok && ada.Status == StatusLPLPODisetujui {
+	ada, sudah := s.lplpoPengajuan[k]
+	if sudah && ada.Status == StatusLPLPODisetujui {
 		return PengajuanLPLPO{}, ErrLPLPOSudahDisetujui
 	}
+	revisi := sudah && ada.Status == StatusLPLPODiajukan
 	if s.simpan != nil {
 		if err := s.simpan.SimpanPengajuanLPLPO(ctx, p.salin()); err != nil {
 			return PengajuanLPLPO{}, fmt.Errorf("simpan pengajuan LPLPO: %w", err)
@@ -163,7 +165,11 @@ func (s *Store) AjukanLPLPO(ctx context.Context, unit, bulan, catatan, olehNama 
 	}
 	cp := p.salin()
 	s.lplpoPengajuan[k] = &cp
-	s.rj.Lk.Catat(oleh, "CREATE pengajuan LPLPO", unit+" "+bulanKey)
+	aksi := "CREATE pengajuan LPLPO"
+	if revisi {
+		aksi = "UPDATE pengajuan LPLPO"
+	}
+	s.rj.Lk.Catat(oleh, aksi, unit+" "+bulanKey)
 	return cp.salin(), nil
 }
 

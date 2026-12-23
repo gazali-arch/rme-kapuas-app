@@ -197,6 +197,9 @@ func TestPratinjauImporStokLonggarDanAudit(t *testing.T) {
 	if !strings.Contains(strings.Join(hasil.Baris[2].Pesan, " "), "perlu konfirmasi") {
 		t.Errorf("pesan baris KFA asing harus menyebut 'perlu konfirmasi': %v", hasil.Baris[2].Pesan)
 	}
+	if hasil.Baris[3].JumlahTeks != "10" || hasil.Baris[4].JumlahTeks != "0" {
+		t.Errorf("JumlahTeks baris merah tidak sesuai sel asli: expired=%q jumlah0=%q", hasil.Baris[3].JumlahTeks, hasil.Baris[4].JumlahTeks)
+	}
 
 	// File bukan xlsx wajib ditolak.
 	if _, err := s.PratinjauImporStok(context.Background(), strings.NewReader("bukan xlsx"), "uji.txt", unit, "Apoteker Uji", now, oleh); err == nil {

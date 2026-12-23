@@ -192,7 +192,7 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool)
 	if err != nil {
 		return fmt.Errorf("muat SBBK: %w", err)
 	}
-	pengajuan, err := p.MuatPengajuanLPLPO(ctx, s.Now().AddDate(0, 0, -400))
+	pengajuan, err := p.MuatPengajuanLPLPO(ctx, s.Now().AddDate(-2, 0, 0))
 	if err != nil {
 		return fmt.Errorf("muat pengajuan LPLPO: %w", err)
 	}

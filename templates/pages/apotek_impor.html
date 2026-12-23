@@ -15,7 +15,7 @@
       <td class="mono small">{{if .KFA}}{{.KFA}}{{else}}<span class="chip st-wait">Perlu konfirmasi</span>{{end}}</td>
       <td class="mono small">{{.Batch}}</td>
       <td class="mono small">{{.ED}}</td>
-      <td class="r mono">{{.Jumlah}}</td>
+      <td class="r mono">{{if .JumlahTeks}}{{.JumlahTeks}}{{else}}<span class="muted">–</span>{{end}}</td>
       <td>{{if eq .Status "hijau"}}<span class="chip st-ok">Siap</span>{{else if eq .Status "kuning"}}<span class="chip st-wait">Periksa</span>{{else}}<span class="chip st-no">Ditolak</span>{{end}}
         {{range .Pesan}}<br><span class="small">{{.}}</span>{{end}}</td>
     </tr>{{end}}</tbody>
