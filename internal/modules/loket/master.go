@@ -133,3 +133,28 @@ func (s *Store) masterPasien(u Unit, f FilterPasien) HasilMaster {
 	out.Baris = cocok[awal:min(awal+PerHalaman, out.Total)]
 	return out
 }
+
+// PasienDiLuarJangkauan menyatakan pasien tidak berdomisili di wilayah kerja u (menurut nama desa, sama dengan
+// master pasien) dan belum pernah berkunjung ke u.
+func (s *Store) PasienDiLuarJangkauan(u Unit, p Pasien) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, d := range s.Desa {
+		if d.Puskesmas == u.Nama && d.Nama == p.Desa {
+			return false
+		}
+	}
+	for id, k := range s.kunjungan {
+		if s.unitOf[id] == u.ID && k.PasienID == p.ID {
+			return false
+		}
+	}
+	return true
+}
+
+// CatatBukaPasienLuar mencatat VIEW pembukaan detail pasien di luar jangkauan unit. Target hanya ID pasien.
+func (s *Store) CatatBukaPasienLuar(oleh audit.Pelaku, u Unit, p Pasien) {
+	if s.PasienDiLuarJangkauan(u, p) {
+		s.Catat(oleh, "VIEW detail pasien luar wilayah", p.ID)
+	}
+}
