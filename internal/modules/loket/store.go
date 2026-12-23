@@ -34,6 +34,7 @@ type Store struct {
 	audit     audit.Pencatat
 	simpan    Penyimpan // nil berarti hanya di memori
 	Now       func() time.Time
+	redamBuka peredamBuka // peredam audit pembukaan pasien luar jangkauan (tidak memakai s.mu)
 }
 
 // NewStore membaca data referensi dari fsys dan mengisi data dummy.
