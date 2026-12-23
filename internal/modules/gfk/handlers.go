@@ -158,9 +158,14 @@ func (h *Handler) olehNama(r *http.Request) string {
 	return PeranGFK
 }
 
+var (
+	errEDFormat     = errors.New("isi tanggal kedaluwarsa dengan format YYYY-MM-DD")
+	errJenisKoreksi = errors.New("pilih jenis koreksi stok yang sah")
+)
+
 // pesan mengubah galat stok menjadi kalimat aman untuk layar; galat lain dicatat dan diganti kalimat umum.
 func pesan(err error) string {
-	for _, aman := range []error{apotek.ErrBatchFormat, apotek.ErrEDLewat, apotek.ErrEDBeda, apotek.ErrJumlahTerima, apotek.ErrSumber, apotek.ErrObat,
+	for _, aman := range []error{errEDFormat, errJenisKoreksi, apotek.ErrBatchFormat, apotek.ErrEDLewat, apotek.ErrEDBeda, apotek.ErrJumlahTerima, apotek.ErrSumber, apotek.ErrObat,
 		apotek.ErrAlasan, apotek.ErrJumlahFisik, apotek.ErrTanpaUbah, apotek.ErrBatchTidak, apotek.ErrBelumED, apotek.ErrStokBerubah,
 		apotek.ErrSBBKTujuan, apotek.ErrSBBKKosong, apotek.ErrSBBKJumlah} {
 		if errors.Is(err, aman) {
@@ -239,16 +244,23 @@ func (h *Handler) koreksi(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := h.base(r, "Stok pusat", "stok")
-	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	id, idErr := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	jenis := r.PostFormValue("jenis")
-	fisik, err := strconv.Atoi(strings.TrimSpace(r.PostFormValue("fisik")))
-	if jenis == apotek.JenisKeluarED {
-		fisik, err = 0, nil
-	}
-	if err != nil {
-		err = apotek.ErrJumlahFisik
-	} else {
-		err = h.s.Koreksi(r.Context(), apotek.UnitGFK, id, fisik, jenis, r.PostFormValue("alasan"), h.olehNama(r), h.oleh(r))
+	var err error
+	switch {
+	case idErr != nil || id <= 0:
+		err = apotek.ErrBatchTidak
+	case jenis == apotek.JenisKeluarED:
+		err = h.s.Koreksi(r.Context(), apotek.UnitGFK, id, 0, jenis, r.PostFormValue("alasan"), h.olehNama(r), h.oleh(r))
+	case jenis == apotek.JenisKoreksi:
+		fisik, perr := strconv.Atoi(strings.TrimSpace(r.PostFormValue("fisik")))
+		if perr != nil {
+			err = apotek.ErrJumlahFisik
+		} else {
+			err = h.s.Koreksi(r.Context(), apotek.UnitGFK, id, fisik, jenis, r.PostFormValue("alasan"), h.olehNama(r), h.oleh(r))
+		}
+	default:
+		err = errJenisKoreksi
 	}
 	if err != nil {
 		p.Pesan, p.ErrID = pesan(err), id
@@ -272,6 +284,7 @@ func (h *Handler) terimaHalaman(w http.ResponseWriter, r *http.Request, status i
 }
 
 func (h *Handler) terimaForm(w http.ResponseWriter, r *http.Request) {
+	h.lihat(r, "formulir terima obat GFK", "gfk")
 	h.terimaHalaman(w, r, http.StatusOK, map[string]string{"kfa": r.URL.Query().Get("kfa")}, "")
 }
 
@@ -290,8 +303,10 @@ func (h *Handler) terima(w http.ResponseWriter, r *http.Request) {
 		q.Nama = o.Nama
 	}
 	var err error
-	if q.ED, err = time.Parse("2006-01-02", f["ed"]); err != nil {
-		err = apotek.ErrEDLewat
+	if q.Nama == "" {
+		err = apotek.ErrObat
+	} else if q.ED, err = time.Parse("2006-01-02", f["ed"]); err != nil {
+		err = errEDFormat
 	} else if q.Jumlah, err = strconv.Atoi(f["jumlah"]); err != nil {
 		err = apotek.ErrJumlahTerima
 	} else {
@@ -379,7 +394,7 @@ func (h *Handler) lplpoUnit(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	h.lihat(r, "LPLPO satu Puskesmas GFK", id)
+	h.lihat(r, "LPLPO satu Puskesmas GFK", p.Unit.ID)
 	awal, pil := bulanDipilih(r.URL.Query().Get("bulan"), p.Now)
 	p.Bulan, p.Pilihan = awal.Format("2006-01"), pil
 	if r.URL.Query().Get("ok") == "setuju" {
@@ -441,7 +456,9 @@ func (h *Handler) sbbkDaftar(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "SBBK dan distribusi", "sbbk")
 	h.lihat(r, "daftar SBBK GFK", "gfk")
 	if n := r.URL.Query().Get("nomor"); n != "" && r.URL.Query().Get("ok") == "1" {
-		p.Berhasil = "SBBK " + n + " tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
+		if sb, ok := h.s.SBBKByNomor(n); ok {
+			p.Berhasil = "SBBK " + sb.Nomor + " tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
+		}
 	}
 	p.Tujuan = r.URL.Query().Get("tujuan")
 	if bulan := strings.TrimSpace(r.URL.Query().Get("bulan")); p.Tujuan != "" && bulan != "" {
@@ -470,6 +487,10 @@ func (h *Handler) sbbkBuat(w http.ResponseWriter, r *http.Request) {
 	for k, v := range r.PostForm {
 		kfa, ok := strings.CutPrefix(k, "j_")
 		if !ok || len(v) == 0 || strings.TrimSpace(v[0]) == "" {
+			continue
+		}
+		if _, ada := h.s.Katalog().Obat(kfa); !ada {
+			err = apotek.ErrObat
 			continue
 		}
 		p.Jumlah[kfa] = strings.TrimSpace(v[0])

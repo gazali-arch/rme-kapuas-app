@@ -122,6 +122,18 @@ func (s *Service) Wajib(next http.Handler, awalan string, aturan []Aturan) http.
 			tolak(w, sess)
 			return
 		}
+		// Petugas Dinkes yang belum punya bidang (ditetapkan Tim IT lewat `akun bidang`) tidak punya ruang lingkup:
+		// ditolak di semua rute beraturan izin (/dinkes, laporan Puskesmas). Jalur tanpa izin (ganti sandi, TOTP, sesi,
+		// notifikasi) dan jalur umum (pengaturan, keluar) tetap terbuka agar akun masih bisa mengganti sandi dan keluar.
+		if butuh != "" && TanpaBidang(sess) && !jalurUmum(r.URL.Path) {
+			s.audit(sess.Pelaku(UnitID(r.WithContext(WithSession(r.Context(), sess)))), "DENIED", r.Method+" "+r.URL.Path+" (bidang Dinkes belum ditetapkan)")
+			if r.Header.Get("X-Autosave") == "1" || r.Header.Get("X-Fragment") == "1" {
+				tulisJSON(w, http.StatusForbidden, map[string]any{"ok": false, "pesan": PesanTanpaBidang})
+				return
+			}
+			tolakTanpaBidang(w)
+			return
+		}
 		ctx := WithSession(r.Context(), sess)
 		if intip {
 			ctx = context.WithValue(ctx, kunciCek{}, func(id string) bool { _, ada := s.Sessions.Intip(id); return ada })
@@ -160,6 +172,27 @@ func tolak(w http.ResponseWriter, sess Session) {
 		`Ganti peran lewat menu akun bila Anda punya peran lain.</p><a class="btn btn-primary" href="` + Landing(sess.Aktif.Peran) + `">Ke halaman awal peran ini</a></div></main></body></html>`))
 	if err != nil {
 		log.Printf("tulis 403: %v", err)
+	}
+}
+
+// PesanTanpaBidang adalah pesan untuk akun dinkes_bidang yang belum ditetapkan bidangnya.
+const PesanTanpaBidang = "Akun Anda belum memiliki ruang lingkup bidang. Hubungi Tim IT Dinkes."
+
+// TanpaBidang menyatakan peran aktif sesi adalah dinkes_bidang tetapi bidangnya masih kosong.
+func TanpaBidang(sess Session) bool {
+	return sess.Aktif.Peran == "dinkes_bidang" && strings.TrimSpace(sess.Aktif.Bidang) == ""
+}
+
+// tolakTanpaBidang menulis halaman 403 untuk akun Dinkes tanpa bidang. Tautan ganti sandi dan keluar tetap tersedia.
+func tolakTanpaBidang(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusForbidden)
+	_, err := w.Write([]byte(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Bidang belum ditetapkan</title>` +
+		`<link rel="stylesheet" href="/static/css/app.css"></head><body class="app"><main class="container"><div class="card empty" role="alert">` +
+		`<h1>Akses ditolak</h1><p class="muted">` + PesanTanpaBidang + `</p>` +
+		`<a class="btn btn-primary" href="` + JalurSandi + `">Ganti kata sandi</a> <a class="btn btn-outline" href="/rme/keluar">Keluar</a></div></main></body></html>`))
+	if err != nil {
+		log.Printf("tulis 403 tanpa bidang: %v", err)
 	}
 }
 

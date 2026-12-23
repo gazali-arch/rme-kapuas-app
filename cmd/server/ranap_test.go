@@ -175,10 +175,13 @@ func TestRawatInapHTTP(t *testing.T) {
 	if code, body, _ := kp.get(t, "/rme/laporan/formulir-19.xlsx?bulan="+bulan, nil); code != http.StatusOK || !strings.Contains(body, "PK") {
 		t.Errorf("xlsx Formulir 19 = %d", code)
 	}
-	for user, kueri := range map[string]string{"admin1": "", "dinkes1": "&lingkup=kab"} {
-		_, page, _ := masuk(t, srv, user).get(t, "/rme/laporan/formulir-19?bulan="+bulan+kueri, nil)
-		if strings.Contains(page, "Aisyah") || strings.Contains(page, "Budi Contoh") || !strings.Contains(page, "A***") {
-			t.Errorf("%s harus melihat nama bayi dan orang tua tersamar", user)
+	_, page19, _ := masuk(t, srv, "admin1").get(t, "/rme/laporan/formulir-19?bulan="+bulan, nil)
+	if strings.Contains(page19, "Aisyah") || strings.Contains(page19, "Budi Contoh") || !strings.Contains(page19, "A***") {
+		t.Errorf("admin1 harus melihat nama bayi dan orang tua tersamar")
+	}
+	for _, path := range []string{"/rme/laporan/formulir-19?bulan=" + bulan + "&lingkup=kab", "/rme/laporan/formulir-19.xlsx?bulan=" + bulan + "&lingkup=kab"} {
+		if code, body, _ := masuk(t, srv, "dinkes1").get(t, path, nil); code != http.StatusForbidden || strings.Contains(body, "Aisyah") {
+			t.Errorf("dinkes1 %s = %d, want 403 tanpa identitas", path, code)
 		}
 	}
 	if code, _, _ := masuk(t, srv, "loket1").get(t, "/rme/laporan/formulir-19", nil); code != http.StatusForbidden {
