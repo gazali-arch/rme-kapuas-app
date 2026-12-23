@@ -90,8 +90,9 @@ type Store struct {
 	stok   map[string][]*Batch // per Puskesmas
 	serah  map[string]Penyerahan
 	mutasi []Mutasi // mode tanpa database
-	// distribusi adalah kiriman obat ke Pustu (urut waktu kirim).
+	// distribusi adalah kiriman obat ke Pustu (urut waktu kirim); distUrut mencegah tabrakan ID pada mikrodetik sama.
 	distribusi []*Distribusi
+	distUrut   int
 	// sbbk adalah surat bukti barang keluar GFK (urut waktu); sbbkUrut menghitung nomor urut per tahun (mode tanpa database).
 	sbbk     []*SBBK
 	sbbkUrut map[int]int
