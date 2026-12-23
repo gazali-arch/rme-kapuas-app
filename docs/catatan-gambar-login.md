@@ -18,7 +18,7 @@
 - Panel kiri berisi ilustrasi penuh setinggi layar, dipasang sebagai latar CSS (`background-size: cover`) dan tetap di tempat (`position: sticky`) saat panel kanan digulir. Panel kiri sedikit lebih lebar dari kanan (1,15 : 1).
 - Gambar hampir persegi (0,95 : 1), sama dengan bentuk panel kiri pada layar 1280 × 720 sampai 1920 × 1080, sehingga hampir tidak ada bagian terpotong. Titik fokus di tengah.
 - Sapaan, lambang (tinggi 52 px), nama portal, dan tombol kembali di panel kanan, di atas kartu masuk. Hak cipta di bawah kartu. Layar Lupa kata sandi memakai tata letak yang sama.
-- Layar 768 px ke bawah (HP): panel gambar disembunyikan, dan gambar **tidak diunduh** karena hanya dipasang di dalam `@media (min-width: 769px)`.
+- Layar 768 px ke bawah (HP): panel gambar disembunyikan, dan gambar **tidak diunduh** karena hanya dipasang di dalam `@media not all and (max-width: 768px)`.
 - Latar teal tampil selama gambar belum termuat. Tidak ada geser tata letak (ukuran panel ditentukan grid, bukan gambar).
 - Mode gelap: panel diredupkan (`brightness(0.82)`).
 - Kontras: tombol kembali dan lencana nama portal memakai teal gelap `#115e59` di tema Light dan Campuran (6,2 sampai 7,3 : 1 terhadap latar), teal terang di tema Gelap (6,8 sampai 7,6 : 1). Semua di atas batas WCAG AA 4,5 : 1.

@@ -23,9 +23,9 @@ func TestLoginIlustrasiKapuas(t *testing.T) {
 	}
 	// Gambar dipasang hanya di dalam @media layar lebar, supaya HP tidak mengunduhnya.
 	_, css, _ := k.get(t, "/static/css/app.css", nil)
-	media := strings.Index(css, "@media (min-width: 769px) {\n  .login-hero { background: url(\"/static/img/login-kapuas.webp\")")
+	media := strings.Index(css, "@media not all and (max-width: 768px) {\n  .login-hero { background: url(\"/static/img/login-kapuas.webp\")")
 	if media < 0 {
-		t.Error("gambar login tidak berada di dalam @media (min-width: 769px)")
+		t.Error("gambar login tidak berada di dalam @media not all and (max-width: 768px)")
 	}
 	if strings.Count(css, "login-kapuas.webp") != 1 {
 		t.Error("gambar login dirujuk lebih dari satu kali di CSS")
