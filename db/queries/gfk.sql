@@ -11,3 +11,31 @@ VALUES (@nomor, @tahun, @urut, @asal, @tujuan, @dibuat_at, @oleh, @item);
 
 -- name: SBBKSejak :many
 SELECT nomor, asal, tujuan, dibuat_at, oleh, item FROM sbbk WHERE dibuat_at >= @sejak ORDER BY dibuat_at DESC, id DESC;
+
+-- name: SimpanPengajuanLPLPO :execrows
+-- Mengajukan atau memperbarui pengajuan LPLPO Puskesmas selama statusnya masih DIAJUKAN.
+-- Jika sudah DISETUJUI, 0 baris berubah agar tidak menimpa persetujuan GFK.
+INSERT INTO lplpo_pengajuan (facility_id, bulan, status, item, catatan_unit, diajukan_oleh, diajukan_at)
+VALUES (@facility_id, @bulan, 'DIAJUKAN', @item, @catatan_unit, @diajukan_oleh, @diajukan_at)
+ON CONFLICT (facility_id, bulan) DO UPDATE
+   SET item = EXCLUDED.item,
+       catatan_unit = EXCLUDED.catatan_unit,
+       diajukan_oleh = EXCLUDED.diajukan_oleh,
+       diajukan_at = EXCLUDED.diajukan_at
+ WHERE lplpo_pengajuan.status = 'DIAJUKAN';
+
+-- name: SetujuiPengajuanLPLPO :execrows
+-- Persetujuan LPLPO oleh GFK; hanya berlaku untuk pengajuan berstatus DIAJUKAN.
+UPDATE lplpo_pengajuan
+   SET status = 'DISETUJUI',
+       item = @item,
+       catatan_gfk = @catatan_gfk,
+       disetujui_oleh = @disetujui_oleh,
+       disetujui_at = @disetujui_at
+ WHERE facility_id = @facility_id AND bulan = @bulan AND status = 'DIAJUKAN';
+
+-- name: PengajuanLPLPOSejak :many
+SELECT facility_id, bulan, status, item, catatan_unit, catatan_gfk, diajukan_oleh, diajukan_at, disetujui_oleh, disetujui_at
+  FROM lplpo_pengajuan
+ WHERE diajukan_at >= @sejak
+ ORDER BY diajukan_at DESC, id DESC;

@@ -54,6 +54,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+Awalan+"/radar", h.radar)
 	mux.HandleFunc("GET "+Awalan+"/lplpo", h.lplpo)
 	mux.HandleFunc("GET "+Awalan+"/lplpo/{unit}", h.lplpoUnit)
+	mux.HandleFunc("POST "+Awalan+"/lplpo/{unit}/setujui", h.lplpoSetujui)
 	mux.HandleFunc("GET "+Awalan+"/sbbk", h.sbbkDaftar)
 	mux.HandleFunc("POST "+Awalan+"/sbbk", h.sbbkBuat)
 	mux.HandleFunc("GET "+Awalan+"/sbbk/cetak", h.sbbkCetak)
@@ -84,12 +85,14 @@ type page struct {
 	MinED  string
 
 	// LPLPO.
-	Bulan    string
-	Pilihan  []pilihan
-	Rekap    []BarisRekap
-	Detail   apotek.LPLPO
-	Unit     loket.Unit
-	Tersedia bool
+	Bulan        string
+	Pilihan      []pilihan
+	Rekap        []BarisRekap
+	Detail       apotek.LPLPO
+	Unit         loket.Unit
+	Tersedia     bool
+	Pengajuan    apotek.PengajuanLPLPO
+	AdaPengajuan bool
 
 	// SBBK.
 	Obatan []ObatGFK
@@ -115,11 +118,12 @@ type ObatGFK struct {
 
 // BarisRekap adalah ringkasan LPLPO satu Puskesmas.
 type BarisRekap struct {
-	Unit       loket.Unit
-	Item       int // obat yang tercatat
-	Diminta    int // obat dengan permintaan lebih dari 0
-	Permintaan int // jumlah satuan permintaan
-	Galat      string
+	Unit            loket.Unit
+	Item            int // obat yang tercatat
+	Diminta         int // obat dengan permintaan lebih dari 0
+	Permintaan      int // jumlah satuan permintaan
+	StatusPengajuan string
+	Galat           string
 }
 
 var namaBulan = [...]string{"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
@@ -322,6 +326,9 @@ func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
 	p.Bulan, p.Pilihan = awal.Format("2006-01"), pil
 	for _, u := range h.lk.Units {
 		b := BarisRekap{Unit: u}
+		if pg, ok := h.s.PengajuanLPLPO(u.ID, p.Bulan); ok {
+			b.StatusPengajuan = pg.Status
+		}
 		l, err := h.s.LPLPO(r.Context(), u.ID, awal)
 		switch {
 		case errors.Is(err, apotek.ErrParameterLPLPO):
@@ -340,14 +347,29 @@ func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
 		}
 		p.Rekap = append(p.Rekap, b)
 	}
-	sort.SliceStable(p.Rekap, func(i, j int) bool { return p.Rekap[i].Permintaan > p.Rekap[j].Permintaan })
+	peringkat := func(st string) int {
+		switch st {
+		case apotek.StatusLPLPODiajukan:
+			return 2
+		case apotek.StatusLPLPODisetujui:
+			return 1
+		default:
+			return 0
+		}
+	}
+	sort.SliceStable(p.Rekap, func(i, j int) bool {
+		pi, pj := peringkat(p.Rekap[i].StatusPengajuan), peringkat(p.Rekap[j].StatusPengajuan)
+		if pi != pj {
+			return pi > pj
+		}
+		return p.Rekap[i].Permintaan > p.Rekap[j].Permintaan
+	})
 	h.render(w, http.StatusOK, "gfk_lplpo", p)
 }
 
 func (h *Handler) lplpoUnit(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "LPLPO Puskesmas", "lplpo")
 	id := r.PathValue("unit")
-	h.lihat(r, "LPLPO satu Puskesmas GFK", id)
 	for _, u := range h.lk.Units {
 		if u.ID == id {
 			p.Unit = u
@@ -357,8 +379,15 @@ func (h *Handler) lplpoUnit(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	h.lihat(r, "LPLPO satu Puskesmas GFK", id)
 	awal, pil := bulanDipilih(r.URL.Query().Get("bulan"), p.Now)
 	p.Bulan, p.Pilihan = awal.Format("2006-01"), pil
+	if r.URL.Query().Get("ok") == "setuju" {
+		p.Berhasil = "Persetujuan LPLPO tersimpan. Anda dapat langsung membuat SBBK sesuai persetujuan."
+	}
+	if pg, ok := h.s.PengajuanLPLPO(id, p.Bulan); ok {
+		p.Pengajuan, p.AdaPengajuan = pg, true
+	}
 	l, err := h.s.LPLPO(r.Context(), id, awal)
 	switch {
 	case errors.Is(err, apotek.ErrParameterLPLPO):
@@ -415,6 +444,16 @@ func (h *Handler) sbbkDaftar(w http.ResponseWriter, r *http.Request) {
 		p.Berhasil = "SBBK " + n + " tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
 	}
 	p.Tujuan = r.URL.Query().Get("tujuan")
+	if bulan := strings.TrimSpace(r.URL.Query().Get("bulan")); p.Tujuan != "" && bulan != "" {
+		if pg, ok := h.s.PengajuanLPLPO(p.Tujuan, bulan); ok && pg.Status == apotek.StatusLPLPODisetujui {
+			p.Jumlah = map[string]string{}
+			for _, it := range pg.Item {
+				if it.Disetujui > 0 {
+					p.Jumlah[it.KFA] = strconv.Itoa(it.Disetujui)
+				}
+			}
+		}
+	}
 	h.sbbkHalaman(w, r, http.StatusOK, p)
 }
 

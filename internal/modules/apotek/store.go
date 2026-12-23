@@ -64,6 +64,9 @@ type Penyimpan interface {
 	MuatDistribusi(ctx context.Context, sejak time.Time) ([]Distribusi, error)
 	KirimSBBK(ctx context.Context, sb SBBK) (string, []int64, error)
 	MuatSBBK(ctx context.Context, sejak time.Time) ([]SBBK, error)
+	SimpanPengajuanLPLPO(ctx context.Context, p PengajuanLPLPO) error
+	SetujuiPengajuanLPLPO(ctx context.Context, p PengajuanLPLPO) error
+	MuatPengajuanLPLPO(ctx context.Context, sejak time.Time) ([]PengajuanLPLPO, error)
 }
 
 // Galat penyerahan yang boleh ditampilkan.
@@ -94,18 +97,22 @@ type Store struct {
 	distribusi []*Distribusi
 	distUrut   int
 	// sbbk adalah surat bukti barang keluar GFK (urut waktu); sbbkUrut menghitung nomor urut per tahun (mode tanpa database).
-	sbbk     []*SBBK
-	sbbkUrut map[int]int
-	simpan   Penyimpan
-	nextID   int64
-	Now      func() time.Time
+	sbbk           []*SBBK
+	sbbkUrut       map[int]int
+	lplpoPengajuan map[string]*PengajuanLPLPO // kunci: unit|YYYY-MM
+	simpan         Penyimpan
+	nextID         int64
+	Now            func() time.Time
 	// Param adalah parameter LPLPO berversi (dimuat saat server mulai).
 	Param []ParameterLPLPO
 }
 
 // NewStore membuat Store dengan stok contoh di setiap Puskesmas (prototipe).
 func NewStore(rj *rajal.Store) *Store {
-	s := &Store{rj: rj, stok: map[string][]*Batch{}, serah: map[string]Penyerahan{}, sbbkUrut: map[int]int{}, Now: rj.Lk.Now}
+	s := &Store{
+		rj: rj, stok: map[string][]*Batch{}, serah: map[string]Penyerahan{},
+		sbbkUrut: map[int]int{}, lplpoPengajuan: map[string]*PengajuanLPLPO{}, Now: rj.Lk.Now,
+	}
 	for _, b := range s.contoh() {
 		s.nextID++
 		b.ID = s.nextID
@@ -183,12 +190,21 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool)
 	if err != nil {
 		return fmt.Errorf("muat SBBK: %w", err)
 	}
+	pengajuan, err := p.MuatPengajuanLPLPO(ctx, s.Now().AddDate(0, 0, -400))
+	if err != nil {
+		return fmt.Errorf("muat pengajuan LPLPO: %w", err)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.sbbk = nil
 	for i := range sbbk {
 		x := sbbk[i]
 		s.sbbk = append(s.sbbk, &x)
+	}
+	s.lplpoPengajuan = map[string]*PengajuanLPLPO{}
+	for i := range pengajuan {
+		cp := pengajuan[i].salin()
+		s.lplpoPengajuan[kunciPengajuan(cp.Unit, cp.Bulan)] = &cp
 	}
 	s.stok, s.serah, s.simpan = map[string][]*Batch{}, map[string]Penyerahan{}, p
 	for i := range stok {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -46,6 +47,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/apotek/terima", h.terima)
 	mux.HandleFunc("POST /rme/apotek/stok/{id}/koreksi", h.koreksi)
 	mux.HandleFunc("GET /rme/apotek/lplpo", h.lplpo)
+	mux.HandleFunc("POST /rme/apotek/lplpo/kirim", h.lplpoKirim)
 	mux.HandleFunc("GET /rme/apotek/lplpo.csv", h.lplpoCSV)
 	mux.HandleFunc("GET /rme/apotek/lplpo.xlsx", h.lplpoXLSX)
 	mux.HandleFunc("GET /rme/apotek/resep/{vid}", h.resep)
@@ -483,9 +485,13 @@ func pesan(err error) string {
 
 type lplpoPage struct {
 	pageBase
-	L       LPLPO
-	Bulan   string
-	Pilihan []struct{ Nilai, Label string }
+	L             LPLPO
+	Bulan         string
+	Pilihan       []struct{ Nilai, Label string }
+	Berhasil      string
+	Pengajuan     PengajuanLPLPO
+	AdaPengajuan  bool
+	AdaPermintaan bool
 }
 
 // bulanLaporan membaca ?bulan=YYYY-MM; bawaan bulan lalu (laporan bulan yang sudah selesai).
@@ -496,9 +502,7 @@ func (h *Handler) bulanLaporan(r *http.Request, now time.Time) time.Time {
 	return AwalBulan(now).AddDate(0, -1, 0)
 }
 
-func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
-	b := h.base(r, "LPLPO", "lplpo")
-	awal := h.bulanLaporan(r, b.Now)
+func (h *Handler) isiLPLPOPage(r *http.Request, b pageBase, awal time.Time) lplpoPage {
 	d := lplpoPage{pageBase: b, Bulan: awal.Format("2006-01")}
 	for i := 0; i < 12; i++ {
 		t := AwalBulan(b.Now).AddDate(0, -i, 0)
@@ -508,8 +512,60 @@ func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
 	if d.L, err = h.s.LPLPO(r.Context(), b.Unit.ID, awal); err != nil {
 		log.Printf("LPLPO: %v", err)
 		d.Pesan = "LPLPO belum dapat disusun. Coba lagi."
+	} else {
+		for _, x := range d.L.Baris {
+			if x.Permintaan > 0 && strings.TrimSpace(x.KFA) != "" {
+				d.AdaPermintaan = true
+				break
+			}
+		}
+	}
+	if pg, ok := h.s.PengajuanLPLPO(b.Unit.ID, d.Bulan); ok {
+		d.Pengajuan, d.AdaPengajuan = pg, true
+	}
+	return d
+}
+
+func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "LPLPO", "lplpo")
+	awal := h.bulanLaporan(r, b.Now)
+	d := h.isiLPLPOPage(r, b, awal)
+	if r.URL.Query().Get("ok") == "kirim" {
+		d.Berhasil = "LPLPO berhasil dikirim ke GFK Kabupaten untuk ditinjau."
 	}
 	h.render(w, http.StatusOK, "apotek_lplpo", d)
+}
+
+func pesanLPLPOApotek(err error) string {
+	for _, aman := range []error{ErrLPLPOBulan, ErrLPLPOKosong, ErrLPLPOSudahDisetujui, ErrParameterLPLPO} {
+		if errors.Is(err, aman) {
+			m := aman.Error()
+			return strings.ToUpper(m[:1]) + m[1:] + "."
+		}
+	}
+	log.Printf("kirim LPLPO: %v", err)
+	return "Pengajuan LPLPO belum tersimpan karena gangguan. Coba lagi."
+}
+
+func (h *Handler) lplpoKirim(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca.", http.StatusBadRequest)
+		return
+	}
+	b := h.base(r, "LPLPO", "lplpo")
+	bulan := strings.TrimSpace(r.PostFormValue("bulan"))
+	if _, err := h.s.AjukanLPLPO(r.Context(), b.Unit.ID, bulan, r.PostFormValue("catatan"), h.olehNama(r), h.oleh(r)); err != nil {
+		awal := h.bulanLaporan(r, b.Now)
+		if t, perr := time.ParseInLocation("2006-01", bulan, loket.WIB); perr == nil && !t.After(b.Now) && t.After(b.Now.AddDate(-2, 0, 0)) {
+			awal = AwalBulan(t)
+		}
+		d := h.isiLPLPOPage(r, b, awal)
+		d.Pesan = pesanLPLPOApotek(err)
+		h.render(w, http.StatusUnprocessableEntity, "apotek_lplpo", d)
+		return
+	}
+	http.Redirect(w, r, "/rme/apotek/lplpo?bulan="+url.QueryEscape(bulan)+"&ok=kirim", http.StatusSeeOther)
 }
 
 var namaBulan = [...]string{"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
