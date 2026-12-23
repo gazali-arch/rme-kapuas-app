@@ -15,7 +15,7 @@ func TestLoginIlustrasiKapuas(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("login = %d", code)
 	}
-	if !strings.Contains(page, `<section class="login-hero" aria-hidden="true">`) || !strings.Contains(page, `src="/static/img/login-kapuas.webp" width="1344" height="756"`) {
+	if !strings.Contains(page, `<section class="login-hero" aria-hidden="true">`) || !strings.Contains(page, `src="/static/img/login-kapuas.webp" width="1400" height="1470"`) {
 		t.Error("layar login tanpa panel ilustrasi penuh berdimensi tetap")
 	}
 	// Sapaan pindah ke panel kanan, di atas kartu masuk.
@@ -30,7 +30,7 @@ func TestLoginIlustrasiKapuas(t *testing.T) {
 	if code != http.StatusOK || h.Get("Content-Type") != "image/webp" {
 		t.Fatalf("ilustrasi = %d %q, mau 200 image/webp", code, h.Get("Content-Type"))
 	}
-	if n := len(isi); n == 0 || n > 150*1024 {
-		t.Errorf("ukuran ilustrasi %d byte, mau di bawah 150 KB", n)
+	if n := len(isi); n == 0 || n > 200*1024 {
+		t.Errorf("ukuran ilustrasi %d byte, mau di bawah 200 KB", n)
 	}
 }

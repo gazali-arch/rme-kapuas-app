@@ -3,20 +3,21 @@
 **Keputusan Zali (23 Desember 2026):** panel kiri layar login memakai ilustrasi raster Kapuas, sebagai pengecualian dari AGENTS.md bagian 4 ("ilustrasi vektor SVG ringan").
 
 ## Sumber dan hak pakai
-- Ilustrasi dibuat Zali dengan akun Google AI pribadinya, dari foto potretan Zali sendiri dan potongan video YouTube milik Pemda Kapuas.
+- Ilustrasi dibuat Zali dengan akun Google AI (Gemini) pribadinya, dari foto potretan Zali sendiri dan potongan video YouTube milik Pemda Kapuas.
+- Versi yang dipakai: berkas asli `aset/ilustrasi/login-kapuas-asli.png` di repo referensi (1400 × 1470, diunggah 23 Desember 2026). Versi melebar pertama (`Code_Generated_Image.webp`, 1344 × 756) tidak dipakai lagi.
 - Lambang Kemenkes dan Pemda Kapuas pada gedung dipertahankan atas keputusan Zali (dipakai untuk layanan kesehatan pemerintah daerah).
 - Tugu sudah dikonfirmasi Zali sesuai aslinya.
+- Tidak ada tanda air yang terlihat pada gambar.
 - **Perlu dicatat (belum diverifikasi):** izin pemakaian potongan video milik Pemda Kapuas sebaiknya dikonfirmasi tertulis ke Diskominfosantik, dan syarat layanan Google untuk konten buatan AI sebaiknya dibaca ulang sebelum rilis produksi.
 
 ## Perubahan dari gambar asli
-- Tiga palang merah di langit diganti tanda tambah berwarna teal (`#0D9488`). Lambang palang merah dibatasi pemakaiannya (UU No. 1 Tahun 2018 tentang Kepalangmerahan; pasal belum diverifikasi), dan teal sesuai warna utama aplikasi.
-- Resolusi penuh 1344 × 756 dipertahankan, WebP mutu 75 (sekitar 102 KB), karena gambar kini mengisi seluruh panel kiri.
-- Berkas asli `Code_Generated_Image.webp` di akar repo tidak dipakai aplikasi dan belum dihapus (menunggu Zali).
+- Tiga palang merah di langit diganti tanda tambah berwarna teal (`#0D9488`), pinggirannya dihaluskan. Lambang palang merah dibatasi pemakaiannya (UU No. 1 Tahun 2018 tentang Kepalangmerahan; pasal belum diverifikasi), dan teal sesuai warna utama aplikasi.
+- Resolusi penuh 1400 × 1470 dipertahankan, PNG 3,7 MB diubah ke WebP mutu 75 (sekitar 153 KB).
 
 ## Tampilan (revisi 23 Desember 2026, permintaan Zali: seperti Jaksimpus)
 - Panel kiri berisi ilustrasi penuh setinggi layar (`object-fit: cover`). Panel kiri sedikit lebih lebar dari kanan (1,15 : 1).
 - Sapaan, lambang, nama portal, dan tombol kembali pindah ke panel kanan, di atas kartu masuk. Hak cipta di bawah kartu. Layar Lupa kata sandi memakai tata letak yang sama.
-- Gambar asli melebar (16:9), sedangkan panel kiri di layar 1366 × 768 hampir tegak. Sekitar separuh lebar gambar terlihat. Titik fokus digeser ke 24% dari kiri, sehingga gedung Puskesmas dan tugu tetap tampak; sungai di kanan sebagian terpotong. Hasil terbaik didapat bila Zali membuat versi tegak (mis. 3:4) dari gambar yang sama.
+- Gambar hampir persegi (0,95 : 1), sama dengan bentuk panel kiri pada layar 1280 × 720 sampai 1920 × 1080, sehingga hampir tidak ada bagian terpotong. Titik fokus di tengah.
 - Latar teal tampil selama gambar belum termuat, jadi sinyal lemah tidak menampilkan panel kosong putih. Tinggi dan lebar ditetapkan, tanpa geser tata letak.
 - Layar di bawah 768 px (HP): panel gambar disembunyikan; sapaan tetap di atas kartu.
 - Mode gelap: gambar diredupkan (`brightness(0.82)`).
