@@ -7,13 +7,13 @@ versi,kelompok,sistem_satusehat,kode_satusehat,padanan_satusehat,label,sumber
 2026.1,minicog_ingat,,,,Benar 3 kata,perlu konfirmasi: kode tidak ada di Postman 42 (hanya contoh Benar 2 kata). Rentang 0 sampai 3: web-kesehatan-lansia/SPEC.md 6.4
 2026.1,cdt_interp,http://terminology.kemkes.go.id,TK000171,Gambar jam benar/tepat,Gambar jam benar atau tepat,"Postman 42 Geriatri (Observation CDT-4, interpretation). Nilai normal 2 poin: web-kesehatan-lansia/SPEC.md 6.4"
 2026.1,cdt_interp,,,,Gambar jam tidak benar atau tidak tepat,perlu konfirmasi: kode tidak ada di Postman 42. Abnormal 0 poin: web-kesehatan-lansia/SPEC.md 6.4
-2026.1,interp_minicog,http://snomed.info/sct,38369006,At increased risk for cognitive impairment,Kemungkinan gangguan kognitif,"Postman 42 Geriatri (Observation Hasil Total MiniCog). perlu konfirmasi padanan: contoh Postman memakai kode ini pada skor 4, padahal ambang sumber 0 sampai 2"
+2026.1,interp_minicog,,,At increased risk for cognitive impairment (SNOMED 38369006),Kemungkinan gangguan kognitif,"perlu konfirmasi padanan: contoh Postman 42 (Observation Hasil Total MiniCog) memakai SNOMED 38369006 pada skor 4, padahal ambang sumber 0 sampai 2, jadi kode tidak dipakai"
 2026.1,interp_minicog,,,,Kemungkinan tidak ada gangguan kognitif,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.4
 2026.1,interp_ad8,http://snomed.info/sct,698464007,At risk of dementia,Curiga gangguan kognitif atau demensia,Postman 42 Geriatri (Observation Hasil Total AD8-INA)
 2026.1,interp_ad8,,,,Normal,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.4
 2026.1,interp_sppb,http://snomed.info/sct,82971005,Limited mobility,Mobilitas terbatas,Postman 42 Geriatri (Observation SPBB)
 2026.1,interp_sppb,,,,Mobilitas normal,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.5
-2026.1,interp_mnasf,http://snomed.info/sct,129845004,At risk for malnutrition,Berisiko malnutrisi,"Postman 42 Geriatri (Observation Hasil Total MNA-SF). perlu konfirmasi padanan: contoh Postman memakai kode ini pada skor 4, padahal ambang sumber 0 sampai 7 adalah Malnutrisi"
+2026.1,interp_mnasf,,,At risk for malnutrition (SNOMED 129845004),Berisiko malnutrisi,"perlu konfirmasi padanan: contoh Postman 42 (Observation Hasil Total MNA-SF) memakai SNOMED 129845004 pada skor 4, padahal ambang sumber 0 sampai 7 adalah Malnutrisi, jadi kode tidak dipakai"
 2026.1,interp_mnasf,,,,Malnutrisi,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.6
 2026.1,interp_mnasf,,,,Status gizi normal,perlu konfirmasi: kode tidak ada di Postman 42. Kategori: web-kesehatan-lansia/SPEC.md 6.6
 2026.1,interp_rapuh,http://terminology.kemkes.go.id,TK000238,Sindroma Kerapuhan,Sindrom kerapuhan,Postman 42 Geriatri (Observation Hasil Total Skrining Rapuh)

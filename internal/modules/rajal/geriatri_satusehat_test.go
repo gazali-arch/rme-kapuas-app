@@ -1,9 +1,12 @@
 package rajal_test
 
 import (
+	"io/fs"
 	"strings"
 	"testing"
+	"testing/fstest"
 
+	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 )
@@ -17,10 +20,8 @@ func TestKatalogGeriLanjut(t *testing.T) {
 	cek := []struct{ kel, label, kode string }{
 		{"minicog_ingat", "Benar 2 kata", "TK000168"},
 		{"cdt_interp", "Gambar jam benar atau tepat", "TK000171"},
-		{"interp_minicog", "Kemungkinan gangguan kognitif", "38369006"},
 		{"interp_ad8", "Curiga gangguan kognitif atau demensia", "698464007"},
 		{"interp_sppb", "Mobilitas terbatas", "82971005"},
-		{"interp_mnasf", "Berisiko malnutrisi", "129845004"},
 		{"interp_rapuh", "Sindrom kerapuhan", "TK000238"},
 		{"interp_sarc", "Risiko sarkopenia", "TK000250"},
 		{"interp_iadl", "Independen atau mandiri", "LA12302-8"},
@@ -32,6 +33,7 @@ func TestKatalogGeriLanjut(t *testing.T) {
 	}
 	// Pilihan tanpa kode di Postman 42 tidak boleh ditebak: kode kosong dan ditandai perlu konfirmasi.
 	for _, x := range [][2]string{{"minicog_ingat", "Benar 0 kata"}, {"minicog_ingat", "Benar 3 kata"}, {"interp_minicog", "Kemungkinan tidak ada gangguan kognitif"},
+		{"interp_minicog", "Kemungkinan gangguan kognitif"}, {"interp_mnasf", "Berisiko malnutrisi"},
 		{"interp_ad8", "Normal"}, {"interp_rapuh", "Pra-kerapuhan"}, {"interp_sarc", "Tidak berisiko sarkopenia"}, {"interp_iadl", "Perlu bantuan sesekali"}} {
 		p, ok := c.KodeGeriDari(x[0], x[1])
 		if !ok || p.Kode != "" || p.Sistem != "" || !strings.Contains(p.Sumber, "perlu konfirmasi") {
@@ -112,6 +114,24 @@ func TestValidasiGeriLanjut(t *testing.T) {
 		{"iadl 9", map[string]string{"gl_iadl_total": "9"}, "gl_iadl_total"},
 		{"betis dua desimal", map[string]string{"gl_lingkar_betis": "31,55"}, "gl_lingkar_betis"},
 		{"betis terlalu besar", map[string]string{"gl_lingkar_betis": "150"}, "gl_lingkar_betis"},
+		{"betis luapan int", map[string]string{"gl_lingkar_betis": "922337203685477581"}, "gl_lingkar_betis"},
+		{"betis luapan berdesimal", map[string]string{"gl_lingkar_betis": "922337203685477581,5"}, "gl_lingkar_betis"},
+		{"betis awalan plus", map[string]string{"gl_lingkar_betis": "+31,5"}, "gl_lingkar_betis"},
+		{"betis negatif", map[string]string{"gl_lingkar_betis": "-1"}, "gl_lingkar_betis"},
+		{"betis dua pemisah", map[string]string{"gl_lingkar_betis": "3,1,5"}, "gl_lingkar_betis"},
+		{"betis spasi dalam", map[string]string{"gl_lingkar_betis": "3 1"}, "gl_lingkar_betis"},
+		{"betis pemisah saja", map[string]string{"gl_lingkar_betis": ","}, "gl_lingkar_betis"},
+		{"betis tanpa angka desimal", map[string]string{"gl_lingkar_betis": "31,"}, "gl_lingkar_betis"},
+		{"betis batas atas", map[string]string{"gl_lingkar_betis": "100,0"}, ""},
+		{"betis di atas batas", map[string]string{"gl_lingkar_betis": "100,1"}, "gl_lingkar_betis"},
+		{"betis titik", map[string]string{"gl_lingkar_betis": "31.5"}, ""},
+		{"betis nol di depan", map[string]string{"gl_lingkar_betis": "031,5"}, ""},
+		{"betis bulat", map[string]string{"gl_lingkar_betis": "32"}, ""},
+		{"betis kosong", map[string]string{"gl_lingkar_betis": ""}, ""},
+		{"skor luapan", map[string]string{"gl_amt_total": "922337203685477581"}, "gl_amt_total"},
+		{"skor awalan plus", map[string]string{"gl_amt_total": "+5"}, "gl_amt_total"},
+		{"skor spasi dalam", map[string]string{"gl_amt_total": "1 0"}, "gl_amt_total"},
+		{"skor nol di depan", map[string]string{"gl_amt_total": "007"}, ""},
 		{"interpretasi asing", map[string]string{"gl_ad8_interp": "Mungkin"}, "gl_ad8_interp"},
 		{"ingat asing", map[string]string{"gl_minicog_ingat": "Benar 4 kata"}, "gl_minicog_ingat"},
 		{"presbikusis asing", map[string]string{"gl_presbikusis_ki": "Mungkin"}, "gl_presbikusis_ki"},
@@ -170,4 +190,68 @@ func TestPeriksaSimpanGeriLanjut(t *testing.T) {
 			t.Errorf("bagian %s pada Kunjungan Sehat harus diterima, dapat %+v", bagian, g)
 		}
 	}
+}
+
+// Pilihan atau isian tanpa kode resmi tidak boleh ditebak: seluruh baris geriatri-kode.csv yang bertanda "perlu
+// konfirmasi" harus tanpa sistem dan kode. Isian bertanda perlu konfirmasi hanya untuk rentang skor turunan.
+func TestGeriLanjutPerluKonfirmasiTanpaKode(t *testing.T) {
+	c := katalog(t)
+	ditandai := 0
+	for _, x := range c.GeriLanjut.Kode {
+		if !strings.Contains(x.Sumber, "perlu konfirmasi") {
+			if x.Padanan == "" && x.Kode == "" {
+				t.Errorf("%s/%s: tanpa kode harus ada padanan atau penanda perlu konfirmasi", x.Kelompok, x.Label)
+			}
+			continue
+		}
+		ditandai++
+		if x.Sistem != "" || x.Kode != "" {
+			t.Errorf("%s/%s ditandai perlu konfirmasi tetapi berkode %s|%s", x.Kelompok, x.Label, x.Sistem, x.Kode)
+		}
+	}
+	if ditandai == 0 {
+		t.Error("tidak ada baris bertanda perlu konfirmasi: pemeriksaan tidak menelusuri apa pun")
+	}
+	// Isian yang ditandai: rentang skor CDT (0 sampai 2) dan AMT (0 sampai 10) diturunkan, bukan dari sumber langsung.
+	var tanda []string
+	for _, x := range c.GeriLanjut.Isian {
+		if strings.Contains(x.Sumber, "perlu konfirmasi") {
+			tanda = append(tanda, x.Kode)
+		}
+	}
+	if strings.Join(tanda, ",") != "cdt_skor,amt_total" {
+		t.Errorf("isian bertanda perlu konfirmasi = %v, mau cdt_skor dan amt_total", tanda)
+	}
+}
+
+// Katalog yang melanggar aturan "perlu konfirmasi berarti tanpa kode" ditolak saat dimuat, dengan galat Indonesia.
+func TestLoadGeriTolakKodeBertandaKonfirmasi(t *testing.T) {
+	const nama = "data/klinis/geriatri-kode.csv"
+	asli, err := fs.ReadFile(rmekapuas.Assets, nama)
+	if err != nil {
+		t.Fatal(err)
+	}
+	salah := strings.Replace(string(asli),
+		"2026.1,minicog_ingat,,,,Benar 0 kata,perlu konfirmasi:",
+		"2026.1,minicog_ingat,http://terminology.kemkes.go.id,TK999999,,Benar 0 kata,perlu konfirmasi:", 1)
+	if salah == string(asli) {
+		t.Fatal("baris uji tidak ditemukan di geriatri-kode.csv")
+	}
+	_, err = rajal.LoadCatalog(timpaFS{FS: rmekapuas.Assets, nama: nama, isi: salah})
+	if err == nil || !strings.Contains(err.Error(), "bertanda perlu konfirmasi") {
+		t.Errorf("LoadCatalog = %v, harus galat bertanda perlu konfirmasi", err)
+	}
+}
+
+// timpaFS mengganti isi satu berkas pada FS lain.
+type timpaFS struct {
+	fs.FS
+	nama, isi string
+}
+
+func (f timpaFS) Open(nama string) (fs.File, error) {
+	if nama == f.nama {
+		return fstest.MapFS{nama: {Data: []byte(f.isi)}}.Open(nama)
+	}
+	return f.FS.Open(nama)
 }

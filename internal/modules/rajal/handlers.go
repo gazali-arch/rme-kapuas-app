@@ -550,7 +550,6 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 	d.Tinjau = h.s.Cat.PeringatanKIA(e)
 	d.Tinjau = append(d.Tinjau, h.s.Cat.PeringatanKIPI(e)...)
 	d.Tinjau = append(d.Tinjau, h.s.Cat.PeringatanUBM(e)...)
-	d.Tinjau = append(d.Tinjau, h.s.Cat.PeringatanGeriLanjut(e)...)
 	if contains(e.Multi["layanan"], SubLayananUBM) {
 		d.UBM = &halamanUBM{Bagian: h.s.Cat.UBM.Bagian, F: e.Fields, Multi: e.Multi, Err: d.Err, Hasil: h.s.Cat.InterpretasiUBM(e.Fields)}
 	}
@@ -606,6 +605,14 @@ func (h *Handler) halamanSehat(row loket.Baris, b pageBase) sehatPage {
 				d.Err[k] = v
 			}
 		}
+	}
+	// Bagian geriatri lanjutan hanya dirender pada layanan PTM lansia. Tanpa bagian itu di halaman, peringatannya tetap
+	// tampil tetapi tanpa tautan "Lihat", supaya tidak menaut ke anchor yang tidak ada.
+	for _, w := range h.s.Cat.PeringatanGeriLanjut(e) {
+		if d.Geriatri == nil {
+			w.Bagian = ""
+		}
+		d.Tinjau = append(d.Tinjau, w)
 	}
 	return d
 }
@@ -681,12 +688,18 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 				errs = ValidasiCKG(e.Fields)
 			}
 		}
+		// Galat geriatri lanjutan (gl_) ditampilkan di bawah kolomnya, tetapi tidak dihitung pada lencana Fisik: bagian ini
+		// punya tombol simpan dan tinjauan sendiri. (ghpr, indera, dan anthrax di atas memang ikut menentukan lencana.)
+		statErrs := make(map[string]string, len(errs))
+		for k, v := range errs {
+			statErrs[k] = v
+		}
 		if !ModeCKG(row.K) {
 			for k, v := range h.s.Cat.GalatIsian(BagianGeriLanjut, e.Fields, e.Multi) {
 				errs[k] = v
 			}
 		}
-		h.tulisJSON(w, http.StatusOK, autosaveResp{OK: true, Waktu: h.s.Lk.Now().Format("15.04"), Stat: statusBagian(e, errs, ISPANonPneumonia(e.Dx)), Err: errs})
+		h.tulisJSON(w, http.StatusOK, autosaveResp{OK: true, Waktu: h.s.Lk.Now().Format("15.04"), Stat: statusBagian(e, statErrs, ISPANonPneumonia(e.Dx)), Err: errs})
 		return
 	}
 	if err != nil && ModeCKG(row.K) {

@@ -27,6 +27,9 @@ const prefiksGeri = "gl_"
 // BagianGeriLanjut adalah nama bagian simpan skrining geriatri lanjutan.
 const BagianGeriLanjut = "geriatri_lanjut"
 
+// maksPanjangDesimalGeri membatasi panjang isian desimal agar tidak meluap saat dibaca menjadi int.
+const maksPanjangDesimalGeri = 6
+
 const (
 	akhiranTotal  = "_total"
 	akhiranInterp = "_interp"
@@ -39,9 +42,9 @@ type KodeGeri struct {
 
 // IsianGeri adalah satu isian geriatri lanjutan. Jenis: pilihan, bulat, desimal1 (satu angka desimal).
 type IsianGeri struct {
-	Bagian, BagianLabel, Kode, Label, Jenis, Kelompok, Satuan, KodeObs string
-	Maks                                                               int
-	Pilihan                                                            []string
+	Bagian, BagianLabel, Kode, Label, Jenis, Kelompok, Satuan, KodeObs, Sumber string
+	Maks                                                                       int
+	Pilihan                                                                    []string
 }
 
 // Isian mengembalikan nama isian formulir.
@@ -76,6 +79,10 @@ func loadGeri(fsys fs.FS) (KatalogGeri, error) {
 		x := KodeGeri{Kelompok: r["kelompok"], Sistem: r["sistem_satusehat"], Kode: r["kode_satusehat"], Padanan: r["padanan_satusehat"], Label: r["label"], Sumber: r["sumber"]}
 		kunci := x.Kelompok + "|" + x.Label
 		sah := x.Kelompok != "" && x.Label != "" && x.Sumber != "" && !ada[kunci] && (x.Sistem == "") == (x.Kode == "")
+		// Baris bertanda "perlu konfirmasi" tidak boleh berkode: kode yang belum pasti tidak boleh terkirim ke SATUSEHAT.
+		if strings.Contains(x.Sumber, ketPerluKonfirm) && (x.Sistem != "" || x.Kode != "") {
+			return k, fmt.Errorf("%s: baris %q bertanda perlu konfirmasi tetapi sistem atau kodenya terisi; kosongkan sampai padanan dikonfirmasi", namaKode, kunci)
+		}
 		// Pilihan tanpa kode harus dinyatakan: padanan di sumber (mis. nilai boolean) atau penanda "perlu konfirmasi".
 		if x.Sistem == "" && x.Padanan == "" && !strings.Contains(x.Sumber, ketPerluKonfirm) {
 			sah = false
@@ -93,7 +100,7 @@ func loadGeri(fsys fs.FS) (KatalogGeri, error) {
 	adaIsian := map[string]bool{}
 	for _, r := range rows {
 		x := IsianGeri{Bagian: r["bagian"], BagianLabel: r["bagian_label"], Kode: r["kode"], Label: r["label"], Jenis: r["jenis"],
-			Kelompok: r["pilihan"], Satuan: r["satuan"], KodeObs: r["kode_observasi"]}
+			Kelompok: r["pilihan"], Satuan: r["satuan"], KodeObs: r["kode_observasi"], Sumber: r["sumber"]}
 		sah := x.Bagian != "" && x.BagianLabel != "" && x.Kode != "" && x.Label != "" && !adaIsian[x.Kode]
 		if r["maks"] != "" {
 			var e error
@@ -214,8 +221,13 @@ func galatGeri(x IsianGeri, v string) string {
 			return fmt.Sprintf("%s: isi bilangan bulat 0 sampai %d, tanpa desimal.", x.Label, x.Maks)
 		}
 	case jenisDesimal1:
-		n, ok := antropometri.Persepuluhan(v)
-		if !ok || n > x.Maks {
+		// Persepuluhan tidak membatasi panjang dan menerima awalan tanda; luapan int menghasilkan nilai negatif.
+		// Hanya angka dan satu pemisah desimal, paling banyak 6 karakter (mis. "100,0"), sebelum dibaca.
+		n, ok := 0, false
+		if len(v) <= maksPanjangDesimalGeri && hanyaAngka(strings.NewReplacer(",", "", ".", "").Replace(v)) {
+			n, ok = antropometri.Persepuluhan(v)
+		}
+		if !ok || n < 0 || n > x.Maks {
 			return fmt.Sprintf("%s: isi angka 0 sampai %s dengan paling banyak satu angka desimal.", x.Label, tulisPersepuluh(x.Maks))
 		}
 	}

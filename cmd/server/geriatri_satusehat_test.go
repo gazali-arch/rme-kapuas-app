@@ -121,3 +121,54 @@ func TestGeriatriLanjutLayarSehat(t *testing.T) {
 		t.Error("bagian GHPR pada Kunjungan Sehat harus tetap ditolak")
 	}
 }
+
+// TestGeriatriLanjutTinjauSehatTanpaAnchorMati: peringatan geriatri lanjutan pada layar Sehat hanya menaut ke
+// #geriatri_lanjut bila bagiannya dirender (layanan PTM lansia). Tanpa layanan itu, peringatan tetap tampil tanpa tautan.
+func TestGeriatriLanjutTinjauSehatTanpaAnchorMati(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	lk.get(t, "/rme/unit?u=pkm-mantangai", nil)
+	p := masuk(t, srv, "perawat1")
+	vid := daftarGeri(t, lk, "P-0004", "SEHAT|Ns. Contoh E", "Sehat")
+	p.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	aksi := "/rme/poli/" + vid + "/simpan/geriatri_lanjut"
+	if code, body := p.post(t, aksi, url.Values{"gl_sppb_total": {"7"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan = %d: %.200s", code, body)
+	}
+	const pesan = "skor SPPB sudah dicatat, tetapi interpretasinya belum dipilih"
+	_, page, _ := p.get(t, "/rme/poli/periksa/"+vid, nil)
+	if !strings.Contains(page, pesan) {
+		t.Fatal("peringatan geriatri tidak tampil pada layar Sehat")
+	}
+	if strings.Contains(page, `id="geriatri_lanjut"`) || strings.Contains(page, `href="#geriatri_lanjut"`) {
+		t.Error("tanpa layanan PTM bagian tidak dirender, jadi peringatan tidak boleh menaut ke anchor yang tidak ada")
+	}
+	p.post(t, "/rme/poli/"+vid+"/simpan/sehat", url.Values{"layanan": {"ptm"}, "tb": {"165"}, "bb": {"62"}, "td_sis": {"120"}, "td_dia": {"80"}}, nil)
+	_, page, _ = p.get(t, "/rme/poli/periksa/"+vid, nil)
+	if !strings.Contains(page, pesan) || !strings.Contains(page, `id="geriatri_lanjut"`) || !strings.Contains(page, `href="#geriatri_lanjut"`) {
+		t.Error("dengan layanan PTM lansia peringatan harus menaut ke bagian yang dirender")
+	}
+}
+
+// TestGeriatriLanjutAutosaveTidakMengubahLencanaFisik: galat gl_ pada simpan otomatis tampil di bawah kolomnya
+// tetapi tidak membuat lencana Fisik menjadi "Periksa isian" (berbeda dari ghpr, indera, dan anthrax, yang memang ikut).
+func TestGeriatriLanjutAutosaveTidakMengubahLencanaFisik(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	lk.get(t, "/rme/unit?u=pkm-mantangai", nil)
+	dok := masuk(t, srv, "dokter1")
+	dok.get(t, "/rme/unit?u=pkm-mantangai", nil)
+	vid := daftarGeri(t, lk, "P-0004", "UMUM|dr. Contoh A", "Sakit")
+	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	aksi := "/rme/poli/" + vid + "/simpan/geriatri_lanjut"
+	hdr := map[string]string{"X-Autosave": "1"}
+	_, bersih := dok.post(t, aksi, url.Values{"gl_minicog_total": {"2"}}, hdr)
+	_, salah := dok.post(t, aksi, url.Values{"gl_minicog_total": {"9"}}, hdr)
+	if !strings.Contains(salah, `"gl_minicog_total":"`) {
+		t.Fatalf("galat per isian tidak ada: %s", salah)
+	}
+	fisik := regexp.MustCompile(`"fisik":\{[^}]*\}`)
+	if a, b := fisik.FindString(bersih), fisik.FindString(salah); a == "" || a != b || strings.Contains(b, "Periksa isian") {
+		t.Errorf("lencana Fisik berubah karena galat gl_: bersih %s, salah %s", a, b)
+	}
+}
