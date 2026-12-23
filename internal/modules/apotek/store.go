@@ -66,6 +66,9 @@ type Penyimpan interface {
 	KirimSBBK(ctx context.Context, sb SBBK) (string, []int64, error)
 	MuatSBBK(ctx context.Context, sejak time.Time) ([]SBBK, error)
 	SBBKByNomor(ctx context.Context, nomor string) (SBBK, bool, error)
+	KoreksiSBBK(ctx context.Context, k SBBKKoreksi) (string, []int64, error)
+	MuatSBBKKoreksi(ctx context.Context, sejak time.Time) ([]SBBKKoreksi, error)
+	SBBKKoreksiBySBBK(ctx context.Context, sbbkNomor string) (SBBKKoreksi, bool, error)
 	SimpanPengajuanLPLPO(ctx context.Context, p PengajuanLPLPO) error
 	SetujuiPengajuanLPLPO(ctx context.Context, p PengajuanLPLPO) error
 	MuatPengajuanLPLPO(ctx context.Context, sejak time.Time) ([]PengajuanLPLPO, error)
@@ -101,6 +104,8 @@ type Store struct {
 	// sbbk adalah surat bukti barang keluar GFK (urut waktu); sbbkUrut menghitung nomor urut per tahun (mode tanpa database).
 	sbbk           []*SBBK
 	sbbkUrut       map[int]int
+	sbbkKoreksi    map[string]*SBBKKoreksi // kunci: nomor SBBK asal
+	sbbkKorUrut    map[int]int
 	lplpoPengajuan map[string]*PengajuanLPLPO // kunci: unit|YYYY-MM
 	simpan         Penyimpan
 	nextID         int64
@@ -113,7 +118,8 @@ type Store struct {
 func NewStore(rj *rajal.Store) *Store {
 	s := &Store{
 		rj: rj, stok: map[string][]*Batch{}, serah: map[string]Penyerahan{},
-		sbbkUrut: map[int]int{}, lplpoPengajuan: map[string]*PengajuanLPLPO{}, Now: rj.Lk.Now,
+		sbbkUrut: map[int]int{}, sbbkKoreksi: map[string]*SBBKKoreksi{}, sbbkKorUrut: map[int]int{},
+		lplpoPengajuan: map[string]*PengajuanLPLPO{}, Now: rj.Lk.Now,
 	}
 	for _, b := range s.contoh() {
 		s.nextID++
@@ -192,6 +198,10 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool)
 	if err != nil {
 		return fmt.Errorf("muat SBBK: %w", err)
 	}
+	sbbkKor, err := p.MuatSBBKKoreksi(ctx, s.Now().Add(-loket.JendelaMuat))
+	if err != nil {
+		return fmt.Errorf("muat SBBK koreksi: %w", err)
+	}
 	pengajuan, err := p.MuatPengajuanLPLPO(ctx, s.Now().AddDate(0, 0, -400))
 	if err != nil {
 		return fmt.Errorf("muat pengajuan LPLPO: %w", err)
@@ -202,6 +212,11 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool)
 	for i := range sbbk {
 		x := sbbk[i]
 		s.sbbk = append(s.sbbk, &x)
+	}
+	s.sbbkKoreksi = map[string]*SBBKKoreksi{}
+	for i := range sbbkKor {
+		cp := salinSBBKKoreksi(sbbkKor[i])
+		s.sbbkKoreksi[cp.SBBKNomor] = &cp
 	}
 	s.lplpoPengajuan = map[string]*PengajuanLPLPO{}
 	for i := range pengajuan {

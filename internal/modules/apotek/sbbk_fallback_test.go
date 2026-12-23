@@ -33,6 +33,9 @@ func (p *penyimpanFallbackSBBK) MuatSBBK(context.Context, time.Time) ([]apotek.S
 	// Sengaja kosong untuk mensimulasikan SBBK >90 hari setelah server restart.
 	return nil, nil
 }
+func (p *penyimpanFallbackSBBK) MuatSBBKKoreksi(context.Context, time.Time) ([]apotek.SBBKKoreksi, error) {
+	return nil, nil
+}
 func (p *penyimpanFallbackSBBK) MuatPengajuanLPLPO(context.Context, time.Time) ([]apotek.PengajuanLPLPO, error) {
 	return nil, nil
 }
