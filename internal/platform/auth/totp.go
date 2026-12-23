@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/pquerna/otp"
@@ -41,19 +42,30 @@ type TOTP struct {
 	mu       sync.Mutex
 	calon    map[string]string // ID sesi -> URL kunci yang sedang dipasang (belum dikonfirmasi)
 	terpakai map[string]string // ID akun -> kode terakhir yang diterima (cegah dipakai ulang)
-	gagal    map[string]int    // ID sesi -> jumlah kode salah
+	// gagal menghitung kode salah per ID akun (bukan per sesi), jadi login sandi ulang tidak mereset hitungan.
+	// Disimpan di memori proses: hilang saat restart dan tidak dibagi antarinstance (lihat docs/catatan-totp-batas-percobaan.md).
+	gagal *Limiter
 }
 
 // NewTOTP membuat pengatur TOTP.
 func NewTOTP(k *Kunci, penerbit string) *TOTP {
-	return &TOTP{Kunci: k, Penerbit: penerbit, calon: map[string]string{}, terpakai: map[string]string{}, gagal: map[string]int{}}
+	return &TOTP{Kunci: k, Penerbit: penerbit, calon: map[string]string{}, terpakai: map[string]string{}, gagal: NewLimiter(batasKodeSalah, jendelaBlokirTOTP)}
 }
 
 // ErrKodeTOTP dikembalikan bila kode autentikator atau kode pemulihan salah.
 var ErrKodeTOTP = errors.New("kode tidak sesuai")
 
-// batasKodeSalah: setelah ini sesi diakhiri dan petugas harus masuk ulang.
-const batasKodeSalah = 5
+// ErrTOTPDiblokir dikembalikan selama akun diblokir karena terlalu banyak kode TOTP salah. Kode benar pun ditolak.
+var ErrTOTPDiblokir = errors.New("terlalu banyak percobaan; coba lagi nanti")
+
+// PesanTOTPDiblokir adalah pesan netral untuk petugas saat tahap TOTP diblokir.
+const PesanTOTPDiblokir = "Terlalu banyak percobaan. Coba lagi nanti."
+
+// batasKodeSalah dan jendelaBlokirTOTP sama dengan penguncian login sandi (5 gagal, 15 menit), dihitung per akun.
+const (
+	batasKodeSalah    = 5
+	jendelaBlokirTOTP = 15 * time.Minute
+)
 
 func perluTOTP(u User) bool {
 	for _, p := range u.Penugasan {
@@ -159,7 +171,8 @@ func (s *Service) KonfirmasiDaftarTOTP(sess Session, oleh audit.Pelaku, kode str
 	return kodePulih, nil
 }
 
-// VerifikasiTOTP memeriksa kode 6 digit atau kode pemulihan. Setelah 5 kali salah sesi diakhiri.
+// VerifikasiTOTP memeriksa kode 6 digit atau kode pemulihan. Kode salah dihitung per akun; setelah 5 kali salah
+// akun diblokir 15 menit (ErrTOTPDiblokir) dan sesi diakhiri.
 func (s *Service) VerifikasiTOTP(sess Session, oleh audit.Pelaku, kode string) error {
 	ps, err := s.penyimpanTOTP()
 	if err != nil {
@@ -167,6 +180,18 @@ func (s *Service) VerifikasiTOTP(sess Session, oleh audit.Pelaku, kode string) e
 	}
 	if sess.Tahap != TahapKodeTOTP {
 		return errors.New("kode TOTP tidak diperlukan")
+	}
+	t := s.TOTP
+	// Hitungan per akun. Satu percobaan dicatat sebelum kode diperiksa agar permintaan serentak tidak melewati batas;
+	// hitungan dihapus bila kode benar.
+	if t.gagal.Terblokir(sess.UserID) {
+		s.audit(oleh, "FAILED_LOGIN", "totp diblokir "+sess.Username)
+		return ErrTOTPDiblokir
+	}
+	n := t.gagal.Gagal(sess.UserID)
+	if n > batasKodeSalah {
+		s.audit(oleh, "FAILED_LOGIN", "totp diblokir "+sess.Username)
+		return ErrTOTPDiblokir
 	}
 	kode = normalKode(kode)
 	benar := false
@@ -192,22 +217,20 @@ func (s *Service) VerifikasiTOTP(sess Session, oleh audit.Pelaku, kode string) e
 		s.TOTP.mu.Unlock()
 		benar = !dipakai && totp.Validate(kode, string(rahasia))
 	}
-	t := s.TOTP
-	t.mu.Lock()
-	defer t.mu.Unlock()
 	if !benar {
-		t.gagal[sess.ID]++
-		s.audit(oleh, "FAILED_LOGIN", "totp "+sess.Username)
-		if t.gagal[sess.ID] >= batasKodeSalah {
-			delete(t.gagal, sess.ID)
+		s.audit(oleh, "FAILED_LOGIN", "totp kode salah "+sess.Username)
+		if n >= batasKodeSalah {
+			s.audit(oleh, "FAILED_LOGIN", "totp diblokir "+sess.Username)
 			s.Sessions.Delete(sess.ID)
 		}
 		return ErrKodeTOTP
 	}
-	delete(t.gagal, sess.ID)
+	t.gagal.Reset(sess.UserID)
+	t.mu.Lock()
 	if !strings.Contains(kode, "-") {
 		t.terpakai[sess.UserID] = kode
 	}
+	t.mu.Unlock()
 	s.Sessions.SetTahap(sess.ID, "")
 	s.audit(oleh, "LOGIN_TOTP", sess.Username)
 	return nil
@@ -218,5 +241,4 @@ func (t *TOTP) HapusCalon(sessID string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	delete(t.calon, sessID)
-	delete(t.gagal, sessID)
 }

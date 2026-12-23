@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -96,5 +97,159 @@ func TestAlurTOTP(t *testing.T) {
 	}
 	if _, ada := svc.Sessions.Get(sess3.ID); ada {
 		t.Error("setelah 5 kali salah sesi harus diakhiri")
+	}
+}
+
+// siapTOTPUji menyiapkan layanan dengan dua akun wajib TOTP yang sudah terdaftar dan jam limiter yang disuntik.
+func siapTOTPUji(t *testing.T) (svc *Service, rahasia map[string]string, jam *time.Time, jejak *[]string) {
+	t.Helper()
+	users := NewMemUsers(
+		User{ID: "u-a", Username: "kapus.a", Nama: "A", PasswordHash: "h:sandi-a-12345", Aktif: true, Penugasan: []Penugasan{{Peran: "kapus", FacilityID: "pkm-mantangai"}}},
+		User{ID: "u-b", Username: "kapus.b", Nama: "B", PasswordHash: "h:sandi-b-12345", Aktif: true, Penugasan: []Penugasan{{Peran: "kapus", FacilityID: "pkm-mantangai"}}},
+	)
+	svc, _ = NewService(users, cepat{}, 30*time.Minute)
+	svc.TOTP = NewTOTP(kunciUji(t), "uji")
+	now := time.Now()
+	jam = &now
+	svc.TOTP.gagal.now = func() time.Time { return *jam }
+	jejak = &[]string{}
+	svc.Audit = func(_ audit.Pelaku, aksi, target string) { *jejak = append(*jejak, aksi+"|"+target) }
+	rahasia = map[string]string{}
+	for _, n := range []string{"a", "b"} {
+		sess, err := svc.Masuk(Permintaan{Username: "kapus." + n, Password: "sandi-" + n + "-12345", IP: "1.1.1.1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, _, err := svc.MulaiDaftarTOTP(sess)
+		if err != nil {
+			t.Fatal(err)
+		}
+		kode, _ := totp.GenerateCode(r, time.Now())
+		if _, err := svc.KonfirmasiDaftarTOTP(sess, audit.Sebagai("kapus"), kode); err != nil {
+			t.Fatal(err)
+		}
+		rahasia[n] = r
+	}
+	return svc, rahasia, jam, jejak
+}
+
+func masukKode(t *testing.T, svc *Service, n string) Session {
+	t.Helper()
+	sess, err := svc.Masuk(Permintaan{Username: "kapus." + n, Password: "sandi-" + n + "-12345", IP: "1.1.1.1"})
+	if err != nil || sess.Tahap != TahapKodeTOTP {
+		t.Fatalf("masuk %s: tahap %q err %v", n, sess.Tahap, err)
+	}
+	return sess
+}
+
+// kodeBaru menghasilkan kode sah yang berbeda dari kode terpakai, dengan menggeser waktu satu langkah.
+func kodeBaru(t *testing.T, rahasia string, langkah int) string {
+	t.Helper()
+	k, err := totp.GenerateCode(rahasia, time.Now().Add(time.Duration(langkah)*30*time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return k
+}
+
+func TestTOTPHitunganPerAkunTidakResetOlehLoginSandi(t *testing.T) {
+	svc, rahasia, _, jejak := siapTOTPUji(t)
+	oleh := audit.Sebagai("kapus")
+	sess := masukKode(t, svc, "a")
+	for i := 0; i < 4; i++ {
+		if err := svc.VerifikasiTOTP(sess, oleh, "111111"); !errors.Is(err, ErrKodeTOTP) {
+			t.Fatalf("salah ke-%d: %v", i+1, err)
+		}
+	}
+	sess = masukKode(t, svc, "a") // login sandi berhasil tidak boleh mereset
+	if err := svc.VerifikasiTOTP(sess, oleh, "222222"); !errors.Is(err, ErrKodeTOTP) {
+		t.Fatalf("salah ke-5: %v", err)
+	}
+	sess = masukKode(t, svc, "a")
+	if err := svc.VerifikasiTOTP(sess, oleh, "333333"); !errors.Is(err, ErrTOTPDiblokir) {
+		t.Fatalf("harus terblokir: %v", err)
+	}
+	// Kode benar saat diblokir tetap ditolak.
+	if err := svc.VerifikasiTOTP(sess, oleh, kodeBaru(t, rahasia["a"], 1)); !errors.Is(err, ErrTOTPDiblokir) {
+		t.Fatalf("kode benar saat diblokir harus ditolak: %v", err)
+	}
+	if s, _ := svc.Sessions.Get(sess.ID); s.Tahap != TahapKodeTOTP {
+		t.Error("sesi tidak boleh lolos saat diblokir")
+	}
+	var gagal, blokir int
+	for _, j := range *jejak {
+		if strings.HasPrefix(j, "FAILED_LOGIN|") {
+			gagal++
+			if strings.Contains(j, "111111") || strings.Contains(j, "222222") || strings.Contains(j, "333333") {
+				t.Errorf("audit memuat kode yang diketik: %s", j)
+			}
+			if strings.Contains(j, "diblokir") {
+				blokir++
+			}
+		}
+	}
+	if gagal < 5 || blokir < 2 {
+		t.Errorf("audit FAILED_LOGIN (totp) kurang: gagal=%d blokir=%d jejak=%v", gagal, blokir, *jejak)
+	}
+}
+
+func TestTOTPKodeBenarMeresetHitungan(t *testing.T) {
+	svc, rahasia, _, _ := siapTOTPUji(t)
+	oleh := audit.Sebagai("kapus")
+	sess := masukKode(t, svc, "a")
+	for i := 0; i < 4; i++ {
+		_ = svc.VerifikasiTOTP(sess, oleh, "111111")
+	}
+	if err := svc.VerifikasiTOTP(sess, oleh, kodeBaru(t, rahasia["a"], 1)); err != nil {
+		t.Fatalf("kode benar sebelum batas: %v", err)
+	}
+	if n := svc.TOTP.gagal.Jumlah("u-a"); n != 0 {
+		t.Errorf("hitungan harus direset, = %d", n)
+	}
+	sess = masukKode(t, svc, "a")
+	for i := 0; i < 4; i++ {
+		if err := svc.VerifikasiTOTP(sess, oleh, "111111"); errors.Is(err, ErrTOTPDiblokir) {
+			t.Fatalf("belum boleh diblokir pada salah ke-%d", i+1)
+		}
+	}
+}
+
+func TestTOTPBlokirBerakhirMenurutJam(t *testing.T) {
+	svc, rahasia, jam, _ := siapTOTPUji(t)
+	oleh := audit.Sebagai("kapus")
+	sess := masukKode(t, svc, "a")
+	for i := 0; i < batasKodeSalah; i++ {
+		_ = svc.VerifikasiTOTP(sess, oleh, "111111")
+	}
+	sess = masukKode(t, svc, "a")
+	if err := svc.VerifikasiTOTP(sess, oleh, "111111"); !errors.Is(err, ErrTOTPDiblokir) {
+		t.Fatalf("harus terblokir: %v", err)
+	}
+	*jam = jam.Add(14 * time.Minute)
+	if err := svc.VerifikasiTOTP(sess, oleh, "111111"); !errors.Is(err, ErrTOTPDiblokir) {
+		t.Fatalf("14 menit: masih terblokir, got %v", err)
+	}
+	*jam = jam.Add(16 * time.Minute)
+	if err := svc.VerifikasiTOTP(sess, oleh, kodeBaru(t, rahasia["a"], 1)); err != nil {
+		t.Fatalf("setelah jendela lewat kode benar harus diterima: %v", err)
+	}
+}
+
+func TestTOTPAkunBerbedaTidakSalingMemblokir(t *testing.T) {
+	svc, rahasia, _, _ := siapTOTPUji(t)
+	oleh := audit.Sebagai("kapus")
+	sa := masukKode(t, svc, "a")
+	for i := 0; i < batasKodeSalah; i++ {
+		_ = svc.VerifikasiTOTP(sa, oleh, "111111")
+	}
+	sb := masukKode(t, svc, "b")
+	if err := svc.VerifikasiTOTP(sb, oleh, kodeBaru(t, rahasia["b"], 1)); err != nil {
+		t.Fatalf("akun B tidak boleh terdampak blokir akun A: %v", err)
+	}
+}
+
+func TestPesanTOTPDiblokirNetral(t *testing.T) {
+	if PesanTOTPDiblokir != "Terlalu banyak percobaan. Coba lagi nanti." {
+		t.Errorf("pesan = %q", PesanTOTPDiblokir)
 	}
 }
