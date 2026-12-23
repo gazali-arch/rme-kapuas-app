@@ -758,7 +758,7 @@ func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
 	for _, k := range kunci {
 		v := r.PostForm[k]
 		for _, nilai := range v {
-			if utf8.RuneCountInString(nilai) > batasIsianSimpan {
+			if utf8.RuneCountInString(nilai) > batasIsianSimpan && !h.s.Get(r.PathValue("vid")).Selesai {
 				// Jangan membuang diam-diam: nilai lama akan tertimpa kosong tanpa pemberitahuan.
 				nama := []rune(k)
 				if len(nama) > 60 {

@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
 // mulaiKunjunganSakit mendaftarkan pasien P-0008 di Poli Umum, memulai pemeriksaan sebagai dokter1, dan mengembalikan
@@ -143,5 +145,29 @@ func TestSimpanBagianSakitDitolakDiKunjunganSehat(t *testing.T) {
 				t.Errorf("%s hdr=%v = %d, harus 422 hanya untuk kunjungan sakit", bagian, hdr, code)
 			}
 		}
+	}
+}
+
+// TestPeringatanSelesaiIsianGalatGHPR: peringatan lunak yang sama untuk GHPR.
+func TestPeringatanSelesaiIsianGalatGHPR(t *testing.T) {
+	dok, vid := mulaiKunjunganSakit(t)
+	salah := url.Values{"ghpr_hewan": {"Monyet"}, "ghpr_tgl_gigitan": {"2023-08-31T08:00"}, "ghpr_cuci_mandiri_tgl": {"2023-08-31T07:00"}}
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/ghpr", salah, map[string]string{"X-Autosave": "1"}); code != http.StatusOK {
+		t.Fatalf("simpan otomatis ghpr = %d", code)
+	}
+	_, page := dok.post(t, "/rme/poli/"+vid+"/selesai", url.Values{}, nil)
+	if !strings.Contains(page, "GHPR: ada isian yang belum benar") {
+		t.Error("peringatan selesai tanpa catatan isian GHPR yang belum benar")
+	}
+}
+
+// TestSimpanBagianTerkunciMenang409: kiriman panjang ke pemeriksaan yang sudah selesai dijawab 409, bukan 422.
+func TestSimpanBagianTerkunciMenang409(t *testing.T) {
+	dok, vid := mulaiKunjunganSakit(t)
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("selesai = %d", code)
+	}
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/anamnesis", url.Values{"keluhan_utama": {strings.Repeat("y", 4001)}}, nil); code != http.StatusConflict {
+		t.Errorf("kiriman panjang ke pemeriksaan terkunci = %d, harus 409", code)
 	}
 }
