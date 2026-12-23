@@ -349,6 +349,8 @@ func (h *Handler) daftarForm(w http.ResponseWriter, r *http.Request) {
 		h.notFound(w, r, "Pasien tidak ditemukan.")
 		return
 	}
+	// Formulir menampilkan identitas yang sama dengan detail pasien, jadi pembukaannya diaudit dengan aturan sama.
+	h.store.CatatBukaPasienLuar(h.oleh(r), b.Unit, p, AksiBukaDaftarLuar)
 	pen := "UMUM"
 	if p.StatusBPJS == "AKTIF" {
 		pen = "BPJS"
@@ -476,7 +478,7 @@ func (h *Handler) tiket(w http.ResponseWriter, r *http.Request) {
 	}
 	row, ok := h.store.KunjunganByID(vid)
 	if !ok {
-		h.notFound(w, r, "Kunjungan tidak ditemukan.")
+		h.notFound(w, r, "Kunjungan tidak ditemukan pada unit ini.")
 		return
 	}
 	h.render(w, http.StatusOK, "loket_tiket", barisPage{pageBase: b, B: row})
@@ -886,7 +888,7 @@ func (h *Handler) pasienDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	// Perilaku pembukaan tidak berubah (keputusan kebijakan master pasien); hanya pembukaan di luar wilayah
 	// kerja dan tanpa riwayat kunjungan ke unit ini yang dicatat, dengan target ID pasien saja.
-	h.store.CatatBukaPasienLuar(h.oleh(r), b.Unit, p)
+	h.store.CatatBukaPasienLuar(h.oleh(r), b.Unit, p, AksiBukaPasienLuar)
 	d := pasienDetailPage{pageBase: b, P: p, Kunjungan: h.store.KunjunganPasien(b.Unit, p.ID)}
 	if err := h.r.Render(w, http.StatusOK, "loket_pasien", "loket_pasien", d); err != nil {
 		log.Printf("render detail pasien: %v", err)
