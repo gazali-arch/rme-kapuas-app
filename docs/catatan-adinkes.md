@@ -55,8 +55,9 @@ izin (AGENTS 3.2). Daftar IP kantor/VPN belum ada; pengamanan sementara hanya TO
   sebagai pendamping (tidak hanya warna). Hanya di layar petugas Dinkes; tidak ada di portal publik. Kasus dipetakan menurut kecamatan Puskesmas pelapor,
   bukan kecamatan tempat tinggal pasien (RME belum memetakan kasus ke desa pasien untuk W2).
 - **SPM Usia Produktif**: sasaran 15 sampai 64 tahun (KMK 920/2025) dan capaian skrining per Puskesmas dari Laporan Klaster, persentase dengan bilangan bulat.
-- **Belum ada sumber data**: 11 indikator SPM lain dan stunting. Daftar 12 indikator PMK 6/2024 dan sumber datanya (modul gizi, e-PPGBM/ASIK) perlu ditetapkan
-  sebelum ditambahkan; tidak ada angka contoh.
+- **Belum ada sumber data**: 11 indikator SPM lain dan stunting. Nama 12 jenis layanan SPM sudah ada di `internal/platform/konfigurasi/target_awal.go`
+  (target 100%); yang belum ada adalah definisi "pemenuhan standar" per indikator (PMK 6/2024) dan sumber datanya (modul gizi, e-PPGBM/ASIK). Perlu
+  ditetapkan sebelum ditambahkan; tidak ada angka contoh. Inti ekspor bukti SPM: `docs/catatan-spm-bukti.md`.
 
 ## Buka kunci tutup buku (/dinkes/tutup-buku, PRD 4.D.7)
 
