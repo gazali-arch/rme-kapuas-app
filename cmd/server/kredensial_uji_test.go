@@ -26,6 +26,7 @@ func TestUjiKoneksiSatuSehat(t *testing.T) {
 	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env, cfg.Version, cfg.DemoPassword = "staging", "uji", "demo"
+	cfg.TampilSandiDemo = true
 	cfg.SatuSehatAuthURL, cfg.SatuSehatFHIRURL = tiruan.URL, tiruan.URL
 	h, err := newHandler(cfg, hasherUji{}, nil)
 	if err != nil {

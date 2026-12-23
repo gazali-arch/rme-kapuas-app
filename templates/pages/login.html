@@ -44,7 +44,7 @@
         </form>
         <p class="login-lupa"><a href="/login/{{.Portal.Slug}}/lupa-sandi">Lupa kata sandi?</a></p>
         {{if .AkunDemo}}<p class="muted small demo-hint">Lingkungan uji dengan akun contoh: {{range $i, $a := .AkunDemo}}{{if $i}}, {{end}}<code>{{$a}}</code>{{end}}. Kata sandi: <code>{{.SandiDemo}}</code>, PIN tanda tangan: <code>{{.PINDemo}}</code>. <code>kapus1</code> punya dua peran (kapus dan dokter). Data seluruhnya dummy.</p>
-        {{else if .Staging}}<p class="muted small demo-hint">Lingkungan uji tanpa akun contoh. Akun dibuat oleh Tim IT Dinkes.</p>{{end}}
+        {{else if .Staging}}<p class="muted small demo-hint">Lingkungan uji. Akun dibuat oleh Tim IT Dinkes.</p>{{end}}
       </div>
     </div>
     <p class="small login-kaki">© Dinas Kesehatan Kab. Kapuas · Diskominfosantik</p>

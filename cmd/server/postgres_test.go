@@ -48,6 +48,7 @@ func TestPostgresAlurMasuk(t *testing.T) {
 	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env, cfg.Version, cfg.DemoPassword = "staging", "uji", "demo"
+	cfg.TampilSandiDemo = true
 	for i := 0; i < 2; i++ { // dua kali: salin akun contoh harus aman diulang
 		if _, err := newHandler(cfg, hasherUji{}, pool); err != nil {
 			t.Fatalf("newHandler ke-%d: %v", i+1, err)

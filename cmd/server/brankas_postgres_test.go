@@ -42,6 +42,7 @@ func TestPostgresBrankasDanBidang(t *testing.T) {
 	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env, cfg.Version, cfg.DemoPassword, cfg.BrankasDir = "staging", "uji", "demo", t.TempDir()
+	cfg.TampilSandiDemo = true
 	if _, err := newHandler(cfg, hasherUji{}, pool); err != nil {
 		t.Fatalf("newHandler: %v", err)
 	}
