@@ -351,7 +351,8 @@ func TestDinkesAksesLintasTanpaDataPasien(t *testing.T) {
 		t.Log("kontrol: kapus1 melihat nama kunjungan rumah dalam bentuk tersamar")
 	}
 
-	laporan := []string{
+	// Daftar per orang ditolak untuk Dinkes (keputusan Zali butir 24): 403 di GET dan .xlsx, tanpa isi data.
+	laporanOrang := []string{
 		"/rme/laporan/formulir-15?bulan=" + bulan,
 		"/rme/laporan/formulir-15?bulan=" + bulan + "&lingkup=kab",
 		"/rme/laporan/formulir-19?bulan=" + bulan,
@@ -361,6 +362,12 @@ func TestDinkesAksesLintasTanpaDataPasien(t *testing.T) {
 		"/rme/laporan/formulir-19.xlsx?bulan=" + bulan,
 		"/rme/laporan/formulir-19.xlsx?bulan=" + bulan + "&lingkup=kab",
 		"/rme/laporan/kunjungan-rumah",
+	}
+	// Rute agregat tetap 200 dan tidak memuat NIK atau nama pasien.
+	laporan := []string{
+		"/rme/laporan/formulir-11?bulan=" + bulan + "&lingkup=kab",
+		"/rme/laporan/formulir-11.xlsx?bulan=" + bulan + "&lingkup=kab",
+		"/rme/laporan/formulir-14?bulan=" + bulan + "&lingkup=kab",
 		"/rme/laporan/kualitas-data",
 		"/rme/laporan/pws",
 		"/rme/laporan/wilayah?lingkup=kab",
@@ -373,6 +380,17 @@ func TestDinkesAksesLintasTanpaDataPasien(t *testing.T) {
 	}
 	for user := range akunLintasDinkes {
 		k := masuk(t, srv, user)
+		for _, path := range laporanOrang {
+			t.Run(user+" ditolak "+path, func(t *testing.T) {
+				code, body, _ := k.get(t, path, nil)
+				if code != http.StatusForbidden {
+					t.Fatalf("GET %s = %d, want 403", path, code)
+				}
+				if nik, nama := cekTanpaPasien(body); len(nik)+len(nama) > 0 {
+					t.Errorf("respons 403 %s memuat data pasien", path)
+				}
+			})
+		}
 		for _, path := range append(append([]string{}, halDinkes...), laporan...) {
 			t.Run(user+" "+path, func(t *testing.T) {
 				code, body, _ := k.get(t, path, nil)
@@ -473,7 +491,7 @@ func jumlahEksporJejak(t *testing.T, srv *httptest.Server, pelaku string) int {
 }
 
 // TestDinkesAksesLintasHeaderDanAudit: /dinkes/* dan ekspor xlsx berheader Cache-Control no-store; ekspor xlsx F11
-// dan F19 oleh dinkes1 menambah entri audit EXPORT_DATA.
+// dan F13 oleh dinkes1 menambah entri audit EXPORT_DATA.
 func TestDinkesAksesLintasHeaderDanAudit(t *testing.T) {
 	srv := testServer(t)
 	bulan, _ := bulanLintas()
@@ -488,7 +506,7 @@ func TestDinkesAksesLintasHeaderDanAudit(t *testing.T) {
 			t.Errorf("GET %s = %d Cache-Control=%q, want 200 dan no-store", p, code, h.Get("Cache-Control"))
 		}
 	}
-	for _, f := range []string{"formulir-11", "formulir-19"} {
+	for _, f := range []string{"formulir-11", "formulir-13"} {
 		sebelum := jumlahEksporJejak(t, srv, "dinkes1")
 		path := "/rme/laporan/" + f + ".xlsx?bulan=" + bulan + "&lingkup=kab"
 		code, _, h := dk.get(t, path, nil)
