@@ -9,13 +9,14 @@
   <button class="btn btn-outline" type="submit">Tampilkan</button>
 </form>
 <section class="card" aria-labelledby="h-lp">
-  <h2 id="h-lp">Rekap permintaan <span class="muted small">· permintaan terbesar di atas</span></h2>
+  <h2 id="h-lp">Rekap permintaan <span class="muted small">· pengajuan aktif &amp; permintaan terbesar di atas</span></h2>
   <div class="tabel-geser"><table class="lk-tbl compact">
-    <thead><tr><th>Nama Puskesmas</th><th class="r">Jenis obat</th><th class="r">Jenis diminta</th><th class="r">Satuan diminta</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <thead><tr><th>Nama Puskesmas</th><th>Status</th><th class="r">Jenis obat</th><th class="r">Jenis diminta</th><th class="r">Satuan diminta</th><th><span class="sr">Aksi</span></th></tr></thead>
     <tbody>{{range .Rekap}}<tr>
       <td>{{.Unit.Nama}}</td>
+      <td>{{if eq .StatusPengajuan "DISETUJUI"}}<span class="chip st-ok">Disetujui</span>{{else if eq .StatusPengajuan "DIAJUKAN"}}<span class="chip st-wait">Diajukan</span>{{else}}<span class="chip">Belum diajukan</span>{{end}}</td>
       {{if .Galat}}<td colspan="3" class="small muted">{{.Galat}}</td>{{else}}<td class="r mono">{{.Item}}</td><td class="r mono">{{.Diminta}}</td><td class="r mono">{{.Permintaan}}</td>{{end}}
-      <td class="r"><a class="btn btn-ghost btn-sm" href="/gfk/lplpo/{{.Unit.ID}}?bulan={{$.Bulan}}">Rincian</a> <a class="btn btn-outline btn-sm" href="/gfk/sbbk?tujuan={{.Unit.ID}}">Buat SBBK</a></td>
+      <td class="r"><a class="btn btn-ghost btn-sm" href="/gfk/lplpo/{{.Unit.ID}}?bulan={{$.Bulan}}">Rincian</a> <a class="btn btn-outline btn-sm" href="/gfk/sbbk?tujuan={{.Unit.ID}}{{if eq .StatusPengajuan "DISETUJUI"}}&amp;bulan={{$.Bulan}}{{end}}">Buat SBBK</a></td>
     </tr>{{end}}</tbody>
   </table></div>
   <p class="muted small">Permintaan dihitung dari stok optimum dikurangi sisa stok Puskesmas (parameter LPLPO berversi). Bulan berjalan masih sementara.</p>

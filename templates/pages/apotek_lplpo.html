@@ -1,10 +1,15 @@
 {{define "layout"}}{{template "rme" .}}{{end}}
 {{define "content"}}
 {{template "apotek_head" .}}
+{{if .Berhasil}}<p class="form-note ok" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
 <section class="card" aria-labelledby="h-lplpo">
   <div class="row-actions between">
-    <h2 id="h-lplpo">LPLPO {{.Unit.Nama}}</h2>
+    <h2 id="h-lplpo">LPLPO {{.Unit.Nama}}
+      {{if .AdaPengajuan}}
+        {{if eq .Pengajuan.Status "DISETUJUI"}}<span class="chip st-ok">Disetujui GFK</span>{{else}}<span class="chip st-wait">Diajukan ke GFK</span>{{end}}
+      {{else}}<span class="chip">Belum dikirim</span>{{end}}
+    </h2>
     <form method="get" action="/rme/apotek/lplpo" class="inline-form">
       <label class="small muted" for="l-bulan">Bulan</label>
       <select class="form-select form-select-sm" id="l-bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
@@ -16,6 +21,15 @@
   <p class="muted small">Laporan Pemakaian dan Lembar Permintaan Obat, dihitung otomatis dari mutasi stok.
     {{if .L.Berjalan}}<strong>Bulan berjalan: angka sementara.</strong>{{end}}
     Stok optimum = pemakaian × (1 + waktu tunggu {{.L.Parameter.WaktuTunggu}} bulan) + stok pengaman {{.L.Parameter.PengamanPersen}}%; permintaan = stok optimum − sisa stok (parameter versi {{.L.Parameter.Versi}}).</p>
+  {{if .AdaPengajuan}}
+  <p class="small">
+    {{if eq .Pengajuan.Status "DISETUJUI"}}
+      Diajukan oleh <strong>{{.Pengajuan.DiajukanOleh}}</strong> ({{tgl .Pengajuan.DiajukanAt}} {{jam .Pengajuan.DiajukanAt}}) · Disetujui GFK oleh <strong>{{.Pengajuan.DisetujuiOleh}}</strong> ({{tgl .Pengajuan.DisetujuiAt}} {{jam .Pengajuan.DisetujuiAt}}). Total diminta {{.Pengajuan.TotalDiminta}}, disetujui <strong>{{.Pengajuan.TotalDisetujui}}</strong>.{{with .Pengajuan.CatatanGFK}} Catatan GFK: {{.}}{{end}}
+    {{else}}
+      Diajukan oleh <strong>{{.Pengajuan.DiajukanOleh}}</strong> pada {{tgl .Pengajuan.DiajukanAt}} {{jam .Pengajuan.DiajukanAt}}. Total diminta {{.Pengajuan.TotalDiminta}}. Menunggu tinjauan dan persetujuan GFK.{{with .Pengajuan.CatatanUnit}} Catatan: {{.}}{{end}}
+    {{end}}
+  </p>
+  {{end}}
   {{if .L.Baris}}
   <table class="lk-tbl compact lplpo">
     <thead><tr><th>Obat</th><th class="r">Stok awal</th><th class="r">Terima</th><th class="r">Persediaan</th><th class="r">Pakai</th><th class="r">Rusak/ED</th><th class="r">Koreksi</th><th class="r">Sisa</th><th class="r">Optimum</th><th class="r">Permintaan</th></tr></thead>
@@ -27,5 +41,26 @@
     </tr>{{end}}</tbody>
   </table>
   {{else}}<div class="empty">{{icon "file-text"}}<p>Belum ada stok atau mutasi pada bulan ini.</p></div>{{end}}
+  {{if and .AdaPermintaan (or (not .AdaPengajuan) (ne .Pengajuan.Status "DISETUJUI"))}}
+  <form method="post" action="/rme/apotek/lplpo/kirim" class="form-stack">
+    <input type="hidden" name="bulan" value="{{.Bulan}}">
+    <label class="form-label small" for="catatan-lplpo">Catatan untuk GFK (opsional)</label>
+    <input class="form-input" id="catatan-lplpo" name="catatan" maxlength="300" placeholder="mis. kebutuhan mendesak atau alasan penyesuaian">
+    <div><button class="btn btn-primary btn-sm" type="submit">{{if .AdaPengajuan}}Perbarui pengajuan LPLPO ke GFK{{else}}Kirim LPLPO ke GFK{{end}}</button></div>
+  </form>
+  {{end}}
+  {{if and .AdaPengajuan (eq .Pengajuan.Status "DISETUJUI")}}
+  <section aria-labelledby="h-setuju">
+    <h3 id="h-setuju">Rincian yang disetujui GFK</h3>
+    <table class="lk-tbl compact">
+      <thead><tr><th>Obat</th><th class="r">Diminta</th><th class="r">Disetujui GFK</th></tr></thead>
+      <tbody>{{range .Pengajuan.Item}}<tr>
+        <td>{{.Nama}}<br><span class="mono small muted">KFA {{.KFA}}</span></td>
+        <td class="r num">{{.Diminta}}</td>
+        <td class="r num"><strong>{{.Disetujui}}</strong></td>
+      </tr>{{end}}</tbody>
+    </table>
+  </section>
+  {{end}}
 </section>
 {{end}}
