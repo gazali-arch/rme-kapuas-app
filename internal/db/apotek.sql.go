@@ -128,6 +128,36 @@ func (q *Queries) DistribusiObatSejak(ctx context.Context, sejak time.Time) ([]D
 	return items, nil
 }
 
+const editCepatStokObat = `-- name: EditCepatStokObat :one
+UPDATE stok_obat SET nama = $1, kfa_kode = $2, jumlah = $3, updated_at = now()
+ WHERE id = $4 AND facility_id = $5 AND lokasi = '' AND jumlah = $6
+RETURNING id
+`
+
+type EditCepatStokObatParams struct {
+	Nama       string
+	KfaKode    string
+	Baru       int32
+	ID         int64
+	FacilityID string
+	Lama       int32
+}
+
+// Edit cepat nama obat, kode KFA, dan jumlah fisik dengan penguncian optimis pada jumlah lama (khusus stok utama, bukan Pustu/transit).
+func (q *Queries) EditCepatStokObat(ctx context.Context, arg EditCepatStokObatParams) (int64, error) {
+	row := q.db.QueryRow(ctx, editCepatStokObat,
+		arg.Nama,
+		arg.KfaKode,
+		arg.Baru,
+		arg.ID,
+		arg.FacilityID,
+		arg.Lama,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const kurangiStokObat = `-- name: KurangiStokObat :one
 UPDATE stok_obat SET jumlah = jumlah - $1, updated_at = now()
  WHERE id = $2 AND facility_id = $3 AND lokasi = $4 AND jumlah >= $1

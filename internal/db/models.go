@@ -193,6 +193,20 @@ type LokminRevisi struct {
 	DibuatAt   time.Time
 }
 
+type LplpoPengajuan struct {
+	ID            int64
+	FacilityID    string
+	Bulan         string
+	Status        string
+	Item          []byte
+	CatatanUnit   string
+	CatatanGfk    string
+	DiajukanOleh  string
+	DiajukanAt    time.Time
+	DisetujuiOleh string
+	DisetujuiAt   *time.Time
+}
+
 type MutasiStok struct {
 	ID          int64
 	StokID      int64

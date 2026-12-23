@@ -1,9 +1,18 @@
 package laporan
 
 import (
+	"encoding/csv"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"log"
 	"net/http"
+	"strings"
+	"sync"
 	"time"
 
+	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
@@ -28,9 +37,97 @@ func DxHIV(dx []rajal.Dx) bool {
 	return false
 }
 
-// DxSensitif menyatakan diagnosis TB (rajal.DxTB) atau HIV. Jiwa berat belum tercakup: repo belum punya daftar
-// kodenya dan daftar baru tidak dikarang (perlu keputusan pemilik).
-func DxSensitif(dx []rajal.Dx) bool { return rajal.DxTB(dx) || DxHIV(dx) }
+// berkasJiwaBerat adalah daftar kode ODGJ berat yang bersumber dari regulasi (kolom status "sumber").
+const berkasJiwaBerat = "data/klinis/jiwa-berat-kode.csv"
+
+// statusKodeJiwaBeratSumber menandai baris yang kodenya tertulis di sumber. Baris berstatus lain tidak aktif.
+const statusKodeJiwaBeratSumber = "sumber"
+
+// kodeJiwaBeratCadangan dipakai bila berkas tertanam gagal dibaca, agar penyamaran tidak terbuka diam-diam.
+var kodeJiwaBeratCadangan = []string{"F20"}
+
+var (
+	jiwaBeratSekali sync.Once
+	jiwaBeratKode   []string
+)
+
+// MuatKodeJiwaBerat membaca kode aktif (status "sumber") dari data/klinis/jiwa-berat-kode.csv. Baris berstatus
+// lain dilewati. Berkas kosong atau tanpa kode aktif dianggap galat.
+func MuatKodeJiwaBerat(fsys fs.FS) ([]string, error) {
+	f, err := fsys.Open(berkasJiwaBerat)
+	if err != nil {
+		return nil, fmt.Errorf("buka %s: %w", berkasJiwaBerat, err)
+	}
+	defer func() { _ = f.Close() }()
+	r := csv.NewReader(f)
+	r.FieldsPerRecord = -1
+	var kode []string
+	for i := 0; ; i++ {
+		rec, err := r.Read()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("baca %s: %w", berkasJiwaBerat, err)
+		}
+		if i == 0 {
+			continue // judul kolom
+		}
+		if len(rec) < 5 {
+			return nil, fmt.Errorf("%s: baris %d kurang kolom", berkasJiwaBerat, i+1)
+		}
+		if strings.TrimSpace(rec[4]) != statusKodeJiwaBeratSumber {
+			continue
+		}
+		k := strings.ToUpper(strings.TrimSpace(rec[1]))
+		if k == "" {
+			return nil, fmt.Errorf("%s: baris %d tanpa kode", berkasJiwaBerat, i+1)
+		}
+		kode = append(kode, k)
+	}
+	if len(kode) == 0 {
+		return nil, fmt.Errorf("%s: tidak ada kode aktif", berkasJiwaBerat)
+	}
+	return kode, nil
+}
+
+func kodeJiwaBerat() []string {
+	jiwaBeratSekali.Do(func() {
+		k, err := MuatKodeJiwaBerat(rmekapuas.Assets)
+		if err != nil {
+			// Daftar kode gagal dimuat: pakai cadangan (F20) agar penyamaran tidak terbuka diam-diam, dan beri tanda di log.
+			log.Printf("laporan: daftar kode jiwa berat gagal dimuat, memakai cadangan: %v", err)
+			k = kodeJiwaBeratCadangan
+		}
+		jiwaBeratKode = k
+	})
+	return jiwaBeratKode
+}
+
+// cocokAwalanKode menyatakan kode diagnosis sama dengan awalan, atau turunannya dengan titik (F20 mencakup F20.0).
+// Kode tanpa titik yang lebih panjang (F200) tidak cocok, sama seperti DxHIV yang memakai rajal.KategoriICD.
+func cocokAwalanKode(kode, awalan string) bool {
+	kode = strings.ToUpper(strings.TrimSpace(kode))
+	return kode == awalan || strings.HasPrefix(kode, awalan+".")
+}
+
+// DxJiwaBerat menyatakan ada diagnosis jiwa berat menurut data/klinis/jiwa-berat-kode.csv (baru F20 dan F20.0-F20.6).
+// Karena F20 mencakup turunannya, F20.9 ikut tersamar. PERLU KONFIRMASI PEMILIK: psikotik akut (F23.x), F25, F29,
+// F31 belum tercakup karena tidak tertulis di sumber; lihat docs/catatan-penyamaran-jiwa-berat.md.
+func DxJiwaBerat(dx []rajal.Dx) bool {
+	daftar := kodeJiwaBerat()
+	for _, d := range dx {
+		for _, a := range daftar {
+			if cocokAwalanKode(d.Kode, a) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// DxSensitif menyatakan diagnosis TB (rajal.DxTB), HIV, atau jiwa berat (DxJiwaBerat).
+func DxSensitif(dx []rajal.Dx) bool { return rajal.DxTB(dx) || DxHIV(dx) || DxJiwaBerat(dx) }
 
 // samarkanSensitif menyatakan peran aktif harus melihat baris sensitif secara tersamar: semua peran tanpa izin
 // periksa. Tanpa sesi (uji unit) dianggap non-klinis.
@@ -39,7 +136,7 @@ func samarkanSensitif(r *http.Request) bool {
 	return !ok || !auth.Boleh(sess.Aktif.Peran, auth.IzinPeriksa)
 }
 
-// kunjunganSensitif menyatakan kunjungan ini sensitif: diagnosis TB/HIV atau berobat di poli sensitif.
+// kunjunganSensitif menyatakan kunjungan ini sensitif: diagnosis TB/HIV/jiwa berat atau berobat di poli sensitif.
 func (h *Handler) kunjunganSensitif(b loket.Baris) bool {
 	return b.Poli.Sensitif || DxSensitif(h.rj.Get(b.K.ID).Dx)
 }

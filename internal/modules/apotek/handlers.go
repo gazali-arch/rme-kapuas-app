@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
@@ -26,9 +28,11 @@ const PeranApotek = "apoteker_unit"
 
 // Handler melayani layar Farmasi Puskesmas.
 type Handler struct {
-	cfg config.Config
-	r   *web.Renderer
-	s   *Store
+	cfg   config.Config
+	r     *web.Renderer
+	s     *Store
+	impMu sync.Mutex
+	imp   map[string]*sesiImporApotek
 }
 
 // New membuat Handler.
@@ -40,12 +44,18 @@ func New(cfg config.Config, r *web.Renderer, s *Store) *Handler {
 func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/apotek", h.antrean)
 	mux.HandleFunc("GET /rme/apotek/stok", h.stok)
+	mux.HandleFunc("GET /rme/apotek/stok/template.xlsx", h.imporTemplat)
+	mux.HandleFunc("GET /rme/apotek/stok/impor", h.imporHalaman)
+	mux.HandleFunc("POST /rme/apotek/stok/impor/pratinjau", h.imporPratinjau)
+	mux.HandleFunc("POST /rme/apotek/stok/impor/simpan", h.imporSimpan)
 	mux.HandleFunc("GET /rme/apotek/peringatan", h.peringatan)
 	mux.HandleFunc("GET /rme/apotek/peringatan.xlsx", h.peringatanXLSX)
 	mux.HandleFunc("GET /rme/apotek/terima", h.terimaForm)
 	mux.HandleFunc("POST /rme/apotek/terima", h.terima)
 	mux.HandleFunc("POST /rme/apotek/stok/{id}/koreksi", h.koreksi)
+	mux.HandleFunc("POST /rme/apotek/stok/{id}/edit-cepat", h.editCepat)
 	mux.HandleFunc("GET /rme/apotek/lplpo", h.lplpo)
+	mux.HandleFunc("POST /rme/apotek/lplpo/kirim", h.lplpoKirim)
 	mux.HandleFunc("GET /rme/apotek/lplpo.csv", h.lplpoCSV)
 	mux.HandleFunc("GET /rme/apotek/lplpo.xlsx", h.lplpoXLSX)
 	mux.HandleFunc("GET /rme/apotek/resep/{vid}", h.resep)
@@ -249,6 +259,22 @@ func (h *Handler) stok(w http.ResponseWriter, r *http.Request) {
 		d.Berhasil = "Penerimaan obat tersimpan."
 	case "koreksi":
 		d.Berhasil = "Koreksi stok tersimpan."
+	case "edit":
+		d.Berhasil = "Perubahan cepat stok tersimpan."
+	case "impor":
+		n, _ := strconv.Atoi(r.URL.Query().Get("n"))
+		gagal, _ := strconv.Atoi(r.URL.Query().Get("gagal"))
+		if n < 0 {
+			n = 0
+		}
+		if gagal < 0 {
+			gagal = 0
+		}
+		if gagal > 0 {
+			d.Berhasil = fmt.Sprintf("Impor Excel selesai: %d baris tersimpan, %d baris gagal disimpan.", n, gagal)
+		} else {
+			d.Berhasil = fmt.Sprintf("Impor Excel selesai: %d baris tersimpan.", n)
+		}
 	}
 	h.stokHalaman(w, r, http.StatusOK, d)
 }
@@ -374,7 +400,8 @@ func (h *Handler) terima(w http.ResponseWriter, r *http.Request) {
 
 func pesanStok(err error) string {
 	for _, aman := range []error{ErrBatchFormat, ErrEDLewat, ErrEDBeda, ErrJumlahTerima, ErrSumber, ErrObat, ErrAlasan, ErrJumlahFisik,
-		ErrTanpaUbah, ErrBatchTidak, ErrBelumED, ErrStokBerubah} {
+		ErrTanpaUbah, ErrBatchTidak, ErrBelumED, ErrStokBerubah,
+		ErrBatchNamaBeda, ErrNamaObat, ErrKFAFormat, ErrBatchBentrok, ErrEditKosong} {
 		if errors.Is(err, aman) {
 			m := aman.Error()
 			return strings.ToUpper(m[:1]) + m[1:] + "."
@@ -483,9 +510,13 @@ func pesan(err error) string {
 
 type lplpoPage struct {
 	pageBase
-	L       LPLPO
-	Bulan   string
-	Pilihan []struct{ Nilai, Label string }
+	L             LPLPO
+	Bulan         string
+	Pilihan       []struct{ Nilai, Label string }
+	Berhasil      string
+	Pengajuan     PengajuanLPLPO
+	AdaPengajuan  bool
+	AdaPermintaan bool
 }
 
 // bulanLaporan membaca ?bulan=YYYY-MM; bawaan bulan lalu (laporan bulan yang sudah selesai).
@@ -496,9 +527,7 @@ func (h *Handler) bulanLaporan(r *http.Request, now time.Time) time.Time {
 	return AwalBulan(now).AddDate(0, -1, 0)
 }
 
-func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
-	b := h.base(r, "LPLPO", "lplpo")
-	awal := h.bulanLaporan(r, b.Now)
+func (h *Handler) isiLPLPOPage(r *http.Request, b pageBase, awal time.Time) lplpoPage {
 	d := lplpoPage{pageBase: b, Bulan: awal.Format("2006-01")}
 	for i := 0; i < 12; i++ {
 		t := AwalBulan(b.Now).AddDate(0, -i, 0)
@@ -508,8 +537,60 @@ func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
 	if d.L, err = h.s.LPLPO(r.Context(), b.Unit.ID, awal); err != nil {
 		log.Printf("LPLPO: %v", err)
 		d.Pesan = "LPLPO belum dapat disusun. Coba lagi."
+	} else {
+		for _, x := range d.L.Baris {
+			if x.Permintaan > 0 && strings.TrimSpace(x.KFA) != "" {
+				d.AdaPermintaan = true
+				break
+			}
+		}
+	}
+	if pg, ok := h.s.PengajuanLPLPO(b.Unit.ID, d.Bulan); ok {
+		d.Pengajuan, d.AdaPengajuan = pg, true
+	}
+	return d
+}
+
+func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
+	b := h.base(r, "LPLPO", "lplpo")
+	awal := h.bulanLaporan(r, b.Now)
+	d := h.isiLPLPOPage(r, b, awal)
+	if r.URL.Query().Get("ok") == "kirim" {
+		d.Berhasil = "LPLPO berhasil dikirim ke GFK Kabupaten untuk ditinjau."
 	}
 	h.render(w, http.StatusOK, "apotek_lplpo", d)
+}
+
+func pesanLPLPOApotek(err error) string {
+	for _, aman := range []error{ErrLPLPOBulan, ErrLPLPOKosong, ErrLPLPOSudahDisetujui, ErrParameterLPLPO} {
+		if errors.Is(err, aman) {
+			m := aman.Error()
+			return strings.ToUpper(m[:1]) + m[1:] + "."
+		}
+	}
+	log.Printf("kirim LPLPO: %v", err)
+	return "Pengajuan LPLPO belum tersimpan karena gangguan. Coba lagi."
+}
+
+func (h *Handler) lplpoKirim(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulir tidak dapat dibaca.", http.StatusBadRequest)
+		return
+	}
+	b := h.base(r, "LPLPO", "lplpo")
+	bulan := strings.TrimSpace(r.PostFormValue("bulan"))
+	if _, err := h.s.AjukanLPLPO(r.Context(), b.Unit.ID, bulan, r.PostFormValue("catatan"), h.olehNama(r), h.oleh(r)); err != nil {
+		awal := h.bulanLaporan(r, b.Now)
+		if t, perr := time.ParseInLocation("2006-01", bulan, loket.WIB); perr == nil && !t.After(b.Now) && t.After(b.Now.AddDate(-2, 0, 0)) {
+			awal = AwalBulan(t)
+		}
+		d := h.isiLPLPOPage(r, b, awal)
+		d.Pesan = pesanLPLPOApotek(err)
+		h.render(w, http.StatusUnprocessableEntity, "apotek_lplpo", d)
+		return
+	}
+	http.Redirect(w, r, "/rme/apotek/lplpo?bulan="+url.QueryEscape(bulan)+"&ok=kirim", http.StatusSeeOther)
 }
 
 var namaBulan = [...]string{"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}

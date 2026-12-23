@@ -101,6 +101,11 @@ type GrupObatPustu struct {
 // TambahResepPustu menambah obat pada kunjungan Pustu: obat harus termasuk daftar pelimpahan wewenang, kecuali ditandai
 // lanjutan resep dokter Puskesmas.
 func (s *Store) TambahResepPustu(vid, kfa string, lanjutan bool, oleh audit.Pelaku) error {
+	return s.TambahResepPustuJaga(vid, kfa, lanjutan, oleh, nil)
+}
+
+// TambahResepPustuJaga seperti TambahResepPustu dengan penjagaan kunjungan HIV (lihat TambahResepJaga).
+func (s *Store) TambahResepPustuJaga(vid, kfa string, lanjutan bool, oleh audit.Pelaku, izin IzinHIV) error {
 	o, ok := s.Cat.Obat(kfa)
 	if !ok {
 		return errors.New("kode KFA tidak dikenal")
@@ -114,6 +119,9 @@ func (s *Store) TambahResepPustu(vid, kfa string, lanjutan bool, oleh audit.Pela
 		aksi += " lanjutan resep dokter"
 	}
 	return s.edit(vid, oleh, aksi, func(e *Encounter) error {
+		if resepTertutup(*e, izin) {
+			return ErrHIVTertutup
+		}
 		for _, r := range e.Resep {
 			if r.Kfa == kfa {
 				return errors.New("obat sudah ada di resep")

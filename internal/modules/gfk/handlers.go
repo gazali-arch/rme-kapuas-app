@@ -7,12 +7,14 @@ package gfk
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"net/url"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
@@ -33,10 +35,12 @@ const PeranGFK = "gfk"
 
 // Handler melayani layar GFK.
 type Handler struct {
-	cfg config.Config
-	r   *web.Renderer
-	s   *apotek.Store
-	lk  *loket.Store
+	cfg   config.Config
+	r     *web.Renderer
+	s     *apotek.Store
+	lk    *loket.Store
+	impMu sync.Mutex
+	imp   map[string]*sesiImporGFK
 }
 
 // New membuat Handler.
@@ -50,10 +54,16 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+Awalan+"/stok", h.stok)
 	mux.HandleFunc("GET "+Awalan+"/stok/terima", h.terimaForm)
 	mux.HandleFunc("POST "+Awalan+"/stok/terima", h.terima)
+	mux.HandleFunc("GET "+Awalan+"/stok/template.xlsx", h.imporTemplat)
+	mux.HandleFunc("GET "+Awalan+"/stok/impor", h.imporHalaman)
+	mux.HandleFunc("POST "+Awalan+"/stok/impor/pratinjau", h.imporPratinjau)
+	mux.HandleFunc("POST "+Awalan+"/stok/impor/simpan", h.imporSimpan)
 	mux.HandleFunc("POST "+Awalan+"/stok/{id}/koreksi", h.koreksi)
+	mux.HandleFunc("POST "+Awalan+"/stok/{id}/edit-cepat", h.editCepat)
 	mux.HandleFunc("GET "+Awalan+"/radar", h.radar)
 	mux.HandleFunc("GET "+Awalan+"/lplpo", h.lplpo)
 	mux.HandleFunc("GET "+Awalan+"/lplpo/{unit}", h.lplpoUnit)
+	mux.HandleFunc("POST "+Awalan+"/lplpo/{unit}/setujui", h.lplpoSetujui)
 	mux.HandleFunc("GET "+Awalan+"/sbbk", h.sbbkDaftar)
 	mux.HandleFunc("POST "+Awalan+"/sbbk", h.sbbkBuat)
 	mux.HandleFunc("GET "+Awalan+"/sbbk/cetak", h.sbbkCetak)
@@ -71,9 +81,11 @@ type page struct {
 	JmlBatch        int
 	JmlObat         int
 
-	Stok   []apotek.Batch
-	Mutasi []apotek.Mutasi
-	ErrID  int64
+	Stok       []apotek.Batch
+	Mutasi     []apotek.Mutasi
+	ErrID      int64
+	Impor      *apotek.HasilImporStok
+	ImporToken string
 
 	// Penerimaan.
 	Q      string
@@ -84,12 +96,14 @@ type page struct {
 	MinED  string
 
 	// LPLPO.
-	Bulan    string
-	Pilihan  []pilihan
-	Rekap    []BarisRekap
-	Detail   apotek.LPLPO
-	Unit     loket.Unit
-	Tersedia bool
+	Bulan        string
+	Pilihan      []pilihan
+	Rekap        []BarisRekap
+	Detail       apotek.LPLPO
+	Unit         loket.Unit
+	Tersedia     bool
+	Pengajuan    apotek.PengajuanLPLPO
+	AdaPengajuan bool
 
 	// SBBK.
 	Obatan []ObatGFK
@@ -115,11 +129,12 @@ type ObatGFK struct {
 
 // BarisRekap adalah ringkasan LPLPO satu Puskesmas.
 type BarisRekap struct {
-	Unit       loket.Unit
-	Item       int // obat yang tercatat
-	Diminta    int // obat dengan permintaan lebih dari 0
-	Permintaan int // jumlah satuan permintaan
-	Galat      string
+	Unit            loket.Unit
+	Item            int // obat yang tercatat
+	Diminta         int // obat dengan permintaan lebih dari 0
+	Permintaan      int // jumlah satuan permintaan
+	StatusPengajuan string
+	Galat           string
 }
 
 var namaBulan = [...]string{"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
@@ -154,11 +169,17 @@ func (h *Handler) olehNama(r *http.Request) string {
 	return PeranGFK
 }
 
+var (
+	errEDFormat     = errors.New("isi tanggal kedaluwarsa dengan format YYYY-MM-DD")
+	errJenisKoreksi = errors.New("pilih jenis koreksi stok yang sah")
+)
+
 // pesan mengubah galat stok menjadi kalimat aman untuk layar; galat lain dicatat dan diganti kalimat umum.
 func pesan(err error) string {
-	for _, aman := range []error{apotek.ErrBatchFormat, apotek.ErrEDLewat, apotek.ErrEDBeda, apotek.ErrJumlahTerima, apotek.ErrSumber, apotek.ErrObat,
+	for _, aman := range []error{errEDFormat, errJenisKoreksi, apotek.ErrBatchFormat, apotek.ErrEDLewat, apotek.ErrEDBeda, apotek.ErrJumlahTerima, apotek.ErrSumber, apotek.ErrObat,
 		apotek.ErrAlasan, apotek.ErrJumlahFisik, apotek.ErrTanpaUbah, apotek.ErrBatchTidak, apotek.ErrBelumED, apotek.ErrStokBerubah,
-		apotek.ErrSBBKTujuan, apotek.ErrSBBKKosong, apotek.ErrSBBKJumlah} {
+		apotek.ErrSBBKTujuan, apotek.ErrSBBKKosong, apotek.ErrSBBKJumlah,
+		apotek.ErrBatchNamaBeda, apotek.ErrNamaObat, apotek.ErrKFAFormat, apotek.ErrBatchBentrok, apotek.ErrEditKosong} {
 		if errors.Is(err, aman) {
 			return kapital(aman.Error()) + "."
 		}
@@ -184,7 +205,11 @@ func (h *Handler) ringkasStok(ctx context.Context, p *page) {
 	for _, b := range stok {
 		if b.Jumlah > 0 {
 			p.JmlBatch++
-			obat[b.KFA] = true
+			kunci := b.KFA
+			if kunci == "" {
+				kunci = "tanpa-kfa:" + strings.ToLower(b.Nama)
+			}
+			obat[kunci] = true
 		}
 	}
 	p.JmlObat = len(obat)
@@ -224,6 +249,22 @@ func (h *Handler) stok(w http.ResponseWriter, r *http.Request) {
 		p.Berhasil = "Penerimaan obat tersimpan."
 	case "koreksi":
 		p.Berhasil = "Koreksi stok tersimpan."
+	case "edit":
+		p.Berhasil = "Perubahan cepat stok tersimpan."
+	case "impor":
+		n, _ := strconv.Atoi(r.URL.Query().Get("n"))
+		gagal, _ := strconv.Atoi(r.URL.Query().Get("gagal"))
+		if n < 0 {
+			n = 0
+		}
+		if gagal < 0 {
+			gagal = 0
+		}
+		if gagal > 0 {
+			p.Berhasil = fmt.Sprintf("Impor Excel selesai: %d baris tersimpan, %d baris gagal disimpan.", n, gagal)
+		} else {
+			p.Berhasil = fmt.Sprintf("Impor Excel selesai: %d baris tersimpan.", n)
+		}
 	}
 	h.stokHalaman(w, r, http.StatusOK, p)
 }
@@ -235,16 +276,23 @@ func (h *Handler) koreksi(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := h.base(r, "Stok pusat", "stok")
-	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	id, idErr := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	jenis := r.PostFormValue("jenis")
-	fisik, err := strconv.Atoi(strings.TrimSpace(r.PostFormValue("fisik")))
-	if jenis == apotek.JenisKeluarED {
-		fisik, err = 0, nil
-	}
-	if err != nil {
-		err = apotek.ErrJumlahFisik
-	} else {
-		err = h.s.Koreksi(r.Context(), apotek.UnitGFK, id, fisik, jenis, r.PostFormValue("alasan"), h.olehNama(r), h.oleh(r))
+	var err error
+	switch {
+	case idErr != nil || id <= 0:
+		err = apotek.ErrBatchTidak
+	case jenis == apotek.JenisKeluarED:
+		err = h.s.Koreksi(r.Context(), apotek.UnitGFK, id, 0, jenis, r.PostFormValue("alasan"), h.olehNama(r), h.oleh(r))
+	case jenis == apotek.JenisKoreksi:
+		fisik, perr := strconv.Atoi(strings.TrimSpace(r.PostFormValue("fisik")))
+		if perr != nil {
+			err = apotek.ErrJumlahFisik
+		} else {
+			err = h.s.Koreksi(r.Context(), apotek.UnitGFK, id, fisik, jenis, r.PostFormValue("alasan"), h.olehNama(r), h.oleh(r))
+		}
+	default:
+		err = errJenisKoreksi
 	}
 	if err != nil {
 		p.Pesan, p.ErrID = pesan(err), id
@@ -268,6 +316,7 @@ func (h *Handler) terimaHalaman(w http.ResponseWriter, r *http.Request, status i
 }
 
 func (h *Handler) terimaForm(w http.ResponseWriter, r *http.Request) {
+	h.lihat(r, "formulir terima obat GFK", "gfk")
 	h.terimaHalaman(w, r, http.StatusOK, map[string]string{"kfa": r.URL.Query().Get("kfa")}, "")
 }
 
@@ -286,8 +335,10 @@ func (h *Handler) terima(w http.ResponseWriter, r *http.Request) {
 		q.Nama = o.Nama
 	}
 	var err error
-	if q.ED, err = time.Parse("2006-01-02", f["ed"]); err != nil {
-		err = apotek.ErrEDLewat
+	if q.Nama == "" {
+		err = apotek.ErrObat
+	} else if q.ED, err = time.Parse("2006-01-02", f["ed"]); err != nil {
+		err = errEDFormat
 	} else if q.Jumlah, err = strconv.Atoi(f["jumlah"]); err != nil {
 		err = apotek.ErrJumlahTerima
 	} else {
@@ -322,6 +373,9 @@ func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
 	p.Bulan, p.Pilihan = awal.Format("2006-01"), pil
 	for _, u := range h.lk.Units {
 		b := BarisRekap{Unit: u}
+		if pg, ok := h.s.PengajuanLPLPO(u.ID, p.Bulan); ok {
+			b.StatusPengajuan = pg.Status
+		}
 		l, err := h.s.LPLPO(r.Context(), u.ID, awal)
 		switch {
 		case errors.Is(err, apotek.ErrParameterLPLPO):
@@ -340,14 +394,29 @@ func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
 		}
 		p.Rekap = append(p.Rekap, b)
 	}
-	sort.SliceStable(p.Rekap, func(i, j int) bool { return p.Rekap[i].Permintaan > p.Rekap[j].Permintaan })
+	peringkat := func(st string) int {
+		switch st {
+		case apotek.StatusLPLPODiajukan:
+			return 2
+		case apotek.StatusLPLPODisetujui:
+			return 1
+		default:
+			return 0
+		}
+	}
+	sort.SliceStable(p.Rekap, func(i, j int) bool {
+		pi, pj := peringkat(p.Rekap[i].StatusPengajuan), peringkat(p.Rekap[j].StatusPengajuan)
+		if pi != pj {
+			return pi > pj
+		}
+		return p.Rekap[i].Permintaan > p.Rekap[j].Permintaan
+	})
 	h.render(w, http.StatusOK, "gfk_lplpo", p)
 }
 
 func (h *Handler) lplpoUnit(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "LPLPO Puskesmas", "lplpo")
 	id := r.PathValue("unit")
-	h.lihat(r, "LPLPO satu Puskesmas GFK", id)
 	for _, u := range h.lk.Units {
 		if u.ID == id {
 			p.Unit = u
@@ -357,8 +426,15 @@ func (h *Handler) lplpoUnit(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	h.lihat(r, "LPLPO satu Puskesmas GFK", p.Unit.ID)
 	awal, pil := bulanDipilih(r.URL.Query().Get("bulan"), p.Now)
 	p.Bulan, p.Pilihan = awal.Format("2006-01"), pil
+	if r.URL.Query().Get("ok") == "setuju" {
+		p.Berhasil = "Persetujuan LPLPO tersimpan. Anda dapat langsung membuat SBBK sesuai persetujuan."
+	}
+	if pg, ok := h.s.PengajuanLPLPO(id, p.Bulan); ok {
+		p.Pengajuan, p.AdaPengajuan = pg, true
+	}
 	l, err := h.s.LPLPO(r.Context(), id, awal)
 	switch {
 	case errors.Is(err, apotek.ErrParameterLPLPO):
@@ -372,11 +448,11 @@ func (h *Handler) lplpoUnit(w http.ResponseWriter, r *http.Request) {
 	h.render(w, http.StatusOK, "gfk_lplpo_unit", p)
 }
 
-// obatGFK merangkum stok GFK per obat dari batch yang belum kedaluwarsa.
+// obatGFK merangkum stok GFK per obat dari batch yang belum kedaluwarsa dan sudah memiliki kode KFA resmi.
 func (h *Handler) obatGFK(now time.Time) []ObatGFK {
 	per := map[string]*ObatGFK{}
 	for _, b := range h.s.Stok(apotek.UnitGFK) {
-		if b.Jumlah <= 0 || b.Kedaluwarsa(now) {
+		if b.Jumlah <= 0 || b.Kedaluwarsa(now) || b.KFA == "" {
 			continue
 		}
 		o := per[b.KFA]
@@ -412,9 +488,21 @@ func (h *Handler) sbbkDaftar(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "SBBK dan distribusi", "sbbk")
 	h.lihat(r, "daftar SBBK GFK", "gfk")
 	if n := r.URL.Query().Get("nomor"); n != "" && r.URL.Query().Get("ok") == "1" {
-		p.Berhasil = "SBBK " + n + " tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
+		if sb, ok := h.s.SBBKByNomor(n); ok {
+			p.Berhasil = "SBBK " + sb.Nomor + " tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
+		}
 	}
 	p.Tujuan = r.URL.Query().Get("tujuan")
+	if bulan := strings.TrimSpace(r.URL.Query().Get("bulan")); p.Tujuan != "" && bulan != "" {
+		if pg, ok := h.s.PengajuanLPLPO(p.Tujuan, bulan); ok && pg.Status == apotek.StatusLPLPODisetujui {
+			p.Jumlah = map[string]string{}
+			for _, it := range pg.Item {
+				if it.Disetujui > 0 {
+					p.Jumlah[it.KFA] = strconv.Itoa(it.Disetujui)
+				}
+			}
+		}
+	}
 	h.sbbkHalaman(w, r, http.StatusOK, p)
 }
 
@@ -431,6 +519,10 @@ func (h *Handler) sbbkBuat(w http.ResponseWriter, r *http.Request) {
 	for k, v := range r.PostForm {
 		kfa, ok := strings.CutPrefix(k, "j_")
 		if !ok || len(v) == 0 || strings.TrimSpace(v[0]) == "" {
+			continue
+		}
+		if _, ada := h.s.Katalog().Obat(kfa); strings.TrimSpace(kfa) == "" || !ada {
+			err = apotek.ErrObat
 			continue
 		}
 		p.Jumlah[kfa] = strings.TrimSpace(v[0])

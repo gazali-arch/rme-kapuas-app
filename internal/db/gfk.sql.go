@@ -31,6 +31,57 @@ func (q *Queries) NomorSBBKBerikut(ctx context.Context, tahun int32) (int32, err
 	return urut, err
 }
 
+const pengajuanLPLPOSejak = `-- name: PengajuanLPLPOSejak :many
+SELECT facility_id, bulan, status, item, catatan_unit, catatan_gfk, diajukan_oleh, diajukan_at, disetujui_oleh, disetujui_at
+  FROM lplpo_pengajuan
+ WHERE diajukan_at >= $1
+ ORDER BY diajukan_at DESC, id DESC
+`
+
+type PengajuanLPLPOSejakRow struct {
+	FacilityID    string
+	Bulan         string
+	Status        string
+	Item          []byte
+	CatatanUnit   string
+	CatatanGfk    string
+	DiajukanOleh  string
+	DiajukanAt    time.Time
+	DisetujuiOleh string
+	DisetujuiAt   *time.Time
+}
+
+func (q *Queries) PengajuanLPLPOSejak(ctx context.Context, sejak time.Time) ([]PengajuanLPLPOSejakRow, error) {
+	rows, err := q.db.Query(ctx, pengajuanLPLPOSejak, sejak)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PengajuanLPLPOSejakRow
+	for rows.Next() {
+		var i PengajuanLPLPOSejakRow
+		if err := rows.Scan(
+			&i.FacilityID,
+			&i.Bulan,
+			&i.Status,
+			&i.Item,
+			&i.CatatanUnit,
+			&i.CatatanGfk,
+			&i.DiajukanOleh,
+			&i.DiajukanAt,
+			&i.DisetujuiOleh,
+			&i.DisetujuiAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const sBBKByNomor = `-- name: SBBKByNomor :one
 SELECT nomor, asal, tujuan, dibuat_at, oleh, item FROM sbbk WHERE nomor = $1
 `
@@ -96,6 +147,78 @@ func (q *Queries) SBBKSejak(ctx context.Context, sejak time.Time) ([]SBBKSejakRo
 		return nil, err
 	}
 	return items, nil
+}
+
+const setujuiPengajuanLPLPO = `-- name: SetujuiPengajuanLPLPO :execrows
+UPDATE lplpo_pengajuan
+   SET status = 'DISETUJUI',
+       item = $1,
+       catatan_gfk = $2,
+       disetujui_oleh = $3,
+       disetujui_at = $4
+ WHERE facility_id = $5 AND bulan = $6 AND status = 'DIAJUKAN'
+`
+
+type SetujuiPengajuanLPLPOParams struct {
+	Item          []byte
+	CatatanGfk    string
+	DisetujuiOleh string
+	DisetujuiAt   *time.Time
+	FacilityID    string
+	Bulan         string
+}
+
+// Persetujuan LPLPO oleh GFK; hanya berlaku untuk pengajuan berstatus DIAJUKAN.
+func (q *Queries) SetujuiPengajuanLPLPO(ctx context.Context, arg SetujuiPengajuanLPLPOParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setujuiPengajuanLPLPO,
+		arg.Item,
+		arg.CatatanGfk,
+		arg.DisetujuiOleh,
+		arg.DisetujuiAt,
+		arg.FacilityID,
+		arg.Bulan,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const simpanPengajuanLPLPO = `-- name: SimpanPengajuanLPLPO :execrows
+INSERT INTO lplpo_pengajuan (facility_id, bulan, status, item, catatan_unit, diajukan_oleh, diajukan_at)
+VALUES ($1, $2, 'DIAJUKAN', $3, $4, $5, $6)
+ON CONFLICT (facility_id, bulan) DO UPDATE
+   SET item = EXCLUDED.item,
+       catatan_unit = EXCLUDED.catatan_unit,
+       diajukan_oleh = EXCLUDED.diajukan_oleh,
+       diajukan_at = EXCLUDED.diajukan_at
+ WHERE lplpo_pengajuan.status = 'DIAJUKAN'
+`
+
+type SimpanPengajuanLPLPOParams struct {
+	FacilityID   string
+	Bulan        string
+	Item         []byte
+	CatatanUnit  string
+	DiajukanOleh string
+	DiajukanAt   time.Time
+}
+
+// Mengajukan atau memperbarui pengajuan LPLPO Puskesmas selama statusnya masih DIAJUKAN.
+// Jika sudah DISETUJUI, 0 baris berubah agar tidak menimpa persetujuan GFK.
+func (q *Queries) SimpanPengajuanLPLPO(ctx context.Context, arg SimpanPengajuanLPLPOParams) (int64, error) {
+	result, err := q.db.Exec(ctx, simpanPengajuanLPLPO,
+		arg.FacilityID,
+		arg.Bulan,
+		arg.Item,
+		arg.CatatanUnit,
+		arg.DiajukanOleh,
+		arg.DiajukanAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const simpanSBBK = `-- name: SimpanSBBK :exec

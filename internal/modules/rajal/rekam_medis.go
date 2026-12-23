@@ -80,6 +80,9 @@ type EntriRM struct {
 	TindakanTerstruktur []Tindakan
 	Hasil               []HasilCKG
 	Lab                 []HasilLabRingkas
+	ResepSamar          bool // obat disembunyikan (kunjungan memuat data HIV, sesi tak berhak)
+	TampilHIV           bool // data HIV tampil apa adanya kepada yang berhak (untuk audit)
+	TampilLabSens       bool // hasil lab sensitif tampil apa adanya kepada yang berhak (untuk audit)
 	LabOleh             string
 	Selesai             bool
 	Waktu               time.Time
@@ -174,6 +177,14 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 			return
 		}
 		h.isiEntri(&e, x.Baris, enc)
+		// Data HIV dan lab sensitif: hanya yang lolos bolehHIV. Kunjungan di Puskesmas lain selalu disamarkan,
+		// karena Poli TB dan pemeriksa dinilai pada unit aktif.
+		if !e.DiUnit || !h.bolehHIVReq(r, x.Baris, enc) {
+			samarkanEntri(&e, enc)
+		} else {
+			e.TampilHIV = KunjunganHIV(enc)
+			e.TampilLabSens = AdaSensitifTampil(e.Lab)
+		}
 		if !e.DiUnit {
 			dibuka++
 		}
@@ -203,6 +214,7 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 		}
 		sort.SliceStable(d.Entri, func(i, j int) bool { return d.Entri[i].B.K.Daftar.After(d.Entri[j].B.K.Daftar) })
 	}
+	h.catatAksesRM(r, p.ID, d.Entri)
 	if lintas && (dibuka > 0 || !h.peranPustu(r)) {
 		h.s.Lk.Catat(h.oleh(r), "VIEW_CROSS_FACILITY_RECORD", dasar.Target(p.ID))
 	}
@@ -282,4 +294,47 @@ func (h *Handler) isiEntri(e *EntriRM, x loket.Baris, enc Encounter) {
 	if ModeCKG(x.K) {
 		e.Hasil, _ = h.hasilCKG(x, x.K.Daftar, enc)
 	}
+}
+
+// samarkanEntri mengganti diagnosis HIV, menyembunyikan obat pada kunjungan yang memuat data HIV, dan menyamarkan hasil
+// lab sensitif. Hanya tampilan: Encounter tersimpan tidak disentuh. Keterbatasan: katalog obat tidak punya penanda
+// ARV, jadi obat disembunyikan seluruhnya hanya pada kunjungan yang memuat data HIV (diagnosis, hiv_*, tb_hiv*). ARV
+// pada kunjungan tanpa penanda itu (mis. PEP atau PrEP tanpa diagnosis) tetap tampil. Teks bebas (keluhan, asesmen,
+// rencana) tidak disaring.
+func samarkanEntri(e *EntriRM, enc Encounter) {
+	hiv := KunjunganHIV(enc)
+	e.Dx = SamarkanDxHIV(e.Dx)
+	e.Lab = SamarkanLabSensitif(e.Lab)
+	if hiv && len(e.Resep) > 0 {
+		e.Resep, e.ResepSamar = nil, true
+	}
+}
+
+// catatAksesRM mencatat satu entri audit tanpa isi bila rekam medis menampilkan data HIV atau hasil lab sensitif
+// apa adanya kepada yang berhak. Peredaman sama dengan VIEW layar periksa (JendelaAuditView).
+func (h *Handler) catatAksesRM(r *http.Request, pid string, entri []EntriRM) {
+	var jenis []string
+	var hiv, lab bool
+	for _, e := range entri {
+		hiv, lab = hiv || e.TampilHIV, lab || e.TampilLabSens
+	}
+	if hiv {
+		jenis = append(jenis, "HIV")
+	}
+	if lab {
+		jenis = append(jenis, "lab sensitif")
+	}
+	if len(jenis) == 0 {
+		return
+	}
+	pelaku := h.oleh(r)
+	id := pelaku.UserID
+	if id == "" {
+		id = pelaku.Username
+	}
+	bagian := strings.Join(jenis, ", ")
+	if !h.redamView.perlu("rm|" + id + "|" + pid + "|" + bagian) {
+		return
+	}
+	h.s.Lk.Catat(pelaku, "VIEW rekam medis", pid+" bagian sensitif: "+bagian)
 }

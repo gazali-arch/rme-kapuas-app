@@ -66,26 +66,24 @@ func TestKunjunganRumahSamarPerPeran(t *testing.T) {
 		t.Error("ringkasan jumlah tidak boleh berubah oleh penyamaran")
 	}
 
-	// dinkes_bidang: tidak boleh melihat nama/NIK/No. RM bila rute terbuka.
+	// dinkes_bidang: rute per orang ditolak (IzinLaporanOrang); penyamarannya tetap diuji di tingkat paket.
 	dk := tamu(t, srv)
 	if code, j := masukDinkes(t, dk, "dinkes1", "demo", nil); code != http.StatusOK || !j.OK {
 		t.Fatalf("masuk dinkes1 = %d", code)
 	}
 	code, page, _ := dk.get(t, "/rme/laporan/kunjungan-rumah", nil)
-	if code != http.StatusOK {
-		t.Fatalf("dinkes1 GET kunjungan-rumah = %d, want 200", code)
+	if code != http.StatusForbidden {
+		t.Fatalf("dinkes1 GET kunjungan-rumah = %d, want 403", code)
 	}
-	{
-		for _, dilarang := range []string{"P-0004", "Ahmad Fauzi", "9999000000000004", "Pemantauan minum obat (hipertensi"} {
-			if strings.Contains(page, dilarang) {
-				t.Errorf("dinkes: halaman memuat %q", dilarang)
-			}
+	for _, dilarang := range []string{"P-0004", "Ahmad Fauzi", "9999000000000004", "Pemantauan minum obat (hipertensi"} {
+		if strings.Contains(page, dilarang) {
+			t.Errorf("dinkes: respons 403 memuat %q", dilarang)
 		}
 	}
 }
 
 // TestKunjunganRumahBarisBiasaPerPeran: kunjungan rumah tanpa penanda sensitif (alasan pendampingan, pasien tanpa
-// riwayat TB/HIV) tampil nama lengkap bagi Kapus dan berinisial bagi Admin dan Dinkes; No. RM tersembunyi; tanpa
+// riwayat TB/HIV) tampil nama lengkap bagi Kapus dan berinisial bagi Admin; Dinkes ditolak (403); No. RM tersembunyi; tanpa
 // sesi tidak ada isi rekap.
 func TestKunjunganRumahBarisBiasaPerPeran(t *testing.T) {
 	srv := testServer(t)
@@ -103,8 +101,11 @@ func TestKunjunganRumahBarisBiasaPerPeran(t *testing.T) {
 	if code, j := masukDinkes(t, dk, "dinkes1", "demo", nil); code != http.StatusOK || !j.OK {
 		t.Fatalf("masuk dinkes1 = %d", code)
 	}
-	_, dp, _ := dk.get(t, "/rme/laporan/kunjungan-rumah", nil)
-	for nama, page := range map[string]string{"admin1": ap, "dinkes1": dp} {
+	dcode, _, _ := dk.get(t, "/rme/laporan/kunjungan-rumah", nil)
+	if dcode != http.StatusForbidden {
+		t.Errorf("dinkes1 kunjungan-rumah = %d, want 403", dcode)
+	}
+	for nama, page := range map[string]string{"admin1": ap} {
 		if strings.Contains(page, "Ahmad Fauzi") || strings.Contains(page, "P-0004") || !strings.Contains(page, "A*** F***") {
 			t.Errorf("%s: baris biasa harus berinisial tanpa No. RM", nama)
 		}
@@ -143,7 +144,7 @@ func riwayatDx(t *testing.T, srv *httptest.Server, kode, unit string) {
 	}
 }
 
-// halamanKR mengambil rekap kunjungan rumah sebagai kapus1, admin1, dan dinkes1.
+// halamanKR mengambil rekap kunjungan rumah sebagai kapus1 dan admin1; dinkes1 harus 403 (tidak ada isi untuk diperiksa).
 func halamanKR(t *testing.T, srv *httptest.Server) map[string]string {
 	t.Helper()
 	out := map[string]string{}
@@ -158,11 +159,9 @@ func halamanKR(t *testing.T, srv *httptest.Server) map[string]string {
 	if code, j := masukDinkes(t, dk, "dinkes1", "demo", nil); code != http.StatusOK || !j.OK {
 		t.Fatalf("masuk dinkes1 = %d", code)
 	}
-	code, page, _ := dk.get(t, "/rme/laporan/kunjungan-rumah", nil)
-	if code != http.StatusOK {
-		t.Fatalf("dinkes1 = %d", code)
+	if code, _, _ := dk.get(t, "/rme/laporan/kunjungan-rumah", nil); code != http.StatusForbidden {
+		t.Fatalf("dinkes1 = %d, want 403", code)
 	}
-	out["dinkes1"] = page
 	return out
 }
 

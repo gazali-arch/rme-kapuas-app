@@ -53,8 +53,15 @@ type DataSuratRujukan struct {
 
 func tglAngka(t time.Time) string { return t.In(loket.WIB).Format("02-01-2006") }
 
-// DataRujukan menyusun isi Surat Rujukan dari pemeriksaan yang terkunci.
+// DataRujukan menyusun isi Surat Rujukan lengkap dari pemeriksaan yang terkunci (tanpa penyamaran).
 func DataRujukan(u loket.Unit, b loket.Baris, e rajal.Encounter, now time.Time) DataSuratRujukan {
+	return DataRujukanUntuk(u, b, e, now, true)
+}
+
+// DataRujukanUntuk seperti DataRujukan. Bila bolehHIV false (pengunduh tidak lolos rajal.BolehHIV) dan kunjungan memuat
+// data HIV (rajal.KunjunganHIV), diagnosis HIV dicetak "Diagnosis sensitif" tanpa kode, dan nama obat resep tidak
+// dicetak (rajal.TeksResepHIV), sama dengan rekam medis dan layar periksa. Teks bebas tindakan tidak disaring.
+func DataRujukanUntuk(u loket.Unit, b loket.Baris, e rajal.Encounter, now time.Time, bolehHIV bool) DataSuratRujukan {
 	d := DataSuratRujukan{
 		Versi: VersiTemplatRujukan, Dicetak: tglPanjang(now) + " " + now.In(loket.WIB).Format("15.04"),
 		Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, Kabupaten: "Kabupaten Kapuas",
@@ -69,12 +76,20 @@ func DataRujukan(u loket.Unit, b loket.Baris, e rajal.Encounter, now time.Time) 
 	if b.K.Penjamin != "BPJS" {
 		d.NoKartu = "— (pasien umum)"
 	}
-	for _, x := range e.Dx {
-		d.Diagnosa = append(d.Diagnosa, x.Kode+" "+x.Display)
+	dx, sembunyiObat := e.Dx, false
+	if !bolehHIV {
+		dx, sembunyiObat = rajal.SamarkanDxHIV(e.Dx), rajal.KunjunganHIV(e)
+	}
+	for _, x := range dx {
+		d.Diagnosa = append(d.Diagnosa, strings.TrimSpace(x.Kode+" "+x.Display))
 	}
 	var obat []string
-	for _, r := range e.Resep {
-		obat = append(obat, strings.TrimSpace(r.Nama))
+	if sembunyiObat && len(e.Resep) > 0 {
+		obat = append(obat, rajal.TeksResepHIV)
+	} else if !sembunyiObat {
+		for _, r := range e.Resep {
+			obat = append(obat, strings.TrimSpace(r.Nama))
+		}
 	}
 	if t := strings.TrimSpace(e.Fields["tindakan"]); t != "" {
 		obat = append(obat, t)

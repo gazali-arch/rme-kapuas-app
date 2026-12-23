@@ -693,6 +693,11 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/manajemen", Izin: auth.IzinManajemen}, // P1–P2–P3 Klaster 1: Kapus, PJ Klaster, Admin (AGENTS 8.1)
 		{Awalan: "/rme/laporan", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/dasbor", Izin: auth.IzinLaporan},
+		// Daftar per orang (nama/NIK/alamat): bukan untuk Dinkes (angka agregat saja). Pencocokan awalan polos:
+		// "formulir-15" dan "formulir-19" tidak menutup formulir-1x lain; ".xlsx" ikut tertutup.
+		{Awalan: "/rme/laporan/formulir-15", Izin: auth.IzinLaporanOrang},
+		{Awalan: "/rme/laporan/formulir-19", Izin: auth.IzinLaporanOrang},
+		{Awalan: "/rme/laporan/kunjungan-rumah", Izin: auth.IzinLaporanOrang},
 		{Awalan: "/rme/kinerja", Izin: auth.IzinKinerja},
 		{Awalan: "/rme/klaim", Izin: auth.IzinKlaimJKN},  // klaim non-kapitasi JKN rawat jalan: Admin Puskesmas dan Kapus
 		{Awalan: "/rme/poli/rm", Izin: auth.IzinPeriksa}, // rekam medis pasien (/rm/{pid} dan /rm-lintas): hanya tenaga kesehatan pemeriksa
@@ -708,7 +713,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			handler = web.NoIndex(handler)
 		}
 	}
-	handler = web.SecurityHeaders(web.Recover(web.Gzip(handler)))
+	handler = web.SecurityHeaders(web.Recover(web.Gzip(web.TolakLintasOrigin(handler))))
 
 	return handler, nil
 }

@@ -349,6 +349,9 @@ func DemoUsers(h Hasher, password string) (*MemUsers, error) {
 			Penugasan: []Penugasan{{Peran: "dinkes_bidang", Bidang: "admin"}}},
 		User{ID: "demo-dinkes2", Username: "dinkes2", Nama: "Petugas Kepegawaian Dinkes Contoh", PasswordHash: hash, PINHash: pinHash, Aktif: true,
 			Penugasan: []Penugasan{{Peran: "dinkes_bidang", Bidang: "kepegawaian"}}},
+		// Petugas Dinkes contoh yang BELUM punya bidang (Tim IT belum menjalankan `akun bidang`): ditolak di /dinkes dan laporan.
+		User{ID: "demo-dinkes0", Username: "dinkes0", Nama: "Petugas Dinkes Tanpa Bidang Contoh", PasswordHash: hash, PINHash: pinHash, Aktif: true,
+			Penugasan: []Penugasan{{Peran: "dinkes_bidang"}}},
 		mk("gfk1", "Petugas GFK Contoh", "gfk"),
 		// Analis Labkesda contoh: peran lab_analyst yang ditugaskan di Labkesda Kabupaten, bukan di Puskesmas.
 		User{ID: "demo-labkesda1", Username: "labkesda1", Nama: "ATLM Labkesda Contoh", PasswordHash: hash, PINHash: pinHash, Aktif: true,
