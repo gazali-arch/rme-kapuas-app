@@ -132,7 +132,8 @@ func (s *Store) Kirim(ctx context.Context, unit, desa string, ambil map[int64]in
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	now := s.Now().Truncate(time.Microsecond)
-	d := Distribusi{ID: fmt.Sprintf("DO-%s-%s", strings.ToUpper(strings.TrimPrefix(unit, "pkm-")), now.In(time.UTC).Format("20060102T150405.000000")),
+	s.distUrut++
+	d := Distribusi{ID: fmt.Sprintf("DO-%s-%s-%d", strings.ToUpper(strings.TrimPrefix(unit, "pkm-")), now.In(time.UTC).Format("20060102T150405.000000"), s.distUrut),
 		Unit: unit, Desa: desa, Status: StatusDikirim, DikirimOleh: nama, Dikirim: now}
 	ids := make([]int64, 0, len(ambil))
 	for id, n := range ambil {
