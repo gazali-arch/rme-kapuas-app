@@ -9,11 +9,11 @@ ALTER TABLE encounters
         CHECK (persetujuan_admin IN ('', 'PASIEN_TERTULIS', 'PASIEN_ELEKTRONIK', 'KELUARGA_TERTULIS', 'KELUARGA_ELEKTRONIK')),
     ADD COLUMN persetujuan_hubungan text NOT NULL DEFAULT ''
         CHECK (persetujuan_hubungan IN ('', 'SUAMI_ISTRI', 'ANAK_DEWASA', 'ORANG_TUA', 'SAUDARA_KANDUNG', 'AHLI_WARIS')),
-    ADD CONSTRAINT encounters_persetujuan_hubungan_check
+    ADD CONSTRAINT encounters_persetujuan_keluarga_hubungan
         CHECK ((persetujuan_admin LIKE 'KELUARGA\_%') = (persetujuan_hubungan <> ''));
 
 -- +goose Down
 -- Menghapus kolom ini juga menghapus catatan persetujuan yang sudah tersimpan; gunakan hanya pada lingkungan uji.
-ALTER TABLE encounters DROP CONSTRAINT IF EXISTS encounters_persetujuan_hubungan_check;
+ALTER TABLE encounters DROP CONSTRAINT IF EXISTS encounters_persetujuan_keluarga_hubungan;
 ALTER TABLE encounters DROP COLUMN IF EXISTS persetujuan_hubungan;
 ALTER TABLE encounters DROP COLUMN IF EXISTS persetujuan_admin;
