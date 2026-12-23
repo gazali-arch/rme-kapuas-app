@@ -176,7 +176,7 @@ func TestSuratRujukan(t *testing.T) {
 	srv := testServer(t)
 	lk := masuk(t, srv, "loket1")
 	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0009", url.Values{
-		"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"BPJS"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+		"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"BPJS"}, "setuju": {"PASIEN_TERTULIS"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
 	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
 	if m == nil {
 		t.Fatalf("daftar gagal: %q", h.Get("Location"))

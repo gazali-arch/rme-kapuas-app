@@ -16,7 +16,7 @@ func TestKlaimJKNNonKapitasi(t *testing.T) {
 	srv := testServer(t)
 	lk := masuk(t, srv, "loket1")
 	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0009", url.Values{
-		"poli": {"SEHAT|Ns. Contoh E"}, "penjamin": {"BPJS"}, "jenis": {"Sehat"}, "lanjut": {"1"}}, nil)
+		"poli": {"SEHAT|Ns. Contoh E"}, "penjamin": {"BPJS"}, "setuju": {"PASIEN_TERTULIS"}, "jenis": {"Sehat"}, "lanjut": {"1"}}, nil)
 	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
 	if m == nil {
 		t.Fatalf("daftar Layanan Sehat gagal: %q", h.Get("Location"))

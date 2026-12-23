@@ -18,7 +18,7 @@ func TestMTBSPoliAnakPuskesmas(t *testing.T) {
 	daftar := func(pasien string) string {
 		t.Helper()
 		_, _, h := loket.do(t, loket.tahan, http.MethodPost, "/rme/loket/daftar/"+pasien, url.Values{
-			"poli": {"ANAK|Ns. Contoh E"}, "penjamin": {"BPJS"}, "jenis": {"Sakit"}, "lanjut": {"1"},
+			"poli": {"ANAK|Ns. Contoh E"}, "penjamin": {"BPJS"}, "setuju": {"PASIEN_TERTULIS"}, "jenis": {"Sakit"}, "lanjut": {"1"},
 		}, nil)
 		m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
 		if m == nil {

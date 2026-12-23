@@ -391,7 +391,7 @@ func TestKunjunganCKGDewasa(t *testing.T) {
 	srv := testServer(t)
 	loket := masuk(t, srv, "loket1")
 	_, _, h := loket.do(t, loket.tahan, http.MethodPost, "/rme/loket/daftar/P-0004", url.Values{
-		"poli": {"SEHAT|Ns. Contoh E"}, "penjamin": {"BPJS"}, "jenis": {"CKG"}, "lanjut": {"1"},
+		"poli": {"SEHAT|Ns. Contoh E"}, "penjamin": {"BPJS"}, "setuju": {"PASIEN_TERTULIS"}, "jenis": {"CKG"}, "lanjut": {"1"},
 	}, nil)
 	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
 	if m == nil {
@@ -481,7 +481,7 @@ func TestKunjunganCKGBalita(t *testing.T) {
 	srv := testServer(t)
 	loket := masuk(t, srv, "loket1")
 	_, _, h := loket.do(t, loket.tahan, http.MethodPost, "/rme/loket/daftar/P-0011", url.Values{
-		"poli": {"SEHAT|Ns. Contoh E"}, "penjamin": {"BPJS"}, "jenis": {"CKG"}, "lanjut": {"1"},
+		"poli": {"SEHAT|Ns. Contoh E"}, "penjamin": {"BPJS"}, "setuju": {"PASIEN_TERTULIS"}, "jenis": {"CKG"}, "lanjut": {"1"},
 	}, nil)
 	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
 	if m == nil {
@@ -764,7 +764,7 @@ func TestLayarTVAntreanPrivasiDanIzin(t *testing.T) {
 }
 
 // TestRekamMedisPasien: riwayat kunjungan satu pasien dengan pita warna; kunjungan Puskesmas lain tertutup sampai
-// alasan ditulis, dan pembukaannya tercatat; Loket tidak dapat membuka rekam medis.
+// dasar pembukaan baku dipilih, dan pembukaannya tercatat; Loket tidak dapat membuka rekam medis.
 func TestRekamMedisPasien(t *testing.T) {
 	srv := testServer(t)
 	daftar := func(unit, pid, poli string) string {
@@ -798,10 +798,10 @@ func TestRekamMedisPasien(t *testing.T) {
 	if strings.Contains(page, "pita-gigi") && strings.Contains(page, "drg. Contoh F") && !strings.Contains(page, "Rincian tertutup") {
 		t.Error("kunjungan Puskesmas lain harus tertutup")
 	}
-	if code, _ := dok.post(t, "/rme/poli/rm-lintas", url.Values{"pid": {"P-0008"}, "alasan": {"perlu"}}, nil); code != http.StatusUnprocessableEntity {
-		t.Errorf("alasan terlalu pendek = %d, want 422", code)
+	if code, _ := dok.post(t, "/rme/poli/rm-lintas", url.Values{"pid": {"P-0008"}}, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("tanpa dasar pembukaan = %d, want 422", code)
 	}
-	code, page = dok.post(t, "/rme/poli/rm-lintas", url.Values{"pid": {"P-0008"}, "alasan": {"pasien rujukan, perlu riwayat gigi"}}, nil)
+	code, page = dok.post(t, "/rme/poli/rm-lintas", formLintas("P-0008", DasarPasien), nil)
 	if code != http.StatusOK || !strings.Contains(page, "Puskesmas Palingkau") || strings.Contains(page, "Rincian tertutup") || !strings.Contains(page, "pita-gigi") {
 		t.Errorf("buka lintas Puskesmas = %d", code)
 	}

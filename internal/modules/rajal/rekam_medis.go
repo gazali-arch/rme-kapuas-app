@@ -9,14 +9,14 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
 // Rekam Medis Pasien: riwayat kunjungan satu pasien seperti map rekam medis kertas. Rincian kunjungan di Puskesmas
-// aktif tampil langsung. Rincian kunjungan di Puskesmas lain hanya tampil setelah petugas menulis alasan, dan
+// aktif tampil langsung. Rincian kunjungan di Puskesmas lain hanya tampil setelah petugas memilih dasar baku
+// pembukaan (persetujuan pasien, persetujuan keluarga terdekat, atau gawat darurat; lihat dasar_lintas.go), dan
 // pembukaan itu dicatat sebagai VIEW_CROSS_FACILITY_RECORD (AGENTS 3.5).
 
 // Pita adalah warna map rekam medis (AGENTS 4: selalu disertai ikon dan label agar ramah buta warna).
@@ -89,46 +89,41 @@ type EntriRM struct {
 
 type rmPage struct {
 	pageBase
-	P          loket.Pasien
-	Umur       int
-	Pita       Pita
-	Entri      []EntriRM
-	Lain       int  // jumlah kunjungan di Puskesmas lain yang rinciannya belum dibuka
-	Lintas     bool // rincian lintas Puskesmas sedang dibuka
-	ErrAlas    string
-	Alasan     string
-	Jendela    int  // hari riwayat yang termuat di memori
-	Arsip      bool // riwayat lama dibaca dari database
-	Tahun      int  // rentang riwayat arsip (tahun)
-	Tautan     []TautanTahun
-	AksiLintas string
-	Terpotong  bool // arsip mencapai batas BatasArsipRM
-	Kembali    string
-	Terpilih   string
+	P                                loket.Pasien
+	Umur                             int
+	Pita                             Pita
+	Entri                            []EntriRM
+	Lain                             int  // jumlah kunjungan di Puskesmas lain yang rinciannya belum dibuka
+	Lintas                           bool // rincian lintas Puskesmas sedang dibuka
+	Dasar                            DasarLintas
+	ErrDasar                         map[string]string // galat per kolom formulir dasar pembukaan
+	PilDasar, PilBentuk, PilHubungan []OpsiLintas
+	Jendela                          int  // hari riwayat yang termuat di memori
+	Arsip                            bool // riwayat lama dibaca dari database
+	Tahun                            int  // rentang riwayat arsip (tahun)
+	Tautan                           []TautanTahun
+	AksiLintas                       string
+	Terpotong                        bool // arsip mencapai batas BatasArsipRM
+	Kembali                          string
+	Terpilih                         string
 }
-
-// MinAlasanLintas adalah panjang minimal alasan membuka rekam medis Puskesmas lain.
-const MinAlasanLintas = 10
 
 func (h *Handler) rekamMedis(w http.ResponseWriter, r *http.Request) {
-	h.tampilRM(w, r, false, "")
+	h.tampilRM(w, r, false, DasarLintas{}, nil)
 }
 
-// rekamMedisLintas membuka rincian kunjungan di Puskesmas lain setelah alasan ditulis.
+// rekamMedisLintas membuka rincian kunjungan di Puskesmas lain setelah dasar pembukaan baku dipilih.
 func (h *Handler) rekamMedisLintas(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 	if err := r.ParseForm(); err != nil {
 		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
 		return
 	}
-	alasan := strings.Join(strings.Fields(r.PostFormValue("alasan")), " ")
-	if utf8.RuneCountInString(alasan) > 200 {
-		alasan = string([]rune(alasan)[:200])
-	}
-	h.tampilRM(w, r, true, alasan)
+	dasar, gal := BacaDasarLintas(r.PostForm)
+	h.tampilRM(w, r, true, dasar, gal)
 }
 
-func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, alasan string) {
+func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, dasar DasarLintas, galat map[string]string) {
 	b := h.base(r, "Rekam medis pasien")
 	b.Tab = "rm"
 	pid := r.PathValue("pid")
@@ -140,7 +135,8 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 		h.kosong(w, r, http.StatusNotFound, "Pasien tidak ditemukan.")
 		return
 	}
-	d := rmPage{pageBase: b, P: p, Umur: UmurTahun(p, b.Now), Jendela: int(loket.JendelaMuat.Hours() / 24), Alasan: alasan,
+	d := rmPage{pageBase: b, P: p, Umur: UmurTahun(p, b.Now), Jendela: int(loket.JendelaMuat.Hours() / 24), Dasar: dasar,
+		PilDasar: PilihanDasarLintas, PilBentuk: PilihanBentukLintas, PilHubungan: PilihanHubunganLintas,
 		Terpilih: r.URL.Query().Get("v")}
 	d.Pita = PitaPasien(d.Umur)
 	d.Tahun = tahunRM(r.URL.Query().Get("tahun"))
@@ -150,8 +146,8 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 	}
 	status := http.StatusOK
 	if lintas {
-		if utf8.RuneCountInString(alasan) < MinAlasanLintas {
-			d.ErrAlas = "Tulis alasan minimal 10 huruf, mis. \"pasien rujukan, perlu riwayat obat\"."
+		if len(galat) > 0 {
+			d.ErrDasar = galat
 			lintas, status = false, http.StatusUnprocessableEntity
 		}
 	}
@@ -208,7 +204,7 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 		sort.SliceStable(d.Entri, func(i, j int) bool { return d.Entri[i].B.K.Daftar.After(d.Entri[j].B.K.Daftar) })
 	}
 	if lintas && (dibuka > 0 || !h.peranPustu(r)) {
-		h.s.Lk.Catat(h.oleh(r), "VIEW_CROSS_FACILITY_RECORD", "pasien="+p.ID+" alasan="+alasan)
+		h.s.Lk.Catat(h.oleh(r), "VIEW_CROSS_FACILITY_RECORD", dasar.Target(p.ID))
 	}
 	tautan := func(tahun int) string {
 		v := url.Values{"tahun": {strconv.Itoa(tahun)}}

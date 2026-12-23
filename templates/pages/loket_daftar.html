@@ -29,6 +29,27 @@
       <label class="check"><input type="radio" name="penjamin" value="BPJS" {{if eq .Penjamin "BPJS"}}checked{{end}} {{if ne .P.StatusBPJS "AKTIF"}}disabled{{end}}> BPJS / JKN</label>
       {{if ne .P.StatusBPJS "AKTIF"}}<p class="muted small">BPJS tidak dapat dipilih karena kepesertaan tidak aktif atau tidak ada.</p>{{end}}
       {{with index .Err "penjamin"}}<p class="field-err">{{.}}</p>{{end}}</fieldset>
+    <fieldset class="field wide"><legend class="form-label">Persetujuan administrasi/asuransi (wajib untuk BPJS / JKN)</legend>
+      <label class="check"><input type="radio" name="setuju" value="PASIEN_TERTULIS" {{if eq .Setuju "PASIEN_TERTULIS"}}checked{{end}}> Pasien sendiri, tertulis</label>
+      <label class="check"><input type="radio" name="setuju" value="PASIEN_ELEKTRONIK" {{if eq .Setuju "PASIEN_ELEKTRONIK"}}checked{{end}}> Pasien sendiri, elektronik</label>
+      <label class="check"><input type="radio" name="setuju" value="KELUARGA" {{if eq .Setuju "KELUARGA"}}checked{{end}}> Keluarga terdekat (pasien tidak cakap)</label>
+      {{with index .Err "setuju"}}<p class="field-err">{{.}}</p>{{end}}
+      <div class="form-grid">
+        <div class="field"><label class="form-label" for="setuju_media">Bentuk persetujuan keluarga</label>
+          <select class="form-select" id="setuju_media" name="setuju_media">
+            <option value="">Pilih</option>
+            <option value="TERTULIS" {{if eq .Media "TERTULIS"}}selected{{end}}>Tertulis</option>
+            <option value="ELEKTRONIK" {{if eq .Media "ELEKTRONIK"}}selected{{end}}>Elektronik</option>
+          </select>
+          {{with index .Err "setuju_media"}}<p class="field-err">{{.}}</p>{{end}}</div>
+        <div class="field"><label class="form-label" for="setuju_hubungan">Hubungan dengan pasien</label>
+          <select class="form-select" id="setuju_hubungan" name="setuju_hubungan">
+            <option value="">Pilih</option>
+            {{range .Hubungans}}<option value="{{.Kode}}" {{if eq .Kode $.Hubungan}}selected{{end}}>{{.Label}}</option>{{end}}
+          </select>
+          {{with index .Err "setuju_hubungan"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      </div>
+      <p class="muted small">Dasar: Permenkes 24/2022 Pasal 34. Bentuk dan hubungan hanya diisi bila yang menyetujui keluarga. Untuk penjamin Umum bagian ini tidak diperlukan.</p></fieldset>
     <div class="row-actions wide"><button class="btn btn-primary" type="submit">{{if .Peringat}}Tetap daftarkan{{else}}Daftarkan dan cetak tiket{{end}}</button><a class="btn btn-ghost" href="/rme/loket">Batal</a></div>
   </form>
 </section>

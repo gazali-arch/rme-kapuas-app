@@ -20,17 +20,33 @@
 {{if .Lain}}
 <section class="card soft-warn" aria-labelledby="h-lintas">
   <h2 id="h-lintas">{{icon "lock"}} {{.Lain}} kunjungan di Puskesmas lain</h2>
-  <p class="small">Rinciannya tertutup. Untuk membukanya, tulis alasan klinis. Pembukaan dicatat di jejak aktivitas atas nama Anda.</p>
+  <p class="small">Rinciannya tertutup. Untuk membukanya, pilih dasar pembukaan sesuai persetujuan pasien (Permenkes 24/2022 Pasal 33-34). Dasar yang dipilih dicatat di jejak aktivitas atas nama Anda.</p>
   <form method="post" action="{{.AksiLintas}}" class="form-stack">
     <input type="hidden" name="pid" value="{{.P.ID}}">
-    <label class="form-label" for="alasan">Alasan membuka</label>
-    <input class="form-input" id="alasan" name="alasan" value="{{.Alasan}}" maxlength="200" required minlength="10" placeholder="mis. pasien rujukan, perlu riwayat obat" {{if .ErrAlas}}aria-invalid="true"{{end}}>
-    {{with .ErrAlas}}<p class="field-err">{{.}}</p>{{end}}
+    <fieldset class="field"><legend class="form-label">Dasar pembukaan</legend>
+      {{range .PilDasar}}<label class="check"><input type="radio" name="dasar" value="{{.Kode}}" {{if eq .Kode $.Dasar.Dasar}}checked{{end}} required> {{.Label}}</label>{{end}}
+      {{with .ErrDasar.dasar}}<p class="field-err">{{.}}</p>{{end}}
+    </fieldset>
+    <fieldset class="field"><legend class="form-label">Bentuk persetujuan <span class="muted small">(untuk persetujuan pasien atau keluarga)</span></legend>
+      {{range .PilBentuk}}<label class="check"><input type="radio" name="bentuk" value="{{.Kode}}" {{if eq .Kode $.Dasar.Bentuk}}checked{{end}}> {{.Label}}</label>{{end}}
+      {{with .ErrDasar.bentuk}}<p class="field-err">{{.}}</p>{{end}}
+    </fieldset>
+    <div class="field">
+      <label class="form-label" for="hubungan">Hubungan keluarga dengan pasien <span class="muted small">(hanya untuk persetujuan keluarga)</span></label>
+      <select class="form-select" id="hubungan" name="hubungan" {{if .ErrDasar.hubungan}}aria-invalid="true"{{end}}><option value="">Pilih</option>{{range .PilHubungan}}<option value="{{.Kode}}" {{if eq .Kode $.Dasar.Hubungan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+      {{with .ErrDasar.hubungan}}<p class="field-err">{{.}}</p>{{end}}
+    </div>
+    <div class="field">
+      <label class="form-label" for="catatan">Catatan gawat darurat <span class="muted small">(opsional, maksimal 100 karakter)</span></label>
+      <input class="form-input" id="catatan" name="catatan" value="{{.Dasar.Catatan}}" maxlength="100" autocomplete="off" {{if .ErrDasar.catatan}}aria-invalid="true"{{end}}>
+      <p class="form-note warn small" role="note">{{icon "triangle-alert"}} Jangan menulis nama penyakit atau diagnosis. Catatan hanya tampil di layar ini dan tidak disimpan.</p>
+      {{with .ErrDasar.catatan}}<p class="field-err">{{.}}</p>{{end}}
+    </div>
     <div class="row-actions"><button class="btn btn-outline btn-sm" type="submit">{{icon "eye"}} Buka rincian</button></div>
   </form>
 </section>
 {{end}}
-{{if .Lintas}}<p class="form-note ok" role="status">{{icon "info"}} Rincian kunjungan Puskesmas lain dibuka dengan alasan: "{{.Alasan}}". Tercatat di jejak aktivitas.</p>{{end}}
+{{if .Lintas}}<p class="form-note ok" role="status">{{icon "info"}} Rincian kunjungan Puskesmas lain dibuka atas dasar: {{.Dasar.Label}}. Tercatat di jejak aktivitas.{{with .Dasar.CatatanTampil}} Catatan (hanya di layar ini): {{.}}{{end}}</p>{{end}}
 
 <section aria-label="Riwayat kunjungan">
   {{if .Entri}}

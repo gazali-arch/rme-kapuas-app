@@ -230,6 +230,9 @@ func (s *Store) Simpan(vid, nama string, single map[string]string, multi map[str
 	if !ok && nama == "ghpr" && s.Cat != nil {
 		b, ok = struct{ fields, multi []string }{fields: s.Cat.KodeGHPRTunggal(), multi: s.Cat.KodeGHPRGanda()}, true
 	}
+	if !ok && nama == "anthrax" && s.Cat != nil {
+		b, ok = struct{ fields, multi []string }{fields: s.Cat.KodeAnthraxTunggal(), multi: s.Cat.KodeAnthraxGanda()}, true
+	}
 	if !ok && nama == "indera" && s.Cat != nil {
 		b, ok = struct{ fields, multi []string }{fields: s.Cat.KodeInderaTunggal(), multi: s.Cat.KodeInderaGanda()}, true
 	}

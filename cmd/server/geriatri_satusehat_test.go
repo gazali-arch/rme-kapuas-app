@@ -16,7 +16,7 @@ func daftarGeri(t *testing.T, lk *klien, pasien, poli, jenis string) string {
 	if jenis == "Sehat" {
 		penjamin = "BPJS"
 	}
-	code, body, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/"+pasien, url.Values{"poli": {poli}, "penjamin": {penjamin}, "jenis": {jenis}, "lanjut": {"1"}}, nil)
+	code, body, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/"+pasien, url.Values{"poli": {poli}, "penjamin": {penjamin}, "jenis": {jenis}, "lanjut": {"1"}, "setuju": {"PASIEN_TERTULIS"}}, nil)
 	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
 	if m == nil {
 		t.Fatalf("daftar %s %s gagal: %d %q", pasien, jenis, code, body)

@@ -490,7 +490,26 @@
       });
     };
     var tandaiErr = function (form, err) {
+      var sudah = [];
       $all('[name]', form).forEach(function (inp) {
+        var grup = inp.type === 'checkbox' ? inp.closest('.cek-grid') : null;
+        if (grup) {
+          // Kelompok kotak centang: satu galat di bawah kelompok, hanya menyentuh galat milik kelompok ini.
+          if (sudah.indexOf(grup) >= 0) { return; }
+          sudah.push(grup);
+          var sib = grup.nextElementSibling;
+          if (sib && sib.classList.contains('field-err')) { sib.remove(); }
+          var pesan = '';
+          $all('[name]', grup).forEach(function (k) { if (!pesan && err[k.name]) { pesan = err[k.name]; } });
+          if (pesan) {
+            var pg = document.createElement('p');
+            pg.className = 'field-err';
+            pg.setAttribute('data-auto', '1');
+            pg.textContent = pesan;
+            grup.insertAdjacentElement('afterend', pg);
+          }
+          return;
+        }
         var wrap = inp.parentNode;
         var old = $('.field-err[data-auto]', wrap);
         if (old) { old.remove(); }

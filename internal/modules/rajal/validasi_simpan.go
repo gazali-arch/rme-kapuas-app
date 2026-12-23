@@ -21,9 +21,10 @@ func (g *GalatBagian) Error() string { return g.Pesan }
 // bagianSakit adalah bagian formulir yang hanya berlaku pada kunjungan sakit. Kunjungan Sehat dan CKG memakai
 // layar sendiri yang tidak memuat bagian ini, jadi simpan ke bagian ini ditolak.
 var bagianSakit = map[string]string{
-	"hiv":    "konseling dan tes HIV",
-	"ghpr":   "gigitan hewan penular rabies (GHPR)",
-	"indera": "registrasi mata dan telinga",
+	"hiv":     "konseling dan tes HIV",
+	"ghpr":    "gigitan hewan penular rabies (GHPR)",
+	"indera":  "registrasi mata dan telinga",
+	"anthrax": "antraks (anthrax)",
 }
 
 // bagianLintas adalah bagian bervalidasi isian yang berlaku pada semua jenis kunjungan (tidak ditolak pada Kunjungan Sehat
@@ -51,6 +52,8 @@ func (c *Catalog) GalatIsian(nama string, single map[string]string, multi map[st
 		return c.ValidasiIndera(single, multi)
 	case BagianGeriLanjut:
 		return c.ValidasiGeriLanjut(single)
+	case "anthrax":
+		return c.ValidasiAnthrax(single, multi)
 	}
 	return nil
 }

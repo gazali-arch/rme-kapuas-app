@@ -1,0 +1,51 @@
+versi,kelompok,sistem_satusehat,kode_satusehat,padanan_satusehat,label,sumber
+2026.1,ya_tidak,,,valueBoolean true,Ya,"Postman 47 Anthrax (nilai boolean, tanpa kode)"
+2026.1,ya_tidak,,,valueBoolean false,Tidak,"Postman 47 Anthrax (nilai boolean, tanpa kode)"
+2026.1,pekerjaan,http://snomed.info/sct,36625000,Livestock worker,Pekerja peternakan,Postman 47 Anthrax (Observation Pekerjaan)
+2026.1,pekerjaan,,,,Pekerjaan lain,perlu konfirmasi: tidak ada kode di Postman 47 Anthrax
+2026.1,gejala,http://snomed.info/sct,409590008,Skin eschar,Eskar (keluhan utama),Postman 47 Anthrax (Condition Keluhan Utama - Eskar)
+2026.1,gejala,http://snomed.info/sct,25064002,Headache,Sakit kepala,Postman 47 Anthrax (Condition Keluhan Penyerta)
+2026.1,gejala,http://snomed.info/sct,386661006,Fever,Demam,Postman 47 Anthrax (Condition Keluhan Penyerta)
+2026.1,lokasi_lesi,http://snomed.info/sct,89545001,Face structure,Wajah,"Postman 47 Anthrax (Condition Keluhan Utama, bodySite)"
+2026.1,lokasi_lesi,http://snomed.info/sct,78791008,Structure of right hand,Tangan kanan,"Postman 47 Anthrax (Condition Keluhan Utama dan Observation Eskar, bodySite)"
+2026.1,lokasi_lesi,,,,Lokasi lain,perlu konfirmasi: tidak ada kode di Postman 47 Anthrax
+2026.1,hewan,http://snomed.info/sct,125099002,Sheep,Domba,"Postman 47 Anthrax (QuestionnaireResponse Faktor Risiko Q0047, linkId 1.1 dan 2.1)"
+2026.1,hewan,,,,Sapi,perlu konfirmasi: tidak ada kode di Postman 47 Anthrax
+2026.1,hewan,,,,Kambing,perlu konfirmasi: tidak ada kode di Postman 47 Anthrax
+2026.1,hewan,,,,Kerbau,perlu konfirmasi: tidak ada kode di Postman 47 Anthrax
+2026.1,hewan,,,,Hewan lain,perlu konfirmasi: tidak ada kode di Postman 47 Anthrax
+2026.1,jenis_kontak,http://snomed.info/sct,248011008,Killing of animals,Membunuh hewan,"Postman 47 Anthrax (QuestionnaireResponse Faktor Risiko Q0047, linkId 1.2 dan 2.2)"
+2026.1,jenis_kontak,,,,Jenis kontak lain,perlu konfirmasi: tidak ada kode di Postman 47 Anthrax
+2026.1,obat_antibiotik,http://sys-ids.kemkes.go.id/kfa,93000256,Amoxicillin Trihydrate 100 mg/mL Sirup Kering (PHARMA LABORATORIES),Amoxicillin 100 mg/mL sirup kering (PHARMA LABORATORIES),Postman 47 Anthrax (MedicationStatement Riwayat Antibiotik)
+2026.1,obat_antibiotik,,,,Antibiotik lain,perlu konfirmasi: tidak ada kode di Postman 47 Anthrax
+2026.1,ref_antibiotik,http://sys-ids.kemkes.go.id/kfa,91000237,Amoxicillin,Zat aktif amoxicillin,"Postman 47 Anthrax (MedicationStatement, MedicationRequest, MedicationDispense)"
+2026.1,ref_antibiotik,http://terminology.kemkes.go.id/CodeSystem/medication-form,BS056,Sirup Kering,Bentuk sediaan sirup kering,Postman 47 Anthrax (MedicationStatement Riwayat Antibiotik)
+2026.1,ref_antibiotik,http://terminology.hl7.org/CodeSystem/medication-statement-category,community,Community,Kategori riwayat obat komunitas,Postman 47 Anthrax (MedicationStatement Riwayat Antibiotik)
+2026.1,ref_fisik,http://loinc.org,8709-8,Physical findings of Skin,Temuan fisik kulit (eskar),Postman 47 Anthrax (Observation Eskar; nilai SNOMED 409590008)
+2026.1,ref_fisik,http://loinc.org,8694-2,Physical findings of Abdomen,Temuan fisik abdomen (ascites),Postman 47 Anthrax (Observation Ascites; nilai SNOMED 389026000)
+2026.1,ref_fisik,http://loinc.org,11418-1,Physical findings of Axilla,Temuan fisik aksila (limfadenopati),Postman 47 Anthrax (Observation Axillary lymphadenopathy; nilai SNOMED 127189005)
+2026.1,ref_fisik,http://snomed.info/sct,22803001,Normal breathing,Nilai suara napas vesikular,"Postman 47 Anthrax (Observation Suara nafas vesikular, valueCodeableConcept)"
+2026.1,ref_dx,http://hl7.org/fhir/sid/icd-10,A22.0,Cutaneous anthrax,Diagnosis antraks kulit,Postman 47 Anthrax (Condition Diagnosis; ServiceRequest Rujukan)
+2026.1,ref_rujukan,http://snomed.info/sct,3457005,Patient referral,Kategori rujukan,Postman 47 Anthrax (ServiceRequest Rujukan Rumah Sakit)
+2026.1,ref_rujukan,http://snomed.info/sct,737492002,Outpatient care management,Layanan rujukan rawat jalan,Postman 47 Anthrax (ServiceRequest Rujukan Rumah Sakit)
+2026.1,ref_tatalaksana,http://snomed.info/sct,277132007,Therapeutic procedure,Kategori prosedur farmasi,Postman 47 Anthrax (Procedure Farmasi)
+2026.1,ref_tatalaksana,http://hl7.org/fhir/sid/icd-9-cm,001,Pharmaceuticals,Kode prosedur ICD-9-CM farmasi,Postman 47 Anthrax (Procedure Farmasi)
+2026.1,ref_tatalaksana,http://sys-ids.kemkes.go.id/kfa,93001535,Amoxicillin Trihydrate 500 mg Tablet (HEXPHARM JAYA LABORATORIES),Produk amoxicillin 500 mg tablet,Postman 47 Anthrax (MedicationRequest dan MedicationDispense)
+2026.1,ref_tatalaksana,http://sys-ids.kemkes.go.id/kfa,93001298,Meropenem 1 g Serbuk Injeksi (BERNOFARM),Produk meropenem 1 g injeksi,Postman 47 Anthrax (MedicationAdministration)
+2026.1,ref_tatalaksana,http://sys-ids.kemkes.go.id/kfa,91000254,Meropenem,Zat aktif meropenem,Postman 47 Anthrax (MedicationAdministration)
+2026.1,ref_lab,http://terminology.kemkes.go.id/CodeSystem/examination,X099150,Analisis cairan otak,Analisis cairan otak,Postman 47 Anthrax (ServiceRequest dan DiagnosticReport)
+2026.1,ref_lab,http://loinc.org,10335-8,Color of Cerebral spinal fluid,Warna LCS,Postman 47 Anthrax (Observation Warna LCS)
+2026.1,ref_lab,http://loinc.org,26465-5,Leukocytes [#/volume] in Cerebral spinal fluid,Leukosit LCS,Postman 47 Anthrax (Observation Leukosit LCS)
+2026.1,ref_lab,http://loinc.org,2880-3,Protein [Mass/volume] in Cerebral spinal fluid,Protein LCS,Postman 47 Anthrax (Observation Protein LCS)
+2026.1,ref_lab,http://loinc.org,2342-4,Glucose [Mass/volume] in Cerebral spinal fluid,Glukosa LCS,Postman 47 Anthrax (Observation Glukosa LCS)
+2026.1,ref_lab,http://loinc.org,664-3,Microscopic observation [Identifier] in Specimen by Gram stain,Pewarnaan Gram,"Postman 47 Anthrax (ServiceRequest, Observation, DiagnosticReport; hasil SNOMED 83514008 Gram-positive bacillus)"
+2026.1,ref_lab,http://terminology.kemkes.go.id,TK099144,IgG Anti Bacillus anthracis,IgG anti Bacillus anthracis,"Postman 47 Anthrax (ServiceRequest, Observation, DiagnosticReport)"
+2026.1,ref_lab,http://loinc.org,22859-3,Bacillus anthracis Ab [Titer] in Serum,Titer antibodi B. anthracis,"Postman 47 Anthrax (ServiceRequest, Observation, DiagnosticReport)"
+2026.1,ref_lab,http://loinc.org,41623-0,Bacillus anthracis DNA [Presence] in Specimen by NAA with probe detection,PCR B. anthracis,"Postman 47 Anthrax (ServiceRequest, Observation, DiagnosticReport)"
+2026.1,ref_lab,http://loinc.org,11469-4,Bacillus anthracis [Presence] in Specimen by Organism specific culture,Kultur B. anthracis,"Postman 47 Anthrax (ServiceRequest, Observation, DiagnosticReport)"
+2026.1,ref_radiologi,http://loinc.org,36687-2,XR Chest AP and Lateral,Foto toraks AP lateral,"Postman 47 Anthrax (ServiceRequest, Observation, DiagnosticReport)"
+2026.1,ref_radiologi,http://loinc.org,87874-4,CT Mediastinum W contrast IV,CT scan mediastinum,"Postman 47 Anthrax (ServiceRequest, Observation, DiagnosticReport)"
+2026.1,ref_radiologi,http://loinc.org,24725-4,CT Head,CT scan kepala,"Postman 47 Anthrax (ServiceRequest, Observation, DiagnosticReport)"
+2026.1,ref_radiologi,http://loinc.org,24590-2,MR Brain,MRI otak,"Postman 47 Anthrax (ServiceRequest, Observation, DiagnosticReport)"
+2026.1,ref_radiologi,http://loinc.org,24799-9,XR Abdomen AP,Foto abdomen,"Postman 47 Anthrax (ServiceRequest, Observation, DiagnosticReport)"
+2026.1,ref_radiologi,http://loinc.org,24558-9,US Abdomen,USG abdomen,"Postman 47 Anthrax (ServiceRequest, Observation, DiagnosticReport)"

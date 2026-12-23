@@ -3,12 +3,16 @@ package rajal
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"html/template"
 	"log"
+	"mime"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/lansia"
@@ -20,7 +24,9 @@ import (
 )
 
 const (
-	peranCadangan = "dokter" // dipakai hanya bila tidak ada sesi (uji unit)
+	batasBadanSimpan = 1 << 20  // 1 MiB: batas badan kiriman simpan bagian
+	batasIsianSimpan = 4000     // karakter per isian tunggal
+	peranCadangan    = "dokter" // dipakai hanya bila tidak ada sesi (uji unit)
 )
 
 // Handler melayani layar Rawat Jalan pada ruang kerja RME Puskesmas.
@@ -311,6 +317,7 @@ type periksaPage struct {
 	TB        *halamanTB         // skrining dan pencatatan terduga TB atau kasus TB
 	SMPK      *halamanSMPK       // Sertifikat Medis Penyebab Kematian bila cara keluar Meninggal
 	GHPR      *halamanGHPR       // gigitan hewan penular rabies
+	Anthrax   *halamanAnthrax    // antraks (zoonosis)
 	Indera    *halamanIndera     // registrasi mata dan telinga
 	Geriatri  *halamanGeriLanjut // skrining geriatri lanjutan (hanya lansia, atau bila sudah terisi)
 	HIV       *halamanHIV        // konseling dan tes HIV serta skrining IMS (data sensitif)
@@ -374,6 +381,7 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	d.SMPK = h.s.Cat.halamanSMPKDari(e, row.P, b.Now)
 	d.HIV = h.s.Cat.halamanHIVDari(e, row.P)
 	d.GHPR = h.s.Cat.halamanGHPRDari(e)
+	d.Anthrax = h.s.Cat.halamanAnthraxDari(e)
 	d.Indera = h.s.Cat.halamanInderaDari(e)
 	if UmurTahun(row.P, b.Now) >= 60 || GeriLanjutTerisi(e) {
 		d.Geriatri = h.s.Cat.halamanGeriLanjutDari(e, "/rme/poli/"+row.K.ID+"/simpan/"+BagianGeriLanjut, e.Selesai)
@@ -642,7 +650,7 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 		e := h.s.Get(row.K.ID)
 		errs := Validasi(e.Fields)
 		if !ModeSehat(row.K) && !ModeCKG(row.K) {
-			for _, bag := range []string{"ghpr", "indera"} {
+			for _, bag := range []string{"ghpr", "indera", "anthrax"} {
 				for k, v := range h.s.Cat.GalatIsian(bag, e.Fields, e.Multi) {
 					errs[k] = v
 				}
@@ -728,14 +736,53 @@ func jangkar(s string) string {
 	return s
 }
 
-func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+// tolakSimpan menjawab penolakan awal simpan bagian: JSON untuk simpan otomatis (JS membaca JSON), halaman biasa untuk
+// tombol Simpan.
+func (h *Handler) tolakSimpan(w http.ResponseWriter, r *http.Request, status int, pesan string) {
+	if r.Header.Get("X-Autosave") == "1" {
+		h.tulisJSON(w, status, autosaveResp{Pesan: pesan})
 		return
 	}
+	h.kosong(w, r, status, pesan)
+}
+
+func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
+	// Hanya urlencoded yang dikenal (semua formulir bagian dan simpan otomatis memakainya). Jenis lain, termasuk JSON
+	// dan multipart, membuat PostForm kosong dan akan mengosongkan bagian.
+	if jenis, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || jenis != "application/x-www-form-urlencoded" {
+		h.tolakSimpan(w, r, http.StatusUnsupportedMediaType, "Jenis isi formulir tidak didukung.")
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, batasBadanSimpan)
+	if err := r.ParseForm(); err != nil {
+		var terlalu *http.MaxBytesError
+		if errors.As(err, &terlalu) {
+			h.tolakSimpan(w, r, http.StatusRequestEntityTooLarge, "Kiriman terlalu besar, belum disimpan.")
+			return
+		}
+		h.tolakSimpan(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	kunci := make([]string, 0, len(r.PostForm))
+	for k := range r.PostForm {
+		kunci = append(kunci, k)
+	}
+	sort.Strings(kunci)
 	single := map[string]string{}
-	for k, v := range r.PostForm {
-		if len(v) > 0 && len(v[0]) <= 4000 {
+	for _, k := range kunci {
+		v := r.PostForm[k]
+		for _, nilai := range v {
+			if utf8.RuneCountInString(nilai) > batasIsianSimpan && !h.s.Get(r.PathValue("vid")).Selesai {
+				// Jangan membuang diam-diam: nilai lama akan tertimpa kosong tanpa pemberitahuan.
+				nama := []rune(k)
+				if len(nama) > 60 {
+					nama = nama[:60]
+				}
+				h.ulang(w, r, fmt.Errorf("isian %q terlalu panjang (paling banyak %d karakter), belum disimpan", string(nama), batasIsianSimpan), r.PathValue("bagian"))
+				return
+			}
+		}
+		if len(v) > 0 {
 			single[k] = v[0]
 		}
 	}
@@ -1090,6 +1137,7 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	warn = append(warn, h.s.Cat.PeringatanSMPK(e, row.P, b.Now)...)
 	warn = append(warn, h.s.Cat.PeringatanHIV(e, row.P)...)
 	warn = append(warn, h.s.Cat.PeringatanGHPR(e)...)
+	warn = append(warn, h.s.Cat.PeringatanAnthrax(e)...)
 	warn = append(warn, h.s.Cat.PeringatanIndera(e)...)
 	warn = append(warn, h.s.Cat.PeringatanGeriLanjut(e)...)
 	if _, _, tunggu := h.hasilLab(row.K.ID, e); tunggu {
@@ -1409,5 +1457,7 @@ func (h *Handler) timpaIsian(d *periksaPage, g *GalatBagian) {
 		d.Indera = h.s.Cat.halamanInderaDari(e)
 	case BagianGeriLanjut:
 		d.Geriatri = h.s.Cat.halamanGeriLanjutDari(e, "/rme/poli/"+d.B.K.ID+"/simpan/"+BagianGeriLanjut, d.Kunci)
+	case "anthrax":
+		d.Anthrax = h.s.Cat.halamanAnthraxDari(e)
 	}
 }
