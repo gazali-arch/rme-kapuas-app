@@ -1,9 +1,11 @@
 {{define "layout"}}{{template "login_shell" .}}{{end}}
 {{define "content"}}
 <div class="login-shell">
-  <section class="login-left">
-    <div>
-      <a class="btn-back" href="/">{{icon "arrow-left"}} Kembali ke Portal Publik</a>
+  <section class="login-hero" aria-hidden="true"></section>
+  <section class="login-right">
+    <div class="login-kolom">
+    <a class="btn-back" href="/">{{icon "arrow-left"}} Kembali ke Portal Publik</a>
+    <header class="login-kepala">
       <p class="login-logos">
         <img src="/static/img/lambang-kabupaten-kapuas.png" width="70" height="80" alt="Lambang Kabupaten Kapuas">
         {{if .Portal.PerluUnit}}<img src="/static/img/logo-puskesmas.svg" width="70" height="77" alt="Logo Puskesmas">{{end}}
@@ -11,11 +13,7 @@
       <p><span class="portal-badge">{{.Portal.Nama}}</span></p>
       <h1>Selamat Datang,<br><span id="welcome-unit">{{.Portal.Sapaan}}</span></h1>
       <p class="lead">Sistem Informasi Kesehatan dan RME Terpadu Kabupaten Kapuas.</p>
-      <img class="hero-img" src="/static/img/login-kapuas.webp" width="960" height="540" alt="" decoding="async">
-    </div>
-    <p class="small">© Dinas Kesehatan Kab. Kapuas · Diskominfosantik</p>
-  </section>
-  <section class="login-right">
+    </header>
     <div id="login-frame" class="login-frame">
       <div class="login-card">
         <h2>Masuk ke Sistem</h2>
@@ -48,6 +46,8 @@
         {{if .AkunDemo}}<p class="muted small demo-hint">Lingkungan uji dengan akun contoh: {{range $i, $a := .AkunDemo}}{{if $i}}, {{end}}<code>{{$a}}</code>{{end}}. Kata sandi: <code>{{.SandiDemo}}</code>, PIN tanda tangan: <code>{{.PINDemo}}</code>. <code>kapus1</code> punya dua peran (kapus dan dokter). Data seluruhnya dummy.</p>
         {{else if .Staging}}<p class="muted small demo-hint">Lingkungan uji tanpa akun contoh. Akun dibuat oleh Tim IT Dinkes.</p>{{end}}
       </div>
+    </div>
+    <p class="small login-kaki">© Dinas Kesehatan Kab. Kapuas · Diskominfosantik</p>
     </div>
   </section>
 </div>

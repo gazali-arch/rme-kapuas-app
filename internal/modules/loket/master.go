@@ -1,8 +1,11 @@
 package loket
 
 import (
+	"context"
 	"fmt"
+	"log"
 	"strings"
+	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
@@ -75,18 +78,8 @@ func (s *Store) MasterPasien(u Unit, f FilterPasien, oleh audit.Pelaku) HasilMas
 func (s *Store) masterPasien(u Unit, f FilterPasien) HasilMaster {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	wilayah := map[string]bool{}
-	for _, d := range s.Desa {
-		if d.Puskesmas == u.Nama {
-			wilayah[d.Nama] = true
-		}
-	}
-	pernah := map[string]bool{}
-	for id, k := range s.kunjungan {
-		if s.unitOf[id] == u.ID {
-			pernah[k.PasienID] = true
-		}
-	}
+	wilayah := s.desaWilayahLocked(u)
+	pernah := s.pasienBerkunjungLocked(u)
 	var out HasilMaster
 	nama := strings.ToLower(strings.Join(strings.Fields(f.Nama), " "))
 	if nama != "" && len([]rune(nama)) < MinHurufNama {
@@ -134,27 +127,66 @@ func (s *Store) masterPasien(u Unit, f FilterPasien) HasilMaster {
 	return out
 }
 
-// PasienDiLuarJangkauan menyatakan pasien tidak berdomisili di wilayah kerja u (menurut nama desa, sama dengan
-// master pasien) dan belum pernah berkunjung ke u.
+// desaWilayahLocked mengembalikan nama desa wilayah kerja u. Pencocokan berdasarkan NAMA desa karena Pasien.Desa
+// hanya menyimpan nama; satu fungsi ini dipakai master pasien dan penilaian luar jangkauan agar logikanya sama.
+// Pemanggil memegang s.mu.
+func (s *Store) desaWilayahLocked(u Unit) map[string]bool {
+	out := map[string]bool{}
+	for _, d := range s.Desa {
+		if d.Puskesmas == u.Nama {
+			out[d.Nama] = true
+		}
+	}
+	return out
+}
+
+// pasienBerkunjungLocked mengembalikan ID pasien yang punya kunjungan ke u di antara kunjungan yang termuat di
+// memori (JendelaMuat, 90 hari). Pemanggil memegang s.mu.
+func (s *Store) pasienBerkunjungLocked(u Unit) map[string]bool {
+	out := map[string]bool{}
+	for id, k := range s.kunjungan {
+		if s.unitOf[id] == u.ID {
+			out[k.PasienID] = true
+		}
+	}
+	return out
+}
+
+// PasienDiLuarJangkauan menyatakan pasien tidak berdomisili di wilayah kerja u (menurut nama desa, logika yang sama
+// dengan master pasien) dan tidak punya kunjungan ke u dalam data termuat (90 hari terakhir).
 func (s *Store) PasienDiLuarJangkauan(u Unit, p Pasien) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, d := range s.Desa {
-		if d.Puskesmas == u.Nama && d.Nama == p.Desa {
-			return false
-		}
+	if s.desaWilayahLocked(u)[p.Desa] {
+		return false
 	}
-	for id, k := range s.kunjungan {
-		if s.unitOf[id] == u.ID && k.PasienID == p.ID {
-			return false
-		}
-	}
-	return true
+	return !s.pasienBerkunjungLocked(u)[p.ID]
 }
 
-// CatatBukaPasienLuar mencatat VIEW pembukaan detail pasien di luar jangkauan unit. Target hanya ID pasien.
-func (s *Store) CatatBukaPasienLuar(oleh audit.Pelaku, u Unit, p Pasien) {
-	if s.PasienDiLuarJangkauan(u, p) {
-		s.Catat(oleh, "VIEW detail pasien luar wilayah", p.ID)
+// Jenis audit pembukaan pasien luar jangkauan.
+const (
+	AksiBukaPasienLuar = "VIEW detail pasien luar wilayah"
+	AksiBukaDaftarLuar = "VIEW formulir daftar pasien luar wilayah"
+	akhiranJendelaKunj = " (90 hari)"
+)
+
+// CatatBukaPasienLuar mencatat pembukaan detail pasien di luar jangkauan unit. Target hanya ID pasien dan penanda
+// bahwa penilaian memakai kunjungan 90 hari terakhir. aksi adalah salah satu AksiBuka*. Pembukaan berulang oleh
+// pelaku yang sama atas pasien dan jenis yang sama diredam selama JendelaAuditView. Penulisan ke jejak dilakukan
+// di luar kunci s.mu.
+func (s *Store) CatatBukaPasienLuar(oleh audit.Pelaku, u Unit, p Pasien, aksi string) {
+	if !s.PasienDiLuarJangkauan(u, p) {
+		return
+	}
+	if !s.redamBuka.perlu(oleh.UserID+"|"+oleh.Username+"|"+oleh.FacilityID+"|"+p.ID+"|"+aksi, s.Now()) {
+		return
+	}
+	s.mu.Lock()
+	pencatat, e := s.audit, s.entri(oleh, aksi, p.ID+akhiranJendelaKunj)
+	s.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := pencatat.Catat(ctx, e); err != nil {
+		log.Printf("jejak aktivitas tidak tercatat: %v", err)
 	}
 }
