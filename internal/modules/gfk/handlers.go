@@ -268,6 +268,7 @@ func (h *Handler) terimaHalaman(w http.ResponseWriter, r *http.Request, status i
 }
 
 func (h *Handler) terimaForm(w http.ResponseWriter, r *http.Request) {
+	h.lihat(r, "formulir terima obat GFK", "gfk")
 	h.terimaHalaman(w, r, http.StatusOK, map[string]string{"kfa": r.URL.Query().Get("kfa")}, "")
 }
 
@@ -347,7 +348,6 @@ func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) lplpoUnit(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "LPLPO Puskesmas", "lplpo")
 	id := r.PathValue("unit")
-	h.lihat(r, "LPLPO satu Puskesmas GFK", id)
 	for _, u := range h.lk.Units {
 		if u.ID == id {
 			p.Unit = u
@@ -357,6 +357,7 @@ func (h *Handler) lplpoUnit(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	h.lihat(r, "LPLPO satu Puskesmas GFK", p.Unit.ID)
 	awal, pil := bulanDipilih(r.URL.Query().Get("bulan"), p.Now)
 	p.Bulan, p.Pilihan = awal.Format("2006-01"), pil
 	l, err := h.s.LPLPO(r.Context(), id, awal)
@@ -412,7 +413,9 @@ func (h *Handler) sbbkDaftar(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "SBBK dan distribusi", "sbbk")
 	h.lihat(r, "daftar SBBK GFK", "gfk")
 	if n := r.URL.Query().Get("nomor"); n != "" && r.URL.Query().Get("ok") == "1" {
-		p.Berhasil = "SBBK " + n + " tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
+		if sb, ok := h.s.SBBKByNomor(n); ok {
+			p.Berhasil = "SBBK " + sb.Nomor + " tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
+		}
 	}
 	p.Tujuan = r.URL.Query().Get("tujuan")
 	h.sbbkHalaman(w, r, http.StatusOK, p)

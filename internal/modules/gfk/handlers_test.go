@@ -213,22 +213,60 @@ func TestTerimaDanKoreksiHTTP(t *testing.T) {
 	}
 }
 
-// Pembukaan halaman GFK tercatat di jejak aktivitas (VIEW); halaman tanpa sesi memakai peran cadangan.
+// Pembukaan halaman GFK tercatat di jejak aktivitas (VIEW); jalur 404 unit asing tidak mencemari jejak.
 func TestAuditLihatHalamanGFK(t *testing.T) {
 	b := siapkan(t)
-	for _, path := range []string{"/gfk", "/gfk/stok", "/gfk/lplpo", "/gfk/lplpo/pkm-mantangai", "/gfk/sbbk"} {
+	for _, path := range []string{"/gfk", "/gfk/stok", "/gfk/stok/terima", "/gfk/lplpo", "/gfk/lplpo/pkm-mantangai", "/gfk/sbbk"} {
 		if code, _, _ := b.get(t, path); code != http.StatusOK {
 			t.Fatalf("GET %s = %d", path, code)
 		}
+	}
+	if code, _, _ := b.get(t, "/gfk/lplpo/unit-tidak-ada-uji-audit"); code != http.StatusNotFound {
+		t.Fatalf("GET unit asing = %d, want 404", code)
 	}
 	var semua []string
 	for _, a := range b.lk.Jejak("", 100) {
 		semua = append(semua, a.Aksi+" "+a.Target)
 	}
 	jejak := strings.Join(semua, "\n")
-	for _, want := range []string{"VIEW beranda GFK", "VIEW stok pusat GFK", "VIEW rekap LPLPO GFK", "VIEW LPLPO satu Puskesmas GFK pkm-mantangai", "VIEW daftar SBBK GFK"} {
+	for _, want := range []string{
+		"VIEW beranda GFK",
+		"VIEW stok pusat GFK",
+		"VIEW formulir terima obat GFK",
+		"VIEW rekap LPLPO GFK",
+		"VIEW LPLPO satu Puskesmas GFK pkm-mantangai",
+		"VIEW daftar SBBK GFK",
+	} {
 		if !strings.Contains(jejak, want) {
 			t.Errorf("jejak tidak memuat %q", want)
 		}
+	}
+	if strings.Contains(jejak, "unit-tidak-ada-uji-audit") {
+		t.Error("jejak tidak boleh mencatat ID unit yang tidak ada (404)")
+	}
+}
+
+// Pesan sukses ?ok=1&nomor=... hanya tampil bila SBBK tersebut benar-benar tercatat.
+func TestSBBKPesanSuksesTidakDipalsukan(t *testing.T) {
+	b := siapkan(t)
+	code, body, _ := b.get(t, "/gfk/sbbk?ok=1&nomor=SBBK/PALSU/9999/0001")
+	if code != http.StatusOK {
+		t.Fatalf("GET palsu = %d", code)
+	}
+	if strings.Contains(body, "SBBK/PALSU/9999/0001 tersimpan") {
+		t.Error("nomor SBBK palsu tidak boleh menampilkan pesan sukses")
+	}
+	code, _, h := b.post(t, "/gfk/sbbk", url.Values{"tujuan": {"pkm-mantangai"}, "j_" + b.kfa: {"1"}})
+	if code != http.StatusSeeOther {
+		t.Fatalf("buat SBBK = %d", code)
+	}
+	u, err := url.Parse(h.Get("Location"))
+	if err != nil {
+		t.Fatalf("parse redirect: %v", err)
+	}
+	nomor := u.Query().Get("nomor")
+	code, body, _ = b.get(t, "/gfk/sbbk?ok=1&nomor="+url.QueryEscape(nomor))
+	if code != http.StatusOK || !strings.Contains(body, "SBBK "+nomor+" tersimpan") {
+		t.Errorf("nomor SBBK sah %q harus menampilkan pesan sukses (code=%d)", nomor, code)
 	}
 }
