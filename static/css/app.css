@@ -232,9 +232,9 @@ html[data-theme="dark"] .macos-dock { background: rgba(17, 24, 39, 0.85); }
 /* ---------- Login split-screen ---------- */
 .login-shell { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
 /* Panel kiri: ilustrasi Kapuas penuh setinggi layar, tetap di tempat saat panel kanan digulir. Gambar dipasang sebagai
-   latar hanya di layar lebar (lihat @media di bawah) agar HP tidak mengunduhnya. Latar teal tampil selama gambar dimuat. */
+   latar hanya di layar lebar (lihat @media di bawah: kebalikan persis dari batas HP 768 px, tanpa celah) agar HP tidak mengunduhnya. Latar teal tampil selama gambar dimuat. */
 .login-hero { position: sticky; top: 0; height: 100vh; align-self: start; background: linear-gradient(135deg, #0f766e 0%, #064e3b 100%); }
-@media (min-width: 769px) {
+@media not all and (max-width: 768px) {
   .login-hero { background: url("/static/img/login-kapuas.webp") 50% 50% / cover no-repeat, linear-gradient(135deg, #0f766e 0%, #064e3b 100%); }
 }
 html[data-theme="dark"] .login-hero { filter: brightness(0.82) saturate(0.9); }
