@@ -72,6 +72,7 @@ type Sessions struct {
 	mu     sync.Mutex
 	m      map[string]*Session
 	idle   time.Duration
+	umur   time.Duration // umur absolut sejak dibuat; aktivitas tidak memperpanjangnya
 	now    func() time.Time
 	simpan PenyimpanSesi
 	sentuh map[string]time.Time // ID sesi -> terakhir diperiksa ke database
@@ -81,9 +82,13 @@ type Sessions struct {
 // SelaSentuh adalah jarak antar-pemeriksaan sesi ke database.
 const SelaSentuh = time.Minute
 
+// UmurMaksimumSesi adalah umur absolut sesi sejak dibuat. Sesi berumur sama dengan atau lebih dari batas ini
+// kedaluwarsa walau pengguna terus aktif; pengguna harus masuk lagi.
+const UmurMaksimumSesi = 12 * time.Hour
+
 // NewSessions membuat penyimpan sesi dengan batas diam (idle timeout), 30 menit untuk petugas (AGENTS 3.7).
 func NewSessions(idle time.Duration) *Sessions {
-	return &Sessions{m: map[string]*Session{}, idle: idle, now: time.Now, sentuh: map[string]time.Time{}}
+	return &Sessions{m: map[string]*Session{}, idle: idle, umur: UmurMaksimumSesi, now: time.Now, sentuh: map[string]time.Time{}}
 }
 
 // PakaiPenyimpan menyambungkan penyimpan permanen. Dipanggil sekali saat server mulai.
@@ -189,7 +194,7 @@ func (s *Sessions) get(id string, sentuh bool) (Session, bool) {
 	if !ok {
 		return Session{}, false
 	}
-	if now.Sub(ss.Terakhir) > s.idle {
+	if s.kedaluwarsa(ss, now) {
 		s.buang(id)
 		return Session{}, false
 	}
@@ -213,6 +218,11 @@ func (s *Sessions) get(id string, sentuh bool) (Session, bool) {
 	}
 	ss.Terakhir = now
 	return *ss, true
+}
+
+// kedaluwarsa benar bila sesi melewati batas diam atau umur absolut (>= UmurMaksimumSesi sejak dibuat).
+func (s *Sessions) kedaluwarsa(ss *Session, now time.Time) bool {
+	return now.Sub(ss.Terakhir) > s.idle || now.Sub(ss.Dibuat) >= s.umur
 }
 
 // SetTahap mengubah tahap sesi (kosong = sesi penuh).
@@ -299,7 +309,7 @@ func (s *Sessions) Jumlah() int {
 func (s *Sessions) sapu() {
 	now := s.now()
 	for id, ss := range s.m {
-		if now.Sub(ss.Terakhir) > s.idle {
+		if s.kedaluwarsa(ss, now) {
 			delete(s.m, id)
 			delete(s.sentuh, id)
 		}

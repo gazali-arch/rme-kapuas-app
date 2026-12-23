@@ -1590,8 +1590,8 @@ func TestIsianFormulir10(t *testing.T) {
 	}
 }
 
-// TestFormulir15Kematian: kematian dari cara keluar "Meninggal"; kapus melihat identitas lengkap, admin1 dan Dinkes
-// (lingkup kabupaten) melihat identitas tersamar; Formulir 5 dapat dibuka.
+// TestFormulir15Kematian: kematian dari cara keluar "Meninggal"; kapus melihat identitas lengkap, admin1 melihat identitas tersamar
+// dan Dinkes ditolak (403); Formulir 5 dapat dibuka.
 func TestFormulir15Kematian(t *testing.T) {
 	srv := testServer(t)
 	lk := masuk(t, srv, "loket1")
@@ -1614,10 +1614,13 @@ func TestFormulir15Kematian(t *testing.T) {
 	if code != http.StatusOK || !strings.Contains(page, "Paulus Dummy") || !strings.Contains(page, "9999000000000008") || !strings.Contains(page, "I21.9") {
 		t.Fatalf("Formulir 15 kapus = %d, harus memuat identitas lengkap dan diagnosa", code)
 	}
-	for user, kueri := range map[string]string{"admin1": "", "dinkes1": "&lingkup=kab"} {
-		_, page, _ := masuk(t, srv, user).get(t, "/rme/laporan/formulir-15?bulan="+bulan+kueri, nil)
-		if strings.Contains(page, "Paulus Dummy") || strings.Contains(page, "9999000000000008") || !strings.Contains(page, "P*** D***") {
-			t.Errorf("%s harus melihat identitas tersamar", user)
+	_, page, _ = masuk(t, srv, "admin1").get(t, "/rme/laporan/formulir-15?bulan="+bulan, nil)
+	if strings.Contains(page, "Paulus Dummy") || strings.Contains(page, "9999000000000008") || !strings.Contains(page, "P*** D***") {
+		t.Errorf("admin1 harus melihat identitas tersamar")
+	}
+	for _, path := range []string{"/rme/laporan/formulir-15?bulan=" + bulan + "&lingkup=kab", "/rme/laporan/formulir-15.xlsx?bulan=" + bulan + "&lingkup=kab"} {
+		if code, page, _ := masuk(t, srv, "dinkes1").get(t, path, nil); code != http.StatusForbidden || strings.Contains(page, "Paulus Dummy") {
+			t.Errorf("dinkes1 %s = %d, want 403 tanpa identitas", path, code)
 		}
 	}
 	if code, _, _ := kp.get(t, "/rme/laporan/formulir-15.xlsx?bulan="+bulan, nil); code != http.StatusOK {

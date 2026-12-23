@@ -517,7 +517,11 @@ func (h *Handler) totpKirim(w http.ResponseWriter, r *http.Request) {
 				http.Redirect(w, r, "/login/rme", http.StatusSeeOther)
 				return
 			}
-			h.totpHalaman(w, r, sess, http.StatusBadRequest, pesanTOTP(err))
+			status := http.StatusBadRequest
+			if errors.Is(err, auth.ErrTOTPDiblokir) {
+				status = http.StatusTooManyRequests
+			}
+			h.totpHalaman(w, r, sess, status, pesanTOTP(err))
 			return
 		}
 		http.Redirect(w, r, auth.Landing(sess.Aktif.Peran), http.StatusSeeOther)
@@ -527,6 +531,9 @@ func (h *Handler) totpKirim(w http.ResponseWriter, r *http.Request) {
 }
 
 func pesanTOTP(err error) string {
+	if errors.Is(err, auth.ErrTOTPDiblokir) {
+		return auth.PesanTOTPDiblokir
+	}
 	if errors.Is(err, auth.ErrKodeTOTP) {
 		return "Kode tidak sesuai. Periksa jam di HP sudah benar, lalu ketik kode yang sedang tampil."
 	}

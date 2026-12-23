@@ -5,12 +5,14 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"log"
 	"math/big"
 	"regexp"
 	"slices"
 	"strings"
 
 	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -128,7 +130,8 @@ func TambahPeran(ctx context.Context, pool *pgxpool.Pool, username, peran, facil
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("tambah peran: %w", err)
 	}
-	return nil
+	// Penugasan disalin ke sesi saat masuk; akhiri sesi aktif agar peran baru berlaku dari sesi baru.
+	return akhiriSesiPenugasan(ctx, pool, username, "peran bertambah")
 }
 
 // Nonaktifkan menonaktifkan akun (pegawai mutasi). Akun tidak dihapus.
@@ -215,6 +218,21 @@ func TetapkanBidang(ctx context.Context, pool *pgxpool.Pool, username, bidang st
 	}
 	if n == 0 {
 		return ErrAkunTidakAda
+	}
+	// Bidang disalin ke sesi saat masuk; tanpa ini bidang lama berlaku sampai sesi habis.
+	return akhiriSesiPenugasan(ctx, pool, username, "bidang berubah")
+}
+
+// akhiriSesiPenugasan mengakhiri semua sesi akun (hapusSesiNama: tabel sesi di database, sehingga server yang
+// berjalan menolak sesi itu paling lama dalam SelaSentuh) dan mencatat jejak audit. Gagal mencatat jejak tidak
+// membatalkan pencabutan.
+func akhiriSesiPenugasan(ctx context.Context, pool *pgxpool.Pool, username, sebab string) error {
+	if err := hapusSesiNama(ctx, pool, username); err != nil {
+		return err
+	}
+	e := audit.Entri{Peran: "superadmin_it", Aksi: "REVOKE sesi akun (" + sebab + ")", Target: strings.TrimSpace(username)}
+	if err := (&audit.Postgres{Pool: pool}).Catat(ctx, e); err != nil {
+		log.Printf("jejak audit pencabutan sesi tidak tercatat: %v", err)
 	}
 	return nil
 }
