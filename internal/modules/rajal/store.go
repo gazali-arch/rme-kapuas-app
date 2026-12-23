@@ -200,6 +200,13 @@ func (s *Store) Simpan(vid, nama string, single map[string]string, multi map[str
 // (bukan dikosongkan). Penahanan terjadi di dalam kunci yang sama dengan penulisan, jadi tidak ada celah balapan
 // antara membaca nilai lama dan menyimpan.
 func (s *Store) SimpanTahan(vid, nama string, single map[string]string, multi map[string][]string, oleh audit.Pelaku, tahan []string) error {
+	return s.SimpanTahanLab(vid, nama, single, multi, oleh, tahan, nil)
+}
+
+// SimpanTahanLab seperti SimpanTahan. Bila tahanLab tidak nil, order lab (multi "lab") yang dinilai true oleh tahanLab
+// tidak dapat diubah lewat simpan ini: yang sudah tersimpan dipertahankan dan yang dikirim diabaikan. Dipakai bagi
+// sesi yang tidak berhak atas order lab sensitif (formulir tidak menampilkannya).
+func (s *Store) SimpanTahanLab(vid, nama string, single map[string]string, multi map[string][]string, oleh audit.Pelaku, tahan []string, tahanLab func(string) bool) error {
 	b, ok := bagian[nama]
 	if ok && nama == "akhir" {
 		b.fields = append(append([]string(nil), b.fields...), KodeIsianRujukan()...)
@@ -270,7 +277,21 @@ func (s *Store) SimpanTahan(vid, nama string, single map[string]string, multi ma
 			if slices.Contains(tahan, f) {
 				continue
 			}
-			e.Multi[f] = append([]string(nil), multi[f]...)
+			baru := append([]string(nil), multi[f]...)
+			if f == "lab" && tahanLab != nil {
+				baru = baru[:0]
+				for _, k := range multi[f] {
+					if !tahanLab(k) {
+						baru = append(baru, k)
+					}
+				}
+				for _, k := range e.Multi[f] {
+					if tahanLab(k) {
+						baru = append(baru, k)
+					}
+				}
+			}
+			e.Multi[f] = baru
 		}
 		return nil
 	})

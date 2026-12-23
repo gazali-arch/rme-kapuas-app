@@ -39,6 +39,25 @@ func (h *Handler) bolehHIVReq(r *http.Request, row loket.Baris, enc Encounter) b
 	return ok && bolehHIV(sess, row, enc)
 }
 
+// peranNakesPustu mengerjakan PoCT di titik layanan desa, termasuk PoCT sensitif (Anti-HIV), tanpa menjadi pemeriksa.
+const peranNakesPustu = "nakes_pustu"
+
+// bolehLabSensitif menentukan siapa yang melihat dan memesan order lab bertanda Sensitif di layar periksa: yang lolos
+// bolehHIV, dan nakes Pustu pada kunjungan titik layanan desa (ia sendiri yang mengerjakan PoCT-nya; tanpa
+// pengecualian ini Pustu tidak dapat memesan PoCT Anti-HIV). Hasil sensitifnya tetap "terbatas" baginya (bolehHIV).
+func bolehLabSensitif(sess auth.Session, row loket.Baris, enc Encounter) bool {
+	if bolehHIV(sess, row, enc) {
+		return true
+	}
+	return sess.Aktif.Peran == peranNakesPustu && auth.Boleh(sess.Aktif.Peran, auth.IzinPeriksa) && row.K.TitikLayanan != ""
+}
+
+// bolehLabSensitifReq menerapkan bolehLabSensitif pada sesi permintaan. Tanpa sesi ditolak.
+func (h *Handler) bolehLabSensitifReq(r *http.Request, row loket.Baris, enc Encounter) bool {
+	sess, ok := auth.FromContext(r.Context())
+	return ok && bolehLabSensitif(sess, row, enc)
+}
+
 // isianTBHIV adalah isian bagian TB yang memuat status HIV. Hanya yang lolos bolehHIV boleh melihat dan mengubahnya.
 var isianTBHIV = []string{"tb_hiv", "tb_hiv_edukasi_tgl"}
 
@@ -81,6 +100,10 @@ const (
 	TeksDxSensitif  = "Diagnosis sensitif"
 	TeksLabSensitif = "Hasil sensitif (terbatas)"
 	TeksResepHIV    = "Obat pada kunjungan ini tidak ditampilkan (terbatas)."
+	// SyaratResepTerbatas menggantikan syarat Selesaikan resep bagi yang tak berhak atas obat yang disembunyikan.
+	SyaratResepTerbatas = "Ada obat terbatas yang belum lengkap; minta dokter pemeriksa melengkapi."
+	// TeksLabSensitifAda menggantikan daftar order lab sensitif yang tersimpan, tanpa nama tes.
+	TeksLabSensitifAda = "Ada pemeriksaan sensitif (terbatas)"
 )
 
 // DxHIV menyatakan ada diagnosis HIV (kategori ICD-10 B20 sampai B24 dan Z21). Salinan laporan.DxHIV: paket laporan

@@ -36,7 +36,7 @@
 <section class="card soft-warn" role="alert" aria-labelledby="h-syarat">
   <h2 id="h-syarat">{{icon "info"}} Belum dapat diselesaikan</h2>
   <p class="small">Resep wajib lengkap agar Apotek tidak menebak dosis atau jumlah obat.</p>
-  <ul>{{range .Syarat}}<li>{{.}} <a href="#resep">Lengkapi resep</a></li>{{end}}</ul>
+  <ul>{{range .Syarat}}<li>{{.}}{{if not $.SyaratTerbatas}} <a href="#resep">Lengkapi resep</a>{{end}}</li>{{end}}</ul>
 </section>
 {{end}}
 
@@ -516,6 +516,7 @@
   <form method="post" action="/rme/poli/{{.B.K.ID}}/simpan/penunjang" data-autosave><fieldset class="fs" {{if .Kunci}}disabled{{end}}>
     <p class="form-label">{{if .B.K.TitikLayanan}}Pemeriksaan laboratorium PoCT{{else}}Order laboratorium{{end}} {{template "ss"}}</p>
     <div class="cek-grid">{{range .Lab}}<label class="check"><input type="checkbox" name="lab" value="{{.Nilai}}" {{if .On}}checked{{end}}> {{.Label}}</label>{{end}}</div>
+    {{if .LabSamar}}<p class="muted small">{{icon "lock"}} Ada pemeriksaan sensitif (terbatas)</p>{{end}}
     {{if .B.K.TitikLayanan}}<p class="muted small">{{icon "info"}} Pustu mengerjakan pemeriksaan PoCT sendiri. Pemeriksaan lain: rujuk pasien atau spesimennya ke Puskesmas.</p>{{end}}
     <label class="form-label" for="penunjang_ket">Catatan penunjang lain (radiologi, EKG)</label>
     <textarea class="form-input" id="penunjang_ket" name="penunjang_ket" rows="2">{{index .F "penunjang_ket"}}</textarea>
