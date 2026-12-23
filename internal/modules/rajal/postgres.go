@@ -26,11 +26,13 @@ type isi struct {
 	Templates []string            `json:"template,omitempty"`
 	TTD       *TandaTangan        `json:"tanda_tangan,omitempty"`
 	Tindakan  []Tindakan          `json:"tindakan,omitempty"`
+	// PemeriksaID memuat UserID dokter pemeriksa; field baru di jsonb, tanpa migrasi (data lama kosong).
+	PemeriksaID string `json:"pemeriksa_id,omitempty"`
 }
 
 // SimpanPemeriksaan menyisipkan atau memperbarui pemeriksaan. Database menolak perubahan bila sudah selesai.
 func (pg *Postgres) SimpanPemeriksaan(ctx context.Context, e Encounter, visitedAt time.Time) error {
-	b, err := json.Marshal(isi{e.Fields, e.Multi, e.Dx, e.Resep, e.Diabaikan, e.Templates, e.TTD, e.Tindakan})
+	b, err := json.Marshal(isi{e.Fields, e.Multi, e.Dx, e.Resep, e.Diabaikan, e.Templates, e.TTD, e.Tindakan, e.PemeriksaID})
 	if err != nil {
 		return fmt.Errorf("kodekan pemeriksaan %s: %w", e.VID, err)
 	}
@@ -63,6 +65,7 @@ func (pg *Postgres) MuatPemeriksaan(ctx context.Context, sejak time.Time) ([]Enc
 		}
 		e.Fields, e.Multi, e.Dx, e.Resep, e.Diabaikan, e.Templates, e.TTD = x.Fields, x.Multi, x.Dx, x.Resep, x.Diabaikan, x.Templates, x.TTD
 		e.Tindakan = x.Tindakan
+		e.PemeriksaID = x.PemeriksaID
 		if r.SelesaiAt != nil {
 			e.SelesaiAt = *r.SelesaiAt
 		}
@@ -100,7 +103,7 @@ func (pg *Postgres) RiwayatLama(ctx context.Context, pasienID string, sejak, sam
 			return nil, fmt.Errorf("baca isi pemeriksaan %s: %w", r.ID, err)
 		}
 		a.E = Encounter{VID: r.ID, Fields: x.Fields, Multi: x.Multi, Dx: x.Dx, Resep: x.Resep, Diabaikan: x.Diabaikan,
-			Templates: x.Templates, TTD: x.TTD, Tindakan: x.Tindakan, Selesai: r.Selesai}
+			Templates: x.Templates, TTD: x.TTD, Tindakan: x.Tindakan, PemeriksaID: x.PemeriksaID, Selesai: r.Selesai}
 		if a.E.Fields == nil {
 			a.E.Fields = map[string]string{}
 		}

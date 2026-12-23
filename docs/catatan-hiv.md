@@ -46,6 +46,8 @@ R1 invalid diulang, dan hasil ulangnya menggantikan R1 (skenario Postman "R1 Inv
 
 ## Data sensitif
 
+Akses bagian HIV dibatasi: hanya dokter pemeriksa kunjungan atau petugas Poli TB (lihat `docs/catatan-akses-hiv.md`).
+
 Isian `hiv_*` hanya dibaca layar pemeriksaan, yang hanya terbuka untuk peran pemeriksa. Isian ini tidak dibaca oleh:
 - rekam medis ringkas;
 - layar dan daftar kader Posyandu;
