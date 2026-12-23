@@ -537,12 +537,12 @@ func (h *Handler) lplpoCSV(w http.ResponseWriter, r *http.Request) {
 	if l.Berjalan {
 		periode += " (sementara, bulan berjalan)"
 	}
-	_ = c.Write([]string{"LPLPO", b.Unit.Nama, periode})
-	_ = c.Write([]string{"Parameter", "versi " + l.Parameter.Versi, "waktu tunggu " + strconv.Itoa(l.Parameter.WaktuTunggu) + " bulan", "stok pengaman " + strconv.Itoa(l.Parameter.PengamanPersen) + "%"})
+	_ = c.Write([]string{"LPLPO", aman(b.Unit.Nama), aman(periode)})
+	_ = c.Write([]string{"Parameter", aman("versi " + l.Parameter.Versi), "waktu tunggu " + strconv.Itoa(l.Parameter.WaktuTunggu) + " bulan", "stok pengaman " + strconv.Itoa(l.Parameter.PengamanPersen) + "%"})
 	_ = c.Write(lplpoHeader)
 	it := strconv.Itoa
 	for i, x := range l.Baris {
-		_ = c.Write([]string{it(i + 1), x.KFA, aman(x.Nama), it(x.Awal), it(x.Terima), it(x.Persediaan), it(x.Pakai), it(x.Rusak), it(x.Koreksi), it(x.Sisa), it(x.Optimum), it(x.Permintaan)})
+		_ = c.Write([]string{it(i + 1), aman(x.KFA), aman(x.Nama), it(x.Awal), it(x.Terima), it(x.Persediaan), it(x.Pakai), it(x.Rusak), it(x.Koreksi), it(x.Sisa), it(x.Optimum), it(x.Permintaan)})
 	}
 	c.Flush()
 	if err := c.Error(); err != nil {
@@ -669,9 +669,12 @@ func buatLPLPOXLSX(l LPLPO, namaUnit string) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// aman mencegah injeksi rumus spreadsheet (CSV injection): sel yang diawali = + - @ diberi tanda kutip tunggal.
+// aman mencegah injeksi rumus spreadsheet (CSV injection): sel yang diawali = + - @ serta tab, CR, dan LF diberi tanda kutip tunggal.
 func aman(s string) string {
-	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+	// Awalan pemicu rumus: = + - @ serta tab, CR, dan LF. Hanya spasi ASCII di depan yang dilewati (agar " =1+1" tetap ditangani); spasi Unicode seperti NBSP tidak, karena
+	// spreadsheet tidak menafsirkannya sebagai awal rumus.
+	t := strings.TrimLeft(s, " ")
+	if t != "" && strings.ContainsRune("=+-@\t\r\n", rune(t[0])) {
 		return "'" + s
 	}
 	return s

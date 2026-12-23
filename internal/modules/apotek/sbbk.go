@@ -70,6 +70,11 @@ type PermintaanSBBK struct {
 // Katalog mengembalikan katalog obat yang dipakai Store (untuk formulir penerimaan dan pencarian obat).
 func (s *Store) Katalog() *rajal.Catalog { return s.rj.Cat }
 
+func salinSBBK(x SBBK) SBBK {
+	x.Item = append([]ItemSBBK(nil), x.Item...)
+	return x
+}
+
 // SBBKTerbaru mengembalikan SBBK yang dimuat di memori (terbaru lebih dulu). Bila tujuan tidak kosong, hanya SBBK
 // ke Puskesmas itu.
 func (s *Store) SBBKTerbaru(tujuan string, batas int) []SBBK {
@@ -78,7 +83,7 @@ func (s *Store) SBBKTerbaru(tujuan string, batas int) []SBBK {
 	var out []SBBK
 	for i := len(s.sbbk) - 1; i >= 0 && len(out) < batas; i-- {
 		if tujuan == "" || s.sbbk[i].Tujuan == tujuan {
-			out = append(out, *s.sbbk[i])
+			out = append(out, salinSBBK(*s.sbbk[i]))
 		}
 	}
 	return out
@@ -90,7 +95,7 @@ func (s *Store) SBBKByNomor(nomor string) (SBBK, bool) {
 	defer s.mu.Unlock()
 	for _, x := range s.sbbk {
 		if x.Nomor == nomor {
-			return *x, true
+			return salinSBBK(*x), true
 		}
 	}
 	return SBBK{}, false
@@ -184,10 +189,10 @@ func (s *Store) KirimSBBK(ctx context.Context, q PermintaanSBBK, oleh audit.Pela
 		}
 		s.catatMutasi(Mutasi{Unit: q.Tujuan, Waktu: now, KFA: it.KFA, Nama: it.Nama, Batch: it.Batch, Jumlah: it.Jumlah, Jenis: JenisMasuk, Oleh: q.OlehNama, Keterangan: ket + " dari " + q.Asal})
 	}
-	cp := sb
+	cp := salinSBBK(sb)
 	s.sbbk = append(s.sbbk, &cp)
 	s.rj.Lk.Catat(oleh, "CREATE SBBK", fmt.Sprintf("%s ke %s %d satuan", sb.Nomor, q.Tujuan, sb.Total()))
-	return sb, nil
+	return salinSBBK(sb), nil
 }
 
 func nomorSBBK(tahun, urut int) string { return fmt.Sprintf("SBBK/GFK/%d/%04d", tahun, urut) }
