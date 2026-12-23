@@ -86,3 +86,88 @@ func TestNilaiEmpatDimensi(t *testing.T) {
 		t.Error("balita tanpa NIK dengan data ibu kandung seharusnya lengkap")
 	}
 }
+
+// Uraian tanpa No. RM hanya memuat jumlah catatan lain; skor tidak berubah.
+func TestUraianTanpaRM(t *testing.T) {
+	now := time.Date(2026, 5, 20, 9, 0, 0, 0, loket.WIB)
+	lahir := time.Date(1990, 1, 1, 0, 0, 0, 0, loket.WIB)
+	mk := func(id, rm string) Individu {
+		return Individu{P: loket.Pasien{ID: id, NoRM: rm, Nama: "X", JK: "P", TglLahir: lahir, Alamat: "a", Desa: "d", NIK: "9999000000000000", NoBPJS: "0009990000000"}, Layanan: []time.Time{now}}
+	}
+	xs := []Individu{mk("P-1", "RM-1"), mk("P-2", "RM-2"), mk("P-3", "RM-3")}
+	h := Nilai(xs, ambang(t), now)
+	// Nilai tetap: semua individu ganda (keunikan 0), identitas lain lengkap dan sesuai.
+	tetap := map[string]int{Keunikan: 0, Kelengkapan: 1000, Akurasi: 1000, Validitas: 1000}
+	for dim, want := range tetap {
+		if s := skor(h, dim); s.Permil != want {
+			t.Errorf("skor %s = %d, want %d", dim, s.Permil, want)
+		}
+	}
+	// Menghapus Lain dari temuan tidak boleh mengubah skor (Lain hanya memengaruhi uraian).
+	h2 := Nilai(xs, ambang(t), now)
+	for i := range h2.Masalah {
+		h2.Masalah[i].Lain = 0
+	}
+	for dim, want := range tetap {
+		if s := skor(h2, dim); s.Permil != want {
+			t.Errorf("skor %s tanpa Lain = %d, want %d", dim, s.Permil, want)
+		}
+	}
+	n := 0
+	for _, m := range h.Masalah {
+		if m.Dimensi != Keunikan {
+			continue
+		}
+		n++
+		if m.Lain != 2 || !strings.Contains(m.UraianTanpaRM(), "sama dengan 2 catatan lain") || strings.Contains(m.UraianTanpaRM(), "RM-") {
+			t.Errorf("uraian tanpa RM salah: %+v -> %q", m, m.UraianTanpaRM())
+		}
+		if !strings.Contains(m.Uraian, "RM-") {
+			t.Errorf("uraian Puskesmas harus tetap memuat No. RM: %q", m.Uraian)
+		}
+	}
+	if n != 3 {
+		t.Errorf("temuan keunikan = %d, want 3", n)
+	}
+}
+
+// Kasus Lain==1 (dua catatan saling ganda) dan agregasi beberapa jenis temuan.
+func TestLainSatuDanJenisTemuan(t *testing.T) {
+	now := time.Date(2026, 5, 20, 9, 0, 0, 0, loket.WIB)
+	lahir := time.Date(1990, 1, 1, 0, 0, 0, 0, loket.WIB)
+	mk := func(id, rm, nik, alamat string) Individu {
+		return Individu{P: loket.Pasien{ID: id, NoRM: rm, Nama: "X", JK: "P", TglLahir: lahir, Alamat: alamat, Desa: "d", NIK: nik, NoBPJS: ""}, Layanan: []time.Time{now}}
+	}
+	h := Nilai([]Individu{
+		mk("P-1", "RM-1", "9999000000000001", "a"),
+		mk("P-2", "RM-2", "9999000000000001", ""), // ganda NIK + alamat kosong
+		mk("P-3", "RM-3", "9999000000000003", ""), // alamat kosong
+	}, ambang(t), now)
+	jenis := map[string]int{}
+	for _, m := range h.Masalah {
+		jenis[m.Dimensi+"|"+m.JenisTemuan()]++
+		if m.Dimensi == Keunikan {
+			if m.Lain != 1 {
+				t.Errorf("Lain = %d, want 1: %+v", m.Lain, m)
+			}
+			if got := m.UraianTanpaRM(); !strings.Contains(got, "sama dengan 1 catatan lain") || strings.Contains(got, "RM-") {
+				t.Errorf("uraian tanpa RM = %q", got)
+			}
+			if got := m.JenisTemuan(); strings.ContainsAny(got, "0123456789") || strings.Contains(got, "RM-") {
+				t.Errorf("jenis temuan tidak boleh memuat angka atau No. RM: %q", got)
+			}
+		}
+	}
+	if jenis[Keunikan+"|NIK atau No. BPJS dipakai lebih dari satu catatan"] != 2 {
+		t.Errorf("agregat keunikan = %v, want 2", jenis)
+	}
+	alamat := 0
+	for k, n := range jenis {
+		if strings.HasPrefix(k, Kelengkapan+"|") && strings.Contains(k, "alamat") {
+			alamat += n
+		}
+	}
+	if alamat != 2 || len(jenis) < 2 {
+		t.Errorf("agregat jenis temuan = %v, want 2 temuan alamat dan lebih dari satu jenis", jenis)
+	}
+}

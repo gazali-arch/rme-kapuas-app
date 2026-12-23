@@ -90,6 +90,24 @@ func (s Skor) Persen() string {
 // Masalah adalah satu temuan per individu untuk diperbaiki di Loket (tanpa nama atau NIK).
 type Masalah struct {
 	PasienID, NoRM, Dimensi, Uraian string
+	// Lain adalah jumlah catatan lain yang memakai NIK/No. BPJS yang sama (hanya untuk temuan keunikan).
+	Lain int
+}
+
+// UraianTanpaRM mengembalikan uraian tanpa No. RM catatan lain: relasi antar-catatan hanya berupa jumlah.
+func (m Masalah) UraianTanpaRM() string {
+	if m.Lain > 0 {
+		return "NIK atau No. BPJS sama dengan " + strconv.Itoa(m.Lain) + " catatan lain; periksa dan gabungkan bila orang yang sama"
+	}
+	return m.Uraian
+}
+
+// JenisTemuan mengembalikan uraian umum (tanpa No. RM maupun jumlah) untuk agregasi per jenis temuan.
+func (m Masalah) JenisTemuan() string {
+	if m.Lain > 0 {
+		return "NIK atau No. BPJS dipakai lebih dari satu catatan"
+	}
+	return m.Uraian
 }
 
 // Hasil adalah penilaian satu periode.
@@ -141,6 +159,9 @@ func Nilai(xs []Individu, a Ambang, now time.Time) Hasil {
 	tambah := func(p loket.Pasien, dimensi, uraian string) {
 		h.Masalah = append(h.Masalah, Masalah{PasienID: p.ID, NoRM: p.NoRM, Dimensi: dimensi, Uraian: uraian})
 	}
+	tambahGanda := func(p loket.Pasien, uraian string, lain int) {
+		h.Masalah = append(h.Masalah, Masalah{PasienID: p.ID, NoRM: p.NoRM, Dimensi: Keunikan, Uraian: uraian, Lain: lain})
+	}
 
 	// Keunikan: variabel unik (NIK, No. BPJS) tidak dimiliki lebih dari satu catatan individu.
 	nik, bpjs := map[string][]int{}, map[string][]int{}
@@ -167,7 +188,7 @@ func Nilai(xs []Individu, a Ambang, now time.Time) Hasil {
 							lain = append(lain, xs[j].P.NoRM)
 						}
 					}
-					tambah(xs[i].P, Keunikan, "NIK atau No. BPJS sama dengan "+strings.Join(lain, ", ")+"; periksa dan gabungkan bila orang yang sama")
+					tambahGanda(xs[i].P, "NIK atau No. BPJS sama dengan "+strings.Join(lain, ", ")+"; periksa dan gabungkan bila orang yang sama", len(lain))
 				}
 			}
 		}

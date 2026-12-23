@@ -25,7 +25,15 @@
 </section>
 <section class="card" aria-labelledby="h-perbaikan">
   <h2 id="h-perbaikan">Perlu diperbaiki</h2>
-  {{if .Perbaikan}}
+  {{if .Kab}}
+  {{if .Agregat}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>Dimensi</th><th>Jenis temuan</th><th>Jumlah temuan</th></tr></thead>
+    <tbody>{{range .Agregat}}<tr><td>{{.Dimensi}}</td><td class="small">{{.Jenis}}</td><td class="num">{{.Jumlah}}</td></tr>{{end}}</tbody>
+  </table>
+  <p class="muted small">Ringkasan temuan untuk {{.Unit.Nama}} per jenis temuan, tanpa No. RM. Tindak lanjut perbaikan dilakukan Puskesmas.</p>
+  {{else}}<div class="empty">{{icon "badge-check"}}<p>Tidak ada temuan pada {{.Periode}}.</p><a class="btn btn-outline" href="/rme/laporan">Kembali ke laporan</a></div>{{end}}
+  {{else if .Perbaikan}}
   <table class="lk-tbl compact">
     <thead><tr><th>No. RM</th><th>Temuan</th><th><span class="sr">Aksi</span></th></tr></thead>
     <tbody>{{range .Perbaikan}}<tr>

@@ -68,6 +68,25 @@ type page struct {
 	// Masalah dikelompokkan per individu untuk tabel perbaikan.
 	Perbaikan []barisPerbaikan
 	Boleh     bool // peran aktif boleh membuka data pasien di Loket
+	// Agregat dipakai peran lingkup kabupaten (Dinkes): per jenis temuan, tanpa No. RM.
+	Agregat []barisAgregat
+	Kab     bool
+}
+
+type barisAgregat struct {
+	Dimensi, Jenis string
+	Jumlah         int
+}
+
+// lingkupKab: peran lingkup kabupaten (Dinkes) tanpa izin identitas hanya melihat agregat tanpa No. RM.
+// Tanpa sesi dianggap agregat (fail-closed) agar No. RM tidak pernah tampil tanpa peran yang jelas.
+// Yang dinilai tetap satu unit (auth.UnitID); "agregat" hanya menunjuk bentuk tampilan.
+func lingkupKab(r *http.Request) bool {
+	sess, ok := auth.FromContext(r.Context())
+	if !ok {
+		return true
+	}
+	return auth.Boleh(sess.Aktif.Peran, auth.IzinLaporanKab) && !auth.Boleh(sess.Aktif.Peran, auth.IzinIdentitas)
 }
 
 type barisPerbaikan struct {
@@ -122,6 +141,34 @@ func (h *Handler) halaman(w http.ResponseWriter, r *http.Request) {
 	awal, akhir, pil := bulan(r.URL.Query().Get("bulan"), d.Now)
 	d.Periode, d.Bulan, d.Pilihan = labelBulan(awal), awal.Format("2006-01"), pil
 	d.H = Nilai(Kumpulkan(h.lk, h.pos, u, awal, akhir), h.ambang, d.Now)
+	kab := lingkupKab(r)
+	tampilan := "penuh"
+	if kab {
+		tampilan = "agregat"
+	}
+	// Target jejak: id unit yang dinilai, bentuk tampilan, dan bulan saja (tanpa No. RM, nama, atau NIK).
+	h.lk.Catat(auth.PelakuDari(r, "laporan"), "VIEW laporan kualitas data", u.ID+" tampilan="+tampilan+" "+d.Bulan)
+	if kab {
+		d.Kab = true
+		agg := map[[2]string]*barisAgregat{}
+		for _, m := range d.H.Masalah {
+			k := [2]string{m.Dimensi, m.JenisTemuan()}
+			if agg[k] == nil {
+				agg[k] = &barisAgregat{Dimensi: m.Dimensi, Jenis: m.JenisTemuan()}
+			}
+			agg[k].Jumlah++
+		}
+		for _, b := range agg {
+			d.Agregat = append(d.Agregat, *b)
+		}
+		sort.Slice(d.Agregat, func(i, j int) bool {
+			if d.Agregat[i].Dimensi != d.Agregat[j].Dimensi {
+				return d.Agregat[i].Dimensi < d.Agregat[j].Dimensi
+			}
+			return d.Agregat[i].Jenis < d.Agregat[j].Jenis
+		})
+		d.H.Masalah = nil
+	}
 	per := map[string]*barisPerbaikan{}
 	for _, m := range d.H.Masalah {
 		b, ok := per[m.PasienID]
