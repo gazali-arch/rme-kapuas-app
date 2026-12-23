@@ -47,8 +47,8 @@ func krSensitif(b loket.Baris, e rajal.Encounter) bool {
 // Baris sensitif: nama memakai loket.SamarkanNamaAwal (3 karakter awal; nama pendek tetap tertutup sebagian), alasan
 // "pantau minum obat" diganti teks generik. Baris lain: nama lengkap bila identitas (Kapus), selain itu penyamaran
 // lama (inisial). Ringkasan jumlah, urutan, dan banyak baris tidak berubah, sehingga tidak ada angka khusus baris
-// tersamar. VID dan PasienID dikosongkan. Sensitif harus sudah dihitung pemanggil (termasuk riwayat pasien; HIV tidak
-// bisa dinilai di sini karena laporan.DxHIV ada di paket yang mengimpor pws). Rekap asli tidak diubah.
+// tersamar. VID dan PasienID dikosongkan. Sensitif harus sudah dihitung pemanggil (termasuk riwayat pasien; HIV dan jiwa berat tidak
+// bisa dinilai di sini karena laporan.DxHIV dan laporan.DxJiwaBerat ada di paket yang mengimpor pws). Rekap asli tidak diubah.
 func SamarkanRekap(r RekapMinggu, identitas bool) RekapMinggu {
 	baris := make([]BarisMinggu, len(r.Baris))
 	for i, b := range r.Baris {
