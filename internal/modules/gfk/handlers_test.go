@@ -157,11 +157,15 @@ func TestSBBKAlurHTTP(t *testing.T) {
 		"jumlah di atas":   {url.Values{"tujuan": {tujuan}, "j_" + b.kfa: {"100001"}}, "1 sampai 100.000"},
 		"stok kurang":      {url.Values{"tujuan": {tujuan}, "j_" + b.kfa: {strconv.Itoa(sebelumGFK + 1)}}, "Stok GFK tidak cukup"},
 		"puskesmas asing":  {url.Values{"tujuan": {"pkm-gaib"}, "j_" + b.kfa: {"1"}}, "Pilih Puskesmas tujuan"},
-		"obat tak dikenal": {url.Values{"tujuan": {tujuan}, "j_00000000": {"1"}}, "Stok GFK tidak cukup"},
+		"obat tak dikenal": {url.Values{"tujuan": {tujuan}, "j_00000000": {"1"}}, "Pilih obat dari katalog"},
+		"kunci html":       {url.Values{"tujuan": {tujuan}, "j_<script>alert(1)</script>": {"1"}}, "Pilih obat dari katalog"},
 	} {
 		code, body, _ := b.post(t, "/gfk/sbbk", f.form)
 		if code != http.StatusUnprocessableEntity || !strings.Contains(body, f.want) {
 			t.Errorf("%s = %d, harus 422 dengan %q", nama, code, f.want)
+		}
+		if strings.Contains(body, "<script>alert(1)</script>") || strings.Contains(body, "&lt;script&gt;alert(1)&lt;/script&gt;") {
+			t.Errorf("%s tidak boleh memantulkan kunci form HTML ke layar", nama)
 		}
 	}
 	if b.stokGFK() != sebelumGFK || b.stokPkm(tujuan) != sebelumPkm {
@@ -173,22 +177,34 @@ func TestTerimaDanKoreksiHTTP(t *testing.T) {
 	b := siapkan(t)
 	ed := b.lk.Now().AddDate(1, 0, 0).Format("2006-01-02")
 	awal := b.stokGFK()
-	code, _, h := b.post(t, "/gfk/stok/terima", url.Values{"kfa": {b.kfa}, "batch": {"uji-1"}, "ed": {ed}, "jumlah": {"250"}, "sumber": {"Pengadaan BLUD"}, "dokumen": {"FKT-1"}})
+	code, _, h := b.post(t, "/gfk/stok/terima", url.Values{"kfa": {b.kfa}, "batch": {"uji-1"}, "ed": {ed}, "jumlah": {"250"}, "sumber": {"Pengadaan BLUD"}, "dokumen": {"<b>FKT-1</b>"}})
 	if code != http.StatusSeeOther || h.Get("Location") != "/gfk/stok?ok=terima" || b.stokGFK() != awal+250 {
 		t.Fatalf("terima = %d %q stok %d (want %d)", code, h.Get("Location"), b.stokGFK(), awal+250)
 	}
-	// Kedaluwarsa, batch salah, jumlah di luar batas: ditolak tanpa mengubah stok.
+	if _, body, _ := b.get(t, "/gfk/stok/terima?q="+url.QueryEscape("<script>x</script>")); strings.Contains(body, "<script>x</script>") || !strings.Contains(body, "&lt;script&gt;x&lt;/script&gt;") {
+		t.Error("query pencarian q harus di-escape HTML")
+	}
+	if _, body, _ := b.get(t, "/gfk/stok"); strings.Contains(body, "<b>FKT-1</b>") || !strings.Contains(body, "&lt;b&gt;FKT-1&lt;/b&gt;") {
+		t.Error("dokumen penerimaan harus di-escape HTML")
+	}
+	// Kedaluwarsa, format ED, batch salah, jumlah di luar batas: ditolak tanpa mengubah stok.
 	kemarin := b.lk.Now().AddDate(0, 0, -1).Format("2006-01-02")
-	for nama, f := range map[string]url.Values{
-		"ED lewat":     {"kfa": {b.kfa}, "batch": {"UJI-2"}, "ed": {kemarin}, "jumlah": {"1"}, "sumber": {"Hibah/program"}},
-		"batch salah":  {"kfa": {b.kfa}, "batch": {"!!"}, "ed": {ed}, "jumlah": {"1"}, "sumber": {"Hibah/program"}},
-		"jumlah nol":   {"kfa": {b.kfa}, "batch": {"UJI-3"}, "ed": {ed}, "jumlah": {"0"}, "sumber": {"Hibah/program"}},
-		"jumlah besar": {"kfa": {b.kfa}, "batch": {"UJI-3"}, "ed": {ed}, "jumlah": {"100001"}, "sumber": {"Hibah/program"}},
-		"tanpa sumber": {"kfa": {b.kfa}, "batch": {"UJI-3"}, "ed": {ed}, "jumlah": {"1"}},
-		"tanpa obat":   {"kfa": {""}, "batch": {"UJI-3"}, "ed": {ed}, "jumlah": {"1"}, "sumber": {"Hibah/program"}},
+	for nama, tc := range map[string]struct {
+		form url.Values
+		want string
+	}{
+		"kosong semua":  {url.Values{}, "Pilih obat dari katalog"},
+		"tanpa obat ED": {url.Values{"kfa": {""}, "batch": {"UJI-3"}, "ed": {""}, "jumlah": {"1"}, "sumber": {"Hibah/program"}}, "Pilih obat dari katalog"},
+		"ED format":     {url.Values{"kfa": {b.kfa}, "batch": {"UJI-2"}, "ed": {"32-13-2099"}, "jumlah": {"1"}, "sumber": {"Hibah/program"}}, "YYYY-MM-DD"},
+		"ED lewat":      {url.Values{"kfa": {b.kfa}, "batch": {"UJI-2"}, "ed": {kemarin}, "jumlah": {"1"}, "sumber": {"Hibah/program"}}, "sudah lewat"},
+		"batch salah":   {url.Values{"kfa": {b.kfa}, "batch": {"!!"}, "ed": {ed}, "jumlah": {"1"}, "sumber": {"Hibah/program"}}, "Nomor batch"},
+		"jumlah nol":    {url.Values{"kfa": {b.kfa}, "batch": {"UJI-3"}, "ed": {ed}, "jumlah": {"0"}, "sumber": {"Hibah/program"}}, "1 sampai 100.000"},
+		"jumlah besar":  {url.Values{"kfa": {b.kfa}, "batch": {"UJI-3"}, "ed": {ed}, "jumlah": {"100001"}, "sumber": {"Hibah/program"}}, "1 sampai 100.000"},
+		"tanpa sumber":  {url.Values{"kfa": {b.kfa}, "batch": {"UJI-3"}, "ed": {ed}, "jumlah": {"1"}}, "Pilih sumber"},
+		"tanpa obat":    {url.Values{"kfa": {""}, "batch": {"UJI-3"}, "ed": {ed}, "jumlah": {"1"}, "sumber": {"Hibah/program"}}, "Pilih obat dari katalog"},
 	} {
-		if code, _, _ := b.post(t, "/gfk/stok/terima", f); code != http.StatusUnprocessableEntity {
-			t.Errorf("%s = %d, want 422", nama, code)
+		if code, body, _ := b.post(t, "/gfk/stok/terima", tc.form); code != http.StatusUnprocessableEntity || !strings.Contains(body, tc.want) {
+			t.Errorf("%s = %d, want 422 dengan %q", nama, code, tc.want)
 		}
 	}
 	if b.stokGFK() != awal+250 {
@@ -201,11 +217,23 @@ func TestTerimaDanKoreksiHTTP(t *testing.T) {
 			id = x.ID
 		}
 	}
-	if code, _, _ := b.post(t, "/gfk/stok/"+strconv.FormatInt(id, 10)+"/koreksi", url.Values{"jenis": {"KOREKSI"}, "fisik": {"240"}, "alasan": {"stok opname"}}); code != http.StatusSeeOther || b.stokGFK() != awal+240 {
+	if code, _, _ := b.post(t, "/gfk/stok/"+strconv.FormatInt(id, 10)+"/koreksi", url.Values{"jenis": {"KOREKSI"}, "fisik": {"240"}, "alasan": {"stok opname <i>ok</i>"}}); code != http.StatusSeeOther || b.stokGFK() != awal+240 {
 		t.Errorf("koreksi = %d stok %d (want %d)", code, b.stokGFK(), awal+240)
+	}
+	if _, body, _ := b.get(t, "/gfk/stok"); strings.Contains(body, "<i>ok</i>") || !strings.Contains(body, "&lt;i&gt;ok&lt;/i&gt;") {
+		t.Error("alasan koreksi harus di-escape HTML")
 	}
 	if code, body, _ := b.post(t, "/gfk/stok/"+strconv.FormatInt(id, 10)+"/koreksi", url.Values{"jenis": {"KOREKSI"}, "fisik": {"x"}, "alasan": {"stok opname"}}); code != http.StatusUnprocessableEntity || !strings.Contains(body, "Jumlah fisik harus") {
 		t.Errorf("koreksi tak sah = %d", code)
+	}
+	if code, body, _ := b.post(t, "/gfk/stok/"+strconv.FormatInt(id, 10)+"/koreksi", url.Values{"jenis": {"HAPUS"}, "fisik": {"1"}, "alasan": {"uji jenis"}}); code != http.StatusUnprocessableEntity || !strings.Contains(body, "Pilih jenis koreksi stok yang sah") {
+		t.Errorf("jenis koreksi asing = %d", code)
+	}
+	if code, body, _ := b.post(t, "/gfk/stok/bukan-angka/koreksi", url.Values{"jenis": {"KOREKSI"}, "fisik": {"1"}, "alasan": {"uji id"}}); code != http.StatusUnprocessableEntity || !strings.Contains(body, "Batch tidak ditemukan") {
+		t.Errorf("id koreksi bukan angka = %d", code)
+	}
+	if b.stokGFK() != awal+240 {
+		t.Errorf("koreksi gagal tidak boleh mengubah stok: %d", b.stokGFK())
 	}
 	// Radar: batch contoh kedaluwarsa tidak dikirim dan tidak dihitung di ringkasan SBBK.
 	if _, body, _ := b.get(t, "/gfk"); !strings.Contains(body, "Radar kedaluwarsa") {
