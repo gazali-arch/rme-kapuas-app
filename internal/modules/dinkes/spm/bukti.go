@@ -89,7 +89,11 @@ func (h Hasil) MarshalJSON() ([]byte, error) {
 	if h.baris == nil {
 		return []byte("[]"), nil
 	}
-	return json.Marshal(h.baris)
+	b, err := json.Marshal(h.baris)
+	if err != nil {
+		return nil, fmt.Errorf("spm: menyerialisasi hasil: %w", err)
+	}
+	return b, nil
 }
 
 // siapkan memvalidasi dan mengubah baris sumber untuk tepat satu indikator.
@@ -181,7 +185,7 @@ func pencatatNil(p Pencatat) bool {
 		return true
 	}
 	switch v := reflect.ValueOf(p); v.Kind() {
-	case reflect.Ptr, reflect.Map, reflect.Func, reflect.Slice, reflect.Chan, reflect.Interface:
+	case reflect.Pointer, reflect.Map, reflect.Func, reflect.Slice, reflect.Chan, reflect.Interface:
 		return v.IsNil()
 	}
 	return false
@@ -194,7 +198,10 @@ func panggilCatat(p Pencatat, aksi, target string) (err error) {
 			err = errors.New("spm: pencatat audit gagal tak terduga")
 		}
 	}()
-	return p.Catat(aksi, target)
+	if err := p.Catat(aksi, target); err != nil {
+		return fmt.Errorf("spm: mencatat audit: %w", err)
+	}
+	return nil
 }
 
 func bersihAuditField(nama, v string) error {
