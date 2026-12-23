@@ -34,8 +34,19 @@ func SecurityHeaders(next http.Handler) http.Handler {
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("Permissions-Policy", "geolocation=(), camera=(), microphone=()")
 		h.Set("X-Frame-Options", "DENY")
+		if !bolehDiCache(r.URL.Path) {
+			// Halaman petugas memuat data pasien: jangan disimpan di cache atau riwayat peramban PC bersama.
+			// Handler tertentu boleh menimpa (mis. unduhan) karena Set dipanggil lebih dulu.
+			h.Set("Cache-Control", "no-store")
+		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// bolehDiCache menyatakan jalur yang tidak memuat data pasien dan boleh di-cache peramban: aset statis dan
+// halaman publik. Semua jalur lain (RME, Dinkes, Pustu, Posyandu, GFK, Labkesda, login) diberi no-store.
+func bolehDiCache(path string) bool {
+	return strings.HasPrefix(path, "/static/") || strings.HasPrefix(path, "/public/") || path == "/robots.txt" || path == "/favicon.ico"
 }
 
 // NoIndex menambahkan X-Robots-Tag untuk lingkungan uji (AGENTS Bagian 3 butir 10).
