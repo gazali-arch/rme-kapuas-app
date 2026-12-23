@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
@@ -26,9 +27,11 @@ const PeranApotek = "apoteker_unit"
 
 // Handler melayani layar Farmasi Puskesmas.
 type Handler struct {
-	cfg config.Config
-	r   *web.Renderer
-	s   *Store
+	cfg   config.Config
+	r     *web.Renderer
+	s     *Store
+	impMu sync.Mutex
+	imp   map[string]*sesiImporApotek
 }
 
 // New membuat Handler.
@@ -40,11 +43,16 @@ func New(cfg config.Config, r *web.Renderer, s *Store) *Handler {
 func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/apotek", h.antrean)
 	mux.HandleFunc("GET /rme/apotek/stok", h.stok)
+	mux.HandleFunc("GET /rme/apotek/stok/template.xlsx", h.imporTemplat)
+	mux.HandleFunc("GET /rme/apotek/stok/impor", h.imporHalaman)
+	mux.HandleFunc("POST /rme/apotek/stok/impor/pratinjau", h.imporPratinjau)
+	mux.HandleFunc("POST /rme/apotek/stok/impor/simpan", h.imporSimpan)
 	mux.HandleFunc("GET /rme/apotek/peringatan", h.peringatan)
 	mux.HandleFunc("GET /rme/apotek/peringatan.xlsx", h.peringatanXLSX)
 	mux.HandleFunc("GET /rme/apotek/terima", h.terimaForm)
 	mux.HandleFunc("POST /rme/apotek/terima", h.terima)
 	mux.HandleFunc("POST /rme/apotek/stok/{id}/koreksi", h.koreksi)
+	mux.HandleFunc("POST /rme/apotek/stok/{id}/edit-cepat", h.editCepat)
 	mux.HandleFunc("GET /rme/apotek/lplpo", h.lplpo)
 	mux.HandleFunc("GET /rme/apotek/lplpo.csv", h.lplpoCSV)
 	mux.HandleFunc("GET /rme/apotek/lplpo.xlsx", h.lplpoXLSX)
@@ -249,6 +257,22 @@ func (h *Handler) stok(w http.ResponseWriter, r *http.Request) {
 		d.Berhasil = "Penerimaan obat tersimpan."
 	case "koreksi":
 		d.Berhasil = "Koreksi stok tersimpan."
+	case "edit":
+		d.Berhasil = "Perubahan cepat stok tersimpan."
+	case "impor":
+		n, _ := strconv.Atoi(r.URL.Query().Get("n"))
+		gagal, _ := strconv.Atoi(r.URL.Query().Get("gagal"))
+		if n < 0 {
+			n = 0
+		}
+		if gagal < 0 {
+			gagal = 0
+		}
+		if gagal > 0 {
+			d.Berhasil = fmt.Sprintf("Impor Excel selesai: %d baris tersimpan, %d baris gagal disimpan.", n, gagal)
+		} else {
+			d.Berhasil = fmt.Sprintf("Impor Excel selesai: %d baris tersimpan.", n)
+		}
 	}
 	h.stokHalaman(w, r, http.StatusOK, d)
 }
@@ -374,7 +398,8 @@ func (h *Handler) terima(w http.ResponseWriter, r *http.Request) {
 
 func pesanStok(err error) string {
 	for _, aman := range []error{ErrBatchFormat, ErrEDLewat, ErrEDBeda, ErrJumlahTerima, ErrSumber, ErrObat, ErrAlasan, ErrJumlahFisik,
-		ErrTanpaUbah, ErrBatchTidak, ErrBelumED, ErrStokBerubah} {
+		ErrTanpaUbah, ErrBatchTidak, ErrBelumED, ErrStokBerubah,
+		ErrBatchNamaBeda, ErrNamaObat, ErrKFAFormat, ErrBatchBentrok, ErrEditKosong} {
 		if errors.Is(err, aman) {
 			m := aman.Error()
 			return strings.ToUpper(m[:1]) + m[1:] + "."

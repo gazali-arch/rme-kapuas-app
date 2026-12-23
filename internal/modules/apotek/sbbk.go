@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -115,6 +116,9 @@ func (s *Store) KirimSBBK(ctx context.Context, q PermintaanSBBK, oleh audit.Pela
 	for k, n := range q.Jumlah {
 		if n == 0 {
 			continue
+		}
+		if strings.TrimSpace(k) == "" {
+			return SBBK{}, ErrObat
 		}
 		if n < 0 || n > 100_000 {
 			return SBBK{}, ErrSBBKJumlah

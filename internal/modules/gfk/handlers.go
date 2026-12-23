@@ -7,12 +7,14 @@ package gfk
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"net/url"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
@@ -33,10 +35,12 @@ const PeranGFK = "gfk"
 
 // Handler melayani layar GFK.
 type Handler struct {
-	cfg config.Config
-	r   *web.Renderer
-	s   *apotek.Store
-	lk  *loket.Store
+	cfg   config.Config
+	r     *web.Renderer
+	s     *apotek.Store
+	lk    *loket.Store
+	impMu sync.Mutex
+	imp   map[string]*sesiImporGFK
 }
 
 // New membuat Handler.
@@ -50,7 +54,12 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+Awalan+"/stok", h.stok)
 	mux.HandleFunc("GET "+Awalan+"/stok/terima", h.terimaForm)
 	mux.HandleFunc("POST "+Awalan+"/stok/terima", h.terima)
+	mux.HandleFunc("GET "+Awalan+"/stok/template.xlsx", h.imporTemplat)
+	mux.HandleFunc("GET "+Awalan+"/stok/impor", h.imporHalaman)
+	mux.HandleFunc("POST "+Awalan+"/stok/impor/pratinjau", h.imporPratinjau)
+	mux.HandleFunc("POST "+Awalan+"/stok/impor/simpan", h.imporSimpan)
 	mux.HandleFunc("POST "+Awalan+"/stok/{id}/koreksi", h.koreksi)
+	mux.HandleFunc("POST "+Awalan+"/stok/{id}/edit-cepat", h.editCepat)
 	mux.HandleFunc("GET "+Awalan+"/radar", h.radar)
 	mux.HandleFunc("GET "+Awalan+"/lplpo", h.lplpo)
 	mux.HandleFunc("GET "+Awalan+"/lplpo/{unit}", h.lplpoUnit)
@@ -71,9 +80,11 @@ type page struct {
 	JmlBatch        int
 	JmlObat         int
 
-	Stok   []apotek.Batch
-	Mutasi []apotek.Mutasi
-	ErrID  int64
+	Stok       []apotek.Batch
+	Mutasi     []apotek.Mutasi
+	ErrID      int64
+	Impor      *apotek.HasilImporStok
+	ImporToken string
 
 	// Penerimaan.
 	Q      string
@@ -158,7 +169,8 @@ func (h *Handler) olehNama(r *http.Request) string {
 func pesan(err error) string {
 	for _, aman := range []error{apotek.ErrBatchFormat, apotek.ErrEDLewat, apotek.ErrEDBeda, apotek.ErrJumlahTerima, apotek.ErrSumber, apotek.ErrObat,
 		apotek.ErrAlasan, apotek.ErrJumlahFisik, apotek.ErrTanpaUbah, apotek.ErrBatchTidak, apotek.ErrBelumED, apotek.ErrStokBerubah,
-		apotek.ErrSBBKTujuan, apotek.ErrSBBKKosong, apotek.ErrSBBKJumlah} {
+		apotek.ErrSBBKTujuan, apotek.ErrSBBKKosong, apotek.ErrSBBKJumlah,
+		apotek.ErrBatchNamaBeda, apotek.ErrNamaObat, apotek.ErrKFAFormat, apotek.ErrBatchBentrok, apotek.ErrEditKosong} {
 		if errors.Is(err, aman) {
 			return kapital(aman.Error()) + "."
 		}
@@ -184,7 +196,11 @@ func (h *Handler) ringkasStok(ctx context.Context, p *page) {
 	for _, b := range stok {
 		if b.Jumlah > 0 {
 			p.JmlBatch++
-			obat[b.KFA] = true
+			kunci := b.KFA
+			if kunci == "" {
+				kunci = "tanpa-kfa:" + strings.ToLower(b.Nama)
+			}
+			obat[kunci] = true
 		}
 	}
 	p.JmlObat = len(obat)
@@ -224,6 +240,22 @@ func (h *Handler) stok(w http.ResponseWriter, r *http.Request) {
 		p.Berhasil = "Penerimaan obat tersimpan."
 	case "koreksi":
 		p.Berhasil = "Koreksi stok tersimpan."
+	case "edit":
+		p.Berhasil = "Perubahan cepat stok tersimpan."
+	case "impor":
+		n, _ := strconv.Atoi(r.URL.Query().Get("n"))
+		gagal, _ := strconv.Atoi(r.URL.Query().Get("gagal"))
+		if n < 0 {
+			n = 0
+		}
+		if gagal < 0 {
+			gagal = 0
+		}
+		if gagal > 0 {
+			p.Berhasil = fmt.Sprintf("Impor Excel selesai: %d baris tersimpan, %d baris gagal disimpan.", n, gagal)
+		} else {
+			p.Berhasil = fmt.Sprintf("Impor Excel selesai: %d baris tersimpan.", n)
+		}
 	}
 	h.stokHalaman(w, r, http.StatusOK, p)
 }
@@ -372,11 +404,11 @@ func (h *Handler) lplpoUnit(w http.ResponseWriter, r *http.Request) {
 	h.render(w, http.StatusOK, "gfk_lplpo_unit", p)
 }
 
-// obatGFK merangkum stok GFK per obat dari batch yang belum kedaluwarsa.
+// obatGFK merangkum stok GFK per obat dari batch yang belum kedaluwarsa dan sudah memiliki kode KFA resmi.
 func (h *Handler) obatGFK(now time.Time) []ObatGFK {
 	per := map[string]*ObatGFK{}
 	for _, b := range h.s.Stok(apotek.UnitGFK) {
-		if b.Jumlah <= 0 || b.Kedaluwarsa(now) {
+		if b.Jumlah <= 0 || b.Kedaluwarsa(now) || b.KFA == "" {
 			continue
 		}
 		o := per[b.KFA]
@@ -431,6 +463,10 @@ func (h *Handler) sbbkBuat(w http.ResponseWriter, r *http.Request) {
 	for k, v := range r.PostForm {
 		kfa, ok := strings.CutPrefix(k, "j_")
 		if !ok || len(v) == 0 || strings.TrimSpace(v[0]) == "" {
+			continue
+		}
+		if strings.TrimSpace(kfa) == "" {
+			err = apotek.ErrObat
 			continue
 		}
 		p.Jumlah[kfa] = strings.TrimSpace(v[0])
