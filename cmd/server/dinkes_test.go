@@ -164,6 +164,11 @@ func TestDinkesKesehatanSistem(t *testing.T) {
 		}
 	}
 	hari := time.Now().In(loket.WIB).Format("2006-01-02")
+	// Uji restore hanya untuk Admin A-Dinkes (bidang admin); dinkes1 (perencanaan) kini ditolak.
+	if code, _ := dk.post(t, "/dinkes/sistem/uji-restore", url.Values{"diuji_pada": {hari}, "hasil": {"BERHASIL"}, "catatan": {"x"}}, nil); code != http.StatusForbidden {
+		t.Errorf("perencanaan mencatat uji restore = %d, want 403", code)
+	}
+	dk = masuk(t, srv, "admindinkes1")
 	if code, _ := dk.post(t, "/dinkes/sistem/uji-restore", url.Values{"diuji_pada": {hari}, "hasil": {"BERHASIL"}, "catatan": {"backup dipulihkan di server uji"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("catat uji restore = %d", code)
 	}

@@ -153,7 +153,10 @@ type page struct {
 
 	// Buka kunci.
 	AdminBuka bool
-	Pembukaan []laporan.Pembukaan
+
+	// Hak ubah menurut bidang sesi (tampilan saja; pemeriksaan sebenarnya di handler POST).
+	UbahKonf, UbahUji bool
+	Pembukaan         []laporan.Pembukaan
 }
 
 func (h *Handler) base(r *http.Request, judul, tab string) page {
@@ -162,6 +165,7 @@ func (h *Handler) base(r *http.Request, judul, tab string) page {
 		WS:   workspace.BySlug("dinkes"), Tab: tab, Now: h.lk.Now(), TotalUnit: len(h.lk.Units),
 	}
 	auth.IsiBase(r.Context(), &p.Base)
+	p.UbahKonf, p.UbahUji = bidangBolehKonfigurasi(bidangSesi(r)), bidangBolehUjiRestore(bidangSesi(r))
 	return p
 }
 
@@ -173,7 +177,9 @@ func (h *Handler) render(w http.ResponseWriter, nama string, p page) {
 }
 
 // catat mencatat pembukaan layar ke jejak aktivitas dengan peran aktif (AGENTS 3.5).
+// Target dipotong ke 200 rune karena dapat memuat input pengguna.
 func (h *Handler) catat(r *http.Request, aksi, target string) {
+	target = potongRune(target, MaksTargetAudit)
 	h.lk.Catat(auth.PelakuDari(r, "dinkes_bidang"), aksi, target)
 }
 
@@ -272,4 +278,32 @@ func (h *Handler) susunRadar(now time.Time) RingkasRadar {
 		}
 	}
 	return r
+}
+
+// MaksTargetAudit adalah panjang maksimum (rune) target yang dicatat di jejak aktivitas.
+const MaksTargetAudit = 200
+
+// potongRune memotong teks ke n rune tanpa memutus karakter.
+func potongRune(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n])
+	}
+	return s
+}
+
+// Bidang yang berwenang mengubah data sensitif. Bidang kosong (belum ditetapkan Tim IT) tidak berwenang atas apa pun.
+// Konfigurasi memuat data perencanaan (rasio sasaran, CBR, ambang SKDR, target PWS); uji restore adalah bukti
+// operasional sistem sehingga hanya Admin A-Dinkes.
+func bidangBolehKonfigurasi(b string) bool { return b == BidangPerencanaan || b == BidangAdmin }
+func bidangBolehUjiRestore(b string) bool  { return b == BidangAdmin }
+
+// tolakBidang menjawab 403 dan mencatat DENIED (pola sama dengan buka kunci) bila bidang sesi tidak berwenang.
+// Mengembalikan true bila permintaan ditolak.
+func (h *Handler) tolakBidang(w http.ResponseWriter, r *http.Request, boleh func(string) bool, aksi, target, pesan string) bool {
+	if boleh(bidangSesi(r)) {
+		return false
+	}
+	h.catat(r, "DENIED "+aksi, target)
+	http.Error(w, pesan, http.StatusForbidden)
+	return true
 }
