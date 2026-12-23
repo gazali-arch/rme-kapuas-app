@@ -2,12 +2,14 @@ package dinkes
 
 import (
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/konfigurasi"
 )
 
@@ -40,7 +42,27 @@ type halamanKonfigurasi struct {
 
 func (h *Handler) konfigurasi(w http.ResponseWriter, r *http.Request) {
 	h.tampilKonfigurasi(w, r, http.StatusOK, r.URL.Query().Get("jenis"), IsianKonfigurasi{}, "", nil)
-	h.catat(r, "VIEW A-Dinkes konfigurasi berversi", r.URL.Query().Get("jenis"))
+	// Hanya kode katalog yang dicatat; nilai mentah dari kueri tidak masuk jejak.
+	target := ""
+	if j, ok := konfigurasi.JenisByKode(r.URL.Query().Get("jenis")); ok {
+		target = j.Kode
+	}
+	h.catat(r, "VIEW A-Dinkes konfigurasi berversi", target)
+}
+
+// HariMaksMuka adalah batas hari ke depan untuk tanggal mulai berlaku. Tanggal jauh (mis. 2999) akan mengunci kunci
+// selamanya karena versi tidak dapat diubah.
+const HariMaksMuka = 400
+
+// ErrMulaiJauh menandai tanggal mulai berlaku yang melewati batas hari ke depan.
+var ErrMulaiJauh = fmt.Errorf("tanggal mulai berlaku tidak boleh lebih dari %d hari dari hari ini", HariMaksMuka)
+
+// mulaiTerlalujauh menyatakan apakah tanggal mulai (tanggal kalender) lebih dari HariMaksMuka hari setelah hari ini (WIB).
+func mulaiTerlalujauh(mulai, now time.Time) bool {
+	n := now.In(loket.WIB)
+	hariIni := time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, time.UTC)
+	m := time.Date(mulai.Year(), mulai.Month(), mulai.Day(), 0, 0, 0, 0, time.UTC)
+	return m.After(hariIni.AddDate(0, 0, HariMaksMuka))
 }
 
 func (h *Handler) tampilKonfigurasi(w http.ResponseWriter, r *http.Request, status int, jenis string, isian IsianKonfigurasi, pesan string, pr *Pratinjau) {
@@ -78,7 +100,7 @@ func pesanKonfigurasi(err error) string {
 	if errors.As(err, &ei) {
 		return ei.Error() + "."
 	}
-	for _, aman := range []error{konfigurasi.ErrJenis, konfigurasi.ErrKunci, konfigurasi.ErrAlasan, konfigurasi.ErrTanggal, konfigurasi.ErrTanggalLalu, konfigurasi.ErrBentrok, konfigurasi.ErrSamaDenganAktif} {
+	for _, aman := range []error{konfigurasi.ErrJenis, konfigurasi.ErrKunci, konfigurasi.ErrAlasan, konfigurasi.ErrTanggal, konfigurasi.ErrTanggalLalu, konfigurasi.ErrBentrok, konfigurasi.ErrSamaDenganAktif, ErrMulaiJauh} {
 		if errors.Is(err, aman) {
 			m := aman.Error()
 			return strings.ToUpper(m[:1]) + m[1:] + "."
@@ -89,6 +111,10 @@ func pesanKonfigurasi(err error) string {
 }
 
 func (h *Handler) konfigurasiUbah(w http.ResponseWriter, r *http.Request) {
+	// Hanya bidang perencanaan dan admin; bidang lain dan bidang kosong ditolak sebelum formulir dibaca.
+	if h.tolakBidang(w, r, bidangBolehKonfigurasi, "UPDATE_CONFIG", "", "Hanya bidang Perencanaan dan Admin A-Dinkes yang dapat mengubah konfigurasi.") {
+		return
+	}
 	r.Body = http.MaxBytesReader(w, r.Body, 32<<10)
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "Formulir tidak dapat dibaca.", http.StatusBadRequest)
@@ -99,17 +125,25 @@ func (h *Handler) konfigurasiUbah(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jenis := r.PostFormValue("jenis")
+	jn, ok := konfigurasi.JenisByKode(jenis)
+	if !ok {
+		// Nilai mentah tidak dicatat dan tidak ditampilkan ulang.
+		h.tampilKonfigurasi(w, r, http.StatusUnprocessableEntity, "", IsianKonfigurasi{}, pesanKonfigurasi(konfigurasi.ErrJenis), nil)
+		return
+	}
 	m := konfigurasi.Masukan{Jenis: jenis, Kunci: strings.TrimSpace(r.PostFormValue("kunci")), BerlakuMulai: r.PostFormValue("mulai"),
 		Alasan: r.PostFormValue("alasan"), Nilai: map[string]string{}, Oleh: namaPetugas(r)}
-	if j, ok := konfigurasi.JenisByKode(jenis); ok {
-		for _, b := range j.Bidang {
-			m.Nilai[b.Kode] = r.PostFormValue("n_" + b.Kode)
-		}
+	for _, b := range jn.Bidang {
+		m.Nilai[b.Kode] = r.PostFormValue("n_" + b.Kode)
 	}
 	isian := IsianKonfigurasi{Kunci: m.Kunci, Mulai: m.BerlakuMulai, Alasan: m.Alasan, Nilai: m.Nilai}
 	j, nilai, mulai, err := konfigurasi.Normalisasi(m)
 	if err != nil {
 		h.tampilKonfigurasi(w, r, http.StatusUnprocessableEntity, jenis, isian, pesanKonfigurasi(err), nil)
+		return
+	}
+	if mulaiTerlalujauh(mulai, h.lk.Now()) {
+		h.tampilKonfigurasi(w, r, http.StatusUnprocessableEntity, jenis, isian, pesanKonfigurasi(ErrMulaiJauh), nil)
 		return
 	}
 	if r.PostFormValue("aksi") != "simpan" {

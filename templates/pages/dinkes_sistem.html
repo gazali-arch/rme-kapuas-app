@@ -55,6 +55,7 @@
 <section class="card" aria-labelledby="h-uji">
   <h2 id="h-uji">Uji restore backup bulanan</h2>
   <p class="muted small">Catat hasil uji pemulihan backup ke server uji. Catatan tidak dapat diubah atau dihapus; koreksi dicatat sebagai uji baru.</p>
+  {{if not .UbahUji}}<p class="form-note warn" role="note">Hanya Admin A-Dinkes yang dapat mencatat uji restore. Akun Anda hanya dapat melihat.</p>{{else}}
   <form method="post" action="/dinkes/sistem/uji-restore" class="form-grid">
     <div class="field"><label class="form-label" for="u-tgl">Tanggal uji</label><input class="form-input" id="u-tgl" name="diuji_pada" type="date" max="{{.Hari}}" value="{{.Hari}}" required></div>
     <div class="field"><label class="form-label" for="u-hasil">Hasil</label>
@@ -62,6 +63,7 @@
     <div class="field wide"><label class="form-label" for="u-cat">Catatan</label><input class="form-input" id="u-cat" name="catatan" maxlength="300" placeholder="mis. backup 1 Desember dipulihkan di server uji, 26 Puskesmas lengkap" required></div>
     <div class="row-actions wide"><button class="btn btn-primary" type="submit">{{icon "badge-check"}} Catat hasil uji</button></div>
   </form>
+  {{end}}
   {{if .Uji}}
   <table class="lk-tbl compact">
     <thead><tr><th>Tanggal uji</th><th>Hasil</th><th>Catatan</th><th>Dicatat oleh</th></tr></thead>

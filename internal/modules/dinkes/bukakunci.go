@@ -20,6 +20,9 @@ import (
 // BidangAdmin adalah ruang lingkup bidang Admin A-Dinkes.
 const BidangAdmin = "admin"
 
+// BidangPerencanaan adalah ruang lingkup bidang perencanaan.
+const BidangPerencanaan = "perencanaan"
+
 // SumberPembukaan menyimpan pembukaan sementara laporan terkunci (dipenuhi *laporan.StorePembukaan).
 type SumberPembukaan interface {
 	Aktif(unit, periode string, now time.Time) (laporan.Pembukaan, bool)

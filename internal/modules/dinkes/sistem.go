@@ -317,6 +317,9 @@ func (h *Handler) sistem(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) ujiRestore(w http.ResponseWriter, r *http.Request) {
+	if h.tolakBidang(w, r, bidangBolehUjiRestore, "CREATE_RESTORE_TEST", "", "Hanya Admin A-Dinkes yang dapat mencatat uji restore.") {
+		return
+	}
 	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "Formulir tidak dapat dibaca.", http.StatusBadRequest)
@@ -340,7 +343,7 @@ func (h *Handler) ujiRestore(w http.ResponseWriter, r *http.Request) {
 		h.render422(w, "dinkes_sistem", p)
 		return
 	}
-	h.lk.Catat(auth.PelakuDari(r, "dinkes_bidang"), "CREATE uji restore backup", u.Hasil+" "+u.DiujiPada.Format("2006-01-02"))
+	h.catat(r, "CREATE uji restore backup", u.Hasil+" "+u.DiujiPada.Format("2006-01-02"))
 	http.Redirect(w, r, Awalan+"/sistem?ok=1", http.StatusSeeOther)
 }
 

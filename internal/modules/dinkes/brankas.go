@@ -85,7 +85,13 @@ func (h *Handler) tolakBrankas(w http.ResponseWriter, r *http.Request, aksi, tar
 	http.Error(w, pesanBrankas(err), http.StatusUnprocessableEntity)
 }
 
+// bidangTerisi menolak akun dinkes_bidang tanpa bidang pada aksi yang mengubah data.
+func bidangTerisi(b string) bool { return b != "" }
+
 func (h *Handler) brankasUnggah(w http.ResponseWriter, r *http.Request) {
+	if h.tolakBidang(w, r, bidangTerisi, "UPLOAD_VAULT_DOC", "", "Akun Anda belum memiliki ruang lingkup bidang.") {
+		return
+	}
 	if h.Brankas == nil {
 		http.Error(w, "Brankas belum tersedia.", http.StatusServiceUnavailable)
 		return
@@ -120,7 +126,12 @@ func (h *Handler) brankasUnggah(w http.ResponseWriter, r *http.Request) {
 	d, err := h.Brankas.Unggah(r.Context(), bidangSesi(r), kategori, hdr.Filename, r.PostFormValue("periode"), namaPetugas(r), data)
 	if err != nil {
 		if errors.Is(err, brankas.ErrLingkup) {
-			h.catat(r, "DENIED UPLOAD_VAULT_DOC", kategori)
+			// Hanya kode katalog yang dicatat; nilai mentah dari formulir tidak masuk jejak.
+			target := ""
+			if k, ok := brankas.KategoriByKode(kategori); ok {
+				target = k.Kode
+			}
+			h.catat(r, "DENIED UPLOAD_VAULT_DOC", target)
 		}
 		h.brankasHalaman(w, r, http.StatusUnprocessableEntity, pesanBrankas(err))
 		return
@@ -156,6 +167,9 @@ func (h *Handler) brankasUnduh(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) brankasBatal(w http.ResponseWriter, r *http.Request) {
+	if h.tolakBidang(w, r, bidangTerisi, "CANCEL_VAULT_DOC", r.PathValue("id"), "Akun Anda belum memiliki ruang lingkup bidang.") {
+		return
+	}
 	if h.Brankas == nil {
 		http.NotFound(w, r)
 		return

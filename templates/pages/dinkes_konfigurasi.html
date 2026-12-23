@@ -56,6 +56,7 @@
 {{end}}
 <section class="card" aria-labelledby="h-baru">
   <h2 id="h-baru">Tambah versi</h2>
+  {{if not $.UbahKonf}}<p class="form-note warn" role="note">Hanya bidang Perencanaan dan Admin A-Dinkes yang dapat mengubah konfigurasi. Akun Anda hanya dapat melihat.</p>{{else}}
   <form method="post" action="/dinkes/konfigurasi" class="form-grid">
     <input type="hidden" name="jenis" value="{{.Jenis.Kode}}">
     <div class="field"><label class="form-label" for="k-kunci">Kode kunci</label><input class="form-input mono" id="k-kunci" name="kunci" value="{{.Isian.Kunci}}" maxlength="40" pattern="[a-z0-9_]{2,40}" placeholder="mis. cbr" required></div>
@@ -64,6 +65,7 @@
     <div class="field wide"><label class="form-label" for="k-alasan">Alasan perubahan (dasar penetapan, mis. nomor SK)</label><input class="form-input" id="k-alasan" name="alasan" value="{{.Isian.Alasan}}" maxlength="300" required></div>
     <div class="row-actions wide"><button class="btn btn-outline" type="submit" name="aksi" value="pratinjau">{{icon "search"}} Pratinjau</button></div>
   </form>
+  {{end}}
 </section>
 {{end}}
 {{end}}

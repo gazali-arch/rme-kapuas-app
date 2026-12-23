@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/housekeeping"
 )
 
@@ -145,6 +146,7 @@ func TestHalamanSistemDanUjiRestore(t *testing.T) {
 		r := httptest.NewRequest(http.MethodPost, "/dinkes/sistem/uji-restore", strings.NewReader(f.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		w := httptest.NewRecorder()
+		r = r.WithContext(auth.WithSession(r.Context(), auth.Session{Aktif: auth.Penugasan{Peran: "dinkes_bidang", Bidang: BidangAdmin}}))
 		mux.ServeHTTP(w, r)
 		return w.Code, w.Body.String()
 	}
