@@ -2,6 +2,7 @@ package auth
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -23,7 +24,11 @@ func (p *penghitungUsers) Cari(id string) (User, bool, error) {
 	if p.galat != nil {
 		return User{}, false, p.galat
 	}
-	return p.UserStore.Cari(id)
+	u, ok, err := p.UserStore.Cari(id)
+	if err != nil {
+		return u, ok, fmt.Errorf("cari akun uji: %w", err)
+	}
+	return u, ok, nil
 }
 
 func layananUjiGagal(t *testing.T) (*Service, *[]catatanAudit, *penghitungUsers) {
