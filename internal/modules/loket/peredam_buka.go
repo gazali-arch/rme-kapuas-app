@@ -42,3 +42,10 @@ func (p *peredamBuka) perlu(kunci string, now time.Time) bool {
 	p.terakhir[kunci] = now
 	return true
 }
+
+// lepas menghapus tanda kunci, dipakai bila penulisan jejak gagal agar pembukaan berikutnya dicatat.
+func (p *peredamBuka) lepas(kunci string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	delete(p.terakhir, kunci)
+}
