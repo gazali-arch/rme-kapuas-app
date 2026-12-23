@@ -18,7 +18,14 @@ type Pilihan struct{ Nilai, Label string }
 // BarisMinggu adalah satu kunjungan rumah dalam rekap.
 type BarisMinggu struct {
 	VID, Nama, NoRM, Desa, Titik, Alasan, Hasil, Tindak string
-	Tanggal                                             time.Time
+	// PasienID tidak dirender; dipakai paket laporan untuk menelusuri riwayat sensitif. Dikosongkan oleh SamarkanRekap.
+	PasienID string
+	Tanggal  time.Time
+	// AlasanKode adalah kode alasan katalog (kosong setelah disamarkan). Sensitif menandai baris terkait TB, jiwa,
+	// atau HIV; penanda katalog dihitung di RekapKunjunganRumah, penanda riwayat pasien ditambahkan paket laporan,
+	// dan SamarkanRekap hanya memakai nilai akhirnya.
+	AlasanKode string
+	Sensitif   bool
 }
 
 // HitungHasil adalah jumlah kunjungan per hasil.
@@ -127,7 +134,7 @@ func RekapKunjunganRumah(lk *loket.Store, rj *rajal.Store, u loket.Unit, desa []
 			dd.Rujuk++
 		}
 		hitung[e.Fields["kr_hasil"]]++
-		r.Baris = append(r.Baris, BarisMinggu{VID: b.K.ID, Nama: b.P.Nama, NoRM: b.P.NoRM, Desa: nama, Titik: titik, Tanggal: b.K.Daftar.In(loket.WIB),
+		r.Baris = append(r.Baris, BarisMinggu{AlasanKode: e.Fields["kr_alasan"], Sensitif: krSensitif(b, e), VID: b.K.ID, PasienID: b.K.PasienID, Nama: b.P.Nama, NoRM: b.P.NoRM, Desa: nama, Titik: titik, Tanggal: b.K.Daftar.In(loket.WIB),
 			Alasan: cat.TeksAlasan(e.Fields["kr_alasan"]), Hasil: cat.TeksHasil(e.Fields["kr_hasil"]), Tindak: cat.TeksTindak(e.Fields["kr_tindak"])})
 	}
 	for _, p := range cat.Hasil {
