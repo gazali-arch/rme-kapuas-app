@@ -6,6 +6,7 @@
 <section class="card pasien-bar" aria-label="Kunjungan">
   <div><strong>{{template "nama_pasien" .B.P}}</strong> <span class="muted small">{{.B.P.NoRM}}</span></div>
   <div class="small">{{.B.K.Nomor}} · {{.B.Poli.NamaPublik}} · {{.B.K.Jenis}} · {{if eq .B.K.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
+  {{if eq .B.K.Penjamin "BPJS"}}<div class="small">Persetujuan administrasi/asuransi: {{if .B.K.Persetujuan.Kosong}}<span class="muted">Belum dicatat</span>{{else}}{{.B.K.Persetujuan.Label}}{{end}}</div>{{end}}
   <div>{{template "bayar_chip" .B.K.Bayar.Status}}</div>
 </section>
 <section class="card" aria-labelledby="h-rinci">

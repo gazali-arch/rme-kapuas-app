@@ -313,7 +313,20 @@ func (s *Store) Jejak(facilityID string, n int) []Aksi {
 }
 
 // DaftarKunjungan membuat kunjungan baru dan mengembalikan salinannya.
+//
+// Jalur ini tidak mengambil persetujuan administrasi/asuransi (dipakai seed, Rawat Jalan, dan Pustu); kunjungan BPJS yang
+// dibuat lewatnya tampil "belum dicatat". Formulir Loket memakai DaftarKunjunganBerpersetujuan.
 func (s *Store) DaftarKunjungan(u Unit, pasienID, poliKode, nakes, penjamin, jenis string, oleh audit.Pelaku) (Kunjungan, error) {
+	return s.daftarKunjungan(u, pasienID, poliKode, nakes, penjamin, jenis, Persetujuan{}, false, oleh)
+}
+
+// DaftarKunjunganBerpersetujuan mendaftarkan kunjungan dari formulir Loket. Penjamin BPJS wajib membawa persetujuan
+// administrasi/asuransi yang sah (Permenkes 24/2022 Pasal 34 ayat 7); untuk penjamin Umum persetujuan diabaikan.
+func (s *Store) DaftarKunjunganBerpersetujuan(u Unit, pasienID, poliKode, nakes, penjamin, jenis string, ps Persetujuan, oleh audit.Pelaku) (Kunjungan, error) {
+	return s.daftarKunjungan(u, pasienID, poliKode, nakes, penjamin, jenis, ps, true, oleh)
+}
+
+func (s *Store) daftarKunjungan(u Unit, pasienID, poliKode, nakes, penjamin, jenis string, ps Persetujuan, wajibSetuju bool, oleh audit.Pelaku) (Kunjungan, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	p, ok := s.pasien[pasienID]
@@ -342,6 +355,13 @@ func (s *Store) DaftarKunjungan(u Unit, pasienID, poliKode, nakes, penjamin, jen
 	if !nakesSah(poli, nakes) {
 		return Kunjungan{}, errors.New("tenaga kesehatan tidak sesuai dengan poli")
 	}
+	if penjamin != "BPJS" {
+		ps = Persetujuan{}
+	} else if wajibSetuju {
+		if err := ps.Validasi(); err != nil {
+			return Kunjungan{}, fmt.Errorf("persetujuan administrasi/asuransi: %w", err)
+		}
+	}
 	now := s.Now().Truncate(time.Microsecond) // presisi timestamptz PostgreSQL; juga kunci partisi
 	tgl := now.Format("2006-01-02")
 	kunci := kunciNomor(u.ID, poli.Kode, "", tgl)
@@ -349,7 +369,7 @@ func (s *Store) DaftarKunjungan(u Unit, pasienID, poliKode, nakes, penjamin, jen
 	s.seqKun++
 	k := &Kunjungan{
 		ID: fmt.Sprintf("V-%04d", s.seqKun), PasienID: pasienID, PoliKode: poli.Kode, Nakes: nakes,
-		Penjamin: penjamin, Jenis: jenis, Tanggal: tgl, Daftar: now, Status: "MENUNGGU",
+		Penjamin: penjamin, Jenis: jenis, Tanggal: tgl, Daftar: now, Status: "MENUNGGU", Persetujuan: ps,
 		Nomor: fmt.Sprintf("%s-%03d", poli.Prefix, s.seqNomor[kunci]),
 	}
 	if poli.Kode == "UGD" {
@@ -379,7 +399,11 @@ func (s *Store) DaftarKunjungan(u Unit, pasienID, poliKode, nakes, penjamin, jen
 	}
 	s.kunjungan[k.ID] = k
 	s.urutan = append(s.urutan, k.ID)
-	s.catat(oleh, "CREATE kunjungan", k.ID+" "+k.Nomor+" ("+p.NoRM+")")
+	target := k.ID + " " + k.Nomor + " (" + p.NoRM + ")"
+	if !ps.Kosong() {
+		target += " " + ps.KodeAudit() // hanya kode baku, bukan isian bebas
+	}
+	s.catat(oleh, "CREATE kunjungan", target)
 	return *k, nil
 }
 

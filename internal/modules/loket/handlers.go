@@ -319,6 +319,11 @@ type daftarPage struct {
 	Err      map[string]string
 	Peringat string
 	Jenisnya []string
+	// Isian persetujuan administrasi/asuransi (wajib untuk penjamin BPJS).
+	Setuju    string // PASIEN_TERTULIS, PASIEN_ELEKTRONIK, atau KELUARGA
+	Media     string // TERTULIS atau ELEKTRONIK (untuk KELUARGA)
+	Hubungan  string
+	Hubungans []PilihanSetuju
 }
 
 func (h *Handler) opsi(u Unit, now time.Time) []opsiPoli {
@@ -348,7 +353,7 @@ func (h *Handler) daftarForm(w http.ResponseWriter, r *http.Request) {
 	if p.StatusBPJS == "AKTIF" {
 		pen = "BPJS"
 	}
-	h.render(w, http.StatusOK, "loket_daftar", daftarPage{pageBase: b, P: p, Opsi: h.opsi(b.Unit, b.Now), Penjamin: pen, Jenis: "Sakit", Err: map[string]string{}})
+	h.render(w, http.StatusOK, "loket_daftar", daftarPage{pageBase: b, P: p, Opsi: h.opsi(b.Unit, b.Now), Penjamin: pen, Jenis: "Sakit", Err: map[string]string{}, Hubungans: HubunganKeluarga()})
 }
 
 func (h *Handler) daftarSubmit(w http.ResponseWriter, r *http.Request) {
@@ -362,11 +367,16 @@ func (h *Handler) daftarSubmit(w http.ResponseWriter, r *http.Request) {
 		h.notFound(w, r, "Formulir tidak dapat dibaca.")
 		return
 	}
-	page := daftarPage{pageBase: b, P: p, Opsi: h.opsi(b.Unit, b.Now), Pilih: r.PostFormValue("poli"), Penjamin: r.PostFormValue("penjamin"), Jenis: r.PostFormValue("jenis"), Err: map[string]string{}}
+	page := daftarPage{pageBase: b, P: p, Opsi: h.opsi(b.Unit, b.Now), Pilih: r.PostFormValue("poli"), Penjamin: r.PostFormValue("penjamin"), Jenis: r.PostFormValue("jenis"), Err: map[string]string{},
+		Setuju: r.PostFormValue("setuju"), Media: r.PostFormValue("setuju_media"), Hubungan: r.PostFormValue("setuju_hubungan"), Hubungans: HubunganKeluarga()}
 	poli, nakes, _ := strings.Cut(page.Pilih, "|")
 	fail := func(field, msg string) {
 		page.Err[field] = msg
 		h.render(w, http.StatusUnprocessableEntity, "loket_daftar", page)
+	}
+	setuju, errSetuju := page.persetujuan()
+	for k, v := range errSetuju {
+		page.Err[k] = v
 	}
 	if page.Pilih == "" || nakes == "" {
 		fail("poli", "Pilih poli dan tenaga kesehatan.")
@@ -374,6 +384,10 @@ func (h *Handler) daftarSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	if h.store.AdaAktif(b.Unit, p.ID, poli) {
 		fail("poli", "Pasien ini sudah terdaftar di poli tersebut dan belum selesai. Gunakan nomor antrean yang ada.")
+		return
+	}
+	if len(page.Err) > 0 {
+		h.render(w, http.StatusUnprocessableEntity, "loket_daftar", page)
 		return
 	}
 	if r.PostFormValue("lanjut") != "1" {
@@ -385,10 +399,12 @@ func (h *Handler) daftarSubmit(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	k, err := h.store.DaftarKunjungan(b.Unit, p.ID, poli, nakes, page.Penjamin, page.Jenis, h.oleh(r))
+	k, err := h.store.DaftarKunjunganBerpersetujuan(b.Unit, p.ID, poli, nakes, page.Penjamin, page.Jenis, setuju, h.oleh(r))
 	if err != nil {
 		field := "poli"
 		switch {
+		case strings.Contains(err.Error(), "persetujuan"):
+			field = "setuju"
 		case strings.Contains(err.Error(), "BPJS"), strings.Contains(err.Error(), "penjamin"):
 			field = "penjamin"
 		case strings.Contains(err.Error(), "jenis"):
@@ -398,6 +414,42 @@ func (h *Handler) daftarSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.redirect(w, r, "/rme/loket/tiket/"+k.ID)
+}
+
+// persetujuan menyusun Persetujuan dari isian formulir. Untuk penjamin selain BPJS isian diabaikan dan tidak disimpan.
+// Galat dikembalikan per kolom (setuju, setuju_media, setuju_hubungan).
+func (pg daftarPage) persetujuan() (Persetujuan, map[string]string) {
+	if pg.Penjamin != "BPJS" {
+		return Persetujuan{}, nil
+	}
+	errs := map[string]string{}
+	var ps Persetujuan
+	switch pg.Setuju {
+	case SetujuPasienTertulis, SetujuPasienElektronik:
+		ps.Dasar = pg.Setuju
+	case "KELUARGA":
+		switch pg.Media {
+		case "TERTULIS":
+			ps.Dasar = SetujuKeluargaTertulis
+		case "ELEKTRONIK":
+			ps.Dasar = SetujuKeluargaElektronik
+		default:
+			errs["setuju_media"] = "Pilih bentuk persetujuan keluarga: tertulis atau elektronik."
+		}
+		if _, ok := hubunganLabel(pg.Hubungan); !ok {
+			errs["setuju_hubungan"] = "Pilih hubungan keluarga dengan pasien."
+		} else {
+			ps.Hubungan = pg.Hubungan
+		}
+	case "":
+		errs["setuju"] = "Pilih dasar persetujuan administrasi/asuransi pasien JKN."
+	default:
+		errs["setuju"] = "Dasar persetujuan tidak dikenal. Pilih salah satu pilihan yang tersedia."
+	}
+	if len(errs) > 0 {
+		return Persetujuan{}, errs
+	}
+	return ps, nil
 }
 
 func capital(s string) string {

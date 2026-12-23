@@ -18,7 +18,7 @@ func TestSkriningPTMPuskesmas(t *testing.T) {
 	daftar := func(pasien string) string {
 		t.Helper()
 		_, _, h := loket.do(t, loket.tahan, http.MethodPost, "/rme/loket/daftar/"+pasien, url.Values{
-			"poli": {"SEHAT|Ns. Contoh E"}, "penjamin": {"BPJS"}, "jenis": {"Sehat"}, "lanjut": {"1"},
+			"poli": {"SEHAT|Ns. Contoh E"}, "penjamin": {"BPJS"}, "setuju": {"PASIEN_TERTULIS"}, "jenis": {"Sehat"}, "lanjut": {"1"},
 		}, nil)
 		m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
 		if m == nil {
