@@ -10,15 +10,17 @@
 
 ## Perubahan dari gambar asli
 - Tiga palang merah di langit diganti tanda tambah berwarna teal (`#0D9488`). Lambang palang merah dibatasi pemakaiannya (UU No. 1 Tahun 2018 tentang Kepalangmerahan; pasal belum diverifikasi), dan teal sesuai warna utama aplikasi.
-- Ukuran diperkecil dari 1344 × 756 (187 KB) menjadi 960 × 540, WebP mutu 78 (sekitar 69 KB), supaya cepat dimuat di sinyal lemah.
+- Resolusi penuh 1344 × 756 dipertahankan, WebP mutu 75 (sekitar 102 KB), karena gambar kini mengisi seluruh panel kiri.
 - Berkas asli `Code_Generated_Image.webp` di akar repo tidak dipakai aplikasi dan belum dihapus (menunggu Zali).
 
-## Tampilan
-- Ilustrasi berada dalam kotak bersudut 12 px di bawah sapaan dan nama sistem. Latar teal dan teks putih tidak berubah, jadi keterbacaan tetap.
-- Lebar dan tinggi ditetapkan (960 × 540, rasio 16:9) agar tidak ada geser tata letak.
-- Disembunyikan pada layar di bawah 768 px (HP), sama seperti ilustrasi SVG sebelumnya.
-- Mode gelap: kecerahan diturunkan (`brightness(0.82)`).
-- Gambar dekoratif: `alt=""`.
-- Belum dicek di peramban (Playwright belum tersedia di sandbox); diuji lewat HTTP saja.
+## Tampilan (revisi 23 Desember 2026, permintaan Zali: seperti Jaksimpus)
+- Panel kiri berisi ilustrasi penuh setinggi layar (`object-fit: cover`). Panel kiri sedikit lebih lebar dari kanan (1,15 : 1).
+- Sapaan, lambang, nama portal, dan tombol kembali pindah ke panel kanan, di atas kartu masuk. Hak cipta di bawah kartu. Layar Lupa kata sandi memakai tata letak yang sama.
+- Gambar asli melebar (16:9), sedangkan panel kiri di layar 1366 × 768 hampir tegak. Sekitar separuh lebar gambar terlihat. Titik fokus digeser ke 24% dari kiri, sehingga gedung Puskesmas dan tugu tetap tampak; sungai di kanan sebagian terpotong. Hasil terbaik didapat bila Zali membuat versi tegak (mis. 3:4) dari gambar yang sama.
+- Latar teal tampil selama gambar belum termuat, jadi sinyal lemah tidak menampilkan panel kosong putih. Tinggi dan lebar ditetapkan, tanpa geser tata letak.
+- Layar di bawah 768 px (HP): panel gambar disembunyikan; sapaan tetap di atas kartu.
+- Mode gelap: gambar diredupkan (`brightness(0.82)`).
+- Pengecualian kedua dari AGENTS.md bagian 4: sapaan kini di sisi kanan, bukan kiri (keputusan Zali).
+- Belum dicek di peramban oleh agen (Playwright belum tersedia di sandbox); diuji lewat HTTP.
 
-Berkas: `static/img/login-kapuas.webp`, `templates/pages/login.html`, `static/css/app.css`. Tes: `cmd/server/login_gambar_test.go`.
+Berkas: `static/img/login-kapuas.webp`, `templates/pages/login.html`, `templates/pages/login_lupa.html`, `static/css/app.css`. Tes: `cmd/server/login_gambar_test.go`.

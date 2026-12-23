@@ -1,17 +1,18 @@
 {{define "layout"}}{{template "login_shell" .}}{{end}}
 {{define "content"}}
 <div class="login-shell">
-  <section class="login-left">
-    <div>
-      <a class="btn-back" href="/login/{{.Portal.Slug}}">{{icon "arrow-left"}} Kembali ke layar masuk</a>
+  <section class="login-hero" aria-hidden="true">
+    <img src="/static/img/login-kapuas.webp" width="1344" height="756" alt="" decoding="async" fetchpriority="high">
+  </section>
+  <section class="login-right">
+    <div class="login-kolom">
+    <a class="btn-back" href="/login/{{.Portal.Slug}}">{{icon "arrow-left"}} Kembali ke layar masuk</a>
+    <header class="login-kepala">
       <p class="login-logos"><img src="/static/img/lambang-kabupaten-kapuas.png" width="70" height="80" alt="Lambang Kabupaten Kapuas"></p>
       <p><span class="portal-badge">{{.Portal.Nama}}</span></p>
       <h1>Lupa kata sandi</h1>
       <p class="lead">Kata sandi tidak dikirim lewat email, SMS, atau WhatsApp, agar akun tidak dapat diambil alih orang lain.</p>
-    </div>
-    <p class="small">© Dinas Kesehatan Kab. Kapuas · Diskominfosantik</p>
-  </section>
-  <section class="login-right">
+    </header>
     <div class="login-frame">
       <div class="login-card">
         <h2>Cara memulihkan akses</h2>
@@ -25,6 +26,8 @@
         <p class="muted small">Akun Admin Puskesmas dan akun yang juga bertugas di Puskesmas lain direset oleh Tim IT Dinkes.</p>
         <p><a class="btn-submit lupa-kembali" href="/login/{{.Portal.Slug}}">Kembali ke layar masuk</a></p>
       </div>
+    </div>
+    <p class="small login-kaki">© Dinas Kesehatan Kab. Kapuas · Diskominfosantik</p>
     </div>
   </section>
 </div>
