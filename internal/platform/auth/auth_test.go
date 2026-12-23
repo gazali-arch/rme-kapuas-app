@@ -293,3 +293,28 @@ func TestMasukDenganNIPAtauEmail(t *testing.T) {
 		t.Error("tiga kali gagal lewat identitas berbeda harus memicu Captcha untuk akun yang sama")
 	}
 }
+
+// TestIzinLaporanOrang: daftar laporan per orang hanya untuk peran Puskesmas yang berwenang; Dinkes tetap agregat
+// (IzinLaporan dan IzinLaporanKab) tanpa izin ini (keputusan Zali, butir 24).
+func TestIzinLaporanOrang(t *testing.T) {
+	ya := []string{"kapus", "admin_puskesmas", "pj_klaster"}
+	tidak := []string{"dinkes_bidang", "dokter", "perawat", "loket_kasir", "apoteker_unit", "lab_analyst", "gfk", "kader_posyandu"}
+	for _, p := range ya {
+		if !Boleh(p, IzinLaporanOrang) {
+			t.Errorf("%s harus memegang %s", p, IzinLaporanOrang)
+		}
+	}
+	for _, p := range tidak {
+		if Boleh(p, IzinLaporanOrang) {
+			t.Errorf("%s tidak boleh memegang %s", p, IzinLaporanOrang)
+		}
+	}
+	if !Boleh("dinkes_bidang", IzinLaporan) || !Boleh("dinkes_bidang", IzinLaporanKab) {
+		t.Error("dinkes_bidang harus tetap memegang IzinLaporan dan IzinLaporanKab (agregat)")
+	}
+	for _, p := range []string{"loket", "dokter", "perawat", "apoteker", "lab", "gfk", "kader"} {
+		if Boleh(p, IzinLaporanOrang) {
+			t.Errorf("%s tidak boleh memegang %s", p, IzinLaporanOrang)
+		}
+	}
+}
