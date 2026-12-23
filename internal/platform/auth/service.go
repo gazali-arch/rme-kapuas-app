@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
@@ -129,6 +131,29 @@ func (s *Service) kanonik(id string) string {
 	return id
 }
 
+// TargetTakDikenal adalah penanda target audit FAILED_LOGIN untuk identitas yang tidak ada di daftar akun.
+const TargetTakDikenal = "username-tidak-dikenal"
+
+// sidikTakDikenal mengembalikan 8 heksa pertama SHA-256 dari identitas (huruf kecil, tanpa spasi tepi) dengan awalan
+// pemisah domain. Pemotongan ke 32 bit disengaja: banyak masukan berbeda menghasilkan sidik yang sama, sehingga
+// sidik tidak dapat dipakai untuk memastikan tebakan kata sandi, tetapi percobaan berulang dari teks yang sama
+// tetap dapat dikorelasikan.
+func sidikTakDikenal(id string) string {
+	h := sha256.Sum256([]byte("failed-login/v1|" + strings.ToLower(strings.TrimSpace(id))))
+	return hex.EncodeToString(h[:4])
+}
+
+// targetGagal menentukan target audit FAILED_LOGIN tanpa menyimpan teks bebas dari kolom username. Akun yang
+// dikenal dicatat dengan nama penggunanya (sudah publik di sistem; NIP atau email yang diketik dipetakan ke nama
+// pengguna). Identitas yang tidak dikenal, atau gangguan penyimpanan akun, dicatat sebagai penanda tetap
+// ditambah sidik pendek.
+func (s *Service) targetGagal(id string) string {
+	if u, ok, err := s.Users.Cari(id); err == nil && ok {
+		return u.Username
+	}
+	return TargetTakDikenal + " " + sidikTakDikenal(id)
+}
+
 // PerluCaptcha menyatakan apakah percobaan berikutnya untuk pengguna ini dari alamat ini wajib memakai Captcha.
 func (s *Service) PerluCaptcha(ip, username string) bool {
 	return s.perUser.Jumlah(kunciMasuk(ip, s.kanonik(username))) >= AmbangCaptcha
@@ -139,13 +164,13 @@ func (s *Service) Masuk(p Permintaan) (Session, error) {
 	kunci := kunciMasuk(p.IP, s.kanonik(p.Username))
 	gagalOleh := audit.Pelaku{Peran: "-", FacilityID: p.UnitID}
 	if s.perUser.Terblokir(kunci) || s.perIP.Terblokir(p.IP) {
-		s.audit(gagalOleh, "FAILED_LOGIN", "diblokir "+p.Username)
+		s.audit(gagalOleh, "FAILED_LOGIN", "diblokir "+s.targetGagal(p.Username))
 		return Session{}, ErrDiblokir
 	}
 	if s.PerluCaptcha(p.IP, p.Username) && !s.Captcha.Cocok(p.CaptchaID, p.Captcha) {
 		s.perUser.Gagal(kunci)
 		s.perIP.Gagal(p.IP)
-		s.audit(gagalOleh, "FAILED_LOGIN", "captcha "+p.Username)
+		s.audit(gagalOleh, "FAILED_LOGIN", "captcha "+s.targetGagal(p.Username))
 		return Session{}, ErrCaptcha
 	}
 	u, ok, err := s.Users.Cari(p.Username)
@@ -160,7 +185,7 @@ func (s *Service) Masuk(p Permintaan) (Session, error) {
 	if err != nil || !ok || !benar || !u.Aktif || len(u.Penugasan) == 0 {
 		s.perUser.Gagal(kunci)
 		s.perIP.Gagal(p.IP)
-		s.audit(gagalOleh, "FAILED_LOGIN", p.Username)
+		s.audit(gagalOleh, "FAILED_LOGIN", s.targetGagal(p.Username))
 		return Session{}, ErrKredensial
 	}
 	sess, err := s.Sessions.Create(u)
