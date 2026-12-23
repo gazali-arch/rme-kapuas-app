@@ -637,7 +637,7 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 		e := h.s.Get(row.K.ID)
 		errs := Validasi(e.Fields)
 		if !ModeSehat(row.K) && !ModeCKG(row.K) {
-			for _, bag := range []string{"ghpr", "indera"} {
+			for _, bag := range []string{"ghpr", "indera", "anthrax"} {
 				for k, v := range h.s.Cat.GalatIsian(bag, e.Fields, e.Multi) {
 					errs[k] = v
 				}
@@ -1397,5 +1397,7 @@ func (h *Handler) timpaIsian(d *periksaPage, g *GalatBagian) {
 		d.GHPR = h.s.Cat.halamanGHPRDari(e)
 	case "indera":
 		d.Indera = h.s.Cat.halamanInderaDari(e)
+	case "anthrax":
+		d.Anthrax = h.s.Cat.halamanAnthraxDari(e)
 	}
 }

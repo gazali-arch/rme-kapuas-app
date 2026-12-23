@@ -31,8 +31,13 @@ func TestAnthraxLayarPeriksa(t *testing.T) {
 		t.Error("bagian antraks kosong harus tertutup")
 	}
 	isian := url.Values{"anthrax_onset_eskar": {"2023-08-28T07:15"}, "anthrax_waktu_kematian": {"2023-08-27T07:15"}, "anthrax_fr_hewan": {"Ya"}, "anthrax_fisik_eskar": {"Ya"}, "anthrax_gejala": {"Demam"}}
-	if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/anthrax", isian, nil); code != http.StatusSeeOther {
-		t.Fatalf("simpan anthrax = %d", code)
+	// Tombol Simpan menolak isian salah dan menampilkan ulang yang diketik; simpan otomatis tetap menyimpan setengah jadi.
+	code, tolak := dok.post(t, "/rme/poli/"+vid+"/simpan/anthrax", isian, nil)
+	if code != http.StatusUnprocessableEntity || !strings.Contains(tolak, `value="2023-08-28T07:15"`) || !strings.Contains(tolak, "Waktu kematian tidak dapat lebih awal dari waktu mulai eskar.") {
+		t.Fatalf("simpan anthrax dengan isian salah = %d, harus 422 dengan isian dan galat tampil", code)
+	}
+	if code, auto := dok.post(t, "/rme/poli/"+vid+"/simpan/anthrax", isian, map[string]string{"X-Autosave": "1"}); code != http.StatusOK || !strings.Contains(auto, `"ok":true`) {
+		t.Fatalf("simpan otomatis anthrax = %d %s", code, auto)
 	}
 	_, page, _ = dok.get(t, "/rme/poli/periksa/"+vid, nil)
 	if !strings.Contains(page, `id="anthrax" open`) {
