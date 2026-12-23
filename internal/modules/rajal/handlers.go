@@ -317,6 +317,7 @@ type periksaPage struct {
 	TB        *halamanTB        // skrining dan pencatatan terduga TB atau kasus TB
 	SMPK      *halamanSMPK      // Sertifikat Medis Penyebab Kematian bila cara keluar Meninggal
 	GHPR      *halamanGHPR      // gigitan hewan penular rabies
+	Anthrax   *halamanAnthrax   // antraks (zoonosis)
 	Indera    *halamanIndera    // registrasi mata dan telinga
 	HIV       *halamanHIV       // konseling dan tes HIV serta skrining IMS (data sensitif)
 	Templates []Template
@@ -379,6 +380,7 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	d.SMPK = h.s.Cat.halamanSMPKDari(e, row.P, b.Now)
 	d.HIV = h.s.Cat.halamanHIVDari(e, row.P)
 	d.GHPR = h.s.Cat.halamanGHPRDari(e)
+	d.Anthrax = h.s.Cat.halamanAnthraxDari(e)
 	d.Indera = h.s.Cat.halamanInderaDari(e)
 	if row.K.TitikLayanan != "" && h.PoCT != nil && d.LabHasil == nil {
 		sementara := h.PoCT.NilaiPoCT(row.K.ID)
@@ -641,7 +643,7 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 		e := h.s.Get(row.K.ID)
 		errs := Validasi(e.Fields)
 		if !ModeSehat(row.K) && !ModeCKG(row.K) {
-			for _, bag := range []string{"ghpr", "indera"} {
+			for _, bag := range []string{"ghpr", "indera", "anthrax"} {
 				for k, v := range h.s.Cat.GalatIsian(bag, e.Fields, e.Multi) {
 					errs[k] = v
 				}
@@ -1123,6 +1125,7 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	warn = append(warn, h.s.Cat.PeringatanSMPK(e, row.P, b.Now)...)
 	warn = append(warn, h.s.Cat.PeringatanHIV(e, row.P)...)
 	warn = append(warn, h.s.Cat.PeringatanGHPR(e)...)
+	warn = append(warn, h.s.Cat.PeringatanAnthrax(e)...)
 	warn = append(warn, h.s.Cat.PeringatanIndera(e)...)
 	if _, _, tunggu := h.hasilLab(row.K.ID, e); tunggu {
 		warn = append(warn, Peringatan{"lab", "Order laboratorium belum ada hasil tervalidasi. Selesaikan sekarang bila hasil akan dibaca pada kunjungan kontrol.", "penunjang"})
@@ -1439,5 +1442,7 @@ func (h *Handler) timpaIsian(d *periksaPage, g *GalatBagian) {
 		d.GHPR = h.s.Cat.halamanGHPRDari(e)
 	case "indera":
 		d.Indera = h.s.Cat.halamanInderaDari(e)
+	case "anthrax":
+		d.Anthrax = h.s.Cat.halamanAnthraxDari(e)
 	}
 }

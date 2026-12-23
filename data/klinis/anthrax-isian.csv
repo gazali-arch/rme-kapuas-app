@@ -1,0 +1,27 @@
+versi,bagian,bagian_label,kode,label,jenis,pilihan,kode_observasi,sumber
+2026.1,anamnesis,Anamnesis,pekerjaan,Pekerjaan,pilihan,pekerjaan,http://loinc.org|85658-3,Postman 47 Anthrax (Observation Pekerjaan)
+2026.1,anamnesis,Anamnesis,gejala,Keluhan,multi,gejala,,Postman 47 Anthrax (Condition Keluhan Utama Eskar; Keluhan Penyerta Sakit kepala dan Demam)
+2026.1,anamnesis,Anamnesis,onset_eskar,Waktu mulai eskar,tanggaljam,,,"Postman 47 Anthrax (Condition Keluhan Utama, onsetDateTime)"
+2026.1,anamnesis,Anamnesis,onset_penyerta,Waktu mulai keluhan penyerta,tanggaljam,,,"Postman 47 Anthrax (Condition Keluhan Penyerta, onsetDateTime)"
+2026.1,anamnesis,Anamnesis,lokasi_lesi,Lokasi eskar (keluhan),multi,lokasi_lesi,,"Postman 47 Anthrax (Condition Keluhan Utama, bodySite)"
+2026.1,risiko,Faktor risiko antraks,fr_hewan,Kontak dengan hewan sakit atau mati mendadak,pilihan,ya_tidak,https://fhir.kemkes.go.id/Questionnaire/Q0047|1,"Postman 47 Anthrax (QuestionnaireResponse Q0047, linkId 1)"
+2026.1,risiko,Faktor risiko antraks,fr_hewan_jenis,Jenis hewan sakit atau mati mendadak,pilihan,hewan,,"Postman 47 Anthrax (Q0047, linkId 1.1)"
+2026.1,risiko,Faktor risiko antraks,fr_hewan_kontak,Jenis kontak dengan hewan sakit atau mati mendadak,pilihan,jenis_kontak,,"Postman 47 Anthrax (Q0047, linkId 1.2)"
+2026.1,risiko,Faktor risiko antraks,fr_produk,"Kontak dengan produk hewan (daging, kulit, tanduk, tulang)",pilihan,ya_tidak,https://fhir.kemkes.go.id/Questionnaire/Q0047|2,"Postman 47 Anthrax (Q0047, linkId 2)"
+2026.1,risiko,Faktor risiko antraks,fr_produk_jenis,Jenis hewan asal produk,pilihan,hewan,,"Postman 47 Anthrax (Q0047, linkId 2.1)"
+2026.1,risiko,Faktor risiko antraks,fr_produk_kontak,Jenis kontak dengan produk hewan,pilihan,jenis_kontak,,"Postman 47 Anthrax (Q0047, linkId 2.2)"
+2026.1,risiko,Faktor risiko antraks,fr_pupuk,Kontak dengan pupuk kandang,pilihan,ya_tidak,https://fhir.kemkes.go.id/Questionnaire/Q0047|3,"Postman 47 Anthrax (Q0047, linkId 3)"
+2026.1,risiko,Faktor risiko antraks,fr_tanah,Mengolah tanah atau bercocok tanam di daerah yang pernah ada kasus kematian hewan mendadak,pilihan,ya_tidak,https://fhir.kemkes.go.id/Questionnaire/Q0047|4,"Postman 47 Anthrax (Q0047, linkId 4)"
+2026.1,risiko,Faktor risiko antraks,fr_daerah,Pernah mengunjungi atau tinggal di daerah yang banyak kasus kematian hewan mendadak,pilihan,ya_tidak,https://fhir.kemkes.go.id/Questionnaire/Q0047|5,"Postman 47 Anthrax (Q0047, linkId 5)"
+2026.1,antibiotik,Riwayat antibiotik,abx_obat,Antibiotik yang pernah diminum,pilihan,obat_antibiotik,http://sys-ids.kemkes.go.id/kfa|93000256,Postman 47 Anthrax (MedicationStatement Riwayat Antibiotik)
+2026.1,antibiotik,Riwayat antibiotik,abx_tgl,Waktu mulai minum antibiotik,tanggaljam,,,"Postman 47 Anthrax (MedicationStatement, effectiveDateTime)"
+2026.1,antibiotik,Riwayat antibiotik,abx_dosis,Dosis dan aturan minum (teks),teks,,,"Postman 47 Anthrax (MedicationStatement, dosage.text)"
+2026.1,fisik,Pemeriksaan fisik,fisik_eskar,Eskar ditemukan,pilihan,ya_tidak,http://loinc.org|8709-8,Postman 47 Anthrax (Observation Eskar)
+2026.1,fisik,Pemeriksaan fisik,fisik_eskar_lokasi,Lokasi eskar (pemeriksaan),multi,lokasi_lesi,,"Postman 47 Anthrax (Observation Eskar, bodySite)"
+2026.1,fisik,Pemeriksaan fisik,fisik_ascites,Ascites,pilihan,ya_tidak,http://loinc.org|8694-2,Postman 47 Anthrax (Observation Ascites)
+2026.1,fisik,Pemeriksaan fisik,fisik_limfa_aksila,Limfadenopati aksila,pilihan,ya_tidak,http://loinc.org|11418-1,Postman 47 Anthrax (Observation Axillary lymphadenopathy)
+2026.1,fisik,Pemeriksaan fisik,fisik_edema_skrotum,Edema skrotum,pilihan,ya_tidak,http://snomed.info/sct|88995000,"Postman 47 Anthrax (Observation Edema Scrotum, valueBoolean)"
+2026.1,fisik,Pemeriksaan fisik,fisik_napas_vesikuler,Suara napas vesikular,pilihan,ya_tidak,http://snomed.info/sct|77047003,Postman 47 Anthrax (Observation Suara nafas vesikular)
+2026.1,fisik,Pemeriksaan fisik,fisik_ronki_mengi,Ronki atau mengi,pilihan,ya_tidak,http://snomed.info/sct|24612001,"Postman 47 Anthrax (Observation Ronki atau mengi, valueBoolean)"
+2026.1,fisik,Pemeriksaan fisik,fisik_ekspirasi_panjang,Ekspirasi memanjang,pilihan,ya_tidak,http://snomed.info/sct|248586000,"Postman 47 Anthrax (Observation Ekspirasi memanjang, valueBoolean)"
+2026.1,lain,Variasi kasus,waktu_kematian,Waktu kematian (bila pasien meninggal),tanggaljam,,http://loinc.org|81956-5,Postman 47 Anthrax (Variasi Kasus: Observation Waktu Kematian)
