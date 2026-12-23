@@ -163,9 +163,12 @@ func TestPeringatanGeriLanjut(t *testing.T) {
 	if strings.Join(kode, ",") != "geri-minicog-interp,geri-rapuh-skor" {
 		t.Errorf("peringatan = %v", kode)
 	}
-	// Skor di luar rentang sudah tampil sebagai galat isian; tidak ada peringatan tambahan.
-	if w := c.PeringatanGeriLanjut(rajal.Encounter{Fields: map[string]string{"gl_ad8_total": "99", "gl_ad8_interp": "Normal"}}); len(w) != 0 {
-		t.Errorf("skor di luar rentang: %+v", w)
+	// Skor di luar rentang atau bukan angka (tersimpan lewat simpan otomatis) diingatkan sekali saat selesai.
+	for _, f := range []map[string]string{{"gl_ad8_total": "99", "gl_ad8_interp": "Normal"}, {"gl_minicog_total": "abc", "gl_minicog_interp": "Normal"}} {
+		w := c.PeringatanGeriLanjut(rajal.Encounter{Fields: f})
+		if len(w) != 1 || w[0].Kode != "geri-galat" {
+			t.Errorf("isian salah %v: peringatan = %+v, mau satu geri-galat", f, w)
+		}
 	}
 }
 

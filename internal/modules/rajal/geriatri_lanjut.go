@@ -271,6 +271,10 @@ func (c *Catalog) PeringatanGeriLanjut(e Encounter) []Peringatan {
 	isi := func(k string) string { return strings.TrimSpace(e.Fields[prefiksGeri+k]) }
 	var w []Peringatan
 	add := func(k, pesan string) { w = append(w, Peringatan{k, pesan, BagianGeriLanjut}) }
+	// Simpan otomatis menyimpan isian setengah jadi; galatnya diingatkan saat selesai (sama seperti GHPR dan Indera).
+	if len(c.ValidasiGeriLanjut(e.Fields)) > 0 {
+		add("geri-galat", "Geriatri: ada isian yang belum benar (lihat tanda galat di bawah kolom).")
+	}
 	for _, ins := range instrumenGeri {
 		skor, interp := isi(ins.kode+akhiranTotal), isi(ins.kode+akhiranInterp)
 		switch {

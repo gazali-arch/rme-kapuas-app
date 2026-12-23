@@ -172,3 +172,22 @@ func TestGeriatriLanjutAutosaveTidakMengubahLencanaFisik(t *testing.T) {
 		t.Errorf("lencana Fisik berubah karena galat gl_: bersih %s, salah %s", a, b)
 	}
 }
+
+// TestGeriatriLanjutSelesaiIsianSalah: skor tidak valid yang tersimpan lewat simpan otomatis diingatkan saat selesai.
+func TestGeriatriLanjutSelesaiIsianSalah(t *testing.T) {
+	srv := testServer(t)
+	lk := masuk(t, srv, "loket1")
+	lk.get(t, "/rme/unit?u=pkm-mantangai", nil)
+	dok := masuk(t, srv, "dokter1")
+	dok.get(t, "/rme/unit?u=pkm-mantangai", nil)
+	vid := daftarGeri(t, lk, "P-0004", "UMUM|dr. Contoh A", "Sakit")
+	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	isian := url.Values{"gl_sppb_total": {"99999"}, "gl_sppb_interp": {"Mobilitas normal"}}
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/geriatri_lanjut", isian, map[string]string{"X-Autosave": "1"}); code != http.StatusOK {
+		t.Fatalf("simpan otomatis = %d", code)
+	}
+	_, page := dok.post(t, "/rme/poli/"+vid+"/selesai", url.Values{}, nil)
+	if !strings.Contains(page, "Geriatri: ada isian yang belum benar") {
+		t.Error("peringatan selesai tanpa catatan isian geriatri yang belum benar")
+	}
+}
