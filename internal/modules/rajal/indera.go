@@ -335,6 +335,9 @@ func (c *Catalog) PeringatanIndera(e Encounter) []Peringatan {
 	isi := func(k string) string { return strings.TrimSpace(f[prefiksIndera+k]) }
 	var w []Peringatan
 	add := func(k, pesan string) { w = append(w, Peringatan{k, pesan, "indera"}) }
+	if len(c.GalatIsian("indera", e.Fields, e.Multi)) > 0 {
+		add("indera-galat", "Indera: ada isian yang belum benar (lihat tanda galat di bawah kolom).")
+	}
 
 	var belum []string
 	adaDx := false

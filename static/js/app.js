@@ -491,7 +491,8 @@
     };
     var tandaiErr = function (form, err) {
       $all('[name]', form).forEach(function (inp) {
-        var wrap = inp.parentNode;
+        var grup = inp.type === 'checkbox' ? inp.closest('.cek-grid') : null;
+        var wrap = grup ? grup.parentNode : inp.parentNode;
         var old = $('.field-err[data-auto]', wrap);
         if (old) { old.remove(); }
         if (err[inp.name]) {
@@ -501,7 +502,7 @@
           p.setAttribute('data-auto', '1');
           p.textContent = err[inp.name];
           wrap.appendChild(p);
-        } else if (inp.getAttribute('aria-invalid')) {
+        } else if (inp.getAttribute('aria-invalid') || grup) {
           inp.removeAttribute('aria-invalid');
           var lama = $('.field-err', wrap);
           if (lama) { lama.remove(); }

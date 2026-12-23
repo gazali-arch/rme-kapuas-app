@@ -3,8 +3,10 @@ package rajal
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"html/template"
 	"log"
+	"mime"
 	"net/http"
 	"strconv"
 	"strings"
@@ -20,7 +22,9 @@ import (
 )
 
 const (
-	peranCadangan = "dokter" // dipakai hanya bila tidak ada sesi (uji unit)
+	batasBadanSimpan = 1 << 20  // 1 MiB: batas badan kiriman simpan bagian
+	batasIsianSimpan = 4000     // karakter per isian tunggal
+	peranCadangan    = "dokter" // dipakai hanya bila tidak ada sesi (uji unit)
 )
 
 // Handler melayani layar Rawat Jalan pada ruang kerja RME Puskesmas.
@@ -717,15 +721,31 @@ func jangkar(s string) string {
 }
 
 func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
+	// Hanya isi formulir biasa yang dikenal. Jenis lain (mis. JSON) membuat PostForm kosong dan akan mengosongkan bagian.
+	if jenis, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || (jenis != "application/x-www-form-urlencoded" && jenis != "multipart/form-data") {
+		h.kosong(w, r, http.StatusUnsupportedMediaType, "Jenis isi formulir tidak didukung.")
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, batasBadanSimpan)
 	if err := r.ParseForm(); err != nil {
-		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca atau terlalu besar.")
 		return
 	}
 	single := map[string]string{}
 	for k, v := range r.PostForm {
-		if len(v) > 0 && len(v[0]) <= 4000 {
-			single[k] = v[0]
+		if len(v) == 0 {
+			continue
 		}
+		if len(v[0]) > batasIsianSimpan {
+			// Jangan membuang diam-diam: nilai lama akan tertimpa kosong tanpa pemberitahuan.
+			nama := k
+			if len(nama) > 60 {
+				nama = nama[:60]
+			}
+			h.ulang(w, r, fmt.Errorf("isian %q terlalu panjang (paling banyak %d karakter), belum disimpan", nama, batasIsianSimpan), r.PathValue("bagian"))
+			return
+		}
+		single[k] = v[0]
 	}
 	nama := r.PathValue("bagian")
 	// Pustu hanya mengerjakan pemeriksaan PoCT (Pedoman Kerja Pustu 2024 hlm. 346): order lab selain PoCT diabaikan.
