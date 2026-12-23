@@ -129,28 +129,53 @@ func (s *Service) kanonik(id string) string {
 	return id
 }
 
+// TargetTakDikenal adalah penanda tetap target audit FAILED_LOGIN untuk identitas yang tidak ada di daftar akun
+// atau saat penyimpanan akun gagal dibaca. Sengaja tanpa sidik atau hash: tanpa kunci khusus, hash dari teks yang
+// diketik memungkinkan pembaca audit mengonfirmasi tebakan kata sandi terhadap himpunan kandidat kecil.
+const TargetTakDikenal = "username-tidak-dikenal"
+
+// targetGagal menentukan target audit FAILED_LOGIN dari hasil Cari yang sudah ada, tanpa menyimpan teks bebas dari
+// kolom username. Akun yang dikenal dicatat dengan nama penggunanya (sudah publik di sistem; NIP atau email yang
+// diketik dipetakan ke nama pengguna).
+func targetGagal(u User, ok bool, errCari error) string {
+	if errCari == nil && ok {
+		return u.Username
+	}
+	return TargetTakDikenal
+}
+
 // PerluCaptcha menyatakan apakah percobaan berikutnya untuk pengguna ini dari alamat ini wajib memakai Captcha.
 func (s *Service) PerluCaptcha(ip, username string) bool {
 	return s.perUser.Jumlah(kunciMasuk(ip, s.kanonik(username))) >= AmbangCaptcha
 }
 
+// perluCaptchaKunci sama dengan PerluCaptcha untuk kunci limiter yang sudah dihitung (tanpa kueri akun).
+func (s *Service) perluCaptchaKunci(kunci string) bool {
+	return s.perUser.Jumlah(kunci) >= AmbangCaptcha
+}
+
 // Masuk memeriksa kredensial. Akun tidak ada, tidak aktif, dan kata sandi salah menghasilkan galat yang sama.
 func (s *Service) Masuk(p Permintaan) (Session, error) {
-	kunci := kunciMasuk(p.IP, s.kanonik(p.Username))
+	// Satu kali Cari untuk seluruh Masuk: dipakai untuk kunci limiter (nama kanonik), verifikasi, dan target audit.
+	u, ok, errCari := s.Users.Cari(p.Username)
+	id := p.Username
+	if errCari == nil && ok {
+		id = u.Username
+	}
+	kunci := kunciMasuk(p.IP, id)
 	gagalOleh := audit.Pelaku{Peran: "-", FacilityID: p.UnitID}
 	if s.perUser.Terblokir(kunci) || s.perIP.Terblokir(p.IP) {
-		s.audit(gagalOleh, "FAILED_LOGIN", "diblokir "+p.Username)
+		s.audit(gagalOleh, "FAILED_LOGIN", "diblokir "+targetGagal(u, ok, errCari))
 		return Session{}, ErrDiblokir
 	}
-	if s.PerluCaptcha(p.IP, p.Username) && !s.Captcha.Cocok(p.CaptchaID, p.Captcha) {
+	if s.perluCaptchaKunci(kunci) && !s.Captcha.Cocok(p.CaptchaID, p.Captcha) {
 		s.perUser.Gagal(kunci)
 		s.perIP.Gagal(p.IP)
-		s.audit(gagalOleh, "FAILED_LOGIN", "captcha "+p.Username)
+		s.audit(gagalOleh, "FAILED_LOGIN", "captcha "+targetGagal(u, ok, errCari))
 		return Session{}, ErrCaptcha
 	}
-	u, ok, err := s.Users.Cari(p.Username)
-	if err != nil {
-		return Session{}, fmt.Errorf("cari akun: %w", err)
+	if errCari != nil {
+		return Session{}, fmt.Errorf("cari akun: %w", errCari)
 	}
 	hash := s.dummy
 	if ok {
@@ -160,7 +185,7 @@ func (s *Service) Masuk(p Permintaan) (Session, error) {
 	if err != nil || !ok || !benar || !u.Aktif || len(u.Penugasan) == 0 {
 		s.perUser.Gagal(kunci)
 		s.perIP.Gagal(p.IP)
-		s.audit(gagalOleh, "FAILED_LOGIN", p.Username)
+		s.audit(gagalOleh, "FAILED_LOGIN", targetGagal(u, ok, errCari))
 		return Session{}, ErrKredensial
 	}
 	sess, err := s.Sessions.Create(u)
