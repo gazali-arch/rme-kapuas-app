@@ -19,8 +19,14 @@ type halamanBrankas struct {
 	Bidang    string
 	Kategori  []brankas.Kategori
 	Pilih     string
-	Dokumen   []brankas.Dokumen
+	Dokumen   []barisBrankas
 	Penyimpan bool
+}
+
+// barisBrankas adalah satu baris daftar berkas beserta hak pembatalan pemanggil.
+type barisBrankas struct {
+	brankas.Dokumen
+	BisaBatal bool
 }
 
 func bidangSesi(r *http.Request) string {
@@ -38,7 +44,10 @@ func (h *Handler) brankasHalaman(w http.ResponseWriter, r *http.Request, status 
 		hb.Pilih = ""
 	}
 	if h.Brankas != nil {
-		hb.Dokumen = h.Brankas.Daftar(bidang, hb.Pilih)
+		oleh := namaPetugas(r)
+		for _, d := range h.Brankas.Daftar(bidang, hb.Pilih) {
+			hb.Dokumen = append(hb.Dokumen, barisBrankas{Dokumen: d, BisaBatal: brankas.BolehBatal(bidang, oleh, d)})
+		}
 	}
 	p.Pesan, p.Brk = pesan, hb
 	switch r.URL.Query().Get("ok") {
@@ -74,7 +83,11 @@ func pesanBrankas(err error) string {
 func (h *Handler) tolakBrankas(w http.ResponseWriter, r *http.Request, aksi, target string, err error) {
 	if errors.Is(err, brankas.ErrLingkup) {
 		h.catat(r, "DENIED "+aksi, target)
-		http.Error(w, "Berkas ini di luar ruang lingkup bidang Anda.", http.StatusForbidden)
+		pesan := "Berkas ini di luar ruang lingkup bidang Anda."
+		if errors.Is(err, brankas.ErrBukanPengunggah) {
+			pesan = "Hanya pengunggah atau Admin A-Dinkes yang dapat membatalkan berkas ini."
+		}
+		http.Error(w, pesan, http.StatusForbidden)
 		return
 	}
 	if errors.Is(err, brankas.ErrTidakAda) {

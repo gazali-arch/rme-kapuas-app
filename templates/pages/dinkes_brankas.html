@@ -41,9 +41,9 @@
       <td class="small">{{.Oleh}}<br>{{tgl .Waktu}} {{jam .Waktu}}</td>
       <td class="small">{{if .Dibatalkan}}<span class="chip st-no">Dibatalkan</span><br><span class="muted">{{.AlasanBatal}}</span>{{else}}
         <a class="btn btn-outline btn-sm" href="/dinkes/brankas/{{.ID}}/unduh">{{icon "arrow-down"}} Unduh</a>
-        <details class="stok-aksi"><summary>Batalkan</summary>
+        {{if .BisaBatal}}<details class="stok-aksi"><summary>Batalkan</summary>
           <form method="post" action="/dinkes/brankas/{{.ID}}/batal" class="form-stack"><input class="form-input" name="alasan" maxlength="200" placeholder="alasan pembatalan" aria-label="Alasan pembatalan" required><button class="btn btn-ghost btn-sm" type="submit">Batalkan berkas</button></form>
-        </details>{{end}}</td>
+        </details>{{end}}{{end}}</td>
     </tr>{{end}}</tbody>
   </table></div>
   {{else}}<div class="empty">{{icon "archive"}}<p>Belum ada berkas di kategori ini.</p></div>{{end}}
