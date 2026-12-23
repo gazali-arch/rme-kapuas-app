@@ -23,7 +23,7 @@ Tes ini penjaga regresi dari audit keamanan. Tidak ada kode non-tes yang diubah.
 
 ## Kasus yang ditandai lewati
 
-`/rme/laporan/kunjungan-rumah` untuk dinkes_bidang menampilkan nama lengkap pasien ("Ahmad Fauzi Dummy") di kolom Sasaran. Hanya temuan nama lengkap pasien contoh di rute ini yang di-`t.Skip` (pesan "menunggu PR penyamaran kunjungan rumah #264"). NIK 16 digit di rute ini, dan temuan apa pun di rute lain, tetap `t.Errorf`. Setelah PR penyamaran digabung, hapus cabang `t.Skipf` pada `TestDinkesAksesLintasTanpaDataPasien` agar tes menjadi penjaga penuh.
+`/rme/laporan/kunjungan-rumah` kini disamarkan (PR #264), sehingga kasus ini diuji penuh tanpa `t.Skip`: nama lengkap atau NIK 16 digit pada rute ini membuat tes gagal, sama seperti rute lain.
 
 ## Yang tidak terjangkau tes
 

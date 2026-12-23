@@ -387,10 +387,6 @@ func TestDinkesAksesLintasTanpaDataPasien(t *testing.T) {
 					t.Errorf("%s memuat %s", path, strings.Join(nik, "; "))
 				}
 				if len(nama) > 0 {
-					// Hanya nama lengkap di rute kunjungan-rumah yang boleh ditunda; rute lain dan NIK tetap gagal.
-					if len(nik) == 0 && strings.HasPrefix(path, "/rme/laporan/kunjungan-rumah") {
-						t.Skipf("menunggu PR penyamaran kunjungan rumah #264: %s memuat %s", path, strings.Join(nama, "; "))
-					}
 					t.Errorf("%s memuat %s", path, strings.Join(nama, "; "))
 				}
 			})
