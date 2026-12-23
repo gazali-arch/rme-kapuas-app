@@ -46,7 +46,7 @@ func TestRMPustuBatasDesa(t *testing.T) {
 	if strings.Contains(page, keluhan) || strings.Contains(page, "K30") {
 		t.Error("nakes Pustu melihat rincian kunjungan di luar desanya")
 	}
-	code, page = pu.post(t, "/rme/poli/rm-lintas", url.Values{"pid": {"P-0008"}, "alasan": {"ingin melihat riwayat pasien"}}, nil)
+	code, page = pu.post(t, "/rme/poli/rm-lintas", formLintas("P-0008", DasarPasien), nil)
 	if strings.Contains(page, keluhan) || strings.Contains(page, "K30") {
 		t.Errorf("rute lintas (%d) membuka rincian untuk nakes Pustu", code)
 	}

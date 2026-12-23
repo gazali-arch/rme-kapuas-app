@@ -106,7 +106,7 @@ func TestUjiCelahPustuDesaSendiri(t *testing.T) {
 }
 
 // TestUjiCelahLintasPuskesmasTercatat: dokter membuka rekam medis pasien yang punya kunjungan di Puskesmas lain
-// dengan alasan; pembukaan tercatat VIEW_CROSS_FACILITY_RECORD memuat pasien dan alasan, dan hanya setelah alasan dikirim.
+// dengan dasar baku; pembukaan tercatat VIEW_CROSS_FACILITY_RECORD memuat pasien dan dasar, dan hanya setelah dasar dikirim.
 func TestUjiCelahLintasPuskesmasTercatat(t *testing.T) {
 	srv := testServer(t)
 	daftarCelah(t, srv, "pkm-palingkau", "P-0008", url.Values{
@@ -124,18 +124,17 @@ func TestUjiCelahLintasPuskesmasTercatat(t *testing.T) {
 		t.Fatalf("rekam medis = %d", code)
 	}
 	if n := jumlah(); n != 0 {
-		t.Fatalf("sebelum alasan dikirim tercatat %d entri lintas", n)
+		t.Fatalf("sebelum dasar dikirim tercatat %d entri lintas", n)
 	}
-	const alasan = "pasien rujukan uji celah lintas"
-	if code, _ := dok.post(t, "/rme/poli/rm-lintas", url.Values{"pid": {"P-0008"}, "alasan": {alasan}}, nil); code != http.StatusOK {
+	if code, _ := dok.post(t, "/rme/poli/rm-lintas", formLintas("P-0008", DasarPasien), nil); code != http.StatusOK {
 		t.Fatalf("buka lintas = %d", code)
 	}
 	if n := jumlah(); n != 1 {
 		t.Errorf("entri VIEW_CROSS_FACILITY_RECORD = %d, want 1", n)
 	}
 	_, jejak, _ := masuk(t, srv, "admin1").get(t, "/rme/admin/jejak", nil)
-	if !strings.Contains(jejak, "pasien=P-0008") || !strings.Contains(jejak, alasan) || !strings.Contains(jejak, "dokter1") {
-		t.Error("entri lintas tanpa pasien, alasan, atau pelaku")
+	if !strings.Contains(jejak, "pasien=P-0008") || !strings.Contains(jejak, "dasar=PERSETUJUAN_PASIEN") || !strings.Contains(jejak, "dokter1") {
+		t.Error("entri lintas tanpa pasien, dasar, atau pelaku")
 	}
 }
 
