@@ -77,15 +77,26 @@ Berlaku bagi yang tidak lolos `bolehHIV`. Semuanya hanya membatasi tampilan dan 
 - **Diagnosis HIV.** Bagi yang tak berhak, menambah diagnosis dengan kode kategori HIV (`DxHIV`) ditolak 403 dengan pesan "Diagnosis ini hanya dapat dicatat oleh dokter pemeriksa atau petugas Poli TB." Penolakan terjadi sebelum diagnosis yang ada diperiksa, jadi jawabannya identik untuk kode yang sudah ada maupun belum (tidak ada lagi "diagnosis sudah ada" sebagai petunjuk). Handler `dx/{idx}/hapus|utama|kasus` menolak 403 ("Diagnosis ini hanya dapat diubah oleh dokter pemeriksa atau petugas Poli TB.") bila diagnosis pada indeks itu adalah diagnosis HIV; data tidak berubah. Audit `DENIED tambah diagnosis HIV` dan `DENIED ubah diagnosis HIV` hanya memuat ID kunjungan (tanpa kode), diredam `redamView` per pelaku, kunjungan, dan aksi. Diagnosis non-HIV tetap dapat ditambah dan diubah oleh semua pemegang `IzinPeriksa`.
 - **Audit layar Sehat dan CKG.** Kedua layar tidak menampilkan hasil lab, jadi jenis "lab sensitif" tidak lagi dicatat di sana (sama dengan layar periksa: dicatat hanya bila hasil sensitif tampil).
 
+### Resep, indeks, dan Surat Rujukan (pass ketiga)
+
+Berlaku bagi yang tidak lolos `bolehHIV` pada kunjungan yang memuat data HIV (`KunjunganHIV`).
+
+- **Resep tambah, ubah, hapus** (`resepTambah`, `resepUbah`, `resepHapus`, termasuk jalur Pustu): ditolak 403 dengan pesan netral identik "Resep kunjungan ini hanya dapat diubah oleh dokter pemeriksa atau petugas Poli TB.", sebelum pemeriksaan duplikat ("obat sudah ada"), indeks ("baris resep tidak ditemukan"), angka jumlah, dan kode KFA. Jawaban sama untuk obat yang ada, belum ada, indeks sah, indeks di luar jumlah baris, dan KFA tak dikenal, jadi tidak ada oracle ARV dan jumlah baris tidak bocor. Audit `DENIED ubah resep HIV` hanya memuat ID kunjungan (tanpa KFA), diredam `redamView` per pelaku, kunjungan, dan aksi. Kunjungan non-HIV dan dokter pemeriksa: perilaku lama, termasuk galat biasa.
+- **Penjagaan di bawah kunci**: `Store.TambahResepJaga`, `UbahResepJaga`, `HapusResepJaga`, `TambahResepPustuJaga`, `TambahDxJaga`, `HapusDxJaga`, `UtamakanDxJaga`, dan `UbahKasusDxJaga` menerima `IzinHIV` dan menilai `KunjunganHIV` atau diagnosis pada indeks di dalam closure `Store.edit`, mengembalikan `ErrHIVTertutup` sebelum penulisan. Metode lama memanggil varian ini dengan `nil` (perilaku tak berubah). Balapan antara pemeriksaan di handler dan penulisan (indeks diagnosis bergeser, diagnosis HIV ditambah, atau pemeriksa berubah) kini tertutup.
+- **Surat Rujukan PDF** (`GET /rme/poli/periksa/{vid}/surat-rujukan`): `dokumen.DataRujukanUntuk(..., bolehHIV)` dengan `bolehHIV = rajal.BolehHIV(sesi peminta, ...)`. Bagi yang tak berhak: diagnosis HIV dicetak "Diagnosis sensitif" tanpa kode (`rajal.SamarkanDxHIV`), dan bila kunjungan memuat data HIV nama obat diganti `rajal.TeksResepHIV`. Dokter pemeriksa dan petugas Poli TB mencetak lengkap, karena faskes tujuan membutuhkannya. `dokumen` sudah mengimpor `rajal`, jadi tidak ada siklus; `rajal.BolehHIV` adalah fungsi ekspor kecil. Verifikasi publik QR tidak berubah: sejak awal tidak memuat diagnosis maupun obat (`rincianRujukan`, diuji).
+- Catatan: surat dicetak dari satu kunjungan yang sama bagi semua pengunduh, jadi perawat yang mencetak surat untuk dokter akan mendapat surat tersamar; dokter pemeriksa perlu mencetaknya sendiri.
+
 ### Keterbatasan
 
 - **Resep ARV tidak dapat dikenali andal.** Katalog obat (`rajal.Obat`, `obat-fornas.csv`) hanya punya kode KFA, nama, bentuk, dan satuan; tidak ada kolom kelas atau program. Daftar nama ARV tidak dikarang. Akibatnya obat disembunyikan seluruhnya pada kunjungan yang memuat data HIV (termasuk obat non-ARV di kunjungan itu), dan ARV pada kunjungan tanpa penanda HIV (mis. PEP atau PrEP tanpa diagnosis HIV, atau dokter yang meresepkan sebelum menulis diagnosis) tetap tampil.
 - **Teks bebas tidak disaring**: keluhan, asesmen, rencana, tindakan, dan catatan resep yang diketik dokter dapat menyebut HIV dan tetap tampil. Nama dan isian di bagian lain layar periksa (mis. Rencana, SOAP) tidak diubah.
-- **Surat Rujukan PDF** (`internal/modules/dokumen/rujukan.go`) masih mencetak kode diagnosis dan obat tanpa `bolehHIV`. Belum dicakup PR ini; tindak lanjut.
-- Penjagaan hapus, utamakan, dan ubah kasus diagnosis HIV menilai indeks pada handler sebelum penulisan di `Store`, bukan di dalam kunci yang sama. Bila dokter pemeriksa mengubah daftar diagnosis tepat di antara dua langkah itu, indeks dapat bergeser; kejadiannya sempit dan dampaknya hanya pada yang tak berhak. Pemindahan penjagaan ke `Store` dapat dilakukan bila diperlukan.
+- **Surat Rujukan PDF**: lihat bagian "Resep, indeks, dan Surat Rujukan" di atas. Teks bebas `tindakan` yang dicetak pada surat tidak disaring.
+- Penjagaan diagnosis dan resep dinilai dua kali: di handler (untuk jawaban dan audit) dan di dalam closure `Store.edit` (varian `...Jaga`, di bawah kunci yang sama dengan penulisan, terhadap isi terkini). Dengan itu indeks yang bergeser atau diagnosis HIV yang baru ditambah tidak lolos di antara dua langkah. Penilaian hak (`bolehHIV`) memakai `PemeriksaID` pada isi terkini juga.
+- Penolakan 403 pada resep kunjungan HIV sendiri memberi tahu bahwa kunjungan itu memuat data HIV (pada kunjungan non-HIV jawabannya normal). Itu setara dengan teks pengganti di rekam medis (butir 17).
 - Isian `hiv_*` dan `tb_hiv*` tidak pernah ditampilkan oleh rekam medis ringkas (diuji di `hiv_test.go`), jadi yang disamarkan di rekam medis adalah diagnosis, obat, dan lab.
 - Penyamaran diagnosis tidak mengubah jejak audit lama: entri `TAMBAH dx` di jejak admin masih memuat kode diagnosis yang ditambahkan (di luar cakupan PR ini).
-- Belum dicakup: layar Apotek dan Laboratorium sendiri (peran apoteker dan analis memang bekerja dengan obat dan hasil), surat rujukan dan resume, layar rawat inap (`ranap_*`), daftar TB (diagnosis TB tidak diubah), ekspor dan laporan (`internal/modules/laporan`).
+- Belum dicakup: layar Apotek dan Laboratorium sendiri (peran apoteker dan analis memang bekerja dengan obat dan hasil), resume, layar rawat inap (`ranap_*`), daftar TB (diagnosis TB tidak diubah), ekspor dan laporan (`internal/modules/laporan`).
+- **Pustu lintas desa pada `bolehLabSensitif`**: pengecualian nakes Pustu menilai `row.K.TitikLayanan != ""` saja, tidak mengikat nakes ke desa atau titik layanan tertentu. Perlu diverifikasi apakah nakes Pustu desa A dapat melihat dan memesan lab sensitif pada kunjungan titik layanan desa B.
 
 ## Dampak ke pengguna (rekam medis dan lab)
 
@@ -102,6 +113,9 @@ Berlaku bagi yang tidak lolos `bolehHIV`. Semuanya hanya membatasi tampilan dan 
 - `cmd/server/hiv_rm_lab_test.go`: dokter pemeriksa melihat; dokter lain, perawat, bidan tidak melihat diagnosis, obat, dan lab di rekam medis dan layar periksa; Poli TB melihat; rekam medis lintas menyamarkan; data tersimpan tidak berubah; audit tanpa isi dan diredam; hasil PoCT Pustu terbatas; `rajal.DxHIV` sama dengan `laporan.DxHIV`. Asersi negatif dilakukan pada potongan HTML tertentu (satu entri rekam medis, daftar diagnosis, bagian resep, tabel hasil lab) setelah memastikan penandanya ada, dan selalu berpasangan dengan asersi positif pada potongan yang sama.
 
 - `cmd/server/hiv_rm_lab_celah_test.go`: order lab sensitif tidak tampil, tidak terhapus, dan tidak bertambah lewat POST (dokter pemeriksa tetap bisa mengubah); syarat Selesaikan, status resep, dan JSON simpan otomatis tanpa nama obat (Dolutegravir) dan tetap 422; tambah diagnosis HIV netral dan identik untuk kode ada atau belum; hapus, utamakan, dan ubah kasus diagnosis HIV 403 dengan data tak berubah dan audit DENIED tanpa kode; diagnosis non-HIV tetap dapat diubah.
+- `cmd/server/hiv_resep_celah_test.go`: resep tambah, ubah, hapus oleh yang tak berhak pada kunjungan HIV (403 identik, data tak berubah, audit tanpa KFA dan teredam), kunjungan non-HIV normal, dokter pemeriksa normal.
+- `internal/modules/rajal/hiv_resep_jaga_test.go`: penjagaan `...Jaga` di bawah kunci (`ErrHIVTertutup`, data tak berubah, isi terkini).
+- `internal/modules/dokumen/rujukan_hiv_test.go`: data konteks Typst tersamar atau lengkap, verifikasi publik tanpa data klinis, `rajal.BolehHIV`. Uji PDF memakai data konteks karena Typst tidak terpasang di sandbox.
 - `internal/modules/rajal/hiv_lab_simpan_test.go`: `SimpanTahanLab`.
 
 ## Belum dicakup di luar PR ini
@@ -109,7 +123,7 @@ Berlaku bagi yang tidak lolos `bolehHIV`. Semuanya hanya membatasi tampilan dan 
 - Apotek dan laboratorium (hasil lab sensitif di layar Laboratorium tetap memakai aturan lama).
 - Kategori `DxTB` (diagnosis TB): tidak diubah.
 - Ekspor dan laporan (`internal/modules/laporan`): tidak disentuh.
-- Surat Rujukan PDF (`internal/modules/dokumen/rujukan.go`): kode diagnosis dan obat masih tercetak tanpa `bolehHIV`.
+- Resume, layar rawat inap (`ranap_*`), dan ekspor laporan.
 
 ## Butir keputusan Zali
 

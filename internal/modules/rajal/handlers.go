@@ -1105,7 +1105,7 @@ func (h *Handler) dxTambah(w http.ResponseWriter, r *http.Request) {
 	if h.dxHIVTertutup(w, r, kode) {
 		return
 	}
-	h.ulang(w, r, h.s.TambahDx(r.PathValue("vid"), kode, alias, h.oleh(r)), "diagnosis")
+	h.ulangDx(w, r, h.s.TambahDxJaga(r.PathValue("vid"), kode, alias, h.oleh(r), h.izinVid(r)), "tambah diagnosis HIV", pesanDxHIVTambah)
 }
 
 func idx(r *http.Request) int {
@@ -1160,14 +1160,59 @@ func (h *Handler) dxHapus(w http.ResponseWriter, r *http.Request) {
 	if h.dxIdxHIVTertutup(w, r) {
 		return
 	}
-	h.ulang(w, r, h.s.HapusDx(r.PathValue("vid"), idx(r), h.oleh(r)), "diagnosis")
+	h.ulangDx(w, r, h.s.HapusDxJaga(r.PathValue("vid"), idx(r), h.oleh(r), h.izinVid(r)), "ubah diagnosis HIV", pesanDxHIVUbah)
 }
 
 func (h *Handler) dxUtama(w http.ResponseWriter, r *http.Request) {
 	if h.dxIdxHIVTertutup(w, r) {
 		return
 	}
-	h.ulang(w, r, h.s.UtamakanDx(r.PathValue("vid"), idx(r), h.oleh(r)), "diagnosis")
+	h.ulangDx(w, r, h.s.UtamakanDxJaga(r.PathValue("vid"), idx(r), h.oleh(r), h.izinVid(r)), "ubah diagnosis HIV", pesanDxHIVUbah)
+}
+
+// pesanResepHIV netral dan identik untuk tambah, ubah, dan hapus resep: tidak menyebut obat, HIV, atau jumlah baris.
+const pesanResepHIV = "Resep kunjungan ini hanya dapat diubah oleh dokter pemeriksa atau petugas Poli TB."
+
+// izinVid membentuk penjagaan HIV untuk kunjungan di jalur permintaan. Kunjungan tak dikenal: tanpa penjagaan (Store
+// menjawab seperti biasa).
+func (h *Handler) izinVid(r *http.Request) IzinHIV {
+	row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid"))
+	if !ok {
+		return nil
+	}
+	return h.izinHIVReq(r, row)
+}
+
+// ulangDx menjawab hasil perubahan diagnosis; penolakan penjagaan HIV (ErrHIVTertutup) menjadi 403 netral.
+func (h *Handler) ulangDx(w http.ResponseWriter, r *http.Request, err error, aksi, pesan string) {
+	h.ulangHIV(w, r, err, "diagnosis", aksi, pesan)
+}
+
+// ulangHIV seperti ulang, tetapi ErrHIVTertutup dijawab 403 dengan pesan netral dan audit DENIED teredam tanpa isi.
+func (h *Handler) ulangHIV(w http.ResponseWriter, r *http.Request, err error, anchor, aksi, pesan string) {
+	if errors.Is(err, ErrHIVTertutup) {
+		if row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid")); ok {
+			h.tolakHIV(w, r, row, aksi, pesan)
+			return
+		}
+	}
+	h.ulang(w, r, err, anchor)
+}
+
+// resepTertutupAwal menolak (403) perubahan resep pada kunjungan HIV oleh yang tak berhak sebelum apa pun dinilai
+// (duplikat, indeks), supaya jawabannya identik dan tidak membocorkan isi atau jumlah baris. Penjagaan yang sama juga
+// dijalankan Store di bawah kunci penulisan. Nilai true berarti sudah dijawab.
+func (h *Handler) resepTertutupAwal(w http.ResponseWriter, r *http.Request) bool {
+	row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid"))
+	if !ok {
+		return false
+	}
+	e := h.s.Get(row.K.ID)
+	if !KunjunganHIV(e) || h.bolehHIVReq(r, row, e) {
+		return false
+	}
+	h.tolakHIV(w, r, row, "ubah resep HIV", pesanResepHIV)
+	return true
 }
 
 func (h *Handler) resepTambah(w http.ResponseWriter, r *http.Request) {
@@ -1175,12 +1220,16 @@ func (h *Handler) resepTambah(w http.ResponseWriter, r *http.Request) {
 		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
 		return
 	}
-	vid := r.PathValue("vid")
-	if row, ok := h.s.Lk.KunjunganByID(vid); ok && row.K.TitikLayanan != "" {
-		h.ulang(w, r, h.s.TambahResepPustu(vid, r.PostFormValue("kfa"), r.PostFormValue("lanjutan") == "ya", h.oleh(r)), "resep")
+	if h.resepTertutupAwal(w, r) {
 		return
 	}
-	h.ulang(w, r, h.s.TambahResep(vid, r.PostFormValue("kfa"), h.oleh(r)), "resep")
+	vid := r.PathValue("vid")
+	izin := h.izinVid(r)
+	if row, ok := h.s.Lk.KunjunganByID(vid); ok && row.K.TitikLayanan != "" {
+		h.ulangHIV(w, r, h.s.TambahResepPustuJaga(vid, r.PostFormValue("kfa"), r.PostFormValue("lanjutan") == "ya", h.oleh(r), izin), "resep", "ubah resep HIV", pesanResepHIV)
+		return
+	}
+	h.ulangHIV(w, r, h.s.TambahResepJaga(vid, r.PostFormValue("kfa"), h.oleh(r), izin), "resep", "ubah resep HIV", pesanResepHIV)
 }
 
 func (h *Handler) resepUbah(w http.ResponseWriter, r *http.Request) {
@@ -1188,16 +1237,22 @@ func (h *Handler) resepUbah(w http.ResponseWriter, r *http.Request) {
 		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
 		return
 	}
+	if h.resepTertutupAwal(w, r) {
+		return
+	}
 	n, err := strconv.Atoi(strings.TrimSpace(r.PostFormValue("jumlah")))
 	if err != nil {
 		h.ulang(w, r, errors.New("jumlah obat harus berupa angka"), "resep")
 		return
 	}
-	h.ulang(w, r, h.s.UbahResep(r.PathValue("vid"), idx(r), r.PostFormValue("dosis"), r.PostFormValue("aturan"), n, h.oleh(r)), "resep")
+	h.ulangHIV(w, r, h.s.UbahResepJaga(r.PathValue("vid"), idx(r), r.PostFormValue("dosis"), r.PostFormValue("aturan"), n, h.oleh(r), h.izinVid(r)), "resep", "ubah resep HIV", pesanResepHIV)
 }
 
 func (h *Handler) resepHapus(w http.ResponseWriter, r *http.Request) {
-	h.ulang(w, r, h.s.HapusResep(r.PathValue("vid"), idx(r), h.oleh(r)), "resep")
+	if h.resepTertutupAwal(w, r) {
+		return
+	}
+	h.ulangHIV(w, r, h.s.HapusResepJaga(r.PathValue("vid"), idx(r), h.oleh(r), h.izinVid(r)), "resep", "ubah resep HIV", pesanResepHIV)
 }
 
 func (h *Handler) dxKasus(w http.ResponseWriter, r *http.Request) {
@@ -1208,7 +1263,7 @@ func (h *Handler) dxKasus(w http.ResponseWriter, r *http.Request) {
 	if h.dxIdxHIVTertutup(w, r) {
 		return
 	}
-	h.ulang(w, r, h.s.UbahKasusDx(r.PathValue("vid"), idx(r), r.PostFormValue("kasus"), h.oleh(r)), "diagnosis")
+	h.ulangDx(w, r, h.s.UbahKasusDxJaga(r.PathValue("vid"), idx(r), r.PostFormValue("kasus"), h.oleh(r), h.izinVid(r)), "ubah diagnosis HIV", pesanDxHIVUbah)
 }
 
 func (h *Handler) tindakanTambah(w http.ResponseWriter, r *http.Request) {

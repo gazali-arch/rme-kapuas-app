@@ -1,6 +1,7 @@
 package rajal
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
@@ -173,4 +174,32 @@ func AdaSensitifTampil(hasil []HasilLabRingkas) bool {
 		}
 	}
 	return false
+}
+
+// ErrHIVTertutup dikembalikan Store bila penjagaan HIV menolak perubahan diagnosis atau resep. Handler menjawabnya
+// dengan 403 berpesan netral.
+var ErrHIVTertutup = errors.New("perubahan ditolak: data HIV hanya untuk dokter pemeriksa atau petugas Poli TB")
+
+// IzinHIV menilai (di bawah kunci penulisan Store, terhadap salinan pemeriksaan terkini) apakah pemanggil berhak atas
+// data HIV kunjungan itu. nil berarti tanpa penjagaan.
+type IzinHIV func(e Encounter) bool
+
+// izinHIVReq membentuk IzinHIV dari sesi permintaan dan baris kunjungan.
+func (h *Handler) izinHIVReq(r *http.Request, row loket.Baris) IzinHIV {
+	return func(e Encounter) bool { return h.bolehHIVReq(r, row, e) }
+}
+
+// BolehHIV menerapkan bolehHIV bagi paket lain (mis. dokumen). Tanpa sesi (ok false) ditolak.
+func BolehHIV(sess auth.Session, ok bool, row loket.Baris, enc Encounter) bool {
+	return ok && bolehHIV(sess, row, enc)
+}
+
+// resepTertutup menyatakan perubahan resep ditolak: kunjungan memuat data HIV dan izin menolak.
+func resepTertutup(e Encounter, izin IzinHIV) bool {
+	return izin != nil && KunjunganHIV(e) && !izin(e)
+}
+
+// dxIdxTertutup menyatakan diagnosis pada indeks idx adalah diagnosis HIV dan izin menolak.
+func dxIdxTertutup(e *Encounter, idx int, izin IzinHIV) bool {
+	return izin != nil && idx >= 0 && idx < len(e.Dx) && DxHIV(e.Dx[idx:idx+1]) && !izin(*e)
 }
