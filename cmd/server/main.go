@@ -713,7 +713,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			handler = web.NoIndex(handler)
 		}
 	}
-	handler = web.SecurityHeaders(web.Recover(web.Gzip(handler)))
+	handler = web.SecurityHeaders(web.Recover(web.Gzip(web.TolakLintasOrigin(handler))))
 
 	return handler, nil
 }

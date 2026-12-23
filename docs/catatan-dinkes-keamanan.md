@@ -28,7 +28,7 @@ di mode staging tanpa PostgreSQL, jadi TOTP, jejak di PostgreSQL, dan cookie `Se
 | T-05 | Info | TOTP tidak diwajibkan di staging (bawaan `mati`) | Tidak diubah: staging memang boleh tanpa TOTP; jangan isi data nyata di staging |
 | F-07 | Sedang | Penghitung kode TOTP salah per sesi dan direset tiap login | Di luar wilayah (auth); menunggu keputusan |
 | F-08 | Sedang | Audit gagal-terbuka: ekspor lanjut walau jejak tidak tertulis | Di luar wilayah (`loket/store.go`); menunggu keputusan |
-| T-03, F-14 | Sedang | Tanpa token CSRF atau pemeriksaan `Origin`; hanya `SameSite=Strict` | Di luar wilayah (middleware); menunggu keputusan |
+| T-03, F-14 | Sedang | Tanpa token CSRF atau pemeriksaan `Origin`; hanya `SameSite=Strict` | Diperbaiki di `internal/platform/web/origin.go` (butir 32): POST lintas-origin ditolak 403; lihat `docs/catatan-origin-post.md` |
 | T-06 | Sedang | Jejak aksi Dinkes bergantung pada cookie `rme-unit`; Dinkes tidak punya layar jejak | Di luar wilayah; menunggu keputusan |
 | F-11 | Rendah | Mencabut bidang tidak mengakhiri sesi aktif; sesi tanpa umur maksimum | Di luar wilayah (auth) |
 | F-13 | Rendah | Pemasangan TOTP pertama hanya butuh sandi sementara | Menunggu keputusan |
