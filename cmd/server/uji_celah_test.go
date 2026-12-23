@@ -27,8 +27,8 @@ func daftarCelah(t *testing.T, srv *httptest.Server, unit, pid string, form url.
 }
 
 // TestUjiCelahAuditHIVKunjunganSehat: layar Kunjungan Sehat tidak punya bagian HIV, jadi tidak ada formulir
-// simpan HIV di layar. Isian hiv_* yang tetap dikirim lewat POST langsung ditolak (422), tidak tersimpan, dan
-// tidak mencatat entri VIEW.
+// simpan HIV di layar. Isian hiv_* yang tetap dikirim lewat POST langsung ditolak, tidak tersimpan, dan tidak
+// mencatat entri VIEW. Perawat (bukan pemeriksa HIV) mendapat 403; dokter pemeriksa tetap 422 karena jenis kunjungan.
 func TestUjiCelahAuditHIVKunjunganSehat(t *testing.T) {
 	srv := testServer(t)
 	vid := daftarCelah(t, srv, "pkm-mantangai", "P-0001", url.Values{
@@ -53,10 +53,19 @@ func TestUjiCelahAuditHIVKunjunganSehat(t *testing.T) {
 		t.Fatalf("sebelum isian HIV tercatat %d kali", n)
 	}
 	isian := url.Values{"hiv_populasi": {"Populasi umum"}, "hiv_jenis_tes": {"Rapid HIV diagnostik (R1, R2, R3)"}, "hiv_r1": {"Reaktif"}}
-	if code, _ := p.post(t, "/rme/poli/"+vid+"/simpan/hiv", isian, nil); code != http.StatusUnprocessableEntity {
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/simpan/hiv", isian, nil); code != http.StatusForbidden {
+		t.Fatalf("simpan hiv oleh perawat pada Kunjungan Sehat = %d, harus ditolak (403)", code)
+	}
+	// Dokter pemeriksa lolos pemeriksaan hak akses HIV, tetapi tetap ditolak karena jenis kunjungannya (422).
+	dok := masuk(t, srv, "dokter1")
+	dok.get(t, "/rme/unit?u=pkm-mantangai", nil)
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("mulai dokter = %d", code)
+	}
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/hiv", isian, nil); code != http.StatusUnprocessableEntity {
 		t.Fatalf("simpan hiv pada Kunjungan Sehat = %d, harus ditolak (422)", code)
 	}
-	if code, auto := p.post(t, "/rme/poli/"+vid+"/simpan/hiv", isian, map[string]string{"X-Autosave": "1"}); code != http.StatusUnprocessableEntity || !strings.Contains(auto, "hanya untuk kunjungan sakit") {
+	if code, auto := dok.post(t, "/rme/poli/"+vid+"/simpan/hiv", isian, map[string]string{"X-Autosave": "1"}); code != http.StatusUnprocessableEntity || !strings.Contains(auto, "hanya untuk kunjungan sakit") {
 		t.Errorf("simpan otomatis hiv pada Kunjungan Sehat = %d %s, harus 422", code, auto)
 	}
 	if n := jumlah(); n != 0 {

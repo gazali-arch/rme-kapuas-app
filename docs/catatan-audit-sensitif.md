@@ -32,3 +32,7 @@ Temuan audit (Sedang): membuka layar pemeriksaan yang memuat data sensitif tidak
 - Ini hanya mengurangi duplikasi VIEW. Tidak ada entri `audit_logs` yang dihapus.
 - Jam dapat disuntik (`peredamAudit.sekarang`) untuk tes; tes: `internal/modules/rajal/audit_ringkas_test.go`.
 - Bagian "Batas" di atas: baris "Setiap muat ulang halaman menambah satu entri" digantikan oleh aturan ini.
+
+## Pembaruan: akses HIV
+
+Entri jenis HIV kini dicatat pada setiap pembukaan layar yang menampilkan bagian HIV kepada petugas berhak, juga bila bagian masih kosong, dan tidak lagi bergantung pada `HIVTerisi`. Lihat `docs/catatan-akses-hiv.md`. Penolakan simpan dicatat `DENIED simpan bagian HIV`.

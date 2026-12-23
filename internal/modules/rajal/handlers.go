@@ -262,6 +262,10 @@ func (h *Handler) mulai(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if err := h.s.TetapkanPemeriksa(row.K.ID, h.oleh(r)); err != nil && !errors.Is(err, ErrTerkunci) {
+		h.kosong(w, r, http.StatusInternalServerError, "Pemeriksa belum tercatat, coba lagi.")
+		return
+	}
 	http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID, http.StatusSeeOther)
 }
 
@@ -378,7 +382,9 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	d.Gizi = &halamanGizi{Bagian: h.s.Cat.Gizi, Aktif: GiziTerisi(e.Fields)}
 	d.Askep = h.s.Cat.halamanAskep(e)
 	d.SMPK = h.s.Cat.halamanSMPKDari(e, row.P, b.Now)
-	d.HIV = h.s.Cat.halamanHIVDari(e, row.P)
+	if h.bolehHIVReq(r, row, e) {
+		d.HIV = h.s.Cat.halamanHIVDari(e, row.P)
+	}
 	d.GHPR = h.s.Cat.halamanGHPRDari(e)
 	d.Anthrax = h.s.Cat.halamanAnthraxDari(e)
 	d.Indera = h.s.Cat.halamanInderaDari(e)
@@ -447,7 +453,7 @@ func (h *Handler) periksa(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := h.halaman(r, row, b)
-	h.catatAksesSensitif(r, row.K.ID, d.E, d.LabHasil)
+	h.catatAksesSensitif(r, row.K.ID, d.E, d.LabHasil, d.HIV != nil)
 	if d.E.BolehRujukan() {
 		d.NoRujukan = NomorRujukan(b.Unit, row)
 	}
@@ -735,6 +741,9 @@ func (h *Handler) tolakSimpan(w http.ResponseWriter, r *http.Request, status int
 }
 
 func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
+	if r.PathValue("bagian") == "hiv" && !h.izinSimpanHIV(w, r) {
+		return
+	}
 	// Hanya urlencoded yang dikenal (semua formulir bagian dan simpan otomatis memakainya). Jenis lain, termasuk JSON
 	// dan multipart, membuat PostForm kosong dan akan mengosongkan bagian.
 	if jenis, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || jenis != "application/x-www-form-urlencoded" {
@@ -800,6 +809,21 @@ func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
 	}
 	err := h.s.Simpan(r.PathValue("vid"), nama, single, r.PostForm, h.oleh(r))
 	h.ulang(w, r, err, nama)
+}
+
+// izinSimpanHIV memastikan sesi berhak menyimpan bagian HIV. Bila tidak, dijawab 403 (JSON untuk simpan otomatis) dan
+// DENIED dicatat di audit tanpa isi. Nilai false berarti jawaban sudah ditulis.
+func (h *Handler) izinSimpanHIV(w http.ResponseWriter, r *http.Request) bool {
+	row, _, ok := h.muat(w, r)
+	if !ok {
+		return false
+	}
+	if h.bolehHIVReq(r, row, h.s.Get(row.K.ID)) {
+		return true
+	}
+	h.s.Lk.Catat(h.oleh(r), "DENIED simpan bagian HIV", row.K.ID)
+	h.tolakSimpan(w, r, http.StatusForbidden, "Bagian HIV hanya untuk dokter pemeriksa kunjungan ini atau petugas Poli TB.")
+	return false
 }
 
 // halamanMTBS adalah data bagian MTBS pada layar pemeriksaan.
@@ -1123,7 +1147,9 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	warn = append(warn, h.s.Cat.PeringatanGizi(e)...)
 	warn = append(warn, h.s.Cat.PeringatanAskep(e)...)
 	warn = append(warn, h.s.Cat.PeringatanSMPK(e, row.P, b.Now)...)
-	warn = append(warn, h.s.Cat.PeringatanHIV(e, row.P)...)
+	if h.bolehHIVReq(r, row, e) {
+		warn = append(warn, h.s.Cat.PeringatanHIV(e, row.P)...)
+	}
 	warn = append(warn, h.s.Cat.PeringatanGHPR(e)...)
 	warn = append(warn, h.s.Cat.PeringatanAnthrax(e)...)
 	warn = append(warn, h.s.Cat.PeringatanIndera(e)...)
@@ -1358,9 +1384,9 @@ func (h *Handler) hasilCKG(row loket.Baris, now time.Time, e Encounter) ([]Hasil
 // catatAksesSensitif mencatat satu entri audit VIEW bila layar pemeriksaan memuat bagian sensitif (HIV, TB, atau
 // hasil lab tervalidasi yang sensitif). Target hanya menyebut kunjungan dan jenis bagian, tanpa isi atau nilai.
 // Entri yang sama dari pelaku yang sama tidak dicatat ulang selama JendelaAuditView.
-func (h *Handler) catatAksesSensitif(r *http.Request, vid string, e Encounter, hasil []HasilLabRingkas) {
+func (h *Handler) catatAksesSensitif(r *http.Request, vid string, e Encounter, hasil []HasilLabRingkas, hivTampil bool) {
 	var jenis []string
-	if HIVTerisi(e) {
+	if hivTampil { // setiap pembukaan bagian HIV yang diizinkan dicatat, juga bila masih kosong
 		jenis = append(jenis, "HIV")
 	}
 	if TBTerisi(e.Fields) {
@@ -1392,7 +1418,7 @@ func (h *Handler) catatAksesSensitif(r *http.Request, vid string, e Encounter, h
 // seperti layar periksa biasa.
 func (h *Handler) catatAksesSensitifKunjungan(r *http.Request, vid string, e Encounter) {
 	hasil, _, _ := h.hasilLab(vid, e)
-	h.catatAksesSensitif(r, vid, e, hasil)
+	h.catatAksesSensitif(r, vid, e, hasil, false) // layar Sehat dan CKG tidak memuat bagian HIV
 }
 
 // hasilLab mengembalikan hasil laboratorium tervalidasi, nama analis, dan apakah ada order yang belum divalidasi.

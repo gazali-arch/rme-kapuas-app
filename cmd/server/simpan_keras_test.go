@@ -138,9 +138,17 @@ func TestSimpanBagianSakitDitolakDiKunjunganSehat(t *testing.T) {
 	p := masuk(t, srv, "perawat1")
 	p.get(t, "/rme/unit?u=pkm-mantangai", nil)
 	p.post(t, "/rme/poli/"+m[1]+"/mulai", nil, nil)
+	// Bagian HIV hanya terbuka bagi dokter pemeriksa (perawat 403 lebih dulu), jadi dokter yang memulai yang mencoba.
+	dok := masuk(t, srv, "dokter1")
+	dok.get(t, "/rme/unit?u=pkm-mantangai", nil)
+	dok.post(t, "/rme/poli/"+m[1]+"/mulai", nil, nil)
 	for _, bagian := range []string{"ghpr", "indera", "hiv"} {
+		pelaku := p
+		if bagian == "hiv" {
+			pelaku = dok
+		}
 		for _, hdr := range []map[string]string{nil, {"X-Autosave": "1"}} {
-			code, body := p.post(t, "/rme/poli/"+m[1]+"/simpan/"+bagian, url.Values{bagian + "_x": {"1"}}, hdr)
+			code, body := pelaku.post(t, "/rme/poli/"+m[1]+"/simpan/"+bagian, url.Values{bagian + "_x": {"1"}}, hdr)
 			if code != http.StatusUnprocessableEntity || !strings.Contains(body, "hanya untuk kunjungan sakit") {
 				t.Errorf("%s hdr=%v = %d, harus 422 hanya untuk kunjungan sakit", bagian, hdr, code)
 			}

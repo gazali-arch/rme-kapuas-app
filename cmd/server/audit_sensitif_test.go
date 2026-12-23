@@ -8,8 +8,9 @@ import (
 	"testing"
 )
 
-// TestAuditLayarPeriksaSensitif: membuka layar periksa yang memuat isian HIV tercatat sebagai VIEW di jejak
-// (tanpa isi), sedangkan kunjungan tanpa data sensitif tidak menambah entri itu.
+// TestAuditLayarPeriksaSensitif: setiap pembukaan layar periksa yang menampilkan bagian HIV bagi petugas berhak
+// tercatat sebagai VIEW di jejak (tanpa isi), juga bila bagian HIV masih kosong (aturan akses HIV: akses dicatat,
+// bukan hanya isi). Entri berulang diredam jendela audit. Menyimpan (POST) tidak mencatat VIEW.
 func TestAuditLayarPeriksaSensitif(t *testing.T) {
 	srv := testServer(t)
 	lk := masuk(t, srv, "loket1")
@@ -33,26 +34,28 @@ func TestAuditLayarPeriksaSensitif(t *testing.T) {
 		return strings.Count(jejak, vid+" bagian sensitif")
 	}
 
+	// Bagian HIV tampil bagi dokter pemeriksa walau kosong, jadi pembukaan pertama langsung tercatat (sekali per
+	// jendela audit, per kunjungan).
 	dok.get(t, "/rme/poli/periksa/"+biasa, nil)
-	if n := jumlah(biasa); n != 0 {
-		t.Errorf("kunjungan tanpa data sensitif tercatat %d kali", n)
+	if n := jumlah(biasa); n != 1 {
+		t.Errorf("pembukaan layar dengan bagian HIV kosong tercatat %d kali, want 1", n)
 	}
 	dok.get(t, "/rme/poli/periksa/"+sensitif, nil)
-	if n := jumlah(sensitif); n != 0 {
-		t.Errorf("sebelum ada isian HIV tercatat %d kali", n)
+	if n := jumlah(sensitif); n != 1 {
+		t.Errorf("sebelum ada isian HIV tercatat %d kali, want 1", n)
 	}
 
 	isian := url.Values{"hiv_populasi": {"Populasi umum"}, "hiv_jenis_tes": {"Rapid HIV diagnostik (R1, R2, R3)"}, "hiv_r1": {"Reaktif"}, "hiv_r2": {"Reaktif"}, "hiv_r3": {"Non reaktif"}}
 	if code, _ := dok.post(t, "/rme/poli/"+sensitif+"/simpan/hiv", isian, nil); code != http.StatusSeeOther {
 		t.Fatalf("simpan hiv = %d", code)
 	}
-	if n := jumlah(sensitif); n != 0 {
-		t.Errorf("simpan (POST) mencatat VIEW: %d", n)
+	if n := jumlah(sensitif); n != 1 {
+		t.Errorf("simpan (POST) mengubah jumlah VIEW: %d, want 1", n)
 	}
 	dok.get(t, "/rme/poli/periksa/"+sensitif, nil)
 	_, jejak, _ := masuk(t, srv, "admin1").get(t, "/rme/admin/jejak", nil)
 	if n := strings.Count(jejak, sensitif+" bagian sensitif: HIV"); n != 1 {
-		t.Errorf("entri VIEW sensitif = %d, want 1", n)
+		t.Errorf("entri VIEW sensitif = %d, want 1 (muat ulang diredam)", n)
 	}
 	if !strings.Contains(jejak, "VIEW layar periksa") || !strings.Contains(jejak, "dokter1") {
 		t.Error("entri VIEW tanpa aksi atau pelaku")
@@ -62,7 +65,7 @@ func TestAuditLayarPeriksaSensitif(t *testing.T) {
 			t.Errorf("jejak memuat isi HIV %q", bocor)
 		}
 	}
-	if n := jumlah(biasa); n != 0 {
-		t.Errorf("kunjungan biasa tercatat %d kali", n)
+	if n := jumlah(biasa); n != 1 {
+		t.Errorf("kunjungan lain tercatat %d kali, want 1", n)
 	}
 }

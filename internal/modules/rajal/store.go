@@ -84,6 +84,9 @@ type Encounter struct {
 	Diabaikan []string     // peringatan kesiapan yang diabaikan dokter saat menyelesaikan
 	Templates []string     // kode template contoh yang diterapkan
 	TTD       *TandaTangan // tanda tangan elektronik pemeriksa saat diselesaikan
+	// PemeriksaID adalah UserID dokter pertama yang memulai atau mengisi kunjungan. Kosong pada kunjungan lama atau
+	// bila belum ada dokter (lihat bolehHIV).
+	PemeriksaID string
 }
 
 // ErrTerkunci dikembalikan bila pemeriksaan sudah selesai (terkunci).
@@ -176,6 +179,9 @@ func (s *Store) edit(vid string, oleh audit.Pelaku, aksi string, fn func(e *Enco
 		return ErrTerkunci
 	}
 	baru := salinEnc(e)
+	if baru.PemeriksaID == "" && bisaMenetapkan(oleh) {
+		baru.PemeriksaID = oleh.UserID
+	}
 	if err := fn(&baru); err != nil {
 		return err
 	}
