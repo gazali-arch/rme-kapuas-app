@@ -67,22 +67,24 @@ type DistribusiObat struct {
 }
 
 type Encounter struct {
-	ID           string
-	VisitedAt    time.Time
-	FacilityID   string
-	PatientID    string
-	Tanggal      time.Time
-	PoliKode     string
-	Nakes        *string
-	Penjamin     string
-	Jenis        string
-	NomorAntrean string
-	Status       string
-	Prioritas    string
-	Pembayaran   []byte
-	UpdatedAt    time.Time
-	TitikLayanan string
-	Layanan      string
+	ID                  string
+	VisitedAt           time.Time
+	FacilityID          string
+	PatientID           string
+	Tanggal             time.Time
+	PoliKode            string
+	Nakes               *string
+	Penjamin            string
+	Jenis               string
+	NomorAntrean        string
+	Status              string
+	Prioritas           string
+	Pembayaran          []byte
+	UpdatedAt           time.Time
+	TitikLayanan        string
+	Layanan             string
+	PersetujuanAdmin    string
+	PersetujuanHubungan string
 }
 
 type EncountersDefault struct {

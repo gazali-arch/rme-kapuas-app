@@ -135,6 +135,9 @@ type Kunjungan struct {
 	TitikLayanan string
 	// Layanan adalah kode layanan siklus hidup Pustu (layanan_jejaring.go); kosong untuk gedung Puskesmas dan data lama.
 	Layanan string
+	// Persetujuan adalah persetujuan administrasi/asuransi pasien JKN (persetujuan.go); kosong untuk kunjungan lama, Umum,
+	// dan kunjungan yang tidak didaftarkan lewat formulir Loket.
+	Persetujuan Persetujuan
 }
 
 // Pembayaran memuat rincian retribusi dan statusnya.

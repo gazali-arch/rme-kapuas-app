@@ -74,6 +74,7 @@ func (pg *Postgres) SimpanKunjungan(ctx context.Context, k Kunjungan, unitID str
 		ID: k.ID, VisitedAt: k.Daftar, FacilityID: unitID, PatientID: k.PasienID, Tanggal: tgl, PoliKode: k.PoliKode,
 		Nakes: kosongNil(k.Nakes), Penjamin: k.Penjamin, Jenis: k.Jenis, NomorAntrean: k.Nomor, Status: k.Status,
 		Prioritas: k.Prioritas, Pembayaran: bayar, TitikLayanan: k.TitikLayanan, Layanan: k.Layanan,
+		PersetujuanAdmin: k.Persetujuan.Dasar, PersetujuanHubungan: k.Persetujuan.Hubungan,
 	})
 	if err != nil {
 		return fmt.Errorf("simpan kunjungan %s: %w", k.ID, err)
@@ -110,7 +111,8 @@ func (pg *Postgres) Muat(ctx context.Context, sejak time.Time) ([]Pasien, []Kunj
 	for _, r := range kb {
 		k := KunjunganUnit{UnitID: r.FacilityID, Kunjungan: Kunjungan{ID: r.ID, Daftar: r.VisitedAt.In(WIB), PasienID: r.PatientID,
 			Tanggal: r.Tanggal, PoliKode: r.PoliKode, Nakes: r.Nakes, Penjamin: r.Penjamin, Jenis: r.Jenis, Nomor: r.NomorAntrean,
-			Status: r.Status, Prioritas: r.Prioritas, TitikLayanan: r.TitikLayanan, Layanan: r.Layanan}}
+			Status: r.Status, Prioritas: r.Prioritas, TitikLayanan: r.TitikLayanan, Layanan: r.Layanan,
+			Persetujuan: Persetujuan{Dasar: r.PersetujuanAdmin, Hubungan: r.PersetujuanHubungan}}}
 		if err := json.Unmarshal(r.Pembayaran, &k.Bayar); err != nil {
 			return nil, nil, fmt.Errorf("baca pembayaran %s: %w", r.ID, err)
 		}
