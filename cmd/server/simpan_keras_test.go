@@ -51,10 +51,15 @@ func TestSimpanBagianTidakMembuangIsianDiamDiam(t *testing.T) {
 func TestSimpanBagianTolakJenisIsiAsing(t *testing.T) {
 	dok, vid := mulaiKunjunganSakit(t)
 	dok.post(t, "/rme/poli/"+vid+"/simpan/anamnesis", url.Values{"keluhan_utama": {"Demam"}}, nil)
-	for _, jenis := range []string{"application/json", "text/plain", "garbage"} {
+	for _, jenis := range []string{"application/json", "text/plain", "garbage", "multipart/form-data; boundary=x", ""} {
 		if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/anamnesis", url.Values{"keluhan_utama": {"x"}}, map[string]string{"Content-Type": jenis}); code != http.StatusUnsupportedMediaType {
 			t.Errorf("Content-Type %q = %d, harus 415", jenis, code)
 		}
+	}
+	// Simpan otomatis dijawab JSON (klien JS membaca JSON), bukan halaman.
+	code, auto := dok.post(t, "/rme/poli/"+vid+"/simpan/anamnesis", url.Values{"keluhan_utama": {"x"}}, map[string]string{"Content-Type": "application/json", "X-Autosave": "1"})
+	if code != http.StatusUnsupportedMediaType || !strings.HasPrefix(auto, "{") || !strings.Contains(auto, `"pesan"`) {
+		t.Errorf("simpan otomatis berjenis asing = %d %q, harus 415 berisi JSON", code, auto)
 	}
 	_, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil)
 	if !strings.Contains(page, "Demam") {
@@ -62,9 +67,25 @@ func TestSimpanBagianTolakJenisIsiAsing(t *testing.T) {
 	}
 }
 
+// TestSimpanBagianHitungKarakterBukanByte: teks 3000 karakter bermultibyte (6000 byte) masih di bawah batas 4000 karakter.
+func TestSimpanBagianHitungKarakterBukanByte(t *testing.T) {
+	dok, vid := mulaiKunjunganSakit(t)
+	teks := strings.Repeat("é", 3000)
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/anamnesis", url.Values{"keluhan_utama": {teks}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("3000 karakter bermultibyte = %d, harus diterima", code)
+	}
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/anamnesis", url.Values{"keluhan_utama": {strings.Repeat("é", 4001)}}, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("4001 karakter = %d, harus 422", code)
+	}
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/ghpr", url.Values{"ghpr_lokasi_luka": {"Wajah", strings.Repeat("q", 4001)}}, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("nilai ganda 4001 karakter = %d, harus 422", code)
+	}
+}
+
 // TestSimpanBagianBadanBesar: badan lebih dari 1 MiB ditolak tanpa panic dan tanpa mengubah data.
 func TestSimpanBagianBadanBesar(t *testing.T) {
 	dok, vid := mulaiKunjunganSakit(t)
+	dok.post(t, "/rme/poli/"+vid+"/simpan/ghpr", url.Values{"ghpr_hewan": {"Monyet"}}, nil)
 	besar := url.Values{}
 	for _, k := range []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p"} {
 		besar.Set("kol_"+k, strings.Repeat("z", 3999))
@@ -76,8 +97,15 @@ func TestSimpanBagianBadanBesar(t *testing.T) {
 		besar.Add("ghpr_var_lokasi", strings.Repeat("q", 3999))
 	}
 	code, _ := dok.post(t, "/rme/poli/"+vid+"/simpan/ghpr", besar, nil)
-	if code != http.StatusBadRequest {
-		t.Errorf("badan besar = %d, harus 400", code)
+	if code != http.StatusRequestEntityTooLarge {
+		t.Errorf("badan besar = %d, harus 413", code)
+	}
+	if code, auto := dok.post(t, "/rme/poli/"+vid+"/simpan/ghpr", besar, map[string]string{"X-Autosave": "1"}); code != http.StatusRequestEntityTooLarge || !strings.Contains(auto, `"pesan"`) {
+		t.Errorf("badan besar (simpan otomatis) = %d %q, harus 413 berisi JSON", code, auto)
+	}
+	_, page, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil)
+	if !strings.Contains(page, "<option selected>Monyet</option>") {
+		t.Error("nilai lama hilang setelah kiriman besar ditolak")
 	}
 }
 
@@ -95,8 +123,8 @@ func TestPeringatanSelesaiIsianGalat(t *testing.T) {
 	}
 }
 
-// TestSimpanOtomatisBagianSakitDiTolakDiSehatDanCKG: GHPR dan Indera tidak diterima pada Kunjungan Sehat.
-func TestSimpanOtomatisBagianSakitDiTolakDiSehat(t *testing.T) {
+// TestSimpanBagianSakitDitolakDiKunjunganSehatDanCKG: GHPR dan Indera tidak diterima pada Kunjungan Sehat.
+func TestSimpanBagianSakitDitolakDiKunjunganSehat(t *testing.T) {
 	srv := testServer(t)
 	lk := masuk(t, srv, "loket1")
 	lk.get(t, "/rme/unit?u=pkm-mantangai", nil)

@@ -8,9 +8,11 @@ import (
 	"log"
 	"mime"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/lansia"
@@ -720,32 +722,55 @@ func jangkar(s string) string {
 	return s
 }
 
+// tolakSimpan menjawab penolakan awal simpan bagian: JSON untuk simpan otomatis (JS membaca JSON), halaman biasa untuk
+// tombol Simpan.
+func (h *Handler) tolakSimpan(w http.ResponseWriter, r *http.Request, status int, pesan string) {
+	if r.Header.Get("X-Autosave") == "1" {
+		h.tulisJSON(w, status, autosaveResp{Pesan: pesan})
+		return
+	}
+	h.kosong(w, r, status, pesan)
+}
+
 func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
-	// Hanya isi formulir biasa yang dikenal. Jenis lain (mis. JSON) membuat PostForm kosong dan akan mengosongkan bagian.
-	if jenis, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || (jenis != "application/x-www-form-urlencoded" && jenis != "multipart/form-data") {
-		h.kosong(w, r, http.StatusUnsupportedMediaType, "Jenis isi formulir tidak didukung.")
+	// Hanya urlencoded yang dikenal (semua formulir bagian dan simpan otomatis memakainya). Jenis lain, termasuk JSON
+	// dan multipart, membuat PostForm kosong dan akan mengosongkan bagian.
+	if jenis, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || jenis != "application/x-www-form-urlencoded" {
+		h.tolakSimpan(w, r, http.StatusUnsupportedMediaType, "Jenis isi formulir tidak didukung.")
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, batasBadanSimpan)
 	if err := r.ParseForm(); err != nil {
-		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca atau terlalu besar.")
-		return
-	}
-	single := map[string]string{}
-	for k, v := range r.PostForm {
-		if len(v) == 0 {
-			continue
-		}
-		if len(v[0]) > batasIsianSimpan {
-			// Jangan membuang diam-diam: nilai lama akan tertimpa kosong tanpa pemberitahuan.
-			nama := k
-			if len(nama) > 60 {
-				nama = nama[:60]
-			}
-			h.ulang(w, r, fmt.Errorf("isian %q terlalu panjang (paling banyak %d karakter), belum disimpan", nama, batasIsianSimpan), r.PathValue("bagian"))
+		var terlalu *http.MaxBytesError
+		if errors.As(err, &terlalu) {
+			h.tolakSimpan(w, r, http.StatusRequestEntityTooLarge, "Kiriman terlalu besar, belum disimpan.")
 			return
 		}
-		single[k] = v[0]
+		h.tolakSimpan(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	kunci := make([]string, 0, len(r.PostForm))
+	for k := range r.PostForm {
+		kunci = append(kunci, k)
+	}
+	sort.Strings(kunci)
+	single := map[string]string{}
+	for _, k := range kunci {
+		v := r.PostForm[k]
+		for _, nilai := range v {
+			if utf8.RuneCountInString(nilai) > batasIsianSimpan {
+				// Jangan membuang diam-diam: nilai lama akan tertimpa kosong tanpa pemberitahuan.
+				nama := []rune(k)
+				if len(nama) > 60 {
+					nama = nama[:60]
+				}
+				h.ulang(w, r, fmt.Errorf("isian %q terlalu panjang (paling banyak %d karakter), belum disimpan", string(nama), batasIsianSimpan), r.PathValue("bagian"))
+				return
+			}
+		}
+		if len(v) > 0 {
+			single[k] = v[0]
+		}
 	}
 	nama := r.PathValue("bagian")
 	// Pustu hanya mengerjakan pemeriksaan PoCT (Pedoman Kerja Pustu 2024 hlm. 346): order lab selain PoCT diabaikan.
