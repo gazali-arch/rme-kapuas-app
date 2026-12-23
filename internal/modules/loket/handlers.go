@@ -468,7 +468,13 @@ type barisPage struct {
 
 func (h *Handler) tiket(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "Tiket antrean", "daftar")
-	row, ok := h.store.KunjunganByID(r.PathValue("vid"))
+	vid := r.PathValue("vid")
+	// Kunjungan unit lain dijawab sama dengan kunjungan yang tidak ada, agar nomor antrean dan poli tidak bocor.
+	if h.store.UnitKunjungan(vid) != b.Unit.ID {
+		h.notFound(w, r, "Kunjungan tidak ditemukan pada unit ini.")
+		return
+	}
+	row, ok := h.store.KunjunganByID(vid)
 	if !ok {
 		h.notFound(w, r, "Kunjungan tidak ditemukan.")
 		return
@@ -878,6 +884,9 @@ func (h *Handler) pasienDetail(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Pasien tidak ditemukan.", http.StatusNotFound)
 		return
 	}
+	// Perilaku pembukaan tidak berubah (keputusan kebijakan master pasien); hanya pembukaan di luar wilayah
+	// kerja dan tanpa riwayat kunjungan ke unit ini yang dicatat, dengan target ID pasien saja.
+	h.store.CatatBukaPasienLuar(h.oleh(r), b.Unit, p)
 	d := pasienDetailPage{pageBase: b, P: p, Kunjungan: h.store.KunjunganPasien(b.Unit, p.ID)}
 	if err := h.r.Render(w, http.StatusOK, "loket_pasien", "loket_pasien", d); err != nil {
 		log.Printf("render detail pasien: %v", err)
