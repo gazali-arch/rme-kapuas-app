@@ -27,7 +27,7 @@ prosedur rotasi).
 
 ## Dampak dan risiko
 - Login adalah jalur kritis. `Masuk` memanggil `Users.Cari` sekali di awal; hasilnya dipakai untuk kunci limiter
-  (nama kanonik), verifikasi, dan target audit. Jumlah kueri sama dengan sebelum PR (jalur diblokir 1 `Cari`, jalur lain
+  (nama kanonik), verifikasi, dan target audit. Jumlah kueri lebih sedikit daripada sebelum PR (dulu hingga 3 panggilan Users.Cari per percobaan, kini 1) (jalur diblokir 1 `Cari`, jalur lain
   1 `Cari` per `Masuk`). Bila `Cari` error, `Masuk` mengembalikan galat yang sama tanpa audit (seperti sebelum PR) pada jalur
   yang sampai ke verifikasi; pada jalur diblokir/captcha target memakai penanda tetap. Perbedaan kecil: galat sementara
   yang dulu bisa pulih pada `Cari` kedua kini langsung gagal karena hanya ada satu panggilan. `PerluCaptcha` publik (dipakai
