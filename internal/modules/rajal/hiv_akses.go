@@ -2,6 +2,7 @@ package rajal
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
@@ -73,4 +74,80 @@ func (s *Store) TetapkanPemeriksa(vid string, oleh audit.Pelaku) error {
 
 func bisaMenetapkan(oleh audit.Pelaku) bool {
 	return oleh.Peran == peranPemeriksaHIV && oleh.UserID != ""
+}
+
+// Teks pengganti pada tampilan yang tidak berhak atas data HIV dan hasil lab sensitif.
+const (
+	TeksDxSensitif  = "Diagnosis sensitif"
+	TeksLabSensitif = "Hasil sensitif (terbatas)"
+	TeksResepHIV    = "Obat pada kunjungan ini tidak ditampilkan (terbatas)."
+)
+
+// DxHIV menyatakan ada diagnosis HIV (kategori ICD-10 B20 sampai B24 dan Z21). Salinan laporan.DxHIV: paket laporan
+// mengimpor rajal, jadi rajal tidak dapat memanggilnya (siklus impor). Tes di cmd/server memastikan keduanya sama.
+// PERLU KONFIRMASI PEMILIK: daftar kode ini masih sementara.
+func DxHIV(dx []Dx) bool {
+	for _, d := range dx {
+		switch KategoriICD(d.Kode) {
+		case "B20", "B21", "B22", "B23", "B24", "Z21":
+			return true
+		}
+	}
+	return false
+}
+
+// KunjunganHIV menyatakan kunjungan memuat data HIV: diagnosis HIV, isian hiv_*, atau status HIV di bagian TB
+// (isianTBHIV). Dipakai untuk menyembunyikan resep bagi yang tidak berhak, karena katalog obat tidak punya penanda
+// kelas atau program ARV.
+func KunjunganHIV(e Encounter) bool {
+	if DxHIV(e.Dx) || HIVTerisi(e) {
+		return true
+	}
+	for _, k := range isianTBHIV {
+		if strings.TrimSpace(e.Fields[k]) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// SamarkanDxHIV mengembalikan salinan diagnosis dengan diagnosis HIV diganti TeksDxSensitif tanpa kode. Urutan dan
+// jumlah tetap, jadi indeks aksi (hapus, jadikan utama) pada layar periksa tidak bergeser. Data tersimpan tidak diubah.
+func SamarkanDxHIV(dx []Dx) []Dx {
+	out := make([]Dx, len(dx))
+	for i, d := range dx {
+		if DxHIV([]Dx{d}) {
+			out[i] = Dx{Display: TeksDxSensitif, Kasus: d.Kasus}
+			continue
+		}
+		out[i] = d
+	}
+	return out
+}
+
+// SamarkanLabSensitif mengembalikan salinan hasil lab dengan setiap hasil bertanda Sensitif diganti TeksLabSensitif:
+// nama, nilai, satuan, rujukan, dan tanda dibuang karena nama tes (mis. Anti-HIV) sudah membuka status.
+func SamarkanLabSensitif(hasil []HasilLabRingkas) []HasilLabRingkas {
+	if hasil == nil {
+		return nil
+	}
+	out := make([]HasilLabRingkas, len(hasil))
+	for i, x := range hasil {
+		if x.Sensitif {
+			out[i] = HasilLabRingkas{Nama: TeksLabSensitif, Sensitif: true, Terbatas: true}
+			continue
+		}
+		out[i] = x
+	}
+	return out
+}
+
+// AdaSensitifTampil menyatakan ada hasil lab sensitif yang tampil apa adanya (bukan disamarkan).
+func AdaSensitifTampil(hasil []HasilLabRingkas) bool {
+	for _, x := range hasil {
+		if x.Sensitif && !x.Terbatas {
+			return true
+		}
+	}
+	return false
 }

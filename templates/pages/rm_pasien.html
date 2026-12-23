@@ -63,13 +63,14 @@
       <dl class="rm-isi">
         {{with .Keluhan}}<dt>Keluhan</dt><dd>{{.}}</dd>{{end}}
         {{with .TTV}}<dt>Tanda vital</dt><dd class="mono small">{{.}}</dd>{{end}}
-        {{if .Dx}}<dt>Diagnosis</dt><dd>{{range $i, $d := .Dx}}{{if $i}}; {{end}}<span class="mono">{{$d.Kode}}</span> {{$d.Display}}{{end}}</dd>{{end}}
+        {{if .Dx}}<dt>Diagnosis</dt><dd>{{range $i, $d := .Dx}}{{if $i}}; {{end}}{{if $d.Kode}}<span class="mono">{{$d.Kode}}</span> {{end}}{{$d.Display}}{{end}}</dd>{{end}}
         {{with .Asesmen}}<dt>Asesmen</dt><dd>{{.}}</dd>{{end}}
         {{if .TindakanTerstruktur}}<dt>Tindakan</dt><dd><ul class="plain">{{range .TindakanTerstruktur}}<li>{{.Nama}}{{with .ICD9}} <span class="mono small">ICD-9-CM {{.}}</span>{{end}}{{if gt .Qty 1}} × <span class="mono">{{.Qty}}</span>{{end}}</li>{{end}}</ul>{{with .Tindakan}}<span class="small">{{.}}</span>{{end}}</dd>{{else}}{{with .Tindakan}}<dt>Tindakan</dt><dd>{{.}}</dd>{{end}}{{end}}
         {{with .Vaksin}}<dt>Imunisasi</dt><dd>{{.}}</dd>{{end}}
+        {{if .ResepSamar}}<dt>Obat</dt><dd class="muted small">{{icon "lock"}} Obat pada kunjungan ini tidak ditampilkan (terbatas).</dd>{{end}}
         {{if .Resep}}<dt>Obat</dt><dd><ul class="plain">{{range .Resep}}<li>{{.Nama}}{{with .Dosis}} · {{.}}{{end}}{{with .Aturan}} · {{.}}{{end}} · <span class="mono">{{.Jumlah}}</span></li>{{end}}</ul></dd>{{end}}
         {{with .Rencana}}<dt>Rencana</dt><dd>{{.}}</dd>{{end}}
-        {{if .Lab}}<dt>Hasil lab</dt><dd><ul class="plain">{{range .Lab}}<li>{{.Nama}} <span class="mono">{{.Nilai}}</span>{{with .Satuan}} {{.}}{{end}} {{template "lab_tanda" .Tanda}}{{if .Sensitif}} <span class="muted small">sensitif</span>{{end}}</li>{{end}}</ul>{{with .LabOleh}}<span class="muted small">Divalidasi {{.}}</span>{{end}}</dd>{{end}}
+        {{if .Lab}}<dt>Hasil lab</dt><dd><ul class="plain">{{range .Lab}}{{if .Terbatas}}<li class="muted">{{icon "lock"}} {{.Nama}}</li>{{else}}<li>{{.Nama}} <span class="mono">{{.Nilai}}</span>{{with .Satuan}} {{.}}{{end}} {{template "lab_tanda" .Tanda}}{{if .Sensitif}} <span class="muted small">sensitif</span>{{end}}</li>{{end}}{{end}}</ul>{{with .LabOleh}}<span class="muted small">Divalidasi {{.}}</span>{{end}}</dd>{{end}}
         {{if .Hasil}}<dt>Hasil CKG</dt><dd><ul class="plain">{{range .Hasil}}<li>{{.Pemeriksaan}}{{with .Nilai}} <span class="mono small">{{.}}</span>{{end}}: {{if .Abnormal}}<span class="chip st-wait">{{.Hasil}}</span>{{else}}<span class="chip st-ok">{{.Hasil}}</span>{{end}}</li>{{end}}</ul></dd>{{end}}
       </dl>
       {{if and (not .Keluhan) (not .Dx) (not .Resep) (not .Hasil) (not .Lab) (not .TindakanTerstruktur) (not .TTV) (not .Vaksin)}}<p class="muted small">Belum ada isian pemeriksaan.</p>{{end}}

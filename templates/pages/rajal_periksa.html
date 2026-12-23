@@ -537,7 +537,7 @@
     <h3 id="h-labhasil" class="form-label">{{icon "flask-conical"}} Hasil laboratorium <span class="muted small">· divalidasi {{.LabOleh}}</span></h3>
     <table class="lk-tbl compact lab-tbl">
       <thead><tr><th>Pemeriksaan</th><th class="r">Hasil</th><th>Satuan</th><th>Rujukan</th><th>Tanda</th></tr></thead>
-      <tbody>{{range .LabHasil}}<tr{{if .Kritis}} class="prio"{{end}}><td>{{.Nama}}</td><td class="r mono"><strong>{{.Nilai}}</strong></td><td class="small">{{.Satuan}}</td><td class="small mono">{{.Rujukan}}</td><td>{{template "lab_tanda" .Tanda}}</td></tr>{{end}}</tbody>
+      <tbody>{{range .LabHasil}}{{if .Terbatas}}<tr><td colspan="5" class="muted">{{icon "lock"}} {{.Nama}}</td></tr>{{else}}<tr{{if .Kritis}} class="prio"{{end}}><td>{{.Nama}}</td><td class="r mono"><strong>{{.Nilai}}</strong></td><td class="small">{{.Satuan}}</td><td class="small mono">{{.Rujukan}}</td><td>{{template "lab_tanda" .Tanda}}</td></tr>{{end}}{{end}}</tbody>
     </table>
   </div>
   {{else if .LabTunggu}}<p class="form-note small" role="status">{{icon "clock"}} Menunggu hasil laboratorium. Hasil tampil di sini setelah divalidasi analis.</p>{{end}}
@@ -551,8 +551,8 @@
   <div class="sec-body">
   {{if .E.Dx}}
   <ol class="dx-list">
-    {{range $i, $d := .E.Dx}}
-    <li><span class="mono">{{$d.Kode}}</span> <span>{{if $d.Alias}}<strong>{{$d.Alias}}</strong> · {{end}}{{$d.Display}}</span>
+    {{range $i, $d := .DxTampil}}
+    <li>{{if $d.Kode}}<span class="mono">{{$d.Kode}}</span> {{end}} <span>{{if $d.Alias}}<strong>{{$d.Alias}}</strong> · {{end}}{{$d.Display}}</span>
       {{if eq $i 0}}<span class="chip">Utama</span>{{end}}
       {{if eq $d.Kasus "L"}}<span class="chip" title="Berobat kedua kalinya atau lebih pada episode sakit yang sama (Tabel 14 PMK 31/2019)">Kasus lama</span>{{else}}<span class="chip" title="Berobat pertama kalinya pada sakit ini (Tabel 14 PMK 31/2019)">Kasus baru</span>{{end}}
       {{if not $.Kunci}}<span class="dx-aksi">
@@ -649,7 +649,8 @@
 <details class="card sec" id="resep" open>
   <summary class="sec-sum"><h2 id="h-resep">7. Resep obat {{template "ss"}}</h2>{{with index .Stat "resep"}}<span class="stat {{.Kelas}}" data-stat="resep">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
   <div class="sec-body">
-  {{if .E.Resep}}
+  {{if .ResepSamar}}<p class="muted small">{{icon "lock"}} Obat pada kunjungan ini tidak ditampilkan (terbatas).</p>
+  {{else if .E.Resep}}
   <div class="resep-list">
     {{range $i, $r := .E.Resep}}
     <form method="post" action="/rme/poli/{{$.B.K.ID}}/resep/{{$i}}/ubah" class="resep-row" data-autosave>

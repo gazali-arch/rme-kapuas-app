@@ -346,29 +346,31 @@ type Pilihan struct {
 
 type periksaPage struct {
 	pageBase
-	B         loket.Baris
-	E         Encounter
-	F         map[string]string
-	Err       map[string]string
-	IMT       string
-	Edukasi   []Pilihan
-	Lab       []Pilihan
-	Tindakan  []TindakanDef      // katalog tindakan untuk pilihan
-	LabHasil  []HasilLabRingkas  // hasil laboratorium tervalidasi
-	LabOleh   string             // analis yang memvalidasi
-	LabTunggu bool               // ada order lab yang hasilnya belum divalidasi
-	PoCTIsi   []PoCTIsi          // kolom hasil PoCT yang harus diisi nakes Pustu
-	MTBS      *halamanMTBS       // bagian MTBS pada layanan Balita sakit di Pustu
-	Gigi      *halamanGigi       // rekam medis gigi dan odontogram pada Poli Gigi
-	Konsil    []SistemKonsil     // pilihan penyakit menurut sistem tubuh (Konsil)
-	Gizi      *halamanGizi       // asuhan gizi
-	Askep     *halamanAskep      // asuhan keperawatan (contoh)
-	TB        *halamanTB         // skrining dan pencatatan terduga TB atau kasus TB
-	SMPK      *halamanSMPK       // Sertifikat Medis Penyebab Kematian bila cara keluar Meninggal
-	GHPR      *halamanGHPR       // gigitan hewan penular rabies
-	Anthrax   *halamanAnthrax    // antraks (zoonosis)
-	Indera    *halamanIndera     // registrasi mata dan telinga
-	Geriatri  *halamanGeriLanjut // skrining geriatri lanjutan (hanya lansia, atau bila sudah terisi)
+	B          loket.Baris
+	E          Encounter
+	F          map[string]string
+	Err        map[string]string
+	IMT        string
+	Edukasi    []Pilihan
+	Lab        []Pilihan
+	Tindakan   []TindakanDef      // katalog tindakan untuk pilihan
+	LabHasil   []HasilLabRingkas  // hasil laboratorium tervalidasi
+	DxTampil   []Dx               // diagnosis untuk tampilan: diagnosis HIV disamarkan bagi yang tak berhak (indeks sama dengan E.Dx)
+	ResepSamar bool               // daftar obat disembunyikan: kunjungan memuat data HIV dan sesi tak berhak
+	LabOleh    string             // analis yang memvalidasi
+	LabTunggu  bool               // ada order lab yang hasilnya belum divalidasi
+	PoCTIsi    []PoCTIsi          // kolom hasil PoCT yang harus diisi nakes Pustu
+	MTBS       *halamanMTBS       // bagian MTBS pada layanan Balita sakit di Pustu
+	Gigi       *halamanGigi       // rekam medis gigi dan odontogram pada Poli Gigi
+	Konsil     []SistemKonsil     // pilihan penyakit menurut sistem tubuh (Konsil)
+	Gizi       *halamanGizi       // asuhan gizi
+	Askep      *halamanAskep      // asuhan keperawatan (contoh)
+	TB         *halamanTB         // skrining dan pencatatan terduga TB atau kasus TB
+	SMPK       *halamanSMPK       // Sertifikat Medis Penyebab Kematian bila cara keluar Meninggal
+	GHPR       *halamanGHPR       // gigitan hewan penular rabies
+	Anthrax    *halamanAnthrax    // antraks (zoonosis)
+	Indera     *halamanIndera     // registrasi mata dan telinga
+	Geriatri   *halamanGeriLanjut // skrining geriatri lanjutan (hanya lansia, atau bila sudah terisi)
 	// KhususTertutup: ada bagian khusus yang tidak ditampilkan bagi pemakai ini; layar hanya memberi keterangan netral.
 	KhususTertutup bool
 	// BisaJadiPemeriksa: dokter yang belum menjadi pemeriksa melihat tombol "Saya dokter pemeriksa kunjungan ini".
@@ -428,6 +430,13 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 		d.Gigi = h.s.Cat.halamanGigi(e, UmurBulan(row.P, b.Now))
 	}
 	boleh := h.bolehHIVReq(r, row, e)
+	if !boleh { // hanya tampilan: data tersimpan tidak berubah
+		d.LabHasil = SamarkanLabSensitif(d.LabHasil)
+		d.DxTampil = SamarkanDxHIV(e.Dx)
+		d.ResepSamar = KunjunganHIV(e)
+	} else {
+		d.DxTampil = e.Dx
+	}
 	d.TB = halamanTBDari(e, boleh)
 	d.KhususTertutup = !boleh
 	d.BisaJadiPemeriksa = h.bisaJadiPemeriksa(r, row, e)
@@ -1486,13 +1495,8 @@ func (h *Handler) catatAksesSensitif(r *http.Request, vid string, e Encounter, h
 	if TBTerisiAkses(e.Fields, hivTampil) { // bagi yang tak berhak atas HIV, isian status HIV bukan penanda bagian TB
 		jenis = append(jenis, "TB")
 	}
-	if len(hasil) > 0 {
-		for _, k := range e.Multi["lab"] {
-			if l, ok := h.s.Cat.LabByKode(k); ok && l.Sensitif {
-				jenis = append(jenis, "lab sensitif")
-				break
-			}
-		}
+	if AdaSensitifTampil(hasil) { // hasil yang disamarkan tidak ditampilkan, jadi tidak dicatat sebagai dibuka
+		jenis = append(jenis, "lab sensitif")
 	}
 	if len(jenis) > 0 {
 		pelaku := h.oleh(r)

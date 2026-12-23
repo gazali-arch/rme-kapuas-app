@@ -57,10 +57,42 @@ Selain itu ditolak: perawat, bidan, dokter gigi, nakes Pustu di poli selain TB, 
 - `cmd/server/akses_hiv_test.go`: dokter pemeriksa, dokter lain, perawat, bidan, Poli TB, kunjungan tanpa pemeriksa, simpan dan simpan otomatis 403, audit tanpa isi.
 - Diubah: `cmd/server/audit_sensitif_test.go` (akses HIV dicatat walau kosong; kontrol negatif dipulihkan: perawat dan dokter bukan pemeriksa membuka layar tanpa menambah entri VIEW HIV) dan `cmd/server/uji_celah_test.go` (Kunjungan Sehat: perawat 403, dokter pemeriksa tetap 422). Maksud tes lama tetap: tanpa isi di jejak, POST tidak mencatat VIEW, kunjungan Sehat menolak HIV. Tes lain (`hiv_test.go`) lulus tanpa perubahan karena dokter1 menekan Mulai.
 
-## Belum dicakup (PR terpisah)
+## Rekam medis, hasil lab sensitif, dan audit (lanjutan)
 
-- Rekam medis ringkas dan lintas Puskesmas: tidak memuat isian `hiv_*` (diuji di `hiv_test.go`), tetapi belum ada aturan akses per pemeriksa. Isian `tb_hiv*` belum diperiksa di jalur ini.
-- Apotek dan laboratorium (hasil lab sensitif tetap memakai aturan `Sensitif` lama).
+Aturan `bolehHIV` kini juga berlaku pada tampilan berikut. Semuanya hanya tampilan: `Encounter`, diagnosis, resep, dan hasil lab tersimpan tidak diubah atau dihapus.
+
+- **Rekam medis** (`rekam_medis.go`, `rm_pasien.html`). Tiap entri kunjungan dinilai dengan `bolehHIVReq` terhadap kunjungan itu. Bagi yang tak berhak: diagnosis HIV (kategori B20 sampai B24 dan Z21, `rajal.DxHIV`) tampil "Diagnosis sensitif" tanpa kode, nama, atau alias; hasil lab bertanda `Sensitif` tampil "Hasil sensitif (terbatas)" tanpa nama tes, nilai, satuan, rujukan, atau tanda; obat pada kunjungan yang memuat data HIV tidak ditampilkan ("Obat pada kunjungan ini tidak ditampilkan (terbatas)").
+- **Kunjungan di Puskesmas lain (lintas)** selalu disamarkan, juga bagi dokter yang memeriksa kunjungan itu dan petugas Poli TB, karena aturan Poli TB dan pemeriksa dinilai pada unit aktif.
+- **Layar periksa.** Hasil lab tervalidasi bertanda `Sensitif` tampil "Hasil sensitif (terbatas)" bagi yang tak berhak. Daftar diagnosis memakai salinan tersamar (`periksaPage.DxTampil`, jumlah dan urutan sama, jadi indeks tombol Hapus dan Jadikan utama tidak bergeser). Daftar obat pada kunjungan yang memuat data HIV diganti keterangan yang sama dengan rekam medis.
+- **Penanda "kunjungan memuat data HIV"** (`KunjunganHIV`): ada diagnosis HIV, isian `hiv_*` terisi (`HIVTerisi`), atau `tb_hiv` atau `tb_hiv_edukasi_tgl` terisi.
+- **Daftar kode HIV.** `laporan.DxHIV` tidak dapat dipanggil dari `rajal` (laporan mengimpor rajal; siklus impor), dan `laporan` tidak boleh disentuh di PR ini. `rajal.DxHIV` adalah salinan daftar yang sama (B20-B24, Z21, masih sementara menunggu konfirmasi pemilik). `TestDxHIVSamaDenganLaporan` (cmd/server) menggagalkan build bila keduanya berbeda. Rekomendasi PR lanjutan: `laporan.DxHIV` memanggil `rajal.DxHIV`.
+- **Audit.** Pembukaan rekam medis yang menampilkan data HIV (diagnosis HIV atau obat pada kunjungan HIV) atau hasil lab sensitif apa adanya kepada yang berhak dicatat satu entri `VIEW rekam medis`, target `<ID pasien> bagian sensitif: HIV, lab sensitif`, tanpa isi. Diredam `redamView` per pelaku, pasien, dan jenis dalam `JendelaAuditView`. Yang tak berhak, dan entri lintas yang disamarkan, tidak menghasilkan entri. Di layar periksa, jenis "lab sensitif" kini dicatat hanya bila hasil sensitif benar-benar tampil (sebelumnya dihitung dari katalog order, juga bagi yang tak berhak).
+
+### Keterbatasan
+
+- **Resep ARV tidak dapat dikenali andal.** Katalog obat (`rajal.Obat`, `obat-fornas.csv`) hanya punya kode KFA, nama, bentuk, dan satuan; tidak ada kolom kelas atau program. Daftar nama ARV tidak dikarang. Akibatnya obat disembunyikan seluruhnya pada kunjungan yang memuat data HIV (termasuk obat non-ARV di kunjungan itu), dan ARV pada kunjungan tanpa penanda HIV (mis. PEP atau PrEP tanpa diagnosis HIV, atau dokter yang meresepkan sebelum menulis diagnosis) tetap tampil.
+- **Teks bebas tidak disaring**: keluhan, asesmen, rencana, tindakan, dan catatan resep yang diketik dokter dapat menyebut HIV dan tetap tampil. Nama dan isian di bagian lain layar periksa (mis. Rencana, SOAP) tidak diubah.
+- Isian `hiv_*` dan `tb_hiv*` tidak pernah ditampilkan oleh rekam medis ringkas (diuji di `hiv_test.go`), jadi yang disamarkan di rekam medis adalah diagnosis, obat, dan lab.
+- Penyamaran diagnosis tidak mengubah jejak audit lama: entri `TAMBAH dx` di jejak admin masih memuat kode diagnosis yang ditambahkan (di luar cakupan PR ini).
+- Belum dicakup: layar Apotek dan Laboratorium sendiri (peran apoteker dan analis memang bekerja dengan obat dan hasil), surat rujukan dan resume, layar rawat inap (`ranap_*`), daftar TB (diagnosis TB tidak diubah), ekspor dan laporan (`internal/modules/laporan`).
+
+## Dampak ke pengguna (rekam medis dan lab)
+
+- Perawat, bidan, dokter gigi, dan dokter yang bukan pemeriksa tidak lagi melihat diagnosis HIV, hasil Anti-HIV, dan obat pada kunjungan HIV di rekam medis dan layar periksa. Mereka melihat tulisan pengganti, dan tahu bahwa ada hal yang disembunyikan (keterangan tidak bisa dibuat tanpa memberi tahu itu). Perawat yang menyiapkan atau menyerahkan obat dari layar periksa tidak melihat daftar obat pada kunjungan HIV; yang menyerahkan obat adalah Apotek, yang tidak diubah.
+- **Nakes Pustu**: hasil PoCT Anti-HIV yang ia kerjakan sendiri tampil "Hasil sensitif (terbatas)" setelah divalidasi, karena Pustu bukan dokter pemeriksa dan bukan Poli TB (`TestHIVPoCTPustuHasilSensitifTerbatas`). Ini berdampak klinis: yang mengerjakan tes tidak melihat hasilnya di layar periksa. Hasil tetap tampil di layar Laboratorium dan disampaikan lewat konseling, tetapi perlu keputusan (butir 10).
+- **Hasil HBsAg, sifilis (TPHA), dan HCV** ikut disamarkan karena katalog lab menandainya `sensitif` sama dengan HIV (AGENTS 13.4). Dokter pemeriksa dan Poli TB tetap melihatnya; dokter di poli lain yang bukan pemeriksa dan perawat tidak. Bagi pasien hepatitis atau sifilis di poli umum yang diperiksa dokter lain, hasil tidak terlihat sampai ada keputusan (butir 11).
+- Poli TB di Puskesmas lain tidak melihat data HIV pasien lewat rekam medis lintas.
+- Dokter pemeriksa dan petugas Poli TB: tampilan tidak berubah, tetapi pembukaan rekam medis mereka kini tercatat di audit bila ada data HIV atau lab sensitif.
+- Dokter yang menggantikan dokter pemeriksa di tengah kunjungan terkena aturan yang sama (butir keputusan 1 dan 4 di bawah).
+
+## Tes (lanjutan)
+
+- `internal/modules/rajal/hiv_rm_lab_test.go`: `KunjunganHIV`, `SamarkanDxHIV` (urutan, jumlah, tidak mengubah data asli), `SamarkanLabSensitif`, `AdaSensitifTampil`, `samarkanEntri`.
+- `cmd/server/hiv_rm_lab_test.go`: dokter pemeriksa melihat; dokter lain, perawat, bidan tidak melihat diagnosis, obat, dan lab di rekam medis dan layar periksa; Poli TB melihat; rekam medis lintas menyamarkan; data tersimpan tidak berubah; audit tanpa isi dan diredam; hasil PoCT Pustu terbatas; `rajal.DxHIV` sama dengan `laporan.DxHIV`. Asersi negatif dilakukan pada potongan HTML tertentu (satu entri rekam medis, daftar diagnosis, bagian resep, tabel hasil lab) setelah memastikan penandanya ada, dan selalu berpasangan dengan asersi positif pada potongan yang sama.
+
+## Belum dicakup di luar PR ini
+
+- Apotek dan laboratorium (hasil lab sensitif di layar Laboratorium tetap memakai aturan lama).
 - Kategori `DxTB` (diagnosis TB): tidak diubah.
 - Ekspor dan laporan (`internal/modules/laporan`): tidak disentuh.
 
@@ -75,3 +107,8 @@ Selain itu ditolak: perawat, bidan, dokter gigi, nakes Pustu di poli selain TB, 
 7. **Keterangan netral di layar.** Baris "Sebagian bagian khusus tidak tersedia..." ditampilkan karena tidak bergantung pada ada tidaknya data HIV. Bila Zali menilai keberadaan bagian khusus pun tidak boleh terlihat, hapus cabang `KhususTertutup` di `rajal_periksa.html`.
 8. **Poli TB dinilai per kunjungan, bukan per petugas** (`auth.Session` tidak punya poli): semua peran pemeriksa (`IzinPeriksa`) lolos pada kunjungan Poli TB, termasuk perawat atau dokter yang sebenarnya bertugas di poli lain. Perlu konfirmasi bahwa itu yang dimaksud "petugas poli TB", atau perlu atribut poli penugasan pada sesi.
 9. **Pustu luring.** `internal/modules/pustu/luring.go` (sekitar baris 256) langsung mengubah status ke DIPERIKSA saat sinkron tanpa menetapkan pemeriksa, jadi kunjungan Pustu luring tidak punya `PemeriksaID` dan HIV tertutup (kecuali Poli TB) sampai dokter menekan tombol "Saya dokter pemeriksa kunjungan ini" di layar periksa. Modul pustu sengaja tidak diubah. Perlu keputusan: cukup jalur tombol itu, atau sinkron luring menetapkan pemeriksa (nakes Pustu bukan peran dokter, jadi aturan sekarang tidak pernah menetapkan).
+10. **Hasil PoCT Pustu.** Apakah nakes Pustu yang mengerjakan PoCT Anti-HIV sendiri boleh melihat hasilnya di layar periksa (sekarang tidak)? Pilihan: tetap terbatas, atau pengecualian bagi pengerjanya.
+11. **HBsAg, sifilis, HCV.** Katalog lab menandai tes ini `sensitif` seperti HIV (AGENTS 13.4), jadi kini dibatasi dengan aturan HIV. Perlu konfirmasi Zali: apakah dibatasi sama seperti HIV, atau hanya HIV (AHIV, HIVSIF) yang memakai aturan dokter pemeriksa atau Poli TB. Bila hanya HIV, katalog lab perlu penanda terpisah.
+12. **Resep ARV.** Tanpa kolom kelas atau program ARV di katalog obat, penyembunyian obat kasar (seluruh obat pada kunjungan yang memuat data HIV). Perlu keputusan: tambahkan penanda ARV di katalog obat (data dari Kemenkes atau Fornas), atau terima keterbatasan ini.
+13. **Rekam medis lintas Puskesmas.** Data HIV selalu disamarkan, juga bagi Poli TB dan pemeriksa. Apakah petugas Poli TB di Puskesmas lain perlu melihatnya (mis. rujukan TB-HIV) dengan dasar pembukaan tertentu?
+14. **Daftar kode HIV** B20-B24 dan Z21 masih sementara (sama dengan `laporan.DxHIV`); konfirmasi pemilik, dan setujui PR lanjutan agar `laporan.DxHIV` memanggil `rajal.DxHIV`.
