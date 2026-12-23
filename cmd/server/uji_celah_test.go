@@ -27,8 +27,8 @@ func daftarCelah(t *testing.T, srv *httptest.Server, unit, pid string, form url.
 }
 
 // TestUjiCelahAuditHIVKunjunganSehat: layar Kunjungan Sehat tidak punya bagian HIV, jadi tidak ada formulir
-// simpan HIV di layar. Bila isian hiv_* tetap masuk lewat POST langsung, membuka layar (GET) mencatat satu
-// entri VIEW "HIV" tanpa isi, dan POST tidak mencatat.
+// simpan HIV di layar. Isian hiv_* yang tetap dikirim lewat POST langsung ditolak (422), tidak tersimpan, dan
+// tidak mencatat entri VIEW.
 func TestUjiCelahAuditHIVKunjunganSehat(t *testing.T) {
 	srv := testServer(t)
 	vid := daftarCelah(t, srv, "pkm-mantangai", "P-0001", url.Values{
@@ -53,15 +53,18 @@ func TestUjiCelahAuditHIVKunjunganSehat(t *testing.T) {
 		t.Fatalf("sebelum isian HIV tercatat %d kali", n)
 	}
 	isian := url.Values{"hiv_populasi": {"Populasi umum"}, "hiv_jenis_tes": {"Rapid HIV diagnostik (R1, R2, R3)"}, "hiv_r1": {"Reaktif"}}
-	if code, _ := p.post(t, "/rme/poli/"+vid+"/simpan/hiv", isian, nil); code != http.StatusSeeOther {
-		t.Fatalf("simpan hiv = %d", code)
+	if code, _ := p.post(t, "/rme/poli/"+vid+"/simpan/hiv", isian, nil); code != http.StatusUnprocessableEntity {
+		t.Fatalf("simpan hiv pada Kunjungan Sehat = %d, harus ditolak (422)", code)
 	}
 	if n := jumlah(); n != 0 {
 		t.Errorf("simpan (POST) mencatat VIEW: %d", n)
 	}
-	p.get(t, "/rme/poli/periksa/"+vid, nil)
-	if n := jumlah(); n != 1 {
-		t.Errorf("entri VIEW HIV pada layar sehat = %d, want 1", n)
+	_, layar, _ := p.get(t, "/rme/poli/periksa/"+vid, nil)
+	if n := jumlah(); n != 0 {
+		t.Errorf("isian HIV yang ditolak tidak boleh tersimpan, tetapi entri VIEW HIV = %d", n)
+	}
+	if strings.Contains(layar, "Reaktif") {
+		t.Error("layar Kunjungan Sehat memuat isi HIV yang ditolak")
 	}
 	_, jejak, _ := masuk(t, srv, "admin1").get(t, "/rme/admin/jejak", nil)
 	if strings.Contains(jejak, "Reaktif") {
