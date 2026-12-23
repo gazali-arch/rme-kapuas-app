@@ -54,3 +54,22 @@ Urutan dari yang paling membuka pekerjaan. Dokumen rinci tiap butir ada di kolom
 | 20 | Tombol Kirim Ulang SATUSEHAT: siapa yang boleh; peran `superadmin_it` | |
 | 21 | Buku SDKI, SLKI, dan SIKI (PPNI) untuk katalog asuhan keperawatan | |
 | 22 | OCR panduan klaim dan tabel tarif FKTP (hasil pindai) | |
+
+## G. Hasil audit A-Dinkes (ronde 1)
+
+Rincian ada di `docs/catatan-dinkes-keamanan.md`. Usulan adalah saran pengembang, bukan keputusan.
+
+| No | Pertanyaan | Usulan | Jawaban | Rujukan |
+|---|---|---|---|---|
+| 23 | Bidang A-Dinkes mana yang boleh membuat versi konfigurasi dan mencatat uji restore | Konfigurasi: perencanaan dan admin. Uji restore: admin saja (sudah dipasang di #265) | | `catatan-dinkes-keamanan.md` |
+| 24 | Apakah Dinkes boleh melihat daftar per orang (Formulir 15/19, kunjungan rumah) atau hanya angka agregat; bentuk "SK bidang" untuk data sensitif | Angka agregat saja untuk Dinkes; akun tanpa bidang ditolak di semua laporan Puskesmas | | AGENTS 3.2; F-02, F-03 |
+| 25 | Daftar kode jiwa berat (dan kode HIV tambahan di luar B20-B24, Z21) | Daftar disusun dokter Dinkes; sampai ada, jiwa tidak disamarkan otomatis | | `catatan-penyamaran-sensitif.md` |
+| 26 | Ekspor bukti SPM: siapa berwenang, perlu persetujuan dua orang untuk HIV/ODGJ/TB, sumber data per orang tiap indikator, definisi "pemenuhan standar", pemegang dan rotasi `SPM_PSEUDONYM_KEY`, retensi berkas | Tunda rute sampai butir 24 dan sumber data jelas | | `catatan-spm-bukti.md` |
+| 27 | Format pseudonim SPM: contoh PRD `SPM-HIV-7F2A9C` (24 bit) atau `SPM-HIV-v1-<12 hex>` (48 bit, dipakai kode); AGENTS.md baris 36 (`APP_SECRET_KEY`) atau 145 (`SPM_PSEUDONYM_KEY`) | 48 bit dan kunci terpisah (baris 145) | | `catatan-spm-bukti.md` |
+| 28 | Produksi menolak start bila `APP_TOTP` bukan `wajib`; penghitung kode TOTP salah per akun; sesi dicabut saat bidang berubah dan diberi umur maksimum | Ya untuk semuanya (perubahan di `internal/config` dan `internal/platform/auth`, berisiko, di luar wilayah A-Dinkes) | | F-06, F-07, F-11 |
+| 29 | Pemasangan TOTP pertama dan setelah reset: kode sekali pakai dari Tim IT atau verifikasi tatap muka | Kode sekali pakai dari Tim IT | | F-13 |
+| 30 | Halaman login staging menampilkan kata sandi demo dan PIN: boleh bila staging terjangkau internet | Hanya tampil bila diaktifkan eksplisit; staging dengan data nyata dilarang | | T-04 |
+| 31 | Jejak audit: ekspor dan baca data per orang gagal-tertutup bila jejak tidak tertulis; Dinkes mendapat layar jejak sendiri; `facility_id` jejak Dinkes tidak bergantung cookie | Ya | | F-08, F-10, T-06 |
+| 32 | Pemeriksaan `Origin`/`Sec-Fetch-Site` untuk semua POST sebagai lapis tambahan di atas `SameSite=Strict` | Ya (middleware umum) | | F-14, T-03 |
+| 33 | Brankas: pembatalan berkas kategori `umum` hanya oleh pengunggah atau admin | Pengunggah atau admin | | T-09 |
+| 34 | Kunjungan rumah untuk peran tanpa izin periksa: semua alasan "pantau minum obat" dianggap sensitif (termasuk hipertensi dan diabetes); kolom Desa, Tempat, Hasil, Tindak lanjut tetap tampil | Pertahankan; samarkan Desa dan Tempat bila Dinkes menghendaki | | `catatan-penyamaran-kunjungan-rumah.md` (#264) |
