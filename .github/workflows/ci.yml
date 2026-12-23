@@ -40,7 +40,7 @@ jobs:
             rme-prototipe-windows-amd64.exe
             rme-prototipe-linux-amd64
   # sqlc membuat kode Go dari db/queries (AGENTS 1). Pada PR dari repo ini, kode hasil yang berubah langsung
-  # dikomit ke cabang PR agar internal/db selalu sesuai. Pada main, kode yang tidak sesuai membuat CI gagal.
+  # dikomit ke cabang PR agar internal/db selalu sesuai. Pada main dan PR dari fork, kode yang tidak sesuai membuat CI gagal.
   sqlc:
     runs-on: ubuntu-latest
     permissions:
@@ -48,7 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.head_ref || github.ref }}
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || '' }}
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -67,8 +67,8 @@ jobs:
             git push
             echo "::notice::Kode sqlc diperbarui dan dikomit ke cabang PR"
           fi
-      - name: Kode sqlc sesuai (main)
-        if: github.event_name != 'pull_request'
+      - name: Kode sqlc sesuai (main / PR fork)
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
         run: |
           if [ -n "$(git status --porcelain internal/db)" ]; then
             echo "::error::internal/db tidak sesuai dengan db/queries; jalankan sqlc generate"
