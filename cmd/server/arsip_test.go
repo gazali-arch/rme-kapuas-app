@@ -17,7 +17,7 @@ import (
 )
 
 // TestPostgresRekamMedisArsip: kunjungan di luar jendela memori 90 hari dibaca dari database menurut rentang tahun;
-// kunjungan arsip Puskesmas lain tetap tertutup sampai alasan ditulis.
+// kunjungan arsip Puskesmas lain tetap tertutup sampai dasar pembukaan dipilih.
 func TestPostgresRekamMedisArsip(t *testing.T) {
 	dsn := os.Getenv("DATABASE_URL_UJI")
 	if dsn == "" {
@@ -88,7 +88,7 @@ func TestPostgresRekamMedisArsip(t *testing.T) {
 	if _, page, _ := dok.get(t, "/rme/poli/rm/P-0001?tahun=10", nil); !strings.Contains(page, "Keluhan arsip delapan tahun") {
 		t.Error("rentang 10 tahun harus memuat kunjungan 8 tahun lalu")
 	}
-	code, page := dok.post(t, "/rme/poli/rm-lintas?tahun=5", map[string][]string{"pid": {"P-0001"}, "alasan": {"pasien pindah, perlu riwayat lama"}}, nil)
+	code, page := dok.post(t, "/rme/poli/rm-lintas?tahun=5", formLintas("P-0001", DasarPasien), nil)
 	if code != http.StatusOK || !strings.Contains(page, "Keluhan arsip Palingkau") {
 		t.Errorf("buka arsip Puskesmas lain = %d", code)
 	}
