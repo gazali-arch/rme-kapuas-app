@@ -18,4 +18,18 @@
     var details = e.target.closest ? e.target.closest('details.stok-aksi[open]') : null;
     if (details) details.open = false;
   });
+  document.addEventListener('click', function (e) {
+    var tombol = e.target.closest ? e.target.closest('[data-toggle-rekap]') : null;
+    if (!tombol) return;
+    var panel = document.querySelectorAll('details[data-lipat-rekap]');
+    if (!panel.length) return;
+    e.preventDefault();
+    var mode = tombol.getAttribute('data-toggle-rekap');
+    var buka = mode === 'buka';
+    for (var i = 0; i < panel.length; i++) {
+      panel[i].open = buka;
+    }
+    tombol.setAttribute('data-toggle-rekap', buka ? 'tutup' : 'buka');
+    tombol.textContent = buka ? 'Sembunyikan semua rincian' : 'Tampilkan semua rincian';
+  });
 })();
