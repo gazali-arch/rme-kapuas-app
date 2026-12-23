@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/qrsvg"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/typst"
@@ -161,7 +162,8 @@ func (h *Handler) rujukanPDF(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, kembali+"?pdf=syarat", http.StatusSeeOther) // #nosec G710 -- jalur lokal dari ID yang disandikan
 		return
 	}
-	d := DataRujukan(h.Pem.Lk.UnitByID(unit), b, e, h.Pem.Now())
+	sess, adaSesi := auth.FromContext(r.Context())
+	d := DataRujukanUntuk(h.Pem.Lk.UnitByID(unit), b, e, h.Pem.Now(), rajal.BolehHIV(sess, adaSesi, b, e))
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisRujukan, d.No)), h.Pem.Pen.PIN(JenisRujukan, d.No)
 	h.kirimPDF(w, r, kembali, "surat_rujukan", "surat-rujukan.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF Surat Rujukan "+d.No, vid)
 }

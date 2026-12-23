@@ -200,6 +200,13 @@ func (s *Store) Simpan(vid, nama string, single map[string]string, multi map[str
 // (bukan dikosongkan). Penahanan terjadi di dalam kunci yang sama dengan penulisan, jadi tidak ada celah balapan
 // antara membaca nilai lama dan menyimpan.
 func (s *Store) SimpanTahan(vid, nama string, single map[string]string, multi map[string][]string, oleh audit.Pelaku, tahan []string) error {
+	return s.SimpanTahanLab(vid, nama, single, multi, oleh, tahan, nil)
+}
+
+// SimpanTahanLab seperti SimpanTahan. Bila tahanLab tidak nil, order lab (multi "lab") yang dinilai true oleh tahanLab
+// tidak dapat diubah lewat simpan ini: yang sudah tersimpan dipertahankan dan yang dikirim diabaikan. Dipakai bagi
+// sesi yang tidak berhak atas order lab sensitif (formulir tidak menampilkannya).
+func (s *Store) SimpanTahanLab(vid, nama string, single map[string]string, multi map[string][]string, oleh audit.Pelaku, tahan []string, tahanLab func(string) bool) error {
 	b, ok := bagian[nama]
 	if ok && nama == "akhir" {
 		b.fields = append(append([]string(nil), b.fields...), KodeIsianRujukan()...)
@@ -270,7 +277,21 @@ func (s *Store) SimpanTahan(vid, nama string, single map[string]string, multi ma
 			if slices.Contains(tahan, f) {
 				continue
 			}
-			e.Multi[f] = append([]string(nil), multi[f]...)
+			baru := append([]string(nil), multi[f]...)
+			if f == "lab" && tahanLab != nil {
+				baru = baru[:0]
+				for _, k := range multi[f] {
+					if !tahanLab(k) {
+						baru = append(baru, k)
+					}
+				}
+				for _, k := range e.Multi[f] {
+					if tahanLab(k) {
+						baru = append(baru, k)
+					}
+				}
+			}
+			e.Multi[f] = baru
 		}
 		return nil
 	})
@@ -278,12 +299,21 @@ func (s *Store) SimpanTahan(vid, nama string, single map[string]string, multi ma
 
 // TambahDx menambah diagnosis (diagnosis pertama menjadi utama).
 func (s *Store) TambahDx(vid, kode, alias string, oleh audit.Pelaku) error {
+	return s.TambahDxJaga(vid, kode, alias, oleh, nil)
+}
+
+// TambahDxJaga seperti TambahDx, tetapi diagnosis HIV ditolak (ErrHIVTertutup) bila izin tidak nil dan menolak kunjungan
+// ini. Penilaian terjadi di bawah kunci yang sama dengan penulisan.
+func (s *Store) TambahDxJaga(vid, kode, alias string, oleh audit.Pelaku, izin IzinHIV) error {
 	i, ok := s.Cat.ICD(kode)
 	if !ok {
 		return errors.New("kode ICD-10 tidak dikenal")
 	}
 	kasus := s.KasusBawaan(vid, i.Kode)
 	return s.edit(vid, oleh, "CREATE diagnosis "+kode, func(e *Encounter) error {
+		if izin != nil && DxHIV([]Dx{{Kode: kode}, {Kode: i.Kode}}) && !izin(*e) {
+			return ErrHIVTertutup
+		}
 		for _, d := range e.Dx {
 			if d.Kode == kode {
 				return errors.New("diagnosis sudah ada")
@@ -296,7 +326,15 @@ func (s *Store) TambahDx(vid, kode, alias string, oleh audit.Pelaku) error {
 
 // HapusDx membuang diagnosis dari draf. Pemeriksaan yang sudah selesai tidak dapat diubah.
 func (s *Store) HapusDx(vid string, idx int, oleh audit.Pelaku) error {
+	return s.HapusDxJaga(vid, idx, oleh, nil)
+}
+
+// HapusDxJaga seperti HapusDx dengan penjagaan diagnosis HIV di bawah kunci penulisan (lihat TambahDxJaga).
+func (s *Store) HapusDxJaga(vid string, idx int, oleh audit.Pelaku, izin IzinHIV) error {
 	return s.edit(vid, oleh, "UPDATE diagnosis", func(e *Encounter) error {
+		if dxIdxTertutup(e, idx, izin) {
+			return ErrHIVTertutup
+		}
 		if idx < 0 || idx >= len(e.Dx) {
 			return errors.New("diagnosis tidak ditemukan")
 		}
@@ -307,7 +345,15 @@ func (s *Store) HapusDx(vid string, idx int, oleh audit.Pelaku) error {
 
 // UtamakanDx memindahkan diagnosis ke urutan pertama.
 func (s *Store) UtamakanDx(vid string, idx int, oleh audit.Pelaku) error {
+	return s.UtamakanDxJaga(vid, idx, oleh, nil)
+}
+
+// UtamakanDxJaga seperti UtamakanDx dengan penjagaan diagnosis HIV di bawah kunci penulisan.
+func (s *Store) UtamakanDxJaga(vid string, idx int, oleh audit.Pelaku, izin IzinHIV) error {
 	return s.edit(vid, oleh, "UPDATE diagnosis utama", func(e *Encounter) error {
+		if dxIdxTertutup(e, idx, izin) {
+			return ErrHIVTertutup
+		}
 		if idx < 0 || idx >= len(e.Dx) {
 			return errors.New("diagnosis tidak ditemukan")
 		}
@@ -319,10 +365,18 @@ func (s *Store) UtamakanDx(vid string, idx int, oleh audit.Pelaku) error {
 
 // UbahKasusDx mengubah status kasus baru/lama satu diagnosis.
 func (s *Store) UbahKasusDx(vid string, idx int, kasus string, oleh audit.Pelaku) error {
+	return s.UbahKasusDxJaga(vid, idx, kasus, oleh, nil)
+}
+
+// UbahKasusDxJaga seperti UbahKasusDx dengan penjagaan diagnosis HIV di bawah kunci penulisan.
+func (s *Store) UbahKasusDxJaga(vid string, idx int, kasus string, oleh audit.Pelaku, izin IzinHIV) error {
 	if kasus != KasusBaru && kasus != KasusLama {
 		return errors.New("status kasus harus baru atau lama")
 	}
 	return s.edit(vid, oleh, "UPDATE diagnosis kasus", func(e *Encounter) error {
+		if dxIdxTertutup(e, idx, izin) {
+			return ErrHIVTertutup
+		}
 		if idx < 0 || idx >= len(e.Dx) {
 			return errors.New("diagnosis tidak ditemukan")
 		}
@@ -333,11 +387,21 @@ func (s *Store) UbahKasusDx(vid string, idx int, kasus string, oleh audit.Pelaku
 
 // TambahResep menambah obat dari daftar KFA.
 func (s *Store) TambahResep(vid, kfa string, oleh audit.Pelaku) error {
+	return s.TambahResepJaga(vid, kfa, oleh, nil)
+}
+
+// TambahResepJaga seperti TambahResep, tetapi pada kunjungan yang memuat data HIV (KunjunganHIV) ditolak dengan
+// ErrHIVTertutup bila izin tidak nil dan menolak. Penilaian terjadi sebelum pemeriksaan duplikat dan di bawah kunci
+// penulisan, jadi tidak ada petunjuk "obat sudah ada".
+func (s *Store) TambahResepJaga(vid, kfa string, oleh audit.Pelaku, izin IzinHIV) error {
 	o, ok := s.Cat.Obat(kfa)
 	if !ok {
 		return errors.New("kode KFA tidak dikenal")
 	}
 	return s.edit(vid, oleh, "CREATE resep "+kfa, func(e *Encounter) error {
+		if resepTertutup(*e, izin) {
+			return ErrHIVTertutup
+		}
 		for _, r := range e.Resep {
 			if r.Kfa == kfa {
 				return errors.New("obat sudah ada di resep")
@@ -350,10 +414,18 @@ func (s *Store) TambahResep(vid, kfa string, oleh audit.Pelaku) error {
 
 // UbahResep mengubah dosis, jumlah, dan aturan pakai satu baris.
 func (s *Store) UbahResep(vid string, idx int, dosis, aturan string, jumlah int, oleh audit.Pelaku) error {
+	return s.UbahResepJaga(vid, idx, dosis, aturan, jumlah, oleh, nil)
+}
+
+// UbahResepJaga seperti UbahResep dengan penjagaan kunjungan HIV sebelum indeks dinilai (lihat TambahResepJaga).
+func (s *Store) UbahResepJaga(vid string, idx int, dosis, aturan string, jumlah int, oleh audit.Pelaku, izin IzinHIV) error {
 	if jumlah < 0 || jumlah > 999 {
 		return errors.New("jumlah obat harus antara 0 dan 999")
 	}
 	return s.edit(vid, oleh, "UPDATE resep", func(e *Encounter) error {
+		if resepTertutup(*e, izin) {
+			return ErrHIVTertutup
+		}
 		if idx < 0 || idx >= len(e.Resep) {
 			return errors.New("baris resep tidak ditemukan")
 		}
@@ -366,7 +438,15 @@ func (s *Store) UbahResep(vid string, idx int, dosis, aturan string, jumlah int,
 
 // HapusResep membuang baris resep dari draf.
 func (s *Store) HapusResep(vid string, idx int, oleh audit.Pelaku) error {
+	return s.HapusResepJaga(vid, idx, oleh, nil)
+}
+
+// HapusResepJaga seperti HapusResep dengan penjagaan kunjungan HIV sebelum indeks dinilai (lihat TambahResepJaga).
+func (s *Store) HapusResepJaga(vid string, idx int, oleh audit.Pelaku, izin IzinHIV) error {
 	return s.edit(vid, oleh, "UPDATE resep", func(e *Encounter) error {
+		if resepTertutup(*e, izin) {
+			return ErrHIVTertutup
+		}
 		if idx < 0 || idx >= len(e.Resep) {
 			return errors.New("baris resep tidak ditemukan")
 		}

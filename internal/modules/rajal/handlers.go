@@ -8,6 +8,7 @@ import (
 	"log"
 	"mime"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -346,29 +347,34 @@ type Pilihan struct {
 
 type periksaPage struct {
 	pageBase
-	B         loket.Baris
-	E         Encounter
-	F         map[string]string
-	Err       map[string]string
-	IMT       string
-	Edukasi   []Pilihan
-	Lab       []Pilihan
-	Tindakan  []TindakanDef      // katalog tindakan untuk pilihan
-	LabHasil  []HasilLabRingkas  // hasil laboratorium tervalidasi
-	LabOleh   string             // analis yang memvalidasi
-	LabTunggu bool               // ada order lab yang hasilnya belum divalidasi
-	PoCTIsi   []PoCTIsi          // kolom hasil PoCT yang harus diisi nakes Pustu
-	MTBS      *halamanMTBS       // bagian MTBS pada layanan Balita sakit di Pustu
-	Gigi      *halamanGigi       // rekam medis gigi dan odontogram pada Poli Gigi
-	Konsil    []SistemKonsil     // pilihan penyakit menurut sistem tubuh (Konsil)
-	Gizi      *halamanGizi       // asuhan gizi
-	Askep     *halamanAskep      // asuhan keperawatan (contoh)
-	TB        *halamanTB         // skrining dan pencatatan terduga TB atau kasus TB
-	SMPK      *halamanSMPK       // Sertifikat Medis Penyebab Kematian bila cara keluar Meninggal
-	GHPR      *halamanGHPR       // gigitan hewan penular rabies
-	Anthrax   *halamanAnthrax    // antraks (zoonosis)
-	Indera    *halamanIndera     // registrasi mata dan telinga
-	Geriatri  *halamanGeriLanjut // skrining geriatri lanjutan (hanya lansia, atau bila sudah terisi)
+	B          loket.Baris
+	E          Encounter
+	F          map[string]string
+	Err        map[string]string
+	IMT        string
+	Edukasi    []Pilihan
+	Lab        []Pilihan
+	Tindakan   []TindakanDef     // katalog tindakan untuk pilihan
+	LabHasil   []HasilLabRingkas // hasil laboratorium tervalidasi
+	DxTampil   []Dx              // diagnosis untuk tampilan: diagnosis HIV disamarkan bagi yang tak berhak (indeks sama dengan E.Dx)
+	ResepSamar bool              // daftar obat disembunyikan: kunjungan memuat data HIV dan sesi tak berhak
+	LabSamar   bool              // ada order lab sensitif yang tersimpan tetapi tidak ditampilkan (sesi tak berhak)
+	// SyaratTerbatas: syarat Selesaikan menyangkut obat yang disembunyikan; teksnya netral dan tanpa tautan ke resep.
+	SyaratTerbatas bool
+	LabOleh        string             // analis yang memvalidasi
+	LabTunggu      bool               // ada order lab yang hasilnya belum divalidasi
+	PoCTIsi        []PoCTIsi          // kolom hasil PoCT yang harus diisi nakes Pustu
+	MTBS           *halamanMTBS       // bagian MTBS pada layanan Balita sakit di Pustu
+	Gigi           *halamanGigi       // rekam medis gigi dan odontogram pada Poli Gigi
+	Konsil         []SistemKonsil     // pilihan penyakit menurut sistem tubuh (Konsil)
+	Gizi           *halamanGizi       // asuhan gizi
+	Askep          *halamanAskep      // asuhan keperawatan (contoh)
+	TB             *halamanTB         // skrining dan pencatatan terduga TB atau kasus TB
+	SMPK           *halamanSMPK       // Sertifikat Medis Penyebab Kematian bila cara keluar Meninggal
+	GHPR           *halamanGHPR       // gigitan hewan penular rabies
+	Anthrax        *halamanAnthrax    // antraks (zoonosis)
+	Indera         *halamanIndera     // registrasi mata dan telinga
+	Geriatri       *halamanGeriLanjut // skrining geriatri lanjutan (hanya lansia, atau bila sudah terisi)
 	// KhususTertutup: ada bagian khusus yang tidak ditampilkan bagi pemakai ini; layar hanya memberi keterangan netral.
 	KhususTertutup bool
 	// BisaJadiPemeriksa: dokter yang belum menjadi pemeriksa melihat tombol "Saya dokter pemeriksa kunjungan ini".
@@ -410,9 +416,17 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	d := periksaPage{pageBase: b, B: row, E: e, F: e.Fields, Err: Validasi(e.Fields), IMT: IMT(e.Fields), Templates: h.s.Cat.Templates, Kunci: e.Selesai}
 	d.Tab = "periksa"
 	d.Edukasi = pilihan(OpsiEdukasi, e.Multi["edukasi"])
+	boleh := h.bolehHIVReq(r, row, e)
+	bolehLab := boleh || h.bolehLabSensitifReq(r, row, e)
 	for _, l := range h.s.Cat.Lab {
 		if row.K.TitikLayanan != "" && !l.PoCT {
 			continue // Pustu hanya mengerjakan pemeriksaan PoCT; selain itu spesimen dirujuk ke Puskesmas
+		}
+		if l.Sensitif && !bolehLab { // order sensitif tidak ditampilkan (tercentang atau tidak) bagi yang tak berhak
+			if contains(e.Multi["lab"], l.Kode) {
+				d.LabSamar = true
+			}
+			continue
 		}
 		label := l.Nama
 		if l.LOINC != "" {
@@ -427,7 +441,13 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	if PakaiGigi(row.K) {
 		d.Gigi = h.s.Cat.halamanGigi(e, UmurBulan(row.P, b.Now))
 	}
-	boleh := h.bolehHIVReq(r, row, e)
+	if !boleh { // hanya tampilan: data tersimpan tidak berubah
+		d.LabHasil = SamarkanLabSensitif(d.LabHasil)
+		d.DxTampil = SamarkanDxHIV(e.Dx)
+		d.ResepSamar = KunjunganHIV(e)
+	} else {
+		d.DxTampil = e.Dx
+	}
 	d.TB = halamanTBDari(e, boleh)
 	d.KhususTertutup = !boleh
 	d.BisaJadiPemeriksa = h.bisaJadiPemeriksa(r, row, e)
@@ -447,14 +467,14 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	if row.K.TitikLayanan != "" && h.PoCT != nil && d.LabHasil == nil {
 		sementara := h.PoCT.NilaiPoCT(row.K.ID)
 		for _, k := range e.Multi["lab"] {
-			if l, ok := h.s.Cat.LabByKode(k); ok && l.PoCT {
+			if l, ok := h.s.Cat.LabByKode(k); ok && l.PoCT && (bolehLab || !l.Sensitif) {
 				d.PoCTIsi = append(d.PoCTIsi, PoCTIsi{Def: l, Nilai: sementara[k]})
 			}
 		}
 	}
 	d.Tindakan = h.s.Cat.Tindakan
 	d.PORISPA = ISPANonPneumonia(e.Dx)
-	d.Stat = statusBagian(e, d.Err, d.PORISPA)
+	d.Stat = h.statusTampil(e, boleh, bolehLab, d.Err, d.PORISPA)
 	if pen := d.Stat["penunjang"]; d.LabTunggu || d.LabHasil != nil {
 		pen.Catatan = "Menunggu hasil lab"
 		if d.LabHasil != nil {
@@ -757,7 +777,7 @@ func (h *Handler) ulang(w http.ResponseWriter, r *http.Request, err error, ancho
 				errs[k] = v
 			}
 		}
-		h.tulisJSON(w, http.StatusOK, autosaveResp{OK: true, Waktu: h.s.Lk.Now().Format("15.04"), Stat: statusBagian(e, statErrs, ISPANonPneumonia(e.Dx)), Err: errs})
+		h.tulisJSON(w, http.StatusOK, autosaveResp{OK: true, Waktu: h.s.Lk.Now().Format("15.04"), Stat: h.statusTampil(e, h.bolehHIVReq(r, row, e), h.bolehLabSensitifReq(r, row, e), statErrs, ISPANonPneumonia(e.Dx)), Err: errs})
 		return
 	}
 	if err != nil && ModeCKG(row.K) {
@@ -892,7 +912,15 @@ func (h *Handler) simpan(w http.ResponseWriter, r *http.Request) {
 			tahan = isianTBHIV
 		}
 	}
-	err := h.s.SimpanTahan(r.PathValue("vid"), nama, single, r.PostForm, h.oleh(r), tahan)
+	// Bagi yang tidak berhak, order lab sensitif tidak terlihat di formulir: yang sudah tersimpan dipertahankan dan
+	// kode sensitif yang dikirim diabaikan.
+	var tahanLab func(string) bool
+	if nama == "penunjang" {
+		if row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid")); !ok || !h.bolehLabSensitifReq(r, row, h.s.Get(row.K.ID)) {
+			tahanLab = h.labSensitif
+		}
+	}
+	err := h.s.SimpanTahanLab(r.PathValue("vid"), nama, single, r.PostForm, h.oleh(r), tahan, tahanLab)
 	h.ulang(w, r, err, nama)
 }
 
@@ -906,17 +934,59 @@ func (h *Handler) izinSimpanHIV(w http.ResponseWriter, r *http.Request) bool {
 	if h.bolehHIVReq(r, row, h.s.Get(row.K.ID)) {
 		return true
 	}
-	// Penolakan berulang (simpan otomatis tiap beberapa detik) diredam dengan jendela yang sama seperti VIEW.
+	h.tolakHIV(w, r, row, "simpan bagian HIV", "Bagian HIV hanya untuk dokter pemeriksa kunjungan ini atau petugas Poli TB.")
+	return false
+}
+
+// tolakHIV menjawab 403 dengan pesan netral dan mencatat DENIED tanpa isi. Penolakan berulang diredam dengan jendela
+// yang sama seperti VIEW (satu entri per pelaku, kunjungan, dan aksi).
+func (h *Handler) tolakHIV(w http.ResponseWriter, r *http.Request, row loket.Baris, aksi, pesan string) {
 	pelaku := h.oleh(r)
 	id := pelaku.UserID
 	if id == "" {
 		id = pelaku.Username
 	}
-	if h.redamView.perlu("DENIED|" + id + "|" + row.K.ID + "|HIV") {
-		h.s.Lk.Catat(pelaku, "DENIED simpan bagian HIV", row.K.ID)
+	if h.redamView.perlu("DENIED|" + id + "|" + row.K.ID + "|" + aksi) {
+		h.s.Lk.Catat(pelaku, "DENIED "+aksi, row.K.ID)
 	}
-	h.tolakSimpan(w, r, http.StatusForbidden, "Bagian HIV hanya untuk dokter pemeriksa kunjungan ini atau petugas Poli TB.")
-	return false
+	h.tolakSimpan(w, r, http.StatusForbidden, pesan)
+}
+
+// labSensitif menyatakan kode lab bertanda sensitif di katalog.
+func (h *Handler) labSensitif(kode string) bool {
+	l, ok := h.s.Cat.LabByKode(kode)
+	return ok && l.Sensitif
+}
+
+// statusTampil menyusun status bagian untuk tampilan. Bagi yang tak berhak atas data HIV, order lab sensitif tidak
+// dihitung dan resep yang disembunyikan tidak disebut jumlah atau statusnya (netral "Terbatas").
+func (h *Handler) statusTampil(e Encounter, boleh, bolehLab bool, errs map[string]string, porISPA bool) map[string]Stat {
+	if boleh {
+		return statusBagian(e, errs, porISPA)
+	}
+	v := e
+	v.Multi = make(map[string][]string, len(e.Multi))
+	for k, x := range e.Multi {
+		v.Multi[k] = x
+	}
+	if !bolehLab {
+		var lab []string
+		for _, k := range e.Multi["lab"] {
+			if !h.labSensitif(k) {
+				lab = append(lab, k)
+			}
+		}
+		v.Multi["lab"] = lab
+	}
+	samar := KunjunganHIV(e)
+	if samar {
+		v.Resep = nil
+	}
+	st := statusBagian(v, errs, porISPA && !samar)
+	if samar {
+		st["resep"] = Stat{Teks: "Terbatas", Kelas: "netral"}
+	}
+	return st
 }
 
 // halamanMTBS adalah data bagian MTBS pada layar pemeriksaan.
@@ -1032,7 +1102,10 @@ func (h *Handler) dxTambah(w http.ResponseWriter, r *http.Request) {
 		}
 		kode, alias = p.ICD, p.Nama
 	}
-	h.ulang(w, r, h.s.TambahDx(r.PathValue("vid"), kode, alias, h.oleh(r)), "diagnosis")
+	if h.dxHIVTertutup(w, r, kode) {
+		return
+	}
+	h.ulangDx(w, r, h.s.TambahDxJaga(r.PathValue("vid"), kode, alias, h.oleh(r), h.izinVid(r)), "tambah diagnosis HIV", pesanDxHIVTambah)
 }
 
 func idx(r *http.Request) int {
@@ -1043,12 +1116,103 @@ func idx(r *http.Request) int {
 	return n
 }
 
+// pesanDxHIVUbah dan pesanDxHIVTambah netral: tidak menyebut kode dan sama untuk kode yang sudah ada maupun belum.
+const (
+	pesanDxHIVTambah = "Diagnosis ini hanya dapat dicatat oleh dokter pemeriksa atau petugas Poli TB."
+	pesanDxHIVUbah   = "Diagnosis ini hanya dapat diubah oleh dokter pemeriksa atau petugas Poli TB."
+)
+
+// dxHIVTertutup menolak (403) penambahan diagnosis HIV oleh yang tak berhak. Penolakan dilakukan sebelum kode dicari di
+// diagnosis yang ada, jadi jawabannya sama untuk kode yang sudah ada maupun belum. Nilai true berarti sudah dijawab.
+func (h *Handler) dxHIVTertutup(w http.ResponseWriter, r *http.Request, kode string) bool {
+	kode = strings.TrimSpace(kode)
+	cek := []Dx{{Kode: kode}}
+	if i, ok := h.s.Cat.ICD(kode); ok {
+		cek = append(cek, Dx{Kode: i.Kode}) // kode baku dari katalog, bila penulisannya berbeda dari yang dikirim
+	}
+	if !DxHIV(cek) {
+		return false
+	}
+	row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid"))
+	if !ok || h.bolehHIVReq(r, row, h.s.Get(row.K.ID)) {
+		return false
+	}
+	h.tolakHIV(w, r, row, "tambah diagnosis HIV", pesanDxHIVTambah)
+	return true
+}
+
+// dxIdxHIVTertutup menolak (403) hapus, utamakan, dan ubah kasus pada diagnosis HIV oleh yang tak berhak.
+func (h *Handler) dxIdxHIVTertutup(w http.ResponseWriter, r *http.Request) bool {
+	row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid"))
+	if !ok {
+		return false
+	}
+	e := h.s.Get(row.K.ID)
+	n := idx(r)
+	if n < 0 || n >= len(e.Dx) || !DxHIV(e.Dx[n:n+1]) || h.bolehHIVReq(r, row, e) {
+		return false
+	}
+	h.tolakHIV(w, r, row, "ubah diagnosis HIV", pesanDxHIVUbah)
+	return true
+}
+
 func (h *Handler) dxHapus(w http.ResponseWriter, r *http.Request) {
-	h.ulang(w, r, h.s.HapusDx(r.PathValue("vid"), idx(r), h.oleh(r)), "diagnosis")
+	if h.dxIdxHIVTertutup(w, r) {
+		return
+	}
+	h.ulangDx(w, r, h.s.HapusDxJaga(r.PathValue("vid"), idx(r), h.oleh(r), h.izinVid(r)), "ubah diagnosis HIV", pesanDxHIVUbah)
 }
 
 func (h *Handler) dxUtama(w http.ResponseWriter, r *http.Request) {
-	h.ulang(w, r, h.s.UtamakanDx(r.PathValue("vid"), idx(r), h.oleh(r)), "diagnosis")
+	if h.dxIdxHIVTertutup(w, r) {
+		return
+	}
+	h.ulangDx(w, r, h.s.UtamakanDxJaga(r.PathValue("vid"), idx(r), h.oleh(r), h.izinVid(r)), "ubah diagnosis HIV", pesanDxHIVUbah)
+}
+
+// pesanResepHIV netral dan identik untuk tambah, ubah, dan hapus resep: tidak menyebut obat, HIV, atau jumlah baris.
+const pesanResepHIV = "Resep kunjungan ini hanya dapat diubah oleh dokter pemeriksa atau petugas Poli TB."
+
+// izinVid membentuk penjagaan HIV untuk kunjungan di jalur permintaan. Kunjungan tak dikenal: tanpa penjagaan (Store
+// menjawab seperti biasa).
+func (h *Handler) izinVid(r *http.Request) IzinHIV {
+	row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid"))
+	if !ok {
+		return nil
+	}
+	return h.izinHIVReq(r, row)
+}
+
+// ulangDx menjawab hasil perubahan diagnosis; penolakan penjagaan HIV (ErrHIVTertutup) menjadi 403 netral.
+func (h *Handler) ulangDx(w http.ResponseWriter, r *http.Request, err error, aksi, pesan string) {
+	h.ulangHIV(w, r, err, "diagnosis", aksi, pesan)
+}
+
+// ulangHIV seperti ulang, tetapi ErrHIVTertutup dijawab 403 dengan pesan netral dan audit DENIED teredam tanpa isi.
+func (h *Handler) ulangHIV(w http.ResponseWriter, r *http.Request, err error, anchor, aksi, pesan string) {
+	if errors.Is(err, ErrHIVTertutup) {
+		if row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid")); ok {
+			h.tolakHIV(w, r, row, aksi, pesan)
+			return
+		}
+	}
+	h.ulang(w, r, err, anchor)
+}
+
+// resepTertutupAwal menolak (403) perubahan resep pada kunjungan HIV oleh yang tak berhak sebelum apa pun dinilai
+// (duplikat, indeks), supaya jawabannya identik dan tidak membocorkan isi atau jumlah baris. Penjagaan yang sama juga
+// dijalankan Store di bawah kunci penulisan. Nilai true berarti sudah dijawab.
+func (h *Handler) resepTertutupAwal(w http.ResponseWriter, r *http.Request) bool {
+	row, ok := h.s.Lk.KunjunganByID(r.PathValue("vid"))
+	if !ok {
+		return false
+	}
+	e := h.s.Get(row.K.ID)
+	if !KunjunganHIV(e) || h.bolehHIVReq(r, row, e) {
+		return false
+	}
+	h.tolakHIV(w, r, row, "ubah resep HIV", pesanResepHIV)
+	return true
 }
 
 func (h *Handler) resepTambah(w http.ResponseWriter, r *http.Request) {
@@ -1056,12 +1220,16 @@ func (h *Handler) resepTambah(w http.ResponseWriter, r *http.Request) {
 		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
 		return
 	}
-	vid := r.PathValue("vid")
-	if row, ok := h.s.Lk.KunjunganByID(vid); ok && row.K.TitikLayanan != "" {
-		h.ulang(w, r, h.s.TambahResepPustu(vid, r.PostFormValue("kfa"), r.PostFormValue("lanjutan") == "ya", h.oleh(r)), "resep")
+	if h.resepTertutupAwal(w, r) {
 		return
 	}
-	h.ulang(w, r, h.s.TambahResep(vid, r.PostFormValue("kfa"), h.oleh(r)), "resep")
+	vid := r.PathValue("vid")
+	izin := h.izinVid(r)
+	if row, ok := h.s.Lk.KunjunganByID(vid); ok && row.K.TitikLayanan != "" {
+		h.ulangHIV(w, r, h.s.TambahResepPustuJaga(vid, r.PostFormValue("kfa"), r.PostFormValue("lanjutan") == "ya", h.oleh(r), izin), "resep", "ubah resep HIV", pesanResepHIV)
+		return
+	}
+	h.ulangHIV(w, r, h.s.TambahResepJaga(vid, r.PostFormValue("kfa"), h.oleh(r), izin), "resep", "ubah resep HIV", pesanResepHIV)
 }
 
 func (h *Handler) resepUbah(w http.ResponseWriter, r *http.Request) {
@@ -1069,16 +1237,22 @@ func (h *Handler) resepUbah(w http.ResponseWriter, r *http.Request) {
 		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
 		return
 	}
+	if h.resepTertutupAwal(w, r) {
+		return
+	}
 	n, err := strconv.Atoi(strings.TrimSpace(r.PostFormValue("jumlah")))
 	if err != nil {
 		h.ulang(w, r, errors.New("jumlah obat harus berupa angka"), "resep")
 		return
 	}
-	h.ulang(w, r, h.s.UbahResep(r.PathValue("vid"), idx(r), r.PostFormValue("dosis"), r.PostFormValue("aturan"), n, h.oleh(r)), "resep")
+	h.ulangHIV(w, r, h.s.UbahResepJaga(r.PathValue("vid"), idx(r), r.PostFormValue("dosis"), r.PostFormValue("aturan"), n, h.oleh(r), h.izinVid(r)), "resep", "ubah resep HIV", pesanResepHIV)
 }
 
 func (h *Handler) resepHapus(w http.ResponseWriter, r *http.Request) {
-	h.ulang(w, r, h.s.HapusResep(r.PathValue("vid"), idx(r), h.oleh(r)), "resep")
+	if h.resepTertutupAwal(w, r) {
+		return
+	}
+	h.ulangHIV(w, r, h.s.HapusResepJaga(r.PathValue("vid"), idx(r), h.oleh(r), h.izinVid(r)), "resep", "ubah resep HIV", pesanResepHIV)
 }
 
 func (h *Handler) dxKasus(w http.ResponseWriter, r *http.Request) {
@@ -1086,7 +1260,10 @@ func (h *Handler) dxKasus(w http.ResponseWriter, r *http.Request) {
 		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
 		return
 	}
-	h.ulang(w, r, h.s.UbahKasusDx(r.PathValue("vid"), idx(r), r.PostFormValue("kasus"), h.oleh(r)), "diagnosis")
+	if h.dxIdxHIVTertutup(w, r) {
+		return
+	}
+	h.ulangDx(w, r, h.s.UbahKasusDxJaga(r.PathValue("vid"), idx(r), r.PostFormValue("kasus"), h.oleh(r), h.izinVid(r)), "ubah diagnosis HIV", pesanDxHIVUbah)
 }
 
 func (h *Handler) tindakanTambah(w http.ResponseWriter, r *http.Request) {
@@ -1221,10 +1398,17 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 	if syarat := ResepBelumLengkap(e); len(syarat) > 0 {
 		d := h.halaman(r, row, b)
 		d.Syarat = syarat
+		if d.ResepSamar { // obat disembunyikan: syarat tetap berlaku, tetapi tanpa nama obat dan tanpa tautan ke resep
+			d.Syarat = []string{SyaratResepTerbatas}
+			d.SyaratTerbatas = true
+		}
 		h.render(w, http.StatusUnprocessableEntity, "rajal_periksa", "layout", d)
 		return
 	}
 	warn := Kesiapan(e, row.P, row.K.Penjamin)
+	if !h.bolehHIVReq(r, row, e) && KunjunganHIV(e) { // peringatan resep menyebut nama obat yang disembunyikan
+		warn = slices.DeleteFunc(warn, func(p Peringatan) bool { return p.Bagian == "resep" })
+	}
 	if row.K.TitikLayanan != "" {
 		warn = append(warn, h.s.Cat.PeringatanPustu(e)...)
 	}
@@ -1486,13 +1670,8 @@ func (h *Handler) catatAksesSensitif(r *http.Request, vid string, e Encounter, h
 	if TBTerisiAkses(e.Fields, hivTampil) { // bagi yang tak berhak atas HIV, isian status HIV bukan penanda bagian TB
 		jenis = append(jenis, "TB")
 	}
-	if len(hasil) > 0 {
-		for _, k := range e.Multi["lab"] {
-			if l, ok := h.s.Cat.LabByKode(k); ok && l.Sensitif {
-				jenis = append(jenis, "lab sensitif")
-				break
-			}
-		}
+	if AdaSensitifTampil(hasil) { // hasil yang disamarkan tidak ditampilkan, jadi tidak dicatat sebagai dibuka
+		jenis = append(jenis, "lab sensitif")
 	}
 	if len(jenis) > 0 {
 		pelaku := h.oleh(r)
@@ -1511,8 +1690,8 @@ func (h *Handler) catatAksesSensitif(r *http.Request, vid string, e Encounter, h
 // catatAksesSensitifKunjungan mencatat audit VIEW untuk layar Kunjungan Sehat dan CKG dengan aturan yang sama
 // seperti layar periksa biasa.
 func (h *Handler) catatAksesSensitifKunjungan(r *http.Request, vid string, e Encounter) {
-	hasil, _, _ := h.hasilLab(vid, e)
-	h.catatAksesSensitif(r, vid, e, hasil, false) // layar Sehat dan CKG tidak memuat bagian HIV
+	// Layar Sehat dan CKG tidak memuat bagian HIV dan tidak menampilkan hasil lab, jadi tidak ada hasil sensitif tampil.
+	h.catatAksesSensitif(r, vid, e, nil, false)
 }
 
 // hasilLab mengembalikan hasil laboratorium tervalidasi, nama analis, dan apakah ada order yang belum divalidasi.
