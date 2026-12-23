@@ -260,7 +260,10 @@ func periode(t time.Time) string { return namaBulan[t.Month()] + " " + strconv.I
 
 // aman mencegah injeksi rumus spreadsheet.
 func aman(s string) string {
-	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+	// Awalan pemicu rumus: = + - @ serta tab, CR, dan LF. Hanya spasi ASCII di depan yang dilewati (agar " =1+1" tetap ditangani); spasi Unicode seperti NBSP tidak, karena
+	// spreadsheet tidak menafsirkannya sebagai awal rumus.
+	t := strings.TrimLeft(s, " ")
+	if t != "" && strings.ContainsRune("=+-@\t\r\n", rune(t[0])) {
 		return "'" + s
 	}
 	return s
