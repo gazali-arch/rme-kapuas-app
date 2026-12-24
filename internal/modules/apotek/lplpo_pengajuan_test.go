@@ -125,11 +125,14 @@ func TestPengajuanDanPersetujuanLPLPO(t *testing.T) {
 		t.Errorf("setujui ulang: err=%v, want ErrLPLPOSudahDisetujui", err)
 	}
 
-	// Pastikan audit CREATE & APPROVE tercatat tanpa data pasien (Jejak memfilter per FacilityID).
-	var adaCreate, adaApprove bool
+	// Pastikan audit CREATE, UPDATE (revisi), & APPROVE tercatat tanpa data pasien (Jejak memfilter per FacilityID).
+	var adaCreate, adaUpdate, adaApprove bool
 	for _, a := range lk.Jejak(unit, 100) {
 		if a.Aksi == "CREATE pengajuan LPLPO" && a.Target == unit+" "+bulan {
 			adaCreate = true
+		}
+		if a.Aksi == "UPDATE pengajuan LPLPO" && a.Target == unit+" "+bulan {
+			adaUpdate = true
 		}
 	}
 	for _, a := range lk.Jejak(apotek.UnitGFK, 100) {
@@ -137,8 +140,8 @@ func TestPengajuanDanPersetujuanLPLPO(t *testing.T) {
 			adaApprove = true
 		}
 	}
-	if !adaCreate || !adaApprove {
-		t.Errorf("audit pengajuan/persetujuan tidak lengkap: create=%v approve=%v", adaCreate, adaApprove)
+	if !adaCreate || !adaUpdate || !adaApprove {
+		t.Errorf("audit pengajuan/persetujuan tidak lengkap: create=%v update=%v approve=%v", adaCreate, adaUpdate, adaApprove)
 	}
 }
 

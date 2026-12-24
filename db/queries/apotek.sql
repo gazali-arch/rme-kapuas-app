@@ -29,7 +29,7 @@ SELECT encounter_id, isi FROM penyerahan_obat WHERE visited_at >= @sejak;
 
 -- name: CariBatchObat :one
 -- Mengunci batch yang sama (Puskesmas, lokasi, obat, nomor batch) selama transaksi penerimaan atau perpindahan.
-SELECT id, ed, jumlah FROM stok_obat
+SELECT id, nama, ed, jumlah FROM stok_obat
  WHERE facility_id = @facility_id AND lokasi = @lokasi AND kfa_kode = @kfa_kode AND batch = @batch FOR UPDATE;
 
 -- name: TambahJumlahStok :one

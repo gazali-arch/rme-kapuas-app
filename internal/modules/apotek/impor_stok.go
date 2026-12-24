@@ -134,6 +134,7 @@ type BarisImporStok struct {
 	Batch        string
 	ED           string
 	Jumlah       int
+	JumlahTeks   string
 	Sumber       string
 	Status       string // "hijau", "kuning", "merah"
 	BolehDiimpor bool
@@ -325,6 +326,7 @@ func (s *Store) PratinjauImporStok(ctx context.Context, r io.Reader, namaBerkas,
 			KFA:          strings.TrimSpace(hb.Sel[KolomKFAObat]),
 			Batch:        strings.ToUpper(strings.TrimSpace(hb.Sel[KolomBatch])),
 			ED:           strings.TrimSpace(hb.Sel[KolomED]),
+			JumlahTeks:   strings.TrimSpace(hb.Sel[KolomJumlah]),
 			Sumber:       strings.TrimSpace(hb.Sel[KolomSumber]),
 			Status:       string(hb.Status),
 			BolehDiimpor: hb.BolehDiimpor,
@@ -335,6 +337,7 @@ func (s *Store) PratinjauImporStok(ctx context.Context, r io.Reader, namaBerkas,
 		if q, ok := siap[hb.Nomor]; ok && hb.BolehDiimpor {
 			bi.Data = q
 			bi.Nama, bi.KFA, bi.Batch, bi.Jumlah, bi.Sumber = q.Nama, q.KFA, q.Batch, q.Jumlah, q.Sumber
+			bi.JumlahTeks = strconv.Itoa(q.Jumlah)
 			bi.ED = q.ED.Format("2006-01-02")
 			out.JumlahSiap++
 		}

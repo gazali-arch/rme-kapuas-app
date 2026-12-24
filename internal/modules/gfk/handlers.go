@@ -550,7 +550,13 @@ func (h *Handler) sbbkDaftar(w http.ResponseWriter, r *http.Request) {
 			p.Berhasil = "SBBK " + sb.Nomor + " tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
 		}
 	}
-	p.Tujuan = r.URL.Query().Get("tujuan")
+	tujuan := strings.TrimSpace(r.URL.Query().Get("tujuan"))
+	for _, u := range h.lk.Units {
+		if u.ID == tujuan {
+			p.Tujuan = u.ID
+			break
+		}
+	}
 	if bulan := strings.TrimSpace(r.URL.Query().Get("bulan")); p.Tujuan != "" && bulan != "" {
 		if pg, ok := h.s.PengajuanLPLPO(p.Tujuan, bulan); ok && pg.Status == apotek.StatusLPLPODisetujui {
 			p.Jumlah = map[string]string{}
