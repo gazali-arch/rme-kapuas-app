@@ -1,6 +1,6 @@
 {{define "layout"}}{{template "logistics" .}}{{end}}
 {{define "content"}}
-<div class="row-actions no-print"><a class="btn btn-ghost btn-sm" href="/gfk/sbbk">{{icon "arrow-left"}} Kembali</a><button class="btn btn-primary btn-sm" type="button" data-print>{{icon "printer"}} Cetak</button><a class="btn btn-outline btn-sm" href="/gfk/sbbk/pdf?nomor={{.Surat.Nomor}}">{{icon "file-text"}} PDF ber-QR</a></div>
+<div class="row-actions no-print"><a class="btn btn-ghost btn-sm" href="/gfk/sbbk">{{icon "arrow-left"}} Kembali</a><button class="btn btn-primary btn-sm" type="button" data-print>{{icon "printer"}} Cetak</button><a class="btn btn-outline btn-sm" href="/gfk/sbbk/pdf?nomor={{urlquery .Surat.Nomor}}">{{icon "file-text"}} PDF ber-QR</a></div>
 {{if .Pesan}}<p class="form-note warn no-print" role="alert">{{.Pesan}}</p>{{end}}
 {{if .Berhasil}}<p class="form-note ok no-print" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
 <article class="card sbbk" aria-labelledby="h-sbbk">

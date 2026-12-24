@@ -35,7 +35,7 @@ powershell -ExecutionPolicy Bypass -File .\jalankan.ps1
 ```
 
 Buka http://127.0.0.1:8080, pilih Masuk Petugas → RME Puskesmas. Akun contoh (lingkungan uji): `loket1`, `dokter1`,
-`perawat1`, `bidan1`, `apoteker1`, `lab1`, `kapus1`, `admin1`, sandi `demo`, PIN tanda tangan `246810`.
+`perawat1`, `bidan1`, `apoteker1`, `lab1`, `kapus1`, `admin1`, sandi `demo`, PIN tanda tangan `246810` (hanya tampil di layar masuk bila `APP_TAMPIL_SANDI_DEMO=ya` di staging).
 Tanpa `DATABASE_URL`, data disimpan di memori dan kembali ke data contoh setiap kali aplikasi dijalankan ulang.
 
 ## Lisensi

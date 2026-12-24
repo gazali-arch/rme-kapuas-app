@@ -24,6 +24,19 @@
     <a class="btn btn-ghost btn-sm" href="/gfk/sbbk" {{if eq .Tab "sbbk"}}aria-current="page"{{end}}>{{icon "truck"}} SBBK</a>
   </nav>
   <div class="topbar-spacer"></div>
+  <details class="menu-wrap">
+    <summary class="icon-btn" aria-label="Bantuan ruang kerja GFK" title="Bantuan alur kerja GFK"><strong>?</strong></summary>
+    <div class="dropdown dd-right bantuan" role="region" aria-label="Panduan singkat GFK">
+      <p class="dd-judul">Panduan alur kerja GFK</p>
+      <ul class="small">
+        <li><strong>Stok &amp; Impor Excel:</strong> unggah template .xlsx longgar; obat tanpa kode KFA resmi ditandai <em>Perlu konfirmasi</em>.</li>
+        <li><strong>Edit cepat klik 2x:</strong> klik ganda baris obat di Stok pusat untuk melengkapi kode KFA atau memperbaiki nama dan jumlah fisik.</li>
+        <li><strong>LPLPO:</strong> tinjau pengajuan Puskesmas, sesuaikan jumlah bila perlu, lalu setujui sebagai dasar SBBK.</li>
+        <li><strong>SBBK:</strong> distribusi memotong stok FEFO dan langsung menambah Apotek Puskesmas tujuan.</li>
+        <li><strong>Zero Patient Data:</strong> ruang kerja ini hanya mengelola logistik obat tanpa data pasien.</li>
+      </ul>
+    </div>
+  </details>
   <button type="button" class="icon-btn" id="btn-tema" aria-label="Ganti tema tampilan" title="Ganti tema tampilan"><span class="tema-bulat" aria-hidden="true"></span></button>
   <div class="menu-wrap">
     <button type="button" class="icon-btn" id="btn-user" aria-label="Akun dan pengaturan" aria-expanded="false" aria-controls="user-panel">{{icon "user-round"}}</button>

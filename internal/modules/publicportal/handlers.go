@@ -706,7 +706,7 @@ func (h *Handler) loginPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := loginData{page: h.base("Masuk " + p.Nama), Portal: p, Next: auth.TujuanAman(r.URL.Query().Get("next"), "")}
-	if akunNyata(p.Slug) && h.auth != nil && h.cfg.Staging() {
+	if akunNyata(p.Slug) && h.auth != nil && h.cfg.TampilkanSandiDemo() {
 		d.AkunDemo, d.SandiDemo, d.PINDemo = []string{"loket1", "dokter1", "perawat1", "bidan1", "pustu1", "apoteker1", "lab1", "kapus1", "admin1", "dinkes1"}, h.sandiDemo, auth.DemoPIN
 		switch p.Slug {
 		case "pustu":

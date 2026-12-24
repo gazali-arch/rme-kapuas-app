@@ -82,11 +82,16 @@ type page struct {
 	JmlBatch        int
 	JmlObat         int
 
-	Stok       []apotek.Batch
-	Mutasi     []apotek.Mutasi
-	ErrID      int64
-	Impor      *apotek.HasilImporStok
-	ImporToken string
+	Stok        []apotek.Batch
+	Mutasi      []apotek.Mutasi
+	ErrID       int64
+	Impor       *apotek.HasilImporStok
+	ImporToken  string
+	Filter      string
+	TotalBatch  int
+	JmlPerluKFA int
+	JmlEDDekat  int
+	JmlEDLewat  int
 
 	// Penerimaan.
 	Q      string
@@ -109,6 +114,7 @@ type page struct {
 	// SBBK.
 	Obatan      []ObatGFK
 	Units       []loket.Unit
+	NamaUnit    map[string]string
 	Tujuan      string
 	Jumlah      map[string]string
 	Daftar      []apotek.SBBK
@@ -226,17 +232,66 @@ func (h *Handler) ringkasStok(ctx context.Context, p *page) {
 	p.Peringatan = pr
 }
 
+func (h *Handler) petaNamaUnit() map[string]string {
+	out := make(map[string]string, len(h.lk.Units))
+	for _, u := range h.lk.Units {
+		out[u.ID] = u.Nama
+	}
+	return out
+}
+
 func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "Beranda GFK", "beranda")
 	h.lihat(r, "beranda GFK", "gfk")
 	h.ringkasStok(r.Context(), &p)
+	p.NamaUnit = h.petaNamaUnit()
 	p.Daftar = h.s.SBBKTerbaru("", 5)
 	h.render(w, http.StatusOK, "gfk_beranda", p)
 }
 
 func (h *Handler) stokHalaman(w http.ResponseWriter, r *http.Request, status int, p page) {
 	h.ringkasStok(r.Context(), &p)
-	p.Stok = h.s.Stok(apotek.UnitGFK)
+	semua := h.s.Stok(apotek.UnitGFK)
+	p.TotalBatch = len(semua)
+	qLow := strings.ToLower(strings.TrimSpace(p.Q))
+	switch p.Filter {
+	case "perlu-kfa", "ed-dekat", "ed-lewat":
+	default:
+		p.Filter = ""
+	}
+	p.Stok = make([]apotek.Batch, 0, len(semua))
+	for _, b := range semua {
+		sisa := b.SisaHari(p.Now)
+		if b.KFA == "" {
+			p.JmlPerluKFA++
+		}
+		if sisa < 0 {
+			p.JmlEDLewat++
+		} else if sisa <= 90 {
+			p.JmlEDDekat++
+		}
+		if qLow != "" &&
+			!strings.Contains(strings.ToLower(b.Nama), qLow) &&
+			!strings.Contains(strings.ToLower(b.Batch), qLow) &&
+			!strings.Contains(strings.ToLower(b.KFA), qLow) {
+			continue
+		}
+		switch p.Filter {
+		case "perlu-kfa":
+			if b.KFA != "" {
+				continue
+			}
+		case "ed-dekat":
+			if sisa < 0 || sisa > 90 {
+				continue
+			}
+		case "ed-lewat":
+			if sisa >= 0 {
+				continue
+			}
+		}
+		p.Stok = append(p.Stok, b)
+	}
 	m, err := h.s.Mutasi(r.Context(), apotek.UnitGFK, 30)
 	if err != nil {
 		log.Printf("gfk: mutasi stok: %v", err)
@@ -248,6 +303,8 @@ func (h *Handler) stokHalaman(w http.ResponseWriter, r *http.Request, status int
 func (h *Handler) stok(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "Stok pusat", "stok")
 	h.lihat(r, "stok pusat GFK", "gfk")
+	p.Q = strings.TrimSpace(r.URL.Query().Get("q"))
+	p.Filter = strings.TrimSpace(r.URL.Query().Get("filter"))
 	switch r.URL.Query().Get("ok") {
 	case "terima":
 		p.Berhasil = "Penerimaan obat tersimpan."
@@ -484,6 +541,7 @@ func (h *Handler) obatGFK(now time.Time) []ObatGFK {
 
 func (h *Handler) sbbkHalaman(w http.ResponseWriter, r *http.Request, status int, p page) {
 	p.Obatan, p.Units = h.obatGFK(p.Now), h.lk.Units
+	p.NamaUnit = h.petaNamaUnit()
 	p.Daftar = h.s.SBBKTerbaru("", 20)
 	p.Dikoreksi = make(map[string]bool, len(p.Daftar))
 	for _, sb := range p.Daftar {

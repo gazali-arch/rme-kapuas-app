@@ -34,6 +34,8 @@ Buka `https://<DOMAIN>`. Sertifikat HTTPS dibuat otomatis dalam 1–2 menit.
 
 Dengan `APP_ENV=production` TOTP selalu wajib (bila `APP_TOTP=mati` sampai ke server lewat cara lain, server menolak start; compose bawaan tidak meneruskan variabel ini) dan tidak ada akun contoh dan tidak ada data pasien contoh. Akun dibuat Tim IT (langkah 3).
 
+Di `staging`, halaman masuk tidak menampilkan kata sandi contoh dan PIN kecuali `APP_TAMPIL_SANDI_DEMO=ya` diisi di `.env`. Staging tidak boleh memuat data nyata. Lihat `docs/catatan-login-sandi-demo.md`.
+
 ## 3. Membuat akun petugas
 
 Tim IT cukup membuat **satu akun Admin Puskesmas** per Puskesmas uji coba dengan perintah di bawah. Setelah itu Admin

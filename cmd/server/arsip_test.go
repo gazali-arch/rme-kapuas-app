@@ -44,6 +44,7 @@ func TestPostgresRekamMedisArsip(t *testing.T) {
 	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env, cfg.Version, cfg.DemoPassword = "staging", "uji", "demo"
+	cfg.TampilSandiDemo = true
 	h, err := newHandler(cfg, hasherUji{}, pool)
 	if err != nil {
 		t.Fatal(err)

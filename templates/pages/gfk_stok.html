@@ -13,6 +13,19 @@
 <section class="card" aria-labelledby="h-stok">
   <h2 id="h-stok">Stok per batch</h2>
   <p class="muted small">Kuning: kedaluwarsa dalam 90 hari. Merah: sudah kedaluwarsa (tidak dikirim lewat SBBK; keluarkan dari stok). Klik 2x pada baris obat (atau buka menu Aksi) untuk edit cepat nama, kode KFA, atau jumlah fisik.</p>
+  <form class="gfk-cari" method="get" action="/gfk/stok">
+    <label class="sr" for="cari-stok">Cari obat, batch, atau kode KFA</label>
+    <input class="form-input" id="cari-stok" name="q" value="{{.Q}}" placeholder="Cari obat, batch, atau KFA" maxlength="80">
+    {{if .Filter}}<input type="hidden" name="filter" value="{{.Filter}}">{{end}}
+    <button class="btn btn-outline btn-sm" type="submit">Cari</button>
+    {{if or .Q .Filter}}<a class="btn btn-ghost btn-sm" href="/gfk/stok">Reset filter</a>{{end}}
+  </form>
+  <div class="row-actions" role="navigation" aria-label="Filter stok GFK">
+    <a class="btn btn-sm {{if eq .Filter ""}}btn-primary{{else}}btn-ghost{{end}}" href="/gfk/stok{{if .Q}}?q={{urlquery .Q}}{{end}}">Semua ({{.TotalBatch}})</a>
+    <a class="btn btn-sm {{if eq .Filter "perlu-kfa"}}btn-primary{{else}}btn-ghost{{end}}" href="/gfk/stok?filter=perlu-kfa{{if .Q}}&amp;q={{urlquery .Q}}{{end}}">Perlu konfirmasi KFA ({{.JmlPerluKFA}})</a>
+    <a class="btn btn-sm {{if eq .Filter "ed-dekat"}}btn-primary{{else}}btn-ghost{{end}}" href="/gfk/stok?filter=ed-dekat{{if .Q}}&amp;q={{urlquery .Q}}{{end}}">ED &le; 90 hari ({{.JmlEDDekat}})</a>
+    <a class="btn btn-sm {{if eq .Filter "ed-lewat"}}btn-primary{{else}}btn-ghost{{end}}" href="/gfk/stok?filter=ed-lewat{{if .Q}}&amp;q={{urlquery .Q}}{{end}}">Kedaluwarsa ({{.JmlEDLewat}})</a>
+  </div>
   {{if .Stok}}
   <div class="tabel-geser"><table class="lk-tbl compact">
     <thead><tr><th>Obat</th><th>Batch</th><th>Kedaluwarsa</th><th class="r">Jumlah</th><th><span class="sr">Aksi</span></th></tr></thead>
@@ -40,7 +53,7 @@
       </details></td>
     </tr>{{end}}</tbody>
   </table></div>
-  {{else}}<div class="empty">{{icon "package"}}<p>Belum ada stok tercatat di GFK.</p><a class="btn btn-primary" href="/gfk/stok/terima">Terima obat</a></div>{{end}}
+  {{else if or .Q .Filter}}<div class="empty">{{icon "search"}}<p>Tidak ada batch obat yang cocok dengan pencarian atau filter ini.</p><a class="btn btn-outline btn-sm" href="/gfk/stok">Reset filter</a></div>{{else}}<div class="empty">{{icon "package"}}<p>Belum ada stok tercatat di GFK.</p><a class="btn btn-primary" href="/gfk/stok/terima">Terima obat</a></div>{{end}}
 </section>
 <section class="card" aria-labelledby="h-mutasi">
   <h2 id="h-mutasi">Riwayat mutasi terbaru</h2>
