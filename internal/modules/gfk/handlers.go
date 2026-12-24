@@ -64,6 +64,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+Awalan+"/lplpo", h.lplpo)
 	mux.HandleFunc("GET "+Awalan+"/lplpo/{unit}", h.lplpoUnit)
 	mux.HandleFunc("POST "+Awalan+"/lplpo/{unit}/setujui", h.lplpoSetujui)
+	mux.HandleFunc("GET "+Awalan+"/rekap-pengajuan", h.rekapPengajuan)
+	mux.HandleFunc("GET "+Awalan+"/rekap-pengajuan/ekspor.xlsx", h.rekapPengajuanXLSX)
 	mux.HandleFunc("GET "+Awalan+"/sbbk", h.sbbkDaftar)
 	mux.HandleFunc("POST "+Awalan+"/sbbk", h.sbbkBuat)
 	mux.HandleFunc("GET "+Awalan+"/sbbk/cetak", h.sbbkCetak)
@@ -109,6 +111,12 @@ type page struct {
 	Tersedia     bool
 	Pengajuan    apotek.PengajuanLPLPO
 	AdaPengajuan bool
+
+	// Ringkasan agregat pengajuan obat (GFK & Dinkes, Zero Patient Data).
+	RekapObat   *RekapPengajuanObat
+	TampilSemua bool
+	BukaObat    bool
+	BukaUnit    bool
 
 	// SBBK.
 	Obatan   []ObatGFK

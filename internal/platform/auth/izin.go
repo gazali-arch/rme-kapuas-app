@@ -28,6 +28,7 @@ const (
 	IzinDinkes        Izin = "dinkes"              // ruang kerja A-Dinkes (/dinkes): pantauan lintas Puskesmas, hanya peran Dinkes
 	IzinLabkesda      Izin = "labkesda"            // ruang kerja Labkesda (/labkesda); selain izin, petugas wajib bertugas di Labkesda
 	IzinGFK           Izin = "gfk"                 // ruang kerja GFK Kabupaten (/gfk): stok pusat, LPLPO, SBBK. Tanpa data pasien
+	IzinGFKRekap      Izin = "gfk.rekap"           // ringkasan agregat pengajuan obat (LPLPO) untuk GFK dan Dinkes, tanpa data pasien
 	IzinPersalinan    Izin = "persalinan"          // catatan persalinan (PONED): peran rawat inap dan nakes Pustu (hanya persalinan di titik layanannya)
 	IzinKlaimJKN      Izin = "klaim.jkn"           // daftar kerja klaim non-kapitasi JKN (nama dan nomor kartu peserta, tanpa diagnosis)
 	IzinKredensial    Izin = "bridging.kredensial" // mengisi kredensial bridging PCare/SATUSEHAT/SISRUTE Puskesmas sendiri (AGENTS 14)
@@ -52,9 +53,9 @@ var matriks = map[string][]Izin{
 	"koordinator_program": {IzinPengaturan},
 	// Kader hanya mencatat kegiatan Posyandunya. Tanpa izin periksa, identitas lengkap, atau laporan (AGENTS 3.2, 11.7).
 	"kader_posyandu": {IzinPosyandu, IzinPengaturan},
-	"dinkes_bidang":  {IzinLaporan, IzinLaporanKab, IzinDinkes, IzinPengaturan},
+	"dinkes_bidang":  {IzinLaporan, IzinLaporanKab, IzinDinkes, IzinGFKRekap, IzinPengaturan},
 	// gfk: Zero Patient Data (AGENTS 3.2). Tanpa izin identitas, periksa, laporan klinis, maupun layar Puskesmas.
-	"gfk": {IzinGFK, IzinPengaturan},
+	"gfk": {IzinGFK, IzinGFKRekap, IzinPengaturan},
 }
 
 // Boleh menyatakan apakah peran memegang izin. Peran tidak dikenal tidak memegang izin apa pun.

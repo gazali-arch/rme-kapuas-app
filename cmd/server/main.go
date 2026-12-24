@@ -705,8 +705,20 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	// Ruang kerja A-Dinkes memakai awalan sendiri (/dinkes) dan izin sendiri; hanya peran Dinkes yang memegangnya.
 	handler = authSvc.Wajib(handler, dinkes.Awalan, []auth.Aturan{{Awalan: dinkes.Awalan, Izin: auth.IzinDinkes}})
 	handler = authSvc.Wajib(handler, labkesda.Awalan, []auth.Aturan{{Awalan: labkesda.Awalan, Izin: auth.IzinLabkesda}})
-	// GFK Kabupaten (logistik obat, tanpa data pasien) juga memakai awalan sendiri.
-	handler = authSvc.Wajib(handler, gfk.Awalan, []auth.Aturan{{Awalan: gfk.Awalan, Izin: auth.IzinGFK}})
+	// GFK Kabupaten (logistik obat, tanpa data pasien) memakai awalan sendiri.
+	// Ringkasan agregat pengajuan obat (/gfk/rekap-pengajuan) bersifat baca-saja untuk GFK dan Dinkes berbidang;
+	// pencocokan tepat (tanpa prefix collision, path traversal, maupun metode mutasi) mencegah pelebaran akses.
+	gfkWajib := authSvc.Wajib(handler, gfk.Awalan, []auth.Aturan{{Awalan: gfk.Awalan, Izin: auth.IzinGFK}})
+	gfkRekapWajib := authSvc.Wajib(handler, gfk.Awalan, []auth.Aturan{{Awalan: gfk.Awalan, Izin: auth.IzinGFKRekap}})
+	handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		jalur := r.URL.Path
+		bacaSaja := r.Method == http.MethodGet || r.Method == http.MethodHead
+		if bacaSaja && (jalur == gfk.Awalan+"/rekap-pengajuan" || jalur == gfk.Awalan+"/rekap-pengajuan/ekspor.xlsx") {
+			gfkRekapWajib.ServeHTTP(w, r)
+			return
+		}
+		gfkWajib.ServeHTTP(w, r)
+	})
 	if cfg.Staging() {
 		handler = web.SimulateLatency(handler)
 		if !cfg.AllowPublicIndexing {
