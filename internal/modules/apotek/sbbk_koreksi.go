@@ -236,6 +236,14 @@ func (pg *Postgres) KoreksiSBBK(ctx context.Context, kor SBBKKoreksi) (string, [
 	ket := "Koreksi " + nomor + " batal " + kor.SBBKNomor + " (" + kor.Alasan + ")"
 	asalIDs := make([]int64, len(kor.Item))
 	for i, it := range kor.Item {
+		j, err := jmlCek(it.Jumlah)
+		if err != nil {
+			return "", nil, err
+		}
+		negJ, err := jmlCek(-it.Jumlah)
+		if err != nil {
+			return "", nil, err
+		}
 		// Kunci batch asal (GFK) lebih dulu, lalu batch tujuan (Puskesmas) agar urutan kunci selaras dengan KirimSBBK.
 		gfk, errGfk := q.CariBatchObat(ctx, kueri.CariBatchObatParams{FacilityID: kor.Asal, Lokasi: LokasiApotek, KfaKode: it.KFA, Batch: it.Batch})
 		if errGfk != nil && !errors.Is(errGfk, pgx.ErrNoRows) {
@@ -251,26 +259,29 @@ func (pg *Postgres) KoreksiSBBK(ctx context.Context, kor SBBKKoreksi) (string, [
 			}
 			return "", nil, fmt.Errorf("cari batch tujuan: %w", err)
 		}
-		if _, err := q.KurangiStokObat(ctx, kueri.KurangiStokObatParams{Jumlah: jml(it.Jumlah), ID: dst.ID, FacilityID: kor.Tujuan, Lokasi: LokasiApotek}); err != nil {
+		if _, err := q.KurangiStokObat(ctx, kueri.KurangiStokObatParams{Jumlah: j, ID: dst.ID, FacilityID: kor.Tujuan, Lokasi: LokasiApotek}); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return "", nil, ErrSBBKKoreksiStok
 			}
 			return "", nil, fmt.Errorf("potong stok tujuan: %w", err)
 		}
-		if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: dst.ID, FacilityID: kor.Tujuan, Jumlah: jml(-it.Jumlah), Jenis: JenisKoreksi, Oleh: kor.Oleh, Keterangan: &ket}); err != nil {
+		if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: dst.ID, FacilityID: kor.Tujuan, Jumlah: negJ, Jenis: JenisKoreksi, Oleh: kor.Oleh, Keterangan: &ket}); err != nil {
 			return "", nil, fmt.Errorf("catat mutasi koreksi tujuan: %w", err)
 		}
 		if errors.Is(errGfk, pgx.ErrNoRows) {
-			if asalIDs[i], err = q.TambahStokObat(ctx, kueri.TambahStokObatParams{FacilityID: kor.Asal, KfaKode: it.KFA, Nama: it.Nama, Batch: it.Batch, Ed: it.ED, Jumlah: jml(it.Jumlah), Lokasi: LokasiApotek}); err != nil {
+			if asalIDs[i], err = q.TambahStokObat(ctx, kueri.TambahStokObatParams{FacilityID: kor.Asal, KfaKode: it.KFA, Nama: it.Nama, Batch: it.Batch, Ed: it.ED, Jumlah: j, Lokasi: LokasiApotek}); err != nil {
 				return "", nil, fmt.Errorf("pulihkan stok GFK: %w", err)
 			}
 		} else {
+			if _, err := jmlCek(int(gfk.Jumlah) + it.Jumlah); err != nil {
+				return "", nil, err
+			}
 			asalIDs[i] = gfk.ID
-			if _, err := q.TambahJumlahStok(ctx, kueri.TambahJumlahStokParams{Tambah: jml(it.Jumlah), ID: gfk.ID, FacilityID: kor.Asal}); err != nil {
+			if _, err := q.TambahJumlahStok(ctx, kueri.TambahJumlahStokParams{Tambah: j, ID: gfk.ID, FacilityID: kor.Asal}); err != nil {
 				return "", nil, fmt.Errorf("tambah stok GFK: %w", err)
 			}
 		}
-		if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: asalIDs[i], FacilityID: kor.Asal, Jumlah: jml(it.Jumlah), Jenis: JenisKoreksi, Oleh: kor.Oleh, Keterangan: &ket}); err != nil {
+		if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: asalIDs[i], FacilityID: kor.Asal, Jumlah: j, Jenis: JenisKoreksi, Oleh: kor.Oleh, Keterangan: &ket}); err != nil {
 			return "", nil, fmt.Errorf("catat mutasi koreksi GFK: %w", err)
 		}
 	}

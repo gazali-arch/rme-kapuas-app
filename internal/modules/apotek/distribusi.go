@@ -152,6 +152,9 @@ func (s *Store) Kirim(ctx context.Context, unit, desa string, ambil map[int64]in
 		if b == nil || b.Lokasi != LokasiApotek || n > b.Jumlah || n > 100_000 || b.Kedaluwarsa(now) {
 			return Distribusi{}, ErrDistribusiJumlah
 		}
+		if tj := s.cariBatch(unit, lokasiKirim(desa), b.KFA, b.Batch); tj != nil && hariKe(tj.ED) != hariKe(b.ED) {
+			return Distribusi{}, ErrEDBeda
+		}
 		langkah = append(langkah, Langkah{AsalID: b.ID, AsalLokasi: LokasiApotek, TujuanLokasi: lokasiKirim(desa), KFA: b.KFA, Nama: b.Nama,
 			Batch: b.Batch, ED: b.ED, Jumlah: n, Oleh: nama})
 		d.Item = append(d.Item, ItemDistribusi{KFA: b.KFA, Nama: b.Nama, Batch: b.Batch, ED: b.ED, Jumlah: n})
@@ -190,6 +193,9 @@ func (s *Store) TerimaKiriman(ctx context.Context, unit, desa, id, nama string, 
 		b := s.cariBatch(unit, lokasiKirim(desa), it.KFA, it.Batch)
 		if b == nil || b.Jumlah < it.Jumlah {
 			return ErrStokBerubah
+		}
+		if tj := s.cariBatch(unit, LokasiDesa(desa), it.KFA, it.Batch); tj != nil && hariKe(tj.ED) != hariKe(it.ED) {
+			return ErrEDBeda
 		}
 		langkah = append(langkah, Langkah{AsalID: b.ID, AsalLokasi: lokasiKirim(desa), TujuanLokasi: LokasiDesa(desa), KFA: it.KFA, Nama: it.Nama,
 			Batch: it.Batch, ED: it.ED, Jumlah: it.Jumlah, Oleh: nama})
@@ -230,7 +236,11 @@ func (s *Store) DistribusiUnit(unit, desa string) []Distribusi {
 
 // pindahTx memindahkan satu batch antarlokasi di dalam transaksi dan mencatat pasangan mutasi PINDAH.
 func pindahTx(ctx context.Context, q *kueri.Queries, unit string, l Langkah) (int64, error) {
-	if _, err := q.KurangiStokObat(ctx, kueri.KurangiStokObatParams{Jumlah: jml(l.Jumlah), ID: l.AsalID, FacilityID: unit, Lokasi: l.AsalLokasi}); err != nil {
+	j, err := jmlCek(l.Jumlah)
+	if err != nil {
+		return 0, err
+	}
+	if _, err := q.KurangiStokObat(ctx, kueri.KurangiStokObatParams{Jumlah: j, ID: l.AsalID, FacilityID: unit, Lokasi: l.AsalLokasi}); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return 0, ErrStokBerubah
 		}
@@ -241,23 +251,29 @@ func pindahTx(ctx context.Context, q *kueri.Queries, unit string, l Langkah) (in
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		if id, err = q.TambahStokObat(ctx, kueri.TambahStokObatParams{FacilityID: unit, KfaKode: l.KFA, Nama: l.Nama, Batch: l.Batch,
-			Ed: l.ED, Jumlah: jml(l.Jumlah), Lokasi: l.TujuanLokasi}); err != nil {
+			Ed: l.ED, Jumlah: j, Lokasi: l.TujuanLokasi}); err != nil {
 			return 0, fmt.Errorf("tambah stok tujuan: %w", err)
 		}
 	case err != nil:
 		return 0, fmt.Errorf("cari batch tujuan: %w", err)
 	default:
+		if hariKe(ada.Ed) != hariKe(l.ED) {
+			return 0, ErrEDBeda
+		}
+		if _, err := jmlCek(int(ada.Jumlah) + l.Jumlah); err != nil {
+			return 0, err
+		}
 		id = ada.ID
-		if _, err := q.TambahJumlahStok(ctx, kueri.TambahJumlahStokParams{Tambah: jml(l.Jumlah), ID: id, FacilityID: unit}); err != nil {
+		if _, err := q.TambahJumlahStok(ctx, kueri.TambahJumlahStokParams{Tambah: j, ID: id, FacilityID: unit}); err != nil {
 			return 0, fmt.Errorf("tambah stok tujuan: %w", err)
 		}
 	}
 	keAsal, keTujuan := "ke "+namaLokasi(l.TujuanLokasi), "dari "+namaLokasi(l.AsalLokasi)
-	if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: l.AsalID, FacilityID: unit, Jumlah: -jml(l.Jumlah), Jenis: JenisPindah,
+	if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: l.AsalID, FacilityID: unit, Jumlah: -j, Jenis: JenisPindah,
 		Oleh: l.Oleh, Keterangan: &keAsal}); err != nil {
 		return 0, fmt.Errorf("catat mutasi keluar: %w", err)
 	}
-	if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: id, FacilityID: unit, Jumlah: jml(l.Jumlah), Jenis: JenisPindah,
+	if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: id, FacilityID: unit, Jumlah: j, Jenis: JenisPindah,
 		Oleh: l.Oleh, Keterangan: &keTujuan}); err != nil {
 		return 0, fmt.Errorf("catat mutasi masuk: %w", err)
 	}
@@ -303,7 +319,7 @@ func (pg *Postgres) TerimaKiriman(ctx context.Context, d Distribusi, langkah []L
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := kueri.New(tx)
 	oleh, waktu := d.DiterimaOleh, d.Diterima
-	n, err := q.TerimaDistribusiObat(ctx, kueri.TerimaDistribusiObatParams{DiterimaOleh: &oleh, DiterimaAt: &waktu, ID: d.ID, FacilityID: d.Unit})
+	n, err := q.TerimaDistribusiObat(ctx, kueri.TerimaDistribusiObatParams{DiterimaOleh: &oleh, DiterimaAt: &waktu, ID: d.ID, FacilityID: d.Unit, DesaKode: d.Desa})
 	if err != nil {
 		return nil, fmt.Errorf("terima distribusi: %w", err)
 	}

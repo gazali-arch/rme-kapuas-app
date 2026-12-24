@@ -1,0 +1,84 @@
+{{define "layout"}}{{if eq .PeranAktif "dinkes_bidang"}}{{template "dinkes" .}}{{else}}{{template "logistics" .}}{{end}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title">
+    <h1>{{icon "clipboard-list"}} Rekap pengajuan obat</h1>
+    <p class="muted small">Ringkasan agregat LPLPO {{len .RekapObat.Unit}} Puskesmas sebagai dasar pengajuan obat kabupaten · {{.Bulan}}</p>
+  </div>
+  <div class="row-actions">
+    <a class="btn btn-outline btn-sm" href="/gfk/rekap-pengajuan/ekspor.xlsx?bulan={{urlquery .Bulan}}" download>{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+    {{if ne .PeranAktif "dinkes_bidang"}}<a class="btn btn-ghost btn-sm" href="/gfk/lplpo?bulan={{urlquery .Bulan}}">Kembali ke LPLPO</a>{{end}}
+  </div>
+</header>
+<p class="demo-banner" role="note">{{icon "info"}} Ringkasan agregat kebutuhan obat kabupaten. Tidak memuat data pasien.</p>
+
+<form class="inline-form" method="get" action="/gfk/rekap-pengajuan">
+  <label class="small muted" for="bulan">Bulan</label>
+  <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+  {{if .TampilSemua}}<input type="hidden" name="tampil" value="semua">{{end}}
+  {{if and .BukaObat .BukaUnit}}<input type="hidden" name="buka" value="semua">{{else if .BukaObat}}<input type="hidden" name="buka" value="obat">{{else if .BukaUnit}}<input type="hidden" name="buka" value="unit">{{end}}
+  <button class="btn btn-outline" type="submit">Tampilkan</button>
+  {{if .TampilSemua}}
+  <a class="btn btn-ghost btn-sm" href="/gfk/rekap-pengajuan?bulan={{urlquery .Bulan}}{{if and .BukaObat .BukaUnit}}&amp;buka=semua{{else if .BukaObat}}&amp;buka=obat{{else if .BukaUnit}}&amp;buka=unit{{end}}">Sembunyikan baris nol ({{.RekapObat.TotalJenisNol}})</a>
+  {{else}}
+  <a class="btn btn-ghost btn-sm" href="/gfk/rekap-pengajuan?bulan={{urlquery .Bulan}}&amp;tampil=semua{{if and .BukaObat .BukaUnit}}&amp;buka=semua{{else if .BukaObat}}&amp;buka=obat{{else if .BukaUnit}}&amp;buka=unit{{end}}">Tampilkan baris nol ({{.RekapObat.TotalJenisNol}})</a>
+  {{end}}
+  {{if and .BukaObat .BukaUnit}}
+  <a class="btn btn-ghost btn-sm" href="/gfk/rekap-pengajuan?bulan={{urlquery .Bulan}}{{if .TampilSemua}}&amp;tampil=semua{{end}}" data-toggle-rekap="tutup">Sembunyikan semua rincian</a>
+  {{else}}
+  <a class="btn btn-ghost btn-sm" href="/gfk/rekap-pengajuan?bulan={{urlquery .Bulan}}{{if .TampilSemua}}&amp;tampil=semua{{end}}&amp;buka=semua" data-toggle-rekap="buka">Tampilkan semua rincian</a>
+  {{end}}
+</form>
+
+<dl class="dk-ringkas">
+  <div><dt>Disetujui GFK</dt><dd>{{.RekapObat.JmlDisetujui}}</dd></div>
+  <div><dt>Menunggu GFK</dt><dd>{{.RekapObat.JmlDiajukan}}</dd></div>
+  <div><dt>Belum mengajukan</dt><dd>{{.RekapObat.JmlBelum}}</dd></div>
+  <div><dt>Jenis obat diajukan</dt><dd>{{.RekapObat.TotalJenisObat}}</dd></div>
+  <div><dt>Total satuan disetujui</dt><dd>{{.RekapObat.TotalDisetujui}}</dd></div>
+  <div><dt>Estimasi kurang pengadaan</dt><dd>{{.RekapObat.TotalKurangGFK}}</dd></div>
+</dl>
+
+{{if .RekapObat.TopKurang}}
+<section class="card" aria-labelledby="h-prioritas">
+  <h2 id="h-prioritas">Prioritas pengadaan (5 kekurangan terbesar)</h2>
+  <p class="muted small">Obat dengan selisih terbesar antara kebutuhan agregat dan stok layak di GFK saat ini. Klik rincian di bawah bila ingin memeriksa seluruh daftar.</p>
+  <ul class="plain">
+    {{range .RekapObat.TopKurang}}<li><span class="chip st-no">Kurang {{.KurangGFK}}</span> {{.Nama}} <span class="mono small muted">KFA {{.KFA}}</span> · kebutuhan <span class="mono">{{.Kebutuhan}}</span> · stok GFK <span class="mono">{{.StokGFK}}</span></li>{{end}}
+  </ul>
+</section>
+{{end}}
+
+<details class="sec card" data-lipat-rekap {{if .BukaObat}}open{{end}}>
+  <summary><h2>Tampilkan / sembunyikan tabel kebutuhan obat ({{len .RekapObat.Obat}} baris)</h2></summary>
+  <p class="muted small">Secara bawaan baris bernilai 0 disembunyikan agar tampilan tetap ringkas. Ekspor Excel (.xlsx) tetap menyertakan seluruh baris bernilai 0 sesuai standar pelaporan.</p>
+  {{if .RekapObat.Obat}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Obat</th><th class="r">Puskesmas</th><th class="r">Diminta</th><th class="r">Disetujui</th><th class="r">Kebutuhan</th><th class="r">Stok GFK</th><th class="r">Kurang pengadaan</th></tr></thead>
+    <tbody>{{range .RekapObat.Obat}}<tr>
+      <td>{{.Nama}}<br><span class="mono small muted">KFA {{.KFA}}</span></td>
+      <td class="r num">{{.JmlPuskesmas}}</td>
+      <td class="r num">{{.TotalDiminta}}</td>
+      <td class="r num">{{.TotalDisetujui}}</td>
+      <td class="r num">{{.Kebutuhan}}</td>
+      <td class="r num">{{.StokGFK}}</td>
+      <td class="r num">{{if gt .KurangGFK 0}}<span class="chip st-no">{{.KurangGFK}}</span>{{else}}0{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<div class="empty">{{icon "package"}}<p>Belum ada pengajuan obat pada bulan ini.</p>{{if not .TampilSemua}}<a class="btn btn-outline btn-sm" href="/gfk/rekap-pengajuan?bulan={{urlquery .Bulan}}&amp;tampil=semua&amp;buka=obat">Tampilkan obat stok GFK (baris nol)</a>{{end}}</div>{{end}}
+</details>
+
+<details class="sec card" data-lipat-rekap {{if .BukaUnit}}open{{end}}>
+  <summary><h2>Tampilkan / sembunyikan status {{len .RekapObat.Unit}} Puskesmas</h2></summary>
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Nama Puskesmas</th><th>Status</th><th class="r">Jenis obat</th><th class="r">Total diminta</th><th class="r">Total disetujui</th></tr></thead>
+    <tbody>{{range .RekapObat.Unit}}<tr>
+      <td>{{.Unit.Nama}}</td>
+      <td>{{if eq .Status "DISETUJUI"}}<span class="chip st-ok">Disetujui</span>{{else if eq .Status "DIAJUKAN"}}<span class="chip st-wait">Diajukan</span>{{else}}<span class="chip">Belum diajukan</span>{{end}}</td>
+      <td class="r num">{{.JmlItem}}</td>
+      <td class="r num">{{.TotalDiminta}}</td>
+      <td class="r num">{{.TotalDisetujui}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+</details>
+{{end}}

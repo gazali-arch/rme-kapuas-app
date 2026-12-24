@@ -323,16 +323,24 @@ func (h *Handler) koreksi(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := stokPage{pageBase: h.base(r, "Stok obat", "stok")}
-	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	fisik, err := strconv.Atoi(strings.TrimSpace(r.PostFormValue("fisik")))
+	id, idErr := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	jenis := r.PostFormValue("jenis")
-	if jenis == JenisKeluarED {
-		fisik, err = 0, nil
-	}
-	if err != nil {
-		err = ErrJumlahFisik
-	} else {
-		err = h.s.Koreksi(r.Context(), d.Unit.ID, id, fisik, jenis, r.PostFormValue("alasan"), h.olehNama(r), h.oleh(r))
+	var fisik int
+	var err error
+	switch {
+	case idErr != nil || id <= 0:
+		err = ErrBatchTidak
+	case jenis == JenisKeluarED:
+		err = h.s.Koreksi(r.Context(), d.Unit.ID, id, 0, jenis, r.PostFormValue("alasan"), h.olehNama(r), h.oleh(r))
+	case jenis == JenisKoreksi:
+		fisik, err = strconv.Atoi(strings.TrimSpace(r.PostFormValue("fisik")))
+		if err != nil {
+			err = ErrJumlahFisik
+		} else {
+			err = h.s.Koreksi(r.Context(), d.Unit.ID, id, fisik, jenis, r.PostFormValue("alasan"), h.olehNama(r), h.oleh(r))
+		}
+	default:
+		err = ErrJenisKoreksi
 	}
 	if err != nil {
 		d.Pesan, d.ErrID = pesanStok(err), id
@@ -384,8 +392,10 @@ func (h *Handler) terima(w http.ResponseWriter, r *http.Request) {
 		q.Nama = o.Nama
 	}
 	var err error
-	if q.ED, err = time.Parse("2006-01-02", f["ed"]); err != nil {
-		err = ErrEDLewat
+	if q.Nama == "" {
+		err = ErrObat
+	} else if q.ED, err = time.Parse("2006-01-02", f["ed"]); err != nil {
+		err = ErrEDFormat
 	} else if q.Jumlah, err = strconv.Atoi(f["jumlah"]); err != nil {
 		err = ErrJumlahTerima
 	} else {
@@ -399,8 +409,8 @@ func (h *Handler) terima(w http.ResponseWriter, r *http.Request) {
 }
 
 func pesanStok(err error) string {
-	for _, aman := range []error{ErrBatchFormat, ErrEDLewat, ErrEDBeda, ErrJumlahTerima, ErrSumber, ErrObat, ErrAlasan, ErrJumlahFisik,
-		ErrTanpaUbah, ErrBatchTidak, ErrBelumED, ErrStokBerubah,
+	for _, aman := range []error{ErrBatchFormat, ErrEDLewat, ErrEDBeda, ErrEDFormat, ErrJumlahTerima, ErrSumber, ErrObat, ErrAlasan, ErrJumlahFisik,
+		ErrTanpaUbah, ErrBatchTidak, ErrBelumED, ErrStokBerubah, ErrJenisKoreksi, ErrBatasJumlah,
 		ErrBatchNamaBeda, ErrNamaObat, ErrKFAFormat, ErrBatchBentrok, ErrEditKosong} {
 		if errors.Is(err, aman) {
 			m := aman.Error()

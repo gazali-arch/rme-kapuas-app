@@ -22,7 +22,7 @@ func (q *Queries) AdaStokObat(ctx context.Context) (bool, error) {
 }
 
 const cariBatchObat = `-- name: CariBatchObat :one
-SELECT id, ed, jumlah FROM stok_obat
+SELECT id, nama, ed, jumlah FROM stok_obat
  WHERE facility_id = $1 AND lokasi = $2 AND kfa_kode = $3 AND batch = $4 FOR UPDATE
 `
 
@@ -35,6 +35,7 @@ type CariBatchObatParams struct {
 
 type CariBatchObatRow struct {
 	ID     int64
+	Nama   string
 	Ed     time.Time
 	Jumlah int32
 }
@@ -48,7 +49,12 @@ func (q *Queries) CariBatchObat(ctx context.Context, arg CariBatchObatParams) (C
 		arg.Batch,
 	)
 	var i CariBatchObatRow
-	err := row.Scan(&i.ID, &i.Ed, &i.Jumlah)
+	err := row.Scan(
+		&i.ID,
+		&i.Nama,
+		&i.Ed,
+		&i.Jumlah,
+	)
 	return i, err
 }
 
@@ -545,7 +551,7 @@ func (q *Queries) TambahStokObat(ctx context.Context, arg TambahStokObatParams) 
 
 const terimaDistribusiObat = `-- name: TerimaDistribusiObat :execrows
 UPDATE distribusi_obat SET status = 'DITERIMA', diterima_oleh = $1, diterima_at = $2
- WHERE id = $3 AND facility_id = $4 AND status = 'DIKIRIM'
+ WHERE id = $3 AND facility_id = $4 AND desa_kode = $5 AND status = 'DIKIRIM'
 `
 
 type TerimaDistribusiObatParams struct {
@@ -553,6 +559,7 @@ type TerimaDistribusiObatParams struct {
 	DiterimaAt   *time.Time
 	ID           string
 	FacilityID   string
+	DesaKode     string
 }
 
 // Serah terima: hanya distribusi yang masih DIKIRIM.
@@ -562,6 +569,7 @@ func (q *Queries) TerimaDistribusiObat(ctx context.Context, arg TerimaDistribusi
 		arg.DiterimaAt,
 		arg.ID,
 		arg.FacilityID,
+		arg.DesaKode,
 	)
 	if err != nil {
 		return 0, err

@@ -64,6 +64,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+Awalan+"/lplpo", h.lplpo)
 	mux.HandleFunc("GET "+Awalan+"/lplpo/{unit}", h.lplpoUnit)
 	mux.HandleFunc("POST "+Awalan+"/lplpo/{unit}/setujui", h.lplpoSetujui)
+	mux.HandleFunc("GET "+Awalan+"/rekap-pengajuan", h.rekapPengajuan)
+	mux.HandleFunc("GET "+Awalan+"/rekap-pengajuan/ekspor.xlsx", h.rekapPengajuanXLSX)
 	mux.HandleFunc("GET "+Awalan+"/sbbk", h.sbbkDaftar)
 	mux.HandleFunc("POST "+Awalan+"/sbbk", h.sbbkBuat)
 	mux.HandleFunc("POST "+Awalan+"/sbbk/koreksi", h.sbbkKoreksi)
@@ -110,6 +112,12 @@ type page struct {
 	Tersedia     bool
 	Pengajuan    apotek.PengajuanLPLPO
 	AdaPengajuan bool
+
+	// Ringkasan agregat pengajuan obat (GFK & Dinkes, Zero Patient Data).
+	RekapObat   *RekapPengajuanObat
+	TampilSemua bool
+	BukaObat    bool
+	BukaUnit    bool
 
 	// SBBK.
 	Obatan      []ObatGFK
@@ -560,7 +568,13 @@ func (h *Handler) sbbkDaftar(w http.ResponseWriter, r *http.Request) {
 			p.Berhasil = "SBBK " + sb.Nomor + " tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
 		}
 	}
-	p.Tujuan = r.URL.Query().Get("tujuan")
+	tujuan := strings.TrimSpace(r.URL.Query().Get("tujuan"))
+	for _, u := range h.lk.Units {
+		if u.ID == tujuan {
+			p.Tujuan = u.ID
+			break
+		}
+	}
 	if bulan := strings.TrimSpace(r.URL.Query().Get("bulan")); p.Tujuan != "" && bulan != "" {
 		if pg, ok := h.s.PengajuanLPLPO(p.Tujuan, bulan); ok && pg.Status == apotek.StatusLPLPODisetujui {
 			p.Jumlah = map[string]string{}

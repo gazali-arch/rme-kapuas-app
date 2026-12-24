@@ -298,3 +298,14 @@ func TestSBBKPesanSuksesTidakDipalsukan(t *testing.T) {
 		t.Errorf("nomor SBBK sah %q harus menampilkan pesan sukses (code=%d)", nomor, code)
 	}
 }
+
+func TestSBBKTujuanQueryDivalidasi(t *testing.T) {
+	b := siapkan(t)
+	code, body, _ := b.get(t, "/gfk/sbbk?tujuan=pkm-tidak-ada&bulan=2026-12")
+	if code != http.StatusOK {
+		t.Fatalf("GET sbbk tujuan asing = %d", code)
+	}
+	if strings.Contains(body, "selected") {
+		t.Error("tujuan asing pada query tidak boleh memilih opsi Puskesmas mana pun")
+	}
+}
