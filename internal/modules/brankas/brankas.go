@@ -75,19 +75,35 @@ func KategoriUntuk(bidang string) []Kategori {
 	return out
 }
 
+// BidangAdmin adalah ruang lingkup bidang Admin A-Dinkes; hanya bidang ini yang boleh membatalkan berkas orang lain.
+// Nilainya harus sama dengan dinkes.BidangAdmin (paket ini tidak mengimpor dinkes).
+const BidangAdmin = "admin"
+
+// BolehBatal menyatakan apakah pemanggil boleh membatalkan dokumen: pengunggah (dicocokkan lewat nama tampil, lihat
+// docs/catatan-brankas-pembatalan.md) atau bidang Admin. Kategori dokumen tetap harus boleh diakses bidangnya.
+func BolehBatal(bidang, oleh string, d Dokumen) bool {
+	k, _ := KategoriByKode(d.Kategori)
+	if !Boleh(bidang, k) {
+		return false
+	}
+	return bidang == BidangAdmin || (oleh != "" && d.Oleh == oleh)
+}
+
 // Galat yang boleh ditampilkan.
 var (
-	ErrLingkup     = errors.New("kategori ini di luar ruang lingkup bidang Anda")
-	ErrKategori    = errors.New("pilih kategori berkas")
-	ErrKosong      = errors.New("berkas kosong")
-	ErrBesar       = errors.New("berkas lebih dari 5 MB")
-	ErrTipe        = errors.New("hanya berkas PDF, XLSX, atau DOCX yang sah yang diterima; isi berkas harus sesuai ekstensinya")
-	ErrPeriode     = errors.New("periode berformat YYYY-MM atau YYYY, atau kosongkan")
-	ErrTidakAda    = errors.New("berkas tidak ditemukan")
-	ErrAlasan      = errors.New("tulis alasan pembatalan minimal 5 huruf")
-	ErrSudahBatal  = errors.New("berkas sudah dibatalkan")
-	ErrIntegritas  = errors.New("isi berkas tidak sesuai catatan; hubungi Tim IT")
-	ErrPenyimpanan = errors.New("penyimpanan berkas belum dikonfigurasi (APP_BRANKAS_DIR)")
+	ErrLingkup = errors.New("kategori ini di luar ruang lingkup bidang Anda")
+	// ErrBukanPengunggah membungkus ErrLingkup, sehingga errors.Is(err, ErrLingkup) tetap benar.
+	ErrBukanPengunggah = fmt.Errorf("hanya pengunggah atau Admin A-Dinkes yang dapat membatalkan berkas ini: %w", ErrLingkup)
+	ErrKategori        = errors.New("pilih kategori berkas")
+	ErrKosong          = errors.New("berkas kosong")
+	ErrBesar           = errors.New("berkas lebih dari 5 MB")
+	ErrTipe            = errors.New("hanya berkas PDF, XLSX, atau DOCX yang sah yang diterima; isi berkas harus sesuai ekstensinya")
+	ErrPeriode         = errors.New("periode berformat YYYY-MM atau YYYY, atau kosongkan")
+	ErrTidakAda        = errors.New("berkas tidak ditemukan")
+	ErrAlasan          = errors.New("tulis alasan pembatalan minimal 5 huruf")
+	ErrSudahBatal      = errors.New("berkas sudah dibatalkan")
+	ErrIntegritas      = errors.New("isi berkas tidak sesuai catatan; hubungi Tim IT")
+	ErrPenyimpanan     = errors.New("penyimpanan berkas belum dikonfigurasi (APP_BRANKAS_DIR)")
 )
 
 var (
@@ -425,6 +441,9 @@ func (s *Store) Batalkan(ctx context.Context, bidang, id, alasan, oleh string) (
 	}
 	if k, _ := KategoriByKode(d.Kategori); !Boleh(bidang, k) {
 		return Dokumen{}, ErrLingkup
+	}
+	if !BolehBatal(bidang, oleh, *d) {
+		return Dokumen{}, ErrBukanPengunggah
 	}
 	if d.Dibatalkan {
 		return Dokumen{}, ErrSudahBatal

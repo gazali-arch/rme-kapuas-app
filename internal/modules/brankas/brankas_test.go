@@ -196,16 +196,16 @@ func TestStoreUnggahUnduhBatal(t *testing.T) {
 		t.Errorf("isi berubah = %v, want ErrIntegritas", err)
 	}
 	// Pembatalan: alasan minimal 5 huruf, satu kali, lintas bidang ditolak, dan berkas tetap ada di disk.
-	if _, err := s.Batalkan(ctx, "kepegawaian", d.ID, "alasan cukup", "X"); !errors.Is(err, ErrLingkup) {
+	if _, err := s.Batalkan(ctx, "kepegawaian", d.ID, "alasan cukup", "Petugas"); !errors.Is(err, ErrLingkup) {
 		t.Errorf("batal lintas bidang = %v", err)
 	}
-	if _, err := s.Batalkan(ctx, "perencanaan", d.ID, "abcd", "X"); !errors.Is(err, ErrAlasan) {
+	if _, err := s.Batalkan(ctx, "perencanaan", d.ID, "abcd", "Petugas"); !errors.Is(err, ErrAlasan) {
 		t.Errorf("alasan 4 huruf = %v", err)
 	}
-	if _, err := s.Batalkan(ctx, "perencanaan", d.ID, "abcde", "X"); err != nil {
+	if _, err := s.Batalkan(ctx, "perencanaan", d.ID, "abcde", "Petugas"); err != nil {
 		t.Errorf("alasan 5 huruf = %v", err)
 	}
-	if _, err := s.Batalkan(ctx, "perencanaan", d.ID, "alasan lagi", "X"); !errors.Is(err, ErrSudahBatal) {
+	if _, err := s.Batalkan(ctx, "perencanaan", d.ID, "alasan lagi", "Petugas"); !errors.Is(err, ErrSudahBatal) {
 		t.Errorf("batal dua kali = %v", err)
 	}
 	if _, _, err := s.Isi("perencanaan", d.ID); !errors.Is(err, ErrSudahBatal) {
@@ -245,5 +245,50 @@ func TestPenyimpananDanJalurBerkas(t *testing.T) {
 	}
 	if idBaru2, _ := idBaru(); idBaru2 == id || !reID.MatchString(idBaru2) {
 		t.Errorf("id baru tidak unik atau bukan UUID v4: %s", idBaru2)
+	}
+}
+
+func TestBatalkanHanyaPengunggahAtauAdmin(t *testing.T) {
+	s, _ := baruStore(t)
+	ctx := context.Background()
+	umum, err := s.Unggah(ctx, "kepegawaian", "laporan_terkunci", "lap.pdf", "2027-03", "Pegawai Dua", pdf(100))
+	if err != nil {
+		t.Fatal(err)
+	}
+	khusus, err := s.Unggah(ctx, "kepegawaian", "absensi", "absen.pdf", "2027-03", "Pegawai Dua", pdf(100))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const alasan = "alasan cukup"
+	// Bidang lain (bukan pengunggah) di kategori umum: ditolak, tetap errors.Is ErrLingkup.
+	_, err = s.Batalkan(ctx, "perencanaan", umum.ID, alasan, "Perencana Satu")
+	if !errors.Is(err, ErrBukanPengunggah) || !errors.Is(err, ErrLingkup) {
+		t.Errorf("bukan pengunggah, kategori umum = %v", err)
+	}
+	// Bidang kosong tetap ditolak, walau nama sama dengan pengunggah.
+	if _, err := s.Batalkan(ctx, "", umum.ID, alasan, "Pegawai Dua"); !errors.Is(err, ErrLingkup) {
+		t.Errorf("bidang kosong = %v", err)
+	}
+	// Id tidak ada didahulukan.
+	if _, err := s.Batalkan(ctx, "perencanaan", "tidak-ada", alasan, "X"); !errors.Is(err, ErrTidakAda) {
+		t.Errorf("tidak ada = %v", err)
+	}
+	// Kategori di luar bidang: ErrLingkup biasa, juga bagi admin yang tidak punya akses kategori itu.
+	if _, err := s.Batalkan(ctx, "perencanaan", khusus.ID, alasan, "Pegawai Dua"); !errors.Is(err, ErrLingkup) || errors.Is(err, ErrBukanPengunggah) {
+		t.Errorf("kategori luar bidang = %v", err)
+	}
+	if _, err := s.Batalkan(ctx, BidangAdmin, khusus.ID, alasan, "Admin"); !errors.Is(err, ErrLingkup) {
+		t.Errorf("admin pada kategori di luar bidang = %v", err)
+	}
+	// Pengunggah dan admin boleh.
+	if _, err := s.Batalkan(ctx, "kepegawaian", khusus.ID, alasan, "Pegawai Dua"); err != nil {
+		t.Errorf("pengunggah = %v", err)
+	}
+	if _, err := s.Batalkan(ctx, BidangAdmin, umum.ID, alasan, "Admin"); err != nil {
+		t.Errorf("admin pada kategori umum = %v", err)
+	}
+	// Sudah batal: pengunggah dan admin mendapat ErrSudahBatal.
+	if _, err := s.Batalkan(ctx, "kepegawaian", umum.ID, alasan, "Pegawai Dua"); !errors.Is(err, ErrSudahBatal) {
+		t.Errorf("sudah batal = %v", err)
 	}
 }

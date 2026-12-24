@@ -144,3 +144,78 @@ func TestDinkesBrankasBatasPandang(t *testing.T) {
 		}
 	}
 }
+
+// TestDinkesBrankasBatalHanyaPengunggahAtauAdmin (keputusan Zali, butir 33): pembatalan berkas, termasuk kategori
+// umum, hanya oleh pengunggah atau Admin A-Dinkes. Penolakan tercatat DENIED CANCEL_VAULT_DOC.
+func TestDinkesBrankasBatalHanyaPengunggahAtauAdmin(t *testing.T) {
+	srv := testServer(t)
+	renc := masuk(t, srv, "dinkes1")  // perencanaan
+	kepeg := masuk(t, srv, "dinkes2") // kepegawaian
+	adm := masuk(t, srv, "admindinkes1")
+
+	if code, _, _ := unggahBerkas(t, kepeg, "laporan_terkunci", "lap Maret.pdf", "2027-03", pdfUji(200)); code != http.StatusSeeOther {
+		t.Fatalf("unggah laporan = %d", code)
+	}
+	if code, _, _ := unggahBerkas(t, adm, "laporan_terkunci", "lap Admin.pdf", "2027-04", pdfUji(210)); code != http.StatusSeeOther {
+		t.Fatalf("unggah laporan admin = %d", code)
+	}
+	idDari := func(k *klien, nama string) string {
+		t.Helper()
+		_, hal, _ := k.get(t, "/dinkes/brankas?kategori=laporan_terkunci", nil)
+		for _, baris := range strings.Split(hal, "<tr>") {
+			if strings.Contains(baris, nama) {
+				if m := reIDDok.FindStringSubmatch(baris); m != nil {
+					return m[1]
+				}
+			}
+		}
+		t.Fatalf("berkas %q tidak ditemukan", nama)
+		return ""
+	}
+	idKepeg, idAdm := idDari(kepeg, "lap Maret.pdf"), idDari(kepeg, "lap Admin.pdf")
+
+	// HTML: tombol batal hanya untuk pengunggah (dan admin untuk semua).
+	barisBatal := func(k *klien, id string) bool {
+		_, hal, _ := k.get(t, "/dinkes/brankas?kategori=laporan_terkunci", nil)
+		return strings.Contains(hal, "/dinkes/brankas/"+id+"/batal")
+	}
+	if !barisBatal(kepeg, idKepeg) || barisBatal(kepeg, idAdm) {
+		t.Error("kepegawaian harus melihat tombol batal hanya pada berkas miliknya")
+	}
+	if barisBatal(renc, idKepeg) || barisBatal(renc, idAdm) {
+		t.Error("perencanaan tidak boleh melihat tombol batal pada berkas orang lain")
+	}
+	if !barisBatal(adm, idKepeg) || !barisBatal(adm, idAdm) {
+		t.Error("admin harus melihat tombol batal pada semua berkas")
+	}
+
+	// Bukan pengunggah: 403 dan tercatat DENIED.
+	if code, _ := renc.post(t, "/dinkes/brankas/"+idKepeg+"/batal", url.Values{"alasan": {"coba batalkan"}}, nil); code != http.StatusForbidden {
+		t.Errorf("perencanaan membatalkan berkas umum milik kepegawaian = %d, want 403", code)
+	}
+	if code, _ := kepeg.post(t, "/dinkes/brankas/"+idAdm+"/batal", url.Values{"alasan": {"coba batalkan"}}, nil); code != http.StatusForbidden {
+		t.Errorf("kepegawaian membatalkan berkas umum milik admin = %d, want 403", code)
+	}
+	_, jejak, _ := masuk(t, srv, "admin1").get(t, "/rme/admin/jejak", nil)
+	if !strings.Contains(jejak, "DENIED CANCEL_VAULT_DOC") {
+		t.Error("penolakan pembatalan harus tercatat DENIED CANCEL_VAULT_DOC")
+	}
+	// Berkas tetap utuh setelah ditolak.
+	if code, _, _ := kepeg.get(t, "/dinkes/brankas/"+idKepeg+"/unduh", nil); code != http.StatusOK {
+		t.Errorf("berkas setelah penolakan = %d, want 200", code)
+	}
+	// Pengunggah dan admin berhasil.
+	if code, _ := kepeg.post(t, "/dinkes/brankas/"+idKepeg+"/batal", url.Values{"alasan": {"salah unggah versi"}}, nil); code != http.StatusSeeOther {
+		t.Errorf("pengunggah membatalkan miliknya = %d, want 303", code)
+	}
+	if code, _ := adm.post(t, "/dinkes/brankas/"+idAdm+"/batal", url.Values{"alasan": {"dibatalkan admin"}}, nil); code != http.StatusSeeOther {
+		t.Errorf("admin membatalkan berkas laporan_terkunci = %d, want 303", code)
+	}
+	// Sudah batal: 422; id tidak ada: 404.
+	if code, _ := kepeg.post(t, "/dinkes/brankas/"+idKepeg+"/batal", url.Values{"alasan": {"batal lagi ya"}}, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("batal dua kali = %d, want 422", code)
+	}
+	if code, _ := adm.post(t, "/dinkes/brankas/00000000-0000-4000-8000-000000000000/batal", url.Values{"alasan": {"tidak ada"}}, nil); code != http.StatusNotFound {
+		t.Errorf("id tidak ada = %d, want 404", code)
+	}
+}
