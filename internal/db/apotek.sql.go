@@ -545,7 +545,7 @@ func (q *Queries) TambahStokObat(ctx context.Context, arg TambahStokObatParams) 
 
 const terimaDistribusiObat = `-- name: TerimaDistribusiObat :execrows
 UPDATE distribusi_obat SET status = 'DITERIMA', diterima_oleh = $1, diterima_at = $2
- WHERE id = $3 AND facility_id = $4 AND status = 'DIKIRIM'
+ WHERE id = $3 AND facility_id = $4 AND desa_kode = $5 AND status = 'DIKIRIM'
 `
 
 type TerimaDistribusiObatParams struct {
@@ -553,6 +553,7 @@ type TerimaDistribusiObatParams struct {
 	DiterimaAt   *time.Time
 	ID           string
 	FacilityID   string
+	DesaKode     string
 }
 
 // Serah terima: hanya distribusi yang masih DIKIRIM.
@@ -562,6 +563,7 @@ func (q *Queries) TerimaDistribusiObat(ctx context.Context, arg TerimaDistribusi
 		arg.DiterimaAt,
 		arg.ID,
 		arg.FacilityID,
+		arg.DesaKode,
 	)
 	if err != nil {
 		return 0, err

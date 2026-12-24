@@ -18,7 +18,12 @@ type Postgres struct {
 	Pool *pgxpool.Pool
 }
 
-func jml(n int) int32 { return int32(min(max(n, -1_000_000), 1_000_000)) } // #nosec G115 -- dibatasi ±1 juta
+func jmlCek(n int) (int32, error) {
+	if n < -1_000_000 || n > 1_000_000 {
+		return 0, ErrBatasJumlah
+	}
+	return int32(n), nil // #nosec G115 -- telah divalidasi ±1 juta
+}
 
 // AdaStok menyatakan apakah tabel stok sudah berisi.
 func (pg *Postgres) AdaStok(ctx context.Context) (bool, error) {
@@ -31,8 +36,12 @@ func (pg *Postgres) AdaStok(ctx context.Context) (bool, error) {
 
 // TambahStok menambah satu batch.
 func (pg *Postgres) TambahStok(ctx context.Context, b Batch) (int64, error) {
+	j, err := jmlCek(b.Jumlah)
+	if err != nil {
+		return 0, err
+	}
 	id, err := kueri.New(pg.Pool).TambahStokObat(ctx, kueri.TambahStokObatParams{FacilityID: b.Unit, KfaKode: b.KFA, Nama: b.Nama,
-		Batch: b.Batch, Ed: b.ED, Jumlah: jml(b.Jumlah), Lokasi: b.Lokasi})
+		Batch: b.Batch, Ed: b.ED, Jumlah: j, Lokasi: b.Lokasi})
 	if err != nil {
 		return 0, fmt.Errorf("tambah stok %s %s: %w", b.KFA, b.Batch, err)
 	}
@@ -86,7 +95,11 @@ func (pg *Postgres) Serahkan(ctx context.Context, p Penyerahan, visitedAt time.T
 	vid := p.VID
 	for _, b := range p.Baris {
 		for _, a := range b.Alokasi {
-			_, err := q.KurangiStokObat(ctx, kueri.KurangiStokObatParams{Jumlah: jml(a.Jumlah), ID: a.BatchID, FacilityID: p.Unit, Lokasi: p.Lokasi})
+			j, err := jmlCek(a.Jumlah)
+			if err != nil {
+				return err
+			}
+			_, err = q.KurangiStokObat(ctx, kueri.KurangiStokObatParams{Jumlah: j, ID: a.BatchID, FacilityID: p.Unit, Lokasi: p.Lokasi})
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrStokBerubah
 			}
@@ -94,7 +107,7 @@ func (pg *Postgres) Serahkan(ctx context.Context, p Penyerahan, visitedAt time.T
 				return fmt.Errorf("potong stok: %w", err)
 			}
 			if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: a.BatchID, FacilityID: p.Unit, EncounterID: &vid,
-				Jumlah: -jml(a.Jumlah), Jenis: JenisKeluarResep, Oleh: p.OlehNama}); err != nil {
+				Jumlah: -j, Jenis: JenisKeluarResep, Oleh: p.OlehNama}); err != nil {
 				return fmt.Errorf("catat mutasi: %w", err)
 			}
 		}
@@ -111,6 +124,10 @@ func (pg *Postgres) Serahkan(ctx context.Context, p Penyerahan, visitedAt time.T
 
 // Terima menambah batch baru atau menambah jumlah batch yang sama, lalu mencatat mutasi MASUK, dalam satu transaksi.
 func (pg *Postgres) Terima(ctx context.Context, b Batch, keterangan, oleh string) (int64, error) {
+	j, err := jmlCek(b.Jumlah)
+	if err != nil {
+		return 0, err
+	}
 	tx, err := pg.Pool.Begin(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("mulai transaksi: %w", err)
@@ -122,7 +139,7 @@ func (pg *Postgres) Terima(ctx context.Context, b Batch, keterangan, oleh string
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		if id, err = q.TambahStokObat(ctx, kueri.TambahStokObatParams{FacilityID: b.Unit, KfaKode: b.KFA, Nama: b.Nama, Batch: b.Batch,
-			Ed: b.ED, Jumlah: jml(b.Jumlah)}); err != nil {
+			Ed: b.ED, Jumlah: j}); err != nil {
 			return 0, fmt.Errorf("tambah stok: %w", err)
 		}
 	case err != nil:
@@ -131,12 +148,15 @@ func (pg *Postgres) Terima(ctx context.Context, b Batch, keterangan, oleh string
 		if hariKe(ada.Ed) != hariKe(b.ED) {
 			return 0, ErrEDBeda
 		}
+		if _, err := jmlCek(int(ada.Jumlah) + b.Jumlah); err != nil {
+			return 0, err
+		}
 		id = ada.ID
-		if _, err := q.TambahJumlahStok(ctx, kueri.TambahJumlahStokParams{Tambah: jml(b.Jumlah), ID: id, FacilityID: b.Unit}); err != nil {
+		if _, err := q.TambahJumlahStok(ctx, kueri.TambahJumlahStokParams{Tambah: j, ID: id, FacilityID: b.Unit}); err != nil {
 			return 0, fmt.Errorf("tambah jumlah stok: %w", err)
 		}
 	}
-	if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: id, FacilityID: b.Unit, Jumlah: jml(b.Jumlah), Jenis: JenisMasuk,
+	if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: id, FacilityID: b.Unit, Jumlah: j, Jenis: JenisMasuk,
 		Oleh: oleh, Keterangan: &keterangan}); err != nil {
 		return 0, fmt.Errorf("catat mutasi: %w", err)
 	}
@@ -148,20 +168,32 @@ func (pg *Postgres) Terima(ctx context.Context, b Batch, keterangan, oleh string
 
 // Koreksi menyetel jumlah batch dengan penguncian optimis (jumlah lama harus masih sama) dan mencatat selisihnya.
 func (pg *Postgres) Koreksi(ctx context.Context, unit string, id int64, lama, baru int, jenis, alasan, oleh string) error {
+	jLama, err := jmlCek(lama)
+	if err != nil {
+		return err
+	}
+	jBaru, err := jmlCek(baru)
+	if err != nil {
+		return err
+	}
+	jSelisih, err := jmlCek(baru - lama)
+	if err != nil {
+		return err
+	}
 	tx, err := pg.Pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("mulai transaksi: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := kueri.New(tx)
-	_, err = q.SetJumlahStok(ctx, kueri.SetJumlahStokParams{Baru: jml(baru), ID: id, FacilityID: unit, Lama: jml(lama)})
+	_, err = q.SetJumlahStok(ctx, kueri.SetJumlahStokParams{Baru: jBaru, ID: id, FacilityID: unit, Lama: jLama})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrStokBerubah
 	}
 	if err != nil {
 		return fmt.Errorf("setel stok: %w", err)
 	}
-	if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: id, FacilityID: unit, Jumlah: jml(baru - lama), Jenis: jenis,
+	if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: id, FacilityID: unit, Jumlah: jSelisih, Jenis: jenis,
 		Oleh: oleh, Keterangan: &alasan}); err != nil {
 		return fmt.Errorf("catat mutasi: %w", err)
 	}
@@ -174,6 +206,18 @@ func (pg *Postgres) Koreksi(ctx context.Context, unit string, id int64, lama, ba
 // EditCepat memperbarui nama obat, kode KFA, dan jumlah fisik dengan penguncian optimis.
 // Bila jumlah berubah, mutasi KOREKSI ikut dicatat dalam transaksi yang sama.
 func (pg *Postgres) EditCepat(ctx context.Context, unit string, id int64, nama, kfa string, lama, baru int, alasan, oleh string) error {
+	jLama, err := jmlCek(lama)
+	if err != nil {
+		return err
+	}
+	jBaru, err := jmlCek(baru)
+	if err != nil {
+		return err
+	}
+	jSelisih, err := jmlCek(baru - lama)
+	if err != nil {
+		return err
+	}
 	tx, err := pg.Pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("mulai transaksi: %w", err)
@@ -181,7 +225,7 @@ func (pg *Postgres) EditCepat(ctx context.Context, unit string, id int64, nama, 
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := kueri.New(tx)
 	_, err = q.EditCepatStokObat(ctx, kueri.EditCepatStokObatParams{
-		Nama: nama, KfaKode: kfa, Baru: jml(baru), ID: id, FacilityID: unit, Lama: jml(lama),
+		Nama: nama, KfaKode: kfa, Baru: jBaru, ID: id, FacilityID: unit, Lama: jLama,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrStokBerubah
@@ -195,7 +239,7 @@ func (pg *Postgres) EditCepat(ctx context.Context, unit string, id int64, nama, 
 	}
 	if baru != lama {
 		if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{
-			StokID: id, FacilityID: unit, Jumlah: jml(baru - lama), Jenis: JenisKoreksi, Oleh: oleh, Keterangan: &alasan,
+			StokID: id, FacilityID: unit, Jumlah: jSelisih, Jenis: JenisKoreksi, Oleh: oleh, Keterangan: &alasan,
 		}); err != nil {
 			return fmt.Errorf("catat mutasi edit cepat: %w", err)
 		}
@@ -208,7 +252,7 @@ func (pg *Postgres) EditCepat(ctx context.Context, unit string, id int64, nama, 
 
 // MutasiTerbaru membaca mutasi Puskesmas sejak waktu tertentu, terbaru lebih dulu.
 func (pg *Postgres) MutasiTerbaru(ctx context.Context, unit string, sejak time.Time, batas int) ([]Mutasi, error) {
-	rows, err := kueri.New(pg.Pool).MutasiStokTerbaru(ctx, kueri.MutasiStokTerbaruParams{FacilityID: unit, Sejak: sejak, Batas: jml(min(max(batas, 1), 500))})
+	rows, err := kueri.New(pg.Pool).MutasiStokTerbaru(ctx, kueri.MutasiStokTerbaruParams{FacilityID: unit, Sejak: sejak, Batas: int32(min(max(batas, 1), 500))}) // #nosec G115 -- dibatasi 1..500
 	if err != nil {
 		return nil, fmt.Errorf("baca mutasi: %w", err)
 	}
