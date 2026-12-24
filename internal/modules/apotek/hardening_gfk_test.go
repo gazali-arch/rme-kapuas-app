@@ -74,7 +74,20 @@ func TestPostgresHardeningDistribusiDanBatas(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if err := db.MigrasiTurun(context.Background(), pool, rmekapuas.Assets); err != nil {
+		bg := context.Background()
+		for _, sql := range []string{
+			`ALTER TABLE mutasi_stok DISABLE TRIGGER mutasi_stok_tetap`,
+			`DELETE FROM mutasi_stok WHERE jenis = 'PINDAH'`,
+			`ALTER TABLE mutasi_stok ENABLE TRIGGER mutasi_stok_tetap`,
+			`ALTER TABLE stok_obat DISABLE TRIGGER stok_obat_tanpa_hapus`,
+			`DELETE FROM stok_obat WHERE lokasi <> ''`,
+			`ALTER TABLE stok_obat ENABLE TRIGGER stok_obat_tanpa_hapus`,
+		} {
+			if _, err := pool.Exec(bg, sql); err != nil {
+				t.Errorf("bersihkan data uji distribusi (%s): %v", sql, err)
+			}
+		}
+		if err := db.MigrasiTurun(bg, pool, rmekapuas.Assets); err != nil {
 			t.Errorf("migrasi turun: %v", err)
 		}
 	})
