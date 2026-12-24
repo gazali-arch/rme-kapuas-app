@@ -42,3 +42,25 @@ SELECT facility_id, bulan, status, item, catatan_unit, catatan_gfk, diajukan_ole
   FROM lplpo_pengajuan
  WHERE diajukan_at >= @sejak
  ORDER BY diajukan_at DESC, id DESC;
+
+-- name: KunciNomorSBBKKoreksi :exec
+-- Menyerialkan pembuatan SBBK koreksi agar nomor urut tidak ganda; kunci dilepas saat transaksi selesai.
+SELECT pg_advisory_xact_lock(740203);
+
+-- name: NomorSBBKKoreksiBerikut :one
+SELECT (coalesce(max(urut), 0) + 1)::int AS urut FROM sbbk_koreksi WHERE tahun = @tahun;
+
+-- name: SimpanSBBKKoreksi :exec
+INSERT INTO sbbk_koreksi (nomor, tahun, urut, sbbk_nomor, asal, tujuan, alasan, dibuat_at, oleh, item)
+VALUES (@nomor, @tahun, @urut, @sbbk_nomor, @asal, @tujuan, @alasan, @dibuat_at, @oleh, @item);
+
+-- name: SBBKKoreksiSejak :many
+SELECT nomor, sbbk_nomor, asal, tujuan, alasan, dibuat_at, oleh, item
+  FROM sbbk_koreksi
+ WHERE dibuat_at >= @sejak
+ ORDER BY dibuat_at DESC, id DESC;
+
+-- name: SBBKKoreksiBySBBK :one
+SELECT nomor, sbbk_nomor, asal, tujuan, alasan, dibuat_at, oleh, item
+  FROM sbbk_koreksi
+ WHERE sbbk_nomor = @sbbk_nomor;

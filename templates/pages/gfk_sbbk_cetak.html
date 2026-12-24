@@ -6,6 +6,9 @@
 <article class="card sbbk" aria-labelledby="h-sbbk">
   <h1 id="h-sbbk">Surat Bukti Barang Keluar (SBBK)</h1>
   <p>Nomor <strong class="mono">{{.Surat.Nomor}}</strong> · {{tgl .Surat.Waktu}} {{jam .Surat.Waktu}}</p>
+  {{if .AdaKoreksi}}
+  <p class="form-note warn" role="status"><strong>SBBK ini telah dikoreksi / dibatalkan</strong> dengan nomor <span class="mono">{{.KoreksiSBBK.Nomor}}</span> ({{tgl .KoreksiSBBK.Waktu}} {{jam .KoreksiSBBK.Waktu}}, oleh {{.KoreksiSBBK.Oleh}}). Alasan: {{.KoreksiSBBK.Alasan}}. Stok GFK dan Puskesmas sudah dikembalikan.</p>
+  {{end}}
   <dl class="sbbk-meta">
     <div><dt>Dari</dt><dd>Gudang Farmasi Kabupaten Kapuas</dd></div>
     <div><dt>Kepada</dt><dd>{{.NamaTj}}</dd></div>
@@ -18,5 +21,17 @@
   </table>
   <div class="sbbk-ttd"><div><p>Yang menyerahkan</p><p class="sbbk-garis">{{.Surat.Oleh}}</p></div><div><p>Yang menerima</p><p class="sbbk-garis">&nbsp;</p></div></div>
   <p class="muted small">Stok Apotek Puskesmas tujuan bertambah saat SBBK ini disimpan. Gunakan "PDF ber-QR" untuk salinan resmi dengan kode verifikasi.</p>
+  {{if not .AdaKoreksi}}
+  <details class="stok-aksi no-print">
+    <summary>Koreksi / batalkan SBBK ini</summary>
+    <p class="muted small">Pembatalan tidak menghapus SBBK asli, melainkan mencatat SBBK koreksi (jurnal balik). Stok Apotek Puskesmas tujuan dipotong kembali dan stok GFK dipulihkan apabila stok tujuan masih utuh.</p>
+    <form method="post" action="/gfk/sbbk/koreksi" class="form-stack">
+      <input type="hidden" name="nomor" value="{{.Surat.Nomor}}">
+      <label class="form-label" for="alasan-kor">Alasan pembatalan (min. 5 huruf)</label>
+      <input class="form-input" id="alasan-kor" name="alasan" maxlength="200" placeholder="Mis. salah pilih Puskesmas tujuan" required>
+      <button class="btn btn-outline btn-sm" type="submit">Batalkan SBBK &amp; kembalikan stok</button>
+    </form>
+  </details>
+  {{end}}
 </article>
 {{end}}

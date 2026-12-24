@@ -383,6 +383,20 @@ type Sbbk struct {
 	Item     []byte
 }
 
+type SbbkKoreksi struct {
+	ID        int64
+	Nomor     string
+	Tahun     int32
+	Urut      int32
+	SbbkNomor string
+	Asal      string
+	Tujuan    string
+	Alasan    string
+	DibuatAt  time.Time
+	Oleh      string
+	Item      []byte
+}
+
 type Sesi struct {
 	IDHash   string
 	UserID   string

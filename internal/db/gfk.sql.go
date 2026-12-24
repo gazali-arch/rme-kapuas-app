@@ -20,12 +20,33 @@ func (q *Queries) KunciNomorSBBK(ctx context.Context) error {
 	return err
 }
 
+const kunciNomorSBBKKoreksi = `-- name: KunciNomorSBBKKoreksi :exec
+SELECT pg_advisory_xact_lock(740203)
+`
+
+// Menyerialkan pembuatan SBBK koreksi agar nomor urut tidak ganda; kunci dilepas saat transaksi selesai.
+func (q *Queries) KunciNomorSBBKKoreksi(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, kunciNomorSBBKKoreksi)
+	return err
+}
+
 const nomorSBBKBerikut = `-- name: NomorSBBKBerikut :one
 SELECT (coalesce(max(urut), 0) + 1)::int AS urut FROM sbbk WHERE tahun = $1
 `
 
 func (q *Queries) NomorSBBKBerikut(ctx context.Context, tahun int32) (int32, error) {
 	row := q.db.QueryRow(ctx, nomorSBBKBerikut, tahun)
+	var urut int32
+	err := row.Scan(&urut)
+	return urut, err
+}
+
+const nomorSBBKKoreksiBerikut = `-- name: NomorSBBKKoreksiBerikut :one
+SELECT (coalesce(max(urut), 0) + 1)::int AS urut FROM sbbk_koreksi WHERE tahun = $1
+`
+
+func (q *Queries) NomorSBBKKoreksiBerikut(ctx context.Context, tahun int32) (int32, error) {
+	row := q.db.QueryRow(ctx, nomorSBBKKoreksiBerikut, tahun)
 	var urut int32
 	err := row.Scan(&urut)
 	return urut, err
@@ -107,6 +128,86 @@ func (q *Queries) SBBKByNomor(ctx context.Context, nomor string) (SBBKByNomorRow
 		&i.Item,
 	)
 	return i, err
+}
+
+const sBBKKoreksiBySBBK = `-- name: SBBKKoreksiBySBBK :one
+SELECT nomor, sbbk_nomor, asal, tujuan, alasan, dibuat_at, oleh, item
+  FROM sbbk_koreksi
+ WHERE sbbk_nomor = $1
+`
+
+type SBBKKoreksiBySBBKRow struct {
+	Nomor     string
+	SbbkNomor string
+	Asal      string
+	Tujuan    string
+	Alasan    string
+	DibuatAt  time.Time
+	Oleh      string
+	Item      []byte
+}
+
+func (q *Queries) SBBKKoreksiBySBBK(ctx context.Context, sbbkNomor string) (SBBKKoreksiBySBBKRow, error) {
+	row := q.db.QueryRow(ctx, sBBKKoreksiBySBBK, sbbkNomor)
+	var i SBBKKoreksiBySBBKRow
+	err := row.Scan(
+		&i.Nomor,
+		&i.SbbkNomor,
+		&i.Asal,
+		&i.Tujuan,
+		&i.Alasan,
+		&i.DibuatAt,
+		&i.Oleh,
+		&i.Item,
+	)
+	return i, err
+}
+
+const sBBKKoreksiSejak = `-- name: SBBKKoreksiSejak :many
+SELECT nomor, sbbk_nomor, asal, tujuan, alasan, dibuat_at, oleh, item
+  FROM sbbk_koreksi
+ WHERE dibuat_at >= $1
+ ORDER BY dibuat_at DESC, id DESC
+`
+
+type SBBKKoreksiSejakRow struct {
+	Nomor     string
+	SbbkNomor string
+	Asal      string
+	Tujuan    string
+	Alasan    string
+	DibuatAt  time.Time
+	Oleh      string
+	Item      []byte
+}
+
+func (q *Queries) SBBKKoreksiSejak(ctx context.Context, sejak time.Time) ([]SBBKKoreksiSejakRow, error) {
+	rows, err := q.db.Query(ctx, sBBKKoreksiSejak, sejak)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SBBKKoreksiSejakRow
+	for rows.Next() {
+		var i SBBKKoreksiSejakRow
+		if err := rows.Scan(
+			&i.Nomor,
+			&i.SbbkNomor,
+			&i.Asal,
+			&i.Tujuan,
+			&i.Alasan,
+			&i.DibuatAt,
+			&i.Oleh,
+			&i.Item,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const sBBKSejak = `-- name: SBBKSejak :many
@@ -244,6 +345,40 @@ func (q *Queries) SimpanSBBK(ctx context.Context, arg SimpanSBBKParams) error {
 		arg.Urut,
 		arg.Asal,
 		arg.Tujuan,
+		arg.DibuatAt,
+		arg.Oleh,
+		arg.Item,
+	)
+	return err
+}
+
+const simpanSBBKKoreksi = `-- name: SimpanSBBKKoreksi :exec
+INSERT INTO sbbk_koreksi (nomor, tahun, urut, sbbk_nomor, asal, tujuan, alasan, dibuat_at, oleh, item)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+`
+
+type SimpanSBBKKoreksiParams struct {
+	Nomor     string
+	Tahun     int32
+	Urut      int32
+	SbbkNomor string
+	Asal      string
+	Tujuan    string
+	Alasan    string
+	DibuatAt  time.Time
+	Oleh      string
+	Item      []byte
+}
+
+func (q *Queries) SimpanSBBKKoreksi(ctx context.Context, arg SimpanSBBKKoreksiParams) error {
+	_, err := q.db.Exec(ctx, simpanSBBKKoreksi,
+		arg.Nomor,
+		arg.Tahun,
+		arg.Urut,
+		arg.SbbkNomor,
+		arg.Asal,
+		arg.Tujuan,
+		arg.Alasan,
 		arg.DibuatAt,
 		arg.Oleh,
 		arg.Item,

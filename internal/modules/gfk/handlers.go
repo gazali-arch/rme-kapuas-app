@@ -68,6 +68,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+Awalan+"/rekap-pengajuan/ekspor.xlsx", h.rekapPengajuanXLSX)
 	mux.HandleFunc("GET "+Awalan+"/sbbk", h.sbbkDaftar)
 	mux.HandleFunc("POST "+Awalan+"/sbbk", h.sbbkBuat)
+	mux.HandleFunc("POST "+Awalan+"/sbbk/koreksi", h.sbbkKoreksi)
 	mux.HandleFunc("GET "+Awalan+"/sbbk/cetak", h.sbbkCetak)
 }
 
@@ -119,14 +120,17 @@ type page struct {
 	BukaUnit    bool
 
 	// SBBK.
-	Obatan   []ObatGFK
-	Units    []loket.Unit
-	NamaUnit map[string]string
-	Tujuan   string
-	Jumlah   map[string]string
-	Daftar   []apotek.SBBK
-	Surat    apotek.SBBK
-	NamaTj   string
+	Obatan      []ObatGFK
+	Units       []loket.Unit
+	NamaUnit    map[string]string
+	Tujuan      string
+	Jumlah      map[string]string
+	Daftar      []apotek.SBBK
+	Dikoreksi   map[string]bool
+	Surat       apotek.SBBK
+	KoreksiSBBK apotek.SBBKKoreksi
+	AdaKoreksi  bool
+	NamaTj      string
 
 	// Radar kedaluwarsa Puskesmas.
 	Radar []BarisRadar
@@ -547,6 +551,12 @@ func (h *Handler) sbbkHalaman(w http.ResponseWriter, r *http.Request, status int
 	p.Obatan, p.Units = h.obatGFK(p.Now), h.lk.Units
 	p.NamaUnit = h.petaNamaUnit()
 	p.Daftar = h.s.SBBKTerbaru("", 20)
+	p.Dikoreksi = make(map[string]bool, len(p.Daftar))
+	for _, sb := range p.Daftar {
+		if h.s.SBBKKoreksiDiMemori(sb.Nomor) {
+			p.Dikoreksi[sb.Nomor] = true
+		}
+	}
 	h.render(w, status, "gfk_sbbk", p)
 }
 
@@ -625,6 +635,9 @@ func (h *Handler) sbbkCetak(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p.Surat = sb
+	if kor, ada := h.s.SBBKKoreksiBySBBK(sb.Nomor); ada {
+		p.KoreksiSBBK, p.AdaKoreksi = kor, true
+	}
 	for _, u := range h.lk.Units {
 		if u.ID == sb.Tujuan {
 			p.NamaTj = u.Nama
@@ -643,6 +656,8 @@ func (h *Handler) sbbkCetak(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Query().Get("baru") == "1" {
 		p.Berhasil = "SBBK tersimpan. Stok Apotek Puskesmas tujuan sudah bertambah."
+	} else if r.URL.Query().Get("ok") == "koreksi" && p.AdaKoreksi {
+		p.Berhasil = "SBBK koreksi " + p.KoreksiSBBK.Nomor + " tersimpan. Stok GFK dan Puskesmas sudah dikembalikan."
 	}
 	h.render(w, http.StatusOK, "gfk_sbbk_cetak", p)
 }
