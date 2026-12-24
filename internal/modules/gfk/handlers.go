@@ -104,14 +104,22 @@ type page struct {
 	MinED  string
 
 	// LPLPO.
-	Bulan        string
-	Pilihan      []pilihan
-	Rekap        []BarisRekap
-	Detail       apotek.LPLPO
-	Unit         loket.Unit
-	Tersedia     bool
-	Pengajuan    apotek.PengajuanLPLPO
-	AdaPengajuan bool
+	Bulan          string
+	Pilihan        []pilihan
+	Rekap          []BarisRekap
+	Detail         apotek.LPLPO
+	Unit           loket.Unit
+	Tersedia       bool
+	Pengajuan      apotek.PengajuanLPLPO
+	AdaPengajuan   bool
+	FilterStatus   string
+	TotalUnitLPLPO int
+	JmlLPLPODiaju  int
+	JmlLPLPOSetuju int
+	JmlLPLPOBelum  int
+	StokGFKPerKFA  map[string]int
+	NilaiSetuju    map[string]string
+	CatatanGFK     string
 
 	// Ringkasan agregat pengajuan obat (GFK & Dinkes, Zero Patient Data).
 	RekapObat   *RekapPengajuanObat
@@ -435,15 +443,69 @@ func bulanDipilih(q string, now time.Time) (time.Time, []pilihan) {
 	return pilih, pil
 }
 
+func (h *Handler) petaStokGFK(now time.Time) map[string]int {
+	out := map[string]int{}
+	for _, o := range h.obatGFK(now) {
+		out[o.KFA] = o.Total
+	}
+	return out
+}
+
+func (h *Handler) isiRiwayatSBBKUnit(p *page, unitID string) {
+	p.Daftar = h.s.SBBKTerbaru(unitID, 10)
+	p.Dikoreksi = make(map[string]bool, len(p.Daftar))
+	for _, sb := range p.Daftar {
+		if h.s.SBBKKoreksiDiMemori(sb.Nomor) {
+			p.Dikoreksi[sb.Nomor] = true
+		}
+	}
+}
+
 func (h *Handler) lplpo(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "LPLPO 26 Puskesmas", "lplpo")
 	h.lihat(r, "rekap LPLPO GFK", "gfk")
 	awal, pil := bulanDipilih(r.URL.Query().Get("bulan"), p.Now)
 	p.Bulan, p.Pilihan = awal.Format("2006-01"), pil
+	p.Q = strings.TrimSpace(r.URL.Query().Get("q"))
+	p.FilterStatus = strings.TrimSpace(r.URL.Query().Get("status"))
+	switch p.FilterStatus {
+	case "diajukan", "disetujui", "belum":
+	default:
+		p.FilterStatus = ""
+	}
+	qLow := strings.ToLower(p.Q)
 	for _, u := range h.lk.Units {
 		b := BarisRekap{Unit: u}
 		if pg, ok := h.s.PengajuanLPLPO(u.ID, p.Bulan); ok {
 			b.StatusPengajuan = pg.Status
+		}
+		p.TotalUnitLPLPO++
+		switch b.StatusPengajuan {
+		case apotek.StatusLPLPODiajukan:
+			p.JmlLPLPODiaju++
+		case apotek.StatusLPLPODisetujui:
+			p.JmlLPLPOSetuju++
+		default:
+			p.JmlLPLPOBelum++
+		}
+		if qLow != "" &&
+			!strings.Contains(strings.ToLower(u.Nama), qLow) &&
+			!strings.Contains(strings.ToLower(u.ID), qLow) {
+			continue
+		}
+		switch p.FilterStatus {
+		case "diajukan":
+			if b.StatusPengajuan != apotek.StatusLPLPODiajukan {
+				continue
+			}
+		case "disetujui":
+			if b.StatusPengajuan != apotek.StatusLPLPODisetujui {
+				continue
+			}
+		case "belum":
+			if b.StatusPengajuan != "" {
+				continue
+			}
 		}
 		l, err := h.s.LPLPO(r.Context(), u.ID, awal)
 		switch {
@@ -504,6 +566,8 @@ func (h *Handler) lplpoUnit(w http.ResponseWriter, r *http.Request) {
 	if pg, ok := h.s.PengajuanLPLPO(id, p.Bulan); ok {
 		p.Pengajuan, p.AdaPengajuan = pg, true
 	}
+	p.StokGFKPerKFA = h.petaStokGFK(p.Now)
+	h.isiRiwayatSBBKUnit(&p, id)
 	l, err := h.s.LPLPO(r.Context(), id, awal)
 	switch {
 	case errors.Is(err, apotek.ErrParameterLPLPO):
