@@ -17,6 +17,9 @@ type Config struct {
 	Version             string
 	// DemoPassword adalah kata sandi bersama akun contoh. Kosong di lingkungan non-uji berarti tidak ada akun contoh.
 	DemoPassword string
+	// TampilSandiDemo menampilkan akun contoh, kata sandi, dan PIN di halaman masuk. Hanya berlaku di staging
+	// (APP_TAMPIL_SANDI_DEMO=ya persis). Bawaan mati. Staging dengan data nyata dilarang.
+	TampilSandiDemo bool
 	// DatabaseURL adalah alamat PostgreSQL (mis. postgres://user:sandi@host:5432/rme). Kosong berarti jejak aktivitas
 	// hanya di memori. Jangan menulis sandi di kode; isi lewat variabel lingkungan.
 	DatabaseURL string
@@ -65,6 +68,7 @@ func Load() Config {
 		AllowPublicIndexing: get("ALLOW_PUBLIC_INDEXING", "false") == "true",
 		FragmentTimeoutMS:   getInt("FRAGMENT_TIMEOUT_MS", 8000),
 		DemoPassword:        os.Getenv("APP_DEMO_PASSWORD"),
+		TampilSandiDemo:     os.Getenv("APP_TAMPIL_SANDI_DEMO") == "ya",
 		DatabaseURL:         os.Getenv("DATABASE_URL"),
 		TrustProxy:          get("APP_TRUST_PROXY", "false") == "true",
 		URLEPKP:             get("APP_URL_EPKP", "https://pkp-puskesmas.vercel.app/login"),
@@ -84,6 +88,9 @@ func Load() Config {
 
 // Staging menyatakan apakah aplikasi berjalan di lingkungan uji.
 func (c Config) Staging() bool { return c.Env == "staging" }
+
+// TampilkanSandiDemo benar hanya di staging dengan APP_TAMPIL_SANDI_DEMO=ya; di produksi selalu salah.
+func (c Config) TampilkanSandiDemo() bool { return c.Staging() && c.TampilSandiDemo }
 
 // Validasi menolak konfigurasi di luar staging yang tidak aman: tanpa APP_TOTP_KEY (kunci turunan akan jatuh ke
 // kunci uji atau acak), tanpa DATABASE_URL (data klinis hilang saat server mulai ulang), dan dengan APP_TOTP selain

@@ -52,6 +52,7 @@ func TestPostgresAlurLengkapSatuPuskesmas(t *testing.T) {
 	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env, cfg.Version, cfg.DemoPassword = "staging", "uji", "demo"
+	cfg.TampilSandiDemo = true
 	nyalakan := func() *httptest.Server {
 		h, err := newHandler(cfg, hasherUji{}, pool)
 		if err != nil {

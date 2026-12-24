@@ -29,6 +29,7 @@ func testServer(t *testing.T) *httptest.Server {
 	cfg.Env = "staging"
 	cfg.Version = "uji"
 	cfg.DemoPassword = "demo"
+	cfg.TampilSandiDemo = true
 	h, err := newHandler(cfg, hasherUji{}, nil)
 	if err != nil {
 		t.Fatalf("newHandler: %v", err)
@@ -518,6 +519,7 @@ func TestDockMemakaiAlamatHTTPS(t *testing.T) {
 	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env, cfg.Version, cfg.DemoPassword = "staging", "uji", "demo"
+	cfg.TampilSandiDemo = true
 	cfg.URLEPKP, cfg.URLEBLUD = "https://epkp.contoh.go.id/", "javascript:alert(1)"
 	h, err := newHandler(cfg, hasherUji{}, nil)
 	if err != nil {
