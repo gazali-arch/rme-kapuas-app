@@ -38,6 +38,23 @@ var NamaKlaster = map[string]string{"1": "Klaster 1 Manajemen", "2": "Klaster 2 
 type ItemKatalog struct {
 	Versi, Bagian, Subtema, Kode, Judul, Periode, Sumber, Status, Rute, Keterangan string
 	Klaster                                                                        []string
+	// HanyaPuskesmas diisi saat daftar disusun untuk peran tanpa IzinLaporanOrang: baris tampil tanpa tautan.
+	HanyaPuskesmas bool
+}
+
+// rutePerOrang adalah awalan rute daftar per orang (nama/NIK/alamat). Harus sama dengan aturan IzinLaporanOrang
+// di cmd/server/main.go; tes memeriksa kesamaannya lewat PerluIzinOrang.
+var rutePerOrang = []string{"/rme/laporan/formulir-15", "/rme/laporan/formulir-19", "/rme/laporan/kunjungan-rumah"}
+
+// PerluIzinOrang menyatakan apakah href memerlukan auth.IzinLaporanOrang. Pencocokan awalan polos, sama dengan
+// middleware, sehingga ".xlsx" dan kueri ikut; "formulir-1" dan "formulir-11" tidak termasuk.
+func PerluIzinOrang(href string) bool {
+	for _, a := range rutePerOrang {
+		if strings.HasPrefix(href, a) {
+			return true
+		}
+	}
+	return false
 }
 
 // Tersedia menyatakan apakah laporan sudah dapat dibuka dari menu Laporan.
@@ -129,6 +146,23 @@ type katalogPage struct {
 	Tersedia, Jumlah int
 }
 
+// sesuaiIzin menyalin subtema dan menandai baris yang rutenya memerlukan IzinLaporanOrang bila peran tidak
+// memegangnya. Katalog bersama tidak diubah.
+func sesuaiIzin(in []Subtema, boleh bool) []Subtema {
+	if boleh {
+		return in
+	}
+	out := make([]Subtema, len(in))
+	for i, s := range in {
+		out[i] = Subtema{Nama: s.Nama, Item: make([]ItemKatalog, len(s.Item))}
+		for j, it := range s.Item {
+			it.HanyaPuskesmas = it.Tersedia() && PerluIzinOrang(it.Rute)
+			out[i].Item[j] = it
+		}
+	}
+	return out
+}
+
 // daftar menampilkan satu bagian menu laporan (PMK 31/2019 atau Klaster).
 func (h *Handler) daftar(bagian, judul string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -152,10 +186,17 @@ func (h *Handler) daftar(bagian, judul string) http.HandlerFunc {
 			if t.Nama != bagian {
 				continue
 			}
-			d.Subtema = t.Subtema
-			for _, s := range t.Subtema {
+			boleh := true // tanpa sesi (uji unit): daftar utuh
+			if sess, ok := auth.FromContext(r.Context()); ok {
+				boleh = auth.Boleh(sess.Aktif.Peran, auth.IzinLaporanOrang)
+			}
+			d.Subtema = sesuaiIzin(t.Subtema, boleh)
+			for _, s := range d.Subtema {
 				for _, it := range s.Item {
 					d.Jumlah++
+					if it.HanyaPuskesmas {
+						continue
+					}
 					if it.Tersedia() || it.Status == "modul" {
 						d.Tersedia++
 					}

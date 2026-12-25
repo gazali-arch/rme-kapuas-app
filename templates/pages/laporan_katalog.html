@@ -30,12 +30,12 @@
     <thead><tr><th>Kode</th><th>Laporan</th><th>Periode</th><th>Sumber data</th><th>Status</th></tr></thead>
     <tbody>{{range .Item}}<tr>
       <td class="small"><strong>{{.Kode}}</strong></td>
-      <td>{{if .Tersedia}}<a href="{{.Rute}}"><strong>{{.Judul}}</strong></a>{{else}}{{.Judul}}{{end}}
+      <td>{{if .HanyaPuskesmas}}{{.Judul}}{{else if .Tersedia}}<a href="{{.Rute}}"><strong>{{.Judul}}</strong></a>{{else}}{{.Judul}}{{end}}
         {{with .LabelKlaster}}<br><span class="muted small">Data dari:</span> {{range .}}<span class="chip">{{.}}</span> {{end}}{{end}}
         {{with .Keterangan}}<br><span class="muted small">{{.}}</span>{{end}}</td>
       <td class="small">{{.Periode}}</td>
       <td>{{if eq .Sumber "otomatis"}}<span class="chip st-ok">Otomatis dari RME</span>{{else if eq .Sumber "campuran"}}<span class="chip st-do">RME + isian</span>{{else if eq .Sumber "manual"}}<span class="chip st-wait">Isian Puskesmas</span>{{else}}<span class="chip st-call">Dari e-PKP</span>{{end}}</td>
-      <td>{{if .Tersedia}}<a class="btn btn-primary btn-sm" href="{{.Rute}}">Buka</a>{{else if eq .Status "modul"}}<span class="chip st-ok">Di menu Apotek</span>{{else}}<span class="chip">Direncanakan</span>{{end}}</td>
+      <td>{{if .HanyaPuskesmas}}<span class="chip">Hanya untuk Puskesmas (daftar per orang)</span>{{else if .Tersedia}}<a class="btn btn-primary btn-sm" href="{{.Rute}}">Buka</a>{{else if eq .Status "modul"}}<span class="chip st-ok">Di menu Apotek</span>{{else}}<span class="chip">Direncanakan</span>{{end}}</td>
     </tr>{{end}}</tbody>
   </table>
 </section>
