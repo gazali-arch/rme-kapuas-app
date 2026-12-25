@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 
 	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
@@ -64,4 +65,29 @@ func (p *Postgres) Terbaru(ctx context.Context, facilityID string, n int) ([]Ent
 			Peran: r.ActiveRole, Aksi: r.Action, Target: r.Target})
 	}
 	return out, nil
+}
+
+// TerbaruPeran membaca n baris terakhir satu peran aktif lintas unit dalam 90 hari terakhir (n dibatasi 1..500).
+// awalan (boleh kosong) menyaring aksi di SQL; karakter wildcard LIKE di-escape.
+func (p *Postgres) TerbaruPeran(ctx context.Context, peran, awalan string, n int) ([]Entri, error) {
+	var aw *string
+	if awalan != "" {
+		e := escapeLike(awalan)
+		aw = &e
+	}
+	rows, err := kueri.New(p.Pool).AuditTerbaruPeran(ctx, kueri.AuditTerbaruPeranParams{Peran: &peran, Awalan: aw, Batas: int32(batasPeran(n))}) //nolint:gosec // n dibatasi 1..500
+	if err != nil {
+		return nil, fmt.Errorf("baca audit peran: %w", err)
+	}
+	out := make([]Entri, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, Entri{Waktu: r.OccurredAt, UserID: r.UserID, Username: r.Username, FacilityID: r.FacilityID,
+			Peran: r.ActiveRole, Aksi: r.Action, Target: r.Target})
+	}
+	return out, nil
+}
+
+// escapeLike menetralkan \, %, dan _ agar awalan dicocokkan apa adanya oleh LIKE (escape bawaan PostgreSQL: \).
+func escapeLike(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }

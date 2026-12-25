@@ -73,3 +73,7 @@ func TestXLSXTercatatTepatSekaliBilaJejakNormal(t *testing.T) {
 		t.Fatalf("jejak = %+v", got)
 	}
 }
+
+func (pencatatGagal) TerbaruPeran(context.Context, string, string, int) ([]audit.Entri, error) {
+	return nil, nil
+}

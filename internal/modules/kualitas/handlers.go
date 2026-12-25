@@ -155,13 +155,13 @@ func (h *Handler) halaman(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case !kab && h.Audit != nil:
 		// Tampilan penuh memuat No. RM per individu: gagal-tertutup (keputusan Zali no. 31).
-		if err := audit.CatatKeras(context.WithoutCancel(r.Context()), h.Audit, auth.PelakuDari(r, "laporan"), aksi, target, h.lk.Now()); err != nil {
+		if err := audit.CatatKeras(context.WithoutCancel(r.Context()), h.Audit, pelakuUnit(r, u.ID), aksi, target, h.lk.Now()); err != nil {
 			log.Printf("jejak aktivitas tidak tercatat, permintaan dibatalkan: %v", err)
 			http.Error(w, audit.PesanGagalKeras, http.StatusInternalServerError)
 			return
 		}
 	default:
-		h.lk.Catat(auth.PelakuDari(r, "laporan"), aksi, target)
+		h.lk.Catat(pelakuUnit(r, u.ID), aksi, target)
 	}
 	if kab {
 		d.Kab = true
@@ -202,4 +202,11 @@ func (h *Handler) halaman(w http.ResponseWriter, r *http.Request) {
 		log.Printf("render laporan_kualitas: %v", err)
 		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
 	}
+}
+
+// pelakuUnit membentuk pelaku jejak dengan FacilityID = unit yang datanya dinilai, bukan cookie mentah.
+func pelakuUnit(r *http.Request, unitID string) audit.Pelaku {
+	p := auth.PelakuDari(r, "laporan")
+	p.FacilityID = unitID
+	return p
 }
