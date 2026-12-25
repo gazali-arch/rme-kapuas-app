@@ -121,9 +121,10 @@ Berlaku bagi yang tidak lolos `bolehHIV` pada kunjungan yang memuat data HIV (`K
 ## Belum dicakup di luar PR ini
 
 - Apotek dan laboratorium (hasil lab sensitif di layar Laboratorium tetap memakai aturan lama).
-- Kategori `DxTB` (diagnosis TB): tidak diubah.
+- Kategori `DxTB` (diagnosis TB) di rawat jalan: tidak diubah (di ranap ikut disamarkan).
 - Ekspor dan laporan (`internal/modules/laporan`): tidak disentuh.
-- Resume, layar rawat inap (`ranap_*`), dan ekspor laporan.
+- Ekspor laporan.
+- Rawat inap kini dicakup: diagnosis HIV (bersama TB dan jiwa berat) disamarkan di layar ranap dan ditahan dari SATUSEHAT; aturan haknya berbeda (hanya peran dokter, tanpa pemeriksa atau Poli TB). Lihat `docs/catatan-ranap-satusehat-sensitif.md`.
 
 ## Butir keputusan Zali
 
@@ -145,3 +146,4 @@ Berlaku bagi yang tidak lolos `bolehHIV` pada kunjungan yang memuat data HIV (`K
 16. **Daftar kode HIV kandidat tambahan.** Kode berikut belum masuk `DxHIV` (B20-B24 dan Z21): R75 (bukti laboratorium HIV), O98.7 (HIV pada kehamilan), F02.4 (demensia pada penyakit HIV), dan Z11.4 (skrining HIV). Perlu keputusan pemilik; bila ditambah, `laporan.DxHIV` dan `rajal.DxHIV` harus diubah bersama (`TestDxHIVSamaDenganLaporan`).
 17. **Teks pengganti menandai kunjungan HIV.** "Diagnosis sensitif" dan "Obat pada kunjungan ini tidak ditampilkan (terbatas)" hanya muncul pada kunjungan yang memuat data HIV, sehingga penggantinya sendiri memberi tanda. Apakah diterima, atau teks pengganti dibuat tampil pada setiap kunjungan (mis. keterangan umum di semua kunjungan)? "Hasil sensitif (terbatas)" dan "Ada pemeriksaan sensitif (terbatas)" lebih netral karena juga dipakai HBsAg, TPHA, dan HCV.
 18. **Pengecualian order lab sensitif untuk Pustu.** Order lab sensitif disembunyikan bagi yang tak berhak, kecuali nakes Pustu di kunjungan titik layanan desa (agar PoCT Anti-HIV Pustu tetap bisa dipesan dan dikerjakan; `TestPustuPoCT` mengandalkannya). Konfirmasi bahwa pengecualian ini benar, bersama butir 10 (hasilnya tetap terbatas bagi Pustu).
+19. **Rawat inap.** Diagnosis sensitif di ranap hanya terlihat oleh peran dokter, bukan menurut pemeriksa rawat jalan atau Poli TB (ranap tidak punya konsep itu; DPJP hanya nama). Lihat butir keputusan di `docs/catatan-ranap-satusehat-sensitif.md`.

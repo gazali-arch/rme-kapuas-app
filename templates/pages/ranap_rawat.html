@@ -37,7 +37,7 @@
   <dl class="dl-grid small">
     <dt>Asal</dt><dd>{{if .AdaAsal}}{{.Asal.Poli.Nama}} · <span class="mono">{{.Asal.K.ID}}</span> · {{.Asal.K.Nakes}} · {{tgl .Asal.K.Daftar}}{{else}}<span class="mono">{{.R.AsalVID}}</span>{{end}}</dd>
     <dt>Indikasi</dt><dd>{{.R.Indikasi}}</dd>
-    <dt>Diagnosis masuk</dt><dd>{{range $i, $d := .R.DxMasuk}}{{if $i}}; {{end}}<span class="mono">{{$d.Kode}}</span> {{$d.Display}}{{else}}—{{end}}</dd>
+    <dt>Diagnosis masuk</dt><dd>{{range $i, $d := .DxMasukTampil}}{{if $i}}; {{end}}<span class="mono">{{$d.Kode}}</span> {{$d.Display}}{{else}}—{{end}}</dd>
     <dt>Kasus kebidanan</dt><dd>{{if .R.Kebidanan}}Ya{{else}}Tidak{{end}}</dd>
     <dt>Rawat bersama</dt><dd>{{range $i, $x := .R.DPJPBersama}}{{if $i}}, {{end}}{{$x}}{{else}}—{{end}}</dd>
   </dl>
@@ -302,7 +302,7 @@
     <dt>Waktu pulang</dt><dd>{{tgl .Waktu}} {{jam .Waktu}} · lama dirawat <span class="num">{{$.R.HariRawat $.Now}}</span> hari</dd>
     <dt>Cara pulang</dt><dd>{{$.M.LabelOpsi "cara_pulang" .Cara}}</dd>
     <dt>Kondisi saat pulang</dt><dd>{{.Kondisi}}</dd>
-    <dt>Diagnosis pulang</dt><dd>{{range $i, $d := .Dx}}{{if $i}}; {{end}}<span class="mono">{{$d.Kode}}</span> {{$d.Display}}{{end}}</dd>
+    <dt>Diagnosis pulang</dt><dd>{{range $i, $d := $.DxPulangTampil}}{{if $i}}; {{end}}<span class="mono">{{$d.Kode}}</span> {{$d.Display}}{{end}}</dd>
     <dt>Resume</dt><dd>{{.Resume}}</dd>
     <dt>Kontrol</dt><dd>{{with .Kontrol}}{{.}}{{else}}—{{end}}</dd>
   </dl>
@@ -314,7 +314,7 @@
     <label class="form-label" for="p-cara">Cara pulang</label>
     <select class="form-select" id="p-cara" name="cara">{{range index .M.Pilihan "cara_pulang"}}<option value="{{.Kode}}" title="{{.Keterangan}}">{{.Label}}</option>{{end}}</select>
     <label class="form-label" for="p-kondisi">Kondisi saat pulang</label><div class="fw"><textarea class="form-input" id="p-kondisi" name="kondisi" rows="2" maxlength="2000" required></textarea>{{template "ranap_frasa" (list2 . "pulang_kondisi" "p-kondisi")}}</div>
-    <label class="form-label" for="p-dx">Diagnosis pulang (kode ICD-10, pisahkan dengan koma)</label><input class="form-input mono" id="p-dx" name="dx" maxlength="200" value="{{.DxPulang}}" required>
+    <label class="form-label" for="p-dx">Diagnosis pulang (kode ICD-10, pisahkan dengan koma)</label><input class="form-input mono" id="p-dx" name="dx" maxlength="200" value="{{.DxPulang}}" required>{{if .DxTersamar}}<p class="wide muted small">Diagnosis sensitif tidak ditampilkan. Kodenya tetap dibawa dari diagnosis masuk saat pasien dipulangkan.</p>{{end}}
     <label class="form-label" for="p-resume">Ringkasan perawatan, terapi, dan edukasi</label><div class="fw"><textarea class="form-input" id="p-resume" name="resume" rows="4" maxlength="2000" required></textarea>{{template "ranap_frasa" (list2 . "pulang_resume" "p-resume")}}</div>
     <label class="form-label" for="p-kontrol">Rencana kontrol atau rujukan</label><div class="fw"><input class="form-input" id="p-kontrol" name="kontrol" maxlength="200">{{template "ranap_frasa" (list2 . "pulang_kontrol" "p-kontrol")}}</div>
     <div class="wide row-actions">{{template "pin_ttd"}}<button class="btn btn-primary" type="submit">{{icon "lock"}} Pulangkan dan kunci</button></div>
