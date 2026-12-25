@@ -83,7 +83,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/poli/{vid}/tindakan/{idx}/hapus", h.jaga(h.tindakanHapus))
 	mux.HandleFunc("POST /rme/poli/{vid}/template", h.jaga(h.template))
 	mux.HandleFunc("POST /rme/poli/{vid}/selesai", h.jaga(h.selesai))
-	mux.HandleFunc("POST /rme/poli/{vid}/addendum", h.jaga(h.addendumTambah))
+	mux.HandleFunc("POST /rme/poli/{vid}/addendum", h.addendumRute)
 	mux.HandleFunc("POST /rme/poli/{vid}/alihkan", h.jaga(h.alihkan))
 	mux.HandleFunc("GET /rme/poli/rm/{pid}", h.rekamMedis)
 	mux.HandleFunc("GET /rme/poli/tb", h.daftarTB)

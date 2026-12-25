@@ -2,12 +2,14 @@ package rajal
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 	"unicode"
@@ -71,6 +73,8 @@ type Addendum struct {
 	Isi      string
 	Metode   string // "PIN" bila PIN penulis diperiksa saat dibuat
 	Sidik    string
+	// Token adalah nonce formulir sekali pakai: kiriman ulang dengan token sama tidak menambah addendum.
+	Token string
 }
 
 // BagianLabel dipakai template.
@@ -84,17 +88,38 @@ func (a Addendum) SidikPendek() string {
 	return a.Sidik[:12]
 }
 
-// Sah menyatakan sidik tersimpan masih cocok dengan isi addendum.
+// Sah menyatakan sidik tersimpan masih cocok dengan isi addendum. Sidik tidak berkunci (SHA-256 biasa): ia mendeteksi
+// salah ketik atau perubahan tidak sengaja, bukan pemalsuan oleh pemegang akses tulis database yang dapat menghitung
+// ulang sidik. HMAC berkunci menjadi butir keputusan (docs/catatan-addendum.md).
 func (a Addendum) Sah() bool { return a.Sidik != "" && a.Sidik == SidikAddendum(a) }
 
-// SidikAddendum menghitung SHA-256 dari identitas kunjungan, pasien, penulis, waktu (presisi mikrodetik, sama dengan
-// kolom database), bagian, alasan, dan isi.
+// SidikAddendum menghitung SHA-256 dari identitas kunjungan, pasien, unit, penulis (id, nama, peran), metode tanda tangan,
+// waktu (presisi mikrodetik, sama dengan kolom database), bagian, alasan, dan isi.
 func SidikAddendum(a Addendum) string {
 	b, _ := json.Marshal(struct {
-		VID, Pasien, User, Waktu, Bagian, Alasan, Isi string
-	}{a.VID, a.PasienID, a.UserID, a.Waktu.UTC().Truncate(time.Microsecond).Format(time.RFC3339Nano), a.Bagian, a.Alasan, a.Isi})
+		VID, Pasien, Unit, User, Nama, Peran, Metode, Waktu, Bagian, Alasan, Isi string
+	}{a.VID, a.PasienID, a.Unit, a.UserID, a.Nama, a.Peran, a.Metode, a.Waktu.UTC().Truncate(time.Microsecond).Format(time.RFC3339Nano),
+		a.Bagian, a.Alasan, a.Isi})
 	h := sha256.Sum256(b)
 	return hex.EncodeToString(h[:])
+}
+
+// BaruTokenAddendum membuat nonce formulir acak (128 bit, heksadesimal).
+func BaruTokenAddendum() string {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		panic("token addendum: " + err.Error()) // crypto/rand tidak gagal pada platform yang didukung
+	}
+	return hex.EncodeToString(b[:])
+}
+
+// tokenSah menyatakan token berbentuk keluaran BaruTokenAddendum (32 heksadesimal).
+func tokenSah(t string) bool {
+	if len(t) != 32 {
+		return false
+	}
+	_, err := hex.DecodeString(t)
+	return err == nil
 }
 
 // FormAddendum adalah isian formulir addendum.
@@ -118,6 +143,14 @@ func teksAman(s string) bool {
 	return true
 }
 
+// tersembunyi menyatakan karakter format yang dapat menyamarkan teks: pengatur arah dua arah (U+202A-U+202E,
+// U+2066-U+2069) dan lebar nol (U+200B-U+200F, U+FEFF).
+func tersembunyi(r rune) bool {
+	return (r >= 0x202A && r <= 0x202E) || (r >= 0x2066 && r <= 0x2069) || (r >= 0x200B && r <= 0x200F) || r == 0xFEFF
+}
+
+func memuatTersembunyi(s string) bool { return strings.ContainsFunc(s, tersembunyi) }
+
 // ValidasiAddendum mengembalikan galat per kolom (kunci: alasan, bagian, isi) berbahasa Indonesia. Kosong bila sah.
 // Isian dinilai setelah dipangkas.
 func ValidasiAddendum(f FormAddendum) map[string]string {
@@ -128,6 +161,8 @@ func ValidasiAddendum(f FormAddendum) map[string]string {
 		err["alasan"] = "Alasan addendum wajib diisi."
 	case n > MaksAlasanAddendum:
 		err["alasan"] = fmt.Sprintf("Alasan terlalu panjang (%d karakter); maksimal %d.", n, MaksAlasanAddendum)
+	case memuatTersembunyi(f.Alasan):
+		err["alasan"] = pesanTersembunyi("Alasan")
 	case !teksAman(f.Alasan):
 		err["alasan"] = "Alasan memuat karakter yang tidak diizinkan."
 	}
@@ -136,6 +171,8 @@ func ValidasiAddendum(f FormAddendum) map[string]string {
 		err["isi"] = "Isi koreksi wajib diisi."
 	case n > MaksIsiAddendum:
 		err["isi"] = fmt.Sprintf("Isi koreksi terlalu panjang (%d karakter); maksimal %d.", n, MaksIsiAddendum)
+	case memuatTersembunyi(f.Isi):
+		err["isi"] = pesanTersembunyi("Isi koreksi")
 	case !teksAman(f.Isi):
 		err["isi"] = "Isi koreksi memuat karakter yang tidak diizinkan."
 	}
@@ -143,6 +180,10 @@ func ValidasiAddendum(f FormAddendum) map[string]string {
 		err["bagian"] = "Pilih bagian dari daftar."
 	}
 	return err
+}
+
+func pesanTersembunyi(kolom string) string {
+	return kolom + " memuat karakter pengatur arah teks atau karakter tak terlihat (mis. U+202E, U+200B) yang tidak diizinkan."
 }
 
 // Galat Store untuk addendum.
@@ -155,6 +196,9 @@ var (
 	ErrAddendumTanpaKunjungan = errors.New("kunjungan tidak ditemukan")
 )
 
+// pesanAddendumArsip menjawab POST addendum untuk kunjungan di luar jendela memori (JendelaMuat, 90 hari).
+const pesanAddendumArsip = "Kunjungan lebih dari 90 hari: addendum belum didukung untuk kunjungan arsip."
+
 // pesanAddendumTidakBerhak netral: tidak menyebut jenis data yang membuat kunjungan terbatas.
 const pesanAddendumTidakBerhak = "Anda tidak berwenang menambah addendum pada kunjungan ini."
 
@@ -162,28 +206,54 @@ const pesanAddendumTidakBerhak = "Anda tidak berwenang menambah addendum pada ku
 // Penyimpan yang juga mengimplementasikannya (rajal.Postgres) dipasang otomatis oleh PakaiPenyimpan.
 type PenyimpanAddendum interface {
 	// TambahAddendum menulis satu addendum dan mengembalikan ID-nya. visitedAt adalah waktu kunjungan (filter tanggal).
-	TambahAddendum(ctx context.Context, a Addendum, visitedAt time.Time) (int64, error)
+	// a.Token adalah nonce formulir: bila token itu sudah tersimpan untuk kunjungan yang sama, tidak ada baris baru;
+	// yang dikembalikan adalah baris yang sudah ada dengan baru=false.
+	TambahAddendum(ctx context.Context, a Addendum, visitedAt time.Time) (tersimpan Addendum, baru bool, err error)
 	MuatAddendum(ctx context.Context, sejak time.Time) ([]Addendum, error)
 }
 
-// muatAddendumLocked memuat addendum dari penyimpan (pemanggil memegang s.mu).
-func (s *Store) muatAddendumLocked(ctx context.Context, p any) error {
+// muatAddendum membaca addendum dari penyimpan, tanpa mengubah Store. Nil bila penyimpan tidak mendukung addendum.
+func (s *Store) muatAddendum(ctx context.Context, p any) ([]Addendum, error) {
 	pa, ok := p.(PenyimpanAddendum)
 	if !ok {
-		return nil
+		return nil, nil
 	}
 	daftar, err := pa.MuatAddendum(ctx, s.Nowf().Add(-loket.JendelaMuat))
 	if err != nil {
-		return fmt.Errorf("muat addendum: %w", err)
+		return nil, fmt.Errorf("muat addendum: %w", err)
+	}
+	return daftar, nil
+}
+
+// pasangAddendumLocked memasang hasil muatAddendum (pemanggil memegang s.mu).
+func (s *Store) pasangAddendumLocked(p any, daftar []Addendum) {
+	pa, ok := p.(PenyimpanAddendum)
+	if !ok {
+		return
 	}
 	s.add = map[string][]Addendum{}
 	for _, a := range daftar {
 		a.Waktu = a.Waktu.In(loket.WIB)
-		s.add[a.VID] = append(s.add[a.VID], a)
-		s.addSeq = max(s.addSeq, a.ID)
+		s.sisipLocked(a)
 	}
 	s.simpanAdd = pa
-	return nil
+}
+
+// sisipLocked menambah addendum ke memori menurut urutan ID (urutan DB), dan mengabaikannya bila ID sudah ada.
+func (s *Store) sisipLocked(a Addendum) {
+	if s.add == nil {
+		s.add = map[string][]Addendum{}
+	}
+	d := s.add[a.VID]
+	i := sort.Search(len(d), func(i int) bool { return d[i].ID >= a.ID })
+	if i < len(d) && d[i].ID == a.ID {
+		return
+	}
+	d = append(d, Addendum{})
+	copy(d[i+1:], d[i:])
+	d[i] = a
+	s.add[a.VID] = d
+	s.addSeq = max(s.addSeq, a.ID)
 }
 
 // Addenda mengembalikan salinan addendum satu kunjungan, berurutan waktu (terlama dulu).
@@ -193,10 +263,17 @@ func (s *Store) Addenda(vid string) []Addendum {
 	return append([]Addendum(nil), s.add[vid]...)
 }
 
-// TambahAddendum menambah addendum pada pemeriksaan yang sudah selesai. Dari a dipakai VID, Alasan, Bagian, Isi, dan
-// identitas penulis (UserID, Nama, Peran, Metode); Unit, PasienID, Waktu, dan Sidik diisi di sini. izin (boleh nil)
-// menilai hak atas data terbatas kunjungan itu, di bawah kunci yang sama dengan penulisan. Pemeriksaan asli tidak
-// disentuh. Jejak audit: CREATE addendum dengan target ID kunjungan, tanpa alasan dan isi.
+// TambahAddendum menambah addendum pada pemeriksaan yang sudah selesai. Dari a dipakai VID, Alasan, Bagian, Isi, Token, dan
+// identitas penulis (UserID, Nama, Peran, Metode); Unit, PasienID, Waktu, dan Sidik diisi di sini. Token kosong dibuatkan
+// (tanpa perlindungan kirim ulang). izin (boleh nil) menilai hak atas data terbatas kunjungan itu. Pemeriksaan asli tidak
+// disentuh. Jejak audit: CREATE addendum dengan target ID kunjungan, tanpa alasan dan isi; kiriman ulang dengan token
+// yang sudah tersimpan mengembalikan addendum yang ada tanpa baris dan jejak baru.
+//
+// Kunci s.mu tidak dipegang selama penulisan database (bisa lambat sampai timeout). Urutannya: periksa di bawah kunci
+// (pemeriksaan selesai, hak atas data terbatas, token sudah ada), lepas, tulis ke database, lalu ambil kunci lagi hanya
+// untuk menambah ke memori. Pemeriksaan selesai terkunci permanen (trigger pemeriksaan_kunci) dan addendum append-only,
+// jadi keadaan yang diperiksa tidak dapat berbalik di antara kedua langkah; penilaian hak tidak diulang sesudah
+// penulisan karena baris yang sudah tersimpan tidak dapat ditarik.
 func (s *Store) TambahAddendum(a Addendum, oleh audit.Pelaku, izin IzinHIV) (Addendum, error) {
 	f := FormAddendum{Alasan: a.Alasan, Bagian: a.Bagian, Isi: a.Isi}.Bersih()
 	if err := ValidasiAddendum(f); len(err) > 0 {
@@ -206,41 +283,57 @@ func (s *Store) TambahAddendum(a Addendum, oleh audit.Pelaku, izin IzinHIV) (Add
 	if !ok {
 		return Addendum{}, ErrAddendumTanpaKunjungan
 	}
+	unit := s.Lk.UnitKunjungan(a.VID)
+	if a.Token == "" {
+		a.Token = BaruTokenAddendum()
+	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	e, ok := s.enc[a.VID]
 	if !ok || !e.Selesai {
+		s.mu.Unlock()
 		return Addendum{}, ErrAddendumBelumSelesai
 	}
 	if izin != nil && KunjunganHIV(*e) && !izin(*e) {
+		s.mu.Unlock()
 		return Addendum{}, ErrAddendumTidakBerhak
 	}
+	for _, x := range s.add[a.VID] {
+		if x.Token == a.Token { // kiriman ulang: sudah tersimpan
+			s.mu.Unlock()
+			return x, nil
+		}
+	}
 	a.Alasan, a.Bagian, a.Isi = f.Alasan, f.Bagian, f.Isi
-	a.Unit, a.PasienID = s.Lk.UnitKunjungan(a.VID), row.P.ID
+	a.Unit, a.PasienID = unit, row.P.ID
 	a.Waktu = s.Nowf().In(loket.WIB).Truncate(time.Microsecond)
 	if a.Metode == "" {
 		a.Metode = MetodeTanpaPIN
 	}
 	a.Sidik = SidikAddendum(a)
-	if s.simpanAdd != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		id, err := s.simpanAdd.TambahAddendum(ctx, a, row.K.Daftar)
-		if err != nil {
-			return Addendum{}, fmt.Errorf("addendum belum tersimpan, coba lagi: %w", err)
-		}
-		a.ID = id
-		s.addSeq = max(s.addSeq, id)
-	} else {
-		s.addSeq++
-		a.ID = s.addSeq
+	pa := s.simpanAdd
+	if pa == nil { // tanpa database: hanya memori, tanpa I/O di bawah kunci
+		a.ID = s.addSeq + 1
+		s.sisipLocked(a)
+		s.mu.Unlock()
+		s.Lk.Catat(oleh, "CREATE addendum", a.VID)
+		return a, nil
 	}
-	if s.add == nil {
-		s.add = map[string][]Addendum{}
+	s.mu.Unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	tersimpan, baru, err := pa.TambahAddendum(ctx, a, row.K.Daftar)
+	if err != nil {
+		return Addendum{}, fmt.Errorf("addendum belum tersimpan, coba lagi: %w", err)
 	}
-	s.add[a.VID] = append(s.add[a.VID], a)
-	s.Lk.Catat(oleh, "CREATE addendum", a.VID)
-	return a, nil
+	tersimpan.Waktu = tersimpan.Waktu.In(loket.WIB)
+	s.mu.Lock()
+	s.sisipLocked(tersimpan)
+	s.mu.Unlock()
+	if baru {
+		s.Lk.Catat(oleh, "CREATE addendum", a.VID)
+	}
+	return tersimpan, nil
 }
 
 // ---------- Layar ----------
@@ -253,6 +346,7 @@ type addendumView struct {
 	Terbuka  bool       // formulir dibuka (setelah galat)
 	Bagian   []BagianAddendum
 	Form     FormAddendum
+	Token    string // nonce formulir sekali pakai (kolom tersembunyi)
 	Err      map[string]string
 	Pesan    string
 	// MaksAlasan dan MaksIsi: batas karakter untuk atribut maxlength dan keterangan formulir.
@@ -278,6 +372,7 @@ func (h *Handler) viewAddendum(r *http.Request, row loket.Baris, e Encounter, bo
 		daftar = nil
 	}
 	v.Daftar = daftar
+	v.Token = BaruTokenAddendum()
 	v.Bisa = bolehAddendum(r) && (boleh || !KunjunganHIV(e)) && !ModeSehat(row.K) && !ModeCKG(row.K)
 	return v
 }
@@ -298,10 +393,14 @@ func (h *Handler) addendumTolak(w http.ResponseWriter, r *http.Request, row loke
 	h.kosong(w, r, status, pesan)
 }
 
-// addendumUlang menampilkan layar periksa lagi dengan galat formulir addendum.
-func (h *Handler) addendumUlang(w http.ResponseWriter, r *http.Request, row loket.Baris, b pageBase, status int, f FormAddendum, err map[string]string, pesan string) {
+// addendumUlang menampilkan layar periksa lagi dengan galat formulir addendum. token adalah nonce kiriman tadi dan dipakai
+// lagi di formulir: kiriman ulang setelah 503 (yang mungkin sudah tersimpan) tidak menambah baris. Kosong: token baru.
+func (h *Handler) addendumUlang(w http.ResponseWriter, r *http.Request, row loket.Baris, b pageBase, status int, f FormAddendum, token string, err map[string]string, pesan string) {
 	d := h.halaman(r, row, b)
 	d.Add.Form, d.Add.Err, d.Add.Pesan, d.Add.Terbuka = f, err, pesan, true
+	if tokenSah(token) {
+		d.Add.Token = token
+	}
 	h.render(w, status, "rajal_periksa", "layout", d)
 }
 
@@ -334,16 +433,21 @@ func (h *Handler) addendumTambah(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := FormAddendum{Alasan: r.PostFormValue("alasan"), Bagian: r.PostFormValue("bagian"), Isi: r.PostFormValue("isi")}.Bersih()
+	token := r.PostFormValue("token")
+	if !tokenSah(token) {
+		h.addendumUlang(w, r, row, b, http.StatusUnprocessableEntity, f, "", nil, "Formulir sudah kedaluwarsa. Periksa isiannya, lalu simpan lagi.")
+		return
+	}
 	if err := ValidasiAddendum(f); len(err) > 0 {
-		h.addendumUlang(w, r, row, b, http.StatusUnprocessableEntity, f, err, "Addendum belum lengkap. Periksa kolom yang ditandai.")
+		h.addendumUlang(w, r, row, b, http.StatusUnprocessableEntity, f, token, err, "Addendum belum lengkap. Periksa kolom yang ditandai.")
 		return
 	}
 	ttd, err := h.tandaTangan(r, b.Unit.ID, row.P.ID)
 	if err != nil {
-		h.addendumUlang(w, r, row, b, http.StatusUnprocessableEntity, f, map[string]string{"pin": pesanTTD(err)}, "")
+		h.addendumUlang(w, r, row, b, http.StatusUnprocessableEntity, f, token, map[string]string{"pin": pesanTTD(err)}, "")
 		return
 	}
-	a := Addendum{VID: row.K.ID, Alasan: f.Alasan, Bagian: f.Bagian, Isi: f.Isi, Metode: MetodeTanpaPIN}
+	a := Addendum{VID: row.K.ID, Alasan: f.Alasan, Bagian: f.Bagian, Isi: f.Isi, Metode: MetodeTanpaPIN, Token: token}
 	pelaku := h.oleh(r)
 	a.UserID, a.Peran, a.Nama = pelaku.UserID, pelaku.Peran, pelaku.Username
 	if ttd != nil {
@@ -358,12 +462,40 @@ func (h *Handler) addendumTambah(w http.ResponseWriter, r *http.Request) {
 	case err == nil:
 		http.Redirect(w, r, "/rme/poli/periksa/"+row.K.ID+"#addendum", http.StatusSeeOther)
 	case errors.As(err, &galat):
-		h.addendumUlang(w, r, row, b, http.StatusUnprocessableEntity, f, galat.Err, "Addendum belum lengkap. Periksa kolom yang ditandai.")
+		h.addendumUlang(w, r, row, b, http.StatusUnprocessableEntity, f, token, galat.Err, "Addendum belum lengkap. Periksa kolom yang ditandai.")
 	case errors.Is(err, ErrAddendumTidakBerhak):
 		h.addendumTolak(w, r, row, http.StatusForbidden, pesanAddendumTidakBerhak)
 	case errors.Is(err, ErrAddendumBelumSelesai):
 		h.kosong(w, r, http.StatusConflict, ErrAddendumBelumSelesai.Error()+".")
 	default:
-		h.addendumUlang(w, r, row, b, http.StatusServiceUnavailable, f, nil, "Addendum belum tersimpan karena gangguan. Coba lagi.")
+		h.addendumUlang(w, r, row, b, http.StatusServiceUnavailable, f, token, nil, "Addendum belum tersimpan karena gangguan. Coba lagi.")
 	}
+}
+
+// CekArsipKunjungan dipenuhi penyimpan (rajal.Postgres) yang dapat menyebut unit kunjungan di luar jendela memori.
+type CekArsipKunjungan interface {
+	UnitKunjunganArsip(ctx context.Context, vid string, sebelum time.Time) (unit string, ada bool, err error)
+}
+
+// addendumRute melayani POST addendum. Kunjungan yang tidak ada di memori dan ternyata tersimpan di arsip database (lebih
+// dari JendelaMuat) pada unit aktif dijawab dengan pesan yang jelas, bukan "tidak ditemukan". Selebihnya lewat jaga.
+func (h *Handler) addendumRute(w http.ResponseWriter, r *http.Request) {
+	vid := r.PathValue("vid")
+	if _, ada := h.s.Lk.KunjunganByID(vid); !ada && h.diArsipUnit(r, vid) {
+		h.kosong(w, r, http.StatusUnprocessableEntity, pesanAddendumArsip)
+		return
+	}
+	h.jaga(h.addendumTambah)(w, r)
+}
+
+// diArsipUnit: kunjungan vid ada di arsip database dan milik unit aktif (unit lain tetap "tidak ditemukan").
+func (h *Handler) diArsipUnit(r *http.Request, vid string) bool {
+	c, ok := h.Arsip.(CekArsipKunjungan)
+	if !ok {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	unit, ada, err := c.UnitKunjunganArsip(ctx, vid, h.s.Nowf().Add(-loket.JendelaMuat))
+	return err == nil && ada && unit == h.base(r, "Pemeriksaan").Unit.ID
 }

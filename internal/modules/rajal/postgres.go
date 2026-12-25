@@ -3,11 +3,13 @@ package rajal
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
 	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -120,8 +122,7 @@ func (pg *Postgres) RiwayatLama(ctx context.Context, pasienID string, sejak, sam
 	}
 	per := map[string][]Addendum{}
 	for _, x := range add {
-		per[x.EncounterID] = append(per[x.EncounterID], dariBarisAddendum(x.ID, x.EncounterID, x.FacilityID, x.PasienID, x.DibuatOleh,
-			x.Nama, x.Peran, x.Waktu, x.Alasan, x.Isi, x.Bagian, x.TtdMetode, x.TtdSidik))
+		per[x.EncounterID] = append(per[x.EncounterID], dariBarisAddendum(x))
 	}
 	for i := range out {
 		out[i].Addenda = per[out[i].K.ID]
@@ -129,21 +130,46 @@ func (pg *Postgres) RiwayatLama(ctx context.Context, pasienID string, sejak, sam
 	return out, nil
 }
 
-func dariBarisAddendum(id int64, vid, unit, pasien, user, nama, peran string, waktu time.Time, alasan, isi, bagian, metode, sidik string) Addendum {
-	return Addendum{ID: id, VID: vid, Unit: unit, PasienID: pasien, UserID: user, Nama: nama, Peran: peran, Waktu: waktu.In(loket.WIB),
-		Alasan: alasan, Isi: isi, Bagian: bagian, Metode: metode, Sidik: sidik}
+func dariBarisAddendum(x kueri.MedicalRecordAmendment) Addendum {
+	return Addendum{ID: x.ID, VID: x.EncounterID, Unit: x.FacilityID, PasienID: x.PasienID, UserID: x.DibuatOleh, Nama: x.Nama,
+		Peran: x.Peran, Waktu: x.Waktu.In(loket.WIB), Alasan: x.Alasan, Isi: x.Isi, Bagian: x.Bagian, Metode: x.TtdMetode,
+		Sidik: x.TtdSidik, Token: x.TokenFormulir}
 }
 
-// TambahAddendum menyisipkan satu addendum. Database menolak UPDATE, DELETE, dan TRUNCATE tabelnya.
-func (pg *Postgres) TambahAddendum(ctx context.Context, a Addendum, visitedAt time.Time) (int64, error) {
-	id, err := kueri.New(pg.Pool).TambahAddendum(ctx, kueri.TambahAddendumParams{
+// TambahAddendum menyisipkan satu addendum. Database menolak UPDATE, DELETE, dan TRUNCATE tabelnya. Kiriman ulang dengan
+// token formulir yang sama tidak menambah baris: yang dikembalikan adalah baris yang sudah ada dan baru=false.
+func (pg *Postgres) TambahAddendum(ctx context.Context, a Addendum, visitedAt time.Time) (Addendum, bool, error) {
+	q := kueri.New(pg.Pool)
+	id, err := q.TambahAddendum(ctx, kueri.TambahAddendumParams{
 		EncounterID: a.VID, VisitedAt: visitedAt, FacilityID: a.Unit, PasienID: a.PasienID, DibuatOleh: a.UserID, Nama: a.Nama,
 		Peran: a.Peran, Waktu: a.Waktu, Alasan: a.Alasan, Isi: a.Isi, Bagian: a.Bagian, TtdMetode: a.Metode, TtdSidik: a.Sidik,
+		TokenFormulir: a.Token,
 	})
-	if err != nil {
-		return 0, fmt.Errorf("simpan addendum %s: %w", a.VID, err)
+	switch {
+	case err == nil:
+		a.ID = id
+		return a, true, nil
+	case errors.Is(err, pgx.ErrNoRows): // ON CONFLICT DO NOTHING: token sudah dipakai
+		ada, err := q.AddendumByToken(ctx, kueri.AddendumByTokenParams{EncounterID: a.VID, TokenFormulir: a.Token, VisitedAt: visitedAt})
+		if err != nil {
+			return Addendum{}, false, fmt.Errorf("baca addendum token %s: %w", a.VID, err)
+		}
+		return dariBarisAddendum(ada), false, nil
+	default:
+		return Addendum{}, false, fmt.Errorf("simpan addendum %s: %w", a.VID, err)
 	}
-	return id, nil
+}
+
+// UnitKunjunganArsip mengembalikan unit kunjungan yang sudah di luar jendela memori (visited_at < sebelum).
+func (pg *Postgres) UnitKunjunganArsip(ctx context.Context, vid string, sebelum time.Time) (string, bool, error) {
+	unit, err := kueri.New(pg.Pool).UnitKunjunganArsip(ctx, kueri.UnitKunjunganArsipParams{ID: vid, Sebelum: sebelum})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("baca unit kunjungan arsip: %w", err)
+	}
+	return unit, true, nil
 }
 
 // MuatAddendum membaca addendum kunjungan sejak waktu tertentu, berurutan ID.
@@ -154,8 +180,7 @@ func (pg *Postgres) MuatAddendum(ctx context.Context, sejak time.Time) ([]Addend
 	}
 	out := make([]Addendum, 0, len(rows))
 	for _, x := range rows {
-		out = append(out, dariBarisAddendum(x.ID, x.EncounterID, x.FacilityID, x.PasienID, x.DibuatOleh,
-			x.Nama, x.Peran, x.Waktu, x.Alasan, x.Isi, x.Bagian, x.TtdMetode, x.TtdSidik))
+		out = append(out, dariBarisAddendum(x))
 	}
 	return out, nil
 }

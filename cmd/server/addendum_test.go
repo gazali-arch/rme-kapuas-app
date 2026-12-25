@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
@@ -31,8 +32,9 @@ func selesaiBiasa(t *testing.T, srv *httptest.Server, pid, dx string) (string, *
 	return vid, dok
 }
 
+// formAddendum membuat isian dengan token formulir baru (seperti formulir yang baru dibuka).
 func formAddendum(alasan, bagian, isi, pin string) url.Values {
-	return url.Values{"alasan": {alasan}, "bagian": {bagian}, "isi": {isi}, "pin": {pin}}
+	return url.Values{"alasan": {alasan}, "bagian": {bagian}, "isi": {isi}, "pin": {pin}, "token": {rajal.BaruTokenAddendum()}}
 }
 
 func TestAddendumDitambahDanTampil(t *testing.T) {
@@ -237,5 +239,132 @@ func TestAddendumJejakTanpaIsi(t *testing.T) {
 		if strings.Contains(page, dilarang) {
 			t.Errorf("jejak memuat %q", dilarang)
 		}
+	}
+}
+
+// TestAddendumKirimGandaSatuBaris: klik ganda atau coba lagi dengan formulir yang sama (token sama) tidak menambah
+// addendum, tidak menambah jejak, dan tetap dijawab sukses; formulir yang dirender memuat token, dan tiap render berbeda.
+func TestAddendumKirimGandaSatuBaris(t *testing.T) {
+	srv := testServer(t)
+	vid, dok := selesaiBiasa(t, srv, "P-0008", "J06.9")
+	tok := regexp.MustCompile(`name="token" value="([0-9a-f]{32})"`)
+	_, p1, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil)
+	_, p2, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil)
+	m1, m2 := tok.FindStringSubmatch(p1), tok.FindStringSubmatch(p2)
+	if m1 == nil || m2 == nil || m1[1] == m2[1] {
+		t.Fatalf("token formulir tidak ada atau tidak acak: %v %v", m1, m2)
+	}
+
+	f := formAddendum("Salah dosis", "resep", "ISI-GANDA-UNIK", auth.DemoPIN)
+	f.Set("token", m1[1])
+	for i := range 3 {
+		if code, page := dok.post(t, "/rme/poli/"+vid+"/addendum", f, nil); code != http.StatusSeeOther {
+			t.Fatalf("kiriman ke-%d = %d %.200s", i+1, code, page)
+		}
+	}
+	_, per, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil)
+	if n := strings.Count(per, "ISI-GANDA-UNIK"); n != 1 {
+		t.Errorf("isi addendum tampil %d kali, want 1", n)
+	}
+	// Token lain dengan isi yang sama menambah baris baru (petugas sengaja menulis lagi).
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/addendum", formAddendum("Salah dosis", "resep", "ISI-GANDA-UNIK", auth.DemoPIN), nil); code != http.StatusSeeOther {
+		t.Fatalf("token baru = %d", code)
+	}
+	_, per, _ = dok.get(t, "/rme/poli/periksa/"+vid, nil)
+	if n := strings.Count(per, "ISI-GANDA-UNIK"); n != 2 {
+		t.Errorf("setelah token baru isi tampil %d kali, want 2", n)
+	}
+	adm := masuk(t, srv, "admin1")
+	adm.get(t, "/rme/unit?u=pkm-mantangai", nil)
+	_, jejak, _ := adm.get(t, "/rme/admin/jejak", nil)
+	var n int
+	for _, b := range uraiJejak(t, jejak) {
+		if b.aksi == "CREATE addendum" {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Errorf("entri CREATE addendum = %d, want 2 (kiriman ulang tidak dicatat)", n)
+	}
+}
+
+// TestAddendumTanpaTokenDitolak: kiriman tanpa token (atau token rusak) ditolak 422 dan tidak menyimpan apa pun; isian
+// tetap di formulir bersama token baru.
+func TestAddendumTanpaTokenDitolak(t *testing.T) {
+	srv := testServer(t)
+	vid, dok := selesaiBiasa(t, srv, "P-0008", "J06.9")
+	for _, tok := range []string{"", "pendek", strings.Repeat("z", 32)} {
+		f := formAddendum("Alasan saya", "", "Isi saya", auth.DemoPIN)
+		f.Set("token", tok)
+		code, page := dok.post(t, "/rme/poli/"+vid+"/addendum", f, nil)
+		if code != http.StatusUnprocessableEntity || !strings.Contains(page, "Formulir sudah kedaluwarsa") || !strings.Contains(page, "Isi saya") {
+			t.Errorf("token %q: %d", tok, code)
+		}
+	}
+	_, per, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil)
+	if !strings.Contains(per, "Belum ada addendum.") {
+		t.Error("addendum tersimpan tanpa token sah")
+	}
+}
+
+// TestAddendumKarakterBidiDitolak: karakter pengatur arah dan lebar nol ditolak 422 dengan galat di kolom yang memuatnya.
+func TestAddendumKarakterBidiDitolak(t *testing.T) {
+	srv := testServer(t)
+	vid, dok := selesaiBiasa(t, srv, "P-0008", "J06.9")
+	for _, r := range []string{"\u202E", "\u2066", "\u200B", "\u200F", "\uFEFF"} {
+		code, page := dok.post(t, "/rme/poli/"+vid+"/addendum", formAddendum("Alasan"+r+"x", "", "Isi sah", auth.DemoPIN), nil)
+		if code != http.StatusUnprocessableEntity || !strings.Contains(page, "Alasan memuat karakter pengatur arah teks") || strings.Contains(page, "Isi koreksi memuat") {
+			t.Errorf("alasan %q: %d", r, code)
+		}
+		code, page = dok.post(t, "/rme/poli/"+vid+"/addendum", formAddendum("Alasan sah", "", "Isi"+r+"x", auth.DemoPIN), nil)
+		if code != http.StatusUnprocessableEntity || !strings.Contains(page, "Isi koreksi memuat karakter pengatur arah teks") || strings.Contains(page, "Alasan memuat") {
+			t.Errorf("isi %q: %d", r, code)
+		}
+	}
+	_, per, _ := dok.get(t, "/rme/poli/periksa/"+vid, nil)
+	if !strings.Contains(per, "Belum ada addendum.") {
+		t.Error("addendum dengan karakter bidi tersimpan")
+	}
+}
+
+// TestAddendumRMLintasPuskesmasNonHIV: addendum kunjungan non-HIV di Puskesmas lain tampil pada Rekam Medis lintas yang
+// dibuka dengan dasar pembukaan baku, sama seperti diagnosis dan isi pemeriksaannya; sebelum dibuka, rincian tertutup
+// dan isi addendum tidak tampil. Pada kunjungan HIV di Puskesmas lain hanya jumlahnya yang tampil.
+func TestAddendumRMLintasPuskesmasNonHIV(t *testing.T) {
+	srv := testServer(t)
+	vid, dok := selesaiBiasa(t, srv, "P-0008", "J06.9")
+	if code, _ := dok.post(t, "/rme/poli/"+vid+"/addendum", formAddendum("Koreksi lintas", "anamnesis", "ISI-LINTAS-NONHIV", auth.DemoPIN), nil); code != http.StatusSeeOther {
+		t.Fatalf("tambah addendum = %d", code)
+	}
+	vhiv := daftarCelah(t, srv, "pkm-mantangai", "P-0008", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}})
+	dok.get(t, "/rme/unit?u=pkm-mantangai", nil)
+	dok.post(t, "/rme/poli/"+vhiv+"/mulai", nil, nil)
+	if code, _ := dok.post(t, "/rme/poli/"+vhiv+"/dx", url.Values{"kode": {dxHIVUji}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("tambah dx HIV = %d", code)
+	}
+	if code, page := dok.post(t, "/rme/poli/"+vhiv+"/selesai", url.Values{"tetap": {"1"}, "pin": {auth.DemoPIN}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("selesai HIV = %d %.200s", code, page)
+	}
+	if code, _ := dok.post(t, "/rme/poli/"+vhiv+"/addendum", formAddendum("Koreksi HIV", "", "ISI-LINTAS-HIV", auth.DemoPIN), nil); code != http.StatusSeeOther {
+		t.Fatalf("addendum HIV = %d", code)
+	}
+
+	dok.get(t, "/rme/unit?u=pkm-palingkau", nil)
+	_, tertutup, _ := dok.get(t, "/rme/poli/rm/P-0008", nil)
+	if strings.Contains(tertutup, "ISI-LINTAS") {
+		t.Error("isi addendum Puskesmas lain tampil sebelum dasar pembukaan dipilih")
+	}
+	code, page := dok.post(t, "/rme/poli/rm-lintas", formLintas("P-0008", DasarPasien), nil)
+	if code != http.StatusOK {
+		t.Fatalf("buka lintas = %d %.200s", code, page)
+	}
+	if !strings.Contains(page, "ISI-LINTAS-NONHIV") || !strings.Contains(page, "Koreksi lintas") {
+		t.Error("addendum non-HIV di Puskesmas lain tidak tampil pada Rekam Medis lintas")
+	}
+	if strings.Contains(page, "ISI-LINTAS-HIV") || strings.Contains(page, "Koreksi HIV") || !strings.Contains(page, "Ada addendum pada kunjungan ini (terbatas).") {
+		t.Error("addendum kunjungan HIV di Puskesmas lain bocor atau tanpa keterangan netral")
+	}
+	if strings.Contains(page, "Sidik tidak cocok") {
+		t.Error("addendum utuh ditandai sidik tidak cocok")
 	}
 }

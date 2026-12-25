@@ -208,20 +208,21 @@ type LplpoPengajuan struct {
 }
 
 type MedicalRecordAmendment struct {
-	ID          int64
-	EncounterID string
-	VisitedAt   time.Time
-	FacilityID  string
-	PasienID    string
-	DibuatOleh  string
-	Nama        string
-	Peran       string
-	Waktu       time.Time
-	Alasan      string
-	Isi         string
-	Bagian      string
-	TtdMetode   string
-	TtdSidik    string
+	ID            int64
+	EncounterID   string
+	VisitedAt     time.Time
+	FacilityID    string
+	PasienID      string
+	DibuatOleh    string
+	Nama          string
+	Peran         string
+	Waktu         time.Time
+	Alasan        string
+	Isi           string
+	Bagian        string
+	TtdMetode     string
+	TtdSidik      string
+	TokenFormulir string
 }
 
 type MutasiStok struct {

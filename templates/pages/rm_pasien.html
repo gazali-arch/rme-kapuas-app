@@ -75,7 +75,7 @@
       </dl>
       {{if and (not .Keluhan) (not .Dx) (not .Resep) (not .Hasil) (not .Lab) (not .TindakanTerstruktur) (not .TTV) (not .Vaksin)}}<p class="muted small">Belum ada isian pemeriksaan.</p>{{end}}
       {{with .TTD}}<p class="small ttd-rm">{{icon "badge-check"}} {{if $e.TTDSah}}Ditandatangani{{else}}<strong>Tanda tangan tidak sah</strong> (isi berubah){{end}} oleh {{.Nama}} · {{jam .Waktu}} · <span class="mono" title="{{.Sidik}}">{{.SidikPendek}}…</span></p>{{end}}
-      {{if .Addenda}}<div class="rm-addendum"><h3 class="small">Addendum</h3><ol class="plain">{{range .Addenda}}<li class="small"><strong>{{.Nama}}</strong> ({{.Peran}}) · {{tgl .Waktu}} {{jam .Waktu}}{{with .BagianLabel}} · {{.}}{{end}}<br><span class="muted">Alasan:</span> {{.Alasan}}<br><span style="white-space:pre-line">{{.Isi}}</span></li>{{end}}</ol></div>{{end}}
+      {{if .Addenda}}<div class="rm-addendum"><h3 class="small">Addendum</h3><ol class="plain">{{range .Addenda}}<li class="small"><strong>{{.Nama}}</strong> ({{.Peran}}) · {{tgl .Waktu}} {{jam .Waktu}}{{with .BagianLabel}} · {{.}}{{end}}<br><span class="muted">Alasan:</span> {{.Alasan}}<br><span style="white-space:pre-line">{{.Isi}}</span>{{if not .Sah}}<br><strong class="warn">Sidik tidak cocok</strong> (isi berubah setelah disimpan){{end}}</li>{{end}}</ol></div>{{end}}
       {{if .AddTerbatas}}<p class="muted small">{{icon "lock"}} Ada addendum pada kunjungan ini (terbatas).</p>{{end}}
       {{if .DiUnit}}<p class="small"><a href="/rme/poli/periksa/{{.B.K.ID}}">Buka kunjungan</a></p>{{end}}
       {{else}}

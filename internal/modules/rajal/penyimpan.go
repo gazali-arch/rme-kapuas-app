@@ -39,6 +39,12 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 	if err != nil {
 		return fmt.Errorf("muat pemeriksaan: %w", err)
 	}
+	// Addendum dimuat sebelum state Store berubah: bila gagal, tidak ada pemasangan sebagian (penyimpan terpasang tanpa
+	// addendum akan menulis addendum hanya ke memori). main menghentikan start pada galat ini, seperti penyimpan lain.
+	add, err := s.muatAddendum(ctx, p)
+	if err != nil {
+		return err
+	}
 	s.enc = map[string]*Encounter{}
 	for i := range daftar {
 		e := daftar[i]
@@ -51,5 +57,6 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 		s.enc[e.VID] = &e
 	}
 	s.simpan = p
-	return s.muatAddendumLocked(ctx, p)
+	s.pasangAddendumLocked(p, add)
+	return nil
 }

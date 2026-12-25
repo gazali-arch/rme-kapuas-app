@@ -768,6 +768,7 @@
       <p class="small"><span class="muted">Alasan:</span> {{.Alasan}}</p>
       <p style="white-space:pre-line">{{.Isi}}</p>
       <p class="muted small ttd-rm">{{icon "badge-check"}} {{if eq .Metode "PIN"}}Ditandatangani dengan PIN{{else}}Tanpa tanda tangan PIN{{end}} · <span class="mono" title="{{.Sidik}}">{{.SidikPendek}}…</span></p>
+      {{if not .Sah}}<p class="form-note warn" role="alert"><strong>Sidik tidak cocok:</strong> isi addendum ini berbeda dari saat disimpan. Laporkan ke admin.</p>{{end}}
     </li>
     {{end}}
   </ol>
@@ -778,6 +779,7 @@
     <summary class="btn btn-outline btn-sm">{{icon "plus"}} Tambah addendum</summary>
     {{with .Add.Pesan}}<p class="form-note warn" role="alert">{{.}}</p>{{end}}
     <form method="post" action="/rme/poli/{{.B.K.ID}}/addendum" class="form-stack">
+      <input type="hidden" name="token" value="{{.Add.Token}}">
       <div class="field"><label class="form-label" for="add_alasan">Alasan addendum (wajib, maksimal {{.Add.MaksAlasan}} karakter)</label>
         <input class="form-input" id="add_alasan" name="alasan" maxlength="{{.Add.MaksAlasan}}" value="{{.Add.Form.Alasan}}" required autocomplete="off" {{if index .Add.Err "alasan"}}aria-invalid="true"{{end}}>
         {{with index .Add.Err "alasan"}}<p class="field-err">{{.}}</p>{{end}}</div>
