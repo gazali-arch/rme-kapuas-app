@@ -218,7 +218,8 @@ func TestGFKUjiCobaSatuPuskesmasE2E(t *testing.T) {
 	saldoAwal := totalStokApotekHTML(t, bodyStokAwal, kfa)
 
 	code, bodySBBK, _ := gk.get(t, "/gfk/sbbk?tujuan="+unitID+"&bulan="+bulan, nil)
-	rePrefill := regexp.MustCompile(`<input\b[^>]*name="j_` + regexp.QuoteMeta(kfa) + `"[^>]*value="` + jumlahSetuj + `"|<input\b[^>]*value="` + jumlahSetuj + `"[^>]*name="j_` + regexp.QuoteMeta(kfa) + `"`)
+	qKFA, qSetuj := regexp.QuoteMeta(kfa), regexp.QuoteMeta(jumlahSetuj)
+	rePrefill := regexp.MustCompile(`<input\b[^>]*\sname="j_` + qKFA + `"[^>]*\svalue="` + qSetuj + `"|<input\b[^>]*\svalue="` + qSetuj + `"[^>]*\sname="j_` + qKFA + `"`)
 	if code != http.StatusOK || !rePrefill.MatchString(bodySBBK) {
 		t.Fatalf("prefill SBBK gagal: code=%d tanpa input j_%s=%s", code, kfa, jumlahSetuj)
 	}
@@ -229,13 +230,19 @@ func TestGFKUjiCobaSatuPuskesmasE2E(t *testing.T) {
 	if code != http.StatusSeeOther || !strings.HasPrefix(h.Get("Location"), "/gfk/sbbk/cetak?nomor=") {
 		t.Fatalf("gfk1 POST /gfk/sbbk = %d %q", code, h.Get("Location"))
 	}
-	uCetak, err := url.Parse(h.Get("Location"))
+	lokasiCetak := h.Get("Location")
+	uCetak, err := url.Parse(lokasiCetak)
 	if err != nil {
 		t.Fatalf("parse lokasi cetak: %v", err)
 	}
 	nomorSBBK := uCetak.Query().Get("nomor")
 	if nomorSBBK == "" {
-		t.Fatalf("nomor SBBK kosong dari lokasi %q", h.Get("Location"))
+		t.Fatalf("nomor SBBK kosong dari lokasi %q", lokasiCetak)
+	}
+	if code, bodyCetakAwal, _ := gk.get(t, lokasiCetak, nil); code != http.StatusOK || !strings.Contains(bodyCetakAwal, nomorSBBK) {
+		t.Errorf("cetak SBBK awal gagal: code=%d nomor=%s", code, nomorSBBK)
+	} else {
+		cekBebasDataPasien("/gfk/sbbk/cetak awal", bodyCetakAwal)
 	}
 	code, bodyStokMasuk, _ := ap.get(t, "/rme/apotek/stok", nil)
 	if code != http.StatusOK || !strings.Contains(bodyStokMasuk, "SBBK "+nomorSBBK) {
@@ -258,10 +265,12 @@ func TestGFKUjiCobaSatuPuskesmasE2E(t *testing.T) {
 	if code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "ok=koreksi") {
 		t.Fatalf("gfk1 POST /gfk/sbbk/koreksi = %d %q", code, h.Get("Location"))
 	}
+	nomorKor := ""
 	if code, bodyCetakKor, _ := gk.get(t, h.Get("Location"), nil); code != http.StatusOK || !strings.Contains(bodyCetakKor, "SBBK-KOR/GFK/") {
 		t.Errorf("cetak koreksi tidak memuat nomor SBBK-KOR/GFK/ (code=%d)", code)
 	} else {
 		cekBebasDataPasien("/gfk/sbbk/cetak koreksi", bodyCetakKor)
+		nomorKor = regexp.MustCompile(`SBBK-KOR/GFK/\d{4}/\d{4}`).FindString(bodyCetakKor)
 	}
 	code, bodyStokBalik, _ := ap.get(t, "/rme/apotek/stok", nil)
 	if code != http.StatusOK {
@@ -270,8 +279,8 @@ func TestGFKUjiCobaSatuPuskesmasE2E(t *testing.T) {
 	if got := totalStokApotekHTML(t, bodyStokBalik, kfa); got != saldoAwal {
 		t.Errorf("saldo Apotek KFA %s sesudah koreksi SBBK = %d, want %d (kembali ke saldo awal)", kfa, got, saldoAwal)
 	}
-	if !strings.Contains(bodyStokBalik, "SBBK-KOR/GFK/") {
-		t.Error("riwayat mutasi /rme/apotek/stok belum memuat keterangan koreksi SBBK-KOR/GFK/")
+	if nomorKor == "" || !strings.Contains(bodyStokBalik, nomorKor) {
+		t.Errorf("riwayat mutasi /rme/apotek/stok belum memuat nomor koreksi utuh %q", nomorKor)
 	}
 	if code, _ := gk.post(t, "/gfk/sbbk/koreksi", url.Values{
 		"nomor": {nomorSBBK}, "alasan": {"uji koreksi kedua"},
