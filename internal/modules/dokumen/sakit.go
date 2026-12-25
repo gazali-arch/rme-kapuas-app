@@ -267,7 +267,7 @@ func DataSakit(u loket.Unit, b loket.Baris, e rajal.Encounter, sk SuratSakit, no
 		Pasien:  DataPasien{Nama: b.P.Nama, NoRM: b.P.NoRM, NIK: atauStrip(b.P.NIKMask()), JK: b.P.JKLabel(), Umur: b.P.Umur(b.K.Daftar)},
 		Alamat:  atauStrip(b.P.Alamat),
 		Tanggal: tglPanjang(b.K.Daftar), Lama: strconv.Itoa(sk.LamaHari), Mulai: tglPanjangUTC(sk.Mulai), Sampai: tglPanjangUTC(sk.Sampai()),
-		Dokter: sk.DokterNama, Sidik: SidikPendek(sk.Sidik),
+		Dokter: sk.DokterNama, Sidik: SidikPendek(sk.Sidik), Diagnosa: []string{}, // [] bukan null: template memanggil .len()
 		Ditandatangani: tglPanjang(sk.Terbit) + " " + sk.Terbit.In(loket.WIB).Format("15.04") + " WIB",
 	}
 	if b.P.Desa != "" {
