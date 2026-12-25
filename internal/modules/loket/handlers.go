@@ -711,6 +711,11 @@ type kasirDetailPage struct {
 	UsulanBaru  int  // jumlah usulan yang belum masuk rincian
 	PakaiUsulan bool // sumber usulan terpasang
 	Berhasil    string
+	// Konfirmasi menampilkan panel konfirmasi usulan belum masuk pada halaman yang sama (bukan modal).
+	Konfirmasi  bool
+	UsulanNilai int    // nilai rupiah usulan yang belum masuk rincian
+	Metode      string // metode bayar yang dipilih kasir, dibawa ke panel konfirmasi
+	Alasan      []AlasanTanpaUsulan
 }
 
 // BarisUsulan adalah satu usulan beserta status di rincian.
@@ -719,6 +724,8 @@ type BarisUsulan struct {
 	Uraian string
 	Tarif  int
 	Masuk  bool // sudah ada di rincian dengan jumlah sekurangnya sama
+	Kurang int  // jumlah yang belum masuk rincian
+	Nilai  int  // Kurang x Tarif, rupiah
 }
 
 func (h *Handler) tarifGrup() []tarifGrup {
@@ -755,13 +762,18 @@ func (h *Handler) detailPage(r *http.Request, vid string) (kasirDetailPage, bool
 				continue
 			}
 			bu := BarisUsulan{Usulan: u, Uraian: h.store.UraianTampil(t.Kode, t.Uraian), Tarif: t.Tarif}
+			ada := 0
 			for _, it := range row.K.Bayar.Items {
-				if it.Kode == u.Kode && it.Qty >= u.Qty {
-					bu.Masuk = true
+				if it.Kode == u.Kode {
+					ada += it.Qty
 				}
 			}
+			bu.Masuk = ada >= u.Qty
 			if !bu.Masuk {
+				bu.Kurang = u.Qty - ada
+				bu.Nilai = bu.Kurang * t.Tarif
 				d.UsulanBaru++
+				d.UsulanNilai += bu.Nilai
 			}
 			d.Usulan = append(d.Usulan, bu)
 		}
@@ -821,10 +833,52 @@ func (h *Handler) itemHapus(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// bayar menerima pembayaran. Pada kunjungan berbayar yang masih punya usulan layanan belum masuk rincian, server
+// menolak (422) dan menampilkan konfirmasi kecuali kasir memilih "masukkan" (usulan diterapkan lalu dibayar atomik)
+// atau "tanpa" dengan kode alasan baku. Pemeriksaan ini tidak bergantung pada JavaScript.
 func (h *Handler) bayar(w http.ResponseWriter, r *http.Request) {
-	h.kasirAksi(w, r, func(vid string, d kasirDetailPage) error {
-		return h.store.Bayar(d.Unit, vid, r.PostFormValue("metode"), h.oleh(r))
-	})
+	vid := r.PathValue("vid")
+	d, ok := h.detailPage(r, vid)
+	if !ok {
+		h.notFound(w, r, "Kunjungan tidak ditemukan pada unit ini.")
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		h.notFound(w, r, "Formulir tidak dapat dibaca.")
+		return
+	}
+	metode := r.PostFormValue("metode")
+	opsi := OpsiBayar{}
+	if d.B.K.Penjamin != "BPJS" && d.B.K.Bayar.Status == "BELUM" && d.UsulanBaru > 0 {
+		pesan := ""
+		switch r.PostFormValue("usulan") {
+		case "masukkan":
+			for _, u := range d.Usulan {
+				opsi.Usulan = append(opsi.Usulan, u.Usulan)
+			}
+		case "tanpa":
+			kode := r.PostFormValue("alasan")
+			if _, sah := LabelAlasanTanpaUsulan(kode); sah {
+				opsi.TanpaUsulan = kode
+			} else {
+				pesan = "Pilih alasan baku untuk membayar tanpa usulan."
+			}
+		default:
+			pesan = "Ada usulan dari layanan yang belum masuk rincian. Masukkan usulan atau bayar tanpa usulan dengan alasan."
+		}
+		if pesan != "" {
+			d.Pesan, d.Konfirmasi, d.Metode, d.Alasan = pesan, true, metode, DaftarAlasanTanpaUsulan
+			h.render(w, http.StatusUnprocessableEntity, "loket_kasir_detail", d)
+			return
+		}
+	}
+	if err := h.store.BayarOpsi(d.Unit, vid, metode, opsi, h.oleh(r)); err != nil {
+		d2, _ := h.detailPage(r, vid)
+		d2.Pesan = capital(err.Error()) + "."
+		h.render(w, http.StatusUnprocessableEntity, "loket_kasir_detail", d2)
+		return
+	}
+	h.redirect(w, r, "/rme/loket/kasir/"+vid)
 }
 
 func (h *Handler) batalKuitansi(w http.ResponseWriter, r *http.Request) {

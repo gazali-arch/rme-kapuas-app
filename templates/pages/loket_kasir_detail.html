@@ -42,6 +42,32 @@
       {{else}}<p class="muted small">Tidak ada order laboratorium atau resep yang ditarik retribusi.</p>{{end}}
     </div>
     {{end}}
+    {{if .Konfirmasi}}
+    <section class="usulan" role="region" aria-labelledby="h-konfirmasi" id="konfirmasi-usulan">
+      <h3 id="h-konfirmasi" class="form-label">{{icon "triangle-alert"}} Usulan belum masuk rincian</h3>
+      <p class="small">Usulan berikut belum ditagih. Bila dibayar sekarang, kuitansi tidak memuatnya dan retribusinya tidak terpungut.</p>
+      <table class="lk-tbl compact">
+        <thead><tr><th>Asal</th><th>Kode</th><th>Uraian</th><th class="r">Jml</th><th class="r">Nilai</th></tr></thead>
+        <tbody>{{range .Usulan}}{{if not .Masuk}}<tr><td class="small">{{.Asal}}</td><td class="mono">{{.Kode}}</td><td>{{.Uraian}}</td><td class="r mono">{{.Kurang}}</td><td class="r mono">{{rupiah .Nilai}}</td></tr>{{end}}{{end}}</tbody>
+        <tfoot><tr><th colspan="4" class="r">Nilai usulan</th><th class="r mono">{{rupiah .UsulanNilai}}</th></tr></tfoot>
+      </table>
+      <form method="post" action="/rme/loket/kasir/{{.B.K.ID}}/bayar" class="inline-form">
+        <input type="hidden" name="metode" value="{{.Metode}}">
+        <input type="hidden" name="usulan" value="masukkan">
+        <button class="btn btn-primary" type="submit">Masukkan usulan lalu bayar</button>
+      </form>
+      <form method="post" action="/rme/loket/kasir/{{.B.K.ID}}/bayar" class="inline-form">
+        <input type="hidden" name="metode" value="{{.Metode}}">
+        <input type="hidden" name="usulan" value="tanpa">
+        <label class="small" for="alasan-tanpa-usulan">Alasan</label>
+        <select class="form-select" id="alasan-tanpa-usulan" name="alasan" required>
+          <option value="">Pilih alasan</option>
+          {{range .Alasan}}<option value="{{.Kode}}">{{.Label}}</option>{{end}}
+        </select>
+        <button class="btn btn-outline" type="submit">Bayar tanpa usulan</button>
+      </form>
+    </section>
+    {{end}}
     {{if not .Final}}
     <form method="post" action="/rme/loket/kasir/{{.B.K.ID}}/item" class="inline-form">
       <label class="small" for="kode">Tambah tarif</label>

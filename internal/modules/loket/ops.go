@@ -266,6 +266,21 @@ func (s *Store) TerapkanUsulan(id string, usulan []Usulan, oleh audit.Pelaku) (i
 		return 0, errors.New("rincian sudah ditutup dan tidak dapat diubah")
 	}
 	baru := salin(k)
+	kode := s.terapkanKe(&baru, usulan)
+	if len(kode) == 0 {
+		return 0, nil
+	}
+	if err := s.simpanKunjungan(baru); err != nil {
+		return 0, err
+	}
+	*k = baru
+	s.catat(oleh, "UPDATE rincian usulan", id)
+	return len(kode), nil
+}
+
+// terapkanKe memasukkan usulan ke salinan kunjungan (tanpa menyimpan) dan mengembalikan kode tarif yang berubah.
+// Baris yang sudah ada dinaikkan hanya sampai jumlah usulan; total dihitung ulang bila ada yang berubah. s.mu dipegang.
+func (s *Store) terapkanKe(baru *Kunjungan, usulan []Usulan) []string {
 	var kode []string
 	for _, u := range usulan {
 		t, ok := s.tarif(u.Kode)
@@ -288,16 +303,10 @@ func (s *Store) TerapkanUsulan(id string, usulan []Usulan, oleh audit.Pelaku) (i
 			kode = append(kode, u.Kode)
 		}
 	}
-	if len(kode) == 0 {
-		return 0, nil
+	if len(kode) > 0 {
+		s.hitung(baru)
 	}
-	s.hitung(&baru)
-	if err := s.simpanKunjungan(baru); err != nil {
-		return 0, err
-	}
-	*k = baru
-	s.catat(oleh, "UPDATE rincian usulan", id)
-	return len(kode), nil
+	return kode
 }
 
 // HapusItem membuang satu baris dari rincian yang belum dibayar (draf, bukan rekam medis).
@@ -340,8 +349,60 @@ func (s *Store) Bayar(u Unit, id, metode string, oleh audit.Pelaku) error {
 	return s.bayar(u, id, metode, nil, oleh)
 }
 
+// AlasanTanpaUsulan adalah kode baku alasan membayar tanpa memasukkan usulan layanan. Tidak ada teks bebas.
+type AlasanTanpaUsulan struct {
+	Kode  string
+	Label string
+}
+
+// DaftarAlasanTanpaUsulan memuat alasan baku yang sah, berurutan seperti pada formulir.
+var DaftarAlasanTanpaUsulan = []AlasanTanpaUsulan{
+	{"OBAT_SENDIRI", "Pasien membawa obat sendiri"},
+	{"PEMERIKSAAN_BATAL", "Pemeriksaan dibatalkan"},
+	{"DITANGGUNG_PROGRAM", "Ditanggung program"},
+	{"LAINNYA", "Lainnya"},
+}
+
+// LabelAlasanTanpaUsulan mengembalikan label alasan baku; ok false bila kode bukan alasan sah.
+func LabelAlasanTanpaUsulan(kode string) (label string, ok bool) {
+	for _, a := range DaftarAlasanTanpaUsulan {
+		if a.Kode == kode {
+			return a.Label, true
+		}
+	}
+	return "", false
+}
+
+// OpsiBayar mengatur perlakuan usulan layanan yang belum masuk rincian saat membayar.
+// Usulan tidak kosong: usulan diterapkan lebih dulu dalam satu penyimpanan yang sama dengan pembayaran.
+// TanpaUsulan berisi kode alasan baku bila kasir sengaja membayar tanpa memasukkan usulan.
+type OpsiBayar struct {
+	Usulan      []Usulan
+	TanpaUsulan string
+}
+
+// BayarOpsi menutup rincian seperti Bayar, dengan perlakuan usulan menurut opsi. Menerapkan usulan lalu membayar
+// bersifat atomik: bila pembayaran gagal, rincian tidak berubah. Usulan dan TanpaUsulan tidak boleh dipakai bersamaan.
+func (s *Store) BayarOpsi(u Unit, id, metode string, opsi OpsiBayar, oleh audit.Pelaku) error {
+	if opsi.TanpaUsulan != "" {
+		if _, ok := LabelAlasanTanpaUsulan(opsi.TanpaUsulan); !ok {
+			return errors.New("alasan bayar tanpa usulan tidak sah")
+		}
+		if len(opsi.Usulan) > 0 {
+			return errors.New("usulan tidak boleh dimasukkan sekaligus dibayar tanpa usulan")
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.bayarOpsi(u, id, metode, nil, opsi, oleh)
+}
+
 // bayar menutup rincian; dipungut berisi titik dan nama nakes bila retribusi dipungut di Pustu. s.mu dipegang.
 func (s *Store) bayar(u Unit, id, metode string, dipungut []string, oleh audit.Pelaku) error {
+	return s.bayarOpsi(u, id, metode, dipungut, OpsiBayar{}, oleh)
+}
+
+func (s *Store) bayarOpsi(u Unit, id, metode string, dipungut []string, opsi OpsiBayar, oleh audit.Pelaku) error {
 	k, ok := s.kunjungan[id]
 	if !ok {
 		return errors.New("kunjungan tidak ditemukan")
@@ -354,6 +415,15 @@ func (s *Store) bayar(u Unit, id, metode string, dipungut []string, oleh audit.P
 	}
 	now := s.Now()
 	baru := salin(k)
+	diterapkan := 0
+	if len(opsi.Usulan) > 0 {
+		diterapkan = len(s.terapkanKe(&baru, opsi.Usulan))
+	}
+	baru.Bayar.TanpaUsulan = opsi.TanpaUsulan
+	penanda := ""
+	if opsi.TanpaUsulan != "" {
+		penanda = " tanpa usulan " + opsi.TanpaUsulan
+	}
 	if baru.Bayar.Total == 0 {
 		baru.Bayar.Status = "TANPA_RETRIBUSI"
 		baru.Bayar.Metode = "-"
@@ -362,7 +432,10 @@ func (s *Store) bayar(u Unit, id, metode string, dipungut []string, oleh audit.P
 			return err
 		}
 		*k = baru
-		s.catat(oleh, "UPDATE pembayaran", id+" tanpa retribusi")
+		if diterapkan > 0 {
+			s.catat(oleh, "UPDATE rincian usulan", id)
+		}
+		s.catat(oleh, "UPDATE pembayaran", id+" tanpa retribusi"+penanda)
 		return nil
 	}
 	kunci := u.ID + "|" + now.Format("200601")
@@ -379,7 +452,10 @@ func (s *Store) bayar(u Unit, id, metode string, dipungut []string, oleh audit.P
 		return err
 	}
 	*k = baru
-	s.catat(oleh, "UPDATE pembayaran", id+" "+k.Bayar.NoKuitansi)
+	if diterapkan > 0 {
+		s.catat(oleh, "UPDATE rincian usulan", id)
+	}
+	s.catat(oleh, "UPDATE pembayaran", id+" "+k.Bayar.NoKuitansi+penanda)
 	return nil
 }
 
@@ -424,6 +500,7 @@ func (s *Store) BatalkanKuitansi(u Unit, id, alasan string, oleh audit.Pelaku) e
 	baru.Bayar.Metode = ""
 	baru.Bayar.Dibayar = time.Time{}
 	baru.Bayar.DipungutDi, baru.Bayar.DipungutOl = "", ""
+	baru.Bayar.TanpaUsulan = ""
 	if err := s.simpanKunjungan(baru); err != nil {
 		return err
 	}

@@ -23,6 +23,16 @@ type RekapHarian struct {
 	Tarif      []TarifRekap
 	Kuitansi   []KuitansiRekap
 	Batal      []KuitansiBatalRekap
+	// TanpaUsulan menghitung pembayaran hari itu yang sengaja melewati usulan layanan, per kode alasan baku.
+	TanpaUsulan []TanpaUsulanRekap
+}
+
+// TanpaUsulanRekap adalah jumlah pembayaran tanpa usulan dan total rupiahnya untuk satu alasan baku.
+type TanpaUsulanRekap struct {
+	Kode   string
+	Label  string
+	Jumlah int
+	Total  int
 }
 
 type StatusRekap struct {
@@ -72,6 +82,11 @@ func (s *Store) Rekap(u Unit, tanggal time.Time) RekapHarian {
 		Kunjungan: make([]StatusRekap, 0, len(statusRekap)),
 		Metode:    []MetodeRekap{{Metode: "Tunai"}, {Metode: "QRIS (simulasi)"}},
 	}
+	tanpaIndex := make(map[string]int, len(DaftarAlasanTanpaUsulan))
+	for i, a := range DaftarAlasanTanpaUsulan {
+		r.TanpaUsulan = append(r.TanpaUsulan, TanpaUsulanRekap{Kode: a.Kode, Label: a.Label})
+		tanpaIndex[a.Kode] = i
+	}
 	statusIndex := make(map[string]int, len(statusRekap))
 	for i, status := range statusRekap {
 		r.Kunjungan = append(r.Kunjungan, StatusRekap{Status: status})
@@ -119,6 +134,11 @@ func (s *Store) Rekap(u Unit, tanggal time.Time) RekapHarian {
 			}
 		}
 		bayar := k.Bayar
+		if i, ok := tanpaIndex[bayar.TanpaUsulan]; ok && (bayar.Status == "LUNAS" || bayar.Status == "TANPA_RETRIBUSI") &&
+			!bayar.Dibayar.IsZero() && bayar.Dibayar.In(WIB).Format("2006-01-02") == tgl {
+			r.TanpaUsulan[i].Jumlah++
+			r.TanpaUsulan[i].Total += bayar.Total
+		}
 		if bayar.Status != "LUNAS" || bayar.Dibayar.IsZero() || bayar.Dibayar.In(WIB).Format("2006-01-02") != tgl {
 			continue
 		}
@@ -227,6 +247,12 @@ func buatRekapXLSX(r RekapHarian) ([]byte, error) {
 		return nil, err
 	}
 	row++
+	for _, t := range r.TanpaUsulan {
+		if err := tulisBarisRekap(f, "Ringkasan", row, []string{"Bayar tanpa usulan", t.Kode}, []int{t.Jumlah, t.Total}); err != nil {
+			return nil, err
+		}
+		row++
+	}
 	if err := tulisBarisRekap(f, "Ringkasan", row, []string{"Dasar tanggal", "Status kunjungan: tanggal daftar; penerimaan dan kuitansi: tanggal pembayaran"}, []int{0, 0}); err != nil {
 		return nil, err
 	}
