@@ -7,7 +7,7 @@ import (
 
 func kosongkanEnv(t *testing.T) {
 	t.Helper()
-	for _, k := range []string{"APP_ENV", "APP_TOTP_KEY", "DATABASE_URL", "APP_TOTP", "APP_DOKUMEN_KEY", "APP_BRIDGING_KEY"} {
+	for _, k := range []string{"APP_ENV", "APP_TOTP_KEY", "DATABASE_URL", "APP_TOTP", "APP_DOKUMEN_KEY", "APP_BRIDGING_KEY", "APP_DEMO_PASSWORD"} {
 		t.Setenv(k, "")
 	}
 }

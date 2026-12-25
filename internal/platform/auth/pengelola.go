@@ -106,6 +106,9 @@ func (p *Pengelola) Buat(ctx context.Context, oleh audit.Pelaku, facilityID, use
 	if !peranBoleh(peran) {
 		return "", ErrPeranTidakBoleh
 	}
+	if err := ValidasiPenugasan(peran, facilityID); err != nil {
+		return "", err
+	}
 	sandi, err := SandiSementara()
 	if err != nil {
 		return "", err
@@ -153,6 +156,9 @@ func (p *Pengelola) Buat(ctx context.Context, oleh audit.Pelaku, facilityID, use
 func (p *Pengelola) TugaskanPeran(ctx context.Context, oleh audit.Pelaku, facilityID, username, peran string) error {
 	if !peranBoleh(peran) {
 		return ErrPeranTidakBoleh
+	}
+	if err := ValidasiPenugasan(peran, facilityID); err != nil {
+		return err
 	}
 	return p.tx(ctx, func(tx pgx.Tx) error {
 		id, _, _, err := akunDiUnit(ctx, tx, oleh, username, facilityID)
