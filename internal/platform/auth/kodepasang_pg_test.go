@@ -67,7 +67,7 @@ func TestPostgresKodePasang(t *testing.T) {
 	}
 
 	// Kode baru menggantikan: hanya satu aktif per akun; kode lama tidak lagi dikenali.
-	_, _, err := TerbitkanKodePasang(ctx, pool, h, k, "kapus.kode", "tim-it", t0)
+	kode2, _, err := TerbitkanKodePasang(ctx, pool, h, k, "kapus.kode", "tim-it", t0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestPostgresKodePasang(t *testing.T) {
 		t.Fatalf("setelah penerbitan serentak: aktif=%d sukses=%d err=%v; mau tepat 1 aktif dan minimal 1 sukses", aktif, sukses.Load(), err)
 	}
 	// Kode untuk uji berikutnya diterbitkan ulang agar hash cocok dengan kode2.
-	_, _, err = TerbitkanKodePasang(ctx, pool, h, k, "kapus.kode", "tim-it", t0)
+	kode2, _, err = TerbitkanKodePasang(ctx, pool, h, k, "kapus.kode", "tim-it", t0)
 	if err != nil {
 		t.Fatal(err)
 	}
