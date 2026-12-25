@@ -41,6 +41,7 @@ func TestAmanSelLabkesda(t *testing.T) {
 		{"Glukosa", "Glukosa"},
 		{"=1+1", "'=1+1"},
 		{" =1+1", "' =1+1"},
+		{"\u00a0=1", "'\u00a0=1"},
 		{"\n=CMD", "'\n=CMD"},
 		{"\r+1", "'\r+1"},
 		{"\t=1", "'\t=1"},
@@ -61,7 +62,7 @@ func TestRekapBulananDanXLSXLabkesda(t *testing.T) {
 	lab := sesi(PeranLab, UnitLabkesda)
 	pkm := sesi(PeranLab, "pkm-mantangai")
 	olehLab := audit.Pelaku{UserID: "u-lab", Peran: PeranLab, FacilityID: UnitLabkesda}
-	bulan := b.lk.Now().Format("2006-01")
+	bulan := b.lk.Now().In(loket.WIB).Format("2006-01")
 
 	// 1. RBAC: analis Puskesmas ditolak 403.
 	for _, path := range []string{"/labkesda/rekap", "/labkesda/rekap/ekspor.xlsx"} {
@@ -223,7 +224,7 @@ func TestRekapXLSXAuditGagalTertutup(t *testing.T) {
 	mux := http.NewServeMux()
 	h.Routes(mux)
 
-	bulan := b.lk.Now().Format("2006-01")
+	bulan := b.lk.Now().In(loket.WIB).Format("2006-01")
 	req := httptest.NewRequest(http.MethodGet, "/labkesda/rekap/ekspor.xlsx?bulan="+bulan, nil)
 	req = req.WithContext(auth.WithSession(req.Context(), *sesi(PeranLab, UnitLabkesda)))
 	rec := httptest.NewRecorder()

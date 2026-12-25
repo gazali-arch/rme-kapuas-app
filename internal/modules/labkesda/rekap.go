@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/xuri/excelize/v2"
 
@@ -188,9 +189,11 @@ func (h *Handler) hitungRekapBulanan(ctx context.Context, bulan string) (RekapBu
 	return out, dariDB, nil
 }
 
-// amanSel menetralkan awalan pemicu rumus spreadsheet (= + - @ tab CR LF) termasuk setelah spasi ASCII di depan.
+// amanSel menetralkan awalan pemicu rumus spreadsheet (= + - @ tab CR LF) termasuk setelah spasi ASCII/Unicode di depan.
 func amanSel(s string) string {
-	t := strings.TrimLeft(s, " ")
+	t := strings.TrimLeftFunc(s, func(r rune) bool {
+		return unicode.IsSpace(r) && r != '\t' && r != '\r' && r != '\n'
+	})
 	if t != "" && strings.ContainsRune("=+-@\t\r\n", rune(t[0])) {
 		return "'" + s
 	}
@@ -395,7 +398,7 @@ func (h *Handler) rekapXLSX(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.Audit != nil {
-		if err := audit.CatatKeras(r.Context(), h.Audit, h.oleh(r), "EXPORT_DATA rekap Labkesda", bulan, now); err != nil {
+		if err := audit.CatatKeras(context.WithoutCancel(r.Context()), h.Audit, h.oleh(r), "EXPORT_DATA rekap Labkesda", bulan, now); err != nil {
 			log.Printf("labkesda ekspor rekap batal karena gagal catat jejak: %v", err)
 			http.Error(w, audit.PesanGagalKeras, http.StatusInternalServerError)
 			return
