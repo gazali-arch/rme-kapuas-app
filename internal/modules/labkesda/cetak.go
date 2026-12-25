@@ -32,7 +32,7 @@ func (h *Handler) catatCetak(ctx context.Context, w http.ResponseWriter, oleh au
 		h.lk.Catat(oleh, aksi, target)
 		return true
 	}
-	if err := audit.CatatKeras(ctx, h.Audit, oleh, aksi, target, h.lk.Now()); err != nil {
+	if err := audit.CatatKeras(context.WithoutCancel(ctx), h.Audit, oleh, aksi, target, h.lk.Now()); err != nil {
 		log.Printf("labkesda cetak batal karena gagal catat jejak: %v", err)
 		http.Error(w, audit.PesanGagalKeras, http.StatusInternalServerError)
 		return false
