@@ -20,6 +20,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
@@ -383,7 +384,8 @@ func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
 			{"Kegiatan dan perlengkapan", "-", "Belum dibuat"},
 		}
 	case "jejak":
-		d.Jejak = h.store.Jejak(d.Unit.ID, 30)
+		// Entri lama masih memuat kode ICD-10, KFA, dan No. RM pada aksi/target; samarkan saat tampil (entri tersimpan tidak diubah).
+		d.Jejak = audit.SamarkanDaftar(h.store.Jejak(d.Unit.ID, 30))
 	case "bridging":
 		d.Gagal = []Bridging{
 			{"09.14", "Encounter SATUSEHAT", "ID IHS pasien belum ada (contoh)", "Perbaiki data pasien lalu Kirim Ulang"},

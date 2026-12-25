@@ -260,7 +260,7 @@ func (s *Store) TambahPasien(p Pasien, oleh audit.Pelaku) (Pasien, error) {
 		return Pasien{}, err
 	}
 	s.pasien[p.ID] = &p
-	s.catat(oleh, "CREATE pasien", p.NoRM)
+	s.catat(oleh, "CREATE pasien", p.ID)
 	return p, nil
 }
 
@@ -400,7 +400,7 @@ func (s *Store) daftarKunjungan(u Unit, pasienID, poliKode, nakes, penjamin, jen
 	}
 	s.kunjungan[k.ID] = k
 	s.urutan = append(s.urutan, k.ID)
-	target := k.ID + " " + k.Nomor + " (" + p.NoRM + ")"
+	target := k.ID + " " + k.Nomor
 	if !ps.Kosong() {
 		target += " " + ps.KodeAudit() // hanya kode baku, bukan isian bebas
 	}

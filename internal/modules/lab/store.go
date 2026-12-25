@@ -302,7 +302,7 @@ func (s *Store) TerimaHasilRujukan(ctx context.Context, vid, kode string, nilai 
 		return err
 	}
 	s.hasil[vid] = h
-	s.rj.Lk.Catat(audit.Sebagai("labkesda"), "SIGN hasil lab rujukan", vid+" "+kode)
+	s.rj.Lk.Catat(audit.Sebagai("labkesda"), "SIGN hasil lab rujukan", vid)
 	return nil
 }
 
