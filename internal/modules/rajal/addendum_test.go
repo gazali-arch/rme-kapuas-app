@@ -478,6 +478,25 @@ func TestAddendumKirimUlangTokenSama(t *testing.T) {
 		if len(m.baris()) != 1 || len(s.Addenda(vid)) != 1 {
 			t.Errorf("setelah coba lagi: database %d, memori %d; want 1 dan 1", len(m.baris()), len(s.Addenda(vid)))
 		}
+		// Jejak CREATE tertulis tepat sekali, walau kiriman pertama tidak sempat mencatatnya.
+		hitung := func() int {
+			n := 0
+			for _, e := range lk.Jejak("pkm-mantangai", 500) {
+				if e.Aksi == "CREATE addendum" && e.Target == vid {
+					n++
+				}
+			}
+			return n
+		}
+		if n := hitung(); n != 1 {
+			t.Errorf("jejak CREATE addendum = %d setelah coba lagi, want 1", n)
+		}
+		if _, err := s.TambahAddendum(a, dokterUji, nil); err != nil {
+			t.Fatal(err)
+		}
+		if n := hitung(); n != 1 {
+			t.Errorf("jejak CREATE addendum = %d setelah kiriman ketiga, want tetap 1", n)
+		}
 	})
 }
 

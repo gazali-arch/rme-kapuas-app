@@ -240,20 +240,22 @@ func (s *Store) pasangAddendumLocked(p any, daftar []Addendum) {
 }
 
 // sisipLocked menambah addendum ke memori menurut urutan ID (urutan DB), dan mengabaikannya bila ID sudah ada.
-func (s *Store) sisipLocked(a Addendum) {
+// sisipLocked menyisipkan a berurutan ID dan melaporkan apakah a baru bagi memori (belum ada sebelumnya).
+func (s *Store) sisipLocked(a Addendum) bool {
 	if s.add == nil {
 		s.add = map[string][]Addendum{}
 	}
 	d := s.add[a.VID]
 	i := sort.Search(len(d), func(i int) bool { return d[i].ID >= a.ID })
 	if i < len(d) && d[i].ID == a.ID {
-		return
+		return false
 	}
 	d = append(d, Addendum{})
 	copy(d[i+1:], d[i:])
 	d[i] = a
 	s.add[a.VID] = d
 	s.addSeq = max(s.addSeq, a.ID)
+	return true
 }
 
 // Addenda mengembalikan salinan addendum satu kunjungan, berurutan waktu (terlama dulu).
@@ -328,9 +330,11 @@ func (s *Store) TambahAddendum(a Addendum, oleh audit.Pelaku, izin IzinHIV) (Add
 	}
 	tersimpan.Waktu = tersimpan.Waktu.In(loket.WIB)
 	s.mu.Lock()
-	s.sisipLocked(tersimpan)
+	baruDiMemori := s.sisipLocked(tersimpan)
 	s.mu.Unlock()
-	if baru {
+	// Dicatat juga bila baris sudah ada di DB tetapi belum di memori: kiriman pertama tersimpan lalu batas waktu habis
+	// (pengguna menerima 503), sehingga jejak CREATE belum pernah ditulis. Kiriman ulang yang sudah tampil tidak dicatat lagi.
+	if baru || baruDiMemori {
 		s.Lk.Catat(oleh, "CREATE addendum", a.VID)
 	}
 	return tersimpan, nil
@@ -481,7 +485,13 @@ type CekArsipKunjungan interface {
 // dari JendelaMuat) pada unit aktif dijawab dengan pesan yang jelas, bukan "tidak ditemukan". Selebihnya lewat jaga.
 func (h *Handler) addendumRute(w http.ResponseWriter, r *http.Request) {
 	vid := r.PathValue("vid")
-	if _, ada := h.s.Lk.KunjunganByID(vid); !ada && h.diArsipUnit(r, vid) {
+	// Keberadaan kunjungan arsip hanya diungkap kepada peran pemeriksa (tanpa sesi: uji unit, peran cadangan).
+	peran := peranCadangan
+	if sess, ok := auth.FromContext(r.Context()); ok {
+		peran = sess.Aktif.Peran
+	}
+	bolehPeriksa := auth.Boleh(peran, auth.IzinPeriksa)
+	if _, ada := h.s.Lk.KunjunganByID(vid); !ada && bolehPeriksa && h.diArsipUnit(r, vid) {
 		h.kosong(w, r, http.StatusUnprocessableEntity, pesanAddendumArsip)
 		return
 	}
