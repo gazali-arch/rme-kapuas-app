@@ -4,16 +4,22 @@
 <section class="card" aria-labelledby="h-f10">
   <h2 id="h-f10">Formulir 10 · Laporan Bulanan Pelayanan Puskesmas <span class="muted small">· {{.Lingkup.Label}} · {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
   {{if .Kunci.Status}}<p class="small">{{template "status_tutup" .Kunci}}{{if ne .Kunci.Status "LIVE_DRAFT"}} <span class="muted">Laporan sudah dikunci; isian Puskesmas tidak dapat diubah.</span>{{end}}</p>{{end}}
+  <p class="small">{{if .Nav.Berjalan}}<span class="chip st-wait">Bulan berjalan (sementara)</span> <a href="/rme/laporan/formulir-10?bulan={{.Nav.BulanLalu}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">Lihat bulan lalu</a>{{else}}{{if eq .Nav.Sumber "tiada"}}<span class="chip">Belum tersedia</span>{{else}}<span class="chip">Bulan lalu atau sebelumnya</span>{{end}} <a href="/rme/laporan/formulir-10?bulan={{.Nav.BulanBerjalan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">Lihat bulan berjalan</a>{{end}}</p>
+  {{if .Nav.Ditolak}}<p class="form-note warn" role="status">Bulan yang diminta tidak dikenal atau belum tiba, jadi yang ditampilkan {{.Periode}}.</p>{{end}}
+  {{if .Nav.DataDiBerjalan}}<p class="form-note" role="status">{{icon "info"}} Data bulan ini ada di bulan berjalan. <a href="/rme/laporan/formulir-10?bulan={{.Nav.BulanBerjalan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">Lihat bulan berjalan</a></p>{{end}}
   <form class="inline-form" method="get" action="/rme/laporan/formulir-10">
     <label class="small" for="bulan">Bulan</label>
     <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
     {{template "lingkup_pilih" .}}
     <button class="btn btn-outline" type="submit">Tampilkan</button>
-    <a class="btn btn-primary" href="/rme/laporan/formulir-10.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+    {{if eq .Nav.Sumber "memori"}}<a class="btn btn-primary" href="/rme/laporan/formulir-10.xlsx?bulan={{.Bulan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>{{end}}
   </form>
+  {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+  {{if eq .Nav.Sumber "tiada"}}
+  <div class="empty">{{icon "calendar-days"}}<p>Data Formulir 10 untuk {{.Periode}} belum tersedia.</p><a class="btn btn-outline" href="/rme/laporan/formulir-10?bulan={{.Nav.BulanBerjalan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">Lihat bulan berjalan</a></div>
+  {{else}}
   <p class="muted small"><span class="num">{{.Otomatis}}</span> baris dihitung otomatis dari RME; <span class="num">{{.Isian}}</span> baris belum tercatat di RME dan diisi Puskesmas (kosong di Excel bila belum diisi).
     Kunjungan baru: kunjungan pertama pasien di Puskesmas ini pada tahun berjalan. Klik tanda <span class="isian-tanya">?</span> di samping baris untuk definisi operasional (Tabel 10 PMK 31/2019). Data klinis (rujukan, resep, laboratorium, tindakan) hanya dari pemeriksaan yang sudah selesai.</p>
-  {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
   {{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
   {{if .BolehIsi}}<p class="small">Isian Puskesmas terisi <span class="num">{{.Terisi}}</span> dari <span class="num">{{.Isian}}</span> baris. Kosongkan kolom bila datanya belum ada; angka nol tulis 0.</p>
   <form method="post" action="/rme/laporan/formulir-10/isian"><input type="hidden" name="bulan" value="{{.Bulan}}">{{else if .Isian}}<p class="muted small">Isian Puskesmas hanya dapat diisi Kapus, Admin, atau PJ Klaster pada lingkup Puskesmas. {{if eq .Lingkup.Kode "kab"}}Lingkup kabupaten menjumlahkan isian semua Puskesmas.{{else if .Lingkup.Kode}}Isian tidak terpilah per desa.{{end}}</p>{{end}}
@@ -29,5 +35,6 @@
       <td class="small">{{.Satuan}}</td></tr>{{end}}{{end}}</tbody>
   </table></div></details>{{end}}
   {{if .BolehIsi}}<div class="row-actions"><button class="btn btn-primary" type="submit">Simpan isian Puskesmas</button></div></form>{{end}}
+  {{end}}
 </section>
 {{end}}

@@ -8,7 +8,7 @@
     <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
     {{template "lingkup_pilih" .}}
     <button class="btn btn-outline" type="submit">Tampilkan</button>
-    <a class="btn btn-primary" href="/rme/laporan/formulir-5.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+    <a class="btn btn-primary" href="/rme/laporan/formulir-5.xlsx?bulan={{.Bulan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
   </form>
   <p class="muted small">Hasil imunisasi dari Kunjungan Sehat yang sudah selesai, per {{if .Kab}}Puskesmas{{else}}desa wilayah kerja{{end}} (L+P; Excel memuat L, P, dan Jml): bayi 0–11 bulan, lanjutan Baduta 18–24 bulan, dan Td pada WUS (perempuan 15–39 tahun).
     Imunisasi Dasar Lengkap dihitung saat bayi mendapat Campak/MR dan riwayatnya sudah lengkap. Kolom sasaran (bayi, surviving infant, Baduta, WUS) dari tabel sasaran KMK 920/2025 untuk tahun laporan (tersedia 2027–2030); tanda – berarti belum ada datanya, termasuk sasaran Baduta karena KMK tidak memuat kelompok anak 18–24 bulan.</p>

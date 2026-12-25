@@ -8,7 +8,7 @@
     <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
     {{template "lingkup_pilih" .}}
     <button class="btn btn-outline" type="submit">Tampilkan</button>
-    <a class="btn btn-primary" href="/rme/laporan/formulir-15.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+    <a class="btn btn-primary" href="/rme/laporan/formulir-15.xlsx?bulan={{.Bulan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
   </form>
   <p class="form-note small" role="note">{{icon "info"}} Formulir ini memuat data per orang sesuai lampiran Permenkes 31/2019. {{if .Penuh}}Identitas ditampilkan lengkap untuk peran Anda; jangan dibagikan di luar keperluan pelaporan.{{else}}Nama, NIK, dan alamat disamarkan untuk peran atau lingkup ini.{{end}} Setiap tampilan dan unduhan tercatat di jejak aktivitas.</p>
   <p class="muted small">Sumber: pemeriksaan selesai dengan cara keluar "Meninggal". Sebab dasar kematian diambil dari diagnosis utama.</p>

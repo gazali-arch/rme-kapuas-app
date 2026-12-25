@@ -34,7 +34,7 @@
     <select class="form-select" id="periode" name="periode">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Per}}selected{{end}}>{{.Label}}</option>{{end}}</select>
     {{if gt (len .Lingkups) 1}}{{template "lingkup_pilih" .}}{{end}}
     <button class="btn btn-outline" type="submit">Tampilkan</button>
-    <a class="btn btn-primary" href="{{.F.Rute}}.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+    <a class="btn btn-primary" href="{{.F.Rute}}.xlsx?periode={{.Per}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
   </form>
   <p class="muted small">Data formulir ini belum tercatat di RME, sehingga diisi Puskesmas (baris bertanda Otomatis dibaca dari data berversi). {{if eq .F.Bagian "klaster"}}Susunan kolom mengikuti format laporan Dinkes Kab. Kapuas; kolom sasaran dibaca dari tabel sasaran KMK 920/2025 untuk tahun laporan (tersedia 2027–2030){{else}}Pengisian mengikuti definisi operasional pada Tata Cara Pengisian Lampiran Permenkes 31/2019{{end}} (klik tanda <span class="isian-tanya">?</span> di samping baris). Kolom bertanda abu-abu dihitung otomatis. Kosongkan kolom bila datanya belum ada; angka nol tulis 0.{{if .BolehIsi}} <strong>Cara mengisi:</strong> klik judul bagian untuk membukanya, ketik angka atau pilih jawaban, lalu tekan <em>Simpan isian Puskesmas</em> di bawah. Isian yang sudah disimpan dapat diubah kapan saja selama laporan belum ditutup buku.{{end}}</p>
   {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}

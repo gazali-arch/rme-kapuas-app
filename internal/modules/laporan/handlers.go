@@ -218,6 +218,8 @@ type lb1Page struct {
 	TotalBaru [2]int
 	TotalLama [2]int
 	Pilihan   []struct{ Nilai, Label string }
+	Nav       NavBulan
+	Resmi     *ResmiF11 // Formulir 11 dari snapshot tutup buku (bulan di luar jendela memori)
 }
 
 // kesakitan menampilkan formulir kesakitan (Formulir 11 atau 13).
@@ -226,13 +228,27 @@ func (h *Handler) kesakitan(pilih func() FormKesakitan) http.HandlerFunc {
 		f := pilih()
 		b := h.base(r, f.Kode+" "+f.Judul)
 		b.Tab = BagianPMK
-		awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
+		lk, lks := h.lingkup(r, b.Unit)
+		p := h.pilihPeriode(r.URL.Query().Get("bulan"), b.Now, BawaanLalu, f.Kode == "Formulir 11", b.Unit, lk)
+		awal := p.Awal
 		d := lb1Page{pageBase: b, F: f, Kelompok: f.Kelompok, Bulan: awal.Format("2006-01"), Periode: periode(awal),
 			Berjalan: awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), Sembunyi: r.URL.Query().Get("sembunyi") == "1"}
-		d.Pilihan = h.pilihanBulan(b.Now)
-		d.Lingkup, d.Lingkups = h.lingkup(r, b.Unit)
+		d.Lingkup, d.Lingkups = lk, lks
+		d.Pilihan = h.pilihanBulanPeriode(b.Now, b.Unit, lk, p, f.Kode == "Formulir 11")
 		d.Kueri = kueri(d.Bulan, d.Lingkup)
+		d.Nav = navBulan(p, b.Now)
+		switch p.Sumber {
+		case SumberTiada:
+			h.renderLB1(w, d)
+			return
+		case SumberSnapshot:
+			rs := ResmiDariSnapshot(p.Kunci.Isi, f.Daftar)
+			d.Resmi, d.Kunci = &rs, p.Kunci
+			h.renderLB1(w, d)
+			return
+		}
 		d.L = h.HitungForm(f, d.Lingkup, awal)
+		d.Nav.DataDiBerjalan = h.dataDiBulanBerjalan(lk, awal, b.Now)
 		if d.Lingkup.Kode == "" {
 			d.Kunci = h.StatusPeriode(r.Context(), b.Unit, awal, b.Now)
 			if d.Kunci.Status != StatusDraft && f.Kode == "Formulir 11" {
@@ -249,10 +265,14 @@ func (h *Handler) kesakitan(pilih func() FormKesakitan) http.HandlerFunc {
 			d.Tampil = tanpaNol(d.L.Baris)
 		}
 		d.Grup = SusunKelompokLB1(d.Tampil)
-		if err := h.r.Render(w, http.StatusOK, "laporan_lb1", "layout", d); err != nil {
-			log.Printf("render laporan_lb1: %v", err)
-			http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
-		}
+		h.renderLB1(w, d)
+	}
+}
+
+func (h *Handler) renderLB1(w http.ResponseWriter, d lb1Page) {
+	if err := h.r.Render(w, http.StatusOK, "laporan_lb1", "layout", d); err != nil {
+		log.Printf("render laporan_lb1: %v", err)
+		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
 	}
 }
 
@@ -274,8 +294,12 @@ func (h *Handler) kesakitanXLSX(pilih func() FormKesakitan) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		f := pilih()
 		b := h.base(r, f.Kode)
-		awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
 		lk, _ := h.lingkup(r, b.Unit)
+		p := h.pilihPeriode(r.URL.Query().Get("bulan"), b.Now, BawaanLalu, f.Kode == "Formulir 11", b.Unit, lk)
+		if tolakUnduh(w, p) {
+			return
+		}
+		awal := p.Awal
 		data, err := BuatXLSXForm(f, lk.Label, periode(awal), awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), h.HitungForm(f, lk, awal))
 		if err != nil {
 			log.Printf("%s xlsx: %v", f.Kode, err)
@@ -427,6 +451,7 @@ type sepuluhPage struct {
 	Periode  string
 	Berjalan bool
 	Pilihan  []struct{ Nilai, Label string }
+	Nav      NavBulan
 }
 
 func (h *Handler) peringkat(lk Lingkup, awal time.Time) ([]BarisPeringkat, reporting.LB1) {
@@ -440,12 +465,14 @@ func (h *Handler) peringkat(lk Lingkup, awal time.Time) ([]BarisPeringkat, repor
 	return out, l
 }
 
-func (h *Handler) pilihanBulan(now time.Time) []struct{ Nilai, Label string } {
-	awalIni := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loket.WIB)
-	var out []struct{ Nilai, Label string }
+// pilihanBulan menyusun JendelaBulan bulan terakhir. Bulan berjalan diberi label "sementara" dan bulan lalu diberi
+// label "bulan lalu" agar petugas tahu mana angka final dan mana yang masih bergerak.
+func (h *Handler) pilihanBulan(now time.Time) []PilihanBulan {
+	awalIni := awalBulanIni(now)
+	var out []PilihanBulan
 	for i := 0; i < JendelaBulan; i++ {
 		t := awalIni.AddDate(0, -i, 0)
-		out = append(out, struct{ Nilai, Label string }{t.Format("2006-01"), periode(t)})
+		out = append(out, PilihanBulan{t.Format("2006-01"), labelBulan(t, now)})
 	}
 	return out
 }
@@ -454,14 +481,20 @@ func (h *Handler) pilihanBulan(now time.Time) []struct{ Nilai, Label string } {
 func (h *Handler) sepuluhBesar(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "Formulir 14 Laporan Bulanan Kesakitan Terbanyak")
 	b.Tab = BagianPMK
-	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
-	d := sepuluhPage{pageBase: b, Bulan: awal.Format("2006-01"), Periode: periode(awal), Pilihan: h.pilihanBulan(b.Now),
+	lk, lks := h.lingkup(r, b.Unit)
+	p := h.pilihPeriode(r.URL.Query().Get("bulan"), b.Now, BawaanLalu, false, b.Unit, lk)
+	awal := p.Awal
+	d := sepuluhPage{pageBase: b, Bulan: awal.Format("2006-01"), Periode: periode(awal), Pilihan: h.pilihanBulanPeriode(b.Now, b.Unit, lk, p, false),
 		Berjalan: awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year()}
-	var l reporting.LB1
-	d.Lingkup, d.Lingkups = h.lingkup(r, b.Unit)
+	d.Lingkup, d.Lingkups = lk, lks
 	d.Kueri = kueri(d.Bulan, d.Lingkup)
-	d.Baris, l = h.peringkat(d.Lingkup, awal)
-	d.Total, d.BlokZ = reporting.TotalKasus(l), l.BlokZ
+	d.Nav = navBulan(p, b.Now)
+	if p.Sumber == SumberMemori {
+		var l reporting.LB1
+		d.Baris, l = h.peringkat(d.Lingkup, awal)
+		d.Total, d.BlokZ = reporting.TotalKasus(l), l.BlokZ
+		d.Nav.DataDiBerjalan = h.dataDiBulanBerjalan(lk, awal, b.Now)
+	}
 	if err := h.r.Render(w, http.StatusOK, "laporan_sepuluh", "layout", d); err != nil {
 		log.Printf("render laporan_sepuluh: %v", err)
 		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
@@ -470,8 +503,12 @@ func (h *Handler) sepuluhBesar(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) sepuluhBesarXLSX(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "Formulir 14")
-	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
 	lk, _ := h.lingkup(r, b.Unit)
+	p := h.pilihPeriode(r.URL.Query().Get("bulan"), b.Now, BawaanLalu, false, b.Unit, lk)
+	if tolakUnduh(w, p) {
+		return
+	}
+	awal := p.Awal
 	baris, l := h.peringkat(lk, awal)
 	data, err := BuatXLSXSepuluh(lk.Label, periode(awal), awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), baris, reporting.TotalKasus(l))
 	if err != nil {
