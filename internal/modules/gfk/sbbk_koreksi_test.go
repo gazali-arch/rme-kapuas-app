@@ -1,6 +1,7 @@
 package gfk
 
 import (
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"net/http"
 	"net/url"
 	"strings"
@@ -25,9 +26,12 @@ func TestHTTPSBBKKoreksiDanValidasi(t *testing.T) {
 	if code, _, _ := b.post(t, "/gfk/sbbk/koreksi", url.Values{"nomor": {"SBBK/PALSU/9999/0001"}, "alasan": {"alasan valid"}}); code != http.StatusNotFound {
 		t.Errorf("koreksi nomor palsu = %d, want 404", code)
 	}
-	// Alasan terlalu pendek -> 422.
-	if code, body, _ := b.post(t, "/gfk/sbbk/koreksi", url.Values{"nomor": {nomor}, "alasan": {"ab"}}); code != http.StatusUnprocessableEntity || !strings.Contains(body, "minimal 5 huruf") {
-		t.Errorf("koreksi alasan pendek = %d, want 422", code)
+	// Alasan terlalu pendek -> 422, panel tetap terbuka dan alasan tetap terisi.
+	if code, body, _ := b.post(t, "/gfk/sbbk/koreksi", url.Values{"nomor": {nomor}, "alasan": {"ab"}}); code != http.StatusUnprocessableEntity ||
+		!strings.Contains(body, "minimal 5 huruf") ||
+		!strings.Contains(body, `value="ab"`) ||
+		!strings.Contains(body, `class="stok-aksi no-print" open`) {
+		t.Errorf("koreksi alasan pendek = %d, want 422 dengan alasan ab dan panel open", code)
 	}
 	// Koreksi sah -> 303 & stok GFK kembali utuh.
 	code, _, h = b.post(t, "/gfk/sbbk/koreksi", url.Values{"nomor": {nomor}, "alasan": {"salah pilih puskesmas tujuan"}})
@@ -39,7 +43,11 @@ func TestHTTPSBBKKoreksiDanValidasi(t *testing.T) {
 	}
 	// Halaman cetak menampilkan status dikoreksi dan bebas data pasien.
 	code, bodyCetak, _ := b.get(t, h.Get("Location"))
-	if code != http.StatusOK || !strings.Contains(bodyCetak, "telah dikoreksi / dibatalkan") || !strings.Contains(bodyCetak, "SBBK-KOR/GFK/") {
+	if code != http.StatusOK ||
+		!strings.Contains(bodyCetak, "DIBATALKAN / DIKOREKSI") ||
+		!strings.Contains(bodyCetak, "telah dikoreksi / dibatalkan") ||
+		!strings.Contains(bodyCetak, "SBBK-KOR/GFK/") ||
+		!strings.Contains(bodyCetak, "salinan PDF ber-QR menyimpan arsip SBBK asli") {
 		t.Errorf("halaman cetak sesudah koreksi tidak sesuai (code=%d)", code)
 	}
 	for _, terlarang := range []string{"NIK", "No. RM", "Diagnosis", "SOAP"} {
@@ -55,5 +63,10 @@ func TestHTTPSBBKKoreksiDanValidasi(t *testing.T) {
 	// Koreksi ulang SBBK sama -> 422.
 	if code, body, _ := b.post(t, "/gfk/sbbk/koreksi", url.Values{"nomor": {nomor}, "alasan": {"coba koreksi ulang"}}); code != http.StatusUnprocessableEntity || !strings.Contains(body, "sudah pernah dikoreksi") {
 		t.Errorf("koreksi ulang = %d, want 422", code)
+	}
+	// pesanKoreksiSBBK memetakan ErrBatasJumlah ke kalimat ramah pengguna.
+	msg := pesanKoreksiSBBK(apotek.ErrBatasJumlah)
+	if strings.Contains(msg, "karena gangguan") {
+		t.Errorf("pesanKoreksiSBBK(ErrBatasJumlah) tidak boleh pesan umum: %q", msg)
 	}
 }

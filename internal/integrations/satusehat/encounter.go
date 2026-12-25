@@ -77,9 +77,13 @@ func EncounterRanap(in MasukanRanap) ([]byte, []string, error) {
 		"ID Location ruang dan tempat tidur di SATUSEHAT belum ada",
 		"ServiceRequest Surat Perintah Rawat belum terkirim")
 
+	dxKirim, ditahan := saringSensitif(in.Dx)
+	if ditahan > 0 {
+		peringatan = append(peringatan, PeringatanDxDitahan(ditahan))
+	}
 	diagnosis := []map[string]any{}
 	entri := []map[string]any{}
-	for i, d := range in.Dx {
+	for i, d := range dxKirim {
 		id := uuidDari(in.RawatID + "|dx|" + d.Kode)
 		entri = append(entri, map[string]any{
 			"fullUrl": "urn:uuid:" + id,

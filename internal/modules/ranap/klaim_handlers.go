@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 )
 
 type klaimPage struct {
@@ -20,6 +21,7 @@ type klaimPage struct {
 	TarifE     []loket.Tarif
 	Meterai    bool
 	Sukses     string
+	DxTampil   []rajal.Dx // diagnosis pulang untuk layar dan cetak: tersamar bagi yang tak berhak
 }
 
 func (h *Handler) muatKlaim(w http.ResponseWriter, r *http.Request) (klaimPage, bool) {
@@ -45,6 +47,7 @@ func (h *Handler) muatKlaim(w http.ResponseWriter, r *http.Request) (klaimPage, 
 	d.Biaya, d.TotalBiaya = h.s.Biaya(d.Baris)
 	d.Baris = append(append([]ItemKlaim(nil), d.Baris...), ItemKlaim{}, ItemKlaim{})
 	d.Meterai = Meterai(d.K.NilaiKlaim)
+	d.DxTampil = dxTampil(x.Pulang.Dx, h.bolehDx(r))
 	return d, true
 }
 

@@ -74,8 +74,16 @@ func TestHIVResepTertutupBagiYangTakBerhak(t *testing.T) {
 	if !strings.Contains(jejak, "DENIED ubah resep HIV") {
 		t.Error("jejak tanpa DENIED ubah resep HIV")
 	}
-	if strings.Contains(jejak, "CREATE resep 92001058") {
-		t.Error("tambah resep oleh yang tak berhak tetap tertulis")
+	// Target jejak tidak lagi memuat KFA, jadi "tidak ada CREATE resep 92001058" tak bermakna. Ikat pada jumlah baris:
+	// hanya dua CREATE resep milik kunjungan ini (ARV dan paracetamol dari dokter pemeriksa saat persiapan).
+	nResep := 0
+	for _, b := range uraiJejak(t, jejak) {
+		if b.aksi == "CREATE resep" && b.target == vid {
+			nResep++
+		}
+	}
+	if nResep != 2 {
+		t.Errorf("baris CREATE resep untuk %s = %d, want 2 (tambah resep oleh yang tak berhak tetap tertulis)", vid, nResep)
 	}
 	for _, b := range strings.Split(jejak, "<tr>") {
 		if strings.Contains(b, "DENIED ubah resep HIV") && (strings.Contains(b, kfaARVUji) || strings.Contains(b, "9200")) {

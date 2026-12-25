@@ -217,6 +217,18 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	if sandi == "" && cfg.Staging() {
 		sandi = "demo"
 	}
+	if pool != nil && !cfg.Staging() {
+		// Database bekas staging yang dipakai ulang di produksi masih membawa akun contoh (PIN dan sandi bawaan repositori).
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		ada, err := auth.AkunContohAktifDiDB(ctx, pool, hasher)
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("periksa akun contoh di database: %w", err)
+		}
+		if len(ada) > 0 {
+			return nil, fmt.Errorf("start produksi ditolak: %w", auth.PesanAkunContohDiProduksi(ada))
+		}
+	}
 	auth.IzinkanKlinisTanpaUnit(cfg.Staging())
 	mem := auth.NewMemUsers()
 	if sandi != "" {

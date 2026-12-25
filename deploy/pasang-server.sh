@@ -1,23 +1,56 @@
 #!/usr/bin/env bash
-# Pemasangan SIKDA-RME di server Ubuntu baru (mis. Oracle Cloud Always Free region Batam) dengan satu perintah:
+# Pemasangan SIKDA-RME di server Ubuntu baru (mis. Oracle Cloud Always Free region Batam).
+# Versi aplikasi WAJIB dipatok (tag atau commit SHA); skrip menolak jalan tanpa RME_VERSI dan tidak mengikuti `main`.
 #
-#   curl -fsSL https://raw.githubusercontent.com/gazali-arch/rme-kapuas-app/main/deploy/pasang-server.sh | sudo bash -s -- <domain>
+#   sudo apt-get install -y git
+#   sudo git clone https://github.com/gazali-arch/rme-kapuas-app.git /opt/rme-kapuas-app   # sekali saja
+#   sudo git -C /opt/rme-kapuas-app fetch --tags
+#   sudo git -C /opt/rme-kapuas-app checkout --detach <tag-atau-sha>
+#   sudo RME_VERSI=<tag-atau-sha> BACKUP_AGE_RECIPIENT=age1... bash /opt/rme-kapuas-app/deploy/pasang-server.sh <domain>
 #
-# <domain> adalah alamat yang sudah diarahkan ke IP server, mis. rme-kapuas.duckdns.org atau rme-uji.kapuaskab.go.id.
-# Aman dijalankan ulang: .env yang sudah ada tidak ditimpa, aplikasi diperbarui ke versi terbaru.
+# <domain>: alamat yang sudah diarahkan ke IP server, mis. rme-kapuas.duckdns.org.
+# RME_VERSI: tag rilis (mis. v0.1.0) atau SHA commit; juga boleh argumen ke-2.
+# BACKUP_AGE_RECIPIENT: kunci PUBLIK age (age1...) untuk enkripsi cadangan. Bila tidak diberikan, skrip memintanya.
+#   Buat pasangan kunci di komputer terpercaya (BUKAN server): age-keygen -o kunci-cadangan.txt
+#   Hanya kunci publik yang ditempel ke server. Kunci pembuka tidak pernah menyentuh server ini.
+# Aman dijalankan ulang: .env yang sudah ada tidak ditimpa (kecuali DOMAIN, VERSI, penerima cadangan).
 set -euo pipefail
 
 DOMAIN="${1:-}"
+RME_VERSI="${RME_VERSI:-${2:-}}"
 if [ -z "$DOMAIN" ]; then
-  echo "Pemakaian: sudo bash pasang-server.sh <domain>" >&2
+  echo "Pemakaian: sudo RME_VERSI=<tag-atau-sha> bash pasang-server.sh <domain>" >&2
   exit 1
 fi
 if ! printf '%s' "$DOMAIN" | grep -Eq '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'; then
   echo "Domain tidak valid: $DOMAIN (huruf kecil, angka, titik, tanda hubung)" >&2
   exit 1
 fi
+if [ -z "$RME_VERSI" ]; then
+  echo "RME_VERSI wajib diisi (tag rilis atau SHA commit). Pemasangan dari 'main' tidak diizinkan." >&2
+  exit 1
+fi
+if ! printf '%s' "$RME_VERSI" | grep -Eq '^(v[0-9]+(\.[0-9]+){1,2}([.-][A-Za-z0-9]+)?|[0-9a-f]{7,40})$'; then
+  echo "RME_VERSI tidak valid: $RME_VERSI (pakai tag rilis seperti v0.1.0 atau SHA commit 7-40 karakter heksadesimal; nama cabang seperti main tidak diizinkan)" >&2
+  exit 1
+fi
 if [ "$(id -u)" -ne 0 ]; then
   echo "Jalankan dengan sudo." >&2
+  exit 1
+fi
+
+AGE_RE='^age1[023456789acdefghjklmnpqrstuvwxyz]{58}$'
+PENERIMA="${BACKUP_AGE_RECIPIENT:-}"
+if [ -z "$PENERIMA" ] && [ -f /opt/rme-kapuas-app/deploy/.env ]; then
+  PENERIMA=$(sed -n 's/^BACKUP_AGE_RECIPIENT=//p' /opt/rme-kapuas-app/deploy/.env | head -n1)
+fi
+if [ -z "$PENERIMA" ]; then
+  echo "Cadangan wajib terenkripsi. Tempel KUNCI PUBLIK age (berawalan age1, dibuat di komputer terpercaya dengan age-keygen)."
+  echo "JANGAN tempel kunci pembuka (AGE-SECRET-KEY-...)."
+  if [ -r /dev/tty ]; then read -r -p "Kunci publik age: " PENERIMA < /dev/tty || PENERIMA=""; fi
+fi
+if ! printf '%s' "$PENERIMA" | grep -Eq "$AGE_RE"; then
+  echo "BACKUP_AGE_RECIPIENT kosong atau bukan kunci publik age yang valid (age1 + 58 karakter). Pemasangan dibatalkan." >&2
   exit 1
 fi
 
@@ -38,11 +71,13 @@ done
 netfilter-persistent save >/dev/null 2>&1 || true
 
 echo "== 3/5 Mengambil kode aplikasi"
-if [ -d "$FOLDER/.git" ]; then
-  git -C "$FOLDER" pull --ff-only
-else
+if [ ! -d "$FOLDER/.git" ]; then
   git clone https://github.com/gazali-arch/rme-kapuas-app.git "$FOLDER"
 fi
+git -C "$FOLDER" fetch --tags --quiet origin
+# Versi terpatok, detached. Tidak ada pull dari main.
+git -C "$FOLDER" checkout --detach --quiet "$RME_VERSI^{commit}"
+echo "Versi terpasang: $RME_VERSI ($(git -C "$FOLDER" rev-parse --short HEAD))"
 
 echo "== 4/5 Menyiapkan konfigurasi"
 ENV="$FOLDER/deploy/.env"
@@ -53,11 +88,17 @@ if [ ! -f "$ENV" ]; then
     echo "DB_PASSWORD=$(openssl rand -hex 24)"
     echo "APP_TOTP_KEY=$(openssl rand -base64 32)"
     echo "APP_ENV=production"
+    echo "BACKUP_AGE_RECIPIENT=$PENERIMA"
     echo "VERSI=$(git -C "$FOLDER" rev-parse --short HEAD)"
   } > "$ENV"
   BARU=1
 else
   sed -i "s/^DOMAIN=.*/DOMAIN=$DOMAIN/; s/^VERSI=.*/VERSI=$(git -C "$FOLDER" rev-parse --short HEAD)/" "$ENV"
+  if grep -q '^BACKUP_AGE_RECIPIENT=' "$ENV"; then
+    sed -i "s/^BACKUP_AGE_RECIPIENT=.*/BACKUP_AGE_RECIPIENT=$PENERIMA/" "$ENV"
+  else
+    echo "BACKUP_AGE_RECIPIENT=$PENERIMA" >> "$ENV"
+  fi
   BARU=0
 fi
 mkdir -p "$FOLDER/deploy/cadangan"
@@ -73,8 +114,12 @@ if [ "$BARU" = 1 ]; then
   echo
   echo "PENTING: salin dua baris ini ke tempat aman (bukan di server ini). Tanpa keduanya database dan"
   echo "autentikator petugas tidak bisa dipulihkan bila server hilang."
+  echo "Simpan juga kunci pembuka age (kunci-cadangan.txt) di dua tempat terpisah di luar server."
   grep -E '^(DB_PASSWORD|APP_TOTP_KEY)=' "$ENV"
 fi
 echo
 echo "Buat akun pertama, misalnya Admin Puskesmas Mantangai:"
 echo "  cd $FOLDER/deploy && sudo docker compose exec app /app/akun tambah -u admin.mantangai -nama \"Nama Lengkap\" -peran admin_puskesmas -puskesmas pkm-mantangai"
+echo
+echo "Cadangan: status terakhir ada di $FOLDER/deploy/cadangan/status-terakhir.txt. Salinan luar server belum diatur"
+echo "sampai BACKUP_SALIN_TUJUAN diisi atau salinan manual terjadwal dibuat (docs/catatan-deploy-p0.md)."

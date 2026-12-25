@@ -136,6 +136,8 @@ type page struct {
 	KoreksiSBBK   apotek.SBBKKoreksi
 	AdaKoreksi    bool
 	NamaTj        string
+	AlasanKoreksi string
+	KoreksiGagal  bool
 
 	// Radar kedaluwarsa Puskesmas.
 	Radar []BarisRadar

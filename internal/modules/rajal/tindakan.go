@@ -68,7 +68,7 @@ func (s *Store) TambahTindakan(vid, kode string, qty int, oleh audit.Pelaku) err
 	if qty < 1 || qty > MaksQtyTindakan {
 		return fmt.Errorf("jumlah tindakan harus antara 1 dan %d", MaksQtyTindakan)
 	}
-	return s.edit(vid, oleh, "CREATE tindakan "+kode, func(e *Encounter) error {
+	return s.edit(vid, oleh, "CREATE tindakan", func(e *Encounter) error {
 		for i := range e.Tindakan {
 			if e.Tindakan[i].Kode == kode {
 				if e.Tindakan[i].Qty+qty > MaksQtyTindakan {

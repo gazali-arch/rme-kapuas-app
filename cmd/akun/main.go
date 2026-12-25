@@ -1,7 +1,7 @@
 // Command akun dipakai Tim IT Dinkes untuk mengelola akun petugas di database (sebelum ada layar pengelolaan akun).
 //
-//	akun tambah   -u <nama.pengguna> -nama "<Nama Lengkap>" -peran <kode> -puskesmas <id>
-//	akun peran    -u <nama.pengguna> -peran <kode> -puskesmas <id>
+//	akun tambah   -u <nama.pengguna> -nama "<Nama Lengkap>" -peran <kode> -puskesmas <id>   (-puskesmas wajib kecuali gfk, dinkes_bidang, superadmin_it)
+//	akun peran    -u <nama.pengguna> -peran <kode> -puskesmas <id>   (aturan -puskesmas sama)
 //	akun nonaktif -u <nama.pengguna>
 //	akun sandi    -u <nama.pengguna>
 //	akun reset-totp -u <nama.pengguna>   (HP hilang: cabut aplikasi autentikator)
@@ -44,6 +44,11 @@ func jalan(args []string) error {
 	bidang := fs.String("bidang", "", "ruang lingkup bidang petugas Dinkes: kepegawaian, perencanaan, logistik, atau admin")
 	if err := fs.Parse(args[1:]); err != nil {
 		return fmt.Errorf("argumen: %w", err)
+	}
+	if args[0] == "tambah" || args[0] == "peran" {
+		if err := auth.ValidasiPenugasan(*peran, *pkm); err != nil {
+			return fmt.Errorf("%s: %w", args[0], err)
+		}
 	}
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {

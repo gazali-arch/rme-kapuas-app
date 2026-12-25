@@ -184,7 +184,7 @@ func (s *Store) daftarJejaring(u Unit, desa, pasienID, titikID, nakes, penjamin,
 	}
 	s.kunjungan[k.ID] = k
 	s.urutan = append(s.urutan, k.ID)
-	s.catat(oleh, "CREATE kunjungan Pustu", k.ID+" "+t.Nama)
+	s.catat(oleh, "CREATE kunjungan Pustu", k.ID)
 	return *k, nil
 }
 

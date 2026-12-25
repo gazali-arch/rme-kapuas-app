@@ -115,7 +115,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Periksa skrip pemasangan server
-        run: bash -n deploy/pasang-server.sh && shellcheck -S warning deploy/pasang-server.sh
+        run: bash -n deploy/pasang-server.sh && shellcheck -S warning deploy/pasang-server.sh deploy/cadangan.sh
+      - name: Uji skrip cadangan dan uji pulih
+        run: sh deploy/cadangan.test.sh && sh deploy/uji-pulih.test.sh
       - name: Periksa berkas compose
         run: DOMAIN=uji.contoh.id DB_PASSWORD=uji APP_TOTP_KEY=dWppdWppdWppdWppdWppdWppdWppdWppdWppdWppdWo= docker compose -f deploy/compose.yml config -q
       - name: Bangun image dan uji jalan dengan PostgreSQL

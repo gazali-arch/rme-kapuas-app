@@ -13,7 +13,7 @@ import (
 func pesanKoreksiSBBK(err error) string {
 	for _, aman := range []error{
 		apotek.ErrAlasan, apotek.ErrSBBKTidak, apotek.ErrSBBKSudahDikoreksi,
-		apotek.ErrSBBKKoreksiStok, apotek.ErrSBBKKosong, apotek.ErrEDBeda,
+		apotek.ErrSBBKKoreksiStok, apotek.ErrSBBKKosong, apotek.ErrEDBeda, apotek.ErrBatasJumlah,
 	} {
 		if errors.Is(err, aman) {
 			return kapital(aman.Error()) + "."
@@ -35,7 +35,8 @@ func (h *Handler) sbbkKoreksi(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if _, err := h.s.KoreksiSBBK(r.Context(), sb.Nomor, r.PostFormValue("alasan"), h.olehNama(r), h.oleh(r)); err != nil {
+	alasan := strings.TrimSpace(r.PostFormValue("alasan"))
+	if _, err := h.s.KoreksiSBBK(r.Context(), sb.Nomor, alasan, h.olehNama(r), h.oleh(r)); err != nil {
 		p := h.base(r, "SBBK", "sbbk")
 		p.Surat = sb
 		for _, u := range h.lk.Units {
@@ -49,6 +50,8 @@ func (h *Handler) sbbkKoreksi(w http.ResponseWriter, r *http.Request) {
 		if kor, ada := h.s.SBBKKoreksiBySBBK(sb.Nomor); ada {
 			p.KoreksiSBBK, p.AdaKoreksi = kor, true
 		}
+		p.AlasanKoreksi = alasan
+		p.KoreksiGagal = true
 		p.Pesan = pesanKoreksiSBBK(err)
 		h.render(w, http.StatusUnprocessableEntity, "gfk_sbbk_cetak", p)
 		return

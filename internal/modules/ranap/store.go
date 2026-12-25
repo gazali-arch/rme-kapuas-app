@@ -982,6 +982,9 @@ func (s *Store) Pulangkan(ctx context.Context, id, unit string, in IsianPulang, 
 		if !ok {
 			return ErrDxPulang
 		}
+		if sudahAdaDx(p.Dx, icd.Kode) {
+			continue // kode yang sama ditulis dua kali (mis. huruf kecil dan dibawa otomatis) cukup dicatat sekali
+		}
 		p.Dx = append(p.Dx, rajal.Dx{Kode: icd.Kode, Display: icd.Display})
 	}
 	if len(p.Dx) == 0 {

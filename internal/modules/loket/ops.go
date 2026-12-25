@@ -249,7 +249,7 @@ func (s *Store) TambahItem(id, kode string, qty int, oleh audit.Pelaku) error {
 		return err
 	}
 	*k = baru
-	s.catat(oleh, "UPDATE rincian", id+" +"+kode)
+	s.catat(oleh, "UPDATE rincian", id)
 	return nil
 }
 
@@ -296,7 +296,7 @@ func (s *Store) TerapkanUsulan(id string, usulan []Usulan, oleh audit.Pelaku) (i
 		return 0, err
 	}
 	*k = baru
-	s.catat(oleh, "UPDATE rincian usulan", id+" +"+strings.Join(kode, ",+"))
+	s.catat(oleh, "UPDATE rincian usulan", id)
 	return len(kode), nil
 }
 
@@ -314,7 +314,6 @@ func (s *Store) HapusItem(id string, idx int, oleh audit.Pelaku) error {
 	if idx < 0 || idx >= len(k.Bayar.Items) {
 		return errors.New("baris tidak ditemukan")
 	}
-	kode := k.Bayar.Items[idx].Kode
 	baru := salin(k)
 	baru.Bayar.Items = append(baru.Bayar.Items[:idx], baru.Bayar.Items[idx+1:]...)
 	s.hitung(&baru)
@@ -322,7 +321,7 @@ func (s *Store) HapusItem(id string, idx int, oleh audit.Pelaku) error {
 		return err
 	}
 	*k = baru
-	s.catat(oleh, "UPDATE rincian", id+" -"+kode)
+	s.catat(oleh, "UPDATE rincian", id)
 	return nil
 }
 
@@ -430,7 +429,7 @@ func (s *Store) BatalkanKuitansi(u Unit, id, alasan string, oleh audit.Pelaku) e
 	}
 	*k = baru
 	batal := k.Bayar.Batal[len(k.Bayar.Batal)-1]
-	s.catat(oleh, "CANCEL kuitansi", id+" "+batal.NoKuitansi+" alasan: "+alasan)
+	s.catat(oleh, "CANCEL kuitansi", id+" "+batal.NoKuitansi)
 	return nil
 }
 

@@ -57,7 +57,7 @@ func (s *Store) Mandiri(ctx context.Context, p loket.Pasien, pengirim string, te
 	}
 	cp := sp.salin()
 	s.data[sp.Kode] = &cp
-	s.rj.Lk.Catat(oleh, "CREATE spesimen pasien mandiri", sp.Kode+" "+p.NoRM)
+	s.rj.Lk.Catat(oleh, "CREATE spesimen pasien mandiri", sp.Kode+" "+p.ID)
 	return sp.salin(), nil
 }
 
