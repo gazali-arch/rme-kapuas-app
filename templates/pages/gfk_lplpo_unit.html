@@ -2,7 +2,7 @@
 {{define "content"}}
 <header class="ws-head loket-head">
   <div class="loket-title"><h1>{{icon "clipboard-list"}} LPLPO {{.Unit.Nama}}</h1><p class="muted small">Bulan {{.Bulan}}</p></div>
-  <a class="btn btn-ghost btn-sm" href="/gfk/lplpo?bulan={{.Bulan}}">Kembali ke rekap</a>
+  <a class="btn btn-ghost btn-sm" href="/gfk/lplpo?bulan={{urlquery .Bulan}}">Kembali ke rekap</a>
 </header>
 {{if .Berhasil}}<p class="form-note ok" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
 {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
@@ -13,31 +13,33 @@
   </h2>
   <p class="small">Diajukan oleh <strong>{{.Pengajuan.DiajukanOleh}}</strong> ({{tgl .Pengajuan.DiajukanAt}} {{jam .Pengajuan.DiajukanAt}}). Total diminta: <strong>{{.Pengajuan.TotalDiminta}}</strong>.{{with .Pengajuan.CatatanUnit}} Catatan Puskesmas: {{.}}{{end}}</p>
   {{if eq .Pengajuan.Status "DIAJUKAN"}}
-  <form method="post" action="/gfk/lplpo/{{.Unit.ID}}/setujui" class="form-stack">
+  <form method="post" action="/gfk/lplpo/{{urlquery .Unit.ID}}/setujui" class="form-stack">
     <input type="hidden" name="bulan" value="{{.Bulan}}">
     <div class="tabel-geser"><table class="lk-tbl compact">
-      <thead><tr><th>Obat</th><th class="r">Diminta</th><th class="r">Jumlah disetujui</th></tr></thead>
-      <tbody>{{range .Pengajuan.Item}}<tr>
+      <thead><tr><th>Obat</th><th class="r">Diminta</th><th class="r">Stok GFK</th><th class="r">Jumlah disetujui</th></tr></thead>
+      <tbody>{{range .Pengajuan.Item}}{{$stok := index $.StokGFKPerKFA .KFA}}<tr>
         <td>{{.Nama}}<br><span class="mono small muted">KFA {{.KFA}}</span></td>
         <td class="r mono">{{.Diminta}}</td>
-        <td class="r"><input class="form-input mono" name="setuju_{{.KFA}}" value="{{.Diminta}}" inputmode="numeric" aria-label="Jumlah disetujui {{.Nama}}" required></td>
+        <td class="r mono">{{$stok}}{{if gt .Diminta $stok}}<br><span class="chip st-wait">Stok GFK kurang</span>{{end}}</td>
+        <td class="r"><input class="form-input mono" name="setuju_{{.KFA}}" value="{{with index $.NilaiSetuju .KFA}}{{.}}{{else}}{{.Diminta}}{{end}}" inputmode="numeric" aria-label="Jumlah disetujui {{.Nama}}" required></td>
       </tr>{{end}}</tbody>
     </table></div>
     <label class="form-label small" for="catatan-gfk">Catatan GFK (opsional)</label>
-    <input class="form-input" id="catatan-gfk" name="catatan_gfk" maxlength="300" placeholder="mis. penyesuaian karena stok pusat terbatas">
+    <input class="form-input" id="catatan-gfk" name="catatan_gfk" value="{{.CatatanGFK}}" maxlength="300" placeholder="mis. penyesuaian karena stok pusat terbatas">
     <div><button class="btn btn-primary btn-sm" type="submit">{{icon "badge-check"}} Setujui LPLPO</button></div>
   </form>
   {{else}}
   <p class="small">Disetujui oleh <strong>{{.Pengajuan.DisetujuiOleh}}</strong> ({{tgl .Pengajuan.DisetujuiAt}} {{jam .Pengajuan.DisetujuiAt}}). Total disetujui: <strong>{{.Pengajuan.TotalDisetujui}}</strong>.{{with .Pengajuan.CatatanGFK}} Catatan GFK: {{.}}{{end}}</p>
   <div class="tabel-geser"><table class="lk-tbl compact">
-    <thead><tr><th>Obat</th><th class="r">Diminta</th><th class="r">Disetujui GFK</th></tr></thead>
+    <thead><tr><th>Obat</th><th class="r">Diminta</th><th class="r">Stok GFK</th><th class="r">Disetujui GFK</th></tr></thead>
     <tbody>{{range .Pengajuan.Item}}<tr>
       <td>{{.Nama}}<br><span class="mono small muted">KFA {{.KFA}}</span></td>
       <td class="r mono">{{.Diminta}}</td>
+      <td class="r mono">{{index $.StokGFKPerKFA .KFA}}</td>
       <td class="r mono"><strong>{{.Disetujui}}</strong></td>
     </tr>{{end}}</tbody>
   </table></div>
-  <div><a class="btn btn-primary btn-sm" href="/gfk/sbbk?tujuan={{.Unit.ID}}&amp;bulan={{.Bulan}}">{{icon "truck"}} Buat SBBK sesuai persetujuan</a></div>
+  <div><a class="btn btn-primary btn-sm" href="/gfk/sbbk?tujuan={{urlquery .Unit.ID}}&amp;bulan={{urlquery .Bulan}}">{{icon "truck"}} Buat SBBK sesuai persetujuan</a></div>
   {{end}}
 </section>
 {{end}}
@@ -50,7 +52,21 @@
     <tbody>{{range .Detail.Baris}}<tr><td>{{.Nama}}<br><span class="mono small muted">KFA {{.KFA}}</span></td><td class="r mono">{{.Awal}}</td><td class="r mono">{{.Terima}}</td><td class="r mono">{{.Pakai}}</td><td class="r mono">{{.Rusak}}</td><td class="r mono">{{.Koreksi}}</td><td class="r mono">{{.Sisa}}</td><td class="r mono">{{.Optimum}}</td><td class="r mono"><strong>{{.Permintaan}}</strong></td></tr>{{end}}</tbody>
   </table></div>
   {{else}}<div class="empty">{{icon "package"}}<p>Puskesmas ini belum punya stok atau mutasi obat pada bulan ini.</p></div>{{end}}
-  <a class="btn btn-outline btn-sm" href="/gfk/sbbk?tujuan={{.Unit.ID}}{{if and .AdaPengajuan (eq .Pengajuan.Status "DISETUJUI")}}&amp;bulan={{.Bulan}}{{end}}">{{icon "truck"}} Buat SBBK ke Puskesmas ini</a>
+  <a class="btn btn-outline btn-sm" href="/gfk/sbbk?tujuan={{urlquery .Unit.ID}}{{if and .AdaPengajuan (eq .Pengajuan.Status "DISETUJUI")}}&amp;bulan={{urlquery .Bulan}}{{end}}">{{icon "truck"}} Buat SBBK ke Puskesmas ini</a>
 </section>
 {{end}}
+<section class="card" aria-labelledby="h-sbbk-unit">
+  <h2 id="h-sbbk-unit">SBBK terbaru ke Puskesmas ini</h2>
+  {{if .Daftar}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Nomor</th><th>Waktu</th><th class="r">Satuan</th><th>Oleh</th></tr></thead>
+    <tbody>{{range .Daftar}}<tr>
+      <td class="mono small"><a href="/gfk/sbbk/cetak?nomor={{urlquery .Nomor}}">{{.Nomor}}</a>{{if index $.Dikoreksi .Nomor}} <span class="chip st-wait">Dikoreksi</span>{{end}}</td>
+      <td class="small">{{tgl .Waktu}} {{jam .Waktu}}</td>
+      <td class="r num">{{.Total}}</td>
+      <td class="small">{{.Oleh}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<p class="muted small">Belum ada SBBK ke Puskesmas ini.</p>{{end}}
+</section>
 {{end}}

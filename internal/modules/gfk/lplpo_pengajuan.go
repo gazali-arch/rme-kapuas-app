@@ -14,7 +14,7 @@ import (
 func pesanLPLPO(err error) string {
 	for _, aman := range []error{
 		apotek.ErrLPLPOBulan, apotek.ErrLPLPOKosong, apotek.ErrLPLPOSudahDisetujui,
-		apotek.ErrLPLPOBelumDiajukan, apotek.ErrLPLPOJumlahSetuju, apotek.ErrSBBKTujuan,
+		apotek.ErrLPLPOBelumDiajukan, apotek.ErrLPLPOJumlahSetuju, apotek.ErrBatasJumlah, apotek.ErrSBBKTujuan,
 	} {
 		if errors.Is(err, aman) {
 			return kapital(aman.Error()) + "."
@@ -47,13 +47,20 @@ func (h *Handler) lplpoSetujui(w http.ResponseWriter, r *http.Request) {
 	p.Bulan, p.Pilihan = awal.Format("2006-01"), pil
 
 	disetujui := map[string]int{}
+	nilaiSetuju := map[string]string{}
+	catatanGFK := strings.TrimSpace(r.PostFormValue("catatan_gfk"))
 	var err error
 	for k, v := range r.PostForm {
 		kfa, ok := strings.CutPrefix(k, "setuju_")
-		if !ok || strings.TrimSpace(kfa) == "" || len(v) == 0 || strings.TrimSpace(v[0]) == "" {
+		if !ok || strings.TrimSpace(kfa) == "" || len(v) == 0 {
 			continue
 		}
-		n, aerr := strconv.Atoi(strings.TrimSpace(v[0]))
+		mentah := strings.TrimSpace(v[0])
+		if mentah == "" {
+			continue
+		}
+		nilaiSetuju[kfa] = mentah
+		n, aerr := strconv.Atoi(mentah)
 		if aerr != nil {
 			err = apotek.ErrLPLPOJumlahSetuju
 			continue
@@ -61,10 +68,14 @@ func (h *Handler) lplpoSetujui(w http.ResponseWriter, r *http.Request) {
 		disetujui[kfa] = n
 	}
 	if err == nil {
-		_, err = h.s.SetujuiLPLPO(r.Context(), id, bulan, disetujui, r.PostFormValue("catatan_gfk"), h.olehNama(r), h.oleh(r))
+		_, err = h.s.SetujuiLPLPO(r.Context(), id, bulan, disetujui, catatanGFK, h.olehNama(r), h.oleh(r))
 	}
 	if err != nil {
 		p.Pesan = pesanLPLPO(err)
+		p.NilaiSetuju = nilaiSetuju
+		p.CatatanGFK = catatanGFK
+		p.StokGFKPerKFA = h.petaStokGFK(p.Now)
+		h.isiRiwayatSBBKUnit(&p, id)
 		if l, lerr := h.s.LPLPO(r.Context(), id, awal); lerr == nil {
 			p.Detail, p.Tersedia = l, true
 		}
