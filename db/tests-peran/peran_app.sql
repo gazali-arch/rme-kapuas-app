@@ -1,0 +1,106 @@
+-- Uji hak peran. Dijalankan SEBAGAI rme_app pada database yang dimigrasi oleh rme_pemilik (CI job migrasi, langkah
+-- "Peran database"). Bukan bagian db/tests (itu dijalankan sebagai superuser). Pelanggaran memunculkan galat.
+\set ON_ERROR_STOP on
+BEGIN;
+
+DO $$
+DECLARE
+    n      integer;
+    nama   text;
+    pemilik text;
+    t      text;
+BEGIN
+    IF current_user <> 'rme_app' THEN RAISE EXCEPTION 'uji harus dijalankan sebagai rme_app, bukan %', current_user; END IF;
+
+    -- Bukan superuser, bukan pemilik apa pun, tanpa hak DDL.
+    IF (SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls FROM pg_roles WHERE rolname = 'rme_app') THEN
+        RAISE EXCEPTION 'rme_app memiliki atribut istimewa';
+    END IF;
+    SELECT count(*) INTO n FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
+        WHERE s.nspname = 'public' AND pg_get_userbyid(c.relowner) = 'rme_app';
+    IF n <> 0 THEN RAISE EXCEPTION 'rme_app memiliki % objek di skema public', n; END IF;
+    IF has_schema_privilege('rme_app', 'public', 'CREATE') THEN RAISE EXCEPTION 'rme_app boleh CREATE di skema public'; END IF;
+
+    -- Trigger jaminan tidak dapat dimatikan.
+    FOREACH t IN ARRAY ARRAY['audit_logs', 'encounters', 'pemeriksaan', 'patients'] LOOP
+        BEGIN
+            EXECUTE format('ALTER TABLE %I DISABLE TRIGGER ALL', t);
+            RAISE EXCEPTION 'rme_app berhasil ALTER TABLE % DISABLE TRIGGER', t;
+        EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    END LOOP;
+    BEGIN
+        EXECUTE 'DROP TRIGGER audit_logs_tanpa_ubah_hapus ON audit_logs';
+        RAISE EXCEPTION 'rme_app berhasil DROP TRIGGER audit_logs';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    BEGIN
+        EXECUTE 'CREATE TABLE tabel_liar (x integer)';
+        RAISE EXCEPTION 'rme_app berhasil CREATE TABLE';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+
+    -- Tidak ada DELETE/TRUNCATE pada data klinis dan audit (dicek lewat hak, bukan lewat trigger).
+    FOREACH t IN ARRAY ARRAY['encounters', 'pemeriksaan', 'audit_logs', 'patients', 'users'] LOOP
+        IF has_table_privilege('rme_app', t, 'DELETE') OR has_table_privilege('rme_app', t, 'TRUNCATE') THEN
+            RAISE EXCEPTION 'rme_app memiliki DELETE/TRUNCATE pada %', t;
+        END IF;
+    END LOOP;
+    IF has_table_privilege('rme_app', 'audit_logs', 'UPDATE') THEN RAISE EXCEPTION 'rme_app boleh UPDATE audit_logs'; END IF;
+    IF NOT has_table_privilege('rme_app', 'audit_logs', 'INSERT') THEN RAISE EXCEPTION 'rme_app tidak boleh INSERT audit_logs'; END IF;
+    IF NOT has_table_privilege('rme_app', 'sesi', 'DELETE') THEN RAISE EXCEPTION 'rme_app tidak boleh DELETE sesi'; END IF;
+    IF NOT has_table_privilege('rme_app', 'user_recovery_codes', 'DELETE') THEN RAISE EXCEPTION 'rme_app tidak boleh DELETE user_recovery_codes'; END IF;
+
+    -- Menulis kunjungan tetap bisa (termasuk pemeriksaan FK dan sequence).
+    INSERT INTO patients (id, no_rm, nik, nama, jk) VALUES ('P-PERAN1', 'RM-PERAN1', '9999000000009981', 'Pasien Peran', 'P');
+    INSERT INTO encounters (id, visited_at, facility_id, patient_id, tanggal, poli_kode, penjamin, jenis, nomor_antrean, status)
+    VALUES ('V-PERAN1', now(), 'pkm-mantangai', 'P-PERAN1', current_date, 'UMUM', 'UMUM', 'Sakit', 'A-001', 'MENUNGGU');
+    UPDATE encounters SET status = 'BATAL' WHERE id = 'V-PERAN1';
+    BEGIN
+        DELETE FROM encounters WHERE id = 'V-PERAN1';
+        RAISE EXCEPTION 'DELETE encounters seharusnya ditolak';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    BEGIN
+        DELETE FROM audit_logs;
+        RAISE EXCEPTION 'DELETE audit_logs seharusnya ditolak';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+
+    -- Housekeeping: partisi baru dibuat lewat fungsi SECURITY DEFINER, dimiliki pemilik, dan langsung dapat dipakai rme_app.
+    IF ensure_encounter_partitions(14) <= 0 THEN RAISE EXCEPTION 'ensure_encounter_partitions tidak membuat partisi baru'; END IF;
+    IF ensure_audit_partitions(14) <= 0 THEN RAISE EXCEPTION 'ensure_audit_partitions tidak membuat partisi baru'; END IF;
+    IF ensure_outbox_partitions(14) <= 0 THEN RAISE EXCEPTION 'ensure_outbox_partitions tidak membuat partisi baru'; END IF;
+    FOREACH t IN ARRAY ARRAY['encounters', 'audit_logs', 'outbox_jobs'] LOOP
+        nama := format('%s_%s', t, to_char((date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') + interval '14 months')::date, 'YYYY_MM'));
+        IF to_regclass(nama) IS NULL THEN RAISE EXCEPTION 'partisi % tidak ada', nama; END IF;
+        SELECT pg_get_userbyid(relowner) INTO pemilik FROM pg_class WHERE oid = to_regclass(nama);
+        IF pemilik <> 'rme_pemilik' THEN RAISE EXCEPTION 'partisi % dimiliki %, seharusnya rme_pemilik', nama, pemilik; END IF;
+        IF NOT has_table_privilege('rme_app', nama, 'SELECT') OR NOT has_table_privilege('rme_app', nama, 'INSERT') THEN
+            RAISE EXCEPTION 'partisi baru % tidak memberi SELECT/INSERT ke rme_app (DEFAULT PRIVILEGES gagal)', nama;
+        END IF;
+        IF has_table_privilege('rme_app', nama, 'DELETE') THEN RAISE EXCEPTION 'partisi baru % memberi DELETE ke rme_app', nama; END IF;
+    END LOOP;
+    IF has_table_privilege('rme_app', format('audit_logs_%s', to_char((date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') + interval '14 months')::date, 'YYYY_MM')), 'UPDATE') THEN
+        RAISE EXCEPTION 'partisi audit baru memberi UPDATE ke rme_app';
+    END IF;
+    -- Kunjungan di bulan partisi baru masuk ke partisi itu, bukan default.
+    INSERT INTO encounters (id, visited_at, facility_id, patient_id, tanggal, poli_kode, penjamin, jenis, nomor_antrean, status)
+    VALUES ('V-PERAN2', date_trunc('month', now()) + interval '14 months' + interval '2 days', 'pkm-mantangai', 'P-PERAN1',
+            current_date, 'UMUM', 'UMUM', 'Sakit', 'A-002', 'MENUNGGU');
+    SELECT count(*) INTO n FROM ONLY encounters_default WHERE id = 'V-PERAN2';
+    IF n <> 0 THEN RAISE EXCEPTION 'kunjungan bulan baru masuk partisi default'; END IF;
+END
+$$;
+
+ROLLBACK;
+
+-- rme_cadangan: baca semua, tidak bisa menulis, boleh membuat database uji pulih.
+SELECT (rolsuper OR NOT rolcreatedb OR rolcreaterole) AS salah FROM pg_roles WHERE rolname = 'rme_cadangan' \gset
+\if :salah
+  \echo 'atribut rme_cadangan salah'
+  SELECT 1/0;
+\endif
+SELECT (pg_has_role('rme_cadangan', 'pg_read_all_data', 'MEMBER') AND NOT has_table_privilege('rme_cadangan', 'audit_logs', 'INSERT')
+        AND NOT pg_has_role('rme_cadangan', 'pg_write_all_data', 'MEMBER')) AS benar \gset
+\if :benar
+  \echo 'uji peran: lulus'
+\else
+  \echo 'hak rme_cadangan salah'
+  SELECT 1/0;
+\endif

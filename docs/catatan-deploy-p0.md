@@ -45,3 +45,6 @@ Konteks build aplikasi adalah akar repo (`compose.yml`, `context: ..`), sehingga
 7. Salinan luar server (cron di atas atau keputusan Zali).
 
 Tes: `deploy/cadangan.test.sh` (berjalan di CI bersama `deploy/uji-pulih.test.sh`).
+
+## Peran database terpisah
+Aplikasi tidak lagi memakai superuser. `rme_app` (aplikasi), `rme_pemilik` (hanya layanan `migrasi`), `rme_cadangan` (cadangan dan uji pulih). Instalasi baru otomatis; server lama lewat `deploy/migrasi-peran-database.sh` (manual, setelah cadangan). Pemasang menolak memperbarui server lama sebelum itu. Detail, risiko, dan pemulihan: `docs/catatan-peran-database.md`. `.env` baru butuh `DB_PASSWORD_PEMILIK`, `DB_PASSWORD_APP`, `DB_PASSWORD_CADANGAN`.

@@ -86,6 +86,9 @@ if [ ! -f "$ENV" ]; then
   {
     echo "DOMAIN=$DOMAIN"
     echo "DB_PASSWORD=$(openssl rand -hex 24)"
+    echo "DB_PASSWORD_PEMILIK=$(openssl rand -hex 24)"
+    echo "DB_PASSWORD_APP=$(openssl rand -hex 24)"
+    echo "DB_PASSWORD_CADANGAN=$(openssl rand -hex 24)"
     echo "APP_TOTP_KEY=$(openssl rand -base64 32)"
     echo "APP_ENV=production"
     echo "BACKUP_AGE_RECIPIENT=$PENERIMA"
@@ -100,6 +103,19 @@ else
     echo "BACKUP_AGE_RECIPIENT=$PENERIMA" >> "$ENV"
   fi
   BARU=0
+  if ! grep -q '^DB_PASSWORD_APP=.\+' "$ENV" || ! grep -q '^DB_PASSWORD_PEMILIK=.\+' "$ENV" || ! grep -q '^DB_PASSWORD_CADANGAN=.\+' "$ENV"; then
+    if docker volume inspect rme-kapuas_dbdata >/dev/null 2>&1; then
+      echo "Server ini sudah punya database lama yang masih memakai superuser untuk aplikasi." >&2
+      echo "Pemasangan DIHENTIKAN agar layanan yang berjalan tidak rusak. Lakukan dulu migrasi peran database:" >&2
+      echo "  sudo bash $FOLDER/deploy/migrasi-peran-database.sh   (baca docs/catatan-peran-database.md)" >&2
+      exit 1
+    fi
+    {
+      echo "DB_PASSWORD_PEMILIK=$(openssl rand -hex 24)"
+      echo "DB_PASSWORD_APP=$(openssl rand -hex 24)"
+      echo "DB_PASSWORD_CADANGAN=$(openssl rand -hex 24)"
+    } >> "$ENV"
+  fi
 fi
 mkdir -p "$FOLDER/deploy/cadangan"
 chown 999:999 "$FOLDER/deploy/cadangan"
@@ -112,10 +128,10 @@ echo
 echo "Selesai. Buka https://$DOMAIN (sertifikat HTTPS dibuat otomatis dalam 1-2 menit)."
 if [ "$BARU" = 1 ]; then
   echo
-  echo "PENTING: salin dua baris ini ke tempat aman (bukan di server ini). Tanpa keduanya database dan"
+  echo "PENTING: salin baris-baris ini ke tempat aman (bukan di server ini). Tanpa keduanya database dan"
   echo "autentikator petugas tidak bisa dipulihkan bila server hilang."
   echo "Simpan juga kunci pembuka age (kunci-cadangan.txt) di dua tempat terpisah di luar server."
-  grep -E '^(DB_PASSWORD|APP_TOTP_KEY)=' "$ENV"
+  grep -E '^(DB_PASSWORD|DB_PASSWORD_PEMILIK|DB_PASSWORD_APP|DB_PASSWORD_CADANGAN|APP_TOTP_KEY)=' "$ENV"
 fi
 echo
 echo "Buat akun pertama, misalnya Admin Puskesmas Mantangai:"

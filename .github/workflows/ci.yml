@@ -110,16 +110,28 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE rme_uji"
           DATABASE_URL_UJI="postgres://postgres:uji@localhost:5432/rme_uji?sslmode=disable" .github/ci-ringkas.sh go test -race -count=1 -p 1 -run Postgres -v ./internal/... ./cmd/...
+      - name: Peran database (rme_app bukan superuser dan bukan pemilik tabel)
+        run: |
+          set -euo pipefail
+          sp=$(openssl rand -hex 16); sa=$(openssl rand -hex 16); sc=$(openssl rand -hex 16)
+          psql -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE rme_peran"
+          # Sama seperti deploy/initdb/10-peran-database.sh: sandi lewat stdin, peran dibuat superuser.
+          { printf "\\set sandi_pemilik '%s'\n\\set sandi_app '%s'\n\\set sandi_cadangan '%s'\n" "$sp" "$sa" "$sc"; cat deploy/peran-database.sql; } \
+            | psql -v ON_ERROR_STOP=1 -q -X -d rme_peran -f -
+          # Migrasi goose sungguhan lewat koneksi pemilik (bukan superuser), seperti layanan `migrasi` di compose.
+          DATABASE_URL_UJI="postgres://rme_pemilik:$sp@localhost:5432/rme_peran?sslmode=disable" .github/ci-ringkas.sh go test -count=1 -run PostgresMigrasiPemilik -v ./cmd/server
+          # Uji hak sebagai rme_app.
+          PGUSER=rme_app PGPASSWORD="$sa" PGDATABASE=rme_peran psql -v ON_ERROR_STOP=1 -X -f db/tests-peran/peran_app.sql
   docker:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Periksa skrip pemasangan server
-        run: bash -n deploy/pasang-server.sh && shellcheck -S warning deploy/pasang-server.sh deploy/cadangan.sh
+        run: bash -n deploy/pasang-server.sh && bash -n deploy/migrasi-peran-database.sh && sh -n deploy/initdb/10-peran-database.sh && shellcheck -S warning deploy/pasang-server.sh deploy/cadangan.sh deploy/migrasi-peran-database.sh deploy/initdb/10-peran-database.sh
       - name: Uji skrip cadangan dan uji pulih
         run: sh deploy/cadangan.test.sh && sh deploy/uji-pulih.test.sh
       - name: Periksa berkas compose
-        run: DOMAIN=uji.contoh.id DB_PASSWORD=uji APP_TOTP_KEY=dWppdWppdWppdWppdWppdWppdWppdWppdWppdWppdWo= docker compose -f deploy/compose.yml config -q
+        run: DOMAIN=uji.contoh.id DB_PASSWORD=uji DB_PASSWORD_PEMILIK=uji DB_PASSWORD_APP=uji DB_PASSWORD_CADANGAN=uji APP_TOTP_KEY=dWppdWppdWppdWppdWppdWppdWppdWppdWppdWppdWo= docker compose -f deploy/compose.yml config -q
       - name: Bangun image dan uji jalan dengan PostgreSQL
         run: |
           set -euo pipefail
