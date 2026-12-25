@@ -28,11 +28,11 @@
     {{$kel := ""}}
     {{range .Tarif}}
       {{if ne .Kelompok $kel}}{{$kel = .Kelompok}}<h3 class="small">{{.Kelompok}}</h3>{{end}}
-      <label class="check"><input type="checkbox" name="tes" value="{{.Kode}}"> {{.Uraian}} <span class="muted small">· {{.Estimasi}} · <span class="num">{{rupiah .Tarif}}</span></span></label>
+      <label class="check"><input type="checkbox" name="tes" value="{{.Kode}}" {{if index $.MandiriTes .Kode}}checked{{end}}> {{.Uraian}} <span class="muted small">· {{.Estimasi}} · <span class="num">{{rupiah .Tarif}}</span></span></label>
     {{end}}
     <p class="muted small">Estimasi pengerjaan dapat berubah bila diperiksa bersama parameter lain.</p>
     <div class="field"><label class="form-label" for="pengirim">Dokter pengirim (bila ada)</label>
-      <input class="form-input" id="pengirim" name="pengirim" maxlength="100" autocomplete="off"></div>
+      <input class="form-input" id="pengirim" name="pengirim" value="{{.MandiriPengirim}}" maxlength="100" autocomplete="off"></div>
     <div class="row-actions"><button class="btn btn-primary" type="submit">Daftarkan pemeriksaan</button></div>
   </section>
 </form>
