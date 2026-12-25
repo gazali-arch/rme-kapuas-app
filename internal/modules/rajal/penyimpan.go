@@ -51,5 +51,5 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 		s.enc[e.VID] = &e
 	}
 	s.simpan = p
-	return nil
+	return s.muatAddendumLocked(ctx, p)
 }

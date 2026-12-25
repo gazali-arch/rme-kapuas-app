@@ -39,12 +39,14 @@ func MigrasiTurun(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS) error {
 	return jalankan(ctx, sqldb, fsys, false)
 }
 
+// jalankan mengizinkan migrasi bernomor lebih kecil yang belum tercatat (out-of-order): 00041 disisipkan setelah
+// 00060 dan 00061 sudah terpasang di beberapa server.
 func jalankan(ctx context.Context, sqldb *sql.DB, fsys fs.FS, naik bool) error {
 	sub, err := fs.Sub(fsys, "db/migrations")
 	if err != nil {
 		return fmt.Errorf("migrasi: %w", err)
 	}
-	p, err := goose.NewProvider(goose.DialectPostgres, sqldb, sub)
+	p, err := goose.NewProvider(goose.DialectPostgres, sqldb, sub, goose.WithAllowOutofOrder(true))
 	if err != nil {
 		return fmt.Errorf("migrasi: %w", err)
 	}

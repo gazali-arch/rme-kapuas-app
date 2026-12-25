@@ -91,7 +91,7 @@ type Encounter struct {
 }
 
 // ErrTerkunci dikembalikan bila pemeriksaan sudah selesai (terkunci).
-var ErrTerkunci = errors.New("pemeriksaan sudah selesai dan terkunci; perubahan hanya lewat addendum (belum tersedia di prototipe)")
+var ErrTerkunci = errors.New("pemeriksaan sudah selesai dan terkunci; perubahan hanya lewat Addendum (tombol Addendum di bawah pemeriksaan)")
 
 // bagian menentukan isian yang boleh disimpan per bagian formulir.
 var bagian = map[string]struct{ fields, multi []string }{
@@ -120,9 +120,13 @@ type Store struct {
 	mu     sync.Mutex
 	enc    map[string]*Encounter
 	simpan Penyimpan
-	Cat    *Catalog
-	Lk     *loket.Store
-	Nowf   func() time.Time
+	// Addendum append-only per kunjungan (lihat addendum.go).
+	add       map[string][]Addendum
+	addSeq    int64
+	simpanAdd PenyimpanAddendum
+	Cat       *Catalog
+	Lk        *loket.Store
+	Nowf      func() time.Time
 }
 
 // NewStore membuat Store di atas Loket dan katalog.

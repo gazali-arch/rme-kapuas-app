@@ -10,6 +10,123 @@ import (
 	"time"
 )
 
+const addendumPasien = `-- name: AddendumPasien :many
+SELECT id, encounter_id, facility_id, pasien_id, dibuat_oleh, nama, peran, waktu, alasan, isi, bagian, ttd_metode, ttd_sidik
+  FROM medical_record_amendments WHERE pasien_id = $1 AND visited_at >= $2 AND visited_at < $3 ORDER BY id
+`
+
+type AddendumPasienParams struct {
+	PasienID string
+	Sejak    time.Time
+	Sampai   time.Time
+}
+
+type AddendumPasienRow struct {
+	ID          int64
+	EncounterID string
+	FacilityID  string
+	PasienID    string
+	DibuatOleh  string
+	Nama        string
+	Peran       string
+	Waktu       time.Time
+	Alasan      string
+	Isi         string
+	Bagian      string
+	TtdMetode   string
+	TtdSidik    string
+}
+
+// Addendum satu pasien untuk arsip rekam medis; filter visited_at wajib agar partition pruning bekerja (AGENTS 1).
+func (q *Queries) AddendumPasien(ctx context.Context, arg AddendumPasienParams) ([]AddendumPasienRow, error) {
+	rows, err := q.db.Query(ctx, addendumPasien, arg.PasienID, arg.Sejak, arg.Sampai)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AddendumPasienRow
+	for rows.Next() {
+		var i AddendumPasienRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.EncounterID,
+			&i.FacilityID,
+			&i.PasienID,
+			&i.DibuatOleh,
+			&i.Nama,
+			&i.Peran,
+			&i.Waktu,
+			&i.Alasan,
+			&i.Isi,
+			&i.Bagian,
+			&i.TtdMetode,
+			&i.TtdSidik,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const addendumSejak = `-- name: AddendumSejak :many
+SELECT id, encounter_id, facility_id, pasien_id, dibuat_oleh, nama, peran, waktu, alasan, isi, bagian, ttd_metode, ttd_sidik
+  FROM medical_record_amendments WHERE visited_at >= $1 ORDER BY id
+`
+
+type AddendumSejakRow struct {
+	ID          int64
+	EncounterID string
+	FacilityID  string
+	PasienID    string
+	DibuatOleh  string
+	Nama        string
+	Peran       string
+	Waktu       time.Time
+	Alasan      string
+	Isi         string
+	Bagian      string
+	TtdMetode   string
+	TtdSidik    string
+}
+
+func (q *Queries) AddendumSejak(ctx context.Context, sejak time.Time) ([]AddendumSejakRow, error) {
+	rows, err := q.db.Query(ctx, addendumSejak, sejak)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AddendumSejakRow
+	for rows.Next() {
+		var i AddendumSejakRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.EncounterID,
+			&i.FacilityID,
+			&i.PasienID,
+			&i.DibuatOleh,
+			&i.Nama,
+			&i.Peran,
+			&i.Waktu,
+			&i.Alasan,
+			&i.Isi,
+			&i.Bagian,
+			&i.TtdMetode,
+			&i.TtdSidik,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const pemeriksaanSejak = `-- name: PemeriksaanSejak :many
 SELECT encounter_id, isi, selesai, selesai_at FROM pemeriksaan WHERE visited_at >= $1 ORDER BY visited_at
 `
@@ -146,4 +263,50 @@ func (q *Queries) SimpanPemeriksaan(ctx context.Context, arg SimpanPemeriksaanPa
 		arg.SelesaiAt,
 	)
 	return err
+}
+
+const tambahAddendum = `-- name: TambahAddendum :one
+INSERT INTO medical_record_amendments (encounter_id, visited_at, facility_id, pasien_id, dibuat_oleh, nama, peran, waktu,
+    alasan, isi, bagian, ttd_metode, ttd_sidik)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+    $9, $10, $11, $12, $13)
+RETURNING id
+`
+
+type TambahAddendumParams struct {
+	EncounterID string
+	VisitedAt   time.Time
+	FacilityID  string
+	PasienID    string
+	DibuatOleh  string
+	Nama        string
+	Peran       string
+	Waktu       time.Time
+	Alasan      string
+	Isi         string
+	Bagian      string
+	TtdMetode   string
+	TtdSidik    string
+}
+
+// Append-only: database menolak UPDATE, DELETE, dan TRUNCATE (trigger addendum_tanpa_*).
+func (q *Queries) TambahAddendum(ctx context.Context, arg TambahAddendumParams) (int64, error) {
+	row := q.db.QueryRow(ctx, tambahAddendum,
+		arg.EncounterID,
+		arg.VisitedAt,
+		arg.FacilityID,
+		arg.PasienID,
+		arg.DibuatOleh,
+		arg.Nama,
+		arg.Peran,
+		arg.Waktu,
+		arg.Alasan,
+		arg.Isi,
+		arg.Bagian,
+		arg.TtdMetode,
+		arg.TtdSidik,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }

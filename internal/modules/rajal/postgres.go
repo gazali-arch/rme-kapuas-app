@@ -79,6 +79,8 @@ type ArsipKunjungan struct {
 	K      loket.Kunjungan
 	UnitID string
 	E      Encounter
+	// Addenda adalah addendum kunjungan itu, berurutan ID.
+	Addenda []Addendum
 }
 
 // ArsipRM membaca riwayat kunjungan pasien dari database (di luar jendela memori).
@@ -111,6 +113,49 @@ func (pg *Postgres) RiwayatLama(ctx context.Context, pasienID string, sejak, sam
 			a.E.SelesaiAt = *r.SelesaiAt
 		}
 		out = append(out, a)
+	}
+	add, err := kueri.New(pg.Pool).AddendumPasien(ctx, kueri.AddendumPasienParams{PasienID: pasienID, Sejak: sejak, Sampai: sampai})
+	if err != nil {
+		return nil, fmt.Errorf("baca addendum pasien: %w", err)
+	}
+	per := map[string][]Addendum{}
+	for _, x := range add {
+		per[x.EncounterID] = append(per[x.EncounterID], dariBarisAddendum(x.ID, x.EncounterID, x.FacilityID, x.PasienID, x.DibuatOleh,
+			x.Nama, x.Peran, x.Waktu, x.Alasan, x.Isi, x.Bagian, x.TtdMetode, x.TtdSidik))
+	}
+	for i := range out {
+		out[i].Addenda = per[out[i].K.ID]
+	}
+	return out, nil
+}
+
+func dariBarisAddendum(id int64, vid, unit, pasien, user, nama, peran string, waktu time.Time, alasan, isi, bagian, metode, sidik string) Addendum {
+	return Addendum{ID: id, VID: vid, Unit: unit, PasienID: pasien, UserID: user, Nama: nama, Peran: peran, Waktu: waktu.In(loket.WIB),
+		Alasan: alasan, Isi: isi, Bagian: bagian, Metode: metode, Sidik: sidik}
+}
+
+// TambahAddendum menyisipkan satu addendum. Database menolak UPDATE, DELETE, dan TRUNCATE tabelnya.
+func (pg *Postgres) TambahAddendum(ctx context.Context, a Addendum, visitedAt time.Time) (int64, error) {
+	id, err := kueri.New(pg.Pool).TambahAddendum(ctx, kueri.TambahAddendumParams{
+		EncounterID: a.VID, VisitedAt: visitedAt, FacilityID: a.Unit, PasienID: a.PasienID, DibuatOleh: a.UserID, Nama: a.Nama,
+		Peran: a.Peran, Waktu: a.Waktu, Alasan: a.Alasan, Isi: a.Isi, Bagian: a.Bagian, TtdMetode: a.Metode, TtdSidik: a.Sidik,
+	})
+	if err != nil {
+		return 0, fmt.Errorf("simpan addendum %s: %w", a.VID, err)
+	}
+	return id, nil
+}
+
+// MuatAddendum membaca addendum kunjungan sejak waktu tertentu, berurutan ID.
+func (pg *Postgres) MuatAddendum(ctx context.Context, sejak time.Time) ([]Addendum, error) {
+	rows, err := kueri.New(pg.Pool).AddendumSejak(ctx, sejak)
+	if err != nil {
+		return nil, fmt.Errorf("baca addendum: %w", err)
+	}
+	out := make([]Addendum, 0, len(rows))
+	for _, x := range rows {
+		out = append(out, dariBarisAddendum(x.ID, x.EncounterID, x.FacilityID, x.PasienID, x.DibuatOleh,
+			x.Nama, x.Peran, x.Waktu, x.Alasan, x.Isi, x.Bagian, x.TtdMetode, x.TtdSidik))
 	}
 	return out, nil
 }
