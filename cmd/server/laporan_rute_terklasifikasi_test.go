@@ -178,8 +178,7 @@ func ruteTerdaftarDariSumber(t *testing.T) map[string]string {
 			}
 		}
 		// kandidat: nilai f per pemanggilan; kosong berarti tanpa variabel loop.
-		var periksa func(c *ast.CallExpr, env map[string][]string)
-		periksa = func(c *ast.CallExpr, env map[string][]string) {
+		periksa := func(c *ast.CallExpr, env map[string][]string) {
 			s, ok := c.Fun.(*ast.SelectorExpr)
 			if !ok || (s.Sel.Name != "HandleFunc" && s.Sel.Name != "Handle") || len(c.Args) == 0 {
 				return
