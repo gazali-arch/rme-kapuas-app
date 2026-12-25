@@ -94,7 +94,7 @@ func (c Config) TampilkanSandiDemo() bool { return c.Staging() && c.TampilSandiD
 
 // Validasi menolak konfigurasi di luar staging yang tidak aman: tanpa APP_TOTP_KEY (kunci turunan akan jatuh ke
 // kunci uji atau acak), tanpa DATABASE_URL (data klinis hilang saat server mulai ulang), dan dengan APP_TOTP selain
-// "wajib" (TOTP mati bagi semua akun). Pesan tidak memuat nilai rahasia.
+// "wajib" (TOTP mati bagi semua akun), dan dengan APP_DEMO_PASSWORD terisi (akun contoh berPIN publik). Pesan tidak memuat nilai rahasia.
 func (c Config) Validasi() error {
 	if c.Staging() {
 		return nil
@@ -108,6 +108,9 @@ func (c Config) Validasi() error {
 	}
 	if c.TOTPMode != "wajib" {
 		e = append(e, errors.New("APP_TOTP harus bernilai persis \"wajib\" di luar staging (nilai lain mematikan TOTP bagi semua akun); kosongkan variabel ini atau isi dengan wajib. APP_TOTP=mati hanya untuk APP_ENV=staging"))
+	}
+	if c.DemoPassword != "" {
+		e = append(e, errors.New("APP_DEMO_PASSWORD terisi: variabel ini membuat akun contoh (dokter1, admindinkes1, dan lain-lain, dengan PIN contoh yang tertulis di repositori) dan menyalinnya ke database; kosongkan variabel ini. Akun contoh hanya untuk APP_ENV=staging"))
 	}
 	if len(e) == 0 {
 		return nil

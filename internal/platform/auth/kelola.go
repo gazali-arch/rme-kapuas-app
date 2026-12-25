@@ -47,6 +47,22 @@ func idSistemIT(ctx context.Context, tx pgx.Tx) (string, error) {
 	return id, nil
 }
 
+// ErrPuskesmasWajib dikembalikan bila peran tingkat Puskesmas ditugaskan tanpa Puskesmas. Penugasan tanpa Puskesmas
+// dibaca BolehUnit sebagai lingkup kabupaten, sehingga akun boleh bekerja di semua Puskesmas.
+var ErrPuskesmasWajib = errors.New("peran tingkat Puskesmas wajib disertai Puskesmas (mis. -puskesmas pkm-mantangai); tanpa itu akun dianggap tingkat kabupaten dan dapat membuka semua Puskesmas")
+
+// peranKabupaten adalah peran yang memang tingkat kabupaten dan boleh ditugaskan tanpa Puskesmas.
+var peranKabupaten = []string{"gfk", "dinkes_bidang", "superadmin_it"}
+
+// ValidasiPenugasan menolak peran tingkat Puskesmas (semua peran selain peranKabupaten) tanpa Puskesmas.
+// Kode peran yang tidak dikenal tidak ditolak di sini; basis data menolaknya lewat kunci asing.
+func ValidasiPenugasan(peran, facilityID string) error {
+	if strings.TrimSpace(facilityID) != "" || slices.Contains(peranKabupaten, peran) {
+		return nil
+	}
+	return ErrPuskesmasWajib
+}
+
 // BuatAkun membuat akun petugas baru dengan satu peran pada satu Puskesmas (facilityID boleh kosong untuk peran
 // tingkat kabupaten). Kata sandi disimpan sebagai hash.
 func BuatAkun(ctx context.Context, pool *pgxpool.Pool, h Hasher, username, nama, sandi, peran, facilityID string) error {
@@ -59,6 +75,9 @@ func BuatAkun(ctx context.Context, pool *pgxpool.Pool, h Hasher, username, nama,
 	}
 	if len(sandi) < 10 {
 		return errors.New("kata sandi minimal 10 karakter")
+	}
+	if err := ValidasiPenugasan(peran, facilityID); err != nil {
+		return err
 	}
 	hash, err := h.Hash(sandi)
 	if err != nil {
@@ -87,6 +106,9 @@ func BuatAkun(ctx context.Context, pool *pgxpool.Pool, h Hasher, username, nama,
 }
 
 func tambahPeran(ctx context.Context, tx pgx.Tx, userID, peran, facilityID, oleh string) error {
+	if err := ValidasiPenugasan(peran, facilityID); err != nil {
+		return err
+	}
 	var fac *string
 	if facilityID != "" {
 		fac = &facilityID
@@ -111,6 +133,9 @@ func idAkun(ctx context.Context, tx pgx.Tx, username string) (string, error) {
 
 // TambahPeran menugaskan peran tambahan kepada akun yang sudah ada.
 func TambahPeran(ctx context.Context, pool *pgxpool.Pool, username, peran, facilityID string) error {
+	if err := ValidasiPenugasan(peran, facilityID); err != nil {
+		return err
+	}
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("tambah peran: %w", err)
