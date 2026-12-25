@@ -46,8 +46,9 @@ Pola (hasilnya `[disamarkan]`):
 
 1. No. RM: `\(?\bRM-[0-9]+\)?`. Kurung ikut dibuang.
 2. ICD-10: `\b[A-Z][0-9]{2}(?:\.[0-9]{1,2})?\b` (huruf, 2 digit, opsional titik dan 1–2 digit).
-3. KFA/NIK: `\b[0-9]{8,}(?:-[0-9]{6})?\b`. Bila yang cocok memuat `-` (cap waktu `20250101-150405` pada nomor setoran
-   Pustu `ST/…`), teks dibiarkan.
+3. KFA/NIK: deret 8 digit atau lebih yang **berdiri sendiri** (`samarkanKFA`). Deret yang menempel pada `/`, `-`, `_`, `.`, huruf,
+   atau angka dibiarkan (kode desa di nomor setoran, ID Posyandu, cap waktu). Akibatnya bentuk seperti `kfa-92004603`,
+   `92004603-01`, atau `92004603.` tidak disamarkan; penulis jejak tidak memakai bentuk itu (dikunci tes negatif).
 
 Uji batas (`samar_test.go`): tidak berubah untuk `V-0005`, `P-0008`, `R-0001`, `U-003`, `KW/MANTANGAI/2025/01/0001`,
 `SBBK/GFK/2025/0001`, `LAB-2025-0001`, `ST/…/6203010/20250101-150405`, tanggal `2025-01-02`, `Rp1000000`, angka 7 digit,

@@ -39,6 +39,8 @@ func TestSamarkanNegatif(t *testing.T) {
 		"ST/MANTANGAI/6203092005/20250101-150405", // kode desa asli (62.03.09.2005 tanpa titik) di nomor setoran
 		"ASSIGN posyandu kader_posyandu pos-6203092005-01",
 		"CREATE setoran ST/MANTANGAI/6203092005/20261224-081500 V-0005",
+		// Batas yang diketahui: deret yang menempel pada pemisah dibiarkan (penulis jejak tidak memakai bentuk ini).
+		"kfa-92004603", "92004603-01", "resep 92004603.",
 		"2025-01-02", "2025-01", "BACKDATE_ENTRY pustu 2025-01-02",
 		"DESA 6203.01", "Rp1000000 3 kuitansi", "EXPORT_DATA LPLPO pkm-a 2025-01",
 		"1234567", "B2", "B200", "AB20", "B20X", "UPDATE pemeriksaan", "bagian sensitif: HIV",
