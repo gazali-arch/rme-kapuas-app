@@ -293,9 +293,10 @@ func (h *Handler) muat(w http.ResponseWriter, r *http.Request, tab string) (rawa
 	if x.Pulang != nil {
 		d.DxPulangTampil = dxTampil(x.Pulang.Dx, boleh)
 	}
-	var dx []string
-	for _, v := range x.DxMasuk {
-		if boleh || !DxSensitif(v) {
+	dx := kodeNonSensitif(x.DxMasuk)
+	if boleh {
+		dx = nil
+		for _, v := range x.DxMasuk {
 			dx = append(dx, v.Kode)
 		}
 	}

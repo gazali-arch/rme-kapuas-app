@@ -55,3 +55,11 @@ Catatan outbox: Enqueue menerima peringatan; saat ada diagnosis ditahan ditambah
 5. **Payload outbox lama** yang sudah memuat kode sensitif: dibersihkan atau ditandai batal?
 6. **Teks bebas** (Keterangan pulang, Indikasi, resume, CPPT): terima keterbatasan, atau tambah peringatan di formulir?
 7. **Keputusan hukum** pengiriman diagnosis sensitif tetap menunggu; saat disetujui, hapus `saringSensitif` di `EncounterRanap`.
+
+## Tambahan setelah tinjauan independen
+- Kode sensitif yang dibawa otomatis saat memulangkan tidak lagi bisa tercatat dua kali (pembandingan huruf besar dan buang duplikat di `Pulangkan`).
+- Butir keputusan tambahan:
+  8. Perawat tidak bisa menggugurkan diagnosis masuk sensitif yang ternyata hanya dugaan; dokter yang mengoreksi.
+  9. Bila kode sensitif di diagnosis masuk tidak ada di katalog ICD, perawat tidak bisa memulangkan (galat diagnosis pulang) tanpa tahu sebabnya.
+  10. Kolom peringatan outbox menyebut jumlah diagnosis yang ditahan; itu tetap menandakan pasien punya diagnosis sensitif bagi yang membuka outbox.
+  11. Data rawat inap yang diteruskan ke laporan (`DataRanap` di `cmd/server/main.go`) mengikuti penyamaran laporan yang sudah ada; tidak diuji ulang di PR ini.

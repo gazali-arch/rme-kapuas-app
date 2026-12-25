@@ -2,6 +2,7 @@ package ranap
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
@@ -73,13 +74,24 @@ func kodeNonSensitif(dx []rajal.Dx) []string {
 func tambahKodeSensitif(kode []string, dx []rajal.Dx) []string {
 	ada := map[string]bool{}
 	for _, k := range kode {
-		ada[k] = true
+		ada[strings.ToUpper(strings.TrimSpace(k))] = true
 	}
 	for _, d := range dx {
-		if DxSensitif(d) && !ada[d.Kode] {
+		k := strings.ToUpper(strings.TrimSpace(d.Kode))
+		if DxSensitif(d) && !ada[k] {
 			kode = append(kode, d.Kode)
-			ada[d.Kode] = true
+			ada[k] = true
 		}
 	}
 	return kode
+}
+
+// sudahAdaDx menyatakan kode sudah ada di daftar diagnosis.
+func sudahAdaDx(dx []rajal.Dx, kode string) bool {
+	for _, d := range dx {
+		if d.Kode == kode {
+			return true
+		}
+	}
+	return false
 }
