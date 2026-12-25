@@ -45,7 +45,7 @@
   <form method="post" action="/rme/apotek/lplpo/kirim" class="form-stack">
     <input type="hidden" name="bulan" value="{{.Bulan}}">
     <label class="form-label small" for="catatan-lplpo">Catatan untuk GFK (opsional)</label>
-    <input class="form-input" id="catatan-lplpo" name="catatan" maxlength="300" placeholder="mis. kebutuhan mendesak atau alasan penyesuaian">
+    <input class="form-input" id="catatan-lplpo" name="catatan" value="{{.Catatan}}" maxlength="300" placeholder="mis. kebutuhan mendesak atau alasan penyesuaian">
     <div><button class="btn btn-primary btn-sm" type="submit">{{if .AdaPengajuan}}Perbarui pengajuan LPLPO ke GFK{{else}}Kirim LPLPO ke GFK{{end}}</button></div>
   </form>
   {{end}}
@@ -61,6 +61,29 @@
       </tr>{{end}}</tbody>
     </table>
   </section>
+  {{end}}
+</section>
+<section class="card" aria-labelledby="h-sbbk-masuk">
+  <div class="row-actions between">
+    <div>
+      <h2 id="h-sbbk-masuk">SBBK masuk dari GFK</h2>
+      <p class="muted small">Surat Bukti Barang Keluar terbaru dari GFK Kabupaten ke {{.Unit.Nama}}.</p>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="/rme/apotek/stok">Lihat riwayat stok</a>
+  </div>
+  {{if .SBBKMasuk}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Nomor SBBK</th><th>Waktu</th><th class="r">Jenis batch</th><th class="r">Satuan</th><th>Status</th></tr></thead>
+    <tbody>{{range .SBBKMasuk}}<tr>
+      <td class="mono small">{{.Nomor}}</td>
+      <td class="small">{{tgl .Waktu}} {{jam .Waktu}}</td>
+      <td class="r num">{{len .Item}}</td>
+      <td class="r num">{{.Total}}</td>
+      <td>{{if index $.SBBKDikoreksi .Nomor}}<span class="chip st-wait">Dikoreksi</span>{{else}}<span class="chip st-ok">Masuk ke stok</span>{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}
+  <div class="empty">{{icon "truck"}}<p>Belum ada SBBK masuk dari GFK untuk Puskesmas ini.</p></div>
   {{end}}
 </section>
 {{end}}

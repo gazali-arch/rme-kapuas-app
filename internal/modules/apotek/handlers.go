@@ -524,9 +524,12 @@ type lplpoPage struct {
 	Bulan         string
 	Pilihan       []struct{ Nilai, Label string }
 	Berhasil      string
+	Catatan       string
 	Pengajuan     PengajuanLPLPO
 	AdaPengajuan  bool
 	AdaPermintaan bool
+	SBBKMasuk     []SBBK
+	SBBKDikoreksi map[string]bool
 }
 
 // bulanLaporan membaca ?bulan=YYYY-MM; bawaan bulan lalu (laporan bulan yang sudah selesai).
@@ -557,6 +560,13 @@ func (h *Handler) isiLPLPOPage(r *http.Request, b pageBase, awal time.Time) lplp
 	}
 	if pg, ok := h.s.PengajuanLPLPO(b.Unit.ID, d.Bulan); ok {
 		d.Pengajuan, d.AdaPengajuan = pg, true
+	}
+	d.SBBKMasuk = h.s.SBBKTerbaru(b.Unit.ID, 10)
+	d.SBBKDikoreksi = make(map[string]bool, len(d.SBBKMasuk))
+	for _, sb := range d.SBBKMasuk {
+		if h.s.SBBKKoreksiDiMemori(sb.Nomor) {
+			d.SBBKDikoreksi[sb.Nomor] = true
+		}
 	}
 	return d
 }
@@ -590,12 +600,14 @@ func (h *Handler) lplpoKirim(w http.ResponseWriter, r *http.Request) {
 	}
 	b := h.base(r, "LPLPO", "lplpo")
 	bulan := strings.TrimSpace(r.PostFormValue("bulan"))
-	if _, err := h.s.AjukanLPLPO(r.Context(), b.Unit.ID, bulan, r.PostFormValue("catatan"), h.olehNama(r), h.oleh(r)); err != nil {
+	catatan := r.PostFormValue("catatan")
+	if _, err := h.s.AjukanLPLPO(r.Context(), b.Unit.ID, bulan, catatan, h.olehNama(r), h.oleh(r)); err != nil {
 		awal := h.bulanLaporan(r, b.Now)
 		if t, perr := time.ParseInLocation("2006-01", bulan, loket.WIB); perr == nil && !t.After(b.Now) && t.After(b.Now.AddDate(-2, 0, 0)) {
 			awal = AwalBulan(t)
 		}
 		d := h.isiLPLPOPage(r, b, awal)
+		d.Catatan = catatan
 		d.Pesan = pesanLPLPOApotek(err)
 		h.render(w, http.StatusUnprocessableEntity, "apotek_lplpo", d)
 		return

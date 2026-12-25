@@ -14,7 +14,12 @@ func TestBuatLPLPOXLSXMeloloskanNamaDariFormula(t *testing.T) {
 		Bulan:     time.Date(2026, time.December, 1, 0, 0, 0, 0, time.UTC),
 		Berjalan:  true,
 		Parameter: ParameterLPLPO{Versi: "v1", WaktuTunggu: 1, PengamanPersen: 20},
-		Baris:     []BarisLPLPO{{KFA: "92001267", Nama: "=SUM(1,1)"}},
+		Baris: []BarisLPLPO{
+			{KFA: "92001267", Nama: "=SUM(1,1)"},
+			{KFA: "92001268", Nama: " =1+1"},
+			{KFA: "92001269", Nama: "\n=CMD"},
+			{KFA: "92001270", Nama: "\r+SUM(A1)"},
+		},
 	}
 	data, err := buatLPLPOXLSX(l, "Puskesmas Uji")
 	if err != nil {
@@ -27,19 +32,25 @@ func TestBuatLPLPOXLSXMeloloskanNamaDariFormula(t *testing.T) {
 	defer func() { _ = wb.Close() }()
 
 	sheet := wb.GetSheetName(0)
-	nama, err := wb.GetCellValue(sheet, "C4")
-	if err != nil {
-		t.Fatalf("baca nama obat: %v", err)
-	}
-	if nama != "'=SUM(1,1)" {
-		t.Errorf("nama obat = %q, want prefix apostrof", nama)
-	}
-	formula, err := wb.GetCellFormula(sheet, "C4")
-	if err != nil {
-		t.Fatalf("baca formula: %v", err)
-	}
-	if formula != "" {
-		t.Errorf("nama obat dibaca sebagai formula: %q", formula)
+	for i, b := range l.Baris {
+		sel, err := excelize.CoordinatesToCellName(3, i+4)
+		if err != nil {
+			t.Fatalf("alamat sel: %v", err)
+		}
+		nama, err := wb.GetCellValue(sheet, sel)
+		if err != nil {
+			t.Fatalf("baca nama obat %s: %v", sel, err)
+		}
+		if want := "'" + b.Nama; nama != want {
+			t.Errorf("sel %s nama obat = %q, want %q", sel, nama, want)
+		}
+		formula, err := wb.GetCellFormula(sheet, sel)
+		if err != nil {
+			t.Fatalf("baca formula %s: %v", sel, err)
+		}
+		if formula != "" {
+			t.Errorf("sel %s nama obat dibaca sebagai formula: %q", sel, formula)
+		}
 	}
 	judul, err := wb.GetCellValue(sheet, "A1")
 	if err != nil {
