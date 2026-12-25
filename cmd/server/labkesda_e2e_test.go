@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -8,13 +9,21 @@ import (
 	"testing"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/labkesda"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
 // TestLabkesdaE2ERujukanMandiriAuditDanRBAC menguji alur penuh Labkesda yang ada di main:
 // rujukan Puskesmas bernilai desimal + sensitif (Pasal 33 UU PDP), pasien mandiri (retensi 422 & simpan atomik),
-// kebijakan jejak tanpa isi (PR #308), serta matriks hak akses lintas peran.
+// kebijakan jejak tanpa isi (PR #308) lintas fasilitas lewat bungkusAudit, serta matriks hak akses lintas peran.
 func TestLabkesdaE2ERujukanMandiriAuditDanRBAC(t *testing.T) {
+	var audPencatat audit.Pencatat
+	bungkusAudit = func(p audit.Pencatat) audit.Pencatat {
+		audPencatat = p
+		return p
+	}
+	t.Cleanup(func() { bungkusAudit = nil })
+
 	srv := testServer(t)
 
 	const (
@@ -74,16 +83,19 @@ func TestLabkesdaE2ERujukanMandiriAuditDanRBAC(t *testing.T) {
 		t.Error("detail rujukan sensitif harus memuat peringatan Pasal 33 UU PDP")
 	}
 
-	// Validasi 422 kurang ceklis wajib mempertahankan ceklis yang dicentang tanpa memantulkan PIN.
+	// Validasi 422 kurang ceklis dengan PIN BENAR agar benar-benar menguji jalur ErrCeklis (bukan salah PIN).
 	firstCek := "cek_" + labkesda.CeklisValidasi[0].Kode
-	code422, body422 := lk.post(t, baseRjk+"/validasi", url.Values{firstCek: {"1"}, "pin": {"000000"}}, nil)
+	code422, body422 := lk.post(t, baseRjk+"/validasi", url.Values{firstCek: {"1"}, "pin": {auth.DemoPIN}}, nil)
 	if code422 != http.StatusUnprocessableEntity {
 		t.Fatalf("validasi kurang ceklis = %d, want 422", code422)
+	}
+	if !strings.Contains(body422, "Centang semua butir") {
+		t.Error("validasi kurang ceklis harus menampilkan pesan 'Centang semua butir'")
 	}
 	if !strings.Contains(body422, `name="`+firstCek+`" value="1" checked`) {
 		t.Error("ceklis yang dicentang harus dipertahankan pada 422")
 	}
-	if strings.Contains(body422, `value="000000"`) {
+	if strings.Contains(body422, auth.DemoPIN) {
 		t.Error("PIN tanda tangan tidak boleh dipantulkan pada 422")
 	}
 
@@ -96,11 +108,17 @@ func TestLabkesdaE2ERujukanMandiriAuditDanRBAC(t *testing.T) {
 	}
 
 	// Hasil kembali ke RME Puskesmas dengan format desimal baku Indonesia (118,5) dan nama PJ Labkesda.
-	_, pkmLab, _ := lab.get(t, "/rme/lab/"+vid, nil)
-	for _, want := range []string{"PJ Labkesda: ATLM Labkesda Contoh", "Dikerjakan Labkesda", unikGDSBaku} {
+	codePkm, pkmLab, _ := lab.get(t, "/rme/lab/"+vid, nil)
+	if codePkm != http.StatusOK {
+		t.Fatalf("GET /rme/lab/%s = %d, want 200", vid, codePkm)
+	}
+	for _, want := range []string{"PJ Labkesda: ATLM Labkesda Contoh", "Dikerjakan Labkesda", unikGDSBaku, unikAHIV, kodeRjk} {
 		if !strings.Contains(pkmLab, want) {
 			t.Errorf("/rme/lab/%s kurang %q", vid, want)
 		}
+	}
+	if strings.Contains(pkmLab, unikGDS) {
+		t.Errorf("/rme/lab/%s masih menampilkan desimal titik mentah %q", vid, unikGDS)
 	}
 
 	// 2. Alur pasien mandiri (P-0008): retensi 422, bayar, terima, simpan atomik, validasi, terkunci.
@@ -134,26 +152,35 @@ func TestLabkesdaE2ERujukanMandiriAuditDanRBAC(t *testing.T) {
 	if code, _ := lk.post(t, baseM+"/terima", url.Values{"kondisi": {unikKondisi}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("terima mandiri = %d", code)
 	}
+	// Peringatan hasil sensitif juga harus tampil untuk pemeriksaan mandiri HBsAg (LK-21).
+	if _, detM, _ := lk.get(t, baseM, nil); !strings.Contains(detM, "sensitif") {
+		t.Error("detail spesimen mandiri LK-21 harus memuat peringatan hasil sensitif")
+	}
 
-	// 422 atomik saat nilai rujukan >40 huruf: tidak boleh tersimpan parsial & isian dipertahankan.
+	// 422 atomik saat nilai rujukan >40 huruf: tidak boleh tersimpan parsial & semua isian dipertahankan.
 	rujPanjang := strings.Repeat("R", 45)
 	codeH422, bodyH422 := lk.post(t, baseM+"/hasil", url.Values{
 		"n_LK-01": {"99 mg/dL"},
 		"r_LK-01": {rujPanjang},
-		"n_LK-21": {"Reaktif"},
+		"n_LK-21": {unikAHIV},
 		"catatan": {unikCatatan},
 	}, nil)
-	if codeH422 != http.StatusUnprocessableEntity || !strings.Contains(bodyH422, "99 mg/dL") || !strings.Contains(bodyH422, unikCatatan) {
-		t.Fatalf("hasil mandiri atomik 422 = %d (retensi gagal)", codeH422)
+	if codeH422 != http.StatusUnprocessableEntity {
+		t.Fatalf("hasil mandiri atomik 422 = %d, want 422", codeH422)
 	}
-	if _, cekDet, _ := lk.get(t, baseM, nil); strings.Contains(cekDet, "99 mg/dL") {
+	for _, want := range []string{"99 mg/dL", rujPanjang, unikAHIV, unikCatatan} {
+		if !strings.Contains(bodyH422, want) {
+			t.Errorf("respons 422 hasil mandiri tidak mempertahankan %q", want)
+		}
+	}
+	if _, cekDet, _ := lk.get(t, baseM, nil); strings.Contains(cekDet, "99 mg/dL") || strings.Contains(cekDet, rujPanjang) || strings.Contains(cekDet, unikCatatan) || strings.Contains(cekDet, unikAHIV) {
 		t.Fatal("hasil mandiri tidak boleh tersimpan parsial saat nilai rujukan >40 huruf")
 	}
 
 	if code, _ := lk.post(t, baseM+"/hasil", url.Values{
 		"n_LK-01": {"99 mg/dL"},
 		"r_LK-01": {unikRujukan},
-		"n_LK-21": {"Reaktif"},
+		"n_LK-21": {unikAHIV},
 		"catatan": {unikCatatan},
 	}, nil); code != http.StatusSeeOther {
 		t.Fatalf("simpan hasil mandiri sah = %d", code)
@@ -178,19 +205,58 @@ func TestLabkesdaE2ERujukanMandiriAuditDanRBAC(t *testing.T) {
 		t.Fatalf("tolak spesimen mandiri = %d", code)
 	}
 
-	// 4. Kebijakan PR #308: /rme/admin/jejak bebas teks bebas, nilai hasil, dan identitas pasien.
+	// 4. Kebijakan PR #308: periksa langsung seluruh entri audit lintas fasilitas (labkesda-kapuas, "", pkm-mantangai).
+	if audPencatat == nil {
+		t.Fatal("pencatat audit tidak tertangkap melalui bungkusAudit")
+	}
+	var semua strings.Builder
+	for _, fac := range []string{labkesda.UnitLabkesda, "", "pkm-mantangai"} {
+		entri, err := audPencatat.Terbaru(context.Background(), fac, 200)
+		if err != nil {
+			t.Fatalf("Terbaru(%q): %v", fac, err)
+		}
+		for _, e := range entri {
+			semua.WriteString(e.Aksi)
+			semua.WriteByte('|')
+			semua.WriteString(e.Target)
+			semua.WriteByte('\n')
+		}
+	}
+	jejakAll := semua.String()
+
+	// Positive anchors: pastikan entri aksi wajib & kode spesimen benar-benar hadir di log yang diperiksa.
+	for _, wajib := range []string{
+		"UPDATE spesimen diterima|" + kodeRjk,
+		"UPDATE hasil spesimen|" + kodeRjk,
+		"SIGN hasil spesimen|" + kodeRjk,
+		"CREATE spesimen pasien mandiri|" + mmk,
+		"PAYMENT retribusi lab mandiri|" + mmk,
+		"UPDATE spesimen ditolak|" + kodeTolak,
+	} {
+		if !strings.Contains(jejakAll, wajib) {
+			t.Errorf("entri audit wajib tidak ditemukan: %q", wajib)
+		}
+	}
+
+	// Negative checks: bebas teks bebas, nilai hasil (termasuk Reaktif), dan identitas pasien.
+	larang := []string{
+		unikKondisi, unikCatatan, unikRujukan, unikPengirim, unikAlasan,
+		unikGDS, unikGDSBaku, unikAHIV, "99 mg/dL",
+		"9999000000000008", "RM-100008", "Paulus Dummy",
+	}
+	for _, s := range larang {
+		if strings.Contains(jejakAll, s) {
+			t.Errorf("PR #308: audit_logs membocorkan %q", s)
+		}
+	}
 	adm := masuk(t, srv, "admin1")
 	codeJejak, jejakHTML, _ := adm.get(t, "/rme/admin/jejak", nil)
 	if codeJejak != http.StatusOK {
 		t.Fatalf("GET /rme/admin/jejak = %d, want 200", codeJejak)
 	}
-	for _, larang := range []string{
-		unikKondisi, unikCatatan, unikRujukan, unikPengirim, unikAlasan,
-		unikGDS, unikGDSBaku, "99 mg/dL",
-		"9999000000000008", "RM-100008", "Paulus Dummy",
-	} {
-		if strings.Contains(jejakHTML, larang) {
-			t.Errorf("PR #308: /rme/admin/jejak membocorkan %q", larang)
+	for _, s := range larang {
+		if strings.Contains(jejakHTML, s) {
+			t.Errorf("PR #308: /rme/admin/jejak membocorkan %q", s)
 		}
 	}
 
