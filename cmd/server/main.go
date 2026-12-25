@@ -75,9 +75,60 @@ func daftarkanPekerja(f func(context.Context)) {
 var version = "dev"
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "migrasi" {
+		if err := jalankanMigrasi(); err != nil {
+			log.Fatalf("migrasi gagal: %v", err)
+		}
+		return
+	}
 	if err := run(); err != nil {
 		log.Fatalf("server berhenti: %v", err)
 	}
+}
+
+// migrasiSaatStart memilih jalur migrasi. APP_MIGRASI=mati: dilewati (compose menjalankan layanan `migrasi` lebih dulu
+// dengan peran pemilik, sehingga aplikasi cukup memakai peran rme_app tanpa hak DDL). DATABASE_URL_PEMILIK terisi:
+// migrasi lewat koneksi pemilik sementara yang langsung ditutup. Selain itu: lewat pool aplikasi (pengembangan lokal).
+func migrasiSaatStart(ctx context.Context, pool *pgxpool.Pool) error {
+	if os.Getenv("APP_MIGRASI") == "mati" {
+		log.Printf("APP_MIGRASI=mati: migrasi tidak dijalankan oleh aplikasi")
+		return nil
+	}
+	if url := os.Getenv("DATABASE_URL_PEMILIK"); url != "" {
+		return migrasiPemilik(ctx, url)
+	}
+	if err := db.Migrasi(ctx, pool, rmekapuas.Assets); err != nil {
+		return fmt.Errorf("migrasi lewat koneksi aplikasi: %w", err)
+	}
+	return nil
+}
+
+// migrasiPemilik menjalankan migrasi dengan koneksi pemilik tabel lalu menutupnya.
+func migrasiPemilik(ctx context.Context, url string) error {
+	pemilik, err := db.Buka(ctx, url)
+	if err != nil {
+		return fmt.Errorf("koneksi pemilik: %w", err)
+	}
+	defer pemilik.Close()
+	if err := db.Migrasi(ctx, pemilik, rmekapuas.Assets); err != nil {
+		return fmt.Errorf("migrasi lewat koneksi pemilik: %w", err)
+	}
+	return nil
+}
+
+// jalankanMigrasi menjalankan `server migrasi`: hanya migrasi dengan DATABASE_URL_PEMILIK, lalu keluar.
+func jalankanMigrasi() error {
+	url := os.Getenv("DATABASE_URL_PEMILIK")
+	if url == "" {
+		return errors.New("DATABASE_URL_PEMILIK kosong")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	if err := migrasiPemilik(ctx, url); err != nil {
+		return err
+	}
+	log.Printf("migrasi selesai")
+	return nil
 }
 
 func run() error {
@@ -93,7 +144,7 @@ func run() error {
 		var err error
 		pool, err = db.Buka(ctx, cfg.DatabaseURL)
 		if err == nil {
-			err = db.Migrasi(ctx, pool, rmekapuas.Assets)
+			err = migrasiSaatStart(ctx, pool)
 		}
 		cancel()
 		if err != nil {

@@ -110,16 +110,66 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE rme_uji"
           DATABASE_URL_UJI="postgres://postgres:uji@localhost:5432/rme_uji?sslmode=disable" .github/ci-ringkas.sh go test -race -count=1 -p 1 -run Postgres -v ./internal/... ./cmd/...
+      - name: Peran database (rme_app bukan superuser dan bukan pemilik tabel)
+        run: |
+          set -euo pipefail
+          sp=$(openssl rand -hex 16); sa=$(openssl rand -hex 16); sc=$(openssl rand -hex 16)
+          psql -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE rme_peran"
+          # Sama seperti deploy/initdb/10-peran-database.sh: sandi lewat stdin, peran dibuat superuser.
+          { printf "\\set sandi_pemilik '%s'\n\\set sandi_app '%s'\n\\set sandi_cadangan '%s'\n" "$sp" "$sa" "$sc"; cat deploy/peran-database.sql; } \
+            | psql -v ON_ERROR_STOP=1 -q -X -d rme_peran -f -
+          # Migrasi goose sungguhan lewat koneksi pemilik (bukan superuser), seperti layanan `migrasi` di compose.
+          DATABASE_URL_UJI="postgres://rme_pemilik:$sp@localhost:5432/rme_peran?sslmode=disable" .github/ci-ringkas.sh go test -count=1 -run PostgresMigrasiPemilik -v ./cmd/server
+          # Uji hak sebagai rme_app.
+          PGUSER=rme_app PGPASSWORD="$sa" PGDATABASE=rme_peran psql -v ON_ERROR_STOP=1 -X -f db/tests-peran/peran_app.sql
+      - name: Goose out-of-order (versi 41 hilang dari riwayat pada database yang sudah termigrasi)
+        run: |
+          set -euo pipefail
+          # Meniru server yang sudah di 00060/00061 saat 00041 baru tiba. Peran bersifat cluster-wide: peran-database.sql
+          # dijalankan lagi dengan sandi baru (hanya mengganti sandi), jadi database rme_peran dari langkah sebelumnya tidak dipakai lagi.
+          sp=$(openssl rand -hex 16); sa=$(openssl rand -hex 16); sc=$(openssl rand -hex 16)
+          psql -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE rme_urut"
+          { printf "\\set sandi_pemilik '%s'\n\\set sandi_app '%s'\n\\set sandi_cadangan '%s'\n" "$sp" "$sa" "$sc"; cat deploy/peran-database.sql; } \
+            | psql -v ON_ERROR_STOP=1 -q -X -d rme_urut -f -
+          url="postgres://rme_pemilik:$sp@localhost:5432/rme_urut?sslmode=disable"
+          DATABASE_URL_UJI="$url" .github/ci-ringkas.sh go test -count=1 -run PostgresMigrasiPemilik -v ./cmd/server
+          test "$(psql -At -d rme_urut -c "SELECT count(*) FROM goose_db_version WHERE version_id = 41 AND is_applied")" = 1
+          # Hapus baris versi 41 dan longgarkan hasilnya: EXECUTE fungsi partisi dibuka ke PUBLIC, UPDATE audit dikembalikan.
+          test "$(psql -qAt -d rme_urut -c "DELETE FROM goose_db_version WHERE version_id = 41 RETURNING 1")" = 1
+          psql -v ON_ERROR_STOP=1 -q -d rme_urut -c "GRANT EXECUTE ON FUNCTION ensure_audit_partitions(integer) TO PUBLIC" -c "GRANT UPDATE ON audit_logs TO rme_app"
+          # Migrasi ulang (rme_pemilik) harus sukses, memasang 41 lagi, dan mengunci hak kembali (00041 idempoten).
+          DATABASE_URL_UJI="$url" .github/ci-ringkas.sh go test -count=1 -run PostgresMigrasiPemilik -v ./cmd/server
+          test "$(psql -At -d rme_urut -c "SELECT count(*) FROM goose_db_version WHERE version_id = 41 AND is_applied")" = 1
+          test "$(psql -At -d rme_urut -c "SELECT has_function_privilege('rme_cadangan', 'ensure_audit_partitions(integer)', 'EXECUTE') OR has_table_privilege('rme_app', 'audit_logs', 'UPDATE')")" = f
+          PGUSER=rme_app PGPASSWORD="$sa" PGDATABASE=rme_urut psql -v ON_ERROR_STOP=1 -X -f db/tests-peran/peran_app.sql
+      - name: Migrasi server LAMA (superuser memiliki semua, lalu peran dipasang)
+        run: |
+          set -euo pipefail
+          sp=$(openssl rand -hex 16); sa=$(openssl rand -hex 16); sc=$(openssl rand -hex 16)
+          psql -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE rme_lama"
+          # Gaya lama: goose sebagai superuser, jadi superuser memiliki semua objek termasuk goose_db_version.
+          DATABASE_URL_UJI="postgres://postgres:uji@localhost:5432/rme_lama?sslmode=disable" .github/ci-ringkas.sh go test -count=1 -run PostgresMigrasiPemilik -v ./cmd/server
+          # Server lama belum punya 00041: hapus baris versinya agar goose memasangnya (out-of-order) setelah peran ada.
+          # Catatan: efek 00041 yang sudah terjadi (fungsi definer, hak) tetap ada; rme_terapkan_hak() menyeragamkannya.
+          psql -v ON_ERROR_STOP=1 -q -d rme_lama -c "DELETE FROM goose_db_version WHERE version_id = 41"
+          test "$(psql -At -d rme_lama -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tableowner = 'postgres'")" -gt 0
+          # Langkah yang sama dengan deploy/migrasi-peran-database.sh.
+          { printf "\\set sandi_pemilik '%s'\n\\set sandi_app '%s'\n\\set sandi_cadangan '%s'\n" "$sp" "$sa" "$sc"; cat deploy/peran-database.sql; } \
+            | psql -v ON_ERROR_STOP=1 -q -X -d rme_lama -f -
+          psql -v ON_ERROR_STOP=1 -q -X -d rme_lama -f deploy/peran-ubah-pemilik.sql
+          test "$(psql -At -d rme_lama -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tableowner <> 'rme_pemilik'")" = 0
+          DATABASE_URL_UJI="postgres://rme_pemilik:$sp@localhost:5432/rme_lama?sslmode=disable" .github/ci-ringkas.sh go test -count=1 -run PostgresMigrasiPemilik -v ./cmd/server
+          PGUSER=rme_app PGPASSWORD="$sa" PGDATABASE=rme_lama psql -v ON_ERROR_STOP=1 -X -f db/tests-peran/peran_app.sql
   docker:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Periksa skrip pemasangan server
-        run: bash -n deploy/pasang-server.sh && shellcheck -S warning deploy/pasang-server.sh deploy/cadangan.sh
+        run: bash -n deploy/pasang-server.sh && bash -n deploy/migrasi-peran-database.sh && sh -n deploy/initdb/10-peran-database.sh && shellcheck -S warning deploy/pasang-server.sh deploy/cadangan.sh deploy/migrasi-peran-database.sh deploy/initdb/10-peran-database.sh
       - name: Uji skrip cadangan dan uji pulih
         run: sh deploy/cadangan.test.sh && sh deploy/uji-pulih.test.sh
       - name: Periksa berkas compose
-        run: DOMAIN=uji.contoh.id DB_PASSWORD=uji APP_TOTP_KEY=dWppdWppdWppdWppdWppdWppdWppdWppdWppdWppdWo= docker compose -f deploy/compose.yml config -q
+        run: DOMAIN=uji.contoh.id DB_PASSWORD=uji DB_PASSWORD_PEMILIK=uji DB_PASSWORD_APP=uji DB_PASSWORD_CADANGAN=uji APP_TOTP_KEY=dWppdWppdWppdWppdWppdWppdWppdWppdWppdWppdWo= docker compose -f deploy/compose.yml config -q
       - name: Bangun image dan uji jalan dengan PostgreSQL
         run: |
           set -euo pipefail

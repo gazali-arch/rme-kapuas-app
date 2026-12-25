@@ -2,6 +2,16 @@
 # Jalankan dari folder deploy: docker compose --env-file .env up -d --build
 name: rme-kapuas
 
+x-bangun-app: &bangun-app
+  context: ..
+  args:
+    VERSI: ${VERSI:-uji}
+
+# Peran database (docs/catatan-peran-database.md):
+#   rme       superuser bawaan image; hanya untuk administrasi manual dan pemeriksaan kesehatan, TIDAK dipakai aplikasi.
+#   rme_pemilik  pemilik tabel; hanya layanan `migrasi`.
+#   rme_app      aplikasi; tanpa hak DDL dan tanpa kepemilikan tabel.
+#   rme_cadangan pg_dump dan uji pulih; baca saja + CREATEDB.
 services:
   db:
     image: postgres:16
@@ -10,22 +20,40 @@ services:
       POSTGRES_DB: rme
       POSTGRES_USER: rme
       POSTGRES_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di .env}
+      # Dipakai skrip initdb hanya saat volume baru dibuat. Server lama: lihat deploy/migrasi-peran-database.sh.
+      RME_SANDI_PEMILIK: ${DB_PASSWORD_PEMILIK:?isi DB_PASSWORD_PEMILIK di .env}
+      RME_SANDI_APP: ${DB_PASSWORD_APP:?isi DB_PASSWORD_APP di .env}
+      RME_SANDI_CADANGAN: ${DB_PASSWORD_CADANGAN:?isi DB_PASSWORD_CADANGAN di .env}
     volumes:
       - dbdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - ./peran-database.sql:/peran/peran-database.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rme -d rme"]
+      # -h 127.0.0.1: server sementara initdb hanya mendengarkan soket unix, jadi db baru dianggap sehat setelah peran dibuat.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U rme -d rme"]
       interval: 5s
       timeout: 5s
       retries: 20
 
+  # Migrasi satu kali tiap `up`, dengan peran pemilik. Aplikasi tidak memegang kata sandi pemilik.
+  migrasi:
+    build: *bangun-app
+    image: rme-kapuas-app:${VERSI:-uji}
+    restart: "no"
+    command: ["migrasi"]
+    environment:
+      DATABASE_URL_PEMILIK: postgres://rme_pemilik:${DB_PASSWORD_PEMILIK:?isi DB_PASSWORD_PEMILIK di .env}@db:5432/rme?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+
   app:
-    build:
-      context: ..
-      args:
-        VERSI: ${VERSI:-uji}
+    build: *bangun-app
+    image: rme-kapuas-app:${VERSI:-uji}
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgres://rme:${DB_PASSWORD}@db:5432/rme?sslmode=disable
+      DATABASE_URL: postgres://rme_app:${DB_PASSWORD_APP:?isi DB_PASSWORD_APP di .env}@db:5432/rme?sslmode=disable
+      APP_MIGRASI: "mati"
       APP_ENV: ${APP_ENV:-production}
       APP_TRUST_PROXY: "true"
       APP_TOTP_KEY: ${APP_TOTP_KEY:?isi APP_TOTP_KEY di .env}
@@ -39,6 +67,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrasi:
+        condition: service_completed_successfully
 
   caddy:
     image: caddy:2
@@ -66,9 +96,9 @@ services:
     restart: unless-stopped
     environment:
       PGHOST: db
-      PGUSER: rme
+      PGUSER: rme_cadangan
       PGDATABASE: rme
-      PGPASSWORD: ${DB_PASSWORD}
+      PGPASSWORD: ${DB_PASSWORD_CADANGAN:?isi DB_PASSWORD_CADANGAN di .env}
       BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
       BACKUP_RETENSI_HARI: ${BACKUP_RETENSI_HARI:-14}
     volumes:
@@ -89,9 +119,9 @@ services:
     restart: unless-stopped
     environment:
       PGHOST: db
-      PGUSER: rme
+      PGUSER: rme_cadangan
       PGDATABASE: rme
-      PGPASSWORD: ${DB_PASSWORD}
+      PGPASSWORD: ${DB_PASSWORD_CADANGAN:?isi DB_PASSWORD_CADANGAN di .env}
       TZ: Asia/Jakarta
     volumes:
       - ./cadangan:/cadangan

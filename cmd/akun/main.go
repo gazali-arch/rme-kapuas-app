@@ -61,8 +61,12 @@ func jalan(args []string) error {
 		return fmt.Errorf("%s: %w", args[0], err)
 	}
 	defer pool.Close()
-	if err := db.Migrasi(ctx, pool, rmekapuas.Assets); err != nil {
-		return fmt.Errorf("migrasi: %w", err)
+	// APP_MIGRASI=mati (env kontainer app): rme_app tidak punya hak DDL dan tidak boleh menulis goose_db_version;
+	// migrasi dijalankan layanan `migrasi` (rme_pemilik).
+	if os.Getenv("APP_MIGRASI") != "mati" {
+		if err := db.Migrasi(ctx, pool, rmekapuas.Assets); err != nil {
+			return fmt.Errorf("migrasi: %w", err)
+		}
 	}
 	catat := func(aksi string) {
 		if err := (&audit.Postgres{Pool: pool}).Catat(ctx, audit.Entri{Peran: "superadmin_it", Aksi: aksi, Target: *user}); err != nil {
