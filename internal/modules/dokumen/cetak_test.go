@@ -66,6 +66,9 @@ func TestDataResumePenyamaranHIV(t *testing.T) {
 	b, e, now := kunjunganSelesai(rajal.Dx{Kode: "J06.9", Display: "ISPA"}, rajal.Dx{Kode: "B20.0", Display: "HIV disease"})
 	e.Fields["keluhan_utama"] = "Pasien HIV kontrol ARV"
 	e.Resep = []rajal.Resep{{Nama: "Dolutegravir 50 mg"}}
+	e.Fields["rtl"], e.Fields["tujuan_rujuk"], e.Fields["prognosis"] = "Rujuk ke klinik VCT", "Klinik VCT RSUD", "Kontrol ARV rutin"
+	e.Multi["edukasi"] = []string{"Kepatuhan ARV"}
+	e.Tindakan = append(e.Tindakan, rajal.Tindakan{Nama: "Tes HIV rapid", Qty: 1})
 	add := []rajal.Addendum{{Nama: "dr. A", Peran: "dokter", Waktu: now, Alasan: "Rahasia HIV", Isi: "Isi HIV rahasia"}}
 	lengkap, _ := json.Marshal(DataResumeUntuk(unitUji, b, e, add, now, true))
 	for _, want := range []string{"B20.0", "Dolutegravir", "Pasien HIV kontrol ARV", "Isi HIV rahasia"} {
@@ -75,7 +78,7 @@ func TestDataResumePenyamaranHIV(t *testing.T) {
 	}
 	d := DataResumeUntuk(unitUji, b, e, add, now, false)
 	samar, _ := json.Marshal(d)
-	for _, larang := range []string{"B20", "HIV", "Dolutegravir", "ARV", "Isi HIV rahasia", "Rahasia"} {
+	for _, larang := range []string{"B20", "HIV", "Dolutegravir", "ARV", "Isi HIV rahasia", "Rahasia", "VCT"} {
 		if strings.Contains(string(samar), larang) {
 			t.Errorf("resume tersamar memuat %q: %s", larang, samar)
 		}

@@ -142,6 +142,11 @@ func DataResumeUntuk(u loket.Unit, b loket.Baris, e rajal.Encounter, add []rajal
 	}
 
 	for _, t := range e.Tindakan {
+		if samar {
+			// Nama tindakan bisa menyebut tes atau layanan sensitif (mis. tes HIV rapid): hanya jumlahnya yang tampil.
+			d.Tindakan = append(d.Tindakan, TeksBebasTerbatas)
+			break
+		}
 		s := strings.TrimSpace(t.Nama)
 		if t.Qty > 1 {
 			s += " (" + strconv.Itoa(t.Qty) + "x)"
@@ -179,11 +184,12 @@ func DataResumeUntuk(u loket.Unit, b loket.Baris, e rajal.Encounter, add []rajal
 	}
 
 	r := d.Rencana
-	r = tambahPasangan(r, "Tindak lanjut", f["rtl"], "")
-	r = tambahPasangan(r, "Tujuan rujukan", f["tujuan_rujuk"], "")
+	// Bidang rencana bisa berisi teks bebas (mis. tujuan rujukan "Klinik VCT"), jadi ikut disamarkan bagi yang tak berhak.
+	r = tambahPasangan(r, "Tindak lanjut", bebas(f["rtl"]), "")
+	r = tambahPasangan(r, "Tujuan rujukan", bebas(f["tujuan_rujuk"]), "")
 	r = tambahPasangan(r, "Tanggal kontrol", f["tgl_kontrol"], "")
-	r = tambahPasangan(r, "Prognosis", f["prognosis"], "")
-	r = tambahPasangan(r, "Edukasi", strings.Join(e.Multi["edukasi"], ", "), "")
+	r = tambahPasangan(r, "Prognosis", bebas(f["prognosis"]), "")
+	r = tambahPasangan(r, "Edukasi", bebas(strings.Join(e.Multi["edukasi"], ", ")), "")
 	d.Rencana = r
 
 	if samar {

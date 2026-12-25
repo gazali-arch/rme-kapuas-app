@@ -240,11 +240,16 @@ func (h *Handler) sakitPDF(w http.ResponseWriter, r *http.Request) {
 			tolakSakit(w, "Diagnosis tidak boleh dicantumkan pada surat sakit untuk kunjungan ini. Terbitkan tanpa mencentang diagnosis.")
 			return
 		}
-		sk, _, err = h.Pem.Sakit.Terbitkan(r.Context(), u, b, f, Dokter{ID: sess.UserID, Nama: sess.Nama, Peran: sess.Aktif.Peran})
+		var baru bool
+		sk, baru, err = h.Pem.Sakit.Terbitkan(r.Context(), u, b, f, Dokter{ID: sess.UserID, Nama: sess.Nama, Peran: sess.Aktif.Peran})
 		if err != nil {
 			log.Printf("terbitkan surat sakit: %v", err)
 			alihkan("gagal")
 			return
+		}
+		if baru {
+			// Penerbitan dicatat terpisah dari cetak: nomor sudah terpakai walau render PDF sesudahnya gagal.
+			h.Pem.Lk.Catat(sess.Pelaku(auth.UnitID(r)), "CREATE surat sakit "+sk.Nomor, vid)
 		}
 	}
 	d := DataSakit(u, b, e, sk, h.Pem.Now())

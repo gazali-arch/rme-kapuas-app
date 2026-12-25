@@ -55,7 +55,8 @@ Migrasi `00062_surat_sakit.sql`, kueri `db/queries/surat_sakit.sql`, keluaran `s
 
 - Pesan `?pdf=tidak` pada kuitansi tidak tampil di halaman kuitansi HTML karena penampil halaman itu ada di `loket/handlers.go` (milik PR #326). Peramban hanya kembali ke halaman kuitansi.
 - Pesan `?pdf=syarat` pada layar periksa memakai teks Surat Rujukan yang sudah ada; whitelist nilai `pdf` ada di `rajal/handlers.go` (PR #327), jadi nilai baru tidak ditambahkan. Kesalahan isian surat sakit dijawab sebagai halaman teks.
-- Dua proses server yang menerbitkan bersamaan dilindungi oleh `UNIQUE` di database: yang kalah mendapat galat (`?pdf=gagal`) dan dapat mencoba lagi. Penomoran tidak memakai `SELECT ... FOR UPDATE` per unit-tahun karena produksi berjalan sebagai satu proses.
+- Dua proses server yang menerbitkan bersamaan dilindungi oleh `UNIQUE` di database: yang kalah mendapat galat (`?pdf=gagal`) dan **tidak pulih sendiri sampai proses itu dimulai ulang** (penghitung di memorinya tertinggal). Ini aman karena produksi berjalan sebagai satu proses; bila kelak lebih dari satu proses, penomoran harus pindah ke database (`SELECT ... FOR UPDATE` atau sequence per unit-tahun).
+- Penerbitan surat sakit dicatat di jejak (`CREATE surat sakit <nomor>`, target ID kunjungan) terpisah dari `PRINT_CERT`, sehingga nomor yang terpakai tetap tercatat walau render PDF gagal.
 - Uji Postgres tidak dapat dijalankan di lingkungan ini; teruji otomatis di CI.
 
 ## Butir keputusan untuk Zali
