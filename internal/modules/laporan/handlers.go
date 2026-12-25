@@ -3,6 +3,7 @@
 package laporan
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -27,9 +28,12 @@ const PeranLaporan = "kapus"
 
 // Handler melayani layar laporan.
 type Handler struct {
-	cfg config.Config
-	r   *web.Renderer
-	rj  *rajal.Store
+	// Audit adalah pencatat jejak yang dipakai gagal-tertutup untuk ekspor dan bacaan data per orang.
+	// nil (uji unit) memakai Lk.Catat yang hanya menulis log bila gagal.
+	Audit audit.Pencatat
+	cfg   config.Config
+	r     *web.Renderer
+	rj    *rajal.Store
 	// F11 adalah daftar baris Formulir 11 (Permenkes 31/2019) dari data/laporan/formulir-11.csv.
 	F11 []reporting.DefF11
 	// F13 adalah daftar penyakit Formulir 13 (gigi dan mulut) dari data/laporan/formulir-13.csv.
@@ -306,7 +310,9 @@ func (h *Handler) kesakitanXLSX(pilih func() FormKesakitan) http.HandlerFunc {
 			http.Error(w, f.Kode+" belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
 			return
 		}
-		h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA "+f.Kode, b.Unit.ID+" "+awal.Format("2006-01")+" "+lk.Kode)
+		if !h.catatKeras(w, r, h.oleh(r), "EXPORT_DATA "+f.Kode, b.Unit.ID+" "+awal.Format("2006-01")+" "+lk.Kode) {
+			return
+		}
 		w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 		w.Header().Set("Content-Disposition", `attachment; filename="`+f.Berkas+"-"+b.Unit.ID+"-"+awal.Format("2006-01")+`.xlsx"`)
 		w.Header().Set("Cache-Control", "no-store")
@@ -516,7 +522,9 @@ func (h *Handler) sepuluhBesarXLSX(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Laporan belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
 		return
 	}
-	h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA Formulir 14", b.Unit.ID+" "+awal.Format("2006-01"))
+	if !h.catatKeras(w, r, h.oleh(r), "EXPORT_DATA Formulir 14", b.Unit.ID+" "+awal.Format("2006-01")) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	w.Header().Set("Content-Disposition", `attachment; filename="formulir-14-`+b.Unit.ID+"-"+awal.Format("2006-01")+`.xlsx"`)
 	w.Header().Set("Cache-Control", "no-store")
@@ -660,4 +668,20 @@ func SusunKelompokLB1(baris []reporting.BarisLB1) []KelompokLB1 {
 		}
 	}
 	return out
+}
+
+// catatKeras mencatat jejak sebelum data apa pun ditulis ke w. Bila jejak tidak tertulis, permintaan dijawab 500
+// tanpa data dan false dikembalikan (gagal-tertutup). Tanpa Audit (uji unit) dipakai pencatatan lama yang hanya
+// menulis log bila gagal.
+func (h *Handler) catatKeras(w http.ResponseWriter, r *http.Request, oleh audit.Pelaku, aksi, target string) bool {
+	if h.Audit == nil {
+		h.rj.Lk.Catat(oleh, aksi, target)
+		return true
+	}
+	if err := audit.CatatKeras(context.WithoutCancel(r.Context()), h.Audit, oleh, aksi, target, h.rj.Lk.Now()); err != nil {
+		log.Printf("jejak aktivitas tidak tercatat, permintaan dibatalkan: %v", err)
+		http.Error(w, audit.PesanGagalKeras, http.StatusInternalServerError)
+		return false
+	}
+	return true
 }

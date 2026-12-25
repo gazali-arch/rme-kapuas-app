@@ -779,7 +779,9 @@ func (h *Handler) formIsianXLSX(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, f.No+" belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
 		return
 	}
-	h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA "+f.No, b.Unit.ID+" "+per+" "+lk.Kode)
+	if !h.catatKeras(w, r, h.oleh(r), "EXPORT_DATA "+f.No, b.Unit.ID+" "+per+" "+lk.Kode) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+strings.ReplaceAll(strings.TrimPrefix(f.Rute, "/rme/laporan/"), "/", "-")+"-"+b.Unit.ID+"-"+per+`.xlsx"`)
 	w.Header().Set("Cache-Control", "no-store")

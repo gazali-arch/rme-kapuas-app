@@ -1,6 +1,7 @@
 package kinerja
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
@@ -45,6 +47,9 @@ type PilihanBulan struct {
 
 // Handler melayani halaman dan workbook Jejak Layanan Saya.
 type Handler struct {
+	// Audit adalah pencatat jejak yang dipakai gagal-tertutup untuk ekspor dan bacaan data per orang.
+	// nil (uji unit) memakai Lk.Catat yang hanya menulis log bila gagal.
+	Audit   audit.Pencatat
 	cfg     config.Config
 	r       *web.Renderer
 	rj      *rajal.Store
@@ -150,7 +155,9 @@ func (h *Handler) xlsx(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Rekap e-Kinerja belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
 		return
 	}
-	h.rj.Lk.Catat(sess.Pelaku(unit.ID), "EXPORT_DATA jejak layanan", fmt.Sprintf("%s %s", sess.UserID, awal.Format("2006-01")))
+	if !h.catatKeras(w, r, sess.Pelaku(unit.ID), "EXPORT_DATA jejak layanan", fmt.Sprintf("%s %s", sess.UserID, awal.Format("2006-01"))) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	w.Header().Set("Content-Disposition", `attachment; filename="jejak-layanan-`+awal.Format("2006-01")+`.xlsx"`)
 	w.Header().Set("Cache-Control", "no-store")
@@ -167,4 +174,20 @@ func aman(s string) string {
 		return "'" + s
 	}
 	return s
+}
+
+// catatKeras mencatat jejak sebelum data apa pun ditulis ke w. Bila jejak tidak tertulis, permintaan dijawab 500
+// tanpa data dan false dikembalikan (gagal-tertutup). Tanpa Audit (uji unit) dipakai pencatatan lama yang hanya
+// menulis log bila gagal.
+func (h *Handler) catatKeras(w http.ResponseWriter, r *http.Request, oleh audit.Pelaku, aksi, target string) bool {
+	if h.Audit == nil {
+		h.rj.Lk.Catat(oleh, aksi, target)
+		return true
+	}
+	if err := audit.CatatKeras(context.WithoutCancel(r.Context()), h.Audit, oleh, aksi, target, h.rj.Lk.Now()); err != nil {
+		log.Printf("jejak aktivitas tidak tercatat, permintaan dibatalkan: %v", err)
+		http.Error(w, audit.PesanGagalKeras, http.StatusInternalServerError)
+		return false
+	}
+	return true
 }

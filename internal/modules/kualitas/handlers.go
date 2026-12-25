@@ -1,6 +1,7 @@
 package kualitas
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/posyandu"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
@@ -22,6 +24,8 @@ type Handler struct {
 	lk     *loket.Store
 	pos    *posyandu.Store
 	ambang Ambang
+	// Audit, bila diisi, membuat tampilan penuh (No. RM per individu) gagal-tertutup bila jejak tidak tertulis.
+	Audit audit.Pencatat
 }
 
 // New membuat Handler. pos boleh nil (tanpa catatan e-Posyandu).
@@ -147,7 +151,18 @@ func (h *Handler) halaman(w http.ResponseWriter, r *http.Request) {
 		tampilan = "agregat"
 	}
 	// Target jejak: id unit yang dinilai, bentuk tampilan, dan bulan saja (tanpa No. RM, nama, atau NIK).
-	h.lk.Catat(auth.PelakuDari(r, "laporan"), "VIEW laporan kualitas data", u.ID+" tampilan="+tampilan+" "+d.Bulan)
+	aksi, target := "VIEW laporan kualitas data", u.ID+" tampilan="+tampilan+" "+d.Bulan
+	switch {
+	case !kab && h.Audit != nil:
+		// Tampilan penuh memuat No. RM per individu: gagal-tertutup (keputusan Zali no. 31).
+		if err := audit.CatatKeras(context.WithoutCancel(r.Context()), h.Audit, auth.PelakuDari(r, "laporan"), aksi, target, h.lk.Now()); err != nil {
+			log.Printf("jejak aktivitas tidak tercatat, permintaan dibatalkan: %v", err)
+			http.Error(w, audit.PesanGagalKeras, http.StatusInternalServerError)
+			return
+		}
+	default:
+		h.lk.Catat(auth.PelakuDari(r, "laporan"), aksi, target)
+	}
 	if kab {
 		d.Kab = true
 		agg := map[[2]string]*barisAgregat{}
