@@ -15,3 +15,9 @@ UPDATE spesimen SET status = @status, isi = @isi, diubah_at = @diubah_at WHERE k
 
 -- name: SpesimenSejak :many
 SELECT kode, isi FROM spesimen WHERE dibuat_at >= @sejak ORDER BY dibuat_at, kode;
+
+-- name: SpesimenByKode :one
+SELECT kode, isi FROM spesimen WHERE kode = @kode;
+
+-- name: SpesimenPeriode :many
+SELECT kode, isi FROM spesimen WHERE dibuat_at >= @dari AND dibuat_at < @sampai ORDER BY dibuat_at, kode;

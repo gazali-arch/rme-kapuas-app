@@ -63,6 +63,56 @@ func (q *Queries) SimpanSpesimen(ctx context.Context, arg SimpanSpesimenParams) 
 	return err
 }
 
+const spesimenByKode = `-- name: SpesimenByKode :one
+SELECT kode, isi FROM spesimen WHERE kode = $1
+`
+
+type SpesimenByKodeRow struct {
+	Kode string
+	Isi  []byte
+}
+
+func (q *Queries) SpesimenByKode(ctx context.Context, kode string) (SpesimenByKodeRow, error) {
+	row := q.db.QueryRow(ctx, spesimenByKode, kode)
+	var i SpesimenByKodeRow
+	err := row.Scan(&i.Kode, &i.Isi)
+	return i, err
+}
+
+const spesimenPeriode = `-- name: SpesimenPeriode :many
+SELECT kode, isi FROM spesimen WHERE dibuat_at >= $1 AND dibuat_at < $2 ORDER BY dibuat_at, kode
+`
+
+type SpesimenPeriodeParams struct {
+	Dari   time.Time
+	Sampai time.Time
+}
+
+type SpesimenPeriodeRow struct {
+	Kode string
+	Isi  []byte
+}
+
+func (q *Queries) SpesimenPeriode(ctx context.Context, arg SpesimenPeriodeParams) ([]SpesimenPeriodeRow, error) {
+	rows, err := q.db.Query(ctx, spesimenPeriode, arg.Dari, arg.Sampai)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SpesimenPeriodeRow
+	for rows.Next() {
+		var i SpesimenPeriodeRow
+		if err := rows.Scan(&i.Kode, &i.Isi); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const spesimenSejak = `-- name: SpesimenSejak :many
 SELECT kode, isi FROM spesimen WHERE dibuat_at >= $1 ORDER BY dibuat_at, kode
 `
