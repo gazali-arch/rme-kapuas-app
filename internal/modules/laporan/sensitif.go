@@ -44,7 +44,7 @@ const berkasJiwaBerat = "data/klinis/jiwa-berat-kode.csv"
 const statusKodeJiwaBeratSumber = "sumber"
 
 // kodeJiwaBeratCadangan dipakai bila berkas tertanam gagal dibaca, agar penyamaran tidak terbuka diam-diam.
-var kodeJiwaBeratCadangan = []string{"F20", "F21", "F22", "F23", "F24", "F25", "F28", "F29"}
+var kodeJiwaBeratCadangan = []string{"F20", "F21", "F22", "F23", "F24", "F25", "F28", "F29", "F31", "F30.2", "F32.3", "F33.3"}
 
 var (
 	jiwaBeratSekali sync.Once
@@ -95,7 +95,7 @@ func kodeJiwaBerat() []string {
 	jiwaBeratSekali.Do(func() {
 		k, err := MuatKodeJiwaBerat(rmekapuas.Assets)
 		if err != nil {
-			// Daftar kode gagal dimuat: pakai cadangan (F20 sampai F25, F28, F29; tanpa F26 dan F27) agar penyamaran tidak terbuka diam-diam, dan beri tanda di log.
+			// Daftar kode gagal dimuat: pakai cadangan (F20 sampai F25, F28, F29, F31, F30.2, F32.3, F33.3) agar penyamaran tidak terbuka diam-diam, dan beri tanda di log.
 			log.Printf("laporan: daftar kode jiwa berat gagal dimuat, memakai cadangan: %v", err)
 			k = kodeJiwaBeratCadangan
 		}

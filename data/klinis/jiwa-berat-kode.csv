@@ -30,3 +30,17 @@ versi,kode,uraian,sumber,status
 2026.2,F25.9,Gangguan skizoafektif YTT,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
 2026.2,F28,Gangguan psikotik non-organik lainnya,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
 2026.2,F29,Gangguan psikotik non-organik YTT,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F30.2,"Mania with psychotic symptoms (mania dengan gejala psikotik)","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31,"Bipolar affective disorder (gangguan afektif bipolar)","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.0,"Bipolar, episode kini hipomanik","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.1,"Bipolar, episode kini manik tanpa gejala psikotik","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.2,"Bipolar, episode kini manik dengan gejala psikotik","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.3,"Bipolar, episode kini depresi ringan atau sedang","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.4,"Bipolar, episode kini depresi berat tanpa gejala psikotik","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.5,"Bipolar, episode kini depresi berat dengan gejala psikotik","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.6,"Bipolar, episode kini campuran","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.7,"Bipolar, kini dalam remisi","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.8,"Gangguan afektif bipolar lainnya","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.9,"Gangguan afektif bipolar YTT","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F32.3,"Episode depresif berat dengan gejala psikotik","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F33.3,"Gangguan depresif berulang, episode kini berat dengan gejala psikotik","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber

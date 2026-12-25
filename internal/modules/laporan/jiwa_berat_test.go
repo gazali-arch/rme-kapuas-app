@@ -20,21 +20,22 @@ func TestMuatKodeJiwaBeratHanyaStatusSumber(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := strings.Split("F20,F20.0,F20.1,F20.2,F20.3,F20.4,F20.5,F20.6,F20.8,F20.9,F21,F22,F22.0,F22.8,F22.9,F23,F23.0,F23.1,F23.2,F23.3,F23.8,F23.9,F24,F25,F25.0,F25.1,F25.2,F25.8,F25.9,F28,F29", ",")
+	want := strings.Split("F20,F20.0,F20.1,F20.2,F20.3,F20.4,F20.5,F20.6,F20.8,F20.9,F21,F22,F22.0,F22.8,F22.9,F23,F23.0,F23.1,F23.2,F23.3,F23.8,F23.9,F24,F25,F25.0,F25.1,F25.2,F25.8,F25.9,F28,F29,F30.2,F31,F31.0,F31.1,F31.2,F31.3,F31.4,F31.5,F31.6,F31.7,F31.8,F31.9,F32.3,F33.3", ",")
 	if strings.Join(kode, ",") != strings.Join(want, ",") {
 		t.Errorf("kode = %v, want %v", kode, want)
 	}
 }
 
 func TestDxJiwaBeratKode(t *testing.T) {
-	for _, k := range append(strings.Split("F20,F20.0,F20.1,F20.2,F20.3,F20.4,F20.5,F20.6,F20.8,F20.9,F21,F22,F22.0,F22.8,F22.9,F23,F23.0,F23.1,F23.2,F23.3,F23.8,F23.9,F24,F25,F25.0,F25.1,F25.2,F25.8,F25.9,F28,F29", ","), "f23.0", " F23.2 ", "f20.0", " F21 ", "F23.4", "F25.3", "F22.1") {
+	for _, k := range append(strings.Split("F20,F20.0,F20.1,F20.2,F20.3,F20.4,F20.5,F20.6,F20.8,F20.9,F21,F22,F22.0,F22.8,F22.9,F23,F23.0,F23.1,F23.2,F23.3,F23.8,F23.9,F24,F25,F25.0,F25.1,F25.2,F25.8,F25.9,F28,F29,F30.2,F31,F31.0,F31.1,F31.2,F31.3,F31.4,F31.5,F31.6,F31.7,F31.8,F31.9,F32.3,F33.3", ","), "f23.0", " F23.2 ", "f20.0", " F21 ", "F23.4", "F25.3", "F22.1") {
 		if !DxJiwaBerat([]rajal.Dx{{Kode: k}}) || !DxSensitif([]rajal.Dx{{Kode: k}}) {
 			t.Errorf("%q harus jiwa berat dan sensitif", k)
 		}
 	}
-	// Kontrol negatif: ODGJ berat menurut PMK 31/2019 Formulir 11 no. 7 adalah kelompok psikotik F20-F29 (tanpa F26/F27,
-	// yang tidak ada di PPDGJ-III). Bipolar (F31), depresi (F32), cemas (F41), napza (F10), dan lainnya tidak tersamar.
-	for _, k := range []string{"F10.2", "F30.1", "F31.0", "F32.0", "F32.3", "F41.1", "F45.0", "F60.3", "F90.0", "F26", "F27", "F2", "F200", "F201", "F210", "F230", "F232", "F250", "F", "", "J06.9"} {
+	// Kontrol negatif: ODGJ berat = kelompok psikotik F20-F29 (PMK 31/2019 Formulir 11 no. 7; tanpa F26/F27 yang tidak ada
+	// di PPDGJ-III dan ICD-10 2010) ditambah keputusan pemilik: bipolar F31, mania psikotik F30.2, depresi berat
+	// psikotik F32.3 dan F33.3. Depresi tanpa gejala psikotik (F32.0-F32.2, F33.0-F33.2), hipomania, cemas, napza, dst. tidak.
+	for _, k := range []string{"F10.2", "F30.0", "F30.1", "F30.8", "F32.0", "F32.1", "F32.2", "F32.8", "F33.0", "F33.2", "F34.0", "F41.1", "F45.0", "F60.3", "F90.0", "F26", "F27", "F2", "F200", "F201", "F210", "F230", "F232", "F250", "F310", "F323", "F", "", "J06.9"} {
 		if DxJiwaBerat([]rajal.Dx{{Kode: k}}) {
 			t.Errorf("%q tidak boleh tercakup jiwa berat", k)
 		}

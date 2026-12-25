@@ -23,7 +23,7 @@ tanda bintang (mis. `Sar***`, `31**************`). Dokter, perawat, bidan, dan p
 ## PERLU KONFIRMASI PEMILIK
 - Daftar HIV: repo tidak punya daftar kode HIV. Dipakai ICD-10 B20-B24 dan Z21 (`laporan.DxHIV`).
 - Jiwa berat: `data/klinis/jiwa-berat-kode.csv` memuat blok psikotik F20 sampai F25, F28, F29 (tanpa F26 dan F27 yang tidak ada di PPDGJ-III) (PMK 31/2019 Formulir 11 no. 7 "Gangguan Psikotik (ODGJ berat)",
-  kode menurut PPDGJ-III), dipakai `laporan.DxJiwaBerat` dan ikut `DxSensitif`. F31 dan depresi tidak tercakup. Penafsiran perlu dikonfirmasi
+  kode menurut PPDGJ-III), dipakai `laporan.DxJiwaBerat` dan ikut `DxSensitif`. Atas keputusan Zali ikut: F31 (bipolar), F30.2, F32.3, F33.3 (mood dengan gejala psikotik). Penafsiran perlu dikonfirmasi
   dokter pemilik; rincian di `docs/catatan-penyamaran-jiwa-berat.md`.
 - Rawat inap: diagnosis rawat inap tidak dibaca; hanya diagnosis rawat jalan dan poli.
 - Karakter awal NIK (2 digit) membuka sebagian kode provinsi, dan alamat 3 karakter awal biasanya "Jl.", jadi nyaris
