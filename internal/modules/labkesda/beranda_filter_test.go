@@ -136,12 +136,10 @@ func TestAmbilFallbackDatabaseLama(t *testing.T) {
 	if !ok || got.Kode != kodeLama || got.Status != StatusSelesai {
 		t.Fatalf("fallback Ambil(%s) = %+v ok=%v, want ditemukan", kodeLama, got, ok)
 	}
-	// Pastikan hasil fallback ikut masuk cache memori sehingga panggilan berikutnya tetap ditemukan.
-	b.s.simpan = nil
-	if got2, ok2 := b.s.Ambil(kodeLama); !ok2 || got2.Kode != kodeLama {
-		t.Fatalf("hasil fallback harus tersimpan di cache memori: %+v ok=%v", got2, ok2)
+	// Pastikan hasil fallback tidak mencemari cache memori 90 hari / TotalSpesimen beranda.
+	if len(b.s.Daftar("")) != 1 {
+		t.Fatalf("fallback tidak boleh menambah isi Daftar memori: len=%d, want 1", len(b.s.Daftar("")))
 	}
-	b.s.simpan = mockPenyimpanFallback{data: map[string]Spesimen{kodeLama: spLama}}
 	if _, ok := b.s.Ambil("LAB-1999-0001"); ok {
 		t.Error("kode yang tidak ada di memori maupun DB harus mengembalikan false")
 	}

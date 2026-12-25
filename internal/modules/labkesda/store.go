@@ -282,18 +282,12 @@ func (s *Store) Ambil(kode string) (Spesimen, bool) {
 	defer cancel()
 	x, ada, err := fb.AmbilByKode(ctx, kode)
 	if err != nil {
-		log.Printf("labkesda: fallback AmbilByKode %q: %v", kode, err) // #nosec G706 -- nilai dikutip (%q)
+		log.Printf("labkesda: fallback AmbilByKode: %v", err)
 		return Spesimen{}, false
 	}
 	if !ada {
 		return Spesimen{}, false
 	}
-	cp := x.salin()
-	s.mu.Lock()
-	if _, adaLagi := s.data[cp.Kode]; !adaLagi {
-		s.data[cp.Kode] = &cp
-	}
-	s.mu.Unlock()
 	return x.salin(), true
 }
 

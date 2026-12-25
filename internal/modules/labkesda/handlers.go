@@ -227,6 +227,9 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	p.Q = strings.TrimSpace(r.URL.Query().Get("q"))
+	if rs := []rune(p.Q); len(rs) > 80 {
+		p.Q = string(rs[:80])
+	}
 	qLow := strings.ToLower(p.Q)
 	p.Hitung = map[string]int{}
 	for _, x := range h.s.Daftar("") {
