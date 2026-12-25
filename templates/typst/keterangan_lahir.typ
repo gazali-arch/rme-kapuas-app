@@ -2,6 +2,7 @@
 // Versi template ditulis di data (d.versi) dan tercetak di kaki halaman. Kop memakai data Puskesmas, bukan berkas
 // template lain. Semua isi berasal dari data.json sebagai teks biasa (tidak dievaluasi sebagai markup).
 #let d = json("data.json")
+#import "kop.typ": kop
 
 #set document(title: "Keterangan Lahir " + d.no, author: d.unit.nama)
 #set page(
@@ -27,14 +28,7 @@
   ..pasangan.pos().map(p => (p.at(0), [: #p.at(1)])).flatten(),
 )
 
-#align(center)[
-  #text(size: 13pt, weight: "bold")[#upper(d.unit.nama)] \
-  #text(size: 9pt)[#d.unit.alamat] \
-  #text(size: 9pt)[Kode Puskesmas #d.unit.kode]
-]
-#v(-2pt)
-#line(length: 100%, stroke: 0.9pt)
-#v(6pt)
+#kop(d.kop)
 
 #align(center)[
   #text(size: 14pt, weight: "bold", tracking: 1pt)[KETERANGAN LAHIR] \

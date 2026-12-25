@@ -1,5 +1,6 @@
 // Template baku Resume Medis Rawat Jalan (AGENTS 5). Semua isi dari data.json sebagai teks biasa.
 #let d = json("data.json")
+#import "kop.typ": kop
 
 #set document(title: "Resume Medis Rawat Jalan " + d.no, author: d.unit.nama)
 #set page(
@@ -27,14 +28,7 @@
   #isi
 ]
 
-#align(center)[
-  #text(size: 13pt, weight: "bold")[#upper(d.unit.nama)] \
-  #text(size: 9pt)[#d.unit.alamat] \
-  #text(size: 9pt)[Kode Puskesmas #d.unit.kode]
-]
-#v(-2pt)
-#line(length: 100%, stroke: 0.9pt)
-#v(6pt)
+#kop(d.kop)
 #align(center)[
   #text(size: 14pt, weight: "bold", tracking: 1pt)[RESUME MEDIS RAWAT JALAN] \
   No. #mono(d.no)

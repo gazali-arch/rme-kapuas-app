@@ -200,9 +200,10 @@ type DataOrang struct {
 
 // DataKeteranganLahir adalah isi data.json template keterangan_lahir.typ.
 type DataKeteranganLahir struct {
-	TempatLahir   string    `json:"tempat_lahir"`
-	Versi         string    `json:"versi"`
-	Dicetak       string    `json:"dicetak"`
+	TempatLahir string `json:"tempat_lahir"`
+	Versi       string `json:"versi"`
+	Dicetak     string `json:"dicetak"`
+	KopSurat
 	Unit          DataUnit  `json:"unit"`
 	No            string    `json:"no"`
 	Hari          string    `json:"hari"`
@@ -263,7 +264,7 @@ func (p *Pemeriksa) TempatLahir(r ranap.Rawat, u loket.Unit) string {
 func DataSKL(r ranap.Rawat, b ranap.Bayi, ibu loket.Pasien, u loket.Unit, m *ranap.Master, now time.Time) DataKeteranganLahir {
 	d := DataKeteranganLahir{
 		Versi: VersiTemplatSKL, Dicetak: tglPanjang(now) + " " + now.In(loket.WIB).Format("15.04"),
-		Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, TempatLahir: u.Nama + ", " + atauStrip(u.Alamat),
+		KopSurat: KopBawaan(u), Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, TempatLahir: u.Nama + ", " + atauStrip(u.Alamat),
 		Hari: b.Hari(), Tanggal: tglPanjang(b.Lahir), Jam: b.Lahir.In(loket.WIB).Format("15.04"),
 		JK: b.JKLabel(), AnakKe: angka(b.AnakKe, ""), Gestasi: angka(b.Gestasi, " minggu"),
 		BB: angka(b.BB, " gram"), PB: angka(b.PB, " cm"), LK: angka(b.LK, " cm"),
