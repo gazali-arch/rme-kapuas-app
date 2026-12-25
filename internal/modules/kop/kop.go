@@ -133,6 +133,8 @@ func Periksa(in Isian, adaLogo bool) (Isian, Galat) {
 		switch {
 		case v == "" && wajib:
 			g[kol] = label + " wajib diisi."
+		case !utf8.ValidString(v) || adaFormatTersembunyi(v):
+			g[kol] = label + " memuat karakter yang tidak sah."
 		case utf8.RuneCountInString(v) > maks:
 			g[kol] = label + " paling banyak " + strconv.Itoa(maks) + " karakter."
 		case adaKontrol(v):
@@ -230,4 +232,14 @@ func situsSah(s string) bool {
 		}
 	}
 	return true
+}
+
+// adaFormatTersembunyi menyatakan v memuat karakter arah teks (bidi) atau lebar-nol yang dapat menyamarkan isi kop.
+func adaFormatTersembunyi(v string) bool {
+	for _, r := range v {
+		if (r >= 0x200B && r <= 0x200F) || (r >= 0x202A && r <= 0x202E) || (r >= 0x2066 && r <= 0x2069) || r == 0xFEFF {
+			return true
+		}
+	}
+	return false
 }

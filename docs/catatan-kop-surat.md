@@ -83,3 +83,9 @@ Tes baru: `internal/modules/kop` (validasi, unggah logo, penyimpanan berversi), 
 ## Perbaikan terkait
 
 `DataSakit` sekarang mengisi `diagnosa` dengan `[]` (bukan `null`). Template `surat_sakit.typ` memanggil `d.diagnosa.len()`; dengan `null`, Typst nyata gagal mengompilasi surat tanpa diagnosis (kasus bawaan). Ketahuan saat kompilasi nyata dicoba.
+
+## Catatan setelah tinjauan independen
+- Teks kop yang bukan UTF-8 sah, atau memuat karakter arah teks/lebar-nol (U+200B–200F, U+202A–202E, U+2066–2069, U+FEFF), ditolak dengan galat per kolom.
+- Asumsi satu proses server: nomor versi kop dibaca dari memori. Dengan lebih dari satu proses, simpan bisa bentrok dan perlu membaca versi dari database.
+- Pesan "batas 1 MB" juga berlaku untuk hasil encode ulang ke PNG: JPEG kecil bisa menjadi PNG di atas 1 MB dan ditolak.
+- Butir keputusan tambahan: setiap simpan menyalin logo (sampai 1 MB) ke baris versi baru dan tabel tidak bisa dipangkas; bila perlu, logo dipisah ke tabel sendiri.
