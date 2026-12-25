@@ -75,7 +75,7 @@ func (p *Postgres) TerbaruPeran(ctx context.Context, peran, awalan string, n int
 		e := escapeLike(awalan)
 		aw = &e
 	}
-	rows, err := kueri.New(p.Pool).AuditTerbaruPeran(ctx, kueri.AuditTerbaruPeranParams{Peran: &peran, Awalan: aw, Batas: int32(batasPeran(n))}) //nolint:gosec // n dibatasi 1..500
+	rows, err := kueri.New(p.Pool).AuditTerbaruPeran(ctx, kueri.AuditTerbaruPeranParams{Peran: &peran, Awalan: aw, Batas: int32(batasPeran(n))}) // #nosec G115 -- n dibatasi 1..500 oleh batasPeran
 	if err != nil {
 		return nil, fmt.Errorf("baca audit peran: %w", err)
 	}

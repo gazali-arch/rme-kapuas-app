@@ -72,8 +72,8 @@ func (h *Handler) jejak(w http.ResponseWriter, r *http.Request) {
 		p.AksiFilter = filter
 	}
 	p.FilterDitolak = filter != "" && !pakai
-	switch {
-	case h.Jejak == nil:
+	switch h.Jejak {
+	case nil:
 		p.Pesan = "Pembaca jejak belum tersambung."
 	default:
 		ctx, cancel := context.WithTimeout(r.Context(), audit.BatasCatatKeras)
