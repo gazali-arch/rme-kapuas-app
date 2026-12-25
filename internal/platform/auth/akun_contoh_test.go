@@ -52,19 +52,20 @@ func TestNamaAkunContohDariDemoUsers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	aktif := 0
-	for _, u := range m.Semua() {
-		if u.Aktif {
-			aktif++
-		}
+	if len(nama) != len(m.Semua()) {
+		t.Fatalf("NamaAkunContoh %d nama, DemoUsers punya %d akun", len(nama), len(m.Semua()))
 	}
-	if len(nama) != aktif {
-		t.Fatalf("NamaAkunContoh %d nama, DemoUsers punya %d akun aktif", len(nama), aktif)
-	}
-	for _, n := range nama {
+	ada := false
+	for i, n := range nama {
 		if n == "nonaktif1" {
-			t.Fatal("akun nonaktif tidak boleh ikut")
+			ada = true // akun contoh nonaktif ikut diperiksa: di database bisa diaktifkan kembali
 		}
+		if i > 0 && nama[i-1] > n {
+			t.Fatalf("nama tidak terurut: %q sebelum %q", nama[i-1], n)
+		}
+	}
+	if !ada {
+		t.Error("nonaktif1 harus ikut diperiksa")
 	}
 }
 

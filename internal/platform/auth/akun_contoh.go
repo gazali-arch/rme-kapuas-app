@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 
 	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
@@ -20,8 +21,8 @@ type hasherTiruan struct{}
 func (hasherTiruan) Hash(string) (string, error)         { return "-", nil }
 func (hasherTiruan) Verify(string, string) (bool, error) { return false, nil }
 
-// NamaAkunContoh mengembalikan nama pengguna akun contoh yang AKTIF, diambil dari DemoUsers (satu-satunya daftar).
-// Akun nonaktif contoh (nonaktif1) tidak dimasukkan karena tidak bisa masuk.
+// NamaAkunContoh mengembalikan semua nama pengguna akun contoh dari DemoUsers (satu-satunya daftar), terurut. Akun
+// contoh yang nonaktif di data contoh (nonaktif1) ikut diperiksa, karena di database bisa saja diaktifkan kembali.
 func NamaAkunContoh() ([]string, error) {
 	m, err := DemoUsers(hasherTiruan{}, sandiContohStaging)
 	if err != nil {
@@ -29,10 +30,9 @@ func NamaAkunContoh() ([]string, error) {
 	}
 	var out []string
 	for _, u := range m.Semua() {
-		if u.Aktif {
-			out = append(out, u.Username)
-		}
+		out = append(out, u.Username)
 	}
+	sort.Strings(out)
 	return out, nil
 }
 

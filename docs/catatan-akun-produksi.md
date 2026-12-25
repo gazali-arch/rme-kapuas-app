@@ -30,3 +30,8 @@ WHERE r.revoked_at IS NULL AND r.facility_id IS NULL AND r.role_kode NOT IN ('gf
 ```
 
 Tes: `internal/config/config_demo_produksi_test.go`, `internal/platform/auth/akun_contoh_test.go`, `cmd/akun/main_test.go`.
+
+## Catatan operator
+- Semua nama akun contoh diperiksa, termasuk `nonaktif1` (bisa saja diaktifkan kembali di database). Urutan nama di pesan galat stabil (abjad).
+- Bila salah satu akun bernama akun contoh punya `password_hash` yang tidak berformat Argon2id (mis. sisa impor), pemeriksaan gagal dan server tidak start dengan pesan "periksa sandi <nama>". Perbaiki dengan `akun sandi -u <nama>` (atur ulang sandi) atau `akun nonaktif -u <nama>`.
+- Jalur start produksi di `cmd/server/main.go` belum punya tes otomatis dengan PostgreSQL; logika pemeriksaannya diuji di `internal/platform/auth/akun_contoh_test.go`.
