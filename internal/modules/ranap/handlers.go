@@ -156,13 +156,10 @@ func (h *Handler) daftarData(r *http.Request) daftarPage {
 		}
 		d.Bed = append(d.Bed, b)
 	}
+	boleh := h.bolehDx(r)
 	for _, b := range h.s.Calon(d.Unit) {
 		e := h.s.Rj.Get(b.K.ID)
-		var dx []string
-		for _, x := range e.Dx {
-			dx = append(dx, x.Kode+" "+x.Display)
-		}
-		d.Calon = append(d.Calon, Calon{B: b, Dx: strings.Join(dx, "; "), DPJP: b.K.Nakes})
+		d.Calon = append(d.Calon, Calon{B: b, Dx: teksDx(dxTampil(e.Dx, boleh)), DPJP: b.K.Nakes})
 	}
 	sejak := d.Now.AddDate(0, 0, -30)
 	for _, x := range h.s.Daftar(d.Unit.ID, func(r *Rawat) bool { return r.Pulang != nil && r.Pulang.Waktu.After(sejak) }) {
@@ -215,33 +212,37 @@ func tabSah(k string) string {
 
 type rawatPage struct {
 	pageBase
-	R          Rawat
-	P          loket.Pasien
-	Asal       loket.Baris
-	AdaAsal    bool
-	Tabs       []Tab
-	Aktif      string
-	Kosong     []TempatTidur
-	Bed        TempatTidur
-	Sukses     string
-	Instrumen  []string
-	Profesi    string
-	DxPulang   string
-	BolehVerif bool
-	SidikSah   bool
-	Bagian     []BagianLayar
-	Stat       map[string]Stat
-	Lanjut     map[string]BagianLayar
-	Saran      map[string]string  // isian awal asesmen dari UGD/Poli, triase, dan diagnosis masuk
-	Otomatis   map[string][]Frasa // isian dari catatan pasien per kolom
-	PS         Persalinan         // data persalinan (kosong bila belum ada)
-	Grafik     Grafik             // partograf
-	SaranPS    map[string]string  // isian awal catatan persalinan
-	Klaim      []Syarat           // kelengkapan berkas persalinan
-	Pendukung  []struct{ Kode, Label string }
-	Menit      []string
-	Pustu      bool   // persalinan di titik layanan Pustu/UPKDK: tanpa tempat tidur dan tanpa tab rawat inap
-	TitikNama  string // nama titik layanan (persalinan Pustu)
+	R         Rawat
+	P         loket.Pasien
+	Asal      loket.Baris
+	AdaAsal   bool
+	Tabs      []Tab
+	Aktif     string
+	Kosong    []TempatTidur
+	Bed       TempatTidur
+	Sukses    string
+	Instrumen []string
+	Profesi   string
+	DxPulang  string
+	// DxMasukTampil dan DxPulangTampil adalah diagnosis ranap untuk layar: tersamar bagi yang tak berhak.
+	DxMasukTampil  []rajal.Dx
+	DxPulangTampil []rajal.Dx
+	DxTersamar     bool // layar ini menyamarkan diagnosis sensitif
+	BolehVerif     bool
+	SidikSah       bool
+	Bagian         []BagianLayar
+	Stat           map[string]Stat
+	Lanjut         map[string]BagianLayar
+	Saran          map[string]string  // isian awal asesmen dari UGD/Poli, triase, dan diagnosis masuk
+	Otomatis       map[string][]Frasa // isian dari catatan pasien per kolom
+	PS             Persalinan         // data persalinan (kosong bila belum ada)
+	Grafik         Grafik             // partograf
+	SaranPS        map[string]string  // isian awal catatan persalinan
+	Klaim          []Syarat           // kelengkapan berkas persalinan
+	Pendukung      []struct{ Kode, Label string }
+	Menit          []string
+	Pustu          bool   // persalinan di titik layanan Pustu/UPKDK: tanpa tempat tidur dan tanpa tab rawat inap
+	TitikNama      string // nama titik layanan (persalinan Pustu)
 }
 
 // izinRawat menyatakan sesi boleh membuka catatan x. Tanpa sesi (uji unit) tidak dibatasi; di server middleware sudah
@@ -286,16 +287,26 @@ func (h *Handler) muat(w http.ResponseWriter, r *http.Request, tab string) (rawa
 			d.Kosong = append(d.Kosong, t)
 		}
 	}
+	boleh := h.bolehDx(r)
+	d.DxTersamar = !boleh
+	d.DxMasukTampil = dxTampil(x.DxMasuk, boleh)
+	if x.Pulang != nil {
+		d.DxPulangTampil = dxTampil(x.Pulang.Dx, boleh)
+	}
 	var dx []string
 	for _, v := range x.DxMasuk {
-		dx = append(dx, v.Kode)
+		if boleh || !DxSensitif(v) {
+			dx = append(dx, v.Kode)
+		}
 	}
 	d.DxPulang = strings.Join(dx, ", ")
+	xs := x // salinan untuk isian awal: diagnosis masuk tersamar bagi yang tak berhak
+	xs.DxMasuk = d.DxMasukTampil
 	d.Bagian = h.s.BagianTab(x, d.Aktif)
 	d.Stat = StatBagian(d.Bagian)
 	d.Lanjut = LanjutBagian(d.Bagian)
-	d.Saran = h.s.saranAsesmen(x)
-	d.Otomatis = h.s.otomatis(x, x.HariRawat(b.Now))
+	d.Saran = h.s.saranAsesmen(xs)
+	d.Otomatis = h.s.otomatis(xs, x.HariRawat(b.Now))
 	if x.Kebidanan {
 		if x.Persalinan != nil {
 			d.PS = *x.Persalinan
@@ -493,8 +504,12 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request) {
 	case "pulang":
 		var t *TTD
 		if t, err = h.ttd(r); err == nil {
+			kode := strings.FieldsFunc(f("dx"), func(c rune) bool { return c == ',' || c == ';' || c == ' ' })
+			if !h.bolehDx(r) {
+				kode = tambahKodeSensitif(kode, d.R.DxMasuk)
+			}
 			err = h.s.Pulangkan(ctx, id, unit, IsianPulang{Cara: f("cara"), Kondisi: f("kondisi"), Resume: f("resume"), Kontrol: f("kontrol"),
-				DxKode: strings.FieldsFunc(f("dx"), func(c rune) bool { return c == ',' || c == ';' || c == ' ' })}, nama, t, oleh)
+				DxKode: kode}, nama, t, oleh)
 		}
 	}
 	if err != nil {

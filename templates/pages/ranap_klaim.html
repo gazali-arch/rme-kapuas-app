@@ -45,7 +45,7 @@
     <dt>Pasien</dt><dd>{{.P.Nama}} ({{.P.NoRM}}){{if .P.NoBPJS}} · No. JKN {{.P.NoBPJS}}{{end}}</dd>
     <dt>No. SEP</dt><dd class="mono">{{with .K.NoSEP}}{{.}}{{else}}—{{end}}</dd>
     <dt>Rawat</dt><dd>{{tgl .R.Masuk}} s.d. {{tgl .R.Pulang.Waktu}} · {{.R.HariRawat .Now}} hari · {{$.M.LabelOpsi "cara_pulang" .R.Pulang.Cara}}</dd>
-    <dt>Diagnosis</dt><dd>{{range $i, $d := .R.Pulang.Dx}}{{if $i}}; {{end}}{{$d.Kode}} {{$d.Display}}{{end}}</dd>
+    <dt>Diagnosis</dt><dd>{{range $i, $d := .DxTampil}}{{if $i}}; {{end}}{{$d.Kode}} {{$d.Display}}{{end}}</dd>
     <dt>DPJP</dt><dd>{{.R.DPJP}}</dd>
     <dt>Nilai klaim</dt><dd class="mono">{{if .K.NilaiKlaim}}{{rupiah .K.NilaiKlaim}}{{else}}—{{end}}{{if .Meterai}} · kuitansi kolektif wajib meterai Rp10.000{{end}}</dd>
   </dl>
