@@ -135,7 +135,7 @@ jobs:
           DATABASE_URL_UJI="$url" .github/ci-ringkas.sh go test -count=1 -run PostgresMigrasiPemilik -v ./cmd/server
           test "$(psql -At -d rme_urut -c "SELECT count(*) FROM goose_db_version WHERE version_id = 41 AND is_applied")" = 1
           # Hapus baris versi 41 dan longgarkan hasilnya: EXECUTE fungsi partisi dibuka ke PUBLIC, UPDATE audit dikembalikan.
-          test "$(psql -At -d rme_urut -c "DELETE FROM goose_db_version WHERE version_id = 41 RETURNING 1")" = 1
+          test "$(psql -qAt -d rme_urut -c "DELETE FROM goose_db_version WHERE version_id = 41 RETURNING 1")" = 1
           psql -v ON_ERROR_STOP=1 -q -d rme_urut -c "GRANT EXECUTE ON FUNCTION ensure_audit_partitions(integer) TO PUBLIC" -c "GRANT UPDATE ON audit_logs TO rme_app"
           # Migrasi ulang (rme_pemilik) harus sukses, memasang 41 lagi, dan mengunci hak kembali (00041 idempoten).
           DATABASE_URL_UJI="$url" .github/ci-ringkas.sh go test -count=1 -run PostgresMigrasiPemilik -v ./cmd/server
