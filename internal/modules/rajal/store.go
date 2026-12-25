@@ -70,6 +70,9 @@ type Resep struct {
 	Paket   bool   `json:"paket,omitempty"` // berasal dari paket contoh
 	// Lanjutan: obat di luar daftar pelimpahan wewenang Pustu yang diberikan sebagai lanjutan resep dokter Puskesmas.
 	Lanjutan bool `json:"lanjutan,omitempty"`
+	// TebusLuar: stok kosong, pasien menebus obat di luar. Baris ini tidak memotong stok Apotek dan tidak masuk usulan
+	// tagihan obat, tetapi tetap tampil di resep dan etiket dengan keterangan "tebus di luar".
+	TebusLuar bool `json:"tebus_luar,omitempty"`
 }
 
 // Encounter memuat isi pemeriksaan satu kunjungan.
@@ -457,6 +460,32 @@ func (s *Store) HapusResepJaga(vid string, idx int, oleh audit.Pelaku, izin Izin
 		e.Resep = append(e.Resep[:idx], e.Resep[idx+1:]...)
 		return nil
 	})
+}
+
+// TebusLuarJaga menandai atau membatalkan tanda "tebus di luar (stok kosong)" pada satu baris resep. Penjagaan HIV
+// sama dengan UbahResepJaga. Audit mencatat aksi dan kunjungan saja, tanpa kode KFA.
+func (s *Store) TebusLuarJaga(vid string, idx int, tebus bool, oleh audit.Pelaku, izin IzinHIV) error {
+	return s.edit(vid, oleh, "UPDATE resep tebus luar", func(e *Encounter) error {
+		if resepTertutup(*e, izin) {
+			return ErrHIVTertutup
+		}
+		if idx < 0 || idx >= len(e.Resep) {
+			return errors.New("baris resep tidak ditemukan")
+		}
+		e.Resep[idx].TebusLuar = tebus
+		return nil
+	})
+}
+
+// ResepDitagih mengembalikan baris resep yang berasal dari stok Puskesmas (bukan tebus luar).
+func ResepDitagih(resep []Resep) []Resep {
+	var out []Resep
+	for _, r := range resep {
+		if !r.TebusLuar {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // TerapkanTemplate mengisi SOAP (hanya bagian yang masih kosong), menambah diagnosis, edukasi, dan paket resep contoh.

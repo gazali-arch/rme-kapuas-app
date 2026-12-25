@@ -23,10 +23,17 @@ type BarisSerah struct {
 	Diminta int       `json:"diminta"`
 	Diberi  int       `json:"diberi"`
 	Alokasi []Alokasi `json:"alokasi,omitempty"`
+	// TebusLuar: obat ditandai dokter "tebus di luar (stok kosong)". Tidak memotong stok dan bukan kekurangan stok.
+	TebusLuar bool `json:"tebus_luar,omitempty"`
 }
 
-// Kurang menyatakan selisih yang belum dapat diberikan karena stok tidak cukup.
-func (b BarisSerah) Kurang() int { return b.Diminta - b.Diberi }
+// Kurang menyatakan selisih yang belum dapat diberikan karena stok tidak cukup. Baris tebus luar selalu 0.
+func (b BarisSerah) Kurang() int {
+	if b.TebusLuar {
+		return 0
+	}
+	return b.Diminta - b.Diberi
+}
 
 // TanpaJumlah menyatakan jumlah obat belum diisi penulis resep; obat ini tidak diserahkan sebelum dikonfirmasi.
 func (b BarisSerah) TanpaJumlah() bool { return b.Diminta <= 0 }
@@ -294,6 +301,10 @@ func rencana(stok []Batch, resep []rajal.Resep, now time.Time) []BarisSerah {
 	out := make([]BarisSerah, 0, len(resep))
 	sisa := append([]Batch(nil), stok...)
 	for _, r := range resep {
+		if r.TebusLuar { // ditebus di luar: stok tidak disentuh
+			out = append(out, BarisSerah{KFA: r.Kfa, Nama: r.Nama, Dosis: r.Dosis, Aturan: r.Aturan, Diminta: r.Jumlah, TebusLuar: true})
+			continue
+		}
 		al, kurang := FEFO(sisa, r.Kfa, r.Jumlah, now)
 		for _, a := range al { // obat yang sama pada dua baris resep tidak memakai stok yang sama dua kali
 			for i := range sisa {
