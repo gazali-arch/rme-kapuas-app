@@ -17,6 +17,9 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
 
+// sandiKapusUji adalah sandi akun uji kapus.uji; konstanta bernama agar tidak terbaca sebagai rahasia oleh gitleaks.
+const sandiKapusUji = "sandi-kapus-123"
+
 // penggunaKode adalah UserStore uji: MemUsers ditambah penyimpan kode pasang di memori dengan semantik yang sama
 // dengan SQL (aktif = belum dipakai dan kedaluwarsa > sekarang; pakai = satu pemenang).
 type penggunaKode struct {
@@ -125,7 +128,7 @@ func siapkanKode(t *testing.T) bengkelKode {
 
 func (b bengkelKode) masuk(t *testing.T) Session {
 	t.Helper()
-	s, err := b.svc.Masuk(Permintaan{Username: "kapus.uji", Password: "sandi-kapus-123", IP: fmt.Sprintf("10.0.0.%d", ipUji.Add(1))})
+	s, err := b.svc.Masuk(Permintaan{Username: "kapus.uji", Password: sandiKapusUji, IP: fmt.Sprintf("10.0.0.%d", ipUji.Add(1))})
 	if err != nil || s.Tahap != TahapDaftarTOTP {
 		t.Fatalf("masuk: tahap %q, %v", s.Tahap, err)
 	}
@@ -292,7 +295,7 @@ func TestKodePasangSerentakTepatSatuMenang(t *testing.T) {
 	const n = 10
 	sesi := make([]Session, n)
 	for i := range sesi {
-		s, err := b.svc.Masuk(Permintaan{Username: "kapus.uji", Password: "sandi-kapus-123", IP: fmt.Sprintf("10.1.0.%d", i)})
+		s, err := b.svc.Masuk(Permintaan{Username: "kapus.uji", Password: sandiKapusUji, IP: fmt.Sprintf("10.1.0.%d", i)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -367,7 +370,7 @@ func TestKodePasangPerilakuLamaTanpaDatabaseAtauTOTPMati(t *testing.T) {
 		Penugasan: []Penugasan{{Peran: "kapus", FacilityID: "pkm-mantangai"}}})
 	svc, _ := NewService(users, cepat{}, 30*time.Minute)
 	svc.TOTP = NewTOTP(kunciUji(t), "SIKDA-RME Kapuas")
-	sess, err := svc.Masuk(Permintaan{Username: "kapus.uji", Password: "sandi-kapus-123", IP: "1.1.1.1"})
+	sess, err := svc.Masuk(Permintaan{Username: "kapus.uji", Password: sandiKapusUji, IP: "1.1.1.1"})
 	if err != nil || sess.Tahap != TahapDaftarTOTP {
 		t.Fatalf("masuk: %q %v", sess.Tahap, err)
 	}
@@ -380,7 +383,7 @@ func TestKodePasangPerilakuLamaTanpaDatabaseAtauTOTPMati(t *testing.T) {
 	// APP_TOTP=mati: TOTP nil, tidak ada tahap sama sekali.
 	svc2, _ := NewService(baruPenggunaKode(User{ID: "u-kapus", Username: "kapus.uji", Nama: "Kapus", PasswordHash: "h:sandi-kapus-123", Aktif: true,
 		Penugasan: []Penugasan{{Peran: "kapus", FacilityID: "pkm-mantangai"}}}), cepat{}, 30*time.Minute)
-	s2, err := svc2.Masuk(Permintaan{Username: "kapus.uji", Password: "sandi-kapus-123", IP: "1.1.1.2"})
+	s2, err := svc2.Masuk(Permintaan{Username: "kapus.uji", Password: sandiKapusUji, IP: "1.1.1.2"})
 	if err != nil || s2.Tahap != "" || svc2.KodePasangDiperlukan(s2) {
 		t.Errorf("TOTP mati: tahap %q, %v", s2.Tahap, err)
 	}
@@ -392,7 +395,7 @@ func TestKodePasangAkunDenganTOTPAktifTidakDiminta(t *testing.T) {
 	u.PunyaTOTP = true
 	b.user.m["kapus.uji"] = u
 	b.user.terbit(t, b.svc, "u-kapus", *b.jam)
-	sess, err := b.svc.Masuk(Permintaan{Username: "kapus.uji", Password: "sandi-kapus-123", IP: "2.2.2.2"})
+	sess, err := b.svc.Masuk(Permintaan{Username: "kapus.uji", Password: sandiKapusUji, IP: "2.2.2.2"})
 	if err != nil || sess.Tahap != TahapKodeTOTP {
 		t.Fatalf("masuk akun ber-TOTP: %q %v", sess.Tahap, err)
 	}

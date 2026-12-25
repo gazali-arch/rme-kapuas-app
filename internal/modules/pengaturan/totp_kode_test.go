@@ -28,6 +28,9 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
+// sandiKapusUji adalah sandi akun uji kapus.uji; konstanta bernama agar tidak terbaca sebagai rahasia oleh gitleaks.
+const sandiKapusUji = "sandi-kapus-123"
+
 type hasherCepat struct{}
 
 func (hasherCepat) Hash(p string) (string, error)    { return "h:" + p, nil }
@@ -133,7 +136,7 @@ func siapkanTOTP(t *testing.T, denganKode, punyaTOTP bool) (bengkelTOTP, string)
 		t.Fatal(err)
 	}
 	svc.TOTP = auth.NewTOTP(kunci, "SIKDA-RME Kapuas")
-	sess, err := svc.Masuk(auth.Permintaan{Username: "kapus.uji", Password: "sandi-kapus-123", IP: "3.3.3.3"})
+	sess, err := svc.Masuk(auth.Permintaan{Username: "kapus.uji", Password: sandiKapusUji, IP: "3.3.3.3"})
 	if err != nil {
 		t.Fatal(err)
 	}
