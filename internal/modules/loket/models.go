@@ -154,6 +154,9 @@ type Pembayaran struct {
 	DipungutDi string `json:"dipungut_di,omitempty"` // ID titik layanan
 	DipungutOl string `json:"dipungut_oleh,omitempty"`
 	Setoran    *Setor `json:"setoran,omitempty"`
+	// TanpaUsulan adalah kode baku alasan kasir membayar tanpa memasukkan usulan layanan (ops.go DaftarAlasanTanpaUsulan).
+	// Kosong bila tidak ada usulan yang dilewati. Tersimpan di jsonb pembayaran; tanpa kolom baru.
+	TanpaUsulan string `json:"tanpa_usulan,omitempty"`
 }
 
 // Setor mencatat penyetoran retribusi Pustu ke Puskesmas (serah terima dua langkah: disetor nakes Pustu, diterima

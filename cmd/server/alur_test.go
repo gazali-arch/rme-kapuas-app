@@ -159,7 +159,7 @@ func jalankanAlur(t *testing.T, srv *httptest.Server) (vid, noKw string) {
 	if code, body := loket.post(t, "/rme/loket/kasir/"+vid+"/item", url.Values{"kode": {"A.3"}, "qty": {"1"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("tambah rincian = %d: %.300s", code, body)
 	}
-	if code, body := loket.post(t, "/rme/loket/kasir/"+vid+"/bayar", url.Values{"metode": {"Tunai"}}, nil); code != http.StatusSeeOther {
+	if code, body := loket.post(t, "/rme/loket/kasir/"+vid+"/bayar", url.Values{"metode": {"Tunai"}, "usulan": {"tanpa"}, "alasan": {"LAINNYA"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("bayar = %d: %.300s", code, body)
 	}
 	_, kw, _ := loket.get(t, "/rme/loket/kuitansi/"+vid, nil)
@@ -184,7 +184,7 @@ func jalankanAlur(t *testing.T, srv *httptest.Server) (vid, noKw string) {
 	if code, body := loket.post(t, "/rme/loket/kasir/"+vid+"/item/1/hapus", nil, nil); code != http.StatusSeeOther {
 		t.Fatalf("perbaiki rincian batal = %d: %.300s", code, body)
 	}
-	if code, body := loket.post(t, "/rme/loket/kasir/"+vid+"/bayar", url.Values{"metode": {"Tunai"}}, nil); code != http.StatusSeeOther {
+	if code, body := loket.post(t, "/rme/loket/kasir/"+vid+"/bayar", url.Values{"metode": {"Tunai"}, "usulan": {"tanpa"}, "alasan": {"LAINNYA"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("bayar ulang = %d: %.300s", code, body)
 	}
 	_, kw, _ = loket.get(t, "/rme/loket/kuitansi/"+vid, nil)

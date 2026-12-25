@@ -44,6 +44,14 @@
     <tbody>{{range .Rekap.Tarif}}<tr><td>{{.Kelompok}}</td><td class="mono">{{.Kode}}</td><td>{{.Uraian}}</td><td class="r mono">{{.JumlahItem}}</td><td class="r mono">{{rupiah .Total}}</td></tr>{{end}}</tbody>
   </table>
 </section>
+<section class="card" aria-labelledby="h-tanpa-usulan">
+  <h2 id="h-tanpa-usulan">Pembayaran tanpa usulan layanan</h2>
+  <p class="muted small">Pembayaran yang sengaja tidak memasukkan usulan lab/obat. Kapus dapat memeriksa alasan bakunya.</p>
+  <table class="lk-tbl">
+    <thead><tr><th>Alasan</th><th>Kode</th><th class="r">Jumlah pembayaran</th><th class="r">Total rupiah</th></tr></thead>
+    <tbody>{{range .Rekap.TanpaUsulan}}<tr><td>{{.Label}}</td><td class="mono">{{.Kode}}</td><td class="r mono">{{.Jumlah}}</td><td class="r mono">{{rupiah .Total}}</td></tr>{{end}}</tbody>
+  </table>
+</section>
 <section class="card" aria-labelledby="h-kuitansi">
   <h2 id="h-kuitansi">Kuitansi</h2>
   {{if .Rekap.Kuitansi}}
