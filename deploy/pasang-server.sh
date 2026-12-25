@@ -30,8 +30,8 @@ if [ -z "$RME_VERSI" ]; then
   echo "RME_VERSI wajib diisi (tag rilis atau SHA commit). Pemasangan dari 'main' tidak diizinkan." >&2
   exit 1
 fi
-if ! printf '%s' "$RME_VERSI" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$'; then
-  echo "RME_VERSI tidak valid: $RME_VERSI" >&2
+if ! printf '%s' "$RME_VERSI" | grep -Eq '^(v[0-9]+(\.[0-9]+){1,2}([.-][A-Za-z0-9]+)?|[0-9a-f]{7,40})$'; then
+  echo "RME_VERSI tidak valid: $RME_VERSI (pakai tag rilis seperti v0.1.0 atau SHA commit 7-40 karakter heksadesimal; nama cabang seperti main tidak diizinkan)" >&2
   exit 1
 fi
 if [ "$(id -u)" -ne 0 ]; then

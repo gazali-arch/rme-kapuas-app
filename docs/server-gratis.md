@@ -78,5 +78,5 @@ Buka `https://rme-kapuas.duckdns.org`, lalu buat akun petugas sesuai `docs/uji-c
 
 ## Memperbarui aplikasi
 
-Jalankan perintah yang sama di langkah 4. Konfigurasi lama dipakai ulang, aplikasi diperbarui ke versi terbaru di
-`main`. Lakukan di luar jam pelayanan karena petugas perlu masuk ulang.
+Jalankan perintah langkah 4 dengan `RME_VERSI` baru (tag rilis yang sudah ditinjau, bukan `main`). Konfigurasi lama
+dipakai ulang. Lakukan di luar jam pelayanan.

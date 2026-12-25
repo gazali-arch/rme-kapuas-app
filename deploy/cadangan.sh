@@ -115,8 +115,11 @@ satu_putaran() {
 	fi
 	salin_ok=0
 	salin_luar || salin_ok=1
-	# Retensi lokal: satu-satunya penghapusan (hanya berkas cadangan, hanya jika putaran ini berhasil).
-	find "$CADANGAN_DIR" -maxdepth 1 -type f \( -name 'rme-*.dump' -o -name 'rme-*.dump.age' -o -name 'brankas-*.tar' -o -name 'brankas-*.tar.age' \) -mtime "+$RETENSI_HARI" -delete
+	# Retensi lokal: satu-satunya penghapusan (hanya berkas cadangan), hanya bila putaran ini berhasil DAN salinan luar
+	# server tidak gagal: berkas lama yang mungkin belum tersalin keluar tidak dihapus.
+	if [ "$salin_ok" -eq 0 ]; then
+		find "$CADANGAN_DIR" -maxdepth 1 -type f \( -name 'rme-*.dump' -o -name 'rme-*.dump.age' -o -name 'brankas-*.tar' -o -name 'brankas-*.tar.age' \) -mtime "+$RETENSI_HARI" -delete
+	fi
 	if [ "$salin_ok" -eq 0 ]; then
 		tulis_status BERHASIL "cadangan lokal terenkripsi dibuat" "$SALIN_HASIL"
 		return 0

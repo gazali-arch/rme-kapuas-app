@@ -74,4 +74,22 @@ cek "salin gagal: exit non-nol" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
 cek "salin gagal: status SEBAGIAN" "$(grep -q '^status: SEBAGIAN' "$temp/c-salin/status-terakhir.txt" && echo 0 || echo 1)"
 cek "salin gagal: berkas lokal tetap ada" "$(ls "$temp/c-salin"/rme-*.dump.age >/dev/null 2>&1 && echo 0 || echo 1)"
 
+# 6. retensi: berhasil -> berkas lama (> retensi) terhapus
+mkdir -p "$temp/c-ret"; echo lama > "$temp/c-ret/rme-tua.dump.age"; touch -d '2000-01-01' "$temp/c-ret/rme-tua.dump.age"
+CADANGAN_DIR="$temp/c-ret" BRANKAS_DIR="$temp/brankas" PATH="$bin:$PATH" CADANGAN_SEKALI=1 BACKUP_AGE_RECIPIENT="$VALID" BACKUP_SALIN_TUJUAN="" sh "$script" >/dev/null 2>&1 || true
+cek "retensi: berkas lama terhapus saat berhasil" "$([ ! -f "$temp/c-ret/rme-tua.dump.age" ] && echo 0 || echo 1)"
+
+# 7. pg_dump gagal dengan penerima valid -> GAGAL, berkas lama tetap
+cat > "$bin/pg_dump" <<'M'
+#!/bin/sh
+exit 3
+M
+chmod +x "$bin/pg_dump"
+mkdir -p "$temp/c-dump"; echo lama > "$temp/c-dump/rme-tua.dump.age"; touch -d '2000-01-01' "$temp/c-dump/rme-tua.dump.age"
+CADANGAN_DIR="$temp/c-dump" BRANKAS_DIR="$temp/brankas" PATH="$bin:$PATH" CADANGAN_SEKALI=1 BACKUP_AGE_RECIPIENT="$VALID" BACKUP_SALIN_TUJUAN="" sh "$script" > "$temp/log-dump" 2>&1 && rc=0 || rc=$?
+cek "dump gagal: exit non-nol" "$([ "$rc" -ne 0 ] && echo 0 || echo 1)"
+cek "dump gagal: status GAGAL" "$(grep -q '^status: GAGAL' "$temp/c-dump/status-terakhir.txt" && echo 0 || echo 1)"
+cek "dump gagal: berkas lama tetap ada" "$([ -f "$temp/c-dump/rme-tua.dump.age" ] && echo 0 || echo 1)"
+cek "dump gagal: tidak ada berkas dump baru setengah jadi" "$([ -z "$(ls "$temp/c-dump" | grep -E '^rme-[0-9].*|\.tmp' || true)" ] && echo 0 || echo 1)"
+
 [ "$gagal" -eq 0 ] && echo "SEMUA UJI LULUS" || { echo "ADA UJI GAGAL"; exit 1; }

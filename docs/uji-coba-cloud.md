@@ -26,7 +26,7 @@ git clone https://github.com/gazali-arch/rme-kapuas-app.git
 cd rme-kapuas-app/deploy
 cp env.contoh .env
 openssl rand -base64 32   # salin hasilnya ke APP_TOTP_KEY
-nano .env        # isi DOMAIN, DB_PASSWORD (24+ karakter huruf dan angka), dan APP_TOTP_KEY
+nano .env        # isi DOMAIN, DB_PASSWORD (24+ karakter huruf dan angka), APP_TOTP_KEY, dan BACKUP_AGE_RECIPIENT (wajib, lihat docs/catatan-deploy-p0.md)
 sudo docker compose --env-file .env up -d --build
 ```
 
@@ -71,9 +71,14 @@ Setiap perintah tercatat di jejak aktivitas.
 
 ## 4. Memperbarui aplikasi
 
+Pasang hanya versi yang sudah ditinjau (tag rilis atau SHA commit), bukan `main` terbaru:
+
 ```bash
-cd ~/rme-kapuas-app && git pull && cd deploy && sudo docker compose --env-file .env up -d --build
+cd ~/rme-kapuas-app && git fetch --tags && git checkout --detach v0.1.1 && cd deploy && sudo docker compose --env-file .env up -d --build
 ```
+
+Ganti `v0.1.1` dengan tag rilis yang dituju. Server yang dipasang lewat `deploy/pasang-server.sh` cukup menjalankan ulang
+skrip dengan `RME_VERSI` baru.
 
 Migrasi database berjalan otomatis saat aplikasi mulai. Sesi petugas tersimpan di database, jadi petugas tidak perlu
 masuk ulang setelah pembaruan. Tetap lakukan di luar jam sibuk karena layanan berhenti sekitar satu menit.
@@ -82,8 +87,8 @@ masuk ulang setelah pembaruan. Tetap lakukan di luar jam sibuk karena layanan be
 
 Layanan `cadangan` membuat dua berkas per hari di `deploy/cadangan/`: dump database (`rme-*.dump.age`) dan arsip
 tar volume `brankasdata` (`brankas-*.tar.age`). Keduanya dienkripsi dengan kunci publik age (`BACKUP_AGE_RECIPIENT`
-di `.env`), jadi server tidak menyimpan kunci pembuka. Bila variabel kosong, cadangan tetap dibuat tanpa enkripsi
-(`.dump`/`.tar`) dan log layanan memberi peringatan. Salinan lokal disimpan `BACKUP_RETENSI_HARI` hari (bawaan 14).
+di `.env`), jadi server tidak menyimpan kunci pembuka. Bila variabel kosong atau tidak valid, **tidak ada
+cadangan dibuat** (fail-closed) dan `deploy/cadangan/status-terakhir.txt` berisi `status: GAGAL`; periksa berkas itu setiap hari. Salinan lokal disimpan `BACKUP_RETENSI_HARI` hari (bawaan 14).
 Salinan di luar server dengan retensi panjang belum ditentukan; lihat `docs/catatan-cadangan.md`.
 
 Layanan `uji-pulih` berjalan pada awal bulan berikutnya: memeriksa cadangan terbaru, memulihkannya ke database

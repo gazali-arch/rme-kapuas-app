@@ -4,6 +4,8 @@
 - `deploy/cadangan.sh` tidak lagi membuat cadangan polos. Tanpa `BACKUP_AGE_RECIPIENT` yang valid (`age1` + 58 karakter, diterima `age`), putaran dibatalkan, log mencatat `GALAT`, dan `deploy/cadangan/status-terakhir.txt` berisi `status: GAGAL`. Dengan `CADANGAN_SEKALI=1` skrip keluar non-nol.
 - Status berhasil: `status: BERHASIL`. Bila salinan luar server diatur tetapi gagal: `status: SEBAGIAN` (cadangan lokal tetap ada).
 - Berkas status tidak memuat kunci atau rahasia.
+- Retensi lokal (hapus berkas lebih tua dari `BACKUP_RETENSI_HARI`) hanya jalan bila putaran berhasil dan salinan luar server tidak gagal.
+- Layanan cadangan tetap hidup setelah putaran gagal dan mencoba lagi setelah `BACKUP_JEDA_DETIK` (bawaan 24 jam). Nilai `.env` baru terbaca setelah kontainer dibuat ulang (`docker compose up -d`).
 
 ## Salinan di luar server
 Lokasi dan biaya **menunggu keputusan Zali**. Yang tersedia sekarang:
@@ -18,7 +20,7 @@ Lokasi dan biaya **menunggu keputusan Zali**. Yang tersedia sekarang:
 Hanya berkas `.age` (terenkripsi) yang disalin.
 
 ## Pemasangan terpatok versi
-- `pasang-server.sh` wajib diberi `RME_VERSI` (tag rilis atau SHA commit) dan menolak jalan tanpa itu. Kode di-checkout *detached* pada versi itu; tidak ada `git pull` dari `main`.
+- `pasang-server.sh` wajib diberi `RME_VERSI` dan menolak jalan tanpa itu. Hanya tag rilis (`v0.1.0`, `v1.2.3-rc1`) atau SHA commit 7-40 heksadesimal yang diterima; nama cabang seperti `main` ditolak. Kode di-checkout *detached* pada versi itu; tidak ada `git pull` dari `main`.
 - Cara membuat tag rilis (oleh Zali atau koordinator, setelah PR ditinjau dan di-merge): di GitHub, buka **Releases → Draft a new release**, isi tag misalnya `v0.1.0` pada `main`, lalu **Publish**.
 - Contoh pemasangan:
 
@@ -31,7 +33,7 @@ sudo RME_VERSI=v0.1.0 BACKUP_AGE_RECIPIENT=age1... bash /opt/rme-kapuas-app/depl
 - Kunci publik age dibuat di komputer terpercaya, bukan di server: `age-keygen -o kunci-cadangan.txt`. Simpan `kunci-cadangan.txt` (kunci pembuka) di dua tempat terpisah di luar server.
 
 ## `.dockerignore`
-Konteks build aplikasi adalah akar repo (`compose.yml`, `context: ..`), sehingga `deploy/.env` dan `deploy/cadangan/` dulu ikut terkirim ke tahap build. Kini `**/.env`, `**/.env.*`, `**/cadangan`, dan berkas dump/age diabaikan di mana pun. `deploy/env.contoh` tetap ikut. Build tidak membutuhkan berkas-berkas itu (Dockerfile hanya memakai kode Go, `go.mod`, dan aset). Belum diuji dengan `docker build` di sandbox (Docker tidak tersedia); CI menjalankannya di job `docker`. Cache build lama di server sebaiknya dibersihkan sekali: `sudo docker builder prune -a`.
+Konteks build aplikasi adalah akar repo (`compose.yml`, `context: ..`), sehingga `deploy/.env` dan `deploy/cadangan/` dulu ikut terkirim ke tahap build. Kini `**/.env`, `**/.env.*`, `**/cadangan`, dan berkas dump/age diabaikan di mana pun. `deploy/env.contoh` tetap ikut. Build tidak membutuhkan berkas-berkas itu (Dockerfile hanya memakai kode Go, `go.mod`, dan aset). Image cadangan dan uji-pulih memakai konteks `deploy/`; `deploy/.dockerignore` (`*`) mencegah `deploy/.env` dan `deploy/cadangan/` terkirim ke daemon build (Dockerfile-nya tidak menyalin berkas apa pun). Belum diuji dengan `docker build` di sandbox (Docker tidak tersedia); CI menjalankannya di job `docker`. Cache build lama di server sebaiknya dibersihkan sekali: `sudo docker builder prune -a`.
 
 ## Wajib diisi operator sebelum data nyata
 1. `DOMAIN` yang mengarah ke IP server.

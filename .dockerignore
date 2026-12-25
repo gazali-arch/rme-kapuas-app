@@ -2,7 +2,8 @@
 .github
 *.exe
 rme-prototipe-*
-# Rahasia dan cadangan di mana pun dalam konteks build (deploy/.env memuat DB_PASSWORD dan APP_TOTP_KEY).
+# Rahasia dan cadangan di mana pun dalam konteks build aplikasi (akar repo; deploy/.env memuat DB_PASSWORD dan
+# APP_TOTP_KEY). Image cadangan memakai konteks deploy/ dengan deploy/.dockerignore sendiri.
 **/.env
 **/.env.*
 !**/env.contoh
