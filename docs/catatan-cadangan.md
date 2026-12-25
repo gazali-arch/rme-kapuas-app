@@ -21,12 +21,13 @@ kunci publik pendek, tanpa keyring. Aplikasi Go tidak berubah dan tidak ada depe
 2. Simpan `kunci-cadangan.txt` di luar server, minimal dua tempat terpisah. Kunci hilang berarti semua cadangan
    tidak dapat dibuka. Jangan taruh di Git atau di server.
 
-## Bila `BACKUP_AGE_RECIPIENT` kosong atau tidak valid
+## Bila `BACKUP_AGE_RECIPIENT` kosong atau tidak valid (fail-closed, sejak P0 Desember 2026)
 
-Cadangan tetap dibuat tanpa enkripsi (`.dump`, `.tar`) dan log mencatat `PERINGATAN` atau `GALAT`. Alasannya: data
-klinis yang tidak terenkripsi lebih baik daripada tidak ada cadangan sama sekali. Konsekuensinya, berkas itu terbaca
-siapa pun yang mengakses folder `deploy/cadangan/`. Periksa dengan `docker compose logs cadangan`; isi variabel
-secepatnya.
+Putaran cadangan **dibatalkan**: tidak ada berkas dibuat, termasuk berkas polos `.dump`/`.tar`. Log mencatat `GALAT`,
+dan `deploy/cadangan/status-terakhir.txt` berisi `status: GAGAL` beserta alasannya (tanpa nilai kunci). Berkas cadangan
+lama tidak dihapus. Alasan perubahan: berkas polos memuat seluruh data pasien dan terbaca siapa pun yang mengakses
+folder host. Akibatnya, tanpa kunci yang benar **tidak ada cadangan sama sekali**, jadi `status-terakhir.txt` wajib
+diperiksa operator (atau panel) setiap hari. `pasang-server.sh` kini menolak memasang tanpa kunci publik age yang valid.
 
 ## Retensi
 
@@ -65,5 +66,5 @@ jalankan pemeriksaan yang sama. Alternatif: pasang berkas kunci sementara ke lay
 
 ## Belum dikerjakan
 
-- Salinan luar server dan retensi panjang (menunggu Zali).
-- Pemantauan otomatis kegagalan cadangan (saat ini hanya log).
+- Salinan luar server dan retensi panjang (menunggu Zali). Mekanisme sementara: lihat `docs/catatan-deploy-p0.md`.
+- Pemantauan otomatis kegagalan cadangan di panel A-Dinkes. Saat ini log dan `status-terakhir.txt`.

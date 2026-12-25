@@ -55,9 +55,9 @@ services:
       - app
 
   # Cadangan harian: pg_dump -Fc dan tar volume brankas, dienkripsi dengan kunci PUBLIK age (BACKUP_AGE_RECIPIENT).
-  # Kunci pembuka tidak ada di server. Bila BACKUP_AGE_RECIPIENT kosong, cadangan tetap dibuat tanpa enkripsi dan
-  # log memberi peringatan. Disimpan lokal BACKUP_RETENSI_HARI hari (bawaan 14) di deploy/cadangan.
-  # Salinan di luar server dengan retensi panjang belum ditentukan: lihat docs/catatan-cadangan.md.
+  # Kunci pembuka tidak ada di server. Bila BACKUP_AGE_RECIPIENT kosong atau tidak valid, putaran DIBATALKAN (tidak ada
+  # berkas polos) dan deploy/cadangan/status-terakhir.txt berisi GAGAL. Disimpan lokal BACKUP_RETENSI_HARI hari
+  # (bawaan 14) di deploy/cadangan. Salinan luar server belum ditentukan: lihat docs/catatan-deploy-p0.md.
   cadangan:
     build:
       context: .

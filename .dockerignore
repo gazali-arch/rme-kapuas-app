@@ -2,5 +2,13 @@
 .github
 *.exe
 rme-prototipe-*
-cadangan
-.env
+# Rahasia dan cadangan di mana pun dalam konteks build aplikasi (akar repo; deploy/.env memuat DB_PASSWORD dan
+# APP_TOTP_KEY). Image cadangan memakai konteks deploy/ dengan deploy/.dockerignore sendiri.
+**/.env
+**/.env.*
+!**/env.contoh
+**/cadangan
+**/*.dump
+**/*.dump.age
+**/*.tar.age
+deploy/salin

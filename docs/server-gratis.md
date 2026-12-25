@@ -63,8 +63,13 @@ jalankan dulu `icacls C:\Users\W11\Downloads\ssh-key-oracle.key /inheritance:r /
 Setelah masuk ke server, jalankan:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gazali-arch/rme-kapuas-app/main/deploy/pasang-server.sh | sudo bash -s -- rme-kapuas.duckdns.org
+sudo apt-get install -y git
+sudo git clone https://github.com/gazali-arch/rme-kapuas-app.git /opt/rme-kapuas-app
+sudo RME_VERSI=v0.1.0 BACKUP_AGE_RECIPIENT=age1... bash /opt/rme-kapuas-app/deploy/pasang-server.sh rme-kapuas.duckdns.org
 ```
+
+Ganti `v0.1.0` dengan tag rilis yang sudah ditinjau, dan `age1...` dengan kunci publik cadangan. Rincian:
+`docs/catatan-deploy-p0.md`.
 
 Skrip memasang Docker, membuka port, mengambil kode, membuat kata sandi database dan kunci TOTP acak, lalu menjalankan
 aplikasi dengan HTTPS. Di akhir skrip tampil `DB_PASSWORD` dan `APP_TOTP_KEY`: **salin ke tempat aman** di luar server.
@@ -73,5 +78,5 @@ Buka `https://rme-kapuas.duckdns.org`, lalu buat akun petugas sesuai `docs/uji-c
 
 ## Memperbarui aplikasi
 
-Jalankan perintah yang sama di langkah 4. Konfigurasi lama dipakai ulang, aplikasi diperbarui ke versi terbaru di
-`main`. Lakukan di luar jam pelayanan karena petugas perlu masuk ulang.
+Jalankan perintah langkah 4 dengan `RME_VERSI` baru (tag rilis yang sudah ditinjau, bukan `main`). Konfigurasi lama
+dipakai ulang. Lakukan di luar jam pelayanan.
