@@ -140,7 +140,7 @@ func (pg *Postgres) Terima(ctx context.Context, b Batch, keterangan, oleh string
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		if id, err = q.TambahStokObat(ctx, kueri.TambahStokObatParams{FacilityID: b.Unit, KfaKode: b.KFA, Nama: b.Nama, Batch: b.Batch,
-			Ed: b.ED, Jumlah: j}); err != nil {
+			Ed: b.ED, Jumlah: j, Lokasi: b.Lokasi}); err != nil {
 			return 0, fmt.Errorf("tambah stok: %w", err)
 		}
 	case err != nil:

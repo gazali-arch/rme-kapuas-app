@@ -140,6 +140,11 @@ func (s *Store) Terima(ctx context.Context, q PenerimaanStok, oleh audit.Pelaku)
 	if ada != nil && hariKe(ada.ED) != hariKe(q.ED) {
 		return Batch{}, ErrEDBeda
 	}
+	if ada != nil {
+		if _, err := jmlCek(ada.Jumlah + q.Jumlah); err != nil {
+			return Batch{}, err
+		}
+	}
 	b := Batch{Unit: q.Unit, KFA: q.KFA, Nama: q.Nama, Batch: q.Batch, ED: q.ED, Jumlah: q.Jumlah}
 	if s.simpan != nil {
 		id, err := s.simpan.Terima(ctx, b, ket, q.OlehNama)
