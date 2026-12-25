@@ -27,8 +27,9 @@ type DataBarisKuitansi struct {
 
 // DataKuitansi adalah isi data.json template kuitansi.typ.
 type DataKuitansi struct {
-	Versi         string              `json:"versi"`
-	Dicetak       string              `json:"dicetak"`
+	Versi   string `json:"versi"`
+	Dicetak string `json:"dicetak"`
+	KopSurat
 	Unit          DataUnit            `json:"unit"`
 	No            string              `json:"no"`
 	Tanggal       string              `json:"tanggal"`
@@ -71,7 +72,7 @@ func DataKuitansiDari(u loket.Unit, b loket.Baris, now time.Time) DataKuitansi {
 	by := b.K.Bayar
 	d := DataKuitansi{
 		Versi: VersiTemplatKuitansi, Dicetak: tglPanjang(now) + " " + now.In(loket.WIB).Format("15.04"),
-		Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, No: by.NoKuitansi,
+		KopSurat: KopBawaan(u), Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, No: by.NoKuitansi,
 		Tanggal: tglPanjang(by.Dibayar) + " " + by.Dibayar.In(loket.WIB).Format("15.04") + " WIB",
 		Nama:    b.P.Nama, NoRM: atauStrip(b.P.NoRM), Layanan: b.Poli.NamaPublik() + " · " + b.K.Nomor, Metode: atauStrip(by.Metode),
 		Baris: []DataBarisKuitansi{}, Total: Rupiah(by.Total),

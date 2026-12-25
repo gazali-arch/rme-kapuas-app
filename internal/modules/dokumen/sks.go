@@ -47,8 +47,9 @@ func AlasanTanpaSKS(rj *rajal.Store, b loket.Baris, e rajal.Encounter) string {
 
 // DataKeteranganSehat adalah isi data.json template keterangan_sehat.typ.
 type DataKeteranganSehat struct {
-	Versi          string     `json:"versi"`
-	Dicetak        string     `json:"dicetak"`
+	Versi   string `json:"versi"`
+	Dicetak string `json:"dicetak"`
+	KopSurat
 	Unit           DataUnit   `json:"unit"`
 	No             string     `json:"no"`
 	Pasien         DataPasien `json:"pasien"`
@@ -82,7 +83,7 @@ func ukurCKG(f map[string]string) []Pasangan {
 func DataSKS(u loket.Unit, b loket.Baris, e rajal.Encounter, now time.Time) DataKeteranganSehat {
 	d := DataKeteranganSehat{
 		Versi: VersiTemplatSKS, Dicetak: tglPanjang(now) + " " + now.In(loket.WIB).Format("15.04"),
-		Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, No: NomorSKS(u, b),
+		KopSurat: KopBawaan(u), Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, No: NomorSKS(u, b),
 		Pasien:  DataPasien{Nama: b.P.Nama, NoRM: b.P.NoRM, NIK: atauStrip(b.P.NIKMask()), JK: b.P.JKLabel(), Umur: b.P.Umur(b.K.Daftar)},
 		Alamat:  atauStrip(b.P.Alamat),
 		Tanggal: tglPanjang(b.K.Daftar), Ukur: ukurCKG(e.Fields), Sidik: "—", Dokter: "................",

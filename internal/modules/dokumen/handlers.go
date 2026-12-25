@@ -3,11 +3,13 @@ package dokumen
 import (
 	"errors"
 	"log"
+	"maps"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kop"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/qrsvg"
@@ -20,6 +22,8 @@ type Handler struct {
 	Pem   *Pemeriksa
 	// TrustProxy: alamat QR mengikuti X-Forwarded-Proto/Host dari reverse proxy tepercaya.
 	TrustProxy bool
+	// Kop menyediakan kop surat per Puskesmas; nil berarti semua surat memakai kop bawaan (Model Sederhana).
+	Kop *kop.Store
 }
 
 // Routes mendaftarkan rute. Keterangan Lahir berada di bawah /rme/ranap (izin UGD, Rawat Inap, PONED).
@@ -76,7 +80,7 @@ func (h *Handler) sklPDF(w http.ResponseWriter, r *http.Request) {
 	d.TempatLahir = h.Pem.TempatLahir(x, u)
 	kode := h.Pem.Pen.Kode(JenisSKL, b.SKL.No)
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, kode), h.Pem.Pen.PIN(JenisSKL, b.SKL.No)
-	h.kirimPDF(w, r, kembali, "keterangan_lahir", "keterangan-lahir.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF Keterangan Lahir "+b.SKL.No, x.ID)
+	h.kirimPDF(w, r, kembali, "keterangan_lahir", "keterangan-lahir.pdf", d.VerifikasiURL, &d, "PRINT_CERT PDF Keterangan Lahir "+b.SKL.No, x.ID)
 }
 
 // kirimPDF menyusun PDF dari template; galat mengarahkan kembali dengan ?pdf=tidak|gagal.
@@ -84,7 +88,13 @@ func (h *Handler) kirimPDF(w http.ResponseWriter, r *http.Request, kembali, temp
 	svg, err := qrsvg.SVG(alamat)
 	var pdf []byte
 	if err == nil {
-		pdf, err = h.Mesin.Cetak(r.Context(), templat, data, map[string][]byte{"qr.svg": []byte(svg)})
+		lampiran := map[string][]byte{"qr.svg": []byte(svg)}
+		if bk, ok := data.(berKop); ok { // surat Puskesmas non-rujukan: kop menurut pengaturan unit sesi
+			k, logo := h.Kop.Susun(h.Pem.Lk.UnitByID(auth.UnitID(r)))
+			bk.pasangKop(k)
+			maps.Copy(lampiran, logo)
+		}
+		pdf, err = h.Mesin.Cetak(r.Context(), templat, data, lampiran)
 	}
 	if err != nil {
 		alasan := "gagal"
@@ -127,7 +137,7 @@ func (h *Handler) labPDF(w http.ResponseWriter, r *http.Request) {
 	u := h.Pem.Lk.UnitByID(unit)
 	d := DataLab(u, b, hs, h.Pem.Lab.Order(vid), h.Pem.Now())
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisLab, d.No)), h.Pem.Pen.PIN(JenisLab, d.No)
-	h.kirimPDF(w, r, "/rme/lab/"+url.PathEscape(vid), "hasil_lab", "hasil-laboratorium.pdf", d.VerifikasiURL, d,
+	h.kirimPDF(w, r, "/rme/lab/"+url.PathEscape(vid), "hasil_lab", "hasil-laboratorium.pdf", d.VerifikasiURL, &d,
 		"PRINT_CERT PDF Hasil Laboratorium "+d.No, vid)
 }
 
@@ -148,7 +158,7 @@ func (h *Handler) sksPDF(w http.ResponseWriter, r *http.Request) {
 	u := h.Pem.Lk.UnitByID(unit)
 	d := DataSKS(u, b, e, h.Pem.Now())
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisSKS, d.No)), h.Pem.Pen.PIN(JenisSKS, d.No)
-	h.kirimPDF(w, r, kembali, "keterangan_sehat", "surat-keterangan-sehat.pdf", d.VerifikasiURL, d,
+	h.kirimPDF(w, r, kembali, "keterangan_sehat", "surat-keterangan-sehat.pdf", d.VerifikasiURL, &d,
 		"PRINT_CERT PDF Surat Keterangan Sehat "+d.No, vid)
 }
 
@@ -192,7 +202,7 @@ func (h *Handler) resumePDF(w http.ResponseWriter, r *http.Request) {
 	sess, adaSesi := auth.FromContext(r.Context())
 	d := DataResumeUntuk(h.Pem.Lk.UnitByID(unit), b, e, h.Pem.Rj.Addenda(vid), h.Pem.Now(), rajal.BolehHIV(sess, adaSesi, b, e))
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisResume, d.No)), h.Pem.Pen.PIN(JenisResume, d.No)
-	h.kirimPDF(w, r, kembali, "resume_medis", "resume-medis.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF Resume Medis "+d.No, vid)
+	h.kirimPDF(w, r, kembali, "resume_medis", "resume-medis.pdf", d.VerifikasiURL, &d, "PRINT_CERT PDF Resume Medis "+d.No, vid)
 }
 
 // sakitPDF menerbitkan (POST) atau menampilkan ulang surat sakit. Kiriman ulang untuk kunjungan yang sudah punya surat
@@ -254,7 +264,7 @@ func (h *Handler) sakitPDF(w http.ResponseWriter, r *http.Request) {
 	}
 	d := DataSakit(u, b, e, sk, h.Pem.Now())
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisSuratSakit, d.No)), h.Pem.Pen.PIN(JenisSuratSakit, d.No)
-	h.kirimPDF(w, r, kembali, "surat_sakit", "surat-keterangan-sakit.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF Surat Keterangan Sakit "+d.No, vid)
+	h.kirimPDF(w, r, kembali, "surat_sakit", "surat-keterangan-sakit.pdf", d.VerifikasiURL, &d, "PRINT_CERT PDF Surat Keterangan Sakit "+d.No, vid)
 }
 
 // tolakSakit menjawab isian surat sakit yang ditolak. Formulir terbuka di tab baru, jadi jawabannya halaman teks
@@ -279,5 +289,5 @@ func (h *Handler) kuitansiPDF(w http.ResponseWriter, r *http.Request) {
 	b = h.Pem.Lk.Tampilkan(b)
 	d := DataKuitansiDari(h.Pem.Lk.UnitByID(unit), b, h.Pem.Now())
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisKuitansi, d.No)), h.Pem.Pen.PIN(JenisKuitansi, d.No)
-	h.kirimPDF(w, r, kembali, "kuitansi", "kuitansi.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF Kuitansi "+d.No, vid)
+	h.kirimPDF(w, r, kembali, "kuitansi", "kuitansi.pdf", d.VerifikasiURL, &d, "PRINT_CERT PDF Kuitansi "+d.No, vid)
 }

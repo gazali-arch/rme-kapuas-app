@@ -973,3 +973,27 @@ details.menu-wrap > summary { list-style: none; }
 details.menu-wrap > summary::-webkit-details-marker { display: none; }
 .gfk-cari { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
 .gfk-cari .form-input { flex: 1 1 220px; width: auto; max-width: 24rem; }
+
+/* Kop surat: pilihan model dengan pratinjau HTML (kertas putih, teks hitam, tanpa gaya sebaris karena CSP). */
+.kop-model { border: none; padding: 0; margin: 0 0 0.5rem; }
+.kop-model-daftar { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.75rem; }
+.kop-model-kartu { display: flex; flex-direction: column; gap: 0.3rem; border: 2px solid var(--border); border-radius: 0.6rem; padding: 0.7rem; cursor: pointer; background: var(--card-inner); }
+.kop-model-kartu.dipilih { border-color: var(--teal); }
+.kop-model-kartu input[type="radio"] { align-self: flex-start; }
+.kop-model-nama { font-weight: 700; }
+.kop-pv { display: block; background: #fff; color: #000; border: 1px solid #cbd5e1; border-radius: 0.25rem; padding: 0.6rem 0.7rem 0.45rem; font-family: "Liberation Sans", Carlito, Arial, sans-serif; text-align: center; }
+.kop-pv-baris { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
+.kop-pv-sisi { flex: 0 0 2.6rem; display: flex; align-items: center; justify-content: center; }
+.kop-pv-dua { display: flex; justify-content: center; gap: 0.6rem; margin-bottom: 0.3rem; }
+.kop-pv-logo { height: 2.4rem; width: auto; max-width: 3.2rem; object-fit: contain; }
+.kop-pv-dua .kop-pv-logo { height: 2rem; }
+.kop-pv-teks { flex: 1; display: flex; flex-direction: column; }
+.kop-pv-teks [hidden], .kop-pv [hidden] { display: none; }
+.kop-pv-b { font-size: 0.68rem; font-weight: 700; line-height: 1.25; }
+.kop-pv-n { font-size: 0.8rem; font-weight: 700; line-height: 1.25; }
+.kop-pv-n.besar { font-size: 1rem; }
+.kop-pv-s { font-size: 0.62rem; line-height: 1.3; }
+.kop-pv-garis { display: block; margin-top: 0.4rem; border-top: 1px solid #000; }
+.kop-pv-garis.tebal { border-top: 3px double #000; }
+.kop-logo-ada { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.5rem; }
+.kop-logo-ada .kop-pv-logo { background: #fff; border: 1px solid #cbd5e1; padding: 0.15rem; height: 3rem; }
