@@ -8,6 +8,15 @@
 <section class="card" aria-labelledby="h-baru">
   <h2 id="h-baru">Buat SBBK</h2>
   <p class="muted small">Pilih Puskesmas tujuan dan isi jumlah tiap obat. Sistem mengambil batch berED terdekat lebih dulu (FEFO); batch kedaluwarsa tidak dikirim. Setelah disimpan, stok Apotek Puskesmas langsung bertambah dan SBBK tidak dapat diubah.</p>
+  {{if .PrefillBulan}}<p class="form-note ok" role="status">{{icon "badge-check"}} Jumlah diisi otomatis dari LPLPO bulan <strong>{{.PrefillBulan}}</strong> yang telah disetujui GFK. Periksa kembali sebelum menyimpan.</p>{{end}}
+  {{if .SBBKBulanIni}}<p class="form-note warn" role="status">{{icon "triangle-alert"}} Peringatan lunak: sudah ada SBBK aktif ke Puskesmas ini pada bulan {{.PrefillBulan}} ({{range $i, $s := .SBBKBulanIni}}{{if $i}}, {{end}}<a class="mono" href="/gfk/sbbk/cetak?nomor={{urlquery $s.Nomor}}">{{$s.Nomor}}</a>{{end}}). Pastikan ini bukan pengiriman ganda.</p>{{end}}
+  {{if or .PrefillKosong .PrefillKurang}}<div class="form-note warn" role="status">
+    <p><strong>Perhatian stok GFK dibanding persetujuan LPLPO:</strong></p>
+    <ul class="small">
+      {{range .PrefillKosong}}<li>{{.Nama}} <span class="mono muted">(KFA {{.KFA}})</span>: disetujui <strong>{{.Disetujui}}</strong>, tetapi stok layak GFK <strong>0</strong> (tidak tampil di tabel input).</li>{{end}}
+      {{range .PrefillKurang}}<li>{{.Nama}} <span class="mono muted">(KFA {{.KFA}})</span>: disetujui <strong>{{.Disetujui}}</strong>, tetapi stok layak GFK hanya <strong>{{.StokGFK}}</strong>. Sesuaikan jumlah bila perlu.</li>{{end}}
+    </ul>
+  </div>{{end}}
   <form method="post" action="/gfk/sbbk" class="form-stack">
     <div class="field"><label class="form-label" for="s-tujuan">Puskesmas tujuan</label>
       <select class="form-select" id="s-tujuan" name="tujuan" required><option value="">Pilih Puskesmas</option>{{range .Units}}<option value="{{.ID}}" {{if eq .ID $.Tujuan}}selected{{end}}>{{.Nama}}</option>{{end}}</select></div>
@@ -23,11 +32,20 @@
 </section>
 <section class="card" aria-labelledby="h-daftar">
   <h2 id="h-daftar">SBBK terbaru</h2>
+  <form class="gfk-cari" method="get" action="/gfk/sbbk">
+    <label class="sr" for="s-filter-tujuan">Saring riwayat SBBK berdasarkan Puskesmas</label>
+    <select class="form-select" id="s-filter-tujuan" name="filter_tujuan"><option value="">Semua Puskesmas</option>{{range .Units}}<option value="{{.ID}}" {{if eq .ID $.FilterTujuan}}selected{{end}}>{{.Nama}}</option>{{end}}</select>
+    {{if .Tujuan}}<input type="hidden" name="tujuan" value="{{.Tujuan}}">{{end}}
+    <button class="btn btn-outline btn-sm" type="submit">Saring</button>
+    {{if .FilterTujuan}}<a class="btn btn-ghost btn-sm" href="/gfk/sbbk{{if .Tujuan}}?tujuan={{urlquery .Tujuan}}{{end}}">Tampilkan semua</a>{{end}}
+  </form>
   {{if .Daftar}}
   <div class="tabel-geser"><table class="lk-tbl compact">
     <thead><tr><th>Nomor</th><th>Waktu</th><th>Tujuan</th><th class="r">Jenis batch</th><th class="r">Satuan</th><th>Oleh</th></tr></thead>
     <tbody>{{range .Daftar}}<tr><td class="mono small"><a href="/gfk/sbbk/cetak?nomor={{urlquery .Nomor}}">{{.Nomor}}</a>{{if index $.Dikoreksi .Nomor}} <span class="chip st-wait">Dikoreksi</span>{{end}}</td><td class="small">{{tgl .Waktu}} {{jam .Waktu}}</td><td class="small">{{with index $.NamaUnit .Tujuan}}{{.}}{{else}}{{.Tujuan}}{{end}}</td><td class="r num">{{len .Item}}</td><td class="r num">{{.Total}}</td><td class="small">{{.Oleh}}</td></tr>{{end}}</tbody>
   </table></div>
+  {{else if .FilterTujuan}}
+  <div class="empty">{{icon "truck"}}<p>Belum ada SBBK untuk Puskesmas {{with index .NamaUnit .FilterTujuan}}{{.}}{{else}}{{.FilterTujuan}}{{end}}.</p><a class="btn btn-outline btn-sm" href="/gfk/sbbk{{if .Tujuan}}?tujuan={{urlquery .Tujuan}}{{end}}">Tampilkan semua</a></div>
   {{else}}<p class="muted small">Belum ada SBBK.</p>{{end}}
 </section>
 {{end}}

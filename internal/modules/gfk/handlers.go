@@ -120,23 +120,35 @@ type page struct {
 	BukaUnit    bool
 
 	// SBBK.
-	Obatan      []ObatGFK
-	Units       []loket.Unit
-	NamaUnit    map[string]string
-	Tujuan      string
-	Jumlah      map[string]string
-	Daftar      []apotek.SBBK
-	Dikoreksi   map[string]bool
-	Surat       apotek.SBBK
-	KoreksiSBBK apotek.SBBKKoreksi
-	AdaKoreksi  bool
-	NamaTj      string
+	Obatan        []ObatGFK
+	Units         []loket.Unit
+	NamaUnit      map[string]string
+	Tujuan        string
+	Jumlah        map[string]string
+	PrefillBulan  string
+	PrefillKosong []PrefillPeringatan
+	PrefillKurang []PrefillPeringatan
+	SBBKBulanIni  []apotek.SBBK
+	FilterTujuan  string
+	Daftar        []apotek.SBBK
+	Dikoreksi     map[string]bool
+	Surat         apotek.SBBK
+	KoreksiSBBK   apotek.SBBKKoreksi
+	AdaKoreksi    bool
+	NamaTj        string
 
 	// Radar kedaluwarsa Puskesmas.
 	Radar []BarisRadar
 }
 
 type pilihan struct{ Nilai, Label string }
+
+// PrefillPeringatan mencatat obat dari LPLPO disetujui yang stok GFK-nya kosong atau kurang dari jumlah disetujui.
+type PrefillPeringatan struct {
+	KFA, Nama string
+	Disetujui int
+	StokGFK   int
+}
 
 // ObatGFK adalah ringkasan stok satu obat di GFK (batch yang belum kedaluwarsa).
 type ObatGFK struct {
@@ -196,7 +208,7 @@ var (
 func pesan(err error) string {
 	for _, aman := range []error{errEDFormat, errJenisKoreksi, apotek.ErrBatchFormat, apotek.ErrEDLewat, apotek.ErrEDBeda, apotek.ErrJumlahTerima, apotek.ErrSumber, apotek.ErrObat,
 		apotek.ErrAlasan, apotek.ErrJumlahFisik, apotek.ErrTanpaUbah, apotek.ErrBatchTidak, apotek.ErrBelumED, apotek.ErrStokBerubah,
-		apotek.ErrSBBKTujuan, apotek.ErrSBBKKosong, apotek.ErrSBBKJumlah,
+		apotek.ErrSBBKTujuan, apotek.ErrSBBKKosong, apotek.ErrSBBKJumlah, apotek.ErrBatasJumlah,
 		apotek.ErrBatchNamaBeda, apotek.ErrNamaObat, apotek.ErrKFAFormat, apotek.ErrBatchBentrok, apotek.ErrEditKosong} {
 		if errors.Is(err, aman) {
 			return kapital(aman.Error()) + "."
@@ -254,6 +266,12 @@ func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {
 	h.ringkasStok(r.Context(), &p)
 	p.NamaUnit = h.petaNamaUnit()
 	p.Daftar = h.s.SBBKTerbaru("", 5)
+	p.Dikoreksi = make(map[string]bool, len(p.Daftar))
+	for _, sb := range p.Daftar {
+		if h.s.SBBKKoreksiDiMemori(sb.Nomor) {
+			p.Dikoreksi[sb.Nomor] = true
+		}
+	}
 	h.render(w, http.StatusOK, "gfk_beranda", p)
 }
 
@@ -550,7 +568,7 @@ func (h *Handler) obatGFK(now time.Time) []ObatGFK {
 func (h *Handler) sbbkHalaman(w http.ResponseWriter, r *http.Request, status int, p page) {
 	p.Obatan, p.Units = h.obatGFK(p.Now), h.lk.Units
 	p.NamaUnit = h.petaNamaUnit()
-	p.Daftar = h.s.SBBKTerbaru("", 20)
+	p.Daftar = h.s.SBBKTerbaru(p.FilterTujuan, 20)
 	p.Dikoreksi = make(map[string]bool, len(p.Daftar))
 	for _, sb := range p.Daftar {
 		if h.s.SBBKKoreksiDiMemori(sb.Nomor) {
@@ -569,18 +587,38 @@ func (h *Handler) sbbkDaftar(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	tujuan := strings.TrimSpace(r.URL.Query().Get("tujuan"))
+	filterTujuan := strings.TrimSpace(r.URL.Query().Get("filter_tujuan"))
 	for _, u := range h.lk.Units {
 		if u.ID == tujuan {
 			p.Tujuan = u.ID
-			break
+		}
+		if u.ID == filterTujuan {
+			p.FilterTujuan = u.ID
 		}
 	}
 	if bulan := strings.TrimSpace(r.URL.Query().Get("bulan")); p.Tujuan != "" && bulan != "" {
 		if pg, ok := h.s.PengajuanLPLPO(p.Tujuan, bulan); ok && pg.Status == apotek.StatusLPLPODisetujui {
+			p.PrefillBulan = pg.Bulan
 			p.Jumlah = map[string]string{}
+			stokGFK := map[string]int{}
+			for _, o := range h.obatGFK(p.Now) {
+				stokGFK[o.KFA] = o.Total
+			}
 			for _, it := range pg.Item {
-				if it.Disetujui > 0 {
-					p.Jumlah[it.KFA] = strconv.Itoa(it.Disetujui)
+				if it.Disetujui <= 0 {
+					continue
+				}
+				p.Jumlah[it.KFA] = strconv.Itoa(it.Disetujui)
+				tersedia := stokGFK[it.KFA]
+				if tersedia == 0 {
+					p.PrefillKosong = append(p.PrefillKosong, PrefillPeringatan{KFA: it.KFA, Nama: it.Nama, Disetujui: it.Disetujui, StokGFK: 0})
+				} else if it.Disetujui > tersedia {
+					p.PrefillKurang = append(p.PrefillKurang, PrefillPeringatan{KFA: it.KFA, Nama: it.Nama, Disetujui: it.Disetujui, StokGFK: tersedia})
+				}
+			}
+			for _, sb := range h.s.SBBKTerbaru(p.Tujuan, 20) {
+				if sb.Waktu.In(loket.WIB).Format("2006-01") == pg.Bulan && !h.s.SBBKKoreksiDiMemori(sb.Nomor) {
+					p.SBBKBulanIni = append(p.SBBKBulanIni, sb)
 				}
 			}
 		}

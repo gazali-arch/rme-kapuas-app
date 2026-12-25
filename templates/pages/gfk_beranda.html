@@ -28,7 +28,7 @@
     <h2 id="h-sb">SBBK terbaru</h2>
     {{if .Daftar}}
     <table class="lk-tbl compact"><thead><tr><th>Nomor</th><th>Tujuan</th><th class="r">Satuan</th></tr></thead>
-      <tbody>{{range .Daftar}}<tr><td class="mono small"><a href="/gfk/sbbk/cetak?nomor={{urlquery .Nomor}}">{{.Nomor}}</a></td><td class="small">{{with index $.NamaUnit .Tujuan}}{{.}}{{else}}{{.Tujuan}}{{end}}</td><td class="r num">{{.Total}}</td></tr>{{end}}</tbody></table>
+      <tbody>{{range .Daftar}}<tr><td class="mono small"><a href="/gfk/sbbk/cetak?nomor={{urlquery .Nomor}}">{{.Nomor}}</a>{{if index $.Dikoreksi .Nomor}} <span class="chip st-wait">Dikoreksi</span>{{end}}</td><td class="small">{{with index $.NamaUnit .Tujuan}}{{.}}{{else}}{{.Tujuan}}{{end}}</td><td class="r num">{{.Total}}</td></tr>{{end}}</tbody></table>
     {{else}}<div class="empty">{{icon "truck"}}<p>Belum ada SBBK.</p><a class="btn btn-primary" href="/gfk/sbbk">Buat SBBK</a></div>{{end}}
   </section>
 </div>
