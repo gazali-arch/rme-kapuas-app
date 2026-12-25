@@ -44,7 +44,7 @@ const berkasJiwaBerat = "data/klinis/jiwa-berat-kode.csv"
 const statusKodeJiwaBeratSumber = "sumber"
 
 // kodeJiwaBeratCadangan dipakai bila berkas tertanam gagal dibaca, agar penyamaran tidak terbuka diam-diam.
-var kodeJiwaBeratCadangan = []string{"F20"}
+var kodeJiwaBeratCadangan = []string{"F20", "F21", "F22", "F23", "F24", "F25", "F28", "F29"}
 
 var (
 	jiwaBeratSekali sync.Once
@@ -95,7 +95,7 @@ func kodeJiwaBerat() []string {
 	jiwaBeratSekali.Do(func() {
 		k, err := MuatKodeJiwaBerat(rmekapuas.Assets)
 		if err != nil {
-			// Daftar kode gagal dimuat: pakai cadangan (F20) agar penyamaran tidak terbuka diam-diam, dan beri tanda di log.
+			// Daftar kode gagal dimuat: pakai cadangan (F20 sampai F25, F28, F29; tanpa F26 dan F27) agar penyamaran tidak terbuka diam-diam, dan beri tanda di log.
 			log.Printf("laporan: daftar kode jiwa berat gagal dimuat, memakai cadangan: %v", err)
 			k = kodeJiwaBeratCadangan
 		}
@@ -111,9 +111,11 @@ func cocokAwalanKode(kode, awalan string) bool {
 	return kode == awalan || strings.HasPrefix(kode, awalan+".")
 }
 
-// DxJiwaBerat menyatakan ada diagnosis jiwa berat menurut data/klinis/jiwa-berat-kode.csv (baru F20 dan F20.0-F20.6).
-// Karena F20 mencakup turunannya, F20.9 ikut tersamar. PERLU KONFIRMASI PEMILIK: psikotik akut (F23.x), F25, F29,
-// F31 belum tercakup karena tidak tertulis di sumber; lihat docs/catatan-penyamaran-jiwa-berat.md.
+// DxJiwaBerat menyatakan ada diagnosis jiwa berat (ODGJ berat) menurut data/klinis/jiwa-berat-kode.csv: kelompok
+// psikotik F20-F29 menurut PMK 31/2019 Formulir 11 no. 7 (skizofrenia F20, skizotipal F21, waham menetap F22,
+// psikotik akut dan sementara F23, waham terinduksi F24, skizoafektif F25, psikotik non-organik lainnya F28 dan YTT F29).
+// Kode induk mencakup turunannya (F20 mencakup F20.x). PERLU KONFIRMASI dokter pemilik: F31 (bipolar) dan depresi
+// berat dengan gejala psikotik tidak tercakup; lihat docs/catatan-penyamaran-jiwa-berat.md.
 func DxJiwaBerat(dx []rajal.Dx) bool {
 	daftar := kodeJiwaBerat()
 	for _, d := range dx {

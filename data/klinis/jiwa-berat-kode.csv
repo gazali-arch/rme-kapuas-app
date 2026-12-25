@@ -1,9 +1,32 @@
 versi,kode,uraian,sumber,status
-2026.1,F20,Skizofrenia,KMK HK.01.07/MENKES/1936/2022,sumber
-2026.1,F20.0,Skizofrenia paranoid,KMK HK.01.07/MENKES/1936/2022,sumber
-2026.1,F20.1,Skizofrenia hebefrenik,KMK HK.01.07/MENKES/1936/2022,sumber
-2026.1,F20.2,Skizofrenia katatonik,KMK HK.01.07/MENKES/1936/2022,sumber
-2026.1,F20.3,Skizofrenia tak terinci,KMK HK.01.07/MENKES/1936/2022,sumber
-2026.1,F20.4,Depresi pasca skizofrenia,KMK HK.01.07/MENKES/1936/2022,sumber
-2026.1,F20.5,Skizofrenia residual,KMK HK.01.07/MENKES/1936/2022,sumber
-2026.1,F20.6,Skizofrenia simpleks,KMK HK.01.07/MENKES/1936/2022,sumber
+2026.2,F20,Skizofrenia,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.0,Skizofrenia paranoid,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.1,Skizofrenia hebefrenik,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.2,Skizofrenia katatonik,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.3,Skizofrenia tak terinci,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.4,Depresi pasca skizofrenia,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.5,Skizofrenia residual,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.6,Skizofrenia simpleks,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.8,Skizofrenia lainnya,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F20.9,Skizofrenia YTT,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F21,Gangguan skizotipal,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F22,Gangguan waham menetap,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F22.0,Gangguan waham,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F22.8,Gangguan waham menetap lainnya,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F22.9,Gangguan waham menetap YTT,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F23,Gangguan psikotik akut dan sementara,"Permenkes 6/2024 SPM huruf j; PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F23.0,Gangguan psikotik polimorfik akut tanpa gejala skizofrenia,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F23.1,Gangguan psikotik polimorfik akut dengan gejala skizofrenia,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F23.2,Gangguan psikotik lir-skizofrenia akut,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F23.3,Gangguan psikotik akut lainnya dengan predominan waham,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F23.8,Gangguan psikotik akut dan sementara lainnya,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F23.9,Gangguan psikotik akut dan sementara YTT,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F24,Gangguan waham induksi,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F25,Gangguan skizoafektif,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F25.0,Gangguan skizoafektif tipe manik,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F25.1,Gangguan skizoafektif tipe depresif,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F25.2,Gangguan skizoafektif tipe campuran,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F25.8,Gangguan skizoafektif lainnya,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F25.9,Gangguan skizoafektif YTT,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F28,Gangguan psikotik non-organik lainnya,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F29,Gangguan psikotik non-organik YTT,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber

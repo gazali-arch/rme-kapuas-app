@@ -65,7 +65,7 @@ dianggap tidak membocorkan isi.
 - Katalog tidak membedakan penyakit pada `PANTAU_OBAT`, jadi semua baris "pantau minum obat" (termasuk hipertensi dan
   diabetes) diperlakukan sensitif. Kegiatan `PANTAU_OBAT` dan kelompok `TBC` juga ikut menandai (konservatif).
 - Kolom Desa dan Tempat pada baris sensitif tetap tampil (tingkat desa), tidak disamarkan. Perlu konfirmasi pemilik.
-- Batasan: jiwa berat belum tercakup (repo belum punya daftar kodenya dan tidak dikarang). Kode HIV memakai ICD-10
+- Batasan: jiwa berat kini tercakup lewat `DxSensitif` (blok F20-F29, lihat `docs/catatan-penyamaran-jiwa-berat.md`); F31 dan depresi tidak. Kode HIV memakai ICD-10
   B20 sampai B24 dan Z21 (`DxHIV`, masih perlu konfirmasi pemilik).
 - Kolom Hasil dan Tindak lanjut pada baris sensitif tetap tampil (tidak disamarkan). Perlu konfirmasi pemilik.
 - Pemakaian riwayat lintas Puskesmas hanya untuk memutuskan penyamaran (lihat bagian "Riwayat lintas Puskesmas") perlu
