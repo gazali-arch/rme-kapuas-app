@@ -10,6 +10,130 @@ import (
 	"time"
 )
 
+const addendumByToken = `-- name: AddendumByToken :one
+SELECT id, encounter_id, visited_at, facility_id, pasien_id, dibuat_oleh, nama, peran, waktu, alasan, isi, bagian, ttd_metode, ttd_sidik, token_formulir
+  FROM medical_record_amendments WHERE encounter_id = $1 AND token_formulir = $2 AND visited_at = $3
+`
+
+type AddendumByTokenParams struct {
+	EncounterID   string
+	TokenFormulir string
+	VisitedAt     time.Time
+}
+
+// Baris yang sudah ada untuk token formulir itu (kiriman ulang); visited_at menjaga partition pruning.
+func (q *Queries) AddendumByToken(ctx context.Context, arg AddendumByTokenParams) (MedicalRecordAmendment, error) {
+	row := q.db.QueryRow(ctx, addendumByToken, arg.EncounterID, arg.TokenFormulir, arg.VisitedAt)
+	var i MedicalRecordAmendment
+	err := row.Scan(
+		&i.ID,
+		&i.EncounterID,
+		&i.VisitedAt,
+		&i.FacilityID,
+		&i.PasienID,
+		&i.DibuatOleh,
+		&i.Nama,
+		&i.Peran,
+		&i.Waktu,
+		&i.Alasan,
+		&i.Isi,
+		&i.Bagian,
+		&i.TtdMetode,
+		&i.TtdSidik,
+		&i.TokenFormulir,
+	)
+	return i, err
+}
+
+const addendumPasien = `-- name: AddendumPasien :many
+SELECT id, encounter_id, visited_at, facility_id, pasien_id, dibuat_oleh, nama, peran, waktu, alasan, isi, bagian, ttd_metode, ttd_sidik, token_formulir
+  FROM medical_record_amendments WHERE pasien_id = $1 AND visited_at >= $2 AND visited_at < $3 ORDER BY id
+`
+
+type AddendumPasienParams struct {
+	PasienID string
+	Sejak    time.Time
+	Sampai   time.Time
+}
+
+// Addendum satu pasien untuk arsip rekam medis; filter visited_at wajib agar partition pruning bekerja (AGENTS 1).
+func (q *Queries) AddendumPasien(ctx context.Context, arg AddendumPasienParams) ([]MedicalRecordAmendment, error) {
+	rows, err := q.db.Query(ctx, addendumPasien, arg.PasienID, arg.Sejak, arg.Sampai)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MedicalRecordAmendment
+	for rows.Next() {
+		var i MedicalRecordAmendment
+		if err := rows.Scan(
+			&i.ID,
+			&i.EncounterID,
+			&i.VisitedAt,
+			&i.FacilityID,
+			&i.PasienID,
+			&i.DibuatOleh,
+			&i.Nama,
+			&i.Peran,
+			&i.Waktu,
+			&i.Alasan,
+			&i.Isi,
+			&i.Bagian,
+			&i.TtdMetode,
+			&i.TtdSidik,
+			&i.TokenFormulir,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const addendumSejak = `-- name: AddendumSejak :many
+SELECT id, encounter_id, visited_at, facility_id, pasien_id, dibuat_oleh, nama, peran, waktu, alasan, isi, bagian, ttd_metode, ttd_sidik, token_formulir
+  FROM medical_record_amendments WHERE visited_at >= $1 ORDER BY id
+`
+
+func (q *Queries) AddendumSejak(ctx context.Context, sejak time.Time) ([]MedicalRecordAmendment, error) {
+	rows, err := q.db.Query(ctx, addendumSejak, sejak)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MedicalRecordAmendment
+	for rows.Next() {
+		var i MedicalRecordAmendment
+		if err := rows.Scan(
+			&i.ID,
+			&i.EncounterID,
+			&i.VisitedAt,
+			&i.FacilityID,
+			&i.PasienID,
+			&i.DibuatOleh,
+			&i.Nama,
+			&i.Peran,
+			&i.Waktu,
+			&i.Alasan,
+			&i.Isi,
+			&i.Bagian,
+			&i.TtdMetode,
+			&i.TtdSidik,
+			&i.TokenFormulir,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const pemeriksaanSejak = `-- name: PemeriksaanSejak :many
 SELECT encounter_id, isi, selesai, selesai_at FROM pemeriksaan WHERE visited_at >= $1 ORDER BY visited_at
 `
@@ -146,4 +270,71 @@ func (q *Queries) SimpanPemeriksaan(ctx context.Context, arg SimpanPemeriksaanPa
 		arg.SelesaiAt,
 	)
 	return err
+}
+
+const tambahAddendum = `-- name: TambahAddendum :one
+INSERT INTO medical_record_amendments (encounter_id, visited_at, facility_id, pasien_id, dibuat_oleh, nama, peran, waktu,
+    alasan, isi, bagian, ttd_metode, ttd_sidik, token_formulir)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+    $9, $10, $11, $12, $13, $14)
+ON CONFLICT (encounter_id, token_formulir) DO NOTHING
+RETURNING id
+`
+
+type TambahAddendumParams struct {
+	EncounterID   string
+	VisitedAt     time.Time
+	FacilityID    string
+	PasienID      string
+	DibuatOleh    string
+	Nama          string
+	Peran         string
+	Waktu         time.Time
+	Alasan        string
+	Isi           string
+	Bagian        string
+	TtdMetode     string
+	TtdSidik      string
+	TokenFormulir string
+}
+
+// Append-only: database menolak UPDATE, DELETE, dan TRUNCATE (trigger addendum_tanpa_*). Kiriman ulang dengan token
+// formulir yang sama tidak menambah baris (tanpa baris kembali: pgx.ErrNoRows).
+func (q *Queries) TambahAddendum(ctx context.Context, arg TambahAddendumParams) (int64, error) {
+	row := q.db.QueryRow(ctx, tambahAddendum,
+		arg.EncounterID,
+		arg.VisitedAt,
+		arg.FacilityID,
+		arg.PasienID,
+		arg.DibuatOleh,
+		arg.Nama,
+		arg.Peran,
+		arg.Waktu,
+		arg.Alasan,
+		arg.Isi,
+		arg.Bagian,
+		arg.TtdMetode,
+		arg.TtdSidik,
+		arg.TokenFormulir,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
+const unitKunjunganArsip = `-- name: UnitKunjunganArsip :one
+SELECT facility_id FROM encounters WHERE id = $1 AND visited_at < $2 LIMIT 1
+`
+
+type UnitKunjunganArsipParams struct {
+	ID      string
+	Sebelum time.Time
+}
+
+// Unit kunjungan yang sudah di luar jendela memori (visited_at < @sebelum); dipakai untuk pesan addendum arsip.
+func (q *Queries) UnitKunjunganArsip(ctx context.Context, arg UnitKunjunganArsipParams) (string, error) {
+	row := q.db.QueryRow(ctx, unitKunjunganArsip, arg.ID, arg.Sebelum)
+	var facility_id string
+	err := row.Scan(&facility_id)
+	return facility_id, err
 }

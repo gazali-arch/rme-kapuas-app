@@ -88,6 +88,8 @@ type EntriRM struct {
 	Waktu               time.Time
 	TTD                 *TandaTangan
 	TTDSah              bool
+	Addenda             []Addendum // addendum pemeriksaan, berurutan waktu
+	AddTerbatas         int        // addendum yang disembunyikan (kunjungan memuat data HIV, sesi tak berhak)
 }
 
 type rmPage struct {
@@ -160,7 +162,7 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 	for _, u := range h.s.Lk.Units {
 		nama[u.ID] = u.Nama
 	}
-	tambah := func(x loket.BarisUnit, enc Encounter) {
+	tambah := func(x loket.BarisUnit, enc Encounter, addenda []Addendum) {
 		e := EntriRM{B: x.Baris, UnitNama: nama[x.UnitID], DiUnit: x.UnitID == b.Unit.ID, Jenis: x.K.Jenis, Waktu: x.K.Daftar}
 		e.Rinci = e.DiUnit || lintas
 		// Nakes Pustu hanya melihat rincian kunjungan di titik layanan desanya, juga pada rekam medis lintas.
@@ -177,6 +179,7 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 			return
 		}
 		h.isiEntri(&e, x.Baris, enc)
+		e.Addenda = addenda
 		// Data HIV dan lab sensitif: hanya yang lolos bolehHIV. Kunjungan di Puskesmas lain selalu disamarkan,
 		// karena Poli TB dan pemeriksa dinilai pada unit aktif.
 		if !e.DiUnit || !h.bolehHIVReq(r, x.Baris, enc) {
@@ -193,7 +196,7 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 	dimuat := map[string]bool{}
 	for _, x := range h.s.Lk.RiwayatPasien(p.ID) {
 		dimuat[x.K.ID] = true
-		tambah(x, h.s.Get(x.K.ID))
+		tambah(x, h.s.Get(x.K.ID), h.s.Addenda(x.K.ID))
 	}
 	if h.Arsip != nil {
 		d.Arsip = true
@@ -210,7 +213,7 @@ func (h *Handler) tampilRM(w http.ResponseWriter, r *http.Request, lintas bool, 
 				continue
 			}
 			poli, _ := loket.PoliByKode(a.K.PoliKode)
-			tambah(loket.BarisUnit{Baris: loket.Baris{K: a.K, P: p, Poli: poli}, UnitID: a.UnitID}, a.E)
+			tambah(loket.BarisUnit{Baris: loket.Baris{K: a.K, P: p, Poli: poli}, UnitID: a.UnitID}, a.E, a.Addenda)
 		}
 		sort.SliceStable(d.Entri, func(i, j int) bool { return d.Entri[i].B.K.Daftar.After(d.Entri[j].B.K.Daftar) })
 	}
@@ -303,6 +306,9 @@ func (h *Handler) isiEntri(e *EntriRM, x loket.Baris, enc Encounter) {
 // rencana) tidak disaring.
 func samarkanEntri(e *EntriRM, enc Encounter) {
 	hiv := KunjunganHIV(enc)
+	if hiv { // isi addendum bebas dan bisa menyebut data HIV: hanya jumlahnya yang tampil
+		e.AddTerbatas, e.Addenda = len(e.Addenda), nil
+	}
 	e.Dx = SamarkanDxHIV(e.Dx)
 	e.Lab = SamarkanLabSensitif(e.Lab)
 	if hiv && len(e.Resep) > 0 {

@@ -83,6 +83,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/poli/{vid}/tindakan/{idx}/hapus", h.jaga(h.tindakanHapus))
 	mux.HandleFunc("POST /rme/poli/{vid}/template", h.jaga(h.template))
 	mux.HandleFunc("POST /rme/poli/{vid}/selesai", h.jaga(h.selesai))
+	mux.HandleFunc("POST /rme/poli/{vid}/addendum", h.addendumRute)
 	mux.HandleFunc("POST /rme/poli/{vid}/alihkan", h.jaga(h.alihkan))
 	mux.HandleFunc("GET /rme/poli/rm/{pid}", h.rekamMedis)
 	mux.HandleFunc("GET /rme/poli/tb", h.daftarTB)
@@ -401,6 +402,8 @@ type periksaPage struct {
 
 	NoRujukan string // nomor Surat Rujukan bila dapat diterbitkan
 	PDF       string // hasil unduh Surat Rujukan: "tidak", "gagal", atau "syarat"
+
+	Add addendumView // addendum pada pemeriksaan yang sudah selesai
 }
 
 func pilihan(daftar []string, terpilih []string) []Pilihan {
@@ -496,6 +499,7 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	d.RujukJenis, d.RujukPrioritas = h.s.Cat.OpsiRujukan(FRujukJenis), h.s.Cat.OpsiRujukan(FRujukPrioritas)
 	d.RujukKelompok, d.RujukTransport = h.s.Cat.OpsiRujukan(FRujukKelompok), h.s.Cat.OpsiRujukan(FRujukTransport)
 	d.RujukErr = h.s.Cat.ValidasiRujukan(e.Fields)
+	d.Add = h.viewAddendum(r, row, e, boleh)
 	if row.K.TitikLayanan != "" {
 		d.RTLOpsi = OpsiRTLPustu
 		d.ObatPustu, d.Dilimpahkan, d.KetatPustu = h.s.Cat.KelompokObatPustu(), map[string]bool{}, map[string]bool{}

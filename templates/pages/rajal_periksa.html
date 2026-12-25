@@ -26,7 +26,7 @@
 {{with index .F "waktu_catat"}}<p class="form-note" role="note">{{icon "wifi-off"}} Dicatat tanpa sinyal pada {{.}}. Periksa isinya, lengkapi bila perlu, lalu tanda tangani dengan PIN.</p>{{end}}
 {{with .B.K.LayananInfo}}{{if .Panduan}}<p class="form-note" role="note">{{icon "info"}} <strong>Layanan Pustu: {{.Nama}}.</strong> {{.Panduan}}</p>{{end}}{{end}}
 
-{{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Pemeriksaan selesai {{jam .E.SelesaiAt}} dan terkunci. Perubahan hanya lewat addendum (belum tersedia di prototipe).</p>{{template "ttd_info" .E}}{{end}}
+{{if .Kunci}}<p class="form-note ok" role="status">{{icon "lock"}} Pemeriksaan selesai {{jam .E.SelesaiAt}} dan terkunci. Perubahan hanya lewat Addendum.{{if .Add.Bisa}} <a href="#addendum">Tambah addendum</a>{{end}}</p>{{template "ttd_info" .E}}{{end}}
 
 {{if .BisaJadiPemeriksa}}
 <form method="post" action="/rme/poli/{{.B.K.ID}}/pemeriksa" class="row-actions"><button class="btn btn-ghost btn-sm" type="submit" title="Dicatat di jejak audit; tidak dapat diganti setelah ditetapkan">Saya dokter pemeriksa kunjungan ini</button></form>
@@ -755,6 +755,50 @@
   {{end}}
   </div>
 </details>
+
+{{if .Kunci}}
+<section class="card sec" id="addendum" aria-labelledby="h-addendum">
+  <h2 id="h-addendum">{{icon "file-text"}} Addendum</h2>
+  <p class="muted small">Isi pemeriksaan di atas tidak berubah. Koreksi atau catatan tambahan ditulis di sini, bertanda tangan PIN, dan tidak dapat diubah atau dihapus.</p>
+  {{if .Add.Daftar}}
+  <ol class="plain addendum-daftar">
+    {{range .Add.Daftar}}
+    <li class="addendum-item">
+      <p class="small"><strong>{{.Nama}}</strong> ({{.Peran}}) · {{tgl .Waktu}} {{jam .Waktu}}{{with .BagianLabel}} · <span class="chip">{{.}}</span>{{end}}</p>
+      <p class="small"><span class="muted">Alasan:</span> {{.Alasan}}</p>
+      <p style="white-space:pre-line">{{.Isi}}</p>
+      <p class="muted small ttd-rm">{{icon "badge-check"}} {{if eq .Metode "PIN"}}Ditandatangani dengan PIN{{else}}Tanpa tanda tangan PIN{{end}} · <span class="mono" title="{{.Sidik}}">{{.SidikPendek}}…</span></p>
+      {{if not .Sah}}<p class="form-note warn" role="alert"><strong>Sidik tidak cocok:</strong> isi addendum ini berbeda dari saat disimpan. Laporkan ke admin.</p>{{end}}
+    </li>
+    {{end}}
+  </ol>
+  {{else if not .Add.Terbatas}}<p class="muted small">Belum ada addendum.</p>{{end}}
+  {{if .Add.Terbatas}}<p class="muted small">{{icon "lock"}} Ada addendum pada kunjungan ini (terbatas).</p>{{end}}
+  {{if .Add.Bisa}}
+  <details {{if .Add.Terbuka}}open{{end}}>
+    <summary class="btn btn-outline btn-sm">{{icon "plus"}} Tambah addendum</summary>
+    {{with .Add.Pesan}}<p class="form-note warn" role="alert">{{.}}</p>{{end}}
+    <form method="post" action="/rme/poli/{{.B.K.ID}}/addendum" class="form-stack">
+      <input type="hidden" name="token" value="{{.Add.Token}}">
+      <div class="field"><label class="form-label" for="add_alasan">Alasan addendum (wajib, maksimal {{.Add.MaksAlasan}} karakter)</label>
+        <input class="form-input" id="add_alasan" name="alasan" maxlength="{{.Add.MaksAlasan}}" value="{{.Add.Form.Alasan}}" required autocomplete="off" {{if index .Add.Err "alasan"}}aria-invalid="true"{{end}}>
+        {{with index .Add.Err "alasan"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div class="field"><label class="form-label" for="add_bagian">Bagian yang dikoreksi (opsional)</label>
+        <select class="form-select" id="add_bagian" name="bagian" {{if index .Add.Err "bagian"}}aria-invalid="true"{{end}}><option value="">Tidak dipilih</option>{{range .Add.Bagian}}<option value="{{.Kode}}" {{if eq .Kode $.Add.Form.Bagian}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+        {{with index .Add.Err "bagian"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div class="field"><label class="form-label" for="add_isi">Isi koreksi atau catatan (wajib, maksimal {{.Add.MaksIsi}} karakter)</label>
+        <textarea class="form-input" id="add_isi" name="isi" rows="5" maxlength="{{.Add.MaksIsi}}" required {{if index .Add.Err "isi"}}aria-invalid="true"{{end}}>{{.Add.Form.Isi}}</textarea>
+        {{with index .Add.Err "isi"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div class="field"><label class="pin-ttd"><span class="small">PIN tanda tangan</span>
+        <input class="form-input mono pin-input" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required aria-describedby="add-pin-ket" {{if index .Add.Err "pin"}}aria-invalid="true"{{end}}></label>
+        <span class="muted small" id="add-pin-ket">Addendum ditandatangani dengan PIN Anda. Belum punya PIN? <a href="/rme/pengaturan/pin">Atur PIN</a>.</span>
+        {{with index .Add.Err "pin"}}<p class="field-err">{{.}}</p>{{end}}</div>
+      <div class="row-actions"><button class="btn btn-primary" type="submit">Simpan addendum</button></div>
+    </form>
+  </details>
+  {{end}}
+</section>
+{{end}}
 
 {{if not .Kunci}}
 <p><a class="btn btn-ghost" href="/rme/poli?poli={{.B.K.PoliKode}}">Kembali ke antrean</a></p>
