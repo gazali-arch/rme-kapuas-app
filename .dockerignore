@@ -2,5 +2,12 @@
 .github
 *.exe
 rme-prototipe-*
-cadangan
-.env
+# Rahasia dan cadangan di mana pun dalam konteks build (deploy/.env memuat DB_PASSWORD dan APP_TOTP_KEY).
+**/.env
+**/.env.*
+!**/env.contoh
+**/cadangan
+**/*.dump
+**/*.dump.age
+**/*.tar.age
+deploy/salin
