@@ -53,7 +53,9 @@ type Pemeriksa struct {
 	Rj   *rajal.Store // nil: Surat Keterangan Sehat tidak diverifikasi
 	// Apotek: nil berarti SBBK tidak diverifikasi.
 	Apotek *apotek.Store
-	Now    func() time.Time
+	// Sakit: nil berarti Surat Keterangan Sakit tidak diverifikasi.
+	Sakit *SuratSakitStore
+	Now   func() time.Time
 
 	mu    sync.Mutex
 	gagal map[string][]time.Time
@@ -126,6 +128,15 @@ func (p *Pemeriksa) temukan(kode string) (temuan, bool) {
 	}
 	if t, ok := p.cariRujukan(kode); ok {
 		return temuan{jenis: JenisRujukan, no: NomorRujukan(t.U, t.B), info: infoRujukan(t, kode), rincian: func(now time.Time) []Pasangan { return rincianRujukan(t, now) }}, true
+	}
+	if t, ok := p.cariSakit(kode); ok {
+		return temuan{jenis: JenisSuratSakit, no: t.SK.Nomor, info: infoSakit(t, kode), rincian: func(time.Time) []Pasangan { return rincianSakit(t) }}, true
+	}
+	if t, ok := p.cariResume(kode); ok {
+		return temuan{jenis: JenisResume, no: NomorResume(t.U, t.B), info: infoResume(t, kode), rincian: func(time.Time) []Pasangan { return rincianResume(t) }}, true
+	}
+	if t, ok := p.cariKuitansi(kode); ok {
+		return temuan{jenis: JenisKuitansi, no: t.B.K.Bayar.NoKuitansi, info: infoKuitansi(t, kode), rincian: func(time.Time) []Pasangan { return rincianKuitansi(t) }}, true
 	}
 	return temuan{}, false
 }

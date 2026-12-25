@@ -448,6 +448,25 @@ type StokObat struct {
 	Lokasi     string
 }
 
+type SuratSakit struct {
+	ID          int64
+	Nomor       string
+	FacilityID  string
+	Tahun       int32
+	Urut        int32
+	EncounterID string
+	VisitedAt   time.Time
+	PasienID    string
+	LamaHari    int32
+	Mulai       time.Time
+	CantumDx    bool
+	DokterID    string
+	DokterNama  string
+	DokterPeran string
+	TerbitAt    time.Time
+	Sidik       string
+}
+
 type TarifLayanan struct {
 	Kode     string
 	Urutan   int32
