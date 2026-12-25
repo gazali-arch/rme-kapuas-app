@@ -105,10 +105,11 @@ func (s *Store) UsulanTagihan(vid string) (usulan []loket.Usulan, siap bool) {
 	for _, kode := range urut {
 		out = append(out, loket.Usulan{Kode: kode, Qty: tindakan[kode], Asal: "Tindakan"})
 	}
-	if p := s.Cat.PaketObat(e.Resep); p != "" {
+	resepTagih := ResepDitagih(e.Resep) // tebus di luar tidak ditagih
+	if p := s.Cat.PaketObat(resepTagih); p != "" {
 		u := loket.Usulan{Kode: p, Qty: 1, Asal: "Resep"}
-		if len(e.Resep) > MaksJenisPaket {
-			u.Catatan = fmt.Sprintf("%d jenis obat, melebihi %d jenis per paket; periksa", len(e.Resep), MaksJenisPaket)
+		if len(resepTagih) > MaksJenisPaket {
+			u.Catatan = fmt.Sprintf("%d jenis obat, melebihi %d jenis per paket; periksa", len(resepTagih), MaksJenisPaket)
 		}
 		out = append(out, u)
 	}

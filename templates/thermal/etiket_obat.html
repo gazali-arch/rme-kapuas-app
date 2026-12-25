@@ -18,7 +18,7 @@
   {{with .Aturan}}<p class="waktu">{{.}}</p>{{end}}
   <div class="baris"><span>Jumlah: {{.Jumlah}} {{.Satuan}}</span>{{if .Batch}}<span>ED {{iso .ED}}</span>{{end}}</div>
   {{if .Batch}}<div class="baris"><span>Batch {{.Batch}}</span></div>{{end}}
-  <p class="jenis">{{if .Luar}}OBAT LUAR · TIDAK DIMINUM{{else}}OBAT DALAM{{end}}</p>
+  <p class="jenis">{{if .TebusLuar}}TEBUS DI LUAR · TIDAK DISERAHKAN PUSKESMAS{{else if .Luar}}OBAT LUAR · TIDAK DIMINUM{{else}}OBAT DALAM{{end}}</p>
   <div class="kaki"><span>{{$.Apoteker}}</span><span>v{{$.Versi}}</span></div>
 </section>
 {{else}}

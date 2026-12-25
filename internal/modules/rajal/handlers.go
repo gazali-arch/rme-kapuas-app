@@ -79,6 +79,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/poli/{vid}/resep", h.jaga(h.resepTambah))
 	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/ubah", h.jaga(h.resepUbah))
 	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/hapus", h.jaga(h.resepHapus))
+	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/tebus", h.jaga(h.resepTebus))
 	mux.HandleFunc("POST /rme/poli/{vid}/tindakan", h.jaga(h.tindakanTambah))
 	mux.HandleFunc("POST /rme/poli/{vid}/tindakan/{idx}/hapus", h.jaga(h.tindakanHapus))
 	mux.HandleFunc("POST /rme/poli/{vid}/template", h.jaga(h.template))
@@ -386,11 +387,14 @@ type periksaPage struct {
 	Syarat            []string // syarat wajib yang belum dipenuhi (mis. resep tanpa dosis atau jumlah)
 	Kunci             bool
 	PORISPA           bool
-	Stat              map[string]Stat    // ringkasan status tiap bagian
-	Jump              []JumpItem         // pintasan ke bagian
-	Dipakai           []Template         // template contoh yang sudah diterapkan
-	Frasa             map[string][]Frasa // isian cepat per kolom
-	Normal            map[string]string  // teks normal per temuan fisik
+	// AlergiObat: catatan alergi obat pasien (kosong bila tidak ada). AlergiCocok: KFA resep -> kata alergi yang cocok.
+	AlergiObat  string
+	AlergiCocok map[string]string
+	Stat        map[string]Stat    // ringkasan status tiap bagian
+	Jump        []JumpItem         // pintasan ke bagian
+	Dipakai     []Template         // template contoh yang sudah diterapkan
+	Frasa       map[string][]Frasa // isian cepat per kolom
+	Normal      map[string]string  // teks normal per temuan fisik
 
 	AlergiOpsi, KesadaranOpsi, PsikoOpsi, PrognosisOpsi, RTLOpsi, CaraOpsi, KondisiOpsi []string
 	RujukJenis, RujukPrioritas, RujukKelompok, RujukTransport                           []string // pilihan rujukan terstruktur (kode SATUSEHAT)
@@ -477,6 +481,14 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	}
 	d.Tindakan = h.s.Cat.Tindakan
 	d.PORISPA = ISPANonPneumonia(e.Dx)
+	if !d.ResepSamar { // resep yang disembunyikan tidak disertai peringatan yang menyebut obat atau adanya resep
+		d.AlergiObat, d.AlergiCocok = h.s.AlergiObatPasien(row.K.ID, e), map[string]string{}
+		for _, r := range e.Resep {
+			if k := KataAlergiCocok(d.AlergiObat, r.Nama); len(k) > 0 {
+				d.AlergiCocok[r.Kfa] = strings.Join(k, ", ")
+			}
+		}
+	}
 	d.Stat = h.statusTampil(e, boleh, bolehLab, d.Err, d.PORISPA)
 	if pen := d.Stat["penunjang"]; d.LabTunggu || d.LabHasil != nil {
 		pen.Catatan = "Menunggu hasil lab"
@@ -1259,6 +1271,18 @@ func (h *Handler) resepHapus(w http.ResponseWriter, r *http.Request) {
 	h.ulangHIV(w, r, h.s.HapusResepJaga(r.PathValue("vid"), idx(r), h.oleh(r), h.izinVid(r)), "resep", "ubah resep HIV", pesanResepHIV)
 }
 
+// resepTebus menandai atau membatalkan tanda "tebus di luar (stok kosong)" satu baris resep (nilai "ya" menandai).
+func (h *Handler) resepTebus(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	if h.resepTertutupAwal(w, r) {
+		return
+	}
+	h.ulangHIV(w, r, h.s.TebusLuarJaga(r.PathValue("vid"), idx(r), r.PostFormValue("tebus") == "ya", h.oleh(r), h.izinVid(r)), "resep", "ubah resep HIV", pesanResepHIV)
+}
+
 func (h *Handler) dxKasus(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
@@ -1410,6 +1434,7 @@ func (h *Handler) selesai(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	warn := Kesiapan(e, row.P, row.K.Penjamin)
+	warn = append(warn, PeringatanAlergiObat(e.Resep, h.s.AlergiObatPasien(row.K.ID, e))...)
 	if !h.bolehHIVReq(r, row, e) && KunjunganHIV(e) { // peringatan resep menyebut nama obat yang disembunyikan
 		warn = slices.DeleteFunc(warn, func(p Peringatan) bool { return p.Bagian == "resep" })
 	}

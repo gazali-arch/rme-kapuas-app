@@ -345,6 +345,8 @@ html[data-theme="dark"] .chip.ada { color: #4ade80; }
 .field-err { color: var(--red); font-size: 0.8rem; margin-top: 0.25rem; }
 .form-note { padding: 0.6rem 0.85rem; border-radius: 0.5rem; font-size: 0.86rem; margin: 0.6rem 0; }
 .form-note.warn { background: rgba(217, 119, 6, 0.12); border: 1px solid var(--amber); }
+.form-note.bahaya, .warn-merah { background: rgba(220, 38, 38, 0.1); border: 1px solid var(--red); font-weight: 600; }
+.warn-merah { list-style-position: inside; padding: 0.2rem 0.5rem; border-radius: 0.4rem; }
 .form-input[aria-invalid="true"] { border-color: var(--red); }
 .lk-tbl .mono, .tiket .mono, .kuitansi .mono, .pasien-bar .mono, .loket-title .mono { background: none; padding: 0; font-size: inherit; font-variant-numeric: tabular-nums; }
 .tiket-no.mono { font-size: 3.2rem; }

@@ -44,7 +44,7 @@
 <section class="card soft-warn" role="alert" aria-labelledby="h-warn">
   <h2 id="h-warn">{{icon "info"}} Beberapa data belum lengkap</h2>
   <p class="muted small">Ini peringatan, bukan larangan. Data yang kurang dapat membuat pengiriman ke SATUSEHAT atau klaim JKN tertunda.</p>
-  <ul>{{range .Warn}}<li>{{.Pesan}}{{if .Bagian}} <a href="#{{.Bagian}}">Lengkapi</a>{{end}}</li>{{end}}</ul>
+  <ul>{{range .Warn}}<li{{if eq (printf "%.12s" .Kode) "alergi-cocok"}} class="warn-merah"{{end}}>{{.Pesan}}{{if .Bagian}} <a href="#{{.Bagian}}">Lengkapi</a>{{end}}</li>{{end}}</ul>
   <form method="post" action="/rme/poli/{{.B.K.ID}}/selesai" class="row-actions">
     <input type="hidden" name="tetap" value="1">
     <a class="btn btn-primary" href="#anamnesis">Lengkapi sekarang</a>
@@ -651,24 +651,30 @@
   <summary class="sec-sum"><h2 id="h-resep">7. Resep obat {{template "ss"}}</h2>{{with index .Stat "resep"}}<span class="stat {{.Kelas}}" data-stat="resep">{{.Teks}}</span>{{if .Catatan}}<span class="stat info">{{.Catatan}}</span>{{end}}{{end}}</summary>
   <div class="sec-body">
   {{if .ResepSamar}}<p class="muted small">{{icon "lock"}} Obat pada kunjungan ini tidak ditampilkan (terbatas).</p>
-  {{else if .E.Resep}}
+  {{else}}
+  {{if .AlergiObat}}<p class="form-note warn" role="alert">{{icon "info"}} Pasien punya catatan alergi obat: {{.AlergiObat}}. Periksa kembali.</p>{{end}}
+  {{if .E.Resep}}
   <div class="resep-list">
     {{range $i, $r := .E.Resep}}
     <form method="post" action="/rme/poli/{{$.B.K.ID}}/resep/{{$i}}/ubah" class="resep-row" data-autosave>
       <fieldset class="fs" {{if $.Kunci}}disabled{{end}}>
-        <div class="resep-nama"><strong>{{$r.Nama}}</strong> <span class="muted small mono">KFA {{$r.Kfa}}</span>{{if $r.Paket}} <span class="chip contoh">paket contoh</span>{{end}}{{if $.B.K.TitikLayanan}}{{if index $.Dilimpahkan $r.Kfa}} <span class="chip st-ok">pelimpahan wewenang</span>{{if index $.KetatPustu $r.Kfa}} <span class="chip st-wait">ketat: evaluasi dokter</span>{{end}}{{else if $r.Lanjutan}} <span class="chip fx">lanjutan resep dokter</span>{{else}} <span class="chip st-no">di luar pelimpahan</span>{{end}}{{end}}</div>
+        <div class="resep-nama"><strong>{{$r.Nama}}</strong> <span class="muted small mono">KFA {{$r.Kfa}}</span>{{if $r.Paket}} <span class="chip contoh">paket contoh</span>{{end}}{{if $r.TebusLuar}} <span class="chip st-wait">tebus di luar</span>{{end}}{{if $.B.K.TitikLayanan}}{{if index $.Dilimpahkan $r.Kfa}} <span class="chip st-ok">pelimpahan wewenang</span>{{if index $.KetatPustu $r.Kfa}} <span class="chip st-wait">ketat: evaluasi dokter</span>{{end}}{{else if $r.Lanjutan}} <span class="chip fx">lanjutan resep dokter</span>{{else}} <span class="chip st-no">di luar pelimpahan</span>{{end}}{{end}}</div>
         <div class="resep-field"><label class="small" for="dosis-{{$i}}">Dosis</label><input class="form-input" id="dosis-{{$i}}" name="dosis" value="{{$r.Dosis}}"></div>
         <div class="resep-field"><label class="small" for="jml-{{$i}}">Jumlah</label><input class="form-input mono narrow" id="jml-{{$i}}" name="jumlah" value="{{$r.Jumlah}}" inputmode="numeric"></div>
         <div class="resep-field"><label class="small" for="atr-{{$i}}">Aturan pakai</label><input class="form-input" id="atr-{{$i}}" name="aturan" value="{{$r.Aturan}}"></div>
         {{if $r.Catatan}}<p class="muted small resep-cat">Catatan paket: {{$r.Catatan}}</p>{{end}}
+        {{with index $.AlergiCocok $r.Kfa}}<p class="form-note bahaya" role="alert"><strong>PERINGATAN ALERGI:</strong> {{$r.Nama}} cocok dengan catatan alergi pasien ({{.}}). Periksa kembali sebelum diberikan.</p>{{end}}
         {{if and $.PORISPA (antibiotik $r.Nama)}}<p class="form-note warn">Antibiotik pada ISPA non-pneumonia perlu ditinjau (penggunaan obat rasional).</p>{{end}}
         {{if not $.Kunci}}<div class="row-actions"><button class="btn btn-outline btn-sm simpan-manual" type="submit">Simpan baris</button>
+          {{if $r.TebusLuar}}<button class="btn btn-ghost btn-sm" type="submit" name="tebus" value="tidak" formaction="/rme/poli/{{$.B.K.ID}}/resep/{{$i}}/tebus" formnovalidate>Batalkan tebus di luar</button>
+          {{else}}<button class="btn btn-ghost btn-sm" type="submit" name="tebus" value="ya" formaction="/rme/poli/{{$.B.K.ID}}/resep/{{$i}}/tebus" formnovalidate title="Stok Puskesmas kosong: pasien menebus obat ini di luar. Stok tidak dipotong dan tidak ditagih.">Tebus di luar (stok kosong)</button>{{end}}
           <button class="btn btn-ghost btn-sm" type="submit" formaction="/rme/poli/{{$.B.K.ID}}/resep/{{$i}}/hapus" formnovalidate>Hapus</button></div>{{end}}
       </fieldset>
     </form>
     {{end}}
   </div>
   {{else}}<p class="muted">Belum ada obat.</p>{{end}}
+  {{end}}
   {{if not .Kunci}}
   <label class="form-label" for="cari-obat">Tambah obat (daftar Fornas, kode KFA 92)</label>
   <input class="form-input" id="cari-obat" type="search" autocomplete="off" placeholder="mis. paracetamol, amlodipine" data-suggest="/rme/poli/saran/obat?v={{.B.K.ID}}" data-suggest-target="hasil-obat">

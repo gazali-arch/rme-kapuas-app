@@ -31,6 +31,7 @@ type Etiket struct {
 	Batch                       string
 	ED                          time.Time
 	Luar                        bool
+	TebusLuar                   bool // dokter menandai: ditebus di luar (stok kosong)
 }
 
 type etiketPage struct {
@@ -58,9 +59,10 @@ func (h *Handler) etiket(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		x := Etiket{Nama: b.Nama, Dosis: b.Dosis, Aturan: b.Aturan, Jumlah: b.Diberi}
-		if d.Serah == nil {
+		if d.Serah == nil || b.TebusLuar {
 			x.Jumlah = b.Diminta
 		}
+		x.TebusLuar = b.TebusLuar
 		if o, ok := h.s.rj.Cat.Obat(b.KFA); ok {
 			x.Satuan, x.Luar = strings.ToLower(o.Satuan), ObatLuar(o.Bentuk)
 		}
