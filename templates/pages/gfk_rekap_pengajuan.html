@@ -16,12 +16,12 @@
   <label class="small muted" for="bulan">Bulan</label>
   <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
   {{if .TampilSemua}}<input type="hidden" name="tampil" value="semua">{{end}}
-  {{if and .BukaObat .BukaUnit}}<input type="hidden" name="buka" value="semua">{{else if .BukaObat}}<input type="hidden" name="buka" value="obat">{{else if .BukaUnit}}<input type="hidden" name="buka" value="unit">{{end}}
+  <input type="hidden" name="buka" value="{{if and .BukaObat .BukaUnit}}semua{{else if .BukaObat}}obat{{else if .BukaUnit}}unit{{end}}" data-rekap-buka>
   <button class="btn btn-outline" type="submit">Tampilkan</button>
   {{if .TampilSemua}}
-  <a class="btn btn-ghost btn-sm" href="/gfk/rekap-pengajuan?bulan={{urlquery .Bulan}}{{if and .BukaObat .BukaUnit}}&amp;buka=semua{{else if .BukaObat}}&amp;buka=obat{{else if .BukaUnit}}&amp;buka=unit{{end}}">Sembunyikan baris nol ({{.RekapObat.TotalJenisNol}})</a>
+  <a class="btn btn-ghost btn-sm" href="/gfk/rekap-pengajuan?bulan={{urlquery .Bulan}}{{if and .BukaObat .BukaUnit}}&amp;buka=semua{{else if .BukaObat}}&amp;buka=obat{{else if .BukaUnit}}&amp;buka=unit{{end}}" data-rekap-tautan>Sembunyikan baris nol ({{.RekapObat.TotalJenisNol}})</a>
   {{else}}
-  <a class="btn btn-ghost btn-sm" href="/gfk/rekap-pengajuan?bulan={{urlquery .Bulan}}&amp;tampil=semua{{if and .BukaObat .BukaUnit}}&amp;buka=semua{{else if .BukaObat}}&amp;buka=obat{{else if .BukaUnit}}&amp;buka=unit{{end}}">Tampilkan baris nol ({{.RekapObat.TotalJenisNol}})</a>
+  <a class="btn btn-ghost btn-sm" href="/gfk/rekap-pengajuan?bulan={{urlquery .Bulan}}&amp;tampil=semua{{if and .BukaObat .BukaUnit}}&amp;buka=semua{{else if .BukaObat}}&amp;buka=obat{{else if .BukaUnit}}&amp;buka=unit{{end}}" data-rekap-tautan>Tampilkan baris nol ({{.RekapObat.TotalJenisNol}})</a>
   {{end}}
   {{if and .BukaObat .BukaUnit}}
   <a class="btn btn-ghost btn-sm" href="/gfk/rekap-pengajuan?bulan={{urlquery .Bulan}}{{if .TampilSemua}}&amp;tampil=semua{{end}}" data-toggle-rekap="tutup">Sembunyikan semua rincian</a>
@@ -49,7 +49,7 @@
 </section>
 {{end}}
 
-<details class="sec card" data-lipat-rekap {{if .BukaObat}}open{{end}}>
+<details class="sec card" data-rekap-bagian="obat" data-lipat-rekap {{if .BukaObat}}open{{end}}>
   <summary><h2>Tampilkan / sembunyikan tabel kebutuhan obat ({{len .RekapObat.Obat}} baris)</h2></summary>
   <p class="muted small">Secara bawaan baris bernilai 0 disembunyikan agar tampilan tetap ringkas. Ekspor Excel (.xlsx) tetap menyertakan seluruh baris bernilai 0 sesuai standar pelaporan.</p>
   {{if .RekapObat.Obat}}
@@ -68,7 +68,7 @@
   {{else}}<div class="empty">{{icon "package"}}<p>Belum ada pengajuan obat pada bulan ini.</p>{{if not .TampilSemua}}<a class="btn btn-outline btn-sm" href="/gfk/rekap-pengajuan?bulan={{urlquery .Bulan}}&amp;tampil=semua&amp;buka=obat">Tampilkan obat stok GFK (baris nol)</a>{{end}}</div>{{end}}
 </details>
 
-<details class="sec card" data-lipat-rekap {{if .BukaUnit}}open{{end}}>
+<details class="sec card" data-rekap-bagian="unit" data-lipat-rekap {{if .BukaUnit}}open{{end}}>
   <summary><h2>Tampilkan / sembunyikan status {{len .RekapObat.Unit}} Puskesmas</h2></summary>
   <div class="tabel-geser"><table class="lk-tbl compact">
     <thead><tr><th>Nama Puskesmas</th><th>Status</th><th class="r">Jenis obat</th><th class="r">Total diminta</th><th class="r">Total disetujui</th></tr></thead>

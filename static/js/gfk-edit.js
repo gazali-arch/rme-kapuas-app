@@ -18,6 +18,38 @@
     var details = e.target.closest ? e.target.closest('details.stok-aksi[open]') : null;
     if (details) details.open = false;
   });
+  function sinkronBukaRekap() {
+    var obat = document.querySelector('details[data-rekap-bagian="obat"]');
+    var unit = document.querySelector('details[data-rekap-bagian="unit"]');
+    var bukaObat = !!(obat && obat.open);
+    var bukaUnit = !!(unit && unit.open);
+    var nilai = '';
+    if (bukaObat && bukaUnit) nilai = 'semua';
+    else if (bukaObat) nilai = 'obat';
+    else if (bukaUnit) nilai = 'unit';
+
+    var inputs = document.querySelectorAll('input[data-rekap-buka]');
+    for (var i = 0; i < inputs.length; i++) {
+      inputs[i].value = nilai;
+    }
+    var tautan = document.querySelectorAll('a[data-rekap-tautan]');
+    for (var j = 0; j < tautan.length; j++) {
+      try {
+        var u = new URL(tautan[j].getAttribute('href'), window.location.origin);
+        if (nilai) u.searchParams.set('buka', nilai);
+        else u.searchParams.delete('buka');
+        tautan[j].setAttribute('href', u.pathname + u.search);
+      } catch (err) {
+        // Biarkan href awal bila browser gagal mengurai URL.
+      }
+    }
+    var tombol = document.querySelector('[data-toggle-rekap]');
+    if (tombol) {
+      var semuaBuka = bukaObat && bukaUnit;
+      tombol.setAttribute('data-toggle-rekap', semuaBuka ? 'tutup' : 'buka');
+      tombol.textContent = semuaBuka ? 'Sembunyikan semua rincian' : 'Tampilkan semua rincian';
+    }
+  }
   document.addEventListener('click', function (e) {
     var tombol = e.target.closest ? e.target.closest('[data-toggle-rekap]') : null;
     if (!tombol) return;
@@ -29,7 +61,10 @@
     for (var i = 0; i < panel.length; i++) {
       panel[i].open = buka;
     }
-    tombol.setAttribute('data-toggle-rekap', buka ? 'tutup' : 'buka');
-    tombol.textContent = buka ? 'Sembunyikan semua rincian' : 'Tampilkan semua rincian';
+    sinkronBukaRekap();
   });
+  var lipat = document.querySelectorAll('details[data-lipat-rekap]');
+  for (var k = 0; k < lipat.length; k++) {
+    lipat[k].addEventListener('toggle', sinkronBukaRekap);
+  }
 })();

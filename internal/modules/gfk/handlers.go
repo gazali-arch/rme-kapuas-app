@@ -120,17 +120,19 @@ type page struct {
 	BukaUnit    bool
 
 	// SBBK.
-	Obatan      []ObatGFK
-	Units       []loket.Unit
-	NamaUnit    map[string]string
-	Tujuan      string
-	Jumlah      map[string]string
-	Daftar      []apotek.SBBK
-	Dikoreksi   map[string]bool
-	Surat       apotek.SBBK
-	KoreksiSBBK apotek.SBBKKoreksi
-	AdaKoreksi  bool
-	NamaTj      string
+	Obatan        []ObatGFK
+	Units         []loket.Unit
+	NamaUnit      map[string]string
+	Tujuan        string
+	Jumlah        map[string]string
+	Daftar        []apotek.SBBK
+	Dikoreksi     map[string]bool
+	Surat         apotek.SBBK
+	KoreksiSBBK   apotek.SBBKKoreksi
+	AdaKoreksi    bool
+	NamaTj        string
+	AlasanKoreksi string
+	KoreksiGagal  bool
 
 	// Radar kedaluwarsa Puskesmas.
 	Radar []BarisRadar
