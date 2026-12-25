@@ -1,10 +1,11 @@
 {{define "layout"}}{{template "logistics" .}}{{end}}
 {{define "content"}}
 <div class="row-actions no-print"><a class="btn btn-ghost btn-sm" href="/gfk/sbbk">{{icon "arrow-left"}} Kembali</a><button class="btn btn-primary btn-sm" type="button" data-print>{{icon "printer"}} Cetak</button><a class="btn btn-outline btn-sm" href="/gfk/sbbk/pdf?nomor={{urlquery .Surat.Nomor}}">{{icon "file-text"}} PDF ber-QR</a></div>
+{{if .AdaKoreksi}}<p class="small muted no-print">Catatan: salinan PDF ber-QR menyimpan arsip SBBK asli; bukti pembatalan/koreksi tertera pada lembar cetak ini.</p>{{end}}
 {{if .Pesan}}<p class="form-note warn no-print" role="alert">{{.Pesan}}</p>{{end}}
 {{if .Berhasil}}<p class="form-note ok no-print" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
 <article class="card sbbk" aria-labelledby="h-sbbk">
-  <h1 id="h-sbbk">Surat Bukti Barang Keluar (SBBK)</h1>
+  <h1 id="h-sbbk">Surat Bukti Barang Keluar (SBBK){{if .AdaKoreksi}} <span class="chip st-no">DIBATALKAN / DIKOREKSI</span>{{end}}</h1>
   <p>Nomor <strong class="mono">{{.Surat.Nomor}}</strong> · {{tgl .Surat.Waktu}} {{jam .Surat.Waktu}}</p>
   {{if .AdaKoreksi}}
   <p class="form-note warn" role="status"><strong>SBBK ini telah dikoreksi / dibatalkan</strong> dengan nomor <span class="mono">{{.KoreksiSBBK.Nomor}}</span> ({{tgl .KoreksiSBBK.Waktu}} {{jam .KoreksiSBBK.Waktu}}, oleh {{.KoreksiSBBK.Oleh}}). Alasan: {{.KoreksiSBBK.Alasan}}. Stok GFK dan Puskesmas sudah dikembalikan.</p>
@@ -22,13 +23,13 @@
   <div class="sbbk-ttd"><div><p>Yang menyerahkan</p><p class="sbbk-garis">{{.Surat.Oleh}}</p></div><div><p>Yang menerima</p><p class="sbbk-garis">&nbsp;</p></div></div>
   <p class="muted small">Stok Apotek Puskesmas tujuan bertambah saat SBBK ini disimpan. Gunakan "PDF ber-QR" untuk salinan resmi dengan kode verifikasi.</p>
   {{if not .AdaKoreksi}}
-  <details class="stok-aksi no-print">
+  <details class="stok-aksi no-print"{{if .KoreksiGagal}} open{{end}}>
     <summary>Koreksi / batalkan SBBK ini</summary>
     <p class="muted small">Pembatalan tidak menghapus SBBK asli, melainkan mencatat SBBK koreksi (jurnal balik). Stok Apotek Puskesmas tujuan dipotong kembali dan stok GFK dipulihkan apabila stok tujuan masih utuh.</p>
     <form method="post" action="/gfk/sbbk/koreksi" class="form-stack">
       <input type="hidden" name="nomor" value="{{.Surat.Nomor}}">
       <label class="form-label" for="alasan-kor">Alasan pembatalan (min. 5 huruf)</label>
-      <input class="form-input" id="alasan-kor" name="alasan" maxlength="200" placeholder="Mis. salah pilih Puskesmas tujuan" required>
+      <input class="form-input" id="alasan-kor" name="alasan" maxlength="200" value="{{.AlasanKoreksi}}" placeholder="Mis. salah pilih Puskesmas tujuan" required>
       <button class="btn btn-outline btn-sm" type="submit">Batalkan SBBK &amp; kembalikan stok</button>
     </form>
   </details>
