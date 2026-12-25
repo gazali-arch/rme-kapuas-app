@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync/atomic"
@@ -24,7 +25,10 @@ func (p *pencatatSakelar) Catat(ctx context.Context, e audit.Entri) error {
 	if p.gagal.Load() {
 		return errors.New("tabel audit sakit")
 	}
-	return p.Pencatat.Catat(ctx, e)
+	if err := p.Pencatat.Catat(ctx, e); err != nil {
+		return fmt.Errorf("pencatat dasar: %w", err)
+	}
+	return nil
 }
 
 // TestEksporDanBacaPerOrangGagalTertutup: bila jejak tidak dapat ditulis, ekspor dan bacaan data per orang

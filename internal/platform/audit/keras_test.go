@@ -3,6 +3,7 @@ package audit
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 )
@@ -16,7 +17,10 @@ func (p pencatatGagal) Terbaru(context.Context, string, int) ([]Entri, error) {
 
 type pencatatTunggu struct{}
 
-func (pencatatTunggu) Catat(ctx context.Context, _ Entri) error { <-ctx.Done(); return ctx.Err() }
+func (pencatatTunggu) Catat(ctx context.Context, _ Entri) error {
+	<-ctx.Done()
+	return fmt.Errorf("pencatat menunggu: %w", ctx.Err())
+}
 func (pencatatTunggu) Terbaru(context.Context, string, int) ([]Entri, error) {
 	return nil, nil
 }
