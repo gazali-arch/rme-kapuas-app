@@ -58,6 +58,11 @@ fi
 
 echo "== 3/8 Menyiapkan kata sandi di .env"
 # Salinan .env asli; salinan dari percobaan sebelumnya tidak ditimpa (itu yang asli).
+if [ -f .peran-selesai ]; then
+  echo "Migrasi peran sudah pernah selesai ($(cat .peran-selesai)). Skrip tidak dijalankan ulang agar .env tidak dikembalikan ke salinan lama." >&2
+  echo "Bila memang perlu mengulang, pindahkan dulu deploy/.peran-selesai dan pastikan .env.sebelum-peran sesuai." >&2
+  exit 1
+fi
 if [ ! -f .env.sebelum-peran ]; then
   ( umask 077; cp -p .env .env.sebelum-peran )
   echo "  .env disalin ke .env.sebelum-peran"
