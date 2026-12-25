@@ -118,12 +118,14 @@ func (h *Handler) HitungDasbor(ctx context.Context, u loket.Unit, now time.Time)
 type dasborPage struct {
 	pageBase
 	D Dasbor
+	// BulanIni adalah YYYY-MM bulan berjalan (WIB) untuk tautan ke Formulir 11 dan 14, yang bawaannya bulan lalu.
+	BulanIni string
 }
 
 func (h *Handler) dasbor(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "Dasbor Kepala Puskesmas")
 	b.Tab = "dasbor"
-	d := dasborPage{pageBase: b, D: h.HitungDasbor(r.Context(), b.Unit, b.Now)}
+	d := dasborPage{pageBase: b, D: h.HitungDasbor(r.Context(), b.Unit, b.Now), BulanIni: awalBulanIni(b.Now).Format("2006-01")}
 	if err := h.r.Render(w, http.StatusOK, "laporan_dasbor", "layout", d); err != nil {
 		log.Printf("render laporan_dasbor: %v", err)
 		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)

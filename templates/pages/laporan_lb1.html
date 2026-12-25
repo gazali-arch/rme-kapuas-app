@@ -5,14 +5,27 @@
 <section class="card" aria-labelledby="h-lb1">
   <h2 id="h-lb1">{{.F.Kode}} · {{.F.Judul}} <span class="muted small">· {{.Lingkup.Label}} · {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
   {{if .Kunci.Status}}<p class="small">{{template "status_tutup" .Kunci}}{{if ne .Kunci.Status "LIVE_DRAFT"}} <span class="muted">Angka resmi bulan ini adalah snapshot saat dikunci ({{tgl .Kunci.Waktu}}).</span>{{if .Addendum}} <span class="chip st-wait">Addendum: {{.Addendum}} kasus tercatat setelah tutup buku</span>{{end}}{{end}}</p>{{end}}
+  <p class="small">{{if .Nav.Berjalan}}<span class="chip st-wait">Bulan berjalan (sementara)</span> <a href="{{.F.Rute}}?bulan={{.Nav.BulanLalu}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">Lihat bulan lalu</a>{{else}}{{if eq .Nav.Sumber "snapshot"}}<span class="chip st-ok">Angka resmi saat tutup buku</span>{{else if eq .Nav.Sumber "tiada"}}<span class="chip">Belum tersedia</span>{{else}}<span class="chip">Bulan lalu atau sebelumnya</span>{{end}} <a href="{{.F.Rute}}?bulan={{.Nav.BulanBerjalan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">Lihat bulan berjalan</a>{{end}}</p>
+  {{if .Nav.Ditolak}}<p class="form-note warn" role="status">Bulan yang diminta tidak dikenal atau belum tiba, jadi yang ditampilkan {{.Periode}}.</p>{{end}}
+  {{if .Nav.DataDiBerjalan}}<p class="form-note" role="status">{{icon "info"}} Data bulan ini ada di bulan berjalan. <a href="{{.F.Rute}}?bulan={{.Nav.BulanBerjalan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">Lihat bulan berjalan</a></p>{{end}}
   <form class="inline-form" method="get" action="{{.F.Rute}}">
     <label class="small" for="bulan">Bulan</label>
     <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
     <label class="check"><input type="checkbox" name="sembunyi" value="1" {{if .Sembunyi}}checked{{end}}> Sembunyikan baris nol (hanya di layar)</label>
     {{template "lingkup_pilih" .}}
     <button class="btn btn-outline" type="submit">Tampilkan</button>
-    <a class="btn btn-primary" href="{{.F.Rute}}.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+    {{if eq .Nav.Sumber "memori"}}<a class="btn btn-primary" href="{{.F.Rute}}.xlsx?bulan={{.Bulan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>{{end}}
   </form>
+  {{if eq .Nav.Sumber "tiada"}}
+  <div class="empty">{{icon "calendar-days"}}<p>Data {{.F.Kode}} untuk {{.Periode}} belum tersedia.</p><a class="btn btn-outline" href="{{.F.Rute}}?bulan={{.Nav.BulanBerjalan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">Lihat bulan berjalan</a></div>
+  {{else if .Resmi}}
+  <p class="muted small">{{icon "lock"}} Angka resmi saat tutup buku: <span class="num">{{.Resmi.Kunjungan}}</span> kunjungan, <span class="num">{{.Resmi.KasusBaru}}</span> kasus baru, <span class="num">{{.Resmi.KasusLama}}</span> kasus lama. Snapshot hanya menyimpan total kasus per baris, tanpa rincian umur dan jenis kelamin, jadi Unduh Excel tidak tersedia untuk bulan ini. Baris yang tidak punya kasus tetap ditampilkan 0.</p>
+  <div class="tabel-geser"><table class="lk-tbl compact lb1-tbl">
+    <thead><tr><th>No.</th><th>Jenis penyakit</th><th>ICD 10</th><th class="r">Total kasus</th></tr></thead>
+    <tbody>{{range .Resmi.Baris}}{{if .Berkode}}{{if or (not $.Sembunyi) .Total}}<tr><td class="mono">{{if ne .Jenis "sub"}}{{.No}}{{end}}</td><td{{if eq .Jenis "sub"}} class="lb1-sub"{{end}}>{{if eq .Jenis "sub"}}{{.No}}. {{end}}{{.Nama}}</td><td class="mono small">{{.Kode}}</td><td class="r mono"><strong>{{.Total}}</strong></td></tr>{{end}}{{else}}<tr><td class="mono">{{.No}}</td><td colspan="3"><strong>{{.Nama}}</strong></td></tr>{{end}}{{end}}
+    <tr><td></td><td>LAINNYA (tidak tercantum di daftar formulir)</td><td></td><td class="r mono"><strong>{{.Resmi.Lainnya}}</strong></td></tr></tbody>
+  </table></div>
+  {{else}}
   <p class="muted small">Kasus baru (berobat pertama kalinya pada sakit tersebut) <span class="num">{{index .TotalBaru 0}}</span> L / <span class="num">{{index .TotalBaru 1}}</span> P · kasus lama (berobat kedua kalinya atau lebih pada episode sakit yang sama, menurut catatan pemeriksa) <span class="num">{{index .TotalLama 0}}</span> L / <span class="num">{{index .TotalLama 1}}</span> P.
     Diagnosis blok Z00–Z99 (kontak sehat: CKG, ANC normal, imunisasi, KB) tidak dihitung: <span class="num">{{.L.BlokZ}}</span>.
     {{if .L.TanpaUmur}}Tanpa tanggal lahir: <span class="num">{{.L.TanpaUmur}}</span>. {{end}}{{if .L.TanpaJK}}Tanpa jenis kelamin: <span class="num">{{.L.TanpaJK}}</span>.{{end}}
@@ -26,12 +39,14 @@
       <td class="r mono">{{index $jb 0}}</td><td class="r mono">{{index $jb 1}}</td><td class="r mono"><strong>{{add (index $jb 0) (index $jb 1)}}</strong></td><td class="r mono">{{index .Lama 0}}</td><td class="r mono">{{index .Lama 1}}</td><td class="r mono"><strong>{{add (index .Lama 0) (index .Lama 1)}}</strong></td></tr>{{end}}{{end}}</tbody>
   </table></div>{{if .AdaJudul}}</details>{{end}}{{end}}
   {{else}}<div class="empty">{{icon "chart-column"}}<p>Belum ada kasus pada bulan ini.</p><a class="btn btn-outline" href="{{.F.Rute}}?bulan={{.Bulan}}">Tampilkan semua baris</a></div>{{end}}
+  {{end}}
 </section>
-<section class="card" aria-labelledby="h-umur">
+{{if eq .Nav.Sumber "memori"}}<section class="card" aria-labelledby="h-umur">
   <h2 id="h-umur">Kasus baru menurut kelompok umur <span class="muted small">· L+P, hanya baris yang ada kasusnya</span></h2>
   <table class="lk-tbl compact">
     <thead><tr><th>Jenis penyakit</th>{{range .Kelompok}}<th class="r">{{.}}</th>{{end}}</tr></thead>
     <tbody>{{range .L.Baris}}{{if and .Berkode .Total}}{{$b := .}}<tr><td>{{.Nama}} <span class="mono small muted">{{.Kode}}</span></td>{{range $i, $k := $.Kelompok}}<td class="r mono">{{$b.BaruUmur $i}}</td>{{end}}</tr>{{end}}{{end}}</tbody>
   </table>
 </section>
+{{end}}
 {{end}}

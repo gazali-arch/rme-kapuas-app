@@ -3,13 +3,19 @@
 {{template "laporan_head" .}}
 <section class="card" aria-labelledby="h-10">
   <h2 id="h-10">Formulir 14 · Laporan Bulanan Kesakitan Terbanyak <span class="muted small">· {{.Lingkup.Label}} · {{.Periode}}{{if .Berjalan}} (sementara, bulan berjalan){{end}}</span></h2>
+  <p class="small">{{if .Nav.Berjalan}}<span class="chip st-wait">Bulan berjalan (sementara)</span> <a href="/rme/laporan/formulir-14?bulan={{.Nav.BulanLalu}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">Lihat bulan lalu</a>{{else}}{{if eq .Nav.Sumber "tiada"}}<span class="chip">Belum tersedia</span>{{else}}<span class="chip">Bulan lalu atau sebelumnya</span>{{end}} <a href="/rme/laporan/formulir-14?bulan={{.Nav.BulanBerjalan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">Lihat bulan berjalan</a>{{end}}</p>
+  {{if .Nav.Ditolak}}<p class="form-note warn" role="status">Bulan yang diminta tidak dikenal atau belum tiba, jadi yang ditampilkan {{.Periode}}.</p>{{end}}
+  {{if .Nav.DataDiBerjalan}}<p class="form-note" role="status">{{icon "info"}} Data bulan ini ada di bulan berjalan. <a href="/rme/laporan/formulir-14?bulan={{.Nav.BulanBerjalan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">Lihat bulan berjalan</a></p>{{end}}
   <form class="inline-form" method="get" action="/rme/laporan/formulir-14">
     <label class="small" for="bulan">Bulan</label>
     <select class="form-select" id="bulan" name="bulan">{{range .Pilihan}}<option value="{{.Nilai}}" {{if eq .Nilai $.Bulan}}selected{{end}}>{{.Label}}</option>{{end}}</select>
     {{template "lingkup_pilih" .}}
     <button class="btn btn-outline" type="submit">Tampilkan</button>
-    <a class="btn btn-primary" href="/rme/laporan/formulir-14.xlsx?{{.Kueri}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>
+    {{if eq .Nav.Sumber "memori"}}<a class="btn btn-primary" href="/rme/laporan/formulir-14.xlsx?bulan={{.Bulan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>{{end}}
   </form>
+  {{if eq .Nav.Sumber "tiada"}}
+  <div class="empty">{{icon "calendar-days"}}<p>Data Formulir 14 untuk {{.Periode}} belum tersedia.</p><a class="btn btn-outline" href="/rme/laporan/formulir-14?bulan={{.Nav.BulanBerjalan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">Lihat bulan berjalan</a></div>
+  {{else}}
   <p class="muted small">Peringkat menurut jumlah kasus baru terbanyak (Tabel 14 Lampiran Permenkes 31/2019) dari Formulir 11 bulan yang sama; bila sama, menurut jumlah kasus baru + lama. Total kasus <span class="num">{{.Total}}</span>. Diagnosis blok Z00–Z99 tidak dihitung (<span class="num">{{.BlokZ}}</span>), agar kunjungan sehat tidak menggeser peringkat penyakit.</p>
   {{if .Baris}}
   <table class="lk-tbl compact">
@@ -17,5 +23,6 @@
     <tbody>{{range .Baris}}<tr><td class="r mono">{{.Peringkat}}</td><td class="mono">{{.Kode}}</td><td>{{.Nama}}</td><td class="r mono">{{.Baru}}</td><td class="r mono">{{add (index .Lama 0) (index .Lama 1)}}</td><td class="r mono"><strong>{{.Total}}</strong></td><td class="r mono">{{persen .Persen}}</td></tr>{{end}}</tbody>
   </table>
   {{else}}<div class="empty">{{icon "chart-column"}}<p>Belum ada kasus penyakit pada bulan ini.</p><a class="btn btn-outline" href="/rme/laporan/formulir-11?bulan={{.Bulan}}">Buka Formulir 11</a></div>{{end}}
+  {{end}}
 </section>
 {{end}}

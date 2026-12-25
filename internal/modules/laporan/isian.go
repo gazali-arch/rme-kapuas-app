@@ -138,7 +138,7 @@ func (h *Handler) isiF10(w http.ResponseWriter, r *http.Request) {
 	awal := bulanLaporan(r.PostFormValue("bulan"), b.Now)
 	per := awal.Format("2006-01")
 	if h.Terkunci(r.Context(), b.Unit, awal) {
-		h.renderF10(w, r, b, awal, http.StatusConflict, "Laporan bulan ini sudah dikunci (tutup buku); isian tidak dapat diubah. Data baru menjadi addendum.")
+		h.renderF10(w, r, b, PeriodeDipilih{Awal: awal, Sumber: SumberMemori}, http.StatusConflict, "Laporan bulan ini sudah dikunci (tutup buku); isian tidak dapat diubah. Data baru menjadi addendum.")
 		return
 	}
 	oleh := auth.PelakuDari(r, PeranLaporan)
@@ -157,12 +157,12 @@ func (h *Handler) isiF10(w http.ResponseWriter, r *http.Request) {
 			lama, err2 = nil, nil
 		}
 		if err := errors.Join(err1, err2); err != nil {
-			h.renderF10(w, r, b, awal, http.StatusUnprocessableEntity, "Baris "+k+": "+ErrIsian.Error()+".")
+			h.renderF10(w, r, b, PeriodeDipilih{Awal: awal, Sumber: SumberMemori}, http.StatusUnprocessableEntity, "Baris "+k+": "+ErrIsian.Error()+".")
 			return
 		}
 		if err := h.Isian.Simpan(r.Context(), b.Unit.ID, "F10", per, k, Nilai{Baru: baru, Lama: lama, Oleh: nama}, oleh); err != nil {
 			log.Printf("isian Formulir 10: %v", err)
-			h.renderF10(w, r, b, awal, http.StatusInternalServerError, "Isian belum tersimpan karena gangguan. Coba lagi.")
+			h.renderF10(w, r, b, PeriodeDipilih{Awal: awal, Sumber: SumberMemori}, http.StatusInternalServerError, "Isian belum tersimpan karena gangguan. Coba lagi.")
 			return
 		}
 	}

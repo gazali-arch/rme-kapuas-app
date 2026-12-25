@@ -238,6 +238,7 @@ type f10Page struct {
 	Bulan, Periode  string
 	Berjalan        bool
 	Pilihan         []struct{ Nilai, Label string }
+	Nav             NavBulan
 	Otomatis, Isian int
 	BolehIsi        bool
 	Kunci           Kunci
@@ -248,18 +249,20 @@ type f10Page struct {
 
 func (h *Handler) formulir10(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "Formulir 10 Laporan Bulanan Pelayanan Puskesmas")
-	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
+	lk, _ := h.lingkup(r, b.Unit)
+	p := h.pilihPeriode(r.URL.Query().Get("bulan"), b.Now, BawaanBerjalan, false, b.Unit, lk)
 	pesan := ""
 	if r.URL.Query().Get("ok") == "isian" {
 		pesan = "ok"
 	}
-	h.renderF10(w, r, b, awal, http.StatusOK, pesan)
+	h.renderF10(w, r, b, p, http.StatusOK, pesan)
 }
 
 // renderF10 menampilkan Formulir 10. pesan "ok" menampilkan konfirmasi simpan; selain itu pesan galat.
-func (h *Handler) renderF10(w http.ResponseWriter, r *http.Request, b pageBase, awal time.Time, status int, pesan string) {
+func (h *Handler) renderF10(w http.ResponseWriter, r *http.Request, b pageBase, p PeriodeDipilih, status int, pesan string) {
 	b.Tab = BagianPMK
-	d := f10Page{pageBase: b, Bulan: awal.Format("2006-01"), Periode: periode(awal), Pilihan: h.pilihanBulan(b.Now),
+	awal := p.Awal
+	d := f10Page{pageBase: b, Bulan: awal.Format("2006-01"), Periode: periode(awal),
 		Berjalan: awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year()}
 	if pesan == "ok" {
 		d.Berhasil = "Isian Puskesmas tersimpan."
@@ -267,8 +270,18 @@ func (h *Handler) renderF10(w http.ResponseWriter, r *http.Request, b pageBase, 
 		d.Pesan = pesan
 	}
 	d.Lingkup, d.Lingkups = h.lingkup(r, b.Unit)
+	d.Pilihan = h.pilihanBulanPeriode(b.Now, b.Unit, d.Lingkup, p, false)
 	d.Kueri = kueri(d.Bulan, d.Lingkup)
+	d.Nav = navBulan(p, b.Now)
+	if p.Sumber != SumberMemori { // di luar jendela memori Formulir 10 belum tersedia; bukan 0
+		if err := h.r.Render(w, status, "laporan_f10", "layout", d); err != nil {
+			log.Printf("render laporan_f10: %v", err)
+			http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+		}
+		return
+	}
 	d.Baris = h.HitungF10(d.Lingkup, awal)
+	d.Nav.DataDiBerjalan = h.dataDiBulanBerjalan(d.Lingkup, awal, b.Now)
 	if d.Lingkup.Kode == "" {
 		d.Kunci = h.StatusPeriode(r.Context(), b.Unit, awal, b.Now)
 	}
@@ -294,8 +307,12 @@ func (h *Handler) renderF10(w http.ResponseWriter, r *http.Request, b pageBase, 
 
 func (h *Handler) formulir10XLSX(w http.ResponseWriter, r *http.Request) {
 	b := h.base(r, "Formulir 10")
-	awal := bulanLaporan(r.URL.Query().Get("bulan"), b.Now)
 	lk, _ := h.lingkup(r, b.Unit)
+	p := h.pilihPeriode(r.URL.Query().Get("bulan"), b.Now, BawaanBerjalan, false, b.Unit, lk)
+	if tolakUnduh(w, p) {
+		return
+	}
+	awal := p.Awal
 	data, err := BuatXLSXF10(lk.Label, periode(awal), awal.Month() == b.Now.Month() && awal.Year() == b.Now.Year(), h.HitungF10(lk, awal))
 	if err != nil {
 		log.Printf("Formulir 10 xlsx: %v", err)
