@@ -389,3 +389,12 @@ func TestGetMengembalikanSalinanLogo(t *testing.T) {
 		t.Errorf("logo tersimpan berubah lewat salinan: %s", k2.Logo)
 	}
 }
+
+func TestPeriksaTolakKarakterTidakSah(t *testing.T) {
+	for _, v := range []string{"Puskesmas \xff", "Puskesmas \u202eabc", "Pus\u200bkesmas"} {
+		in := Isian{Model: "sederhana", Nama: v}
+		if _, g := Periksa(in, false); g["nama"] == "" {
+			t.Errorf("nama %q harus ditolak", v)
+		}
+	}
+}
