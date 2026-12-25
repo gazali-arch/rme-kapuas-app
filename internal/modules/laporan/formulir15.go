@@ -110,7 +110,9 @@ func (h *Handler) formulir15(w http.ResponseWriter, r *http.Request) {
 	if d.Penuh {
 		jenis = "lengkap"
 	}
-	h.rj.Lk.Catat(h.oleh(r), "VIEW Formulir 15 data kematian ("+jenis+")", b.Unit.ID+" "+d.Bulan+" "+d.Lingkup.Kode)
+	if !h.catatKeras(w, r, h.oleh(r), "VIEW Formulir 15 data kematian ("+jenis+")", b.Unit.ID+" "+d.Bulan+" "+d.Lingkup.Kode) {
+		return
+	}
 	if err := h.r.Render(w, http.StatusOK, "laporan_f15", "layout", d); err != nil {
 		log.Printf("render laporan_f15: %v", err)
 		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
@@ -132,7 +134,9 @@ func (h *Handler) formulir15XLSX(w http.ResponseWriter, r *http.Request) {
 	if penuh {
 		jenis = "lengkap"
 	}
-	h.rj.Lk.Catat(h.oleh(r), "EXPORT_DATA Formulir 15 data kematian ("+jenis+")", b.Unit.ID+" "+awal.Format("2006-01")+" "+lk.Kode)
+	if !h.catatKeras(w, r, h.oleh(r), "EXPORT_DATA Formulir 15 data kematian ("+jenis+")", b.Unit.ID+" "+awal.Format("2006-01")+" "+lk.Kode) {
+		return
+	}
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	w.Header().Set("Content-Disposition", `attachment; filename="formulir-15-`+b.Unit.ID+"-"+awal.Format("2006-01")+`.xlsx"`)
 	w.Header().Set("Cache-Control", "no-store")

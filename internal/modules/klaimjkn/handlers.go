@@ -1,6 +1,7 @@
 package klaimjkn
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"time"
@@ -10,15 +11,19 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 )
 
 // Handler melayani daftar kerja dan lembar rekap klaim non-kapitasi JKN rawat jalan.
 type Handler struct {
-	cfg config.Config
-	r   *web.Renderer
-	rj  *rajal.Store
+	// Audit adalah pencatat jejak yang dipakai gagal-tertutup untuk ekspor dan bacaan data per orang.
+	// nil (uji unit) memakai Lk.Catat yang hanya menulis log bila gagal.
+	Audit audit.Pencatat
+	cfg   config.Config
+	r     *web.Renderer
+	rj    *rajal.Store
 }
 
 // New membuat Handler.
@@ -90,7 +95,9 @@ func (h *Handler) daftar(w http.ResponseWriter, r *http.Request) {
 	}
 	d.Baris = Susun(h.rj.Lk, h.rj, d.Unit, awal, awal.AddDate(0, 1, 0))
 	d.Ringkas = Ringkasan(d.Baris)
-	h.rj.Lk.Catat(auth.PelakuDari(r, ""), "VIEW klaim JKN non-kapitasi", d.Unit.ID+" "+d.Bulan)
+	if !h.catatKeras(w, r, auth.PelakuDari(r, ""), "VIEW klaim JKN non-kapitasi", d.Unit.ID+" "+d.Bulan) {
+		return
+	}
 	h.render(w, "klaim_jkn", d)
 }
 
@@ -110,7 +117,9 @@ func (h *Handler) cetak(w http.ResponseWriter, r *http.Request) {
 			d.Baris = append(d.Baris, b)
 		}
 	}
-	h.rj.Lk.Catat(auth.PelakuDari(r, ""), "EXPORT_DATA klaim JKN non-kapitasi", j.Kode+" "+d.Unit.ID+" "+d.Bulan)
+	if !h.catatKeras(w, r, auth.PelakuDari(r, ""), "EXPORT_DATA klaim JKN non-kapitasi", j.Kode+" "+d.Unit.ID+" "+d.Bulan) {
+		return
+	}
 	h.render(w, "klaim_jkn_cetak", d)
 }
 
@@ -120,4 +129,20 @@ func (h *Handler) render(w http.ResponseWriter, nama string, d page) {
 		log.Printf("render %s: %v", nama, err)
 		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
 	}
+}
+
+// catatKeras mencatat jejak sebelum data apa pun ditulis ke w. Bila jejak tidak tertulis, permintaan dijawab 500
+// tanpa data dan false dikembalikan (gagal-tertutup). Tanpa Audit (uji unit) dipakai pencatatan lama yang hanya
+// menulis log bila gagal.
+func (h *Handler) catatKeras(w http.ResponseWriter, r *http.Request, oleh audit.Pelaku, aksi, target string) bool {
+	if h.Audit == nil {
+		h.rj.Lk.Catat(oleh, aksi, target)
+		return true
+	}
+	if err := audit.CatatKeras(context.WithoutCancel(r.Context()), h.Audit, oleh, aksi, target, h.rj.Lk.Now()); err != nil {
+		log.Printf("jejak aktivitas tidak tercatat, permintaan dibatalkan: %v", err)
+		http.Error(w, audit.PesanGagalKeras, http.StatusInternalServerError)
+		return false
+	}
+	return true
 }

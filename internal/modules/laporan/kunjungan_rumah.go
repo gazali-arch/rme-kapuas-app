@@ -31,7 +31,9 @@ func (h *Handler) kunjunganRumah(w http.ResponseWriter, r *http.Request) {
 	rekap := pws.RekapKunjunganRumah(h.rj.Lk, h.rj, b.Unit, desa, awal, true)
 	rekap = h.rekapUntukPeran(r, rekap, b.Unit)
 	d := kunjunganRumahPage{pageBase: b, Mgg: awal.Format("2006-01-02"), Pilihan: pil, Rekap: rekap}
-	h.rj.Lk.Catat(auth.PelakuDari(r, PeranLaporan), "VIEW rekap mingguan kunjungan rumah", b.Unit.ID+" "+d.Mgg)
+	if !h.catatKeras(w, r, auth.PelakuDari(r, PeranLaporan), "VIEW rekap mingguan kunjungan rumah", b.Unit.ID+" "+d.Mgg) {
+		return
+	}
 	if err := h.r.Render(w, http.StatusOK, "laporan_kunjungan_rumah", "layout", d); err != nil {
 		log.Printf("render laporan_kunjungan_rumah: %v", err)
 		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)

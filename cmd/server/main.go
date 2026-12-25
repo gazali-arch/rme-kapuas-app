@@ -148,6 +148,9 @@ func run() error {
 	return nil
 }
 
+// bungkusAudit hanya diisi oleh tes untuk menyuntik kegagalan penulisan jejak. Nil di produksi.
+var bungkusAudit func(audit.Pencatat) audit.Pencatat
+
 // newHandler merangkai seluruh modul menjadi satu http.Handler. Dipisah dari run agar dapat diuji.
 // pool nil berarti akun contoh dan jejak aktivitas di memori.
 func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http.Handler, error) {
@@ -202,8 +205,16 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	if err != nil {
 		return nil, fmt.Errorf("siapkan data Loket: %w", err)
 	}
+	// Satu pencatat dipakai Loket (baca jejak) dan handler laporan, kinerja, klaim JKN (gagal-tertutup).
+	var aud audit.Pencatat = audit.NewMemori()
 	if pool != nil {
-		store.SetAudit(&audit.Postgres{Pool: pool})
+		aud = &audit.Postgres{Pool: pool}
+	}
+	if bungkusAudit != nil {
+		aud = bungkusAudit(aud)
+	}
+	store.SetAudit(aud)
+	if pool != nil {
 		// Data contoh hanya disalin ke database kosong di lingkungan uji.
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		err := store.PakaiPenyimpan(ctx, &loket.Postgres{Pool: pool}, cfg.Staging())
@@ -377,6 +388,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	rh.PIN = authSvc // verifikasi instruksi lisan dan resume pulang dengan PIN tanda tangan
 	rh.Routes(mux)
 	lap := laporan.New(cfg, rend, periksa)
+	lap.Audit = aud
 	if lap.F11, err = reporting.MuatFormulir11(rmekapuas.Assets); err != nil {
 		return nil, fmt.Errorf("daftar Formulir 11: %w", err)
 	}
@@ -585,8 +597,11 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		dk.Sistem = &dinkes.SistemPostgres{Pool: pool}
 	}
 	dk.Routes(mux)
-	klaimjkn.New(cfg, rend, periksa).Routes(mux)
+	klaim := klaimjkn.New(cfg, rend, periksa)
+	klaim.Audit = aud
+	klaim.Routes(mux)
 	jejak := kinerja.New(cfg, rend, periksa, farmasi, labor)
+	jejak.Audit = aud
 	jejak.Tambahan = func(unitID, userID string, dari, sampai time.Time) []kinerja.Butir {
 		var out []kinerja.Butir
 		for _, x := range inap.LayananOleh(unitID, userID, dari, sampai) {
@@ -630,7 +645,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	if err != nil {
 		return nil, fmt.Errorf("ambang kualitas data: %w", err)
 	}
-	kualitas.New(cfg, rend, store, posCatat, ambKD).Routes(mux) // /rme/laporan/kualitas-data (izin laporan)
+	kq := kualitas.New(cfg, rend, store, posCatat, ambKD)
+	kq.Audit = aud
+	kq.Routes(mux) // /rme/laporan/kualitas-data (izin laporan)
 	mMaster, err := manajemen.MuatMaster(rmekapuas.Assets)
 	if err != nil {
 		return nil, fmt.Errorf("data manajemen: %w", err)
