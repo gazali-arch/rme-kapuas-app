@@ -43,6 +43,16 @@ Pemilih bulan di semua halaman bulanan memberi label "bulan berjalan (sementara)
 | Lingkup desa, luar wilayah, atau kabupaten | Empty state. Snapshot disimpan per Puskesmas, bukan per desa. Menjumlahkan snapshot kabupaten akan menghasilkan angka yang kurang bila ada Puskesmas tanpa snapshot. |
 | Unduhan xlsx bulan di luar jendela | 404 dengan pesan. Snapshot tidak memuat rincian umur dan jenis kelamin, jadi berkas Formulir 11 lengkap tidak bisa disusun jujur. |
 
+Aturan angka resmi:
+
+- Kode ICD yang dipakai dua baris daftar (H40.2, M53.3, S52.9, L27.0) dihitung pada baris pertama, sama dengan
+  `HitungForm`. Baris kembar berikutnya tampil 0 dengan catatan "dihitung pada baris N". Jumlah baris sama dengan jumlah
+  Formulir 11 di snapshot.
+- Label menyebut status snapshot: disahkan Kepala Puskesmas, atau dikunci otomatis oleh sistem karena lewat batas.
+- "Kunjungan" adalah semua kunjungan terdaftar pada bulan itu (termasuk yang pemeriksaannya belum selesai). Kasus hanya
+  dari kunjungan yang selesai. Blok Z00–Z99 di luar daftar dan kasus tanpa jenis kelamin tidak dihitung; kasus baru tanpa
+  tanggal lahir tidak dihitung, kasus lama tanpa tanggal lahir dihitung.
+
 Pemilih bulan Formulir 11 diperpanjang sampai `JendelaSnapshot` = 24 bulan, hanya dengan bulan yang punya snapshot untuk
 unit itu (lama muat tutup buku juga 24 bulan). Bulan yang dibuka lewat URL tetapi tidak punya snapshot tetap muncul di
 pemilih dengan keterangan "belum tersedia", agar pemilih sesuai dengan layar.
@@ -50,6 +60,11 @@ pemilih dengan keterangan "belum tersedia", agar pemilih sesuai dengan layar.
 Bulan yang tidak pernah dikunci (mis. server baru dipasang) tidak diberi snapshot palsu: untuk bulan di luar jendela,
 kode hanya membaca `StoreTutup.Ambil` dan tidak memanggil `StatusPeriode`, karena `StatusPeriode` akan membuat kunci
 otomatis dari kunjungan di memori yang sudah kosong, yaitu snapshot berisi 0 yang tidak benar.
+
+## Isian Formulir 10 (POST)
+
+`POST /rme/laporan/formulir-10/isian` memakai aturan bulan yang sama dengan layar: tanpa `bulan` berarti bulan berjalan.
+Bulan tidak valid, belum tiba, atau di luar jendela 3 bulan ditolak (422) dengan pesan dan isian tidak disimpan.
 
 ## Parameter tidak valid
 

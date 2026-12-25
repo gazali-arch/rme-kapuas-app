@@ -177,6 +177,7 @@ func tolakUnduh(w http.ResponseWriter, p PeriodeDipilih) bool {
 type BarisResmi struct {
 	Jenis, No, Nama, Kode string
 	Total                 int
+	Catatan               string // mis. "dihitung pada baris 6" untuk baris berkode kembar
 }
 
 // ResmiF11 adalah Formulir 11 dari snapshot tutup buku, untuk bulan di luar jendela memori.
@@ -189,21 +190,30 @@ type ResmiF11 struct {
 // ResmiDariSnapshot menyusun baris Formulir 11 dari snapshot. Seluruh baris daftar tetap tampil, termasuk yang 0
 // (Zero Reporting), karena snapshot menyatakan bulan itu datanya lengkap; hanya baris tanpa kasus yang tidak
 // tersimpan di snapshot. Kode di snapshot yang tidak ada di daftar dijumlahkan sebagai LAINNYA.
+//
+// Beberapa kode ICD dipakai dua baris daftar (mis. H40.2). HitungForm memberi kasusnya ke baris pertama yang cocok
+// (reporting.CariBaris), sedangkan snapshot menyimpan hitungan per kode. Karena itu nilai snapshot hanya dipasang pada
+// baris pertama dengan kode itu; baris kembar berikutnya 0 dengan catatan, sehingga jumlah baris sama dengan jumlah
+// Formulir 11 di snapshot.
 func ResmiDariSnapshot(s Snapshot, daftar []reporting.DefF11) ResmiF11 {
 	out := ResmiF11{Kunjungan: s.Kunjungan, KasusBaru: s.KasusBaru, KasusLama: s.KasusLama}
-	dipakai := map[string]bool{}
+	dipakai := map[string]string{} // kode -> nomor baris pertama yang memuatnya
 	for _, d := range daftar {
 		kode := strings.Join(d.Pola, "; ")
 		b := BarisResmi{Jenis: d.Jenis, No: d.No, Nama: d.Nama, Kode: kode}
 		if kode != "" {
-			b.Total = s.Formulir11[kode]
-			dipakai[kode] = true
+			if no, kembar := dipakai[kode]; kembar {
+				b.Catatan = "dihitung pada baris " + no
+			} else {
+				b.Total = s.Formulir11[kode]
+				dipakai[kode] = d.No
+			}
 		}
 		out.Baris = append(out.Baris, b)
 	}
 	var sisa []string
 	for k := range s.Formulir11 {
-		if !dipakai[k] {
+		if _, ada := dipakai[k]; !ada {
 			sisa = append(sisa, k)
 		}
 	}

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"regexp"
 	"strings"
@@ -19,6 +20,21 @@ func bulanUji(n int) string {
 	return time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loket.WIB).AddDate(0, -n, 0).Format("2006-01")
 }
 
+// serverBulanStabil menyalakan server uji. Server memakai jam asli (data demo dibuat relatif terhadap jam itu, jadi
+// jam tidak dapat diganti tanpa menggeser data), dan bulanUji membaca jam asli yang sama. Agar uji tidak rapuh di
+// pergantian bulan, bila jam tinggal kurang dari dua menit sebelum awal bulan WIB, uji menunggu sampai bulan baru
+// dimulai sebelum server dibuat. Setelah itu bulanUji dan handler melihat bulan yang sama selama uji berjalan
+// (beberapa detik).
+func serverBulanStabil(t *testing.T) *httptest.Server {
+	t.Helper()
+	now := time.Now().In(loket.WIB)
+	awalDepan := time.Date(now.Year(), now.Month()+1, 1, 0, 0, 0, 0, loket.WIB)
+	if sisa := awalDepan.Sub(now); sisa < 2*time.Minute {
+		time.Sleep(sisa + time.Second)
+	}
+	return testServer(t)
+}
+
 func terpilih(page string) []string {
 	var out []string
 	for _, m := range regexp.MustCompile(`<option value="(\d{4}-\d{2})" selected>`).FindAllStringSubmatch(page, -1) {
@@ -30,7 +46,7 @@ func terpilih(page string) []string {
 // TestBulanBawaanPerFormulir: Formulir 11, 13, 14 memakai bulan lalu; Formulir 10 memakai bulan berjalan. Setiap
 // layar menandai bulan berjalan sebagai sementara dan menyediakan tautan ke bulan yang lain.
 func TestBulanBawaanPerFormulir(t *testing.T) {
-	srv := testServer(t)
+	srv := serverBulanStabil(t)
 	kp := masuk(t, srv, "kapus1")
 	ini, lalu := bulanUji(0), bulanUji(1)
 	for _, c := range []struct{ rute, want string }{
@@ -69,7 +85,7 @@ func TestBulanBawaanPerFormulir(t *testing.T) {
 
 // TestBulanKeteranganDataDiBerjalan: bulan lalu kosong, bulan berjalan berisi: keterangan dengan tautan.
 func TestBulanKeteranganDataDiBerjalan(t *testing.T) {
-	srv := testServer(t)
+	srv := serverBulanStabil(t)
 	lk := masuk(t, srv, "loket1")
 	if code, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0008", url.Values{"poli": {"UMUM|dr. Contoh A"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("daftar = %d %q", code, h.Get("Location"))
@@ -89,7 +105,7 @@ func TestBulanKeteranganDataDiBerjalan(t *testing.T) {
 // TestBulanLamaTanpaSnapshotBukanNol: bulan di luar jendela memori tanpa snapshot menampilkan empty state, tanpa
 // tabel dan tanpa angka 0; unduhan ditolak dengan pesan, bukan berkas berisi 0.
 func TestBulanLamaTanpaSnapshotBukanNol(t *testing.T) {
-	srv := testServer(t)
+	srv := serverBulanStabil(t)
 	kp := masuk(t, srv, "kapus1")
 	lama := bulanUji(10)
 	for _, c := range []struct{ rute, nama string }{
@@ -128,7 +144,7 @@ func TestBulanLamaTanpaSnapshotBukanNol(t *testing.T) {
 // TestBulanTidakValidDitolakAman: nilai ?bulan= yang tidak valid atau belum tiba tidak menimbulkan galat dan tidak
 // dipantulkan ke halaman; layar memakai bawaan dan memberi tahu petugas.
 func TestBulanTidakValidDitolakAman(t *testing.T) {
-	srv := testServer(t)
+	srv := serverBulanStabil(t)
 	kp := masuk(t, srv, "kapus1")
 	depan := time.Now().In(loket.WIB).AddDate(0, 1, 0).Format("2006-01")
 	for _, q := range []string{depan, "2099-01", "2027-13", "2027-00", "abc", "2027-3", "2027-03-01", "<script>alert(1)</script>", "' OR 1=1 --", "%00", strings.Repeat("9", 4000)} {
@@ -164,7 +180,7 @@ func TestBulanTidakValidDitolakAman(t *testing.T) {
 // TestBulanXLSXMengikutiBulan: nama berkas, judul lembar, dan tautan unduh mengikuti bulan yang dipilih; tanpa
 // ?bulan= mengikuti bawaan formulir.
 func TestBulanXLSXMengikutiBulan(t *testing.T) {
-	srv := testServer(t)
+	srv := serverBulanStabil(t)
 	kp := masuk(t, srv, "kapus1")
 	ini, lalu := bulanUji(0), bulanUji(1)
 	judul := func(rute, sheet, bulan string) (string, string) {
@@ -215,5 +231,46 @@ func TestBulanXLSXMengikutiBulan(t *testing.T) {
 	_, page, _ = kp.get(t, "/rme/laporan/formulir-10?bulan="+lalu, nil)
 	if !strings.Contains(page, `formulir-10.xlsx?bulan=`+lalu+`"`) {
 		t.Errorf("tautan unduh Formulir 10 harus memuat bulan terpilih")
+	}
+}
+
+// TestIsianFormulir10MengikutiAturanBulan: POST isian memakai aturan bulan yang sama dengan layar. Tanpa bulan,
+// isian masuk ke bulan berjalan (bawaan Formulir 10). Bulan tidak valid, belum tiba, atau di luar jendela ditolak
+// dengan pesan dan tidak disimpan ke bulan lain.
+func TestIsianFormulir10MengikutiAturanBulan(t *testing.T) {
+	srv := serverBulanStabil(t)
+	kp := masuk(t, srv, "kapus1")
+	ini := bulanUji(0)
+	const rute = "/rme/laporan/formulir-10/isian"
+	nilaiDi := func(bulan string) string {
+		t.Helper()
+		_, page, _ := kp.get(t, "/rme/laporan/formulir-10?bulan="+bulan, nil)
+		m := regexp.MustCompile(`name="b_I\.7"[^>]*value="(\d*)"`).FindStringSubmatch(page)
+		if m == nil {
+			return ""
+		}
+		return m[1]
+	}
+	if code, _ := kp.post(t, rute, url.Values{"b_I.7": {"5"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("simpan tanpa bulan = %d, want 303", code)
+	}
+	if got := nilaiDi(ini); got != "5" {
+		t.Errorf("isian tanpa bulan harus masuk bulan berjalan %s, nilai di sana %q", ini, got)
+	}
+	if got := nilaiDi(bulanUji(1)); got == "5" {
+		t.Error("isian tanpa bulan tidak boleh masuk bulan lalu")
+	}
+	for _, c := range []struct{ nama, bulan, pesan string }{
+		{"di luar jendela", bulanUji(10), "3 bulan terakhir"},
+		{"tidak valid", "2026-13", "tidak dikenal atau belum tiba"},
+		{"belum tiba", time.Now().In(loket.WIB).AddDate(0, 2, 0).Format("2006-01"), "tidak dikenal atau belum tiba"},
+	} {
+		code, page := kp.post(t, rute, url.Values{"bulan": {c.bulan}, "b_I.7": {"9"}}, nil)
+		if code != http.StatusUnprocessableEntity || !strings.Contains(page, c.pesan) || !strings.Contains(page, "isian tidak disimpan") {
+			t.Errorf("bulan %s (%s): kode %d, pesan %q tidak ada", c.bulan, c.nama, code, c.pesan)
+		}
+	}
+	if got := nilaiDi(ini); got != "5" {
+		t.Errorf("isian ditolak tidak boleh mengubah bulan berjalan: %q", got)
 	}
 }

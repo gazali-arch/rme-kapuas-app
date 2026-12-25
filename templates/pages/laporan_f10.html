@@ -14,12 +14,12 @@
     <button class="btn btn-outline" type="submit">Tampilkan</button>
     {{if eq .Nav.Sumber "memori"}}<a class="btn btn-primary" href="/rme/laporan/formulir-10.xlsx?bulan={{.Bulan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">{{icon "file-text"}} Unduh Excel (.xlsx)</a>{{end}}
   </form>
+  {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
   {{if eq .Nav.Sumber "tiada"}}
   <div class="empty">{{icon "calendar-days"}}<p>Data Formulir 10 untuk {{.Periode}} belum tersedia.</p><a class="btn btn-outline" href="/rme/laporan/formulir-10?bulan={{.Nav.BulanBerjalan}}{{if .Lingkup.Kode}}&amp;lingkup={{.Lingkup.Kode}}{{end}}">Lihat bulan berjalan</a></div>
   {{else}}
   <p class="muted small"><span class="num">{{.Otomatis}}</span> baris dihitung otomatis dari RME; <span class="num">{{.Isian}}</span> baris belum tercatat di RME dan diisi Puskesmas (kosong di Excel bila belum diisi).
     Kunjungan baru: kunjungan pertama pasien di Puskesmas ini pada tahun berjalan. Klik tanda <span class="isian-tanya">?</span> di samping baris untuk definisi operasional (Tabel 10 PMK 31/2019). Data klinis (rujukan, resep, laboratorium, tindakan) hanya dari pemeriksaan yang sudah selesai.</p>
-  {{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
   {{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
   {{if .BolehIsi}}<p class="small">Isian Puskesmas terisi <span class="num">{{.Terisi}}</span> dari <span class="num">{{.Isian}}</span> baris. Kosongkan kolom bila datanya belum ada; angka nol tulis 0.</p>
   <form method="post" action="/rme/laporan/formulir-10/isian"><input type="hidden" name="bulan" value="{{.Bulan}}">{{else if .Isian}}<p class="muted small">Isian Puskesmas hanya dapat diisi Kapus, Admin, atau PJ Klaster pada lingkup Puskesmas. {{if eq .Lingkup.Kode "kab"}}Lingkup kabupaten menjumlahkan isian semua Puskesmas.{{else if .Lingkup.Kode}}Isian tidak terpilah per desa.{{end}}</p>{{end}}

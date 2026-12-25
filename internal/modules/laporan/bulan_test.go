@@ -286,6 +286,19 @@ func TestTampilanFormulir11BulanLama(t *testing.T) {
 	if strings.Contains(out, "Unduh Excel (.xlsx)") || strings.Contains(out, "belum tersedia") {
 		t.Error("snapshot: tombol unduh dan pesan belum tersedia tidak boleh tampil")
 	}
+	for _, want := range []string{"disahkan Kepala Puskesmas", "semua kunjungan yang terdaftar", "belum selesai", "blok Z00–Z99", "tanpa jenis kelamin", "tanpa tanggal lahir", "dihitung pada baris pertama"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("snapshot disahkan: keterangan %q tidak ada", want)
+		}
+	}
+	otomatis := halamanLB1(t, func(d *lb1Page) {
+		d.Nav.Sumber = SumberSnapshot
+		d.Resmi = &rs
+		d.Kunci = Kunci{Status: StatusOtomatis}
+	})
+	if !strings.Contains(otomatis, "dikunci otomatis oleh sistem") || strings.Contains(otomatis, "disahkan Kepala Puskesmas") {
+		t.Error("snapshot kunci otomatis: status harus menyebut dikunci otomatis oleh sistem, bukan disahkan")
+	}
 	// Tanpa snapshot: empty state, tidak ada angka 0 palsu.
 	out = halamanLB1(t, func(d *lb1Page) { d.Nav.Sumber = SumberTiada })
 	for _, want := range []string{`class="empty"`, "Data Formulir 11 untuk September 2026 belum tersedia.", "Lihat bulan berjalan"} {
@@ -340,5 +353,94 @@ func TestTampilanFormulir10Dan14BulanLama(t *testing.T) {
 	out = renderHalaman(t, "laporan_sepuluh.html", sepuluhPage{Bulan: "2027-02", Periode: "Februari 2027", Nav: NavBulan{Sumber: SumberMemori, BulanBerjalan: "2027-03"}})
 	if !strings.Contains(out, "Unduh Excel") || !strings.Contains(out, "Belum ada kasus penyakit pada bulan ini.") {
 		t.Errorf("Formulir 14 bulan dalam jendela: %s", out)
+	}
+}
+
+// snapshotDari meniru Handler.snapshot: hitungan per kode (kunci = pola digabung) dari hasil HitungFormulir.
+func snapshotDari(l reporting.LB1) Snapshot {
+	s := Snapshot{Formulir11: map[string]int{}}
+	for _, b := range l.Baris {
+		if b.Total == 0 {
+			continue
+		}
+		jb := b.JumlahBaru()
+		s.KasusBaru += jb[0] + jb[1]
+		s.KasusLama += b.Lama[0] + b.Lama[1]
+		s.Formulir11[b.Kode] += b.Total
+	}
+	return s
+}
+
+// TestResmiDariSnapshotKodeKembar: kode ICD yang dipakai dua baris daftar (H40.2, M53.3, S52.9, L27.0, dan lainnya
+// bila ada) tidak boleh dihitung dua kali. Setiap baris pada angka resmi harus sama dengan hasil HitungFormulir, dan
+// jumlah baris ditambah LAINNYA harus sama dengan jumlah Formulir11 di snapshot.
+func TestResmiDariSnapshotKodeKembar(t *testing.T) {
+	daftar, err := reporting.MuatFormulir11(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pertama := map[string]int{}
+	kembar := map[string][]int{}
+	for i, d := range daftar {
+		if len(d.Pola) == 0 {
+			continue
+		}
+		k := strings.Join(d.Pola, "; ")
+		if _, ada := pertama[k]; ada {
+			kembar[k] = append(kembar[k], i)
+		} else {
+			pertama[k] = i
+		}
+	}
+	for _, k := range []string{"H40.2", "M53.3", "S52.9", "L27.0"} {
+		if len(kembar[k]) == 0 {
+			t.Fatalf("data uji berubah: kode %s tidak lagi kembar", k)
+		}
+	}
+	lahir := time.Date(1990, 1, 1, 0, 0, 0, 0, loket.WIB)
+	kunj := time.Date(2026, 5, 10, 0, 0, 0, 0, loket.WIB)
+	var kasus []reporting.Kasus
+	// Satu kasus baru dan satu kasus lama untuk setiap kode berpola di daftar (pola pertama, kode nyata).
+	for _, d := range daftar {
+		if len(d.Pola) == 0 || strings.HasSuffix(d.Pola[0], "#") {
+			continue
+		}
+		kasus = append(kasus,
+			reporting.Kasus{Pasien: "p1", Kode: d.Pola[0], Lahir: lahir, JK: "L", Kunjungan: kunj},
+			reporting.Kasus{Pasien: "p2", Kode: d.Pola[0], Lahir: lahir, JK: "P", Kunjungan: kunj, Lama: true})
+	}
+	hasil := reporting.HitungFormulir(kasus, daftar, func(string) string { return "x" }, reporting.Opsi{Umur: reporting.IndeksUmur})
+	s := snapshotDari(hasil)
+	r := ResmiDariSnapshot(s, daftar)
+	if len(r.Baris) != len(daftar) {
+		t.Fatalf("baris = %d, want %d", len(r.Baris), len(daftar))
+	}
+	for i, b := range r.Baris {
+		if want := hasil.Baris[i].Total; b.Total != want {
+			t.Errorf("baris %s %q (%s): total %d, HitungFormulir %d", b.No, b.Nama, b.Kode, b.Total, want)
+		}
+	}
+	jumlah := r.Lainnya
+	for _, b := range r.Baris {
+		jumlah += b.Total
+	}
+	var snap int
+	for _, v := range s.Formulir11 {
+		snap += v
+	}
+	if jumlah != snap || r.Lainnya != 0 {
+		t.Errorf("jumlah angka resmi %d (lainnya %d), jumlah snapshot %d", jumlah, r.Lainnya, snap)
+	}
+	for k, idx := range kembar {
+		first := r.Baris[pertama[k]]
+		if first.Total == 0 || first.Catatan != "" {
+			t.Errorf("kode kembar %s: baris pertama %s harus memuat nilai tanpa catatan: %+v", k, first.No, first)
+		}
+		for _, i := range idx {
+			b := r.Baris[i]
+			if b.Total != 0 || b.Catatan != "dihitung pada baris "+first.No {
+				t.Errorf("kode kembar %s: baris %s total %d catatan %q, want 0 dan %q", k, b.No, b.Total, b.Catatan, "dihitung pada baris "+first.No)
+			}
+		}
 	}
 }

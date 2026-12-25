@@ -135,10 +135,21 @@ func (h *Handler) isiF10(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Anda tidak berhak mengisi laporan ini.", http.StatusForbidden)
 		return
 	}
-	awal := bulanLaporan(r.PostFormValue("bulan"), b.Now)
+	// Aturan bulan sama dengan layar GET: tanpa bulan memakai bulan berjalan. Bulan tidak valid, belum tiba, atau di
+	// luar jendela memori ditolak dengan pesan; isian tidak pernah disimpan ke bulan lain dari yang diminta.
+	p := h.pilihPeriode(r.PostFormValue("bulan"), b.Now, BawaanBerjalan, false, b.Unit, Lingkup{})
+	if p.Ditolak || p.Sumber != SumberMemori {
+		pesan := "Bulan isian harus salah satu dari " + strconv.Itoa(JendelaBulan) + " bulan terakhir (bulan berjalan dan dua bulan sebelumnya); isian tidak disimpan."
+		if p.Ditolak {
+			pesan = "Bulan yang diminta tidak dikenal atau belum tiba; isian tidak disimpan."
+		}
+		h.renderF10(w, r, b, p, http.StatusUnprocessableEntity, pesan)
+		return
+	}
+	awal := p.Awal
 	per := awal.Format("2006-01")
 	if h.Terkunci(r.Context(), b.Unit, awal) {
-		h.renderF10(w, r, b, PeriodeDipilih{Awal: awal, Sumber: SumberMemori}, http.StatusConflict, "Laporan bulan ini sudah dikunci (tutup buku); isian tidak dapat diubah. Data baru menjadi addendum.")
+		h.renderF10(w, r, b, p, http.StatusConflict, "Laporan bulan ini sudah dikunci (tutup buku); isian tidak dapat diubah. Data baru menjadi addendum.")
 		return
 	}
 	oleh := auth.PelakuDari(r, PeranLaporan)
@@ -157,12 +168,12 @@ func (h *Handler) isiF10(w http.ResponseWriter, r *http.Request) {
 			lama, err2 = nil, nil
 		}
 		if err := errors.Join(err1, err2); err != nil {
-			h.renderF10(w, r, b, PeriodeDipilih{Awal: awal, Sumber: SumberMemori}, http.StatusUnprocessableEntity, "Baris "+k+": "+ErrIsian.Error()+".")
+			h.renderF10(w, r, b, p, http.StatusUnprocessableEntity, "Baris "+k+": "+ErrIsian.Error()+".")
 			return
 		}
 		if err := h.Isian.Simpan(r.Context(), b.Unit.ID, "F10", per, k, Nilai{Baru: baru, Lama: lama, Oleh: nama}, oleh); err != nil {
 			log.Printf("isian Formulir 10: %v", err)
-			h.renderF10(w, r, b, PeriodeDipilih{Awal: awal, Sumber: SumberMemori}, http.StatusInternalServerError, "Isian belum tersimpan karena gangguan. Coba lagi.")
+			h.renderF10(w, r, b, p, http.StatusInternalServerError, "Isian belum tersimpan karena gangguan. Coba lagi.")
 			return
 		}
 	}
