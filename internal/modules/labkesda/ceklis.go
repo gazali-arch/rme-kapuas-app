@@ -68,6 +68,8 @@ func (s *Store) TerimaKondisi(ctx context.Context, kode, kondisi, olehNama strin
 // AturRujukan menyimpan nilai rujukan yang dipakai analis untuk tiap pemeriksaan pasien mandiri (disalin dari formulir
 // alat atau reagen). Pemeriksaan rujukan Puskesmas memakai nilai rujukan katalog dan tidak memakai fungsi ini.
 func (s *Store) AturRujukan(ctx context.Context, kode string, rujukan map[string]string, oleh audit.Pelaku) (Spesimen, error) {
+	s.validasiMu.Lock()
+	defer s.validasiMu.Unlock()
 	x, err := s.ubah(ctx, kode, func(x *Spesimen) error {
 		if !x.Mandiri {
 			return ErrRujukan
@@ -118,6 +120,8 @@ func (s *Store) ValidasiTerperiksa(ctx context.Context, kode string, dicentang m
 // IsiHasilMandiri menyimpan hasil pemeriksaan, nilai rujukan, dan catatan pasien mandiri dalam satu perubahan atomik.
 // Bila ada satu hasil atau nilai rujukan yang tidak sah, tidak ada perubahan status maupun data yang tersimpan.
 func (s *Store) IsiHasilMandiri(ctx context.Context, kode string, nilai, rujukan map[string]string, catatan, olehNama string, oleh audit.Pelaku) (Spesimen, error) {
+	s.validasiMu.Lock()
+	defer s.validasiMu.Unlock()
 	x, err := s.ubah(ctx, kode, func(x *Spesimen) error {
 		if !x.Mandiri {
 			return ErrBukanMandiri
