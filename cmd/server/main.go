@@ -226,7 +226,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("periksa akun contoh di database: %w", err)
 		}
 		if len(ada) > 0 {
-			return nil, auth.PesanAkunContohDiProduksi(ada)
+			return nil, fmt.Errorf("start produksi ditolak: %w", auth.PesanAkunContohDiProduksi(ada))
 		}
 	}
 	auth.IzinkanKlinisTanpaUnit(cfg.Staging())
