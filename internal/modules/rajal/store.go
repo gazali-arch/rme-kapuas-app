@@ -266,7 +266,7 @@ func (s *Store) SimpanTahanLab(vid, nama string, single map[string]string, multi
 	if !ok {
 		return fmt.Errorf("bagian %q tidak dikenal", nama)
 	}
-	return s.edit(vid, oleh, "UPDATE pemeriksaan "+nama, func(e *Encounter) error {
+	return s.edit(vid, oleh, "UPDATE pemeriksaan", func(e *Encounter) error {
 		for _, f := range b.fields {
 			if slices.Contains(tahan, f) {
 				continue
@@ -310,7 +310,7 @@ func (s *Store) TambahDxJaga(vid, kode, alias string, oleh audit.Pelaku, izin Iz
 		return errors.New("kode ICD-10 tidak dikenal")
 	}
 	kasus := s.KasusBawaan(vid, i.Kode)
-	return s.edit(vid, oleh, "CREATE diagnosis "+kode, func(e *Encounter) error {
+	return s.edit(vid, oleh, "CREATE diagnosis", func(e *Encounter) error {
 		if izin != nil && DxHIV([]Dx{{Kode: kode}, {Kode: i.Kode}}) && !izin(*e) {
 			return ErrHIVTertutup
 		}
@@ -398,7 +398,7 @@ func (s *Store) TambahResepJaga(vid, kfa string, oleh audit.Pelaku, izin IzinHIV
 	if !ok {
 		return errors.New("kode KFA tidak dikenal")
 	}
-	return s.edit(vid, oleh, "CREATE resep "+kfa, func(e *Encounter) error {
+	return s.edit(vid, oleh, "CREATE resep", func(e *Encounter) error {
 		if resepTertutup(*e, izin) {
 			return ErrHIVTertutup
 		}
@@ -465,7 +465,7 @@ func (s *Store) TerapkanTemplate(vid, kode string, oleh audit.Pelaku) error {
 	if !ok {
 		return errors.New("kode ICD-10 template tidak dikenal")
 	}
-	return s.edit(vid, oleh, "UPDATE template "+kode, func(e *Encounter) error {
+	return s.edit(vid, oleh, "UPDATE template", func(e *Encounter) error {
 		isi := func(k, v string) {
 			if strings.TrimSpace(e.Fields[k]) == "" {
 				e.Fields[k] = v

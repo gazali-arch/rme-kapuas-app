@@ -114,7 +114,7 @@ func (s *Store) TambahResepPustuJaga(vid, kfa string, lanjutan bool, oleh audit.
 	if !dilimpahkan && !lanjutan {
 		return ErrLuarPelimpahan
 	}
-	aksi := "CREATE resep " + kfa
+	aksi := "CREATE resep"
 	if !dilimpahkan {
 		aksi += " lanjutan resep dokter"
 	}

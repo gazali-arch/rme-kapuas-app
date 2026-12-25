@@ -115,7 +115,8 @@ func (h *Handler) ubahKunci(w http.ResponseWriter, r *http.Request, aksi string,
 			gagal(err)
 			return
 		}
-		h.catat(r, aksi, u.ID+" "+bulan.Format("2006-01")+" "+strings.TrimSpace(r.PostFormValue("alasan")))
+		// alasan tersimpan pada pembukaan, bukan di jejak
+		h.catat(r, aksi, u.ID+" "+bulan.Format("2006-01"))
 		http.Redirect(w, r, Awalan+"/tutup-buku?bulan="+bulan.Format("2006-01")+"&ok=1", http.StatusSeeOther) // #nosec G710 -- tujuan tetap di /dinkes, bulan dibentuk ulang dari tanggal sah
 	}
 }
