@@ -73,3 +73,5 @@ deploy/cadangan/
 
 # Brankas Arsip lokal (jika APP_BRANKAS_DIR menunjuk ke dalam repositori)
 /brankas/
+deploy/.peran-selesai
+deploy/.env.sebelum-peran

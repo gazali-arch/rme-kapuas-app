@@ -79,6 +79,28 @@ BEGIN
     IF has_table_privilege('rme_app', format('audit_logs_%s', to_char((date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') + interval '14 months')::date, 'YYYY_MM')), 'UPDATE') THEN
         RAISE EXCEPTION 'partisi audit baru memberi UPDATE ke rme_app';
     END IF;
+    IF has_table_privilege('rme_app', format('audit_logs_%s', to_char((date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') + interval '14 months')::date, 'YYYY_MM')), 'DELETE')
+       OR has_table_privilege('rme_app', format('audit_logs_%s', to_char((date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta') + interval '14 months')::date, 'YYYY_MM')), 'TRUNCATE') THEN
+        RAISE EXCEPTION 'partisi audit baru memberi DELETE/TRUNCATE ke rme_app';
+    END IF;
+    -- Fungsi partisi: argumen dibatasi, EXECUTE bukan untuk PUBLIC/rme_cadangan, fungsi pengelola hak bukan untuk rme_app.
+    FOREACH t IN ARRAY ARRAY['ensure_audit_partitions(integer)', 'ensure_encounter_partitions(integer)', 'ensure_outbox_partitions(integer)'] LOOP
+        BEGIN
+            EXECUTE format('SELECT %s', replace(t, '(integer)', '(25)'));
+            RAISE EXCEPTION '% menerima bulan_depan=25', t;
+        EXCEPTION WHEN raise_exception THEN
+            IF SQLERRM NOT LIKE 'bulan_depan harus 0..24%' THEN RAISE; END IF;
+        END;
+        IF NOT has_function_privilege('rme_app', t, 'EXECUTE') THEN RAISE EXCEPTION 'rme_app tidak boleh EXECUTE %', t; END IF;
+        IF has_function_privilege('rme_cadangan', t, 'EXECUTE') THEN RAISE EXCEPTION 'rme_cadangan boleh EXECUTE %', t; END IF;
+    END LOOP;
+    IF has_function_privilege('rme_app', 'rme_terapkan_hak()', 'EXECUTE') THEN RAISE EXCEPTION 'rme_app boleh EXECUTE rme_terapkan_hak'; END IF;
+    -- Riwayat migrasi hanya dibaca.
+    IF NOT has_table_privilege('rme_app', 'goose_db_version', 'SELECT') THEN RAISE EXCEPTION 'rme_app tidak boleh SELECT goose_db_version'; END IF;
+    IF has_table_privilege('rme_app', 'goose_db_version', 'INSERT') OR has_table_privilege('rme_app', 'goose_db_version', 'UPDATE')
+       OR has_table_privilege('rme_app', 'goose_db_version', 'DELETE') THEN
+        RAISE EXCEPTION 'rme_app boleh menulis goose_db_version';
+    END IF;
     -- Kunjungan di bulan partisi baru masuk ke partisi itu, bukan default.
     INSERT INTO encounters (id, visited_at, facility_id, patient_id, tanggal, poli_kode, penjamin, jenis, nomor_antrean, status)
     VALUES ('V-PERAN2', date_trunc('month', now()) + interval '14 months' + interval '2 days', 'pkm-mantangai', 'P-PERAN1',

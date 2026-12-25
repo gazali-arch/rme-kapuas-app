@@ -115,6 +115,20 @@ else
       echo "DB_PASSWORD_APP=$(openssl rand -hex 24)"
       echo "DB_PASSWORD_CADANGAN=$(openssl rand -hex 24)"
     } >> "$ENV"
+  elif docker volume inspect rme-kapuas_dbdata >/dev/null 2>&1 && [ ! -f "$FOLDER/deploy/.peran-selesai" ]; then
+    # .env sudah lengkap tetapi tidak ada penanda migrasi selesai (mis. migrasi-peran-database.sh gagal di tengah, atau
+    # .env diisi tangan). Periksa keadaan database sebenarnya: peran rme_pemilik harus ada. Perlu db berjalan.
+    ADA=$(cd "$FOLDER/deploy" && docker compose --env-file .env exec -T db psql -X -At -U rme -d rme \
+      -c "SELECT 1 FROM pg_roles WHERE rolname = 'rme_pemilik'" 2>/dev/null || true)
+    if [ "$ADA" = "1" ]; then
+      date -u +%Y-%m-%dT%H:%M:%SZ > "$FOLDER/deploy/.peran-selesai"
+    else
+      echo "Database lama belum punya peran rme_pemilik dan penanda deploy/.peran-selesai tidak ada." >&2
+      echo "Pemasangan DIHENTIKAN. Jalankan migrasi peran database (baca docs/catatan-peran-database.md):" >&2
+      echo "  sudo bash $FOLDER/deploy/migrasi-peran-database.sh" >&2
+      echo "Bila migrasi sudah dijalankan tetapi db sedang mati: sudo docker compose --env-file .env up -d --wait db, lalu ulangi." >&2
+      exit 1
+    fi
   fi
 fi
 mkdir -p "$FOLDER/deploy/cadangan"
@@ -123,6 +137,7 @@ chown 999:999 "$FOLDER/deploy/cadangan"
 echo "== 5/5 Membangun dan menjalankan (5-15 menit pada pemasangan pertama)"
 cd "$FOLDER/deploy"
 docker compose --env-file .env up -d --build
+if [ "$BARU" = 1 ]; then date -u +%Y-%m-%dT%H:%M:%SZ > "$FOLDER/deploy/.peran-selesai"; fi
 
 echo
 echo "Selesai. Buka https://$DOMAIN (sertifikat HTTPS dibuat otomatis dalam 1-2 menit)."
