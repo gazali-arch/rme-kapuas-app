@@ -385,7 +385,7 @@ func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
 		}
 	case "jejak":
 		// Entri lama masih memuat kode ICD-10, KFA, dan No. RM pada aksi/target; samarkan saat tampil (entri tersimpan tidak diubah).
-		d.Jejak = audit.SamarkanDaftar(h.store.Jejak(d.Unit.ID, 30))
+		d.Jejak = JejakTampil(h.store, d.Unit.ID, 30)
 	case "bridging":
 		d.Gagal = []Bridging{
 			{"09.14", "Encounter SATUSEHAT", "ID IHS pasien belum ada (contoh)", "Perbaiki data pasien lalu Kirim Ulang"},
@@ -821,4 +821,10 @@ func (h *Handler) kredensialUji(w http.ResponseWriter, r *http.Request) {
 	h.isiKredensial(&d)
 	w.Header().Set("Cache-Control", "no-store")
 	h.render(w, status, "admin", d)
+}
+
+// JejakTampil mengembalikan n entri jejak terakhir unit untuk ditampilkan, dengan isi lama (kode ICD-10, KFA, No. RM)
+// disamarkan. Entri tersimpan tidak diubah.
+func JejakTampil(s *loket.Store, unitID string, n int) []loket.Aksi {
+	return audit.SamarkanDaftar(s.Jejak(unitID, n))
 }

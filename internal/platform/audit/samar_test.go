@@ -35,7 +35,10 @@ func TestSamarkanNegatif(t *testing.T) {
 		"CREATE kunjungan V-0005 U-003",
 		"pkm-mantangai", "KW/MANTANGAI/2025/01/0001", "V-0005 KW/KAPUAS/2025/01/0012",
 		"SBBK/GFK/2025/0001", "SBBK-KOR/GFK/2025/0002", "LAB-2025-0001",
-		"ST/MANTANGAI/6203010/20250101-150405", // cap waktu nomor setoran
+		"ST/MANTANGAI/6203010/20250101-150405",    // cap waktu nomor setoran
+		"ST/MANTANGAI/6203092005/20250101-150405", // kode desa asli (62.03.09.2005 tanpa titik) di nomor setoran
+		"ASSIGN posyandu kader_posyandu pos-6203092005-01",
+		"CREATE setoran ST/MANTANGAI/6203092005/20261224-081500 V-0005",
 		"2025-01-02", "2025-01", "BACKDATE_ENTRY pustu 2025-01-02",
 		"DESA 6203.01", "Rp1000000 3 kuitansi", "EXPORT_DATA LPLPO pkm-a 2025-01",
 		"1234567", "B2", "B200", "AB20", "B20X", "UPDATE pemeriksaan", "bagian sensitif: HIV",

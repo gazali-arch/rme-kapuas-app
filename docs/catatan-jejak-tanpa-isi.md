@@ -75,3 +75,11 @@ penyaring tampilan hanya menyamarkan kode ICD/KFA/RM, bukan label kategori ini.
 - `internal/platform/audit/samar_test.go`: penyaring, positif dan negatif.
 - `internal/modules/rajal/jejak_tanpa_isi_test.go`, `internal/modules/loket/jejak_tanpa_isi_test.go`: entri tersimpan.
 - `cmd/server/jejak_tanpa_isi_test.go`: admin1 dan kapus1 membuka halaman; baris diikat pada aksi dan target.
+
+## Tambahan setelah tinjauan independen
+- Penyaring KFA kini hanya menyamarkan deret 8 digit atau lebih yang **berdiri sendiri**. Deret yang menempel pada `/`, `-`, `_`, `.`, huruf, atau angka dibiarkan, sehingga kode desa di nomor setoran Pustu (`ST/MANTANGAI/6203092005/...`) dan ID Posyandu (`pos-6203092005-01`) tetap terbaca. Tes memakai kode desa asli (`62.03.09.2005`).
+- Tes tampilan halaman: `internal/modules/pengaturan/jejak_tampil_test.go` menyisipkan entri lama (`CREATE diagnosis B20`, `CREATE resep 92004603`, `(RM-100008)`) dan memastikan `JejakTampil` (fungsi yang dipakai halaman `/rme/admin/jejak`) menyamarkannya tanpa mengubah entri tersimpan.
+- Isi yang **sengaja dibiarkan** di target audit, beserta alasannya:
+  - Stok apotek dan GFK (`apotek/stok.go`: `<KFA> <batch> ±n`): data persediaan, bukan data pasien; audit stok perlu mengenali obat. Di halaman jejak KFA-nya tetap tampil `[disamarkan]`.
+  - A-Dinkes `VIEW A-Dinkes peringatan dini <kode penyakit>`: kode aturan SKDR agregat kabupaten, tidak terkait pasien.
+- **Tindak lanjut rawat inap** (dikerjakan bersama perubahan ranap, tidak di PR ini): `MAR <kode>` (obat per episode pasien), `CREATE triase UGD <kategori>`, `SIGN rawat inap pulang <cara>`, `penilaian <instrumen>`, `pernyataan <jenis>`, dan aksi dinamis di `klaim.go` dan `poned.go`.

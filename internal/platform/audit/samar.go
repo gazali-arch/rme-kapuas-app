@@ -11,9 +11,10 @@ var (
 	// icdPola: kode ICD-10 lama, satu huruf (A-Z) + 2 digit + opsional ".d" atau ".dd", berdiri sendiri sebagai kata.
 	// "U-003", "V-0005", "P-0008" tidak cocok karena ada tanda hubung setelah huruf.
 	icdPola = regexp.MustCompile(`\b[A-Z][0-9]{2}(?:\.[0-9]{1,2})?\b`)
-	// kfaPola: deret 8 digit atau lebih (kode KFA, NIK) berdiri sendiri. Cap waktu "20250101-150405" pada nomor setoran
-	// ikut tertangkap lalu dikembalikan apa adanya oleh ganti.
-	kfaPola = regexp.MustCompile(`\b[0-9]{8,}(?:-[0-9]{6})?\b`)
+	// kfaPola: deret 8 digit atau lebih (kode KFA, NIK). Hanya disamarkan bila berdiri sendiri, yaitu tidak menempel pada
+	// "/" atau "-": segmen kode desa di nomor setoran "ST/MANTANGAI/6203092005/20250101-150405" dan ID Posyandu
+	// "pos-6203092005-01" adalah ID teknis dan dibiarkan.
+	kfaPola = regexp.MustCompile(`[0-9]{8,}`)
 )
 
 // Samarkan mengganti pola isi klinis atau identitas yang tercatat pada jejak lama dengan Penanda: No. RM, kode ICD-10,
@@ -22,14 +23,30 @@ var (
 func Samarkan(s string) string {
 	s = rmPola.ReplaceAllString(s, Penanda)
 	s = icdPola.ReplaceAllString(s, Penanda)
-	return kfaPola.ReplaceAllStringFunc(s, func(m string) string {
-		for _, c := range m {
-			if c == '-' { // cap waktu nomor setoran, bukan kode obat
-				return m
-			}
+	return samarkanKFA(s)
+}
+
+// samarkanKFA mengganti deret 8 digit atau lebih yang berdiri sendiri (dibatasi awal/akhir teks atau karakter selain
+// huruf, angka, "/", "-", "_", ".").
+func samarkanKFA(s string) string {
+	idx := kfaPola.FindAllStringIndex(s, -1)
+	if idx == nil {
+		return s
+	}
+	tempel := func(c byte) bool {
+		return c == '/' || c == '-' || c == '_' || c == '.' || (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+	}
+	var b []byte
+	akhir := 0
+	for _, r := range idx {
+		if (r[0] > 0 && tempel(s[r[0]-1])) || (r[1] < len(s) && tempel(s[r[1]])) {
+			continue
 		}
-		return Penanda
-	})
+		b = append(b, s[akhir:r[0]]...)
+		b = append(b, Penanda...)
+		akhir = r[1]
+	}
+	return string(append(b, s[akhir:]...))
 }
 
 // SamarkanEntri mengembalikan salinan entri dengan Aksi dan Target disamarkan.
