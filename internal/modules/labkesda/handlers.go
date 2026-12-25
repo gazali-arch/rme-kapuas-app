@@ -84,13 +84,22 @@ type page struct {
 	Rujukan []Baris
 
 	// Pendaftaran pasien mandiri.
-	Tarif    []TarifLab
-	Q        string
-	Hasil    []loket.Pasien
-	F, Err   map[string]string
-	DesaPil  []loket.DesaOpsi
-	Sensitif bool
-	Ceklis   []ItemCeklis
+	Tarif           []TarifLab
+	Q               string
+	Hasil           []loket.Pasien
+	F, Err          map[string]string
+	DesaPil         []loket.DesaOpsi
+	Sensitif        bool
+	Ceklis          []ItemCeklis
+	IsiRujukan      map[string]string
+	IsiCatatan      string
+	AdaIsiCatatan   bool
+	AlasanTolak     string
+	TolakGagal      bool
+	KondisiGagal    string
+	MandiriPengirim string
+	MandiriTes      map[string]bool
+	CekDicentang    map[string]bool
 }
 
 // Baris adalah satu spesimen pada daftar, dengan nama Puskesmas asal.
@@ -246,10 +255,17 @@ func (h *Handler) halamanSpesimen(w http.ResponseWriter, r *http.Request, status
 		}
 		if d, ok := h.s.rj.Cat.LabByKode(k); ok {
 			p.Tes = append(p.Tes, pilihanTes{Kode: d.Kode, Nama: d.Nama, LOINC: d.LOINC, Satuan: d.Satuan})
+			p.Sensitif = p.Sensitif || d.Sensitif
 		}
 	}
 	if p.Isi == nil {
 		p.Isi = sp.Hasil
+	}
+	if p.IsiRujukan == nil {
+		p.IsiRujukan = sp.Rujukan
+	}
+	if !p.AdaIsiCatatan {
+		p.IsiCatatan = sp.Catatan
 	}
 	h.render(w, status, "labkesda_spesimen", p)
 }
@@ -258,16 +274,22 @@ func (h *Handler) detail(w http.ResponseWriter, r *http.Request) {
 	if !h.labkesda(w, r) {
 		return
 	}
+	kode := r.PathValue("kode")
+	sp, ok := h.s.Ambil(kode)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
 	p := h.base(r, "Spesimen", "beranda")
-	h.lk.Catat(h.oleh(r), "VIEW spesimen Labkesda", r.PathValue("kode"))
+	h.lk.Catat(h.oleh(r), "VIEW spesimen Labkesda", sp.Kode)
 	if r.URL.Query().Get("ok") != "" {
 		p.Berhasil = "Perubahan tersimpan."
 	}
-	h.halamanSpesimen(w, r, http.StatusOK, p, r.PathValue("kode"))
+	h.halamanSpesimen(w, r, http.StatusOK, p, sp.Kode)
 }
 
 // aksi menjalankan satu langkah dan menampilkan ulang halaman spesimen bila gagal.
-func (h *Handler) aksi(w http.ResponseWriter, r *http.Request, f func(kode string) error, isi map[string]string) {
+func (h *Handler) aksi(w http.ResponseWriter, r *http.Request, f func(kode string) error, padaGagal func(p *page)) {
 	if !h.labkesda(w, r) {
 		return
 	}
@@ -279,7 +301,10 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request, f func(kode strin
 	kode := strings.ToUpper(r.PathValue("kode"))
 	if err := f(kode); err != nil {
 		p := h.base(r, "Spesimen", "beranda")
-		p.Pesan, p.Isi = pesan(err), isi
+		p.Pesan = pesan(err)
+		if padaGagal != nil {
+			padaGagal(&p)
+		}
 		if errors.Is(err, ErrTidakAda) {
 			http.NotFound(w, r)
 			return
@@ -294,14 +319,19 @@ func (h *Handler) terima(w http.ResponseWriter, r *http.Request) {
 	h.aksi(w, r, func(kode string) error {
 		_, err := h.s.TerimaKondisi(r.Context(), kode, r.PostFormValue("kondisi"), h.olehNama(r), h.oleh(r))
 		return err
-	}, nil)
+	}, func(p *page) {
+		p.KondisiGagal = r.PostFormValue("kondisi")
+	})
 }
 
 func (h *Handler) tolak(w http.ResponseWriter, r *http.Request) {
 	h.aksi(w, r, func(kode string) error {
 		_, err := h.s.Tolak(r.Context(), kode, r.PostFormValue("alasan"), h.olehNama(r), h.oleh(r))
 		return err
-	}, nil)
+	}, func(p *page) {
+		p.AlasanTolak = r.PostFormValue("alasan")
+		p.TolakGagal = true
+	})
 }
 
 func (h *Handler) nilaiForm(r *http.Request, kode string) map[string]string {
@@ -314,23 +344,48 @@ func (h *Handler) nilaiForm(r *http.Request, kode string) map[string]string {
 	return nilai
 }
 
-func (h *Handler) hasil(w http.ResponseWriter, r *http.Request) {
-	h.aksi(w, r, func(kode string) error {
-		sp, err := h.s.IsiHasil(r.Context(), kode, h.nilaiForm(r, kode), r.PostFormValue("catatan"), h.olehNama(r), h.oleh(r))
-		if err != nil || !sp.Mandiri {
-			return err
-		}
-		rujukan := map[string]string{}
+func (h *Handler) rujukanForm(r *http.Request, kode string) map[string]string {
+	rujukan := map[string]string{}
+	if sp, ok := h.s.Ambil(kode); ok {
 		for _, k := range sp.Tes {
 			rujukan[k] = r.PostFormValue("r_" + k)
 		}
-		_, err = h.s.AturRujukan(r.Context(), kode, rujukan, h.oleh(r))
+	}
+	return rujukan
+}
+
+func (h *Handler) hasil(w http.ResponseWriter, r *http.Request) {
+	var isi, rujukan map[string]string
+	var catatan string
+	h.aksi(w, r, func(kode string) error {
+		isi = h.nilaiForm(r, kode)
+		catatan = r.PostFormValue("catatan")
+		sp, ok := h.s.Ambil(kode)
+		if !ok {
+			return ErrTidakAda
+		}
+		if sp.Mandiri {
+			rujukan = h.rujukanForm(r, kode)
+			_, err := h.s.IsiHasilMandiri(r.Context(), kode, isi, rujukan, catatan, h.olehNama(r), h.oleh(r))
+			return err
+		}
+		_, err := h.s.IsiHasil(r.Context(), kode, isi, catatan, h.olehNama(r), h.oleh(r))
 		return err
-	}, nil)
+	}, func(p *page) {
+		p.Isi = isi
+		p.IsiRujukan = rujukan
+		p.IsiCatatan = catatan
+		p.AdaIsiCatatan = true
+	})
 }
 
 func (h *Handler) validasi(w http.ResponseWriter, r *http.Request) {
+	var dicentang map[string]bool
 	h.aksi(w, r, func(kode string) error {
+		dicentang = map[string]bool{}
+		for _, it := range CeklisValidasi {
+			dicentang[it.Kode] = r.PostFormValue("cek_"+it.Kode) == "1"
+		}
 		if h.PIN != nil {
 			sess, ok := auth.FromContext(r.Context())
 			if !ok {
@@ -340,13 +395,11 @@ func (h *Handler) validasi(w http.ResponseWriter, r *http.Request) {
 				return fmt.Errorf("validasi hasil spesimen: %w", err)
 			}
 		}
-		dicentang := map[string]bool{}
-		for _, it := range CeklisValidasi {
-			dicentang[it.Kode] = r.PostFormValue("cek_"+it.Kode) == "1"
-		}
 		_, err := h.s.ValidasiTerperiksa(r.Context(), kode, dicentang, h.olehNama(r), h.oleh(r))
 		return err
-	}, nil)
+	}, func(p *page) {
+		p.CekDicentang = dicentang
+	})
 }
 
 // rujukanPuskesmas menampilkan spesimen yang dirujuk Puskesmas ini ke Labkesda beserta statusnya.

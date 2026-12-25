@@ -137,12 +137,13 @@ type Penyimpan interface {
 
 // Store menyimpan spesimen di memori, ditulis lebih dulu ke Penyimpan bila dipasang.
 type Store struct {
-	mu     sync.Mutex
-	rj     *rajal.Store
-	data   map[string]*Spesimen
-	urut   map[int]int
-	simpan Penyimpan
-	tarif  []TarifLab
+	mu         sync.Mutex
+	validasiMu sync.Mutex // menyerialkan Validasi agar TerimaHasilRujukan tidak dipanggil ganda saat balapan
+	rj         *rajal.Store
+	data       map[string]*Spesimen
+	urut       map[int]int
+	simpan     Penyimpan
+	tarif      []TarifLab
 	// Lab menerima hasil yang sudah divalidasi. nil: hasil tidak dikirim (uji unit).
 	Lab PenerimaHasil
 }
@@ -378,6 +379,8 @@ func (s *Store) Validasi(ctx context.Context, kode, olehNama string, oleh audit.
 
 // validasi menjalankan Validasi dengan catatan tambahan pada jejak langkah SELESAI.
 func (s *Store) validasi(ctx context.Context, kode, tambahan, olehNama string, oleh audit.Pelaku) (Spesimen, error) {
+	s.validasiMu.Lock()
+	defer s.validasiMu.Unlock()
 	cur, ok := s.Ambil(kode)
 	if !ok {
 		return Spesimen{}, ErrTidakAda

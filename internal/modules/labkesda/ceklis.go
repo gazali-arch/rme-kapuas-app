@@ -114,3 +114,56 @@ func (s *Store) ValidasiTerperiksa(ctx context.Context, kode string, dicentang m
 	}
 	return s.validasi(ctx, cur.Kode, "daftar periksa validasi lengkap ("+VersiCeklis+")", olehNama, oleh)
 }
+
+// IsiHasilMandiri menyimpan hasil pemeriksaan, nilai rujukan, dan catatan pasien mandiri dalam satu perubahan atomik.
+// Bila ada satu hasil atau nilai rujukan yang tidak sah, tidak ada perubahan status maupun data yang tersimpan.
+func (s *Store) IsiHasilMandiri(ctx context.Context, kode string, nilai, rujukan map[string]string, catatan, olehNama string, oleh audit.Pelaku) (Spesimen, error) {
+	x, err := s.ubah(ctx, kode, func(x *Spesimen) error {
+		if !x.Mandiri {
+			return ErrBukanMandiri
+		}
+		if x.Status != StatusDiterima && x.Status != StatusDiperiksa {
+			return ErrStatus
+		}
+		hasil := map[string]string{}
+		rujBaru := map[string]string{}
+		for _, k := range x.Tes {
+			v := strings.TrimSpace(nilai[k])
+			if v != "" {
+				if _, ok := s.tarifByKode(k); !ok {
+					return ErrTesTidak
+				}
+				if len([]rune(v)) > 60 {
+					return ErrHasilPanjang
+				}
+				hasil[k] = v
+			}
+			rv := strings.TrimSpace(rujukan[k])
+			if len([]rune(rv)) > 40 {
+				return ErrRujukan
+			}
+			if rv != "" {
+				rujBaru[k] = rv
+			}
+		}
+		x.Hasil = hasil
+		x.Rujukan = rujBaru
+		if r := []rune(strings.TrimSpace(catatan)); len(r) > 500 {
+			x.Catatan = string(r[:500])
+		} else {
+			x.Catatan = strings.TrimSpace(catatan)
+		}
+		lengkap := len(hasil) == len(x.Tes)
+		switch {
+		case lengkap && x.Status == StatusDiterima:
+			s.langkah(x, StatusDiperiksa, olehNama, "")
+		case !lengkap && x.Status == StatusDiperiksa:
+			s.langkah(x, StatusDiterima, olehNama, "hasil dibuka kembali")
+		}
+		return nil
+	})
+	if err == nil {
+		s.rj.Lk.Catat(oleh, "UPDATE hasil spesimen", kode)
+	}
+	return x, err
+}

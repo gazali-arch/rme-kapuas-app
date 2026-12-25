@@ -53,6 +53,11 @@ func (h *Handler) mandiriDaftar(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "Pasien mandiri", "mandiri")
 	p.Tarif = h.s.DaftarTarif()
 	p.Pesan = pesan(err)
+	p.MandiriPengirim = r.PostFormValue("pengirim")
+	p.MandiriTes = map[string]bool{}
+	for _, k := range r.PostForm["tes"] {
+		p.MandiriTes[k] = true
+	}
 	if ok {
 		p.Hasil = []loket.Pasien{pas}
 	}
