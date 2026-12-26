@@ -351,6 +351,12 @@ func (h *Handler) detail(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("ok") != "" {
 		p.Berhasil = "Perubahan tersimpan."
 	}
+	switch r.URL.Query().Get("pdf") {
+	case "tidak":
+		p.Pesan = "Cetak PDF ber-QR belum tersedia di server ini (Typst belum terpasang). Gunakan tombol Cetak hasil."
+	case "gagal":
+		p.Pesan = "PDF ber-QR belum dapat dibuat. Coba lagi atau gunakan tombol Cetak hasil."
+	}
 	h.halamanSpesimen(w, r, http.StatusOK, p, sp.Kode)
 }
 

@@ -5,7 +5,7 @@
   <div class="row-actions no-print">
     {{if ne .S.Status "DITOLAK"}}<a class="btn btn-outline btn-sm" href="/labkesda/spesimen/{{urlquery .S.Kode}}/label">{{icon "printer"}} Cetak label</a>{{end}}
     {{if and .S.Mandiri .S.Bayar}}<a class="btn btn-outline btn-sm" href="/labkesda/spesimen/{{urlquery .S.Kode}}/kuitansi">{{icon "file-text"}} Cetak kuitansi</a>{{end}}
-    {{if eq .S.Status "SELESAI"}}<a class="btn btn-primary btn-sm" href="/labkesda/spesimen/{{urlquery .S.Kode}}/cetak">{{icon "printer"}} Cetak hasil</a>{{end}}
+    {{if eq .S.Status "SELESAI"}}<a class="btn btn-primary btn-sm" href="/labkesda/spesimen/{{urlquery .S.Kode}}/cetak">{{icon "printer"}} Cetak hasil</a><a class="btn btn-outline btn-sm" href="/labkesda/spesimen/{{urlquery .S.Kode}}/pdf">{{icon "file-text"}} Unduh PDF ber-QR</a>{{end}}
     <a class="btn btn-ghost btn-sm" href="/labkesda">Kembali ke daftar</a>
   </div>
 </header>

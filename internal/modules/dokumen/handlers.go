@@ -11,6 +11,7 @@ import (
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kop"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/qrsvg"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/typst"
@@ -24,6 +25,8 @@ type Handler struct {
 	TrustProxy bool
 	// Kop menyediakan kop surat per Puskesmas; nil berarti semua surat memakai kop bawaan (Model Sederhana).
 	Kop *kop.Store
+	// Audit adalah pencatat jejak gagal-tertutup untuk cetak PDF Labkesda (PR #319); nil (uji unit) memakai Pem.Lk.Catat.
+	Audit audit.Pencatat
 }
 
 // Routes mendaftarkan rute. Keterangan Lahir berada di bawah /rme/ranap (izin UGD, Rawat Inap, PONED).
@@ -31,6 +34,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/ranap/{rid}/skl/{idx}/pdf", h.sklPDF)
 	// Hasil laboratorium tervalidasi berada di bawah /rme/lab (izin laboratorium).
 	mux.HandleFunc("GET /rme/lab/{vid}/pdf", h.labPDF)
+	// Hasil laboratorium Labkesda tervalidasi berada di bawah /labkesda (izin Labkesda).
+	mux.HandleFunc("GET /labkesda/spesimen/{kode}/pdf", h.labkesdaPDF)
 	// Surat Keterangan Sehat dari CKG berada di bawah /rme/poli/periksa (izin pemeriksaan).
 	mux.HandleFunc("GET /rme/poli/periksa/{vid}/surat-sehat", h.sksPDF)
 	mux.HandleFunc("GET /rme/poli/periksa/{vid}/surat-rujukan", h.rujukanPDF)
