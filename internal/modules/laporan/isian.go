@@ -152,7 +152,7 @@ func (h *Handler) isiF10(w http.ResponseWriter, r *http.Request) {
 		h.renderF10(w, r, b, p, http.StatusConflict, "Laporan bulan ini sudah dikunci (tutup buku); isian tidak dapat diubah. Data baru menjadi addendum.")
 		return
 	}
-	oleh := auth.PelakuDari(r, PeranLaporan)
+	oleh := h.olehUnit(r, b.Unit.ID)
 	nama := PeranLaporan
 	if sess, ok := auth.FromContext(r.Context()); ok {
 		nama = sess.Nama

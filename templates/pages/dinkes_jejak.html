@@ -1,0 +1,26 @@
+{{define "layout"}}{{template "dinkes" .}}{{end}}
+{{define "content"}}
+<header class="ws-head loket-head">
+  <div class="loket-title"><h1>{{icon "history"}} Jejak A-Dinkes</h1><p class="muted small">200 aksi terbaru petugas Dinkes lintas Puskesmas · waktu WIB · {{tgl .Now}} · {{jam .Now}}</p></div>
+  <a class="btn btn-ghost btn-sm" href="/dinkes">Kembali ke beranda</a>
+</header>
+<p class="demo-banner" role="note">{{icon "info"}} Hanya Admin A-Dinkes yang dapat membuka layar ini. Kolom Unit berisi Puskesmas yang datanya dibuka atau diubah; aksi tingkat kabupaten (tanpa satu Puskesmas) tertulis <strong>Kabupaten</strong>. Target tidak memuat identitas pasien.</p>
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{if .FilterDitolak}}<p class="form-note warn" role="status">Filter aksi tidak dipakai: gunakan paling banyak 40 huruf, angka, spasi, garis bawah, titik, atau tanda hubung.</p>{{end}}
+<form method="get" action="/dinkes/jejak" class="dd-field">
+  <label class="small muted" for="f-aksi">Aksi diawali</label>
+  <input class="form-control form-control-sm" id="f-aksi" name="aksi" maxlength="40" value="{{.AksiFilter}}" placeholder="mis. EXPORT_DATA">
+  <button class="btn btn-outline btn-sm" type="submit">Saring</button>
+</form>
+<section class="card" aria-labelledby="h-jejak">
+  <h2 id="h-jejak">Aktivitas terbaru</h2>
+  {{if .Jejak}}
+  <div class="tabel-geser"><table class="lk-tbl compact">
+    <thead><tr><th>Waktu (WIB)</th><th>Pengguna</th><th>Aksi</th><th>Unit</th><th>Target</th></tr></thead>
+    <tbody>{{range .Jejak}}<tr>
+      <td class="mono">{{.Waktu}}</td><td>{{.Username}}</td><td>{{.Aksi}}</td><td>{{.Unit}}</td><td class="mono">{{.Target}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<div class="empty">{{icon "history"}}<p>Belum ada aktivitas yang cocok.</p></div>{{end}}
+</section>
+{{end}}
