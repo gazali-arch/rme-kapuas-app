@@ -68,16 +68,15 @@ func bulanDipilih(q string, now time.Time) (string, []PilihanBulan) {
 	nowWIB := now.In(loket.WIB)
 	awalKini := time.Date(nowWIB.Year(), nowWIB.Month(), 1, 0, 0, 0, 0, loket.WIB)
 	pil := make([]PilihanBulan, 0, 12)
-	sah := map[string]bool{}
 	for i := range 12 {
 		t := awalKini.AddDate(0, -i, 0)
-		nilai := t.Format("2006-01")
-		sah[nilai] = true
-		pil = append(pil, PilihanBulan{Nilai: nilai, Label: namaBulan[t.Month()] + " " + strconv.Itoa(t.Year())})
+		pil = append(pil, PilihanBulan{Nilai: t.Format("2006-01"), Label: namaBulan[t.Month()] + " " + strconv.Itoa(t.Year())})
 	}
 	q = strings.TrimSpace(q)
-	if sah[q] {
-		return q, pil
+	for _, p := range pil {
+		if p.Nilai == q {
+			return p.Nilai, pil
+		}
 	}
 	return awalKini.Format("2006-01"), pil
 }
@@ -367,7 +366,7 @@ func (h *Handler) rekap(w http.ResponseWriter, r *http.Request) {
 	bulan, pil := bulanDipilih(r.URL.Query().Get("bulan"), base.Now)
 	rk, dariDB, err := h.hitungRekapBulanan(r.Context(), bulan)
 	if err != nil {
-		log.Printf("labkesda: hitung rekap %s: %v", bulan, err)
+		log.Printf("labkesda: hitung rekap: %v", err)
 		http.Error(w, "Data rekap belum dapat dimuat dari database. Coba lagi.", http.StatusInternalServerError)
 		return
 	}
@@ -387,13 +386,13 @@ func (h *Handler) rekapXLSX(w http.ResponseWriter, r *http.Request) {
 	bulan, _ := bulanDipilih(r.URL.Query().Get("bulan"), now)
 	rk, dariDB, err := h.hitungRekapBulanan(r.Context(), bulan)
 	if err != nil {
-		log.Printf("labkesda: hitung rekap xlsx %s: %v", bulan, err)
+		log.Printf("labkesda: hitung rekap xlsx: %v", err)
 		http.Error(w, "Data rekap belum dapat dimuat dari database. Coba lagi.", http.StatusInternalServerError)
 		return
 	}
 	data, err := buatRekapLabkesdaXLSX(rk, dariDB)
 	if err != nil {
-		log.Printf("labkesda: buat xlsx rekap %s: %v", bulan, err)
+		log.Printf("labkesda: buat xlsx rekap: %v", err)
 		http.Error(w, "Berkas Excel belum dapat dibuat. Coba lagi.", http.StatusInternalServerError)
 		return
 	}

@@ -35,6 +35,10 @@ func (auditGagalRekap) Terbaru(_ context.Context, _ string, _ int) ([]audit.Entr
 	return nil, nil
 }
 
+func (auditGagalRekap) TerbaruPeran(_ context.Context, _, _ string, _ int) ([]audit.Entri, error) {
+	return nil, nil
+}
+
 func TestAmanSelLabkesda(t *testing.T) {
 	kasus := []struct{ in, want string }{
 		{"", ""},
