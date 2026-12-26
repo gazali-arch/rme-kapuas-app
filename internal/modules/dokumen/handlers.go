@@ -30,6 +30,10 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	// Surat Keterangan Sehat dari CKG berada di bawah /rme/poli/periksa (izin pemeriksaan).
 	mux.HandleFunc("GET /rme/poli/periksa/{vid}/surat-sehat", h.sksPDF)
 	mux.HandleFunc("GET /rme/poli/periksa/{vid}/surat-rujukan", h.rujukanPDF)
+	mux.HandleFunc("GET /rme/poli/periksa/{vid}/resume", h.resumePDF)
+	mux.HandleFunc("POST /rme/poli/{vid}/surat-sakit", h.sakitPDF)
+	// Kuitansi ber-QR berada di bawah /rme/loket (izin loket).
+	mux.HandleFunc("GET /rme/loket/kuitansi/{vid}/pdf", h.kuitansiPDF)
 	// SBBK ber-QR dari GFK berada di bawah /gfk (izin GFK).
 	mux.HandleFunc("GET /gfk/sbbk/pdf", h.sbbkPDF)
 }
@@ -166,4 +170,114 @@ func (h *Handler) rujukanPDF(w http.ResponseWriter, r *http.Request) {
 	d := DataRujukanUntuk(h.Pem.Lk.UnitByID(unit), b, e, h.Pem.Now(), rajal.BolehHIV(sess, adaSesi, b, e))
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisRujukan, d.No)), h.Pem.Pen.PIN(JenisRujukan, d.No)
 	h.kirimPDF(w, r, kembali, "surat_rujukan", "surat-rujukan.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF Surat Rujukan "+d.No, vid)
+}
+
+// kembaliPeriksa adalah halaman periksa tempat tombol dokumen berada.
+func kembaliPeriksa(vid string) string { return "/rme/poli/periksa/" + url.PathEscape(vid) }
+
+func (h *Handler) resumePDF(w http.ResponseWriter, r *http.Request) {
+	vid := r.PathValue("vid")
+	unit := auth.UnitID(r)
+	b, ok := h.Pem.Lk.KunjunganByID(vid)
+	if h.Pem.Rj == nil || !ok || h.Pem.Lk.UnitKunjungan(vid) != unit {
+		http.NotFound(w, r)
+		return
+	}
+	kembali := kembaliPeriksa(vid)
+	e := h.Pem.Rj.Get(vid)
+	if AlasanTanpaSurat(b, e) != "" {
+		http.Redirect(w, r, kembali+"?pdf=syarat", http.StatusSeeOther) // #nosec G710 -- jalur lokal dari ID yang disandikan
+		return
+	}
+	sess, adaSesi := auth.FromContext(r.Context())
+	d := DataResumeUntuk(h.Pem.Lk.UnitByID(unit), b, e, h.Pem.Rj.Addenda(vid), h.Pem.Now(), rajal.BolehHIV(sess, adaSesi, b, e))
+	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisResume, d.No)), h.Pem.Pen.PIN(JenisResume, d.No)
+	h.kirimPDF(w, r, kembali, "resume_medis", "resume-medis.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF Resume Medis "+d.No, vid)
+}
+
+// sakitPDF menerbitkan (POST) atau menampilkan ulang surat sakit. Kiriman ulang untuk kunjungan yang sudah punya surat
+// mengembalikan surat yang sama; isian formulir diabaikan.
+func (h *Handler) sakitPDF(w http.ResponseWriter, r *http.Request) {
+	vid := r.PathValue("vid")
+	unit := auth.UnitID(r)
+	b, ok := h.Pem.Lk.KunjunganByID(vid)
+	if h.Pem.Rj == nil || h.Pem.Sakit == nil || !ok || h.Pem.Lk.UnitKunjungan(vid) != unit {
+		http.NotFound(w, r)
+		return
+	}
+	sess, adaSesi := auth.FromContext(r.Context())
+	if !adaSesi || !PeranPenerbitSakit[sess.Aktif.Peran] {
+		http.Error(w, "Surat Keterangan Sakit hanya diterbitkan dokter atau dokter gigi.", http.StatusForbidden)
+		return
+	}
+	kembali := kembaliPeriksa(vid)
+	alihkan := func(alasan string) {
+		http.Redirect(w, r, kembali+"?pdf="+alasan, http.StatusSeeOther) // #nosec G710 -- jalur lokal dari ID yang disandikan
+	}
+	e := h.Pem.Rj.Get(vid)
+	if AlasanTanpaSurat(b, e) != "" {
+		alihkan("syarat")
+		return
+	}
+	if !h.Mesin.Tersedia() { // jangan menghabiskan nomor bila PDF tidak dapat dibuat
+		alihkan("tidak")
+		return
+	}
+	u := h.Pem.Lk.UnitByID(unit)
+	sk, ada := h.Pem.Sakit.Get(vid)
+	if !ada {
+		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+		if err := r.ParseForm(); err != nil {
+			tolakSakit(w, "Isian surat sakit tidak terbaca.")
+			return
+		}
+		f, err := ParseFormSakit(r.PostFormValue("lama"), r.PostFormValue("mulai"), r.PostFormValue("cantum"), b.K.Daftar)
+		if err != nil {
+			tolakSakit(w, strings.TrimPrefix(err.Error(), ErrSakitSyarat.Error()+": ")+".")
+			return
+		}
+		if f.CantumDx && DxSensitifSurat(b, e) {
+			tolakSakit(w, "Diagnosis tidak boleh dicantumkan pada surat sakit untuk kunjungan ini. Terbitkan tanpa mencentang diagnosis.")
+			return
+		}
+		var baru bool
+		sk, baru, err = h.Pem.Sakit.Terbitkan(r.Context(), u, b, f, Dokter{ID: sess.UserID, Nama: sess.Nama, Peran: sess.Aktif.Peran})
+		if err != nil {
+			log.Printf("terbitkan surat sakit: %v", err)
+			alihkan("gagal")
+			return
+		}
+		if baru {
+			// Penerbitan dicatat terpisah dari cetak: nomor sudah terpakai walau render PDF sesudahnya gagal.
+			h.Pem.Lk.Catat(sess.Pelaku(auth.UnitID(r)), "CREATE surat sakit "+sk.Nomor, vid)
+		}
+	}
+	d := DataSakit(u, b, e, sk, h.Pem.Now())
+	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisSuratSakit, d.No)), h.Pem.Pen.PIN(JenisSuratSakit, d.No)
+	h.kirimPDF(w, r, kembali, "surat_sakit", "surat-keterangan-sakit.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF Surat Keterangan Sakit "+d.No, vid)
+}
+
+// tolakSakit menjawab isian surat sakit yang ditolak. Formulir terbuka di tab baru, jadi jawabannya halaman teks
+// tersendiri; tidak ada nomor yang terpakai.
+func tolakSakit(w http.ResponseWriter, pesan string) {
+	http.Error(w, "Surat Keterangan Sakit belum diterbitkan. "+pesan+" Tutup tab ini dan perbaiki isian.", http.StatusUnprocessableEntity)
+}
+
+func (h *Handler) kuitansiPDF(w http.ResponseWriter, r *http.Request) {
+	vid := r.PathValue("vid")
+	unit := auth.UnitID(r)
+	b, ok := h.Pem.Lk.KunjunganByID(vid)
+	if !ok || h.Pem.Lk.UnitKunjungan(vid) != unit {
+		http.NotFound(w, r)
+		return
+	}
+	kembali := "/rme/loket/kuitansi/" + url.PathEscape(vid)
+	if !BisaKuitansi(b) {
+		http.NotFound(w, r)
+		return
+	}
+	b = h.Pem.Lk.Tampilkan(b)
+	d := DataKuitansiDari(h.Pem.Lk.UnitByID(unit), b, h.Pem.Now())
+	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisKuitansi, d.No)), h.Pem.Pen.PIN(JenisKuitansi, d.No)
+	h.kirimPDF(w, r, kembali, "kuitansi", "kuitansi.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF Kuitansi "+d.No, vid)
 }
