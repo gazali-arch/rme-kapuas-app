@@ -62,6 +62,8 @@ type Handler struct {
 	// database belum tersambung). Disk dan DiskPath dapat diganti untuk uji; bawaan membaca volume "/".
 	// Konfig menyimpan konfigurasi berversi (nil: layar konfigurasi hanya menampilkan katalog jenis).
 	Konfig *konfigurasi.Store
+	// Jejak membaca jejak aksi peran dinkes_bidang untuk layar /dinkes/jejak (nil: layar menampilkan pesan tersambung belum).
+	Jejak SumberJejak
 	// Brankas menyimpan arsip administrasi (nil: layar brankas tidak tersedia).
 	Brankas *brankas.Store
 	// Pantauan menyediakan agregat W2 dan SPM per Puskesmas; Peta menyediakan bentuk 17 kecamatan (nil: tanpa peta).
@@ -101,6 +103,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+Awalan+"/brankas/{id}/batal", h.brankasBatal)
 	mux.HandleFunc("GET "+Awalan+"/konfigurasi", h.konfigurasi)
 	mux.HandleFunc("POST "+Awalan+"/konfigurasi", h.konfigurasiUbah)
+	mux.HandleFunc("GET "+Awalan+"/jejak", h.jejak)
 	mux.HandleFunc("GET "+Awalan+"/sistem", h.sistem)
 	mux.HandleFunc("POST "+Awalan+"/sistem/uji-restore", h.ujiRestore)
 }
@@ -144,6 +147,11 @@ type page struct {
 	AmbangLambat            float64
 	Hari                    string
 
+	// Jejak A-Dinkes.
+	Jejak         []BarisJejak
+	AksiFilter    string
+	FilterDitolak bool
+
 	// Konfigurasi berversi.
 	Konf     *halamanKonfigurasi
 	Brk      *halamanBrankas
@@ -178,9 +186,17 @@ func (h *Handler) render(w http.ResponseWriter, nama string, p page) {
 
 // catat mencatat pembukaan layar ke jejak aktivitas dengan peran aktif (AGENTS 3.5).
 // Target dipotong ke 200 rune karena dapat memuat input pengguna.
-func (h *Handler) catat(r *http.Request, aksi, target string) {
+//
+// FacilityID dikosongkan secara eksplisit (lingkup kabupaten): aksi /dinkes tidak membaca data satu Puskesmas, dan
+// cookie rme-unit tidak boleh menentukan unit jejak. Aksi untuk satu unit memakai catatUnit.
+func (h *Handler) catat(r *http.Request, aksi, target string) { h.catatUnit(r, "", aksi, target) }
+
+// catatUnit mencatat jejak untuk satu Puskesmas (unitID, bukan cookie); unitID kosong berarti lingkup kabupaten.
+func (h *Handler) catatUnit(r *http.Request, unitID, aksi, target string) {
 	target = potongRune(target, MaksTargetAudit)
-	h.lk.Catat(auth.PelakuDari(r, "dinkes_bidang"), aksi, target)
+	oleh := auth.PelakuDari(r, "dinkes_bidang")
+	oleh.FacilityID = unitID
+	h.lk.Catat(oleh, aksi, target)
 }
 
 func (h *Handler) beranda(w http.ResponseWriter, r *http.Request) {

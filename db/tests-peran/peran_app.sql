@@ -44,6 +44,14 @@ BEGIN
         END IF;
     END LOOP;
     IF has_table_privilege('rme_app', 'audit_logs', 'UPDATE') THEN RAISE EXCEPTION 'rme_app boleh UPDATE audit_logs'; END IF;
+    -- Kode pasang TOTP: aplikasi membaca, menandai terpakai, dan menghitung salah (UPDATE); `akun` menerbitkan (INSERT). Tanpa DELETE/TRUNCATE.
+    IF has_table_privilege('rme_app', 'totp_kode_pasang', 'DELETE') OR has_table_privilege('rme_app', 'totp_kode_pasang', 'TRUNCATE') THEN
+        RAISE EXCEPTION 'rme_app memiliki DELETE/TRUNCATE pada totp_kode_pasang';
+    END IF;
+    IF NOT (has_table_privilege('rme_app', 'totp_kode_pasang', 'SELECT') AND has_table_privilege('rme_app', 'totp_kode_pasang', 'INSERT')
+            AND has_table_privilege('rme_app', 'totp_kode_pasang', 'UPDATE')) THEN
+        RAISE EXCEPTION 'rme_app tidak punya SELECT/INSERT/UPDATE pada totp_kode_pasang';
+    END IF;
     IF NOT has_table_privilege('rme_app', 'audit_logs', 'INSERT') THEN RAISE EXCEPTION 'rme_app tidak boleh INSERT audit_logs'; END IF;
     IF NOT has_table_privilege('rme_app', 'sesi', 'DELETE') THEN RAISE EXCEPTION 'rme_app tidak boleh DELETE sesi'; END IF;
     IF NOT has_table_privilege('rme_app', 'user_recovery_codes', 'DELETE') THEN RAISE EXCEPTION 'rme_app tidak boleh DELETE user_recovery_codes'; END IF;

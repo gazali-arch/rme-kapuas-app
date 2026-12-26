@@ -52,3 +52,7 @@ func TestKlaimGagalTertutupBilaJejakGagal(t *testing.T) {
 		}
 	}
 }
+
+func (pencatatGagal) TerbaruPeran(context.Context, string, string, int) ([]audit.Entri, error) {
+	return nil, nil
+}

@@ -720,6 +720,21 @@
   {{if eq .PDF "tidak"}}<p class="form-note warn" role="alert">PDF resmi belum dapat dibuat di server ini (program Typst belum terpasang).</p>{{else if eq .PDF "gagal"}}<p class="form-note warn" role="alert">PDF resmi belum berhasil dibuat. Coba lagi; bila tetap gagal, laporkan ke Admin.</p>{{else if eq .PDF "syarat"}}<p class="form-note warn" role="alert">Surat Rujukan diterbitkan dari pemeriksaan yang selesai dan ditandatangani dokter, dengan tindak lanjut Rujuk ke FKRTL dan tujuan rujukan terisi.</p>{{end}}
   {{if .NoRujukan}}<p class="row-actions"><a class="btn btn-primary" href="/rme/poli/periksa/{{.B.K.ID}}/surat-rujukan">{{icon "file-text"}} Unduh Surat Rujukan (PDF ber-QR)</a> <span class="muted small">No. <span class="mono">{{.NoRujukan}}</span></span></p>
   {{else if and .Kunci (eq (index .F "rtl") "Rujuk ke FKRTL")}}<p class="muted small">Surat Rujukan diterbitkan bila pemeriksaan ditandatangani dokter dan tujuan rujukan terisi.</p>{{end}}
+  {{if and .Kunci (ne .B.K.Jenis "CKG") (ne .B.K.Jenis "Sehat")}}
+  <section class="card" id="dokumen-cetak" aria-labelledby="h-dokumen-cetak">
+    <h3 id="h-dokumen-cetak">Dokumen cetak (PDF ber-QR)</h3>
+    <p class="row-actions"><a class="btn btn-outline" href="/rme/poli/periksa/{{.B.K.ID}}/resume">{{icon "file-text"}} Unduh Resume Medis (PDF ber-QR)</a></p>
+    {{if or (eq .PeranAktif "dokter") (eq .PeranAktif "dokter_gigi")}}
+    <form method="post" action="/rme/poli/{{.B.K.ID}}/surat-sakit" class="form-grid" target="_blank">
+      <div><label class="form-label" for="sakit_lama">Lama istirahat (hari, 1 sampai 14)</label><input class="form-input" id="sakit_lama" name="lama" type="number" min="1" max="14" step="1" required></div>
+      <div><label class="form-label" for="sakit_mulai">Mulai istirahat</label><input class="form-input" id="sakit_mulai" name="mulai" type="date" value="{{.B.K.Tanggal}}" min="{{.B.K.Tanggal}}" required></div>
+      <div class="wide"><label><input type="checkbox" name="cantum" value="1"> Cantumkan diagnosis atas permintaan pasien (tidak tersedia untuk diagnosis sensitif)</label></div>
+      <div class="wide"><button class="btn btn-primary" type="submit">{{icon "file-text"}} Terbitkan / unduh Surat Keterangan Sakit</button>
+        <span class="muted small">Satu surat per kunjungan; unduhan berikutnya menampilkan surat yang sama.</span></div>
+    </form>
+    {{end}}
+  </section>
+  {{end}}
   {{if and .Unit.Ranap (not .B.K.TitikLayanan)}}{{if eq (index .F "rtl") "Rujuk ke rawat inap"}}<p class="form-note ok" role="status">{{icon "hospital"}} Pasien ini menunggu diterima di Rawat Inap. <a class="btn btn-primary btn-sm" href="/rme/igd?tab=ranap">Buka Rawat Inap untuk menerima pasien</a></p>{{else}}<p class="muted small">Untuk merawat inap pasien: pilih rencana tindak lanjut <strong>Rujuk ke rawat inap</strong>, lalu buka <a href="/rme/igd?tab=ranap">Rawat Inap</a> dan klik <strong>Terima di rawat inap</strong>.</p>{{end}}{{end}}
   {{with .SMPK}}
   <section class="konsil-sistem" id="smpk" aria-labelledby="h-smpk">
