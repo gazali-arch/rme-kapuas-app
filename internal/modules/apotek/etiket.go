@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 )
 
 // VersiEtiket adalah versi template etiket obat baku (templates/thermal/etiket_obat.html).
@@ -67,13 +69,16 @@ func (h *Handler) susunEtiket(baris []BarisSerah, sudahSerah bool) []Etiket {
 		if b.TanpaJumlah() || b.BahanRacik { // bahan racikan tidak berlabel sendiri; etiketnya milik racikan
 			continue
 		}
+		if b.Racikan && sudahSerah && b.Diberi == 0 && !b.TebusLuar { // racikan tidak jadi dibuat (stok bahan kurang)
+			continue
+		}
 		x := Etiket{Nama: b.Nama, Dosis: b.Dosis, Aturan: b.Aturan, Jumlah: b.Diberi}
 		if !sudahSerah || b.TebusLuar {
 			x.Jumlah = b.Diminta
 		}
 		x.TebusLuar = b.TebusLuar
 		if b.Racikan {
-			x.Satuan, x.Luar = strings.ToLower(strings.TrimPrefix(b.Bentuk, "Racikan ")), b.Bentuk == "Racikan pot"
+			x.Satuan, x.Luar = rajal.SatuanRacikan(b.Bentuk)
 		} else if o, ok := h.s.rj.Cat.Obat(b.KFA); ok {
 			x.Satuan, x.Luar = strings.ToLower(o.Satuan), ObatLuar(o.Bentuk)
 		}

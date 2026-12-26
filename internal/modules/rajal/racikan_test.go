@@ -19,7 +19,7 @@ func racikDTD(jumlah int, bahan ...rajal.BahanRacik) rajal.Resep {
 }
 
 func bahanDTD(nama, dosis, kuat string) rajal.BahanRacik {
-	return rajal.BahanRacik{Kfa: kfaParasetamol, Nama: nama, DosisPerJadi: dosis, KekuatanSediaan: kuat, SatuanKekuatan: "mg"}
+	return rajal.BahanRacik{Kfa: kfaParasetamol, Nama: nama, DosisPerJadi: dosis, SatuanDosis: "mg", KekuatanSediaan: kuat, SatuanKekuatan: "mg"}
 }
 
 // Contoh resmi Playbook Pelayanan Kefarmasian: 125 mg per kapsul x 20 kapsul dari tablet 500 mg = 5 tablet.
@@ -147,45 +147,45 @@ func masukan(bahan ...rajal.MasukanBahan) rajal.MasukanRacikan {
 func TestBangunRacikanDariKatalog(t *testing.T) {
 	c := katalog(t)
 	r, err := c.BangunRacikan(masukan(
-		rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "125", KekuatanSediaan: "500", SatuanKekuatan: "mg"},
-		rajal.MasukanBahan{Obat: "Chlorphenamine Maleate 4 mg Tablet", DosisPerJadi: "2", KekuatanSediaan: "4", SatuanKekuatan: "mg"},
+		rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "125", SatuanDosis: "mg", KekuatanSediaan: "500", SatuanKekuatan: "mg"},
+		rajal.MasukanBahan{Obat: "Chlorphenamine Maleate 4 mg Tablet", DosisPerJadi: "2", SatuanDosis: "mg", KekuatanSediaan: "4", SatuanKekuatan: "mg"},
 	))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Kfa != "" || r.Jumlah != 20 || r.Racikan == nil || len(r.Racikan.Bahan) != 2 {
+	if r.Kfa != "" || r.Bentuk != "Racikan kapsul" || r.Jumlah != 20 || r.Racikan == nil || len(r.Racikan.Bahan) != 2 {
 		t.Fatalf("resep = %+v", r)
 	}
 	if r.Racikan.Bahan[0].Kfa != kfaParasetamol || r.Racikan.Bahan[1].Kfa != kfaCTM {
 		t.Errorf("kode bahan dari katalog: %+v", r.Racikan.Bahan)
 	}
-	if !strings.HasPrefix(r.Nama, "Racikan kapsul: Paracetamol") || !strings.Contains(r.Nama, " + Chlorphenamine") || r.Bentuk != "Racikan kapsul" {
+	if !strings.HasPrefix(r.Nama, "Racikan kapsul: Paracetamol") || !strings.Contains(r.Nama, " + Chlorphenamine") {
 		t.Errorf("nama = %q bentuk = %q", r.Nama, r.Bentuk)
 	}
-	if got := r.RingkasBahan(); len(got) != 2 || !strings.Contains(got[0], "5 sediaan") || !strings.Contains(got[1], "10 sediaan") {
+	if got := r.RingkasBahan(); len(got) != 2 || !strings.Contains(got[0], ": 5 sediaan") || !strings.Contains(got[1], ": 10 sediaan") || !strings.Contains(got[0], "dosis 125 mg per satuan jadi x 20, kekuatan sediaan 500 mg") {
 		t.Errorf("ringkas = %v", got)
 	}
 
 	for ket, m := range map[string]rajal.MasukanRacikan{
 		"tanpa bahan":         masukan(),
-		"obat tak dikenal":    masukan(rajal.MasukanBahan{Obat: "zzzzqq", DosisPerJadi: "1", KekuatanSediaan: "1", SatuanKekuatan: "mg"}),
-		"obat terlalu pendek": masukan(rajal.MasukanBahan{Obat: "pa", DosisPerJadi: "1", KekuatanSediaan: "1", SatuanKekuatan: "mg"}),
-		"nama ambigu":         masukan(rajal.MasukanBahan{Obat: "Tablet", DosisPerJadi: "1", KekuatanSediaan: "1", SatuanKekuatan: "mg"}),
+		"obat tak dikenal":    masukan(rajal.MasukanBahan{Obat: "zzzzqq", DosisPerJadi: "1", SatuanDosis: "mg", KekuatanSediaan: "1", SatuanKekuatan: "mg"}),
+		"obat terlalu pendek": masukan(rajal.MasukanBahan{Obat: "pa", DosisPerJadi: "1", SatuanDosis: "mg", KekuatanSediaan: "1", SatuanKekuatan: "mg"}),
+		"nama ambigu":         masukan(rajal.MasukanBahan{Obat: "Tablet", DosisPerJadi: "1", SatuanDosis: "mg", KekuatanSediaan: "1", SatuanKekuatan: "mg"}),
 		"obat ganda": masukan(
-			rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "1", KekuatanSediaan: "1", SatuanKekuatan: "mg"},
-			rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "1", KekuatanSediaan: "1", SatuanKekuatan: "mg"}),
-		"dosis rusak": masukan(rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "1e9", KekuatanSediaan: "1", SatuanKekuatan: "mg"}),
+			rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "1", SatuanDosis: "mg", KekuatanSediaan: "1", SatuanKekuatan: "mg"},
+			rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "1", SatuanDosis: "mg", KekuatanSediaan: "1", SatuanKekuatan: "mg"}),
+		"dosis rusak": masukan(rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "1e9", SatuanDosis: "mg", KekuatanSediaan: "1", SatuanKekuatan: "mg"}),
 	} {
 		if _, err := c.BangunRacikan(m); err == nil {
 			t.Errorf("%s: harus ditolak", ket)
 		}
 	}
-	m := masukan(rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "1", KekuatanSediaan: "1", SatuanKekuatan: "mg"})
+	m := masukan(rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "1", SatuanDosis: "mg", KekuatanSediaan: "1", SatuanKekuatan: "mg"})
 	m.Bentuk = "tablet"
 	if _, err := c.BangunRacikan(m); err == nil {
 		t.Error("bentuk tidak dikenal harus ditolak")
 	}
-	m = masukan(rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "1", KekuatanSediaan: "1", SatuanKekuatan: "mg"})
+	m = masukan(rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "1", SatuanDosis: "mg", KekuatanSediaan: "1", SatuanKekuatan: "mg"})
 	m.Jenis = "lain"
 	if _, err := c.BangunRacikan(m); err == nil {
 		t.Error("jenis tidak dikenal harus ditolak")
@@ -198,7 +198,7 @@ func TestBangunRacikanDariKatalog(t *testing.T) {
 		t.Errorf("terlalu banyak bahan: %v", err)
 	}
 	// Nama bahan dari formulir tidak dipercaya: nama selalu dari katalog.
-	r, err = c.BangunRacikan(masukan(rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "125", KekuatanSediaan: "500", SatuanKekuatan: "mg"}))
+	r, err = c.BangunRacikan(masukan(rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "125", SatuanDosis: "mg", KekuatanSediaan: "500", SatuanKekuatan: "mg"}))
 	if err != nil || r.Racikan.Bahan[0].Nama != "Paracetamol 500 mg Tablet" {
 		t.Errorf("nama dari katalog: %+v %v", r.Racikan, err)
 	}
@@ -210,7 +210,7 @@ func TestStoreRacikan(t *testing.T) {
 	const vid = "V-0001"
 	dok := pelakuUji("dokter", "u-1")
 	per := pelakuUji("perawat", "u-p")
-	m := masukan(rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "125", KekuatanSediaan: "500", SatuanKekuatan: "mg"})
+	m := masukan(rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "125", SatuanDosis: "mg", KekuatanSediaan: "500", SatuanKekuatan: "mg"})
 	if err := s.TambahRacikanJaga(vid, m, dok, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -236,7 +236,7 @@ func TestStoreRacikan(t *testing.T) {
 		t.Errorf("jumlah berubah walau ditolak: %d", got)
 	}
 	// Narkotika: ubah jumlah menjadi ganjil membuat kebutuhan pecahan, harus ditolak.
-	mn := masukan(rajal.MasukanBahan{Obat: kfaCTM, Narkotika: true, DosisPerJadi: "2", KekuatanSediaan: "4", SatuanKekuatan: "mg"})
+	mn := masukan(rajal.MasukanBahan{Obat: kfaCTM, Narkotika: true, DosisPerJadi: "2", SatuanDosis: "mg", KekuatanSediaan: "4", SatuanKekuatan: "mg"})
 	if err := s.TambahRacikanJaga(vid, mn, dok, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -290,7 +290,7 @@ func TestStoreRacikan(t *testing.T) {
 func TestRacikanKelengkapanDanAlergi(t *testing.T) {
 	c := katalog(t)
 	r, err := c.BangunRacikan(rajal.MasukanRacikan{Jenis: rajal.RacikanDTD, Bentuk: "kapsul", Jumlah: 10,
-		Bahan: []rajal.MasukanBahan{{Obat: kfaParasetamol, DosisPerJadi: "125", KekuatanSediaan: "500", SatuanKekuatan: "mg"}}})
+		Bahan: []rajal.MasukanBahan{{Obat: kfaParasetamol, DosisPerJadi: "125", SatuanDosis: "mg", KekuatanSediaan: "500", SatuanKekuatan: "mg"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -301,5 +301,98 @@ func TestRacikanKelengkapanDanAlergi(t *testing.T) {
 	w := rajal.PeringatanAlergiObat([]rajal.Resep{r}, "paracetamol")
 	if len(w) != 2 {
 		t.Errorf("alergi pada nama racikan: %+v", w)
+	}
+}
+
+// Satuan dosis dan kekuatan sediaan boleh berbeda; hitungan mengonversi (kesalahan 1000 kali tidak terjadi diam-diam).
+func TestHitungRacikanKonversiSatuan(t *testing.T) {
+	for _, tc := range []struct {
+		ket, dosis, sd, kuat, sk string
+		jumlah                   int
+		tepat                    string
+	}{
+		{"gram ke miligram", "0,5", "g", "500", "mg", 10, "10"},
+		{"miligram ke gram", "500", "mg", "0,5", "g", 10, "10"},
+		{"mikrogram ke miligram", "250", "mcg", "0,25", "mg", 4, "4"},
+		{"satuan sama", "125", "mg", "500", "mg", 20, "5"},
+	} {
+		b := rajal.BahanRacik{Kfa: kfaParasetamol, Nama: "P", DosisPerJadi: tc.dosis, SatuanDosis: tc.sd, KekuatanSediaan: tc.kuat, SatuanKekuatan: tc.sk}
+		kb, err := racikDTD(tc.jumlah, b).Hitung()
+		if err != nil || kb[0].Tepat != tc.tepat {
+			t.Errorf("%s: %+v %v, want %s", tc.ket, kb, err, tc.tepat)
+		}
+	}
+	b := bahanDTD("P", "125", "500")
+	b.SatuanDosis = ""
+	if _, err := racikDTD(10, b).Hitung(); err == nil || !strings.Contains(err.Error(), "satuan dosis") {
+		t.Errorf("tanpa satuan dosis: %v", err)
+	}
+}
+
+// "1.000" bisa berarti seribu atau satu: ditolak, bukan ditebak.
+func TestHitungRacikanTitikAmbigu(t *testing.T) {
+	for _, dosis := range []string{"1.000", "0.125", "12.345"} {
+		_, err := racikDTD(10, bahanDTD("P", dosis, "500")).Hitung()
+		if err == nil || !strings.Contains(err.Error(), "ribuan") {
+			t.Errorf("%q harus ditolak sebagai ambigu: %v", dosis, err)
+		}
+	}
+	for dosis, tepat := range map[string]string{"7.5": "0,15", "0,125": "0,0025", "250": "5", "1.25": "0,025"} {
+		kb, err := racikDTD(10, bahanDTD("P", dosis, "500")).Hitung()
+		if err != nil || kb[0].Tepat != tepat {
+			t.Errorf("%q: %+v %v, want %s", dosis, kb, err, tepat)
+		}
+	}
+}
+
+// Setiap racikan punya kunci unik (RACIK-n) sehingga peringatan per obat tidak bertabrakan, dan kunci tidak dipakai ulang.
+func TestRacikanKunciUnikDanPeringatanAlergi(t *testing.T) {
+	_, s := stores(t)
+	const vid = "V-0001"
+	dok := pelakuUji("dokter", "u-1")
+	m := masukan(rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "125", SatuanDosis: "mg", KekuatanSediaan: "500", SatuanKekuatan: "mg"})
+	m2 := masukan(rajal.MasukanBahan{Obat: kfaCTM, DosisPerJadi: "2", SatuanDosis: "mg", KekuatanSediaan: "4", SatuanKekuatan: "mg"})
+	for _, x := range []rajal.MasukanRacikan{m, m2} {
+		if err := s.TambahRacikanJaga(vid, x, dok, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := s.Get(vid).Resep
+	if r[0].Kfa != "RACIK-1" || r[1].Kfa != "RACIK-2" {
+		t.Fatalf("kunci = %q %q", r[0].Kfa, r[1].Kfa)
+	}
+	// Alergi paracetamol hanya mengenai racikan pertama; kode peringatan tidak bertabrakan.
+	w := rajal.PeringatanAlergiObat(r, "paracetamol")
+	cocok := 0
+	for _, p := range w {
+		if strings.HasPrefix(p.Kode, "alergi-cocok-") {
+			cocok++
+			if p.Kode != "alergi-cocok-RACIK-1" {
+				t.Errorf("kode = %q", p.Kode)
+			}
+		}
+	}
+	if cocok != 1 {
+		t.Errorf("peringatan cocok = %d, want 1 (hanya racikan yang memuat paracetamol)", cocok)
+	}
+	// Hapus yang pertama lalu tambah: kunci bebas dipakai lagi, tidak ada duplikat.
+	if err := s.HapusResepJaga(vid, 0, dok, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.TambahRacikanJaga(vid, m, dok, nil); err != nil {
+		t.Fatal(err)
+	}
+	r = s.Get(vid).Resep
+	if len(r) != 2 || r[0].Kfa == r[1].Kfa {
+		t.Errorf("kunci setelah hapus dan tambah: %q %q", r[0].Kfa, r[1].Kfa)
+	}
+}
+
+// Kunjungan yang tidak dikenal ditolak; Pustu ditolak di tingkat Store (bukan hanya handler).
+func TestTambahRacikanKunjunganTidakDikenal(t *testing.T) {
+	_, s := stores(t)
+	m := masukan(rajal.MasukanBahan{Obat: kfaParasetamol, DosisPerJadi: "125", SatuanDosis: "mg", KekuatanSediaan: "500", SatuanKekuatan: "mg"})
+	if err := s.TambahRacikanJaga("V-9999", m, pelakuUji("dokter", "u-1"), nil); err == nil {
+		t.Error("kunjungan tidak dikenal harus ditolak")
 	}
 }

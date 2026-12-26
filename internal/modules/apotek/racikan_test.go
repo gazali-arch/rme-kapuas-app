@@ -41,7 +41,7 @@ func totalKFA(s *Store, kfa string) int {
 }
 
 func racikNonDTD(kfa, jumlahSediaan string, jadi int) rajal.Resep {
-	return rajal.Resep{Nama: "Racikan kapsul: Uji", Bentuk: "Racikan kapsul", Dosis: "3 x 1", Aturan: "Sesudah makan", Jumlah: jadi,
+	return rajal.Resep{Nama: "Racikan kapsul: Uji", Bentuk: rajal.BentukResepRacikan("kapsul"), Dosis: "3 x 1", Aturan: "Sesudah makan", Jumlah: jadi,
 		Racikan: &rajal.Racikan{Jenis: rajal.RacikanNonDTD, Bentuk: "kapsul",
 			Bahan: []rajal.BahanRacik{{Kfa: kfa, Nama: "Bahan Uji", JumlahSediaan: jumlahSediaan}}}}
 }
@@ -84,23 +84,40 @@ func TestSerahkanRacikanMemotongStokBahan(t *testing.T) {
 	}
 }
 
-// Kekurangan stok bahan tampil pada baris bahan (bukan induk) dan stok yang sama tidak dipakai dua kali.
-func TestRencanaRacikanStokKurang(t *testing.T) {
+// Racikan semua-atau-tidak: bila stok satu bahan kurang, tidak ada bahan yang dipotong, induk tercatat Diberi 0, dan
+// stok yang tadi dicoba ambil tersedia lagi bagi baris resep berikutnya.
+func TestRencanaRacikanStokKurangSemuaAtauTidak(t *testing.T) {
 	s, _, kfa := tokoRacikan(t)
 	awal := totalKFA(s, kfa)
-	habis := racikNonDTD(kfa, strconv.Itoa(awal), 10) // memakai seluruh stok yang ada
-	r := s.Rencana("pkm-mantangai", []rajal.Resep{habis, racikNonDTD(kfa, "3", 10)})
-	if len(r) != 4 {
-		t.Fatalf("baris = %d, want 4", len(r))
+	kurang := racikNonDTD(kfa, strconv.Itoa(awal+3), 10) // butuh 3 lebih banyak dari stok
+	r := s.Rencana("pkm-mantangai", []rajal.Resep{kurang, {Kfa: kfa, Nama: "biasa", Jumlah: awal}})
+	if len(r) != 3 {
+		t.Fatalf("baris = %d, want 3", len(r))
 	}
-	if r[1].Diberi != awal || r[1].Kurang() != 0 {
-		t.Errorf("bahan pertama = %+v", r[1])
+	if r[0].Diberi != 0 || r[0].Kurang() != 10 {
+		t.Errorf("induk = %+v, want Diberi 0 dan kurang 10", r[0])
 	}
-	if r[3].Diberi != 0 || r[3].Kurang() != 3 {
-		t.Errorf("bahan kedua = %+v, want kurang 3", r[3])
+	if r[1].Diberi != 0 || len(r[1].Alokasi) != 0 || r[1].Kurang() != 3 || r[1].KurangBahan != 3 {
+		t.Errorf("bahan = %+v, want tanpa alokasi dan kurang 3", r[1])
 	}
-	if r[0].Kurang() != 0 || r[2].Kurang() != 0 {
-		t.Error("baris induk tidak melaporkan kekurangan")
+	if r[2].Diberi != awal || r[2].Kurang() != 0 {
+		t.Errorf("baris biasa sesudahnya = %+v, want seluruh stok (%d) masih tersedia", r[2], awal)
+	}
+	// Dua bahan: satu cukup, satu kurang. Yang cukup pun tidak dipotong.
+	lain := racikNonDTD(kfa, "2", 10)
+	lain.Racikan.Bahan = append(lain.Racikan.Bahan, rajal.BahanRacik{Kfa: "00000000", Nama: "Tidak ada stok", JumlahSediaan: "1"})
+	r = s.Rencana("pkm-mantangai", []rajal.Resep{lain})
+	if len(r) != 3 || r[1].Diberi != 0 || len(r[1].Alokasi) != 0 || r[1].Kurang() != 0 || r[2].Kurang() != 1 || r[0].Kurang() != 10 {
+		t.Errorf("rencana = %+v", r)
+	}
+	// Penyerahan: stok utuh.
+	q := Permintaan{Unit: "pkm-mantangai", VID: "V-KURANG", Resep: []rajal.Resep{lain},
+		Telaah: []string{"administratif", "farmasetik", "klinis"}, Penerima: "Pasien sendiri", Nama: "Apt. Contoh J"}
+	if _, err := s.Serahkan(context.Background(), q, audit.Sebagai("apoteker_unit")); err != nil {
+		t.Fatal(err)
+	}
+	if totalKFA(s, kfa) != awal {
+		t.Error("stok terpotong untuk racikan yang tidak bisa dibuat")
 	}
 }
 
@@ -138,7 +155,7 @@ func TestRencanaRacikanTebusLuar(t *testing.T) {
 func TestEtiketRacikanSatuLabel(t *testing.T) {
 	s, h, kfa := tokoRacikan(t)
 	pot := racikNonDTD(kfa, "2", 1)
-	pot.Bentuk = "Racikan pot"
+	pot.Bentuk = rajal.BentukResepRacikan("pot")
 	pot.Racikan.Bentuk = "pot"
 	baris := s.Rencana("pkm-mantangai", []rajal.Resep{racikNonDTD(kfa, "7,5", 20), pot})
 	et := h.susunEtiket(baris, false)
@@ -150,5 +167,10 @@ func TestEtiketRacikanSatuLabel(t *testing.T) {
 	}
 	if et[1].Satuan != "pot" || !et[1].Luar {
 		t.Errorf("etiket pot = %+v", et[1])
+	}
+	// Setelah diserahkan, racikan yang tidak jadi dibuat tidak dicetak.
+	gagal := racikNonDTD(kfa, strconv.Itoa(totalKFA(s, kfa)+1), 5)
+	for _, x := range h.susunEtiket(s.Rencana("pkm-mantangai", []rajal.Resep{gagal}), true) {
+		t.Errorf("etiket untuk racikan yang tidak jadi: %+v", x)
 	}
 }

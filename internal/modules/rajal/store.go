@@ -73,7 +73,7 @@ type Resep struct {
 	// TebusLuar: stok kosong, pasien menebus obat di luar. Baris ini tidak memotong stok Apotek dan tidak masuk usulan
 	// tagihan obat, tetapi tetap tampil di resep dan etiket dengan keterangan "tebus di luar".
 	TebusLuar bool `json:"tebus_luar,omitempty"`
-	// Racikan: resep racikan (puyer, kapsul, atau salep). Kfa kosong; bahan-bahannya memuat kode KFA masing-masing.
+	// Racikan: resep racikan (puyer, kapsul, atau salep). Kfa berisi kunci RACIK-n (bukan kode KFA); bahan-bahannya memuat kode KFA masing-masing.
 	// Jumlah adalah jumlah satuan jadi (kapsul, bungkus, atau pot). Lihat racikan.go.
 	Racikan *Racikan `json:"racikan,omitempty"`
 }
@@ -426,6 +426,13 @@ func (s *Store) TambahResepJaga(vid, kfa string, oleh audit.Pelaku, izin IzinHIV
 // disimpan, sehingga racikan yang kebutuhan bahannya tidak sah tidak pernah masuk resep. Penjagaan HIV sama dengan
 // TambahResepJaga. Audit mencatat aksi dan kunjungan saja, tanpa kode atau nama obat.
 func (s *Store) TambahRacikanJaga(vid string, m MasukanRacikan, oleh audit.Pelaku, izin IzinHIV) error {
+	row, ok := s.Lk.KunjunganByID(vid)
+	if !ok {
+		return errors.New("kunjungan tidak ditemukan")
+	}
+	if row.K.TitikLayanan != "" {
+		return errors.New("resep racikan tidak tersedia di Pustu")
+	}
 	return s.edit(vid, oleh, "CREATE resep racikan", func(e *Encounter) error {
 		if resepTertutup(*e, izin) {
 			return ErrHIVTertutup
@@ -434,9 +441,28 @@ func (s *Store) TambahRacikanJaga(vid string, m MasukanRacikan, oleh audit.Pelak
 		if err != nil {
 			return err
 		}
+		r.Kfa = kunciRacikan(e.Resep)
 		e.Resep = append(e.Resep, r)
 		return nil
 	})
+}
+
+// PrefiksKunciRacikan mengawali Resep.Kfa pada baris racikan. Itu bukan kode KFA: hanya kunci unik dalam satu resep
+// supaya peringatan dan peta per obat tidak bertabrakan. Kode KFA bahan ada di Racikan.Bahan.
+const PrefiksKunciRacikan = "RACIK-"
+
+// kunciRacikan memberi kunci unik berikutnya (RACIK-1, RACIK-2, ...) yang belum dipakai baris resep mana pun.
+func kunciRacikan(resep []Resep) string {
+	pakai := map[string]bool{}
+	for _, r := range resep {
+		pakai[r.Kfa] = true
+	}
+	for n := 1; ; n++ {
+		k := PrefiksKunciRacikan + strconv.Itoa(n)
+		if !pakai[k] {
+			return k
+		}
+	}
 }
 
 // UbahResep mengubah dosis, jumlah, dan aturan pakai satu baris.
