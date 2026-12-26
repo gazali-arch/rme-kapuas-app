@@ -144,6 +144,8 @@ type Store struct {
 	rj         *rajal.Store
 	data       map[string]*Spesimen
 	urut       map[int]int
+	proses     map[string]bool // kode spesimen yang sedang dalam DB I/O Ubah
+	rujukAktif map[string]bool // "vid\x00kodeTes" yang sedang dalam DB I/O Baru oleh Rujuk
 	simpan     Penyimpan
 	tarif      []TarifLab
 	// Lab menerima hasil yang sudah divalidasi. nil: hasil tidak dikirim (uji unit).
@@ -152,7 +154,7 @@ type Store struct {
 
 // NewStore membuat Store.
 func NewStore(rj *rajal.Store) *Store {
-	return &Store{rj: rj, data: map[string]*Spesimen{}, urut: map[int]int{}}
+	return &Store{rj: rj, data: map[string]*Spesimen{}, urut: map[int]int{}, proses: map[string]bool{}, rujukAktif: map[string]bool{}}
 }
 
 func (s *Store) now() time.Time { return s.rj.Lk.Now().Truncate(time.Microsecond) }
@@ -205,30 +207,66 @@ func (s *Store) Rujuk(ctx context.Context, unit, vid string, tes []string, olehN
 	sp := Spesimen{VID: vid, UnitAsal: unit, NamaSamar: b.P.NamaSamar(), JK: b.P.JK, Umur: b.P.Umur(now), Tes: urut, Status: StatusDikirim, Dibuat: now,
 		Riwayat: []Langkah{{Status: StatusDikirim, Waktu: now, Oleh: olehNama}}}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	for _, x := range s.data {
 		if x.VID != vid || x.Status == StatusDitolak {
 			continue
 		}
 		for _, k := range x.Tes {
 			if pilih[k] {
+				s.mu.Unlock()
 				return Spesimen{}, ErrSudahDirujuk
 			}
 		}
 	}
-	if s.simpan != nil {
-		kode, err := s.simpan.Baru(ctx, sp)
-		if err != nil {
-			return Spesimen{}, fmt.Errorf("simpan spesimen: %w", err)
+	if s.rujukAktif == nil {
+		s.rujukAktif = map[string]bool{}
+	}
+	for _, k := range urut {
+		if s.rujukAktif[vid+"\x00"+k] {
+			s.mu.Unlock()
+			return Spesimen{}, ErrSudahDirujuk
 		}
-		sp.Kode = kode
-	} else {
+	}
+	if s.simpan == nil {
 		tahun := now.In(loket.WIB).Year()
 		s.urut[tahun]++
 		sp.Kode = kodeSpesimen(tahun, s.urut[tahun])
+		cp := sp.salin()
+		s.data[sp.Kode] = &cp
+		s.mu.Unlock()
+		s.rj.Lk.Catat(oleh, "CREATE rujukan spesimen", sp.Kode+" "+unit)
+		return sp.salin(), nil
 	}
-	cp := sp.salin()
-	s.data[sp.Kode] = &cp
+	for _, k := range urut {
+		s.rujukAktif[vid+"\x00"+k] = true
+	}
+	simpan := s.simpan
+	s.mu.Unlock()
+
+	_, err := func() (kode string, err error) {
+		sukses := false
+		defer func() {
+			s.mu.Lock()
+			for _, k := range urut {
+				delete(s.rujukAktif, vid+"\x00"+k)
+			}
+			if sukses {
+				sp.Kode = kode
+				cp := sp.salin()
+				s.data[sp.Kode] = &cp
+			}
+			s.mu.Unlock()
+		}()
+		k, e := simpan.Baru(ctx, sp)
+		if e != nil {
+			return "", fmt.Errorf("simpan spesimen: %w", e)
+		}
+		sukses = true
+		return k, nil
+	}()
+	if err != nil {
+		return Spesimen{}, err
+	}
 	s.rj.Lk.Catat(oleh, "CREATE rujukan spesimen", sp.Kode+" "+unit)
 	return sp.salin(), nil
 }
@@ -327,26 +365,55 @@ func (s *Store) DaftarPeriode(ctx context.Context, dari, sampai time.Time) ([]Sp
 	return out, false, nil
 }
 
-// ubah menerapkan perubahan f pada salinan spesimen, menyimpannya, lalu mengganti data di memori.
+// ubah menerapkan perubahan f pada salinan spesimen, menyimpannya di luar kunci s.mu, lalu mengganti data di memori.
 func (s *Store) ubah(ctx context.Context, kode string, f func(x *Spesimen) error) (Spesimen, error) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	asli, ok := s.data[kode]
 	if !ok {
+		s.mu.Unlock()
 		return Spesimen{}, ErrTidakAda
+	}
+	if s.proses[kode] {
+		s.mu.Unlock()
+		return Spesimen{}, ErrBerubah
 	}
 	x := asli.salin()
 	lama := x.Status
 	if err := f(&x); err != nil {
+		s.mu.Unlock()
 		return Spesimen{}, err
 	}
-	if s.simpan != nil {
-		if err := s.simpan.Ubah(ctx, x, lama); err != nil {
-			return Spesimen{}, fmt.Errorf("simpan spesimen: %w", err)
-		}
+	simpan := s.simpan
+	if simpan == nil {
+		cp := x.salin()
+		s.data[kode] = &cp
+		s.mu.Unlock()
+		return x.salin(), nil
 	}
-	cp := x.salin()
-	s.data[kode] = &cp
+	if s.proses == nil {
+		s.proses = map[string]bool{}
+	}
+	s.proses[kode] = true
+	s.mu.Unlock()
+
+	err := func() (err error) {
+		defer func() {
+			s.mu.Lock()
+			delete(s.proses, kode)
+			if err == nil {
+				cp := x.salin()
+				s.data[kode] = &cp
+			}
+			s.mu.Unlock()
+		}()
+		if e := simpan.Ubah(ctx, x, lama); e != nil {
+			return fmt.Errorf("simpan spesimen: %w", e)
+		}
+		return nil
+	}()
+	if err != nil {
+		return Spesimen{}, err
+	}
 	return x.salin(), nil
 }
 
