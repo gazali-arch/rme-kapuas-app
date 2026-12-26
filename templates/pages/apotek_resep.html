@@ -21,7 +21,7 @@
   <h2 id="h-resep">Resep dan rencana pengambilan stok</h2>
   <p class="muted small">Batch dipilih otomatis: kedaluwarsa terdekat keluar lebih dulu (FEFO). Batch yang sudah kedaluwarsa tidak dipakai.</p>
   {{template "apotek_baris" .Rencana}}
-  {{if .Kurang}}<p class="form-note warn small" role="note">Sebagian obat stoknya kurang. Yang tersedia tetap diserahkan; kekurangan tercatat untuk tindak lanjut (obat kosong/tebus luar).</p>{{end}}
+  {{if .Kurang}}<p class="form-note warn small" role="note">Sebagian obat stoknya kurang. Obat biasa yang tersedia tetap diserahkan; kekurangan tercatat untuk tindak lanjut (obat kosong/tebus luar). Racikan dibuat semua-atau-tidak: racikan yang salah satu bahannya kurang tidak menyerahkan atau memotong bahan apa pun.</p>{{end}}
   {{if .E.Selesai}}
   <form method="post" action="/rme/apotek/resep/{{.B.K.ID}}/serahkan" class="form-stack">
     <fieldset class="field"><legend class="form-label">Telaah resep</legend>

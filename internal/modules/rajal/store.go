@@ -73,7 +73,7 @@ type Resep struct {
 	// TebusLuar: stok kosong, pasien menebus obat di luar. Baris ini tidak memotong stok Apotek dan tidak masuk usulan
 	// tagihan obat, tetapi tetap tampil di resep dan etiket dengan keterangan "tebus di luar".
 	TebusLuar bool `json:"tebus_luar,omitempty"`
-	// Racikan: resep racikan (puyer, kapsul, atau salep). Kfa kosong; bahan-bahannya memuat kode KFA masing-masing.
+	// Racikan: resep racikan (puyer, kapsul, atau salep). Kfa berisi kunci RACIK-n (bukan kode KFA); bahan-bahannya memuat kode KFA masing-masing.
 	// Jumlah adalah jumlah satuan jadi (kapsul, bungkus, atau pot). Lihat racikan.go.
 	Racikan *Racikan `json:"racikan,omitempty"`
 }
