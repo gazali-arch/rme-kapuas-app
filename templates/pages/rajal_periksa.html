@@ -658,11 +658,12 @@
     {{range $i, $r := .E.Resep}}
     <form method="post" action="/rme/poli/{{$.B.K.ID}}/resep/{{$i}}/ubah" class="resep-row" data-autosave>
       <fieldset class="fs" {{if $.Kunci}}disabled{{end}}>
-        <div class="resep-nama"><strong>{{$r.Nama}}</strong> <span class="muted small mono">KFA {{$r.Kfa}}</span>{{if $r.Paket}} <span class="chip contoh">paket contoh</span>{{end}}{{if $r.TebusLuar}} <span class="chip st-wait">tebus di luar</span>{{end}}{{if $.B.K.TitikLayanan}}{{if index $.Dilimpahkan $r.Kfa}} <span class="chip st-ok">pelimpahan wewenang</span>{{if index $.KetatPustu $r.Kfa}} <span class="chip st-wait">ketat: evaluasi dokter</span>{{end}}{{else if $r.Lanjutan}} <span class="chip fx">lanjutan resep dokter</span>{{else}} <span class="chip st-no">di luar pelimpahan</span>{{end}}{{end}}</div>
+        <div class="resep-nama"><strong>{{$r.Nama}}</strong> {{if $r.Racikan}}<span class="chip fx">racikan</span>{{else}}<span class="muted small mono">KFA {{$r.Kfa}}</span>{{end}}{{if $r.Paket}} <span class="chip contoh">paket contoh</span>{{end}}{{if $r.TebusLuar}} <span class="chip st-wait">tebus di luar</span>{{end}}{{if $.B.K.TitikLayanan}}{{if index $.Dilimpahkan $r.Kfa}} <span class="chip st-ok">pelimpahan wewenang</span>{{if index $.KetatPustu $r.Kfa}} <span class="chip st-wait">ketat: evaluasi dokter</span>{{end}}{{else if $r.Lanjutan}} <span class="chip fx">lanjutan resep dokter</span>{{else}} <span class="chip st-no">di luar pelimpahan</span>{{end}}{{end}}</div>
         <div class="resep-field"><label class="small" for="dosis-{{$i}}">Dosis</label><input class="form-input" id="dosis-{{$i}}" name="dosis" value="{{$r.Dosis}}"></div>
         <div class="resep-field"><label class="small" for="jml-{{$i}}">Jumlah</label><input class="form-input mono narrow" id="jml-{{$i}}" name="jumlah" value="{{$r.Jumlah}}" inputmode="numeric"></div>
         <div class="resep-field"><label class="small" for="atr-{{$i}}">Aturan pakai</label><input class="form-input" id="atr-{{$i}}" name="aturan" value="{{$r.Aturan}}"></div>
         {{if $r.Catatan}}<p class="muted small resep-cat">Catatan paket: {{$r.Catatan}}</p>{{end}}
+        {{if $r.Racikan}}<ul class="muted small resep-bahan">{{range $r.RingkasBahan}}<li>{{.}}</li>{{end}}</ul>{{end}}
         {{with index $.AlergiCocok $r.Kfa}}<p class="form-note bahaya" role="alert"><strong>PERINGATAN ALERGI:</strong> {{$r.Nama}} cocok dengan catatan alergi pasien ({{.}}). Periksa kembali sebelum diberikan.</p>{{end}}
         {{if and $.PORISPA (antibiotik $r.Nama)}}<p class="form-note warn">Antibiotik pada ISPA non-pneumonia perlu ditinjau (penggunaan obat rasional).</p>{{end}}
         {{if not $.Kunci}}<div class="row-actions"><button class="btn btn-outline btn-sm simpan-manual" type="submit">Simpan baris</button>
@@ -679,6 +680,35 @@
   <label class="form-label" for="cari-obat">Tambah obat (daftar Fornas, kode KFA 92)</label>
   <input class="form-input" id="cari-obat" type="search" autocomplete="off" placeholder="mis. paracetamol, amlodipine" data-suggest="/rme/poli/saran/obat?v={{.B.K.ID}}" data-suggest-target="hasil-obat">
   <div id="hasil-obat" class="saran-box" aria-live="polite"></div>
+  {{if not .B.K.TitikLayanan}}
+  <details class="racikan-form"{{if .RacikIsi}} open{{end}}>
+    <summary class="form-label">Tambah resep racikan (puyer, kapsul, salep)</summary>
+    <form method="post" action="/rme/poli/{{.B.K.ID}}/resep-racikan" class="racikan">
+      <p class="muted small">Jenis d.t.d.: tulis dosis zat per satuan jadi dan kekuatan sediaan. Sistem menghitung jumlah sediaan yang dipakai. Jenis non-d.t.d.: tulis jumlah sediaan yang dibagi. Bahan ditulis dengan kode KFA atau nama lengkap obat (daftar Fornas). Narkotika tidak dibulatkan, jadi kebutuhannya harus bulat.</p>
+      <div class="resep-field"><label class="small" for="racik-jenis">Jenis</label>
+        <select class="form-input" id="racik-jenis" name="racik_jenis"><option value="dtd"{{if eq (index .RacikIsi "racik_jenis") "dtd"}} selected{{end}}>d.t.d. (dosis per satuan jadi)</option><option value="non_dtd"{{if eq (index .RacikIsi "racik_jenis") "non_dtd"}} selected{{end}}>non-d.t.d. (jumlah sediaan dibagi)</option></select></div>
+      <div class="resep-field"><label class="small" for="racik-bentuk">Bentuk akhir</label>
+        <select class="form-input" id="racik-bentuk" name="racik_bentuk"><option value="kapsul"{{if eq (index .RacikIsi "racik_bentuk") "kapsul"}} selected{{end}}>Kapsul</option><option value="bungkus"{{if eq (index .RacikIsi "racik_bentuk") "bungkus"}} selected{{end}}>Bungkus (puyer)</option><option value="pot"{{if eq (index .RacikIsi "racik_bentuk") "pot"}} selected{{end}}>Pot (salep atau krim)</option></select></div>
+      <div class="resep-field"><label class="small" for="racik-jumlah">Jumlah satuan jadi</label><input class="form-input mono narrow" id="racik-jumlah" name="racik_jumlah" inputmode="numeric" value="{{index .RacikIsi "racik_jumlah"}}" placeholder="mis. 20"></div>
+      <div class="resep-field"><label class="small" for="racik-dosis">Dosis</label><input class="form-input" id="racik-dosis" name="racik_dosis" maxlength="200" value="{{index .RacikIsi "racik_dosis"}}" placeholder="mis. 3 x 1 kapsul"></div>
+      <div class="resep-field"><label class="small" for="racik-aturan">Aturan pakai</label><input class="form-input" id="racik-aturan" name="racik_aturan" maxlength="200" value="{{index .RacikIsi "racik_aturan"}}" placeholder="mis. Sesudah makan"></div>
+      <table class="lk-tbl compact"><caption class="small muted">Bahan (kosongkan baris yang tidak dipakai)</caption>
+        <thead><tr><th>Obat (kode KFA atau nama)</th><th>Dosis per satuan jadi (d.t.d.)</th><th>Kekuatan sediaan (d.t.d.)</th><th>Satuan</th><th>Jumlah sediaan (non-d.t.d.)</th><th>Narkotika</th></tr></thead>
+        <tbody>
+        {{range $n := list "1" "2" "3" "4" "5" "6"}}{{$p := printf "b%s_" $n}}
+        <tr>
+          <td><input class="form-input" name="{{$p}}obat" aria-label="Obat bahan {{$n}}" value="{{index $.RacikIsi (printf "%sobat" $p)}}"></td>
+          <td><input class="form-input mono narrow" name="{{$p}}dosis" aria-label="Dosis per satuan jadi bahan {{$n}}" inputmode="decimal" value="{{index $.RacikIsi (printf "%sdosis" $p)}}"></td>
+          <td><input class="form-input mono narrow" name="{{$p}}kuat" aria-label="Kekuatan sediaan bahan {{$n}}" inputmode="decimal" value="{{index $.RacikIsi (printf "%skuat" $p)}}"></td>
+          <td><select class="form-input" name="{{$p}}satuan" aria-label="Satuan kekuatan bahan {{$n}}"><option value="mg"{{if eq (index $.RacikIsi (printf "%ssatuan" $p)) "mg"}} selected{{end}}>mg</option><option value="g"{{if eq (index $.RacikIsi (printf "%ssatuan" $p)) "g"}} selected{{end}}>g</option><option value="mcg"{{if eq (index $.RacikIsi (printf "%ssatuan" $p)) "mcg"}} selected{{end}}>mcg</option></select></td>
+          <td><input class="form-input mono narrow" name="{{$p}}jumlah" aria-label="Jumlah sediaan bahan {{$n}}" inputmode="decimal" value="{{index $.RacikIsi (printf "%sjumlah" $p)}}"></td>
+          <td><label class="small"><input type="checkbox" name="{{$p}}nar" value="ya"{{if eq (index $.RacikIsi (printf "%snar" $p)) "ya"}} checked{{end}}> narkotika</label></td>
+        </tr>{{end}}
+        </tbody></table>
+      <div class="row-actions"><button class="btn btn-outline btn-sm" type="submit">Tambah racikan</button></div>
+    </form>
+  </details>
+  {{end}}
   {{end}}
   {{if .ObatPustu}}<details class="small"><summary>Daftar obat pelimpahan wewenang Pustu</summary>
     {{range .ObatPustu}}<p><strong>{{.Kelompok}}</strong></p><ul>{{range .Obat}}<li>{{.Obat}}{{if .Ketat}} <span class="chip st-wait">ketat</span>{{end}} <span class="muted">· {{.Catatan}}</span></li>{{end}}</ul>{{end}}
