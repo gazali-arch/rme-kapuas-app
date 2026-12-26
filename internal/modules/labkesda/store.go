@@ -9,11 +9,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"sort"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
@@ -250,15 +252,79 @@ func (s *Store) Daftar(asal string) []Spesimen {
 	return out
 }
 
-// Ambil mengembalikan satu spesimen menurut kodenya.
+type pembacaKode interface {
+	AmbilByKode(ctx context.Context, kode string) (Spesimen, bool, error)
+}
+
+type pembacaPeriode interface {
+	MuatPeriode(ctx context.Context, dari, sampai time.Time) ([]Spesimen, error)
+}
+
+// Ambil mengembalikan satu spesimen menurut kodenya. Bila tidak ada di cache memori (misalnya lebih dari 90 hari
+// setelah restart server) dan penyimpan mendukung pembacaKode, fallback membaca langsung dari database.
 func (s *Store) Ambil(kode string) (Spesimen, bool) {
+	kode = strings.ToUpper(strings.TrimSpace(kode))
+	if kode == "" {
+		return Spesimen{}, false
+	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	x, ok := s.data[strings.ToUpper(strings.TrimSpace(kode))]
+	if x, ok := s.data[kode]; ok {
+		s.mu.Unlock()
+		return x.salin(), true
+	}
+	p := s.simpan
+	s.mu.Unlock()
+	fb, ok := p.(pembacaKode)
 	if !ok {
 		return Spesimen{}, false
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	x, ada, err := fb.AmbilByKode(ctx, kode)
+	if err != nil {
+		log.Printf("labkesda: fallback AmbilByKode: %v", err)
+		return Spesimen{}, false
+	}
+	if !ada {
+		return Spesimen{}, false
+	}
 	return x.salin(), true
+}
+
+// DaftarPeriode mengembalikan spesimen dengan Dibuat di [dari, sampai) (terbaru lebih dulu).
+// Nilai bool true menandakan data dibaca langsung dari database (tidak dibatasi jendela memori 90 hari).
+func (s *Store) DaftarPeriode(ctx context.Context, dari, sampai time.Time) ([]Spesimen, bool, error) {
+	s.mu.Lock()
+	p := s.simpan
+	s.mu.Unlock()
+	if fb, ok := p.(pembacaPeriode); ok {
+		daftar, err := fb.MuatPeriode(ctx, dari, sampai)
+		if err != nil {
+			return nil, false, fmt.Errorf("muat spesimen periode: %w", err)
+		}
+		sort.Slice(daftar, func(i, j int) bool {
+			if !daftar[i].Dibuat.Equal(daftar[j].Dibuat) {
+				return daftar[i].Dibuat.After(daftar[j].Dibuat)
+			}
+			return daftar[i].Kode > daftar[j].Kode
+		})
+		return daftar, true, nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]Spesimen, 0, len(s.data))
+	for _, x := range s.data {
+		if !x.Dibuat.Before(dari) && x.Dibuat.Before(sampai) {
+			out = append(out, x.salin())
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if !out[i].Dibuat.Equal(out[j].Dibuat) {
+			return out[i].Dibuat.After(out[j].Dibuat)
+		}
+		return out[i].Kode > out[j].Kode
+	})
+	return out, false, nil
 }
 
 // ubah menerapkan perubahan f pada salinan spesimen, menyimpannya, lalu mengganti data di memori.
@@ -471,6 +537,39 @@ func (pg *Postgres) Muat(ctx context.Context, sejak time.Time) ([]Spesimen, erro
 	rows, err := kueri.New(pg.Pool).SpesimenSejak(ctx, sejak)
 	if err != nil {
 		return nil, fmt.Errorf("muat spesimen: %w", err)
+	}
+	out := make([]Spesimen, 0, len(rows))
+	for _, r := range rows {
+		var x Spesimen
+		if err := json.Unmarshal(r.Isi, &x); err != nil {
+			return nil, fmt.Errorf("baca spesimen %s: %w", r.Kode, err)
+		}
+		out = append(out, x)
+	}
+	return out, nil
+}
+
+// AmbilByKode membaca satu spesimen langsung dari PostgreSQL menurut kodenya (tanpa batas 90 hari).
+func (pg *Postgres) AmbilByKode(ctx context.Context, kode string) (Spesimen, bool, error) {
+	r, err := kueri.New(pg.Pool).SpesimenByKode(ctx, kode)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Spesimen{}, false, nil
+	}
+	if err != nil {
+		return Spesimen{}, false, fmt.Errorf("ambil spesimen %s: %w", kode, err)
+	}
+	var x Spesimen
+	if err := json.Unmarshal(r.Isi, &x); err != nil {
+		return Spesimen{}, false, fmt.Errorf("baca spesimen %s: %w", r.Kode, err)
+	}
+	return x, true, nil
+}
+
+// MuatPeriode membaca spesimen dengan dibuat_at di rentang [dari, sampai) langsung dari PostgreSQL.
+func (pg *Postgres) MuatPeriode(ctx context.Context, dari, sampai time.Time) ([]Spesimen, error) {
+	rows, err := kueri.New(pg.Pool).SpesimenPeriode(ctx, kueri.SpesimenPeriodeParams{Dari: dari, Sampai: sampai})
+	if err != nil {
+		return nil, fmt.Errorf("muat spesimen periode: %w", err)
 	}
 	out := make([]Spesimen, 0, len(rows))
 	for _, r := range rows {
