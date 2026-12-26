@@ -2,11 +2,11 @@
 <table class="lk-tbl compact">
   <thead><tr><th>Obat</th><th>Aturan pakai</th><th class="r">Diminta</th><th class="r">Diberi</th><th>Batch (ED)</th></tr></thead>
   <tbody>{{range .}}<tr>
-    <td>{{if .BahanRacik}}↳ {{end}}{{.Nama}}{{if .Racikan}} <span class="chip fx">racikan</span>{{end}}<br>{{if .BahanRacik}}<span class="small muted">bahan racikan · hitungan tepat {{.Hitung}} sediaan</span> <span class="mono small muted">KFA {{.KFA}}</span>{{else if not .Racikan}}<span class="mono small muted">KFA {{.KFA}}</span>{{end}}</td>
+    <td>{{if .BahanRacik}}↳ {{end}}{{.Nama}}{{if .Racikan}} <span class="chip fx">racikan</span>{{end}}<br>{{if .BahanRacik}}{{if .Narkotika}}<span class="chip st-wait">narkotika</span> {{end}}<span class="small muted">bahan racikan: {{.Rincian}}, hitungan tepat {{.Hitung}} sediaan</span> <span class="mono small muted">KFA {{.KFA}}</span>{{else if not .Racikan}}<span class="mono small muted">KFA {{.KFA}}</span>{{end}}</td>
     <td class="small">{{.Dosis}}{{with .Aturan}}<br>{{.}}{{end}}</td>
     <td class="r num">{{.Diminta}}</td>
     <td class="r num">{{if .TebusLuar}}–{{else}}{{.Diberi}}{{end}}{{if gt .Kurang 0}}<br><span class="chip st-wait">kurang {{.Kurang}}</span>{{end}}</td>
-    <td class="small">{{if .TebusLuar}}<span class="chip st-wait">Tebus di luar</span><br><span class="muted">Stok kosong; tidak diserahkan dan tidak ditagih</span>{{else if .TanpaJumlah}}<span class="chip st-wait">Jumlah belum diisi dokter</span><br><span class="muted">Konfirmasi ke penulis resep</span>{{else if .Racikan}}<span class="muted">Stok dipotong pada baris bahan di bawah</span>{{else}}{{range .Alokasi}}<span class="mono">{{.Batch}}</span> · <span class="num">{{.Jumlah}}</span> · ED {{iso .ED}}<br>{{else}}<span class="chip st-no">Stok kosong</span>{{end}}{{end}}</td>
+    <td class="small">{{if .TebusLuar}}<span class="chip st-wait">Tebus di luar</span><br><span class="muted">Stok kosong; tidak diserahkan dan tidak ditagih</span>{{else if .TanpaJumlah}}<span class="chip st-wait">Jumlah belum diisi dokter</span><br><span class="muted">Konfirmasi ke penulis resep</span>{{else if .Racikan}}{{if gt .Kurang 0}}<span class="chip st-no">Racikan tidak dapat dibuat</span><br><span class="muted">Stok bahan kurang; tidak ada bahan yang dipotong</span>{{else}}<span class="muted">Stok dipotong pada baris bahan di bawah</span>{{end}}{{else if and .BahanRacik (eq .Diberi 0) (eq .KurangBahan 0)}}<span class="chip st-wait">Tidak diambil</span><br><span class="muted">Bahan racikan lain kurang</span>{{else}}{{range .Alokasi}}<span class="mono">{{.Batch}}</span> · <span class="num">{{.Jumlah}}</span> · ED {{iso .ED}}<br>{{else}}<span class="chip st-no">Stok kosong</span>{{end}}{{end}}</td>
   </tr>{{end}}</tbody>
 </table>
 {{end}}

@@ -684,7 +684,7 @@
   <details class="racikan-form"{{if .RacikIsi}} open{{end}}>
     <summary class="form-label">Tambah resep racikan (puyer, kapsul, salep)</summary>
     <form method="post" action="/rme/poli/{{.B.K.ID}}/resep-racikan" class="racikan">
-      <p class="muted small">Jenis d.t.d.: tulis dosis zat per satuan jadi dan kekuatan sediaan. Sistem menghitung jumlah sediaan yang dipakai. Jenis non-d.t.d.: tulis jumlah sediaan yang dibagi. Bahan ditulis dengan kode KFA atau nama lengkap obat (daftar Fornas). Narkotika tidak dibulatkan, jadi kebutuhannya harus bulat.</p>
+      <p class="muted small">Jenis d.t.d.: tulis dosis zat per satuan jadi dan kekuatan sediaan, masing-masing dengan satuannya (boleh berbeda; sistem mengonversi). Sistem menghitung jumlah sediaan yang dipakai. Tulis desimal dengan koma (0,5), angka bulat tanpa pemisah ribuan. Jenis non-d.t.d.: tulis jumlah sediaan yang dibagi. Bahan ditulis dengan kode KFA atau nama lengkap obat (daftar Fornas). Narkotika tidak dibulatkan, jadi kebutuhannya harus bulat.</p>
       <div class="resep-field"><label class="small" for="racik-jenis">Jenis</label>
         <select class="form-input" id="racik-jenis" name="racik_jenis"><option value="dtd"{{if eq (index .RacikIsi "racik_jenis") "dtd"}} selected{{end}}>d.t.d. (dosis per satuan jadi)</option><option value="non_dtd"{{if eq (index .RacikIsi "racik_jenis") "non_dtd"}} selected{{end}}>non-d.t.d. (jumlah sediaan dibagi)</option></select></div>
       <div class="resep-field"><label class="small" for="racik-bentuk">Bentuk akhir</label>
@@ -693,12 +693,13 @@
       <div class="resep-field"><label class="small" for="racik-dosis">Dosis</label><input class="form-input" id="racik-dosis" name="racik_dosis" maxlength="200" value="{{index .RacikIsi "racik_dosis"}}" placeholder="mis. 3 x 1 kapsul"></div>
       <div class="resep-field"><label class="small" for="racik-aturan">Aturan pakai</label><input class="form-input" id="racik-aturan" name="racik_aturan" maxlength="200" value="{{index .RacikIsi "racik_aturan"}}" placeholder="mis. Sesudah makan"></div>
       <table class="lk-tbl compact"><caption class="small muted">Bahan (kosongkan baris yang tidak dipakai)</caption>
-        <thead><tr><th>Obat (kode KFA atau nama)</th><th>Dosis per satuan jadi (d.t.d.)</th><th>Kekuatan sediaan (d.t.d.)</th><th>Satuan</th><th>Jumlah sediaan (non-d.t.d.)</th><th>Narkotika</th></tr></thead>
+        <thead><tr><th>Obat (kode KFA atau nama)</th><th>Dosis per satuan jadi (d.t.d.)</th><th>Satuan dosis</th><th>Kekuatan sediaan (d.t.d.)</th><th>Satuan kekuatan</th><th>Jumlah sediaan (non-d.t.d.)</th><th>Narkotika</th></tr></thead>
         <tbody>
         {{range $n := list "1" "2" "3" "4" "5" "6"}}{{$p := printf "b%s_" $n}}
         <tr>
           <td><input class="form-input" name="{{$p}}obat" aria-label="Obat bahan {{$n}}" value="{{index $.RacikIsi (printf "%sobat" $p)}}"></td>
           <td><input class="form-input mono narrow" name="{{$p}}dosis" aria-label="Dosis per satuan jadi bahan {{$n}}" inputmode="decimal" value="{{index $.RacikIsi (printf "%sdosis" $p)}}"></td>
+          <td><select class="form-input" name="{{$p}}satuand" aria-label="Satuan dosis bahan {{$n}}"><option value="mg"{{if eq (index $.RacikIsi (printf "%ssatuand" $p)) "mg"}} selected{{end}}>mg</option><option value="g"{{if eq (index $.RacikIsi (printf "%ssatuand" $p)) "g"}} selected{{end}}>g</option><option value="mcg"{{if eq (index $.RacikIsi (printf "%ssatuand" $p)) "mcg"}} selected{{end}}>mcg</option></select></td>
           <td><input class="form-input mono narrow" name="{{$p}}kuat" aria-label="Kekuatan sediaan bahan {{$n}}" inputmode="decimal" value="{{index $.RacikIsi (printf "%skuat" $p)}}"></td>
           <td><select class="form-input" name="{{$p}}satuan" aria-label="Satuan kekuatan bahan {{$n}}"><option value="mg"{{if eq (index $.RacikIsi (printf "%ssatuan" $p)) "mg"}} selected{{end}}>mg</option><option value="g"{{if eq (index $.RacikIsi (printf "%ssatuan" $p)) "g"}} selected{{end}}>g</option><option value="mcg"{{if eq (index $.RacikIsi (printf "%ssatuan" $p)) "mcg"}} selected{{end}}>mcg</option></select></td>
           <td><input class="form-input mono narrow" name="{{$p}}jumlah" aria-label="Jumlah sediaan bahan {{$n}}" inputmode="decimal" value="{{index $.RacikIsi (printf "%sjumlah" $p)}}"></td>

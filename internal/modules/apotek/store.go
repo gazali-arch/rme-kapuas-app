@@ -26,19 +26,28 @@ type BarisSerah struct {
 	// TebusLuar: obat ditandai dokter "tebus di luar (stok kosong)". Tidak memotong stok dan bukan kekurangan stok.
 	TebusLuar bool `json:"tebus_luar,omitempty"`
 	// Racikan: baris induk resep racikan (Diminta dan Diberi dalam satuan jadi, tanpa alokasi stok). Bahan-bahannya
-	// mengikuti sebagai baris BahanRacik yang memotong stok. Bentuk: "Racikan kapsul", "Racikan bungkus", "Racikan pot".
+	// mengikuti sebagai baris BahanRacik yang memotong stok. Racikan dibuat semua-atau-tidak: bila stok salah satu bahan
+	// kurang, tidak ada bahan yang dipotong dan induk tercatat Diberi 0. Bentuk: lihat rajal.BentukResepRacikan.
 	Racikan bool   `json:"racikan,omitempty"`
 	Bentuk  string `json:"bentuk,omitempty"`
-	// BahanRacik: satu bahan racikan. Diminta adalah stok yang dipotong (bulat); Hitung adalah kebutuhan tepat.
-	BahanRacik bool   `json:"bahan_racik,omitempty"`
-	Hitung     string `json:"hitung,omitempty"`
+	// BahanRacik: satu bahan racikan. Diminta adalah stok yang dipotong (bulat); Hitung adalah kebutuhan tepat;
+	// Rincian adalah masukan dokter yang dipakai menghitung; KurangBahan adalah kekurangan stok bahan ini.
+	BahanRacik  bool   `json:"bahan_racik,omitempty"`
+	Hitung      string `json:"hitung,omitempty"`
+	Rincian     string `json:"rincian,omitempty"`
+	Narkotika   bool   `json:"narkotika,omitempty"`
+	KurangBahan int    `json:"kurang_bahan,omitempty"`
 }
 
-// Kurang menyatakan selisih yang belum dapat diberikan karena stok tidak cukup. Baris tebus luar dan baris induk
-// racikan selalu 0 (kekurangan racikan tampil pada baris bahannya).
+// Kurang menyatakan selisih yang belum dapat diberikan karena stok tidak cukup. Baris tebus luar selalu 0. Baris bahan
+// racikan melaporkan kekurangan stok bahannya sendiri, sedangkan induk racikan melaporkan seluruh racikan yang tidak
+// dapat dibuat.
 func (b BarisSerah) Kurang() int {
-	if b.TebusLuar || b.Racikan {
+	switch {
+	case b.TebusLuar:
 		return 0
+	case b.BahanRacik:
+		return b.KurangBahan
 	}
 	return b.Diminta - b.Diberi
 }
@@ -323,7 +332,12 @@ func rencana(stok []Batch, resep []rajal.Resep, now time.Time) []BarisSerah {
 	}
 	for _, r := range resep {
 		if r.Racikan != nil {
-			out = append(out, rencanaRacikan(r, ambil)...)
+			cadangan := append([]Batch(nil), sisa...)
+			baris, ok := rencanaRacikan(r, ambil)
+			if !ok { // racikan tidak lengkap: kembalikan stok yang tadi dicoba ambil
+				sisa = cadangan
+			}
+			out = append(out, baris...)
 			continue
 		}
 		if r.TebusLuar { // ditebus di luar: stok tidak disentuh
@@ -338,27 +352,36 @@ func rencana(stok []Batch, resep []rajal.Resep, now time.Time) []BarisSerah {
 }
 
 // rencanaRacikan menghasilkan baris induk racikan lalu satu baris per bahan. Stok bahan dipotong dalam sediaan bulat
-// (dibulatkan ke atas untuk non-narkotika; narkotika sudah dijamin bulat oleh rajal.Resep.Hitung). Bila perhitungan
-// gagal (data tidak sah), induk dibuat tanpa jumlah sehingga tidak diserahkan dan stok tidak disentuh.
-func rencanaRacikan(r rajal.Resep, ambil func(string, int) ([]Alokasi, int)) []BarisSerah {
+// (dibulatkan ke atas untuk non-narkotika; narkotika sudah dijamin bulat oleh rajal.Resep.Hitung). Racikan semua-atau-
+// tidak: bila stok satu bahan kurang, stok tidak disentuh (ok false, pemanggil membuang perubahan) dan induk
+// tercatat Diberi 0. Bila perhitungan gagal (data tidak sah), induk dibuat tanpa jumlah sehingga tidak diserahkan.
+func rencanaRacikan(r rajal.Resep, ambil func(string, int) ([]Alokasi, int)) (baris []BarisSerah, ok bool) {
 	induk := BarisSerah{Nama: r.Nama, Dosis: r.Dosis, Aturan: r.Aturan, Diminta: r.Jumlah, Diberi: r.Jumlah, Racikan: true, Bentuk: r.Bentuk,
 		TebusLuar: r.TebusLuar}
 	if r.TebusLuar {
 		induk.Diberi = 0
-		return []BarisSerah{induk}
+		return []BarisSerah{induk}, true
 	}
 	kb, err := r.Hitung()
 	if err != nil {
 		induk.Diminta, induk.Diberi = 0, 0
-		return []BarisSerah{induk}
+		return []BarisSerah{induk}, true
 	}
 	out := []BarisSerah{induk}
+	lengkap := true
 	for _, k := range kb {
 		al, kurang := ambil(k.Kfa, k.Stok)
+		lengkap = lengkap && kurang == 0
 		out = append(out, BarisSerah{KFA: k.Kfa, Nama: k.Nama, Diminta: k.Stok, Diberi: k.Stok - kurang, Alokasi: al,
-			BahanRacik: true, Hitung: k.Tepat})
+			BahanRacik: true, Hitung: k.Tepat, Rincian: k.Rincian, Narkotika: k.Narkotika, KurangBahan: kurang})
 	}
-	return out
+	if !lengkap {
+		out[0].Diberi = 0
+		for i := 1; i < len(out); i++ {
+			out[i].Diberi, out[i].Alokasi = 0, nil
+		}
+	}
+	return out, lengkap
 }
 
 // Rencana menghitung pengambilan stok FEFO dari Apotek untuk resep tanpa mengubah stok.

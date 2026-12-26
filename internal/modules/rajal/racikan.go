@@ -38,17 +38,16 @@ var OpsiBentukRacikan = []struct{ Kode, Nama string }{
 	{"pot", "Pot (salep atau krim)"},
 }
 
-// OpsiSatuanKekuatan adalah satuan kekuatan zat per sediaan.
-var OpsiSatuanKekuatan = []string{"mg", "g", "mcg"}
-
 // BahanRacik adalah satu bahan racikan: satu produk induk KFA (kode 92) dari daftar Fornas.
 type BahanRacik struct {
 	Kfa  string `json:"kfa"`
 	Nama string `json:"nama"`
 	// Narkotika ditandai pemeriksa. Aplikasi belum memuat daftar narkotika resmi (lihat docs/catatan-resep-racikan.md).
 	Narkotika bool `json:"narkotika,omitempty"`
-	// d.t.d.: DosisPerJadi (mis. "125") dan KekuatanSediaan (mis. "500"), keduanya dalam SatuanKekuatan.
+	// d.t.d.: DosisPerJadi (mis. "125") dalam SatuanDosis dan KekuatanSediaan (mis. "500") dalam SatuanKekuatan. Kedua
+	// satuan boleh berbeda (mg, g, mcg); hitungan mengonversinya.
 	DosisPerJadi    string `json:"dosis_per_jadi,omitempty"`
+	SatuanDosis     string `json:"satuan_dosis,omitempty"`
 	KekuatanSediaan string `json:"kekuatan_sediaan,omitempty"`
 	SatuanKekuatan  string `json:"satuan_kekuatan,omitempty"`
 	// non-d.t.d.: JumlahSediaan yang dibagi (mis. "7,5" tablet).
@@ -71,16 +70,22 @@ type KebutuhanBahan struct {
 	Tepat string
 	// Stok adalah jumlah sediaan yang dipotong dari stok (bulat). Sama dengan Tepat bila Tepat bilangan bulat.
 	Stok int
+	// Rincian menuliskan masukan yang dipakai agar dokter dan apoteker dapat memeriksa angkanya.
+	Rincian string
 }
 
 // parseDesimal membaca bilangan desimal positif ("125", "0,5", "7.5") sebagai rasional tepat. Notasi ilmiah, tanda,
 // pecahan, dan angka berlebih ditolak.
 func parseDesimal(s string) (*big.Rat, error) {
-	s = strings.ReplaceAll(strings.TrimSpace(s), ",", ".")
+	raw := strings.TrimSpace(s)
+	s = strings.ReplaceAll(raw, ",", ".")
 	if s == "" {
 		return nil, errors.New("belum diisi")
 	}
 	bulat, pecah, ada := strings.Cut(s, ".")
+	if strings.Contains(raw, ".") && len(pecah) == 3 {
+		return nil, errors.New("memakai titik dengan tiga angka di belakangnya sehingga bisa berarti ribuan; tulis desimal dengan koma (mis. 0,125) dan angka bulat tanpa pemisah ribuan (mis. 1000)")
+	}
 	if bulat == "" || !hanyaAngka(bulat) || (ada && (pecah == "" || !hanyaAngka(pecah))) {
 		return nil, errors.New("harus berupa angka desimal, mis. 125 atau 0,5")
 	}
@@ -121,6 +126,19 @@ func langitBulat(r *big.Rat) *big.Int {
 	return q
 }
 
+// faktorMikrogram mengubah satuan massa menjadi mikrogram supaya dosis dan kekuatan sediaan dapat berbeda satuan.
+func faktorMikrogram(satuan string) (*big.Rat, bool) {
+	switch satuan {
+	case "mcg":
+		return big.NewRat(1, 1), true
+	case "mg":
+		return big.NewRat(1000, 1), true
+	case "g":
+		return big.NewRat(1_000_000, 1), true
+	}
+	return nil, false
+}
+
 // kebutuhanBahan menghitung kebutuhan sediaan satu bahan untuk jumlah satuan jadi. Galat tanpa nomor bahan; pemanggil
 // menambahkannya.
 func kebutuhanBahan(jenis string, b BahanRacik, jumlahJadi int) (*big.Rat, error) {
@@ -134,11 +152,17 @@ func kebutuhanBahan(jenis string, b BahanRacik, jumlahJadi int) (*big.Rat, error
 		if err != nil {
 			return nil, fmt.Errorf("kekuatan sediaan %w", err)
 		}
-		if !sahSatuan(b.SatuanKekuatan) {
-			return nil, errors.New("satuan kekuatan harus mg, g, atau mcg")
+		fd, ok := faktorMikrogram(b.SatuanDosis)
+		if !ok {
+			return nil, errors.New("satuan dosis harus mg, g, atau mcg")
 		}
-		total := new(big.Rat).Mul(dosis, new(big.Rat).SetInt64(int64(jumlahJadi)))
-		return total.Quo(total, kuat), nil
+		fk, ok := faktorMikrogram(b.SatuanKekuatan)
+		if !ok {
+			return nil, errors.New("satuan kekuatan sediaan harus mg, g, atau mcg")
+		}
+		total := new(big.Rat).Mul(dosis, fd)
+		total.Mul(total, new(big.Rat).SetInt64(int64(jumlahJadi)))
+		return total.Quo(total, new(big.Rat).Mul(kuat, fk)), nil
 	case RacikanNonDTD:
 		n, err := parseDesimal(b.JumlahSediaan)
 		if err != nil {
@@ -149,13 +173,13 @@ func kebutuhanBahan(jenis string, b BahanRacik, jumlahJadi int) (*big.Rat, error
 	return nil, errors.New("jenis racikan tidak dikenal")
 }
 
-func sahSatuan(s string) bool {
-	for _, x := range OpsiSatuanKekuatan {
-		if s == x {
-			return true
-		}
+// rincianBahan menuliskan masukan bahan (sudah divalidasi) untuk ditampilkan.
+func rincianBahan(jenis string, b BahanRacik, jumlahJadi int, bentuk string) string {
+	if jenis == RacikanDTD {
+		return fmt.Sprintf("dosis %s %s per satuan jadi x %d, kekuatan sediaan %s %s", strings.TrimSpace(b.DosisPerJadi), b.SatuanDosis,
+			jumlahJadi, strings.TrimSpace(b.KekuatanSediaan), b.SatuanKekuatan)
 	}
-	return false
+	return fmt.Sprintf("%s sediaan dibagi menjadi %d %s", strings.TrimSpace(b.JumlahSediaan), jumlahJadi, strings.ToLower(namaBentukRacikan(bentuk)))
 }
 
 // Hitung menghitung kebutuhan seluruh bahan resep racikan. Galat berbahasa Indonesia dan menyebut nomor bahan.
@@ -186,7 +210,8 @@ func (r Resep) Hitung() ([]KebutuhanBahan, error) {
 		if !stok.IsInt64() || stok.Int64() > maksStokRacikan {
 			return nil, fmt.Errorf("bahan %d (%s): kebutuhan terlalu besar (maksimal %d sediaan)", i+1, b.Nama, maksStokRacikan)
 		}
-		out = append(out, KebutuhanBahan{Kfa: b.Kfa, Nama: b.Nama, Narkotika: b.Narkotika, Tepat: tampilDesimal(kb), Stok: int(stok.Int64())})
+		out = append(out, KebutuhanBahan{Kfa: b.Kfa, Nama: b.Nama, Narkotika: b.Narkotika, Tepat: tampilDesimal(kb), Stok: int(stok.Int64()),
+			Rincian: rincianBahan(rc.Jenis, b, r.Jumlah, rc.Bentuk)})
 	}
 	return out, nil
 }
@@ -201,12 +226,12 @@ func (r Resep) RingkasBahan() []string {
 		return []string{err.Error()}
 	}
 	out := make([]string, 0, len(kb))
-	for i, k := range kb {
-		s := fmt.Sprintf("%s: %s sediaan", k.Nama, k.Tepat)
+	for _, k := range kb {
+		s := fmt.Sprintf("%s (%s): %s sediaan", k.Nama, k.Rincian, k.Tepat)
 		if strings.HasPrefix(k.Tepat, "±") || fmt.Sprint(k.Stok) != k.Tepat {
-			s += fmt.Sprintf(" (stok dipotong %d, dibulatkan ke atas)", k.Stok)
+			s += fmt.Sprintf(", stok dipotong %d (dibulatkan ke atas)", k.Stok)
 		}
-		if r.Racikan.Bahan[i].Narkotika {
+		if k.Narkotika {
 			s += " [narkotika]"
 		}
 		out = append(out, s)
@@ -223,6 +248,30 @@ func NamaRacikan(rc Racikan) string {
 	return "Racikan " + strings.ToLower(namaBentukRacikan(rc.Bentuk)) + ": " + strings.Join(nama, " + ")
 }
 
+// BentukResepRacikan adalah isi Resep.Bentuk. Pot memuat kata "salep" supaya aturan paket obat (sediaan salep) berlaku.
+func BentukResepRacikan(kode string) string {
+	switch kode {
+	case "pot":
+		return "Racikan salep (pot)"
+	case "kapsul", "bungkus":
+		return "Racikan " + kode
+	}
+	return ""
+}
+
+// SatuanRacikan menurunkan satuan etiket dan jenis obat luar dari Resep.Bentuk racikan.
+func SatuanRacikan(bentuk string) (satuan string, luar bool) {
+	switch bentuk {
+	case "Racikan kapsul":
+		return "kapsul", false
+	case "Racikan bungkus":
+		return "bungkus", false
+	case "Racikan salep (pot)":
+		return "pot", true
+	}
+	return "", false
+}
+
 func namaBentukRacikan(kode string) string {
 	for _, o := range OpsiBentukRacikan {
 		if o.Kode == kode {
@@ -234,10 +283,11 @@ func namaBentukRacikan(kode string) string {
 
 // MasukanBahan adalah isian formulir satu bahan sebelum divalidasi. Obat berisi kode KFA atau nama obat.
 type MasukanBahan struct {
-	Obat                          string
-	Narkotika                     bool
-	DosisPerJadi, KekuatanSediaan string
-	SatuanKekuatan, JumlahSediaan string
+	Obat                            string
+	Narkotika                       bool
+	DosisPerJadi, SatuanDosis       string
+	KekuatanSediaan, SatuanKekuatan string
+	JumlahSediaan                   string
 }
 
 // MasukanRacikan adalah isian formulir resep racikan.
@@ -311,13 +361,14 @@ func (c *Catalog) BangunRacikan(m MasukanRacikan) (Resep, error) {
 		sudah[o.Kode] = true
 		b := BahanRacik{Kfa: o.Kode, Nama: o.Nama, Narkotika: mb.Narkotika}
 		if m.Jenis == RacikanDTD {
-			b.DosisPerJadi, b.KekuatanSediaan, b.SatuanKekuatan = strings.TrimSpace(mb.DosisPerJadi), strings.TrimSpace(mb.KekuatanSediaan), strings.TrimSpace(mb.SatuanKekuatan)
+			b.DosisPerJadi, b.SatuanDosis = strings.TrimSpace(mb.DosisPerJadi), strings.TrimSpace(mb.SatuanDosis)
+			b.KekuatanSediaan, b.SatuanKekuatan = strings.TrimSpace(mb.KekuatanSediaan), strings.TrimSpace(mb.SatuanKekuatan)
 		} else {
 			b.JumlahSediaan = strings.TrimSpace(mb.JumlahSediaan)
 		}
 		rc.Bahan = append(rc.Bahan, b)
 	}
-	r := Resep{Nama: NamaRacikan(rc), Bentuk: "Racikan " + strings.ToLower(namaBentukRacikan(m.Bentuk)),
+	r := Resep{Nama: NamaRacikan(rc), Bentuk: BentukResepRacikan(m.Bentuk),
 		Dosis: strings.TrimSpace(m.Dosis), Aturan: strings.TrimSpace(m.Aturan), Jumlah: m.Jumlah, Racikan: &rc}
 	if _, err := r.Hitung(); err != nil {
 		return Resep{}, err
