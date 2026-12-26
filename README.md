@@ -37,10 +37,10 @@ Yang ada di kode (semua diuji dengan data dummy):
 
 Penyimpanan:
 - Dengan `DATABASE_URL` (PostgreSQL 16+), data klinis, akun, sesi, dan jejak disimpan di database. Migrasi berjalan
-  otomatis saat server mulai.
+  otomatis saat server mulai, kecuali `APP_MIGRASI=mati`: `deploy/compose.yml` memakai itu dan menjalankan migrasi lewat layanan `migrasi` terpisah.
 - Tanpa `DATABASE_URL` (hanya diizinkan dengan `APP_ENV=staging`), data disimpan di memori dan kembali ke data contoh
   setiap server dimulai ulang. Mode ini untuk uji lokal dan tes otomatis.
-- Server dengan `APP_ENV` lain dari `staging` menolak start tanpa `DATABASE_URL`, `APP_TOTP_KEY`, dan TOTP wajib.
+- Server dengan `APP_ENV` lain dari `staging` menolak start tanpa `DATABASE_URL`, `APP_TOTP_KEY`, dan TOTP wajib, atau bila `APP_DEMO_PASSWORD` terisi (`docs/catatan-env-bawaan.md`).
 
 Belum diuji terhadap SATUSEHAT, BPJS, atau Dukcapil sungguhan; integrasi itu menunggu akun dan dokumen resmi.
 
@@ -62,7 +62,7 @@ cadangan terenkripsi), dan `deploy/env.contoh` (variabel lingkungan). Produksi t
 
 ## Pemeriksaan sebelum mengirim perubahan
 `gofmt -l .` (tanpa keluaran), `go vet ./...`, `golangci-lint run ./...`, dan `go test -race ./...`. Perubahan pada
-`db/queries` juga perlu `sqlc diff`.
+`db/queries` juga perlu `sqlc generate` tanpa selisih (CI menjalankannya).
 
 ## Lisensi
 Belum ditetapkan. Seluruh hak cipta berada pada pemilik repositori sampai ada keputusan kelembagaan.
