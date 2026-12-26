@@ -1277,12 +1277,24 @@ func (h *Handler) resepRacikan(w http.ResponseWriter, r *http.Request) {
 		Dosis: r.PostFormValue("racik_dosis"), Aturan: r.PostFormValue("racik_aturan")}
 	for i := 1; i <= MaksBahanRacikan; i++ {
 		p := "b" + strconv.Itoa(i) + "_"
-		if strings.TrimSpace(r.PostFormValue(p+"obat")) == "" {
+		obat := strings.TrimSpace(r.PostFormValue(p + "obat"))
+		if obat == "" {
+			// Baris tanpa obat tetapi berisi angka atau centang: jangan dibuang diam-diam.
+			for _, k := range []string{"dosis", "kuat", "jumlah"} {
+				if strings.TrimSpace(r.PostFormValue(p+k)) != "" {
+					h.ulang(w, r, fmt.Errorf("bahan %d: obat belum diisi, tetapi kolom lain pada baris ini terisi. Isi obatnya atau kosongkan barisnya", i), "resep")
+					return
+				}
+			}
+			if r.PostFormValue(p+"nar") == "ya" {
+				h.ulang(w, r, fmt.Errorf("bahan %d: obat belum diisi, tetapi kotak narkotika dicentang. Isi obatnya atau kosongkan barisnya", i), "resep")
+				return
+			}
 			continue
 		}
-		m.Bahan = append(m.Bahan, MasukanBahan{Obat: r.PostFormValue(p + "obat"), Narkotika: r.PostFormValue(p+"nar") == "ya",
-			DosisPerJadi: r.PostFormValue(p + "dosis"), KekuatanSediaan: r.PostFormValue(p + "kuat"),
-			SatuanKekuatan: r.PostFormValue(p + "satuan"), JumlahSediaan: r.PostFormValue(p + "jumlah")})
+		m.Bahan = append(m.Bahan, MasukanBahan{Obat: obat, Narkotika: r.PostFormValue(p+"nar") == "ya",
+			DosisPerJadi: r.PostFormValue(p + "dosis"), SatuanDosis: r.PostFormValue(p + "satuand"),
+			KekuatanSediaan: r.PostFormValue(p + "kuat"), SatuanKekuatan: r.PostFormValue(p + "satuan"), JumlahSediaan: r.PostFormValue(p + "jumlah")})
 	}
 	h.ulangHIV(w, r, h.s.TambahRacikanJaga(vid, m, h.oleh(r), h.izinVid(r)), "resep", "ubah resep HIV", pesanResepHIV)
 }

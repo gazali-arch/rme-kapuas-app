@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -13,8 +14,8 @@ func formRacikan(ubah func(url.Values)) url.Values {
 	f := url.Values{
 		"racik_jenis": {"dtd"}, "racik_bentuk": {"kapsul"}, "racik_jumlah": {"20"},
 		"racik_dosis": {"3 x 1 kapsul"}, "racik_aturan": {"Sesudah makan"},
-		"b1_obat": {"92001267"}, "b1_dosis": {"125"}, "b1_kuat": {"500"}, "b1_satuan": {"mg"},
-		"b2_obat": {"92000565"}, "b2_dosis": {"2"}, "b2_kuat": {"4"}, "b2_satuan": {"mg"},
+		"b1_obat": {"92001267"}, "b1_dosis": {"125"}, "b1_satuand": {"mg"}, "b1_kuat": {"500"}, "b1_satuan": {"mg"},
+		"b2_obat": {"92000565"}, "b2_dosis": {"2"}, "b2_satuand": {"mg"}, "b2_kuat": {"4"}, "b2_satuan": {"mg"},
 	}
 	if ubah != nil {
 		ubah(f)
@@ -44,6 +45,19 @@ func TestResepRacikanAlurHTTP(t *testing.T) {
 	if code != http.StatusUnprocessableEntity || !strings.Contains(body, "narkotika tidak dibulatkan") {
 		t.Fatalf("narkotika pecahan = %d", code)
 	}
+	// Baris bahan tanpa obat tetapi berisi angka: ditolak, tidak dibuang diam-diam.
+	code, body = dok.post(t, "/rme/poli/"+vid+"/resep-racikan", formRacikan(func(f url.Values) { f.Set("b3_dosis", "50") }), nil)
+	if code != http.StatusUnprocessableEntity || !strings.Contains(body, "Bahan 3: obat belum diisi") {
+		t.Errorf("baris bahan tanpa obat = %d", code)
+	}
+	code, body = dok.post(t, "/rme/poli/"+vid+"/resep-racikan", formRacikan(func(f url.Values) { f.Set("b4_nar", "ya") }), nil)
+	if code != http.StatusUnprocessableEntity || !strings.Contains(body, "Bahan 4: obat belum diisi") {
+		t.Errorf("narkotika tanpa obat = %d", code)
+	}
+	// Titik dengan tiga angka bisa berarti ribuan: ditolak.
+	if code, body = dok.post(t, "/rme/poli/"+vid+"/resep-racikan", formRacikan(func(f url.Values) { f.Set("b1_dosis", "1.000") }), nil); code != http.StatusUnprocessableEntity || !strings.Contains(body, "ribuan") {
+		t.Errorf("titik ambigu = %d", code)
+	}
 	// Jumlah bukan angka dan jenis tidak dikenal.
 	if code, _ := dok.post(t, "/rme/poli/"+vid+"/resep-racikan", formRacikan(func(f url.Values) { f.Set("racik_jumlah", "x") }), nil); code != http.StatusUnprocessableEntity {
 		t.Errorf("jumlah bukan angka = %d", code)
@@ -62,7 +76,7 @@ func TestResepRacikanAlurHTTP(t *testing.T) {
 	}
 	_, page, _ = dok.get(t, "/rme/poli/periksa/"+vid, nil)
 	r := bagian(t, page, `id="resep"`, "</details>")
-	for _, want := range []string{"Racikan kapsul: Paracetamol 500 mg Tablet &#43; Chlorphenamine", "Paracetamol 500 mg Tablet: 5 sediaan", "Chlorphenamine Maleate 4 mg Tablet: 10 sediaan", `chip fx">racikan`} {
+	for _, want := range []string{"Racikan kapsul: Paracetamol 500 mg Tablet &#43; Chlorphenamine", ": 5 sediaan", ": 10 sediaan", "dosis 125 mg per satuan jadi x 20, kekuatan sediaan 500 mg", `chip fx">racikan`} {
 		if !strings.Contains(r, want) {
 			t.Errorf("bagian resep tanpa %q", want)
 		}
@@ -72,7 +86,7 @@ func TestResepRacikanAlurHTTP(t *testing.T) {
 		t.Fatalf("ubah jumlah = %d", code)
 	}
 	_, page, _ = dok.get(t, "/rme/poli/periksa/"+vid, nil)
-	if !strings.Contains(bagian(t, page, `id="resep"`, "</details>"), "Paracetamol 500 mg Tablet: 10 sediaan") {
+	if !strings.Contains(bagian(t, page, `id="resep"`, "</details>"), ": 10 sediaan") {
 		t.Error("kebutuhan tidak dihitung ulang setelah jumlah berubah")
 	}
 	if code, _ := dok.post(t, "/rme/poli/"+vid+"/resep/0/ubah", url.Values{"dosis": {"x"}, "aturan": {"y"}, "jumlah": {"0"}}, nil); code != http.StatusUnprocessableEntity {
@@ -140,5 +154,30 @@ func TestResepRacikanKunjunganHIVTertutup(t *testing.T) {
 	_, per, _ = dok.get(t, "/rme/poli/periksa/"+vid, nil)
 	if bagian(t, per, `id="resep"`, "</details>") != sebelum {
 		t.Error("resep berubah walau ditolak")
+	}
+}
+
+// Racikan tidak tersedia di Pustu: formulir tidak tampil dan POST ditolak.
+func TestResepRacikanDitolakDiPustu(t *testing.T) {
+	srv := testServer(t)
+	pu := tamu(t, srv)
+	if code, j, _ := pu.masukCoba(t, "pustu1", "demo"); code != http.StatusOK || !j.OK {
+		t.Fatalf("masuk pustu1 = %d", code)
+	}
+	if code, _ := pu.post(t, "/rme/pustu/daftar", url.Values{"pasien": {"P-0002"}, "titik": {"upk-6203092005-03"}, "penjamin": {"UMUM"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("daftar kunjungan Pustu = %d", code)
+	}
+	_, page, _ := pu.get(t, "/rme/pustu", nil)
+	m := regexp.MustCompile(`/rme/poli/(V-\d+)/mulai`).FindStringSubmatch(page)
+	if m == nil {
+		t.Fatal("kunjungan Pustu tidak tampil")
+	}
+	vid := m[1]
+	pu.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	if _, page, _ := pu.get(t, "/rme/poli/periksa/"+vid, nil); strings.Contains(page, "resep-racikan") {
+		t.Error("formulir racikan tampil di Pustu")
+	}
+	if code, body := pu.post(t, "/rme/poli/"+vid+"/resep-racikan", formRacikan(nil), nil); code != http.StatusUnprocessableEntity || !strings.Contains(body, "tidak tersedia di Pustu") {
+		t.Errorf("racikan di Pustu = %d", code)
 	}
 }
