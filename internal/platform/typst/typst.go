@@ -118,8 +118,21 @@ func (m *Mesin) Cetak(ctx context.Context, templat string, data any, lampiran ma
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	berkas := map[string][]byte{"main.typ": sumber, "data.json": isi}
+	// Pustaka bersama (templates/typst/pustaka/*.typ, mis. kop.typ) disalin datar ke direktori kerja agar template dapat
+	// #import "kop.typ": kop tanpa membuka jalur di luar direktori itu. Lampiran dengan nama sama tidak menimpanya.
+	pustaka, err := fs.Glob(m.aset, "templates/typst/pustaka/*.typ")
+	if err != nil {
+		return nil, fmt.Errorf("cari pustaka Typst: %w", err)
+	}
+	for _, n := range pustaka {
+		b, err := fs.ReadFile(m.aset, n)
+		if err != nil {
+			return nil, fmt.Errorf("baca pustaka Typst %s: %w", n, err)
+		}
+		berkas[path.Base(n)] = b
+	}
 	for k, v := range lampiran {
-		if k != path.Base(k) || strings.HasPrefix(k, ".") {
+		if k != path.Base(k) || strings.HasPrefix(k, ".") || strings.HasSuffix(k, ".typ") {
 			return nil, fmt.Errorf("nama lampiran Typst tidak sah: %q", k)
 		}
 		berkas[k] = v

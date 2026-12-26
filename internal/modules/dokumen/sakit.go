@@ -238,8 +238,9 @@ func (s *SuratSakitStore) Terbitkan(ctx context.Context, u loket.Unit, b loket.B
 
 // DataSuratSakit adalah isi data.json template surat_sakit.typ.
 type DataSuratSakit struct {
-	Versi          string     `json:"versi"`
-	Dicetak        string     `json:"dicetak"`
+	Versi   string `json:"versi"`
+	Dicetak string `json:"dicetak"`
+	KopSurat
 	Unit           DataUnit   `json:"unit"`
 	No             string     `json:"no"`
 	Pasien         DataPasien `json:"pasien"`
@@ -263,7 +264,7 @@ type DataSuratSakit struct {
 func DataSakit(u loket.Unit, b loket.Baris, e rajal.Encounter, sk SuratSakit, now time.Time) DataSuratSakit {
 	d := DataSuratSakit{
 		Versi: VersiTemplatSakit, Dicetak: tglPanjang(now) + " " + now.In(loket.WIB).Format("15.04"),
-		Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, No: sk.Nomor,
+		KopSurat: KopBawaan(u), Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, No: sk.Nomor,
 		Pasien:  DataPasien{Nama: b.P.Nama, NoRM: b.P.NoRM, NIK: atauStrip(b.P.NIKMask()), JK: b.P.JKLabel(), Umur: b.P.Umur(b.K.Daftar)},
 		Alamat:  atauStrip(b.P.Alamat),
 		Tanggal: tglPanjang(b.K.Daftar), Lama: strconv.Itoa(sk.LamaHari), Mulai: tglPanjangUTC(sk.Mulai), Sampai: tglPanjangUTC(sk.Sampai()),

@@ -32,6 +32,7 @@ const (
 	IzinPersalinan    Izin = "persalinan"          // catatan persalinan (PONED): peran rawat inap dan nakes Pustu (hanya persalinan di titik layanannya)
 	IzinKlaimJKN      Izin = "klaim.jkn"           // daftar kerja klaim non-kapitasi JKN (nama dan nomor kartu peserta, tanpa diagnosis)
 	IzinKredensial    Izin = "bridging.kredensial" // mengisi kredensial bridging PCare/SATUSEHAT/SISRUTE Puskesmas sendiri (AGENTS 14)
+	IzinKopSurat      Izin = "kop.surat"           // mengubah kop surat Puskesmas sendiri (model, teks, logo); Kapus hanya melihat
 )
 
 // matriks memetakan kode peran (katalog AGENTS 3.6) ke izin. Loket dan Kasir sengaja tidak memegang IzinPeriksa:
@@ -46,7 +47,7 @@ var matriks = map[string][]Izin{
 	// sama, tetapi hanya untuk kunjungan di desa penugasannya (dicek di modul rajal). Tanpa antrean poli dan UGD.
 	"nakes_pustu":         {IzinPustu, IzinPeriksa, IzinPersalinan, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"kapus":               {IzinAdmin, IzinKlaimJKN, IzinLaporan, IzinLaporanOrang, IzinIsiLaporan, IzinSahkanLaporan, IzinManajemen, IzinIdentitas, IzinPengaturan},
-	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinKredensial, IzinKlaimJKN, IzinLaporan, IzinLaporanOrang, IzinIsiLaporan, IzinManajemen, IzinPengaturan},
+	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinKredensial, IzinKopSurat, IzinKlaimJKN, IzinLaporan, IzinLaporanOrang, IzinIsiLaporan, IzinManajemen, IzinPengaturan},
 	"apoteker_unit":       {IzinApotek, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"lab_analyst":         {IzinLab, IzinLabkesda, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"pj_klaster":          {IzinLaporan, IzinLaporanOrang, IzinIsiLaporan, IzinManajemen, IzinPengaturan},

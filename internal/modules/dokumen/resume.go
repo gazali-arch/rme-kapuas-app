@@ -43,8 +43,9 @@ type DataAddendum struct {
 
 // DataResumeMedis adalah isi data.json template resume_medis.typ.
 type DataResumeMedis struct {
-	Versi            string         `json:"versi"`
-	Dicetak          string         `json:"dicetak"`
+	Versi   string `json:"versi"`
+	Dicetak string `json:"dicetak"`
+	KopSurat
 	Unit             DataUnit       `json:"unit"`
 	No               string         `json:"no"`
 	Pasien           DataPasien     `json:"pasien"`
@@ -89,7 +90,7 @@ func DataResumeUntuk(u loket.Unit, b loket.Baris, e rajal.Encounter, add []rajal
 	f := e.Fields
 	d := DataResumeMedis{
 		Versi: VersiTemplatResume, Dicetak: tglPanjang(now) + " " + now.In(loket.WIB).Format("15.04"),
-		Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, No: NomorResume(u, b),
+		KopSurat: KopBawaan(u), Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, No: NomorResume(u, b),
 		Pasien:  DataPasien{Nama: b.P.Nama, NoRM: b.P.NoRM, NIK: atauStrip(b.P.NIKMask()), JK: b.P.JKLabel(), Umur: b.P.Umur(b.K.Daftar)},
 		Alamat:  atauStrip(b.P.Alamat),
 		Tanggal: tglPanjang(b.K.Daftar), Poli: b.Poli.NamaPublik(),
