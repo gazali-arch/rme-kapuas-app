@@ -32,6 +32,8 @@ type Handler struct {
 	lk  *loket.Store
 	// PIN memeriksa PIN tanda tangan PJ Laboratorium saat validasi. nil: tanpa tanda tangan (uji unit).
 	PIN rajal.PemeriksaPIN
+	// Audit adalah pencatat jejak gagal-tertutup untuk cetak hasil dan ekspor rekap. nil (uji unit) memakai lk.Catat.
+	Audit audit.Pencatat
 }
 
 // New membuat Handler.
@@ -49,6 +51,9 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+Awalan+"/spesimen/{kode}/hasil", h.hasil)
 	mux.HandleFunc("POST "+Awalan+"/spesimen/{kode}/validasi", h.validasi)
 	mux.HandleFunc("POST "+Awalan+"/spesimen/{kode}/bayar", h.bayar)
+	mux.HandleFunc("GET "+Awalan+"/spesimen/{kode}/cetak", h.cetakHasil)
+	mux.HandleFunc("GET "+Awalan+"/spesimen/{kode}/label", h.cetakLabel)
+	mux.HandleFunc("GET "+Awalan+"/spesimen/{kode}/kuitansi", h.cetakKuitansi)
 	mux.HandleFunc("GET "+Awalan+"/mandiri", h.mandiri)
 	mux.HandleFunc("GET "+Awalan+"/mandiri/baru", h.mandiriBaruForm)
 	mux.HandleFunc("POST "+Awalan+"/mandiri/baru", h.mandiriBaruSimpan)
