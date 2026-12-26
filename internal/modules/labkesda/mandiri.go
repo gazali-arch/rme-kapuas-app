@@ -25,13 +25,13 @@ func (s *Store) Mandiri(ctx context.Context, p loket.Pasien, pengirim string, te
 	}
 	now := s.now()
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	pilih := map[string]bool{}
 	var urut []string
 	total := 0
 	for _, k := range tes {
 		t, ok := s.tarifByKode(k)
 		if !ok {
+			s.mu.Unlock()
 			return Spesimen{}, ErrTesTidak
 		}
 		if !pilih[k] {
@@ -44,19 +44,28 @@ func (s *Store) Mandiri(ctx context.Context, p loket.Pasien, pengirim string, te
 	sp := Spesimen{UnitAsal: UnitLabkesda, NamaSamar: p.NamaSamar(), JK: p.JK, Umur: p.Umur(now), Tes: urut, Status: StatusDikirim, Dibuat: now,
 		Mandiri: true, NoRM: p.NoRM, Pengirim: pengirim, Tagihan: total,
 		Riwayat: []Langkah{{Status: StatusDikirim, Waktu: now, Oleh: olehNama, Catatan: "pasien mandiri terdaftar"}}}
-	if s.simpan != nil {
-		kode, err := s.simpan.Baru(ctx, sp)
-		if err != nil {
-			return Spesimen{}, fmt.Errorf("simpan spesimen mandiri: %w", err)
-		}
-		sp.Kode = kode
-	} else {
+	simpan := s.simpan
+	if simpan == nil {
 		tahun := now.In(loket.WIB).Year()
 		s.urut[tahun]++
 		sp.Kode = kodeSpesimen(tahun, s.urut[tahun])
+		cp := sp.salin()
+		s.data[sp.Kode] = &cp
+		s.mu.Unlock()
+		s.rj.Lk.Catat(oleh, "CREATE spesimen pasien mandiri", sp.Kode+" "+p.ID)
+		return sp.salin(), nil
 	}
+	s.mu.Unlock()
+
+	kode, err := simpan.Baru(ctx, sp)
+	if err != nil {
+		return Spesimen{}, fmt.Errorf("simpan spesimen mandiri: %w", err)
+	}
+	sp.Kode = kode
 	cp := sp.salin()
+	s.mu.Lock()
 	s.data[sp.Kode] = &cp
+	s.mu.Unlock()
 	s.rj.Lk.Catat(oleh, "CREATE spesimen pasien mandiri", sp.Kode+" "+p.ID)
 	return sp.salin(), nil
 }
