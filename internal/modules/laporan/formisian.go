@@ -719,7 +719,7 @@ func (h *Handler) simpanFormIsian(w http.ResponseWriter, r *http.Request) {
 		h.renderFormIsian(w, r, b, f, per, http.StatusConflict, "Laporan bulan ini sudah dikunci (tutup buku); isian tidak dapat diubah.")
 		return
 	}
-	oleh := auth.PelakuDari(r, PeranLaporan)
+	oleh := h.olehUnit(r, b.Unit.ID)
 	nama := PeranLaporan
 	if sess, ok := auth.FromContext(r.Context()); ok {
 		nama = sess.Nama
@@ -779,7 +779,7 @@ func (h *Handler) formIsianXLSX(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, f.No+" belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
 		return
 	}
-	if !h.catatKeras(w, r, h.oleh(r), "EXPORT_DATA "+f.No, b.Unit.ID+" "+per+" "+lk.Kode) {
+	if !h.catatKeras(w, r, h.olehLingkup(r, b.Unit.ID, lk.Kode), "EXPORT_DATA "+f.No, b.Unit.ID+" "+per+" "+lk.Kode) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

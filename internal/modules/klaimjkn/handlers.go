@@ -95,7 +95,7 @@ func (h *Handler) daftar(w http.ResponseWriter, r *http.Request) {
 	}
 	d.Baris = Susun(h.rj.Lk, h.rj, d.Unit, awal, awal.AddDate(0, 1, 0))
 	d.Ringkas = Ringkasan(d.Baris)
-	if !h.catatKeras(w, r, auth.PelakuDari(r, ""), "VIEW klaim JKN non-kapitasi", d.Unit.ID+" "+d.Bulan) {
+	if !h.catatKeras(w, r, pelakuUnit(r, d.Unit.ID), "VIEW klaim JKN non-kapitasi", d.Unit.ID+" "+d.Bulan) {
 		return
 	}
 	h.render(w, "klaim_jkn", d)
@@ -117,7 +117,7 @@ func (h *Handler) cetak(w http.ResponseWriter, r *http.Request) {
 			d.Baris = append(d.Baris, b)
 		}
 	}
-	if !h.catatKeras(w, r, auth.PelakuDari(r, ""), "EXPORT_DATA klaim JKN non-kapitasi", j.Kode+" "+d.Unit.ID+" "+d.Bulan) {
+	if !h.catatKeras(w, r, pelakuUnit(r, d.Unit.ID), "EXPORT_DATA klaim JKN non-kapitasi", j.Kode+" "+d.Unit.ID+" "+d.Bulan) {
 		return
 	}
 	h.render(w, "klaim_jkn_cetak", d)
@@ -145,4 +145,11 @@ func (h *Handler) catatKeras(w http.ResponseWriter, r *http.Request, oleh audit.
 		return false
 	}
 	return true
+}
+
+// pelakuUnit membentuk pelaku jejak dengan FacilityID = unit yang datanya dibaca, bukan cookie mentah.
+func pelakuUnit(r *http.Request, unitID string) audit.Pelaku {
+	p := auth.PelakuDari(r, "")
+	p.FacilityID = unitID
+	return p
 }

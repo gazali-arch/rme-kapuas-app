@@ -19,6 +19,9 @@ import (
 const (
 	TahapDaftarTOTP = "daftar_totp" // akun wajib TOTP belum memasang aplikasi autentikator
 	TahapKodeTOTP   = "kode_totp"   // kata sandi benar, menunggu kode TOTP
+	// TahapDaftarTOTPKode: kode pasang dari Tim IT sudah diverifikasi pada sesi ini; rahasia TOTP boleh dibuat.
+	// Berlaku untuk sesi itu saja: sesi baru tanpa pendaftaran selesai membutuhkan kode pasang baru.
+	TahapDaftarTOTPKode = "daftar_totp_kode"
 )
 
 // JalurTOTP adalah halaman pemasangan dan pemeriksaan TOTP.
@@ -45,11 +48,16 @@ type TOTP struct {
 	// gagal menghitung kode salah per ID akun (bukan per sesi), jadi login sandi ulang tidak mereset hitungan.
 	// Disimpan di memori proses: hilang saat restart dan tidak dibagi antarinstance (lihat docs/catatan-totp-batas-percobaan.md).
 	gagal *Limiter
+	// gagalKode menghitung kode pasang salah per ID akun (5 gagal, blokir 15 menit). Terpisah dari gagal agar kode
+	// TOTP yang benar tidak mereset hitungan kode pasang, dan login sandi tidak menyentuhnya. Juga hanya di memori.
+	gagalKode *Limiter
+	// sekarang adalah jam; nil berarti time.Now. Disuntik oleh tes.
+	sekarang func() time.Time
 }
 
 // NewTOTP membuat pengatur TOTP.
 func NewTOTP(k *Kunci, penerbit string) *TOTP {
-	return &TOTP{Kunci: k, Penerbit: penerbit, calon: map[string]string{}, terpakai: map[string]string{}, gagal: NewLimiter(batasKodeSalah, jendelaBlokirTOTP)}
+	return &TOTP{Kunci: k, Penerbit: penerbit, calon: map[string]string{}, terpakai: map[string]string{}, gagal: NewLimiter(batasKodeSalah, jendelaBlokirTOTP), gagalKode: NewLimiter(batasKodeSalah, jendelaBlokirTOTP)}
 }
 
 // ErrKodeTOTP dikembalikan bila kode autentikator atau kode pemulihan salah.
@@ -87,8 +95,12 @@ func (s *Service) penyimpanTOTP() (PenyimpanTOTP, error) {
 // MulaiDaftarTOTP membuat (atau memakai ulang) rahasia calon untuk sesi ini dan mengembalikan rahasia teks serta
 // gambar QR sebagai data URI PNG. Memuat ulang halaman tidak mengganti rahasia yang sudah dipindai.
 func (s *Service) MulaiDaftarTOTP(sess Session) (rahasia, qr string, err error) {
-	if s.TOTP == nil || sess.Tahap != TahapDaftarTOTP {
+	if s.TOTP == nil || (sess.Tahap != TahapDaftarTOTP && sess.Tahap != TahapDaftarTOTPKode) {
 		return "", "", errors.New("pemasangan TOTP tidak diperlukan")
+	}
+	// Rahasia dan QR baru dibuat setelah kode pasang dari Tim IT diverifikasi pada sesi ini.
+	if s.KodePasangDiperlukan(sess) {
+		return "", "", ErrKodePasangDiperlukan
 	}
 	t := s.TOTP
 	t.mu.Lock()
@@ -119,6 +131,9 @@ func normalKode(k string) string { return strings.ReplaceAll(strings.TrimSpace(k
 // KonfirmasiDaftarTOTP menyimpan rahasia setelah kode dari aplikasi autentikator benar, lalu mengembalikan
 // 8 kode pemulihan (ditampilkan sekali).
 func (s *Service) KonfirmasiDaftarTOTP(sess Session, oleh audit.Pelaku, kode string) ([]string, error) {
+	if s.KodePasangDiperlukan(sess) {
+		return nil, ErrKodePasangDiperlukan
+	}
 	ps, err := s.penyimpanTOTP()
 	if err != nil {
 		return nil, err

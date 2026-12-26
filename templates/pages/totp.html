@@ -7,7 +7,17 @@
   <ul class="kode-pulih mono">{{range .KodePulih}}<li>{{.}}</li>{{end}}</ul>
   <p class="muted small">Tulis di kertas dan simpan di tempat aman. Kode ini hanya tampil sekali. Bila semua kode habis atau hilang, minta Tim IT Dinkes mencabut autentikator Anda.</p>
   <div class="keluar-aksi"><a class="btn btn-primary" href="{{.Kembali}}">Sudah saya simpan, lanjut</a></div>
-  {{else if eq .Tahap "daftar_totp"}}
+  {{else if .PerluKode}}
+  <h1 id="h-totp">Masukkan kode pemasangan</h1>
+  <p>Untuk memasang verifikasi dua langkah, masukkan kode pemasangan 8 angka dari Tim IT Dinkes. Kode berlaku 24 jam dan hanya bisa dipakai sekali. Minta Tim IT menyampaikannya langsung atau lewat telepon, terpisah dari kata sandi sementara.</p>
+  <form method="post" action="/rme/totp" class="form-tumpuk" autocomplete="off">
+    <div class="form-group"><label class="form-label" for="kode">Kode pemasangan (8 angka)</label>
+      <input class="form-input mono" id="kode" name="kode" inputmode="numeric" autocomplete="off" maxlength="12" required autofocus></div>
+    {{if .Pesan}}<p class="field-err" role="alert">{{.Pesan}}</p>{{end}}
+    <p class="muted small">Setelah 5 kali salah, pemasangan diblokir 15 menit. Bila kode hilang atau kedaluwarsa, minta Tim IT menerbitkan kode baru.</p>
+    <div class="keluar-aksi"><button class="btn btn-primary" type="submit">Lanjut</button><a class="btn btn-outline" href="/rme/keluar">Keluar</a></div>
+  </form>
+  {{else if or (eq .Tahap "daftar_totp") (eq .Tahap "daftar_totp_kode")}}
   <h1 id="h-totp">Pasang verifikasi dua langkah</h1>
   <p>Peran Anda wajib memakai kode dari aplikasi autentikator di HP (mis. Google Authenticator, Microsoft Authenticator, atau Aegis). Kode berfungsi tanpa sinyal.</p>
   <ol class="alur">

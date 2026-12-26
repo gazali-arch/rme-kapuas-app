@@ -18,6 +18,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/dinkes"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/klaimjkn"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/xuri/excelize/v2"
 )
@@ -41,6 +42,7 @@ var ruteDinkesTetap = []string{
 	"POST /dinkes/brankas/{id}/batal",
 	"GET /dinkes/konfigurasi",
 	"POST /dinkes/konfigurasi",
+	"GET /dinkes/jejak",
 	"GET /dinkes/sistem",
 	"POST /dinkes/sistem/uji-restore",
 }
@@ -178,6 +180,13 @@ func TestDinkesAksesLintasMatriks(t *testing.T) {
 		for u, bidang := range akunLintasDinkes {
 			k := kuki[u]
 			code, body, _ := k.get(t, path, nil)
+			if path == "/dinkes/jejak" && bidang != "admin" {
+				// Jejak A-Dinkes hanya untuk bidang admin; diuji rinci di jejak_dinkes_test.go.
+				if code != http.StatusForbidden {
+					t.Errorf("%s (%s) %s = %d, want 403", u, bidang, rute, code)
+				}
+				continue
+			}
 			if strings.Contains(path, "uji-id") {
 				if code != http.StatusNotFound && code != http.StatusBadRequest && code != http.StatusUnprocessableEntity {
 					t.Errorf("%s (%s) %s = %d, want 404/400/422 untuk id tidak ada", u, bidang, rute, code)
@@ -392,6 +401,9 @@ func TestDinkesAksesLintasTanpaDataPasien(t *testing.T) {
 			})
 		}
 		for _, path := range append(append([]string{}, halDinkes...), laporan...) {
+			if path == "/dinkes/jejak" && akunLintasDinkes[user] != "admin" {
+				continue // 403 bagi bidang selain admin (jejak_dinkes_test.go)
+			}
 			t.Run(user+" "+path, func(t *testing.T) {
 				code, body, _ := k.get(t, path, nil)
 				if code != http.StatusOK {
@@ -490,16 +502,30 @@ func jumlahEksporJejak(t *testing.T, srv *httptest.Server, pelaku string) int {
 	return len(re.FindAllString(jejak, -1))
 }
 
+// jumlahEksporPeran menghitung entri EXPORT_DATA oleh pelaku pada jejak peran dinkes_bidang. Ekspor lingkup kabupaten
+// ber-FacilityID kosong sehingga tidak tampil di /rme/admin/jejak Puskesmas; tempatnya /dinkes/jejak.
+func jumlahEksporPeran(t *testing.T, pc audit.Pencatat, pelaku string) int {
+	t.Helper()
+	n := 0
+	for _, e := range entriPeran(t, pc, "dinkes_bidang") {
+		if e.Username == pelaku && strings.HasPrefix(e.Aksi, "EXPORT_DATA") {
+			n++
+		}
+	}
+	return n
+}
+
 // TestDinkesAksesLintasHeaderDanAudit: /dinkes/* dan ekspor xlsx berheader Cache-Control no-store; ekspor xlsx F11
 // dan F13 oleh dinkes1 menambah entri audit EXPORT_DATA.
 func TestDinkesAksesLintasHeaderDanAudit(t *testing.T) {
+	pc := tangkapAudit(t)
 	srv := testServer(t)
 	bulan, _ := bulanLintas()
 	dk := masuk(t, srv, "dinkes1")
 	for _, r := range ruteDinkesTetap {
 		m, p := ruteKonkret(r)
-		if m != http.MethodGet || strings.Contains(p, "uji-id") {
-			continue
+		if m != http.MethodGet || strings.Contains(p, "uji-id") || p == "/dinkes/jejak" {
+			continue // jejak khusus admin; dinkes1 (perencanaan) 403
 		}
 		code, _, h := dk.get(t, p, nil)
 		if code != http.StatusOK || !strings.Contains(h.Get("Cache-Control"), "no-store") {
@@ -507,13 +533,13 @@ func TestDinkesAksesLintasHeaderDanAudit(t *testing.T) {
 		}
 	}
 	for _, f := range []string{"formulir-11", "formulir-13"} {
-		sebelum := jumlahEksporJejak(t, srv, "dinkes1")
+		sebelum := jumlahEksporPeran(t, *pc, "dinkes1")
 		path := "/rme/laporan/" + f + ".xlsx?bulan=" + bulan + "&lingkup=kab"
 		code, _, h := dk.get(t, path, nil)
 		if code != http.StatusOK || !strings.Contains(h.Get("Cache-Control"), "no-store") || !strings.Contains(h.Get("Content-Type"), "spreadsheetml") {
 			t.Errorf("GET %s = %d Cache-Control=%q Content-Type=%q", path, code, h.Get("Cache-Control"), h.Get("Content-Type"))
 		}
-		if sesudah := jumlahEksporJejak(t, srv, "dinkes1"); sesudah != sebelum+1 {
+		if sesudah := jumlahEksporPeran(t, *pc, "dinkes1"); sesudah != sebelum+1 {
 			t.Errorf("ekspor %s oleh dinkes1: entri EXPORT_DATA %d -> %d, want +1", f, sebelum, sesudah)
 		}
 	}

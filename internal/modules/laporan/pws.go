@@ -6,7 +6,6 @@ import (
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pws"
-	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
 type pwsPage struct {
@@ -31,7 +30,7 @@ func (h *Handler) pwsDesa(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	d.Hasil = pws.Hitung(h.rj.Lk, h.rj, b.Unit, desa, awal, h.PWS)
-	h.rj.Lk.Catat(auth.PelakuDari(r, PeranLaporan), "VIEW PWS per desa", b.Unit.ID+" "+d.Bulan)
+	h.rj.Lk.Catat(h.olehUnit(r, b.Unit.ID), "VIEW PWS per desa", b.Unit.ID+" "+d.Bulan)
 	if err := h.r.Render(w, http.StatusOK, "laporan_pws", "layout", d); err != nil {
 		log.Printf("render laporan_pws: %v", err)
 		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
