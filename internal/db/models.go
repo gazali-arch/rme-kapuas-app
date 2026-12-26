@@ -173,6 +173,26 @@ type KonfigurasiBerversi struct {
 	DibuatAt     time.Time
 }
 
+type KopSurat struct {
+	ID             int64
+	FacilityID     string
+	Versi          int32
+	Model          string
+	TeksPemerintah string
+	TeksDinas      string
+	NamaTampil     string
+	Alamat         string
+	Telepon        string
+	Email          string
+	Situs          string
+	TampilKode     bool
+	LogoKiri       string
+	LogoKanan      string
+	Logo           []byte
+	DiubahAt       time.Time
+	DiubahOleh     string
+}
+
 type KredensialBridging struct {
 	FacilityID    string
 	Jenis         string

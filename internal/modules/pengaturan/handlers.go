@@ -16,6 +16,7 @@ import (
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/integrations/kredensial"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kop"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
@@ -35,6 +36,7 @@ type Handler struct {
 	auth  *auth.Service
 	akun  *auth.Pengelola
 	kred  *kredensial.Store
+	kop   *kop.Store
 	uji   map[string]func(ctx context.Context, unit string) error
 }
 
@@ -75,6 +77,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+auth.JalurSandi, h.sandiForm)
 	mux.HandleFunc("POST "+auth.JalurSandi, h.sandiSimpan)
 	mux.HandleFunc("POST /rme/admin/akun/{aksi}", h.akunAksi)
+	mux.HandleFunc("POST /rme/admin/kop/{unit}", h.kopSimpan)
+	mux.HandleFunc("GET /rme/admin/kop-logo/{unit}", h.kopLogo)
 	mux.HandleFunc("POST /rme/admin/kredensial/{jenis}", h.kredensialSimpan)
 	mux.HandleFunc("POST /rme/admin/kredensial/{jenis}/uji", h.kredensialUji)
 	mux.HandleFunc("GET "+auth.JalurTOTP, h.totpForm)
@@ -102,6 +106,7 @@ var subAdmin = []Sub{
 	{"obat", "Obat", "pill", "Obat Fornas dengan kode KFA (lihat saja)", ""},
 	{"wilayah", "Wilayah kerja dan sarana", "map-pin", "Desa, Posyandu, sekolah, UPKDK (lihat saja)", ""},
 	{"puskesmas", "Profil Puskesmas", "hospital", "Profil Puskesmas ini (lihat saja)", ""},
+	{"kop", "Kop surat", "file-text", "Model dan isian kop surat yang dicetak Puskesmas ini", ""},
 	{"lainnya", "Master lain", "archive", "Laboratorium, imunisasi, asuransi, dan lainnya", ""},
 	{"bridging", "Monitoring bridging", "activity", "Pengiriman yang gagal dan perlu perbaikan", "Monitoring"},
 	{"kredensial", "Akun bridging", "key-round", "PCare, SATUSEHAT, dan SISRUTE milik Puskesmas ini", ""},
@@ -174,6 +179,8 @@ type page struct {
 	Kelompok  []string
 	FStatus   string
 	FKelompok string
+
+	Kop KopHalaman
 
 	Kred     []kredBaris // jenis kredensial bridging beserta statusnya (tanpa isi rahasia)
 	KredSiap bool        // kunci enkripsi tersedia
@@ -402,6 +409,9 @@ func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
 		}
 	case "kredensial":
 		h.isiKredensial(&d)
+	case "kop":
+		h.isiKop(&d)
+		h.kopBerhasil(r, &d)
 	}
 	h.render(w, http.StatusOK, "admin", d)
 }

@@ -50,8 +50,9 @@ type BarisLab struct {
 
 // DataHasilLab adalah isi data.json template hasil_lab.typ.
 type DataHasilLab struct {
-	Versi         string     `json:"versi"`
-	Dicetak       string     `json:"dicetak"`
+	Versi   string `json:"versi"`
+	Dicetak string `json:"dicetak"`
+	KopSurat
 	Unit          DataUnit   `json:"unit"`
 	No            string     `json:"no"`
 	Pasien        DataPasien `json:"pasien"`
@@ -91,7 +92,7 @@ func DataLab(u loket.Unit, b loket.Baris, h lab.Hasil, order []rajal.LabDef, now
 	no := NomorLab(u, b)
 	d := DataHasilLab{
 		Versi: VersiTemplatLab, Dicetak: tglPanjang(now) + " " + now.In(loket.WIB).Format("15.04"),
-		Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, No: no,
+		KopSurat: KopBawaan(u), Unit: DataUnit{Nama: u.Nama, Alamat: atauStrip(u.Alamat), Kode: atauStrip(u.Kode)}, No: no,
 		Pasien:    DataPasien{Nama: b.P.Nama, NoRM: b.P.NoRM, NIK: atauStrip(b.P.NIKMask()), JK: b.P.JKLabel(), Umur: b.P.Umur(b.K.Daftar)},
 		Kunjungan: tglPanjang(b.K.Daftar) + " " + b.K.Daftar.In(loket.WIB).Format("15.04") + " WIB", Peminta: atauStrip(b.K.Nakes),
 		Catatan: h.Catatan, Validator: atauStrip(h.ValidOleh), Sidik: SidikPendek(SidikLab(no, h)),

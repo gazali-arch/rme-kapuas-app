@@ -183,6 +183,83 @@
     <p class="muted small">Contoh tampilan. Kegagalan sementara dicoba ulang otomatis; yang ditolak data (4xx) muncul di sini untuk diperbaiki lalu dikirim ulang.</p>
     <table class="lk-tbl"><thead><tr><th>Waktu</th><th>Jenis</th><th>Penyebab</th><th>Tindakan</th></tr></thead>
       <tbody>{{range .Gagal}}<tr><td class="mono">{{.Waktu}}</td><td>{{.Jenis}}</td><td>{{.Penyebab}}</td><td class="small">{{.Tindakan}}</td></tr>{{end}}</tbody></table>
+  {{else if eq .Sub "kop"}}
+    <h1 id="h-sub">Kop surat {{.Unit.Nama}}</h1>
+    <p class="muted small">Kop dicetak pada surat keterangan sakit, surat keterangan sehat, keterangan lahir, hasil laboratorium, resume medis, dan kuitansi. Pilih salah satu model baku, lalu sesuaikan isiannya. Dinkes tidak mengatur format ini. Surat Rujukan ke rumah sakit tidak memakai kop ini (mengikuti format BPJS). Perubahan berlaku untuk surat yang dicetak sesudahnya, termasuk cetak ulang surat lama.</p>
+    {{if .Berhasil}}<p class="demo-banner" role="status">{{icon "badge-check"}} {{.Berhasil}}</p>{{end}}
+    {{if .Pesan}}<p class="field-err" role="alert">{{.Pesan}}</p>{{end}}
+    {{if not .Kop.Siap}}<div class="empty">{{icon "file-text"}}<p>Penyimpanan kop surat belum terpasang di server ini.</p></div>
+    {{else}}
+    <p class="small">{{if .Kop.Tersimpan}}<span class="chip st-ok">{{icon "check"}} Versi {{.Kop.Versi}}</span> <span class="muted">diubah {{tgl .Kop.Diubah}} {{jam .Kop.Diubah}} oleh {{.Kop.Oleh}}</span>{{else}}<span class="chip fx">Belum diatur</span> <span class="muted">memakai model Sederhana dari profil Puskesmas</span>{{end}}</p>
+    {{if not .Kop.BisaUbah}}<p class="demo-banner" role="note">{{icon "info"}} Kop surat hanya dapat diubah Admin Puskesmas. Anda hanya melihat pengaturan yang berlaku.</p>{{end}}
+    <form method="post" action="/rme/admin/kop/{{.Kop.UnitID}}" enctype="multipart/form-data" id="kop-form" class="kop-form" autocomplete="off" data-kode="{{.Kop.KodeUnit}}"{{if .Kop.AdaLogo}} data-logo="/rme/admin/kop-logo/{{.Kop.UnitID}}"{{end}}>
+      <fieldset class="kop-model"{{if not .Kop.BisaUbah}} disabled{{end}}>
+        <legend class="form-label">Model kop</legend>
+        {{if .Kop.Galat.model}}<p class="field-err" role="alert">{{.Kop.Galat.model}}</p>{{end}}
+        <div class="kop-model-daftar">
+        {{range $m := .Kop.Model}}{{with $.Kop}}{{$pv := .Pv}}
+          <label class="kop-model-kartu{{if eq $.Kop.Isian.Model $m.Kode}} dipilih{{end}}">
+            <input type="radio" name="model" value="{{$m.Kode}}"{{if eq $.Kop.Isian.Model $m.Kode}} checked{{end}}>
+            <span class="kop-model-nama">{{$m.Nama}}</span>
+            <span class="muted small">{{$m.Ringkas}}</span>
+            <span class="kop-pv" role="img" aria-label="Pratinjau model {{$m.Nama}}">
+              {{if eq $m.Kode "dua_logo"}}<span class="kop-pv-dua"><img class="kop-pv-logo" data-kop-logo="kiri" alt=""{{if $pv.LogoKiri}} src="{{$pv.LogoKiri}}"{{else}} hidden{{end}}><img class="kop-pv-logo" data-kop-logo="kanan" alt=""{{if $pv.LogoKanan}} src="{{$pv.LogoKanan}}"{{else}} hidden{{end}}></span>{{end}}
+              <span class="kop-pv-baris">
+                {{if or (eq $m.Kode "pemerintah") (eq $m.Kode "puskesmas")}}<span class="kop-pv-sisi"><img class="kop-pv-logo" data-kop-logo="kiri" alt=""{{if $pv.LogoKiri}} src="{{$pv.LogoKiri}}"{{else}} hidden{{end}}></span>{{end}}
+                <span class="kop-pv-teks">
+                  {{if or (eq $m.Kode "pemerintah") (eq $m.Kode "dua_logo")}}<span class="kop-pv-b" data-kop="pemerintah" data-up{{if not $pv.Pemerintah}} hidden{{end}}>{{$pv.Pemerintah}}</span>
+                  <span class="kop-pv-b" data-kop="dinas" data-up{{if not $pv.Dinas}} hidden{{end}}>{{$pv.Dinas}}</span>{{end}}
+                  <span class="kop-pv-n{{if eq $m.Kode "puskesmas"}} besar{{end}}" data-kop="nama" data-up>{{$pv.Nama}}</span>
+                  <span class="kop-pv-s" data-kop="alamat"{{if not $pv.Alamat}} hidden{{end}}>{{$pv.Alamat}}</span>
+                  <span class="kop-pv-s" data-kop="kontak"{{if not $pv.Kontak}} hidden{{end}}>{{$pv.Kontak}}</span>
+                  <span class="kop-pv-s" data-kop="kode"{{if not $pv.Kode}} hidden{{end}}>{{$pv.Kode}}</span>
+                </span>
+                {{if eq $m.Kode "pemerintah"}}<span class="kop-pv-sisi"><img class="kop-pv-logo" data-kop-logo="kanan" alt=""{{if $pv.LogoKanan}} src="{{$pv.LogoKanan}}"{{else}} hidden{{end}}></span>{{end}}
+              </span>
+              <span class="kop-pv-garis{{if ne $m.Kode "sederhana"}} tebal{{end}}"></span>
+            </span>
+          </label>
+        {{end}}{{end}}
+        </div>
+      </fieldset>
+      <fieldset class="form-grid"{{if not .Kop.BisaUbah}} disabled{{end}}>
+        <legend class="form-label wide">Isian teks</legend>
+        <div class="field"><label class="form-label" for="kop-pemerintah">Baris pemerintah</label><input class="form-input" id="kop-pemerintah" name="pemerintah" type="text" maxlength="60" value="{{.Kop.Isian.Pemerintah}}"{{if .Kop.Galat.pemerintah}} aria-invalid="true"{{end}}>{{if .Kop.Galat.pemerintah}}<p class="field-err" role="alert">{{.Kop.Galat.pemerintah}}</p>{{end}}<span class="muted small">Model Pemerintah dan Dua logo. Kosongkan bila tidak perlu.</span></div>
+        <div class="field"><label class="form-label" for="kop-dinas">Baris dinas</label><input class="form-input" id="kop-dinas" name="dinas" type="text" maxlength="60" value="{{.Kop.Isian.Dinas}}"{{if .Kop.Galat.dinas}} aria-invalid="true"{{end}}>{{if .Kop.Galat.dinas}}<p class="field-err" role="alert">{{.Kop.Galat.dinas}}</p>{{end}}</div>
+        <div class="field wide"><label class="form-label" for="kop-nama">Nama tampil <span aria-hidden="true">*</span></label><input class="form-input" id="kop-nama" name="nama" type="text" maxlength="80" required value="{{.Kop.Isian.Nama}}"{{if .Kop.Galat.nama}} aria-invalid="true"{{end}}>{{if .Kop.Galat.nama}}<p class="field-err" role="alert">{{.Kop.Galat.nama}}</p>{{end}}<span class="muted small">Contoh: UPT Puskesmas {{.Unit.Nama}}. Dicetak dengan huruf kapital.</span></div>
+        <div class="field wide"><label class="form-label" for="kop-alamat">Alamat</label><input class="form-input" id="kop-alamat" name="alamat" type="text" maxlength="200" value="{{.Kop.Isian.Alamat}}"{{if .Kop.Galat.alamat}} aria-invalid="true"{{end}}>{{if .Kop.Galat.alamat}}<p class="field-err" role="alert">{{.Kop.Galat.alamat}}</p>{{end}}</div>
+        <div class="field"><label class="form-label" for="kop-telepon">Telepon</label><input class="form-input" id="kop-telepon" name="telepon" type="text" inputmode="tel" maxlength="30" value="{{.Kop.Isian.Telepon}}"{{if .Kop.Galat.telepon}} aria-invalid="true"{{end}}>{{if .Kop.Galat.telepon}}<p class="field-err" role="alert">{{.Kop.Galat.telepon}}</p>{{end}}<span class="muted small">Boleh dikosongkan; yang kosong tidak dicetak.</span></div>
+        <div class="field"><label class="form-label" for="kop-email">Email</label><input class="form-input" id="kop-email" name="email" type="text" inputmode="email" maxlength="80" value="{{.Kop.Isian.Email}}"{{if .Kop.Galat.email}} aria-invalid="true"{{end}}>{{if .Kop.Galat.email}}<p class="field-err" role="alert">{{.Kop.Galat.email}}</p>{{end}}</div>
+        <div class="field"><label class="form-label" for="kop-situs">Situs web</label><input class="form-input" id="kop-situs" name="situs" type="text" maxlength="80" value="{{.Kop.Isian.Situs}}"{{if .Kop.Galat.situs}} aria-invalid="true"{{end}}>{{if .Kop.Galat.situs}}<p class="field-err" role="alert">{{.Kop.Galat.situs}}</p>{{end}}</div>
+        <div class="field"><label class="form-label" for="kop-kode">Kode Puskesmas</label><label class="small"><input id="kop-kode" type="checkbox" name="tampil_kode" value="1"{{if .Kop.Isian.TampilKode}} checked{{end}}> Cetak kode {{.Kop.KodeUnit}}</label></div>
+      </fieldset>
+      <fieldset class="form-grid"{{if not .Kop.BisaUbah}} disabled{{end}}>
+        <legend class="form-label wide">Logo</legend>
+        <div class="field"><label class="form-label" for="kop-logo-kiri">Logo kiri</label>
+          <select class="form-select" id="kop-logo-kiri" name="logo_kiri"{{if .Kop.Galat.logo_kiri}} aria-invalid="true"{{end}}>
+            <option value="kabupaten"{{if eq .Kop.Isian.LogoKiri "kabupaten"}} selected{{end}}>Lambang Kabupaten Kapuas</option>
+            <option value="puskesmas"{{if eq .Kop.Isian.LogoKiri "puskesmas"}} selected{{end}}>Logo Puskesmas (bawaan)</option>
+            <option value="unggah"{{if eq .Kop.Isian.LogoKiri "unggah"}} selected{{end}}>Logo unggahan Puskesmas</option>
+            <option value="tanpa"{{if eq .Kop.Isian.LogoKiri "tanpa"}} selected{{end}}>Tanpa logo</option>
+          </select>{{if .Kop.Galat.logo_kiri}}<p class="field-err" role="alert">{{.Kop.Galat.logo_kiri}}</p>{{end}}</div>
+        <div class="field"><label class="form-label" for="kop-logo-kanan">Logo kanan</label>
+          <select class="form-select" id="kop-logo-kanan" name="logo_kanan"{{if .Kop.Galat.logo_kanan}} aria-invalid="true"{{end}}>
+            <option value="kabupaten"{{if eq .Kop.Isian.LogoKanan "kabupaten"}} selected{{end}}>Lambang Kabupaten Kapuas</option>
+            <option value="puskesmas"{{if eq .Kop.Isian.LogoKanan "puskesmas"}} selected{{end}}>Logo Puskesmas (bawaan)</option>
+            <option value="unggah"{{if eq .Kop.Isian.LogoKanan "unggah"}} selected{{end}}>Logo unggahan Puskesmas</option>
+            <option value="tanpa"{{if eq .Kop.Isian.LogoKanan "tanpa"}} selected{{end}}>Tanpa logo</option>
+          </select>{{if .Kop.Galat.logo_kanan}}<p class="field-err" role="alert">{{.Kop.Galat.logo_kanan}}</p>{{end}}</div>
+        <div class="field wide"><label class="form-label" for="kop-logo">Unggah logo Puskesmas</label>
+          <input class="form-input" id="kop-logo" name="logo" type="file" accept="image/png,image/jpeg"{{if .Kop.Galat.logo}} aria-invalid="true"{{end}}>
+          {{if .Kop.Galat.logo}}<p class="field-err" role="alert">{{.Kop.Galat.logo}}</p>{{end}}
+          <span class="muted small">PNG atau JPEG, paling besar {{.Kop.MaksLogo}} KB, lebar dan tinggi 32 sampai 1024 piksel. SVG tidak diterima. Metadata gambar (EXIF, lokasi) dibuang saat disimpan. Setelah diunggah, pilih "Logo unggahan Puskesmas" pada logo kiri atau kanan.</span>
+          {{if .Kop.AdaLogo}}<span class="kop-logo-ada"><img class="kop-pv-logo" src="/rme/admin/kop-logo/{{.Kop.UnitID}}" alt="Logo unggahan tersimpan"> <label class="small"><input type="checkbox" name="hapus_logo" value="1"> Hapus logo unggahan tersimpan</label></span>{{end}}
+        </div>
+      </fieldset>
+      {{if .Kop.BisaUbah}}<div class="row-actions"><button class="btn btn-primary" type="submit">{{icon "check"}} Simpan kop surat</button></div>{{end}}
+    </form>
+    <script src="/static/js/kop.js" defer></script>
+    {{end}}
   {{else if eq .Sub "kredensial"}}
     <h1 id="h-sub">Akun bridging {{.Unit.Nama}}</h1>
     <p class="muted small">Akun PCare, SATUSEHAT, dan SISRUTE adalah milik Puskesmas ini, sama dengan akun admin yang Anda pakai di aplikasi tersebut. Isinya disimpan terenkripsi dan <strong>tidak pernah ditampilkan ulang</strong>, juga tidak dapat dibaca Dinkes. Dinkes hanya melihat apakah sudah terisi. Untuk mengganti satu isian, cukup isi kolom itu; kolom yang dikosongkan memakai isi lama.</p>
