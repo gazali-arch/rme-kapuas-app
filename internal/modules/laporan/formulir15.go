@@ -49,10 +49,13 @@ func umurTahunF15(p loket.Pasien, tgl time.Time) string {
 }
 
 // HitungF15 menyusun daftar kematian lingkup pada bulan: pemeriksaan selesai dengan cara keluar "Meninggal".
-// samarSensitif menyamarkan baris sensitif (TB, HIV, poli sensitif) hanya dengan karakter awal, termasuk diagnosisnya,
-// untuk peran non-klinis; baris biasa tidak berubah.
+// samarSensitif menyamarkan baris sensitif (TB, HIV, jiwa berat, poli sensitif) hanya dengan karakter awal, termasuk
+// diagnosisnya, untuk peran non-klinis; baris biasa tidak berubah. Baris dianggap sensitif juga bila pasiennya pernah
+// punya kunjungan sensitif di Puskesmas mana pun (sama seperti rekap kunjungan rumah), sebab diagnosis kunjungan
+// meninggal bisa berbeda dari penyakit sensitif yang dideritanya.
 func (h *Handler) HitungF15(l Lingkup, awal time.Time, penuh, samarSensitif bool) []BarisF15 {
 	var out []BarisF15
+	riwayat := map[string]bool{} // cache per pasien: pernah punya kunjungan sensitif di Puskesmas mana pun
 	for _, b := range h.kunjungan(l, awal, awal.AddDate(0, 1, 0)) {
 		e := h.rj.Get(b.K.ID)
 		if !e.Selesai || e.Fields["cara_keluar"] != "Meninggal" {
@@ -61,7 +64,7 @@ func (h *Handler) HitungF15(l Lingkup, awal time.Time, penuh, samarSensitif bool
 		x := BarisF15{Umur: umurTahunF15(b.P, b.K.Daftar), JK: b.P.JK, Tanggal: e.SelesaiAt.In(loket.WIB),
 			Tempat: h.rj.Lk.UnitByID(h.rj.Lk.UnitKunjungan(b.K.ID)).Nama + " (" + b.Poli.Nama + ")"}
 		desa := "Desa " + b.P.Desa + ", Kec. " + h.kecamatan(b.P.Desa) + ", Kab. Kapuas, Kalimantan Tengah"
-		sensitif := samarSensitif && (b.Poli.Sensitif || DxSensitif(e.Dx))
+		sensitif := samarSensitif && (b.Poli.Sensitif || DxSensitif(e.Dx) || h.riwayatSensitif(b.K.PasienID, riwayat))
 		switch {
 		case sensitif:
 			x.NIK, x.Nama = loket.SamarkanNIKAwal(b.P.NIK), loket.SamarkanNamaAwal(b.P.Nama)

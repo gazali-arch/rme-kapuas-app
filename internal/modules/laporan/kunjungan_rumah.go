@@ -57,17 +57,7 @@ func (h *Handler) tandaiRiwayatSensitif(rekap pws.RekapMinggu) pws.RekapMinggu {
 	baris := make([]pws.BarisMinggu, len(rekap.Baris))
 	for i, b := range rekap.Baris {
 		if !b.Sensitif && b.PasienID != "" {
-			sens, ok := cache[b.PasienID]
-			if !ok {
-				for _, x := range h.rj.Lk.RiwayatPasien(b.PasienID) {
-					if h.kunjunganSensitif(x.Baris) {
-						sens = true
-						break
-					}
-				}
-				cache[b.PasienID] = sens
-			}
-			b.Sensitif = sens
+			b.Sensitif = h.riwayatSensitif(b.PasienID, cache)
 		}
 		baris[i] = b
 	}
