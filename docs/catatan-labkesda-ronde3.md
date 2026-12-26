@@ -65,12 +65,13 @@ Dijalankan pada cabang sementara `tmp/uji-staging-labkesda-r3` dari `origin/main
   - `gofmt`, `go vet`, `golangci-lint` v2.16.0 (`0 issues`), `gosec`, `go test -race` di PR 1–3 serta gabungan nol-konflik di atas `f1fba31`.
   - Uji HTTP staging nyata lintas 7 akun di `127.0.0.1:18080`, server dimatikan (`CLOSED`), biner sementara dihapus (`YES`).
   - Tinjauan independen sub-agen `research`: **PR 1–3 seluruhnya `SETUJU`**.
+- **Status CI GitHub Actions (pembaruan pasca-merge):**
+  - PR `#344` (`da6d51b`), `#345` (`1934d26`), dan `#346` (`ac1134b`) telah lulus **7/7 check CI** (termasuk `migrasi` PostgreSQL & `build`) dan sudah *merged* ke `main`.
+  - PR `#347` sempat mengalami timeout transien 10 menit (`FAIL cmd/server 600.170s`, run `51883694687`) saat 5 workflow berjalan serentak (6/7 check lain lulus). Cabang disinkronkan ke `origin/main` (`ac1134b`) untuk memicu ulang CI bersih.
 - **Belum terverifikasi:**
-  - `TestPostgresSpesimen` (termasuk `AmbilByKode` pasca-sanitasi) terhadap PostgreSQL nyata — dijalankan otomatis oleh CI GitHub Actions.
-  - CI GitHub Actions untuk PR 1–4 (sebelum dibuka/di-merge).
   - Tampilan cetak fisik `@media print` di browser nyata.
   - Dokumen `gazali-arch/rme-kapuas-referensi`: akun `pranklemper-ship-it` masih belum dapat mengakses repositori privat tersebut.
-  - Cetak PDF hasil Labkesda ber-QR via Typst (di luar wilayah izin ronde ini; biner `typst` juga belum terpasang di VM).
+  - Cetak PDF hasil Labkesda ber-QR via Typst (dikerjakan di Ronde 4 setelah izin perluasan wilayah dari Zali).
 
 ## 6. Menunggu Keputusan Zali
 
