@@ -51,6 +51,8 @@ type Pemeriksa struct {
 	Inap *ranap.Store
 	Lab  *lab.Store   // nil: hasil laboratorium tidak diverifikasi
 	Rj   *rajal.Store // nil: Surat Keterangan Sehat tidak diverifikasi
+	// Labkesda: nil berarti hasil laboratorium Labkesda tidak diverifikasi.
+	Labkesda SumberLabkesda
 	// Apotek: nil berarti SBBK tidak diverifikasi.
 	Apotek *apotek.Store
 	// Sakit: nil berarti Surat Keterangan Sakit tidak diverifikasi.
@@ -119,6 +121,9 @@ func (p *Pemeriksa) temukan(kode string) (temuan, bool) {
 	}
 	if t, ok := p.cariLab(kode); ok {
 		return temuan{jenis: JenisLab, no: NomorLab(t.U, t.B), info: infoLab(t, kode), rincian: func(time.Time) []Pasangan { return p.rincianLab(t) }}, true
+	}
+	if sp, ok := p.cariLabkesda(kode); ok {
+		return temuan{jenis: JenisLabkesda, no: sp.Kode, info: p.infoLabkesda(sp, kode), rincian: func(time.Time) []Pasangan { return p.rincianLabkesda(sp) }}, true
 	}
 	if t, ok := p.cariSKS(kode); ok {
 		return temuan{jenis: JenisSKS, no: NomorSKS(t.U, t.B), info: infoSKS(t, kode), rincian: func(now time.Time) []Pasangan { return rincianSKS(t, now) }}, true

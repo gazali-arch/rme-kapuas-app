@@ -419,7 +419,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	}
 	pemDok := &dokumen.Pemeriksa{Pen: dokumen.NewPenanda(dokumen.Kunci(cfg, kunciAcak)), Lk: store, Inap: inap, Lab: labor, Rj: periksa, Apotek: farmasi, Sakit: suratSakit, Now: store.Now}
 	pub.SetDokumen(pemDok)
-	(&dokumen.Handler{Mesin: typst.Baru(rmekapuas.Assets, cfg.TypstBin, cfg.TypstMaks), Pem: pemDok, TrustProxy: cfg.TrustProxy, Kop: kopSurat}).Routes(mux)
+	(&dokumen.Handler{Mesin: typst.Baru(rmekapuas.Assets, cfg.TypstBin, cfg.TypstMaks), Pem: pemDok, TrustProxy: cfg.TrustProxy, Kop: kopSurat, Audit: aud}).Routes(mux)
 	antrean := satusehat.NewStore(store.Now)
 	if pool != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -592,6 +592,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan Labkesda ke database: %w", err)
 		}
 	}
+	pemDok.Labkesda = sumberLabkesdaDok{s: spesimen}
 	lkd := labkesda.New(cfg, rend, spesimen, store)
 	lkd.PIN = authSvc // validasi hasil dengan PIN tanda tangan PJ Laboratorium
 	lkd.Audit = aud   // cetak operasional & ekspor rekap gagal-tertutup (PR #319)
