@@ -3,3 +3,11 @@
 bb015a45233abd01c89b091cd230bfe56c7fbf0b:internal/platform/auth/totp_test.go:generic-api-key:56
 bb015a45233abd01c89b091cd230bfe56c7fbf0b:internal/platform/auth/totp_test.go:generic-api-key:80
 bb015a45233abd01c89b091cd230bfe56c7fbf0b:internal/platform/auth/totp_test.go:generic-api-key:90
+# Temuan palsu yang sudah diperiksa: kata sandi uji palsu pada tes (kapus.uji), bukan rahasia.
+# Hanya sidik jari ini yang dikecualikan; baris sudah diganti konstanta bernama di commit berikutnya.
+b346257cd7d806826df5b37935f5675643cb137b:internal/modules/pengaturan/totp_kode_test.go:generic-api-key:136
+b346257cd7d806826df5b37935f5675643cb137b:internal/platform/auth/kodepasang_test.go:generic-api-key:128
+b346257cd7d806826df5b37935f5675643cb137b:internal/platform/auth/kodepasang_test.go:generic-api-key:295
+b346257cd7d806826df5b37935f5675643cb137b:internal/platform/auth/kodepasang_test.go:generic-api-key:370
+b346257cd7d806826df5b37935f5675643cb137b:internal/platform/auth/kodepasang_test.go:generic-api-key:383
+b346257cd7d806826df5b37935f5675643cb137b:internal/platform/auth/kodepasang_test.go:generic-api-key:395

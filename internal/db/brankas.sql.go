@@ -36,22 +36,23 @@ func (q *Queries) BatalkanDokumenBrankas(ctx context.Context, arg BatalkanDokume
 }
 
 const daftarDokumenBrankas = `-- name: DaftarDokumenBrankas :many
-SELECT id::text AS id, kategori, nama_berkas, tipe, ukuran, sha256, periode, diunggah_oleh, diunggah_at, dibatalkan_at, coalesce(alasan_batal, '')::text AS alasan_batal
+SELECT id::text AS id, kategori, nama_berkas, tipe, ukuran, sha256, periode, diunggah_oleh, coalesce(diunggah_oleh_id::text, '')::text AS diunggah_oleh_id, diunggah_at, dibatalkan_at, coalesce(alasan_batal, '')::text AS alasan_batal
   FROM brankas_dokumen WHERE diunggah_at >= $1 ORDER BY diunggah_at DESC, id
 `
 
 type DaftarDokumenBrankasRow struct {
-	ID           string
-	Kategori     string
-	NamaBerkas   string
-	Tipe         string
-	Ukuran       int32
-	Sha256       string
-	Periode      string
-	DiunggahOleh string
-	DiunggahAt   time.Time
-	DibatalkanAt *time.Time
-	AlasanBatal  string
+	ID             string
+	Kategori       string
+	NamaBerkas     string
+	Tipe           string
+	Ukuran         int32
+	Sha256         string
+	Periode        string
+	DiunggahOleh   string
+	DiunggahOlehID string
+	DiunggahAt     time.Time
+	DibatalkanAt   *time.Time
+	AlasanBatal    string
 }
 
 func (q *Queries) DaftarDokumenBrankas(ctx context.Context, sejak time.Time) ([]DaftarDokumenBrankasRow, error) {
@@ -72,6 +73,7 @@ func (q *Queries) DaftarDokumenBrankas(ctx context.Context, sejak time.Time) ([]
 			&i.Sha256,
 			&i.Periode,
 			&i.DiunggahOleh,
+			&i.DiunggahOlehID,
 			&i.DiunggahAt,
 			&i.DibatalkanAt,
 			&i.AlasanBatal,
@@ -87,20 +89,21 @@ func (q *Queries) DaftarDokumenBrankas(ctx context.Context, sejak time.Time) ([]
 }
 
 const tambahDokumenBrankas = `-- name: TambahDokumenBrankas :exec
-INSERT INTO brankas_dokumen (id, kategori, nama_berkas, tipe, ukuran, sha256, periode, diunggah_oleh, diunggah_at)
-VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO brankas_dokumen (id, kategori, nama_berkas, tipe, ukuran, sha256, periode, diunggah_oleh, diunggah_oleh_id, diunggah_at)
+VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, NULLIF($9::text, '')::uuid, $10)
 `
 
 type TambahDokumenBrankasParams struct {
-	ID           string
-	Kategori     string
-	NamaBerkas   string
-	Tipe         string
-	Ukuran       int32
-	Sha256       string
-	Periode      string
-	DiunggahOleh string
-	DiunggahAt   time.Time
+	ID             string
+	Kategori       string
+	NamaBerkas     string
+	Tipe           string
+	Ukuran         int32
+	Sha256         string
+	Periode        string
+	DiunggahOleh   string
+	DiunggahOlehID string
+	DiunggahAt     time.Time
 }
 
 func (q *Queries) TambahDokumenBrankas(ctx context.Context, arg TambahDokumenBrankasParams) error {
@@ -113,6 +116,7 @@ func (q *Queries) TambahDokumenBrankas(ctx context.Context, arg TambahDokumenBra
 		arg.Sha256,
 		arg.Periode,
 		arg.DiunggahOleh,
+		arg.DiunggahOlehID,
 		arg.DiunggahAt,
 	)
 	return err

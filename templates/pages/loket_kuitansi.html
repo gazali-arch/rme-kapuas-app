@@ -21,6 +21,7 @@
   </article>
   <div class="row-actions no-print">
     <button class="btn btn-primary" type="button" data-print>{{icon "printer"}} Cetak</button>
+    {{if and (eq .B.K.Bayar.Status "LUNAS") .B.K.Bayar.NoKuitansi}}<a class="btn btn-outline" href="/rme/loket/kuitansi/{{.B.K.ID}}/pdf">{{icon "file-text"}} Unduh PDF ber-QR</a>{{end}}
     <a class="btn btn-ghost" href="/rme/loket/kasir/{{.B.K.ID}}">Kembali</a>
   </div>
 </div>

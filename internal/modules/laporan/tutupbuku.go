@@ -213,7 +213,7 @@ func (h *Handler) sahkan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	awal := bulanLaporan(r.PostFormValue("bulan"), b.Now)
-	if _, err := h.Sahkan(r.Context(), b.Unit, awal, b.Now, sess.Nama, auth.PelakuDari(r, PeranLaporan)); err != nil {
+	if _, err := h.Sahkan(r.Context(), b.Unit, awal, b.Now, sess.Nama, h.olehUnit(r, b.Unit.ID)); err != nil {
 		pesan := "Pengesahan belum tersimpan karena gangguan. Coba lagi."
 		for _, aman := range []error{ErrSudahKunci, ErrBelumWaktu, ErrLewatBatas} {
 			if errors.Is(err, aman) {

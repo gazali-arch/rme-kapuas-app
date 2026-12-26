@@ -142,7 +142,7 @@ func (h *Handler) formulir19(w http.ResponseWriter, r *http.Request) {
 	d.Kueri = kueri(d.Bulan, d.Lingkup)
 	d.Penuh = identitasPenuh(r, d.Lingkup)
 	d.Baris = h.HitungF19(d.Lingkup, awal, d.Penuh, samarkanSensitif(r))
-	if !h.catatKeras(w, r, h.oleh(r), "VIEW Formulir 19 data kelahiran ("+jenisIdentitas(d.Penuh)+")", b.Unit.ID+" "+d.Bulan+" "+d.Lingkup.Kode) {
+	if !h.catatKeras(w, r, h.olehLingkup(r, b.Unit.ID, d.Lingkup.Kode), "VIEW Formulir 19 data kelahiran ("+jenisIdentitas(d.Penuh)+")", b.Unit.ID+" "+d.Bulan+" "+d.Lingkup.Kode) {
 		return
 	}
 	if err := h.r.Render(w, http.StatusOK, "laporan_f19", "layout", d); err != nil {
@@ -162,7 +162,7 @@ func (h *Handler) formulir19XLSX(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Formulir 19 belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
 		return
 	}
-	if !h.catatKeras(w, r, h.oleh(r), "EXPORT_DATA Formulir 19 data kelahiran ("+jenisIdentitas(penuh)+")", b.Unit.ID+" "+awal.Format("2006-01")+" "+lk.Kode) {
+	if !h.catatKeras(w, r, h.olehLingkup(r, b.Unit.ID, lk.Kode), "EXPORT_DATA Formulir 19 data kelahiran ("+jenisIdentitas(penuh)+")", b.Unit.ID+" "+awal.Format("2006-01")+" "+lk.Kode) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

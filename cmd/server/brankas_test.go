@@ -137,7 +137,8 @@ func TestDinkesBrankasBatasPandang(t *testing.T) {
 		t.Error("berkas dibatalkan harus tetap tampil dengan alasannya")
 	}
 	// Jejak: unduhan, penolakan, dan pembatalan tercatat dengan peran aktif.
-	_, jejak, _ := masuk(t, srv, "admin1").get(t, "/rme/admin/jejak", nil)
+	// Aksi brankas berlingkup kabupaten (FacilityID kosong), jadi dibaca di layar jejak Dinkes, bukan di jejak Puskesmas.
+	_, jejak, _ := masuk(t, srv, "admindinkes1").get(t, "/dinkes/jejak", nil)
 	for _, want := range []string{"DOWNLOAD_VAULT_DOC", "DENIED DOWNLOAD_VAULT_DOC", "UPLOAD_VAULT_DOC", "CANCEL_VAULT_DOC"} {
 		if !strings.Contains(jejak, want) {
 			t.Errorf("jejak aktivitas tidak memuat %q", want)
@@ -196,7 +197,7 @@ func TestDinkesBrankasBatalHanyaPengunggahAtauAdmin(t *testing.T) {
 	if code, _ := kepeg.post(t, "/dinkes/brankas/"+idAdm+"/batal", url.Values{"alasan": {"coba batalkan"}}, nil); code != http.StatusForbidden {
 		t.Errorf("kepegawaian membatalkan berkas umum milik admin = %d, want 403", code)
 	}
-	_, jejak, _ := masuk(t, srv, "admin1").get(t, "/rme/admin/jejak", nil)
+	_, jejak, _ := masuk(t, srv, "admindinkes1").get(t, "/dinkes/jejak", nil)
 	if !strings.Contains(jejak, "DENIED CANCEL_VAULT_DOC") {
 		t.Error("penolakan pembatalan harus tercatat DENIED CANCEL_VAULT_DOC")
 	}

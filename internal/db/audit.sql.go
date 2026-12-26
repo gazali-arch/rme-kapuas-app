@@ -69,6 +69,69 @@ func (q *Queries) AuditTerbaru(ctx context.Context, arg AuditTerbaruParams) ([]A
 	return items, nil
 }
 
+const auditTerbaruPeran = `-- name: AuditTerbaruPeran :many
+SELECT occurred_at,
+       coalesce(user_id::text, '')::text            AS user_id,
+       coalesce(detail ->> 'username', '')::text    AS username,
+       coalesce(facility_id, '')::text              AS facility_id,
+       coalesce(active_role, '')::text              AS active_role,
+       action,
+       coalesce(target, '')::text                   AS target
+  FROM audit_logs
+ WHERE active_role = $1
+   AND occurred_at >= now() - interval '90 days'
+   AND ($2::text IS NULL OR action LIKE $2::text || '%')
+ ORDER BY occurred_at DESC, id DESC
+ LIMIT $3
+`
+
+type AuditTerbaruPeranParams struct {
+	Peran  *string
+	Awalan *string
+	Batas  int32
+}
+
+type AuditTerbaruPeranRow struct {
+	OccurredAt time.Time
+	UserID     string
+	Username   string
+	FacilityID string
+	ActiveRole string
+	Action     string
+	Target     string
+}
+
+// Jejak terbaru satu peran aktif lintas unit (layar jejak A-Dinkes). Filter tanggal wajib agar partition pruning bekerja
+// (AGENTS 1). facility_id boleh NULL (aksi lingkup kabupaten) dan dibaca sebagai string kosong. @awalan opsional
+// (NULL = semua aksi) sudah di-escape pemanggil untuk LIKE (\\, %, _); sebaiknya hanya dari daftar putih.
+func (q *Queries) AuditTerbaruPeran(ctx context.Context, arg AuditTerbaruPeranParams) ([]AuditTerbaruPeranRow, error) {
+	rows, err := q.db.Query(ctx, auditTerbaruPeran, arg.Peran, arg.Awalan, arg.Batas)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AuditTerbaruPeranRow
+	for rows.Next() {
+		var i AuditTerbaruPeranRow
+		if err := rows.Scan(
+			&i.OccurredAt,
+			&i.UserID,
+			&i.Username,
+			&i.FacilityID,
+			&i.ActiveRole,
+			&i.Action,
+			&i.Target,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const catatAudit = `-- name: CatatAudit :exec
 INSERT INTO audit_logs (occurred_at, user_id, facility_id, active_role, action, target, detail)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
