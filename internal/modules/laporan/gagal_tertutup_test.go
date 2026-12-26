@@ -111,9 +111,21 @@ func TestEksporTercatatTepatSekaliBilaJejakNormal(t *testing.T) {
 		if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Disposition"), ".xlsx") || rec.Body.Len() == 0 {
 			t.Fatalf("%s: status %d, perilaku ekspor berubah", c.rute, rec.Code)
 		}
-		got, _ := mem.Terbaru(context.Background(), "", 1000)
+		// Lingkup tampilan satu unit: FacilityID = unit yang dibaca (token pertama target). Lingkup kabupaten
+		// ("kab", token terakhir target): FacilityID kosong karena membaca semua unit.
+		got, _ := mem.TerbaruPeran(context.Background(), PeranLaporan, "", 1000)
 		if len(got) != i+1 || got[0].Aksi != c.aksi {
 			t.Fatalf("%s: jejak = %+v, want %d entri dengan aksi terbaru %q", c.rute, got, i+1, c.aksi)
+		}
+		f := strings.Fields(got[0].Target)
+		if len(f) > 0 && f[len(f)-1] == "kab" {
+			if got[0].FacilityID != "" {
+				t.Errorf("%s: lingkup kab FacilityID = %q, want kosong", c.rute, got[0].FacilityID)
+			}
+			continue
+		}
+		if got[0].FacilityID == "" || len(f) == 0 || got[0].FacilityID != f[0] {
+			t.Errorf("%s: FacilityID = %q, want unit yang dibaca (%q)", c.rute, got[0].FacilityID, got[0].Target)
 		}
 	}
 }
@@ -125,4 +137,8 @@ func TestTanpaAuditMemakaiPencatatanLama(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
+}
+
+func (pencatatGagal) TerbaruPeran(context.Context, string, string, int) ([]audit.Entri, error) {
+	return nil, nil
 }

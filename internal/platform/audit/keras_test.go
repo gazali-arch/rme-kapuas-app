@@ -62,3 +62,10 @@ func TestCatatKerasBatasWaktu(t *testing.T) {
 		t.Fatalf("terlalu lama: %v", d)
 	}
 }
+
+func (p pencatatGagal) TerbaruPeran(context.Context, string, string, int) ([]Entri, error) {
+	return nil, nil
+}
+func (pencatatTunggu) TerbaruPeran(context.Context, string, string, int) ([]Entri, error) {
+	return nil, nil
+}

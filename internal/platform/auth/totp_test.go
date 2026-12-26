@@ -54,7 +54,7 @@ func TestAlurTOTP(t *testing.T) {
 	if s, _ := svc.Masuk(Permintaan{Username: "perawat.uji", Password: "sandi-perawat-1", IP: "1.1.1.1"}); s.Tahap != "" {
 		t.Errorf("perawat tidak wajib TOTP, tahap = %q", s.Tahap)
 	}
-	sess, err := svc.Masuk(Permintaan{Username: "kapus.uji", Password: "sandi-kapus-123", IP: "1.1.1.1"})
+	sess, err := svc.Masuk(Permintaan{Username: "kapus.uji", Password: sandiKapusUji, IP: "1.1.1.1"})
 	if err != nil || sess.Tahap != TahapDaftarTOTP {
 		t.Fatalf("kapus pertama kali: %q %v", sess.Tahap, err)
 	}
@@ -78,7 +78,7 @@ func TestAlurTOTP(t *testing.T) {
 	}
 
 	// Masuk berikutnya: wajib kode.
-	sess2, _ := svc.Masuk(Permintaan{Username: "kapus.uji", Password: "sandi-kapus-123", IP: "1.1.1.1"})
+	sess2, _ := svc.Masuk(Permintaan{Username: "kapus.uji", Password: sandiKapusUji, IP: "1.1.1.1"})
 	if sess2.Tahap != TahapKodeTOTP {
 		t.Fatalf("masuk kedua: tahap %q", sess2.Tahap)
 	}
@@ -88,7 +88,7 @@ func TestAlurTOTP(t *testing.T) {
 	if err := svc.VerifikasiTOTP(sess2, oleh, pulih[0]); err != nil {
 		t.Fatalf("kode pemulihan: %v", err)
 	}
-	sess3, _ := svc.Masuk(Permintaan{Username: "kapus.uji", Password: "sandi-kapus-123", IP: "1.1.1.1"})
+	sess3, _ := svc.Masuk(Permintaan{Username: "kapus.uji", Password: sandiKapusUji, IP: "1.1.1.1"})
 	if err := svc.VerifikasiTOTP(sess3, oleh, pulih[0]); !errors.Is(err, ErrKodeTOTP) {
 		t.Errorf("kode pemulihan hanya sekali pakai: %v", err)
 	}

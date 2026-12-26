@@ -191,3 +191,40 @@ func (p *PgUsers) SimpanPIN(userID, hash string) error {
 	}
 	return nil
 }
+
+var _ PenyimpanKodePasang = (*PgUsers)(nil)
+
+// KodePasangAktif membaca kode pasang yang belum dipakai dan belum kedaluwarsa pada waktu sekarang.
+func (p *PgUsers) KodePasangAktif(userID string, sekarang time.Time) (KodePasang, bool, error) {
+	ctx, cancel := ctxAkun()
+	defer cancel()
+	r, err := kueri.New(p.Pool).KodePasangAktif(ctx, kueri.KodePasangAktifParams{UserID: userID, Sekarang: sekarang})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return KodePasang{}, false, nil
+	}
+	if err != nil {
+		return KodePasang{}, false, fmt.Errorf("baca kode pasang: %w", err)
+	}
+	return KodePasang{ID: r.ID, Hash: r.KodeHash, Kedaluwarsa: r.KedaluwarsaAt}, true, nil
+}
+
+// PakaiKodePasang menandai kode terpakai dengan satu UPDATE bersyarat; hanya satu permintaan serentak yang mendapat true.
+func (p *PgUsers) PakaiKodePasang(id int64, sekarang time.Time) (bool, error) {
+	ctx, cancel := ctxAkun()
+	defer cancel()
+	n, err := kueri.New(p.Pool).PakaiKodePasang(ctx, kueri.PakaiKodePasangParams{ID: id, Sekarang: sekarang})
+	if err != nil {
+		return false, fmt.Errorf("pakai kode pasang: %w", err)
+	}
+	return n == 1, nil
+}
+
+// CatatGagalKodePasang menambah hitungan salah pada kode pasang aktif.
+func (p *PgUsers) CatatGagalKodePasang(id int64) error {
+	ctx, cancel := ctxAkun()
+	defer cancel()
+	if err := kueri.New(p.Pool).CatatGagalKodePasang(ctx, id); err != nil {
+		return fmt.Errorf("catat kode pasang salah: %w", err)
+	}
+	return nil
+}

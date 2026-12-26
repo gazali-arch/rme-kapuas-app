@@ -1,9 +1,46 @@
 versi,kode,uraian,sumber,status
-2026.1,F20,Skizofrenia,KMK HK.01.07/MENKES/1936/2022,sumber
-2026.1,F20.0,Skizofrenia paranoid,KMK HK.01.07/MENKES/1936/2022,sumber
-2026.1,F20.1,Skizofrenia hebefrenik,KMK HK.01.07/MENKES/1936/2022,sumber
-2026.1,F20.2,Skizofrenia katatonik,KMK HK.01.07/MENKES/1936/2022,sumber
-2026.1,F20.3,Skizofrenia tak terinci,KMK HK.01.07/MENKES/1936/2022,sumber
-2026.1,F20.4,Depresi pasca skizofrenia,KMK HK.01.07/MENKES/1936/2022,sumber
-2026.1,F20.5,Skizofrenia residual,KMK HK.01.07/MENKES/1936/2022,sumber
-2026.1,F20.6,Skizofrenia simpleks,KMK HK.01.07/MENKES/1936/2022,sumber
+2026.2,F20,Skizofrenia,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.0,Skizofrenia paranoid,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.1,Skizofrenia hebefrenik,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.2,Skizofrenia katatonik,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.3,Skizofrenia tak terinci,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.4,Depresi pasca skizofrenia,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.5,Skizofrenia residual,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.6,Skizofrenia simpleks,"KMK HK.01.07/MENKES/1936/2022; PMK 31/2019 Formulir 11 no. 7; PPDGJ-III",sumber
+2026.2,F20.8,Skizofrenia lainnya,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F20.9,Skizofrenia YTT,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F21,Gangguan skizotipal,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F22,Gangguan waham menetap,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F22.0,Gangguan waham,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F22.8,Gangguan waham menetap lainnya,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F22.9,Gangguan waham menetap YTT,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F23,Gangguan psikotik akut dan sementara,"Permenkes 6/2024 SPM huruf j; PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F23.0,Gangguan psikotik polimorfik akut tanpa gejala skizofrenia,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F23.1,Gangguan psikotik polimorfik akut dengan gejala skizofrenia,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F23.2,Gangguan psikotik lir-skizofrenia akut,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F23.3,Gangguan psikotik akut lainnya dengan predominan waham,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F23.8,Gangguan psikotik akut dan sementara lainnya,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F23.9,Gangguan psikotik akut dan sementara YTT,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F24,Gangguan waham induksi,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F25,Gangguan skizoafektif,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F25.0,Gangguan skizoafektif tipe manik,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F25.1,Gangguan skizoafektif tipe depresif,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F25.2,Gangguan skizoafektif tipe campuran,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F25.8,Gangguan skizoafektif lainnya,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F25.9,Gangguan skizoafektif YTT,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F28,Gangguan psikotik non-organik lainnya,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F29,Gangguan psikotik non-organik YTT,"PMK 31/2019 Formulir 11 no. 7 (ODGJ berat); PPDGJ-III (Maslim 2013)",sumber
+2026.2,F30.2,"Mania with psychotic symptoms (mania dengan gejala psikotik)","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31,"Bipolar affective disorder (gangguan afektif bipolar)","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.0,"Bipolar, episode kini hipomanik","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.1,"Bipolar, episode kini manik tanpa gejala psikotik","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.2,"Bipolar, episode kini manik dengan gejala psikotik","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.3,"Bipolar, episode kini depresi ringan atau sedang","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.4,"Bipolar, episode kini depresi berat tanpa gejala psikotik","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.5,"Bipolar, episode kini depresi berat dengan gejala psikotik","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.6,"Bipolar, episode kini campuran","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.7,"Bipolar, kini dalam remisi","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.8,"Gangguan afektif bipolar lainnya","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F31.9,"Gangguan afektif bipolar YTT","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F32.3,"Episode depresif berat dengan gejala psikotik","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber
+2026.2,F33.3,"Gangguan depresif berulang, episode kini berat dengan gejala psikotik","Keputusan Zali 26 Des 2026; ICD-10 2010 e-klaim Kemenkes",sumber

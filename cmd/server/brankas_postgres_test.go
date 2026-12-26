@@ -96,8 +96,9 @@ func TestPostgresBrankasDanBidang(t *testing.T) {
 	if err := s.PakaiPenyimpan(ctx, &brankas.Postgres{Pool: pool}); err != nil {
 		t.Fatal(err)
 	}
+	const idUnggah = "6f1c2a3e-8b4d-4c5e-9a7f-1d2e3f4a5b6c"
 	isi := append([]byte("%PDF-1.7\n"), []byte("isi arsip")...)
-	d, err := s.Unggah(ctx, "perencanaan", "kak_tor_rab_bok", "KAK 2027.pdf", "2027", "Petugas", isi)
+	d, err := s.Unggah(ctx, "perencanaan", "kak_tor_rab_bok", "KAK 2027.pdf", "2027", "Petugas", idUnggah, isi)
 	if err != nil {
 		t.Fatalf("Unggah: %v", err)
 	}
@@ -105,16 +106,16 @@ func TestPostgresBrankasDanBidang(t *testing.T) {
 	if err := s2.PakaiPenyimpan(ctx, &brankas.Postgres{Pool: pool}); err != nil {
 		t.Fatal(err)
 	}
-	if l := s2.Daftar("perencanaan", ""); len(l) != 1 || l[0].ID != d.ID || l[0].Nama != "KAK 2027.pdf" || l[0].SHA256 != d.SHA256 || l[0].Ukuran != len(isi) {
+	if l := s2.Daftar("perencanaan", ""); len(l) != 1 || l[0].ID != d.ID || l[0].Nama != "KAK 2027.pdf" || l[0].SHA256 != d.SHA256 || l[0].Ukuran != len(isi) || l[0].OlehID != idUnggah || l[0].Oleh != "Petugas" {
 		t.Fatalf("dimuat ulang = %+v", l)
 	}
 	if n := len(s2.Daftar("kepegawaian", "")); n != 0 {
 		t.Errorf("kepegawaian melihat %d berkas perencanaan setelah dimuat ulang", n)
 	}
-	if _, err := s.Batalkan(ctx, "perencanaan", d.ID, "salah unggah versi", "Petugas"); err != nil {
+	if _, err := s.Batalkan(ctx, "perencanaan", d.ID, "salah unggah versi", "Petugas", idUnggah); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Batalkan(ctx, "perencanaan", d.ID, "salah unggah lagi", "Petugas"); !errors.Is(err, brankas.ErrSudahBatal) {
+	if _, err := s.Batalkan(ctx, "perencanaan", d.ID, "salah unggah lagi", "Petugas", idUnggah); !errors.Is(err, brankas.ErrSudahBatal) {
 		t.Errorf("batal dua kali = %v", err)
 	}
 	s3 := brankas.NewStore(s.Disk, now)
@@ -124,12 +125,34 @@ func TestPostgresBrankasDanBidang(t *testing.T) {
 	if l := s3.Daftar("perencanaan", ""); len(l) != 1 || !l[0].Dibatalkan || l[0].AlasanBatal != "salah unggah versi" {
 		t.Errorf("pembatalan dimuat ulang = %+v", l)
 	}
+	// Berkas lama (sebelum migrasi 0051) bernilai NULL dan terbaca dengan OlehID kosong; ID pengunggah tidak dapat diubah.
+	if _, err := pool.Exec(ctx, `INSERT INTO brankas_dokumen (id, kategori, nama_berkas, tipe, ukuran, sha256, diunggah_oleh, diunggah_at)
+		VALUES ('7a1c2a3e-8b4d-4c5e-9a7f-1d2e3f4a5b6c', 'mmd', 'lama.pdf', 'pdf', 1, 'x', 'Lama', now())`); err != nil {
+		t.Fatalf("sisip berkas lama: %v", err)
+	}
+	s4 := brankas.NewStore(s.Disk, now)
+	if err := s4.PakaiPenyimpan(ctx, &brankas.Postgres{Pool: pool}); err != nil {
+		t.Fatal(err)
+	}
+	var ditemukan bool
+	for _, d := range s4.Daftar("perencanaan", "mmd") {
+		if d.Nama == "lama.pdf" {
+			ditemukan = true
+			if d.OlehID != "" || d.Oleh != "Lama" {
+				t.Errorf("berkas lama = %+v, OlehID harus kosong", d)
+			}
+		}
+	}
+	if !ditemukan {
+		t.Error("berkas lama tidak termuat")
+	}
 	for nama, q := range map[string]string{
-		"ubah nama":        `UPDATE brankas_dokumen SET nama_berkas = 'lain.pdf'`,
-		"batal kedua":      `UPDATE brankas_dokumen SET dibatalkan_at = now(), alasan_batal = 'lagi'`,
-		"hapus":            `DELETE FROM brankas_dokumen`,
-		"kategori asing":   `INSERT INTO brankas_dokumen (kategori, nama_berkas, tipe, ukuran, sha256, diunggah_oleh, diunggah_at) VALUES ('rahasia', 'a.pdf', 'pdf', 1, 'x', 'u', now())`,
-		"ukuran di atas 5": `INSERT INTO brankas_dokumen (kategori, nama_berkas, tipe, ukuran, sha256, diunggah_oleh, diunggah_at) VALUES ('mmd', 'a.pdf', 'pdf', 5242881, 'x', 'u', now())`,
+		"ubah id pengunggah": `UPDATE brankas_dokumen SET diunggah_oleh_id = '8b1c2a3e-8b4d-4c5e-9a7f-1d2e3f4a5b6c', dibatalkan_at = now(), alasan_batal = 'x' WHERE nama_berkas = 'lama.pdf'`,
+		"ubah nama":          `UPDATE brankas_dokumen SET nama_berkas = 'lain.pdf'`,
+		"batal kedua":        `UPDATE brankas_dokumen SET dibatalkan_at = now(), alasan_batal = 'lagi'`,
+		"hapus":              `DELETE FROM brankas_dokumen`,
+		"kategori asing":     `INSERT INTO brankas_dokumen (kategori, nama_berkas, tipe, ukuran, sha256, diunggah_oleh, diunggah_at) VALUES ('rahasia', 'a.pdf', 'pdf', 1, 'x', 'u', now())`,
+		"ukuran di atas 5":   `INSERT INTO brankas_dokumen (kategori, nama_berkas, tipe, ukuran, sha256, diunggah_oleh, diunggah_at) VALUES ('mmd', 'a.pdf', 'pdf', 5242881, 'x', 'u', now())`,
 	} {
 		if _, err := pool.Exec(ctx, q); err == nil {
 			t.Errorf("%s harus ditolak database", nama)
