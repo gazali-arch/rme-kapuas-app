@@ -58,6 +58,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+Awalan+"/mandiri/baru", h.mandiriBaruForm)
 	mux.HandleFunc("POST "+Awalan+"/mandiri/baru", h.mandiriBaruSimpan)
 	mux.HandleFunc("POST "+Awalan+"/mandiri/daftar", h.mandiriDaftar)
+	mux.HandleFunc("GET "+Awalan+"/rekap", h.rekap)
+	mux.HandleFunc("GET "+Awalan+"/rekap/ekspor.xlsx", h.rekapXLSX)
 	// Sisi Puskesmas (izin laboratorium Puskesmas, awalan /rme/lab).
 	mux.HandleFunc("GET /rme/lab/rujukan", h.rujukanPuskesmas)
 	mux.HandleFunc("POST /rme/lab/{vid}/rujuk", h.rujuk)
