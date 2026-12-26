@@ -38,7 +38,7 @@ Pseudonim berbeda per indikator: orang yang sama tidak terhubung lintas indikato
 1. Siapa yang berwenang mengekspor (peran/izin), dan apakah perlu persetujuan dua orang untuk indikator sensitif.
 2. Sumber data per orang untuk tiap indikator (tabel/kolom) mengingat Dinkes saat ini memeriksa angka agregat.
 3. Definisi "pemenuhan standar" tiap indikator (Permenkes 6/2024) dan sumber tanggal.
-4. ODGJ berat: daftar jiwa berat belum ada; siapa yang menyusun dan bagaimana validasinya.
+4. ODGJ berat: daftar kode jiwa berat kini ada untuk penyamaran laporan (`catatan-penyamaran-jiwa-berat.md`), tetapi sumber data per orang untuk indikator SPM ODGJ belum ada; siapa yang menyusun dan bagaimana validasinya.
 5. Apakah ekspor non-sensitif mode lengkap (nama/NIK asli) diizinkan, dan untuk siapa.
 6. Retensi, pengiriman, dan kunci pseudonim: siapa memegang dan prosedur rotasi.
 7. Pertentangan sumber kunci: AGENTS.md baris 36 menyebut pseudonim dari HMAC-SHA256 `APP_SECRET_KEY + patient_id`, sedangkan baris 145 mewajibkan `SPM_PSEUDONYM_KEY` terpisah. Kode ini mengikuti baris 145. Perlu konfirmasi Zali.

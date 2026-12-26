@@ -319,7 +319,7 @@ func (h *Handler) formulir10XLSX(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Formulir 10 belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
 		return
 	}
-	if !h.catatKeras(w, r, h.oleh(r), "EXPORT_DATA Formulir 10", b.Unit.ID+" "+awal.Format("2006-01")+" "+lk.Kode) {
+	if !h.catatKeras(w, r, h.olehLingkup(r, b.Unit.ID, lk.Kode), "EXPORT_DATA Formulir 10", b.Unit.ID+" "+awal.Format("2006-01")+" "+lk.Kode) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

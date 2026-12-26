@@ -36,6 +36,14 @@ func bidangSesi(r *http.Request) string {
 	return ""
 }
 
+// idPetugas mengembalikan ID akun sesi (bukan username atau nama tampil); kosong bila tidak ada sesi.
+func idPetugas(r *http.Request) string {
+	if sess, ok := auth.FromContext(r.Context()); ok {
+		return sess.UserID
+	}
+	return ""
+}
+
 func (h *Handler) brankasHalaman(w http.ResponseWriter, r *http.Request, status int, pesan string) {
 	p := h.base(r, "Brankas Arsip", "brankas")
 	bidang := bidangSesi(r)
@@ -44,9 +52,9 @@ func (h *Handler) brankasHalaman(w http.ResponseWriter, r *http.Request, status 
 		hb.Pilih = ""
 	}
 	if h.Brankas != nil {
-		oleh := namaPetugas(r)
+		oleh, olehID := namaPetugas(r), idPetugas(r)
 		for _, d := range h.Brankas.Daftar(bidang, hb.Pilih) {
-			hb.Dokumen = append(hb.Dokumen, barisBrankas{Dokumen: d, BisaBatal: brankas.BolehBatal(bidang, oleh, d)})
+			hb.Dokumen = append(hb.Dokumen, barisBrankas{Dokumen: d, BisaBatal: brankas.BolehBatal(bidang, olehID, oleh, d)})
 		}
 	}
 	p.Pesan, p.Brk = pesan, hb
@@ -136,7 +144,7 @@ func (h *Handler) brankasUnggah(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kategori := r.PostFormValue("kategori")
-	d, err := h.Brankas.Unggah(r.Context(), bidangSesi(r), kategori, hdr.Filename, r.PostFormValue("periode"), namaPetugas(r), data)
+	d, err := h.Brankas.Unggah(r.Context(), bidangSesi(r), kategori, hdr.Filename, r.PostFormValue("periode"), namaPetugas(r), idPetugas(r), data)
 	if err != nil {
 		if errors.Is(err, brankas.ErrLingkup) {
 			// Hanya kode katalog yang dicatat; nilai mentah dari formulir tidak masuk jejak.
@@ -193,7 +201,7 @@ func (h *Handler) brankasBatal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := r.PathValue("id")
-	if _, err := h.Brankas.Batalkan(r.Context(), bidangSesi(r), id, r.PostFormValue("alasan"), namaPetugas(r)); err != nil {
+	if _, err := h.Brankas.Batalkan(r.Context(), bidangSesi(r), id, r.PostFormValue("alasan"), namaPetugas(r), idPetugas(r)); err != nil {
 		if errors.Is(err, brankas.ErrAlasan) || errors.Is(err, brankas.ErrSudahBatal) {
 			h.brankasHalaman(w, r, http.StatusUnprocessableEntity, pesanBrankas(err))
 			return

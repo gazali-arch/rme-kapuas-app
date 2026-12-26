@@ -22,7 +22,7 @@ di mode staging tanpa PostgreSQL, jadi TOTP, jejak di PostgreSQL, dan cookie `Se
 | F-09 | Sedang | Modul ekspor bukti SPM tidak ada | Inti dibuat di #267 (belum ada rute; menunggu keputusan) |
 | F-02 | Tinggi | `IzinLaporan` bercampur: rute daftar per orang ada di bawah awalan yang sama dengan laporan agregat | Dijaga tes di #268; pemisahan izin menunggu keputusan |
 | F-03 | Tinggi | Pemeriksaan "SK bidang" untuk BNBA sensitif tidak ada; akun tanpa bidang tetap membuka laporan Puskesmas | Sebagian (#265: bidang kosong ditolak untuk aksi ubah di `/dinkes`); sisanya menunggu keputusan |
-| F-04 | Sedang | Jiwa berat (dan kode HIV tambahan) tidak disamarkan di F15/F19 | Menunggu daftar kode dari pemilik |
+| F-04 | Sedang | Jiwa berat (dan kode HIV tambahan) tidak disamarkan di F15/F19 | Jiwa berat: blok F20-F29 disamarkan (`catatan-penyamaran-jiwa-berat.md`), menunggu konfirmasi dokter; kode HIV tambahan belum |
 | T-04 | Tinggi bila staging terjangkau publik | Halaman login staging mencetak kata sandi demo dan PIN | Menunggu keputusan (infrastruktur) |
 | F-06, B-01 | Sedang | `APP_TOTP` selain `wajib` mematikan TOTP di produksi tanpa galat | Diperbaiki di `internal/config` (butir 28): produksi menolak start bila `APP_TOTP` bukan `wajib`; lihat `docs/catatan-totp-produksi.md` |
 | T-05 | Info | TOTP tidak diwajibkan di staging (bawaan `mati`) | Tidak diubah: staging memang boleh tanpa TOTP; jangan isi data nyata di staging |

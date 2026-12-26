@@ -79,14 +79,22 @@ func KategoriUntuk(bidang string) []Kategori {
 // Nilainya harus sama dengan dinkes.BidangAdmin (paket ini tidak mengimpor dinkes).
 const BidangAdmin = "admin"
 
-// BolehBatal menyatakan apakah pemanggil boleh membatalkan dokumen: pengunggah (dicocokkan lewat nama tampil, lihat
-// docs/catatan-brankas-pembatalan.md) atau bidang Admin. Kategori dokumen tetap harus boleh diakses bidangnya.
-func BolehBatal(bidang, oleh string, d Dokumen) bool {
+// BolehBatal menyatakan apakah pemanggil boleh membatalkan dokumen: bidang Admin, atau pengunggah. Berkas dengan OlehID
+// hanya dicocokkan lewat ID akun, tidak pernah lewat nama. Hanya berkas lama tanpa OlehID memakai cadangan nama tampil
+// persis (lihat docs/catatan-brankas-pembatalan.md). Kategori dokumen tetap harus boleh diakses bidangnya.
+func BolehBatal(bidang, pemanggilID, pemanggilNama string, d Dokumen) bool {
 	k, _ := KategoriByKode(d.Kategori)
 	if !Boleh(bidang, k) {
 		return false
 	}
-	return bidang == BidangAdmin || (oleh != "" && d.Oleh == oleh)
+	if bidang == BidangAdmin {
+		return true
+	}
+	if d.OlehID != "" {
+		return pemanggilID == d.OlehID
+	}
+	// Berkas lama tanpa ID: cadangan pencocokan nama tampil persis.
+	return pemanggilNama != "" && d.Oleh == pemanggilNama
 }
 
 // Galat yang boleh ditampilkan.
@@ -114,11 +122,13 @@ var (
 // Dokumen adalah metadata satu berkas arsip.
 type Dokumen struct {
 	ID, Kategori, Nama, Tipe, SHA256, Periode, Oleh string
-	Ukuran                                          int
-	Waktu                                           time.Time
-	Dibatalkan                                      bool
-	DibatalkanAt                                    time.Time
-	AlasanBatal                                     string
+	// OlehID adalah ID akun pengunggah; kosong pada berkas lama (sebelum migrasi 0051).
+	OlehID       string
+	Ukuran       int
+	Waktu        time.Time
+	Dibatalkan   bool
+	DibatalkanAt time.Time
+	AlasanBatal  string
 }
 
 // UkuranKB mengembalikan ukuran dalam kilobyte satu desimal (untuk tampilan).
@@ -319,7 +329,7 @@ func idBaru() (string, error) {
 }
 
 // Unggah memeriksa dan menyimpan berkas ke kategori yang sesuai ruang lingkup bidang petugas.
-func (s *Store) Unggah(ctx context.Context, bidang, kategori, nama, periode, oleh string, data []byte) (Dokumen, error) {
+func (s *Store) Unggah(ctx context.Context, bidang, kategori, nama, periode, oleh, olehID string, data []byte) (Dokumen, error) {
 	k, ok := KategoriByKode(kategori)
 	if !ok {
 		return Dokumen{}, ErrKategori
@@ -342,7 +352,7 @@ func (s *Store) Unggah(ctx context.Context, bidang, kategori, nama, periode, ole
 	if err != nil {
 		return Dokumen{}, err
 	}
-	d := Dokumen{ID: id, Kategori: k.Kode, Nama: bersih, Tipe: tipe, SHA256: sha, Periode: periode, Oleh: oleh, Ukuran: len(data), Waktu: s.Now().Truncate(time.Microsecond)}
+	d := Dokumen{ID: id, Kategori: k.Kode, Nama: bersih, Tipe: tipe, SHA256: sha, Periode: periode, Oleh: oleh, OlehID: olehID, Ukuran: len(data), Waktu: s.Now().Truncate(time.Microsecond)}
 	if err := s.Disk.Tulis(id, tipe, data); err != nil {
 		return Dokumen{}, fmt.Errorf("simpan isi berkas: %w", err)
 	}
@@ -425,7 +435,7 @@ func (s *Store) Isi(bidang, id string) (Dokumen, []byte, error) {
 }
 
 // Batalkan menandai berkas dibatalkan dengan alasan (satu kali). Isi berkas tetap tersimpan.
-func (s *Store) Batalkan(ctx context.Context, bidang, id, alasan, oleh string) (Dokumen, error) {
+func (s *Store) Batalkan(ctx context.Context, bidang, id, alasan, oleh, olehID string) (Dokumen, error) {
 	alasan = strings.TrimSpace(alasan)
 	if utf8.RuneCountInString(alasan) < 5 {
 		return Dokumen{}, ErrAlasan
@@ -442,7 +452,7 @@ func (s *Store) Batalkan(ctx context.Context, bidang, id, alasan, oleh string) (
 	if k, _ := KategoriByKode(d.Kategori); !Boleh(bidang, k) {
 		return Dokumen{}, ErrLingkup
 	}
-	if !BolehBatal(bidang, oleh, *d) {
+	if !BolehBatal(bidang, olehID, oleh, *d) {
 		return Dokumen{}, ErrBukanPengunggah
 	}
 	if d.Dibatalkan {
@@ -464,7 +474,7 @@ type Postgres struct{ Pool *pgxpool.Pool }
 // Tambah menyimpan metadata satu berkas.
 func (pg *Postgres) Tambah(ctx context.Context, d Dokumen) error {
 	if err := kueri.New(pg.Pool).TambahDokumenBrankas(ctx, kueri.TambahDokumenBrankasParams{ID: d.ID, Kategori: d.Kategori, NamaBerkas: d.Nama, Tipe: d.Tipe,
-		Ukuran: int32(d.Ukuran), Sha256: d.SHA256, Periode: d.Periode, DiunggahOleh: d.Oleh, DiunggahAt: d.Waktu}); err != nil { // #nosec G115 -- ukuran dibatasi 5 MB
+		Ukuran: int32(d.Ukuran), Sha256: d.SHA256, Periode: d.Periode, DiunggahOleh: d.Oleh, DiunggahOlehID: d.OlehID, DiunggahAt: d.Waktu}); err != nil { // #nosec G115 -- ukuran dibatasi 5 MB
 		return fmt.Errorf("simpan dokumen brankas: %w", err)
 	}
 	return nil
@@ -479,7 +489,7 @@ func (pg *Postgres) Muat(ctx context.Context, sejak time.Time) ([]Dokumen, error
 	out := make([]Dokumen, 0, len(rows))
 	for i := len(rows) - 1; i >= 0; i-- {
 		r := rows[i]
-		d := Dokumen{ID: r.ID, Kategori: r.Kategori, Nama: r.NamaBerkas, Tipe: r.Tipe, SHA256: r.Sha256, Periode: r.Periode, Oleh: r.DiunggahOleh, Ukuran: int(r.Ukuran), Waktu: r.DiunggahAt, AlasanBatal: r.AlasanBatal}
+		d := Dokumen{ID: r.ID, Kategori: r.Kategori, Nama: r.NamaBerkas, Tipe: r.Tipe, SHA256: r.Sha256, Periode: r.Periode, Oleh: r.DiunggahOleh, OlehID: r.DiunggahOlehID, Ukuran: int(r.Ukuran), Waktu: r.DiunggahAt, AlasanBatal: r.AlasanBatal}
 		if r.DibatalkanAt != nil {
 			d.Dibatalkan, d.DibatalkanAt = true, *r.DibatalkanAt
 		}

@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
@@ -208,6 +209,11 @@ func ResetTOTP(ctx context.Context, pool *pgxpool.Pool, username string) error {
 	if err := q.HapusKodePemulihan(ctx, id); err != nil {
 		return fmt.Errorf("reset TOTP: %w", err)
 	}
+	// Kode pasang aktif lama dicabut dalam transaksi yang sama. Bila penerbitan kode baru gagal sesudah reset, tidak
+	// ada kode lama yang masih berlaku untuk akun yang autentikatornya baru dicabut.
+	if err := q.CabutKodePasangAktif(ctx, kueri.CabutKodePasangAktifParams{Sekarang: time.Now(), UserID: id}); err != nil {
+		return fmt.Errorf("reset TOTP: cabut kode pasang lama: %w", err)
+	}
 	if err := q.HapusSesiPengguna(ctx, id); err != nil {
 		return fmt.Errorf("reset TOTP: %w", err)
 	}
@@ -215,6 +221,58 @@ func ResetTOTP(ctx context.Context, pool *pgxpool.Pool, username string) error {
 		return fmt.Errorf("reset TOTP: %w", err)
 	}
 	return nil
+}
+
+// PunyaTOTP melaporkan apakah akun sudah punya rahasia TOTP aktif. Hanya membaca; rahasia tidak dibaca keluar.
+func PunyaTOTP(ctx context.Context, pool *pgxpool.Pool, username string) (bool, error) {
+	var punya bool
+	err := pool.QueryRow(ctx, `SELECT (totp_secret IS NOT NULL) FROM users WHERE lower(username) = lower($1)`, strings.TrimSpace(username)).Scan(&punya)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, ErrAkunTidakAda
+	}
+	if err != nil {
+		return false, fmt.Errorf("periksa TOTP: %w", err)
+	}
+	return punya, nil
+}
+
+// TerbitkanKodePasang menerbitkan kode pasang TOTP baru untuk akun dan mencabut kode aktif sebelumnya dalam satu
+// transaksi. Kode mentah dikembalikan sekali untuk dicetak ke terminal; hanya hash-nya yang disimpan. sekarang
+// disuntik agar kedaluwarsa dapat diuji. oleh mencatat penerbit (bukan rahasia).
+func TerbitkanKodePasang(ctx context.Context, pool *pgxpool.Pool, h Hasher, k *Kunci, username, oleh string, sekarang time.Time) (kode string, kedaluwarsa time.Time, err error) {
+	if k == nil {
+		return "", time.Time{}, errors.New("kunci TOTP tidak tersedia (isi APP_TOTP_KEY)")
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return "", time.Time{}, fmt.Errorf("terbitkan kode pasang: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	id, err := idAkun(ctx, tx, username)
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	kode, err = KodePasangAcak()
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	hash, err := HashKodePasang(h, k, id, kode)
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	kedaluwarsa = sekarang.Add(MasaBerlakuKodePasang)
+	q := kueri.New(tx)
+	if err := q.CabutKodePasangAktif(ctx, kueri.CabutKodePasangAktifParams{Sekarang: sekarang, UserID: id}); err != nil {
+		return "", time.Time{}, fmt.Errorf("cabut kode pasang lama: %w", err)
+	}
+	err = q.TambahKodePasang(ctx, kueri.TambahKodePasangParams{UserID: id, KodeHash: hash, DibuatAt: sekarang, KedaluwarsaAt: kedaluwarsa, DiterbitkanOleh: oleh})
+	if err != nil {
+		return "", time.Time{}, fmt.Errorf("simpan kode pasang: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return "", time.Time{}, fmt.Errorf("terbitkan kode pasang: %w", err)
+	}
+	return kode, kedaluwarsa, nil
 }
 
 // hapusSesiNama mengakhiri semua sesi akun di database; server yang sedang berjalan menyadarinya dalam SelaSentuh.

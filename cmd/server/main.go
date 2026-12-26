@@ -318,6 +318,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		}
 		pengaturTOTP = auth.NewTOTP(kunci, "SIKDA-RME Kapuas")
 	}
+	if err := auth.PeriksaPenegakanKodePasang(users, pengaturTOTP, pool != nil); err != nil {
+		return nil, fmt.Errorf("start ditolak: %w", err)
+	}
 	authSvc, err := auth.NewService(users, hasher, auth.BatasDiam)
 	if err != nil {
 		return nil, fmt.Errorf("siapkan autentikasi: %w", err)
@@ -395,7 +398,16 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		}
 	}
 	// PDF resmi ber-QR (Typst) dan verifikasi QR publik dua lapis (AGENTS 5, 8B.E).
-	pemDok := &dokumen.Pemeriksa{Pen: dokumen.NewPenanda(dokumen.Kunci(cfg, kunciAcak)), Lk: store, Inap: inap, Lab: labor, Rj: periksa, Apotek: farmasi, Now: store.Now}
+	suratSakit := dokumen.NewSuratSakitStore(store.Now)
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := suratSakit.PakaiPenyimpan(ctx, &dokumen.Postgres{Pool: pool})
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan Surat Keterangan Sakit ke database: %w", err)
+		}
+	}
+	pemDok := &dokumen.Pemeriksa{Pen: dokumen.NewPenanda(dokumen.Kunci(cfg, kunciAcak)), Lk: store, Inap: inap, Lab: labor, Rj: periksa, Apotek: farmasi, Sakit: suratSakit, Now: store.Now}
 	pub.SetDokumen(pemDok)
 	(&dokumen.Handler{Mesin: typst.Baru(rmekapuas.Assets, cfg.TypstBin, cfg.TypstMaks), Pem: pemDok, TrustProxy: cfg.TrustProxy}).Routes(mux)
 	antrean := satusehat.NewStore(store.Now)
@@ -618,6 +630,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		return nil, fmt.Errorf("konfigurasi bawaan: %w", err)
 	}
 	dk.Konfig = konf
+	dk.Jejak = aud
 	dk.Pantauan, dk.Peta, dk.Buka = lap, wil, lap.Buka
 	// Brankas Arsip: isi berkas di luar static/. Di lingkungan uji tanpa APP_BRANKAS_DIR dipakai folder sementara; di produksi
 	// unggah ditolak sampai direktori dikonfigurasi.

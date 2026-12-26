@@ -133,7 +133,23 @@ func (h *Handler) base(r *http.Request, title string) pageBase {
 	return pb
 }
 
-func (h *Handler) oleh(r *http.Request) audit.Pelaku { return auth.PelakuDari(r, PeranLaporan) }
+// olehUnit membentuk pelaku jejak dengan FacilityID = unit yang datanya dibaca handler (bukan cookie mentah),
+// sehingga jejak Dinkes tanpa cookie rme-unit tetap menunjuk unit yang benar.
+func (h *Handler) olehUnit(r *http.Request, unitID string) audit.Pelaku {
+	p := auth.PelakuDari(r, PeranLaporan)
+	p.FacilityID = unitID
+	return p
+}
+
+// olehLingkup seperti olehUnit, tetapi untuk lingkup kabupaten ("kab") FacilityID dikosongkan: itu aksi tingkat
+// kabupaten yang membaca semua unit, bukan milik satu unit tampilan. Lingkup lain tetap memakai unit tampilan.
+func (h *Handler) olehLingkup(r *http.Request, unitID, kodeLingkup string) audit.Pelaku {
+	p := h.olehUnit(r, unitID)
+	if kodeLingkup == "kab" {
+		p.FacilityID = ""
+	}
+	return p
+}
 
 var namaBulan = [...]string{"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
 
@@ -310,7 +326,7 @@ func (h *Handler) kesakitanXLSX(pilih func() FormKesakitan) http.HandlerFunc {
 			http.Error(w, f.Kode+" belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
 			return
 		}
-		if !h.catatKeras(w, r, h.oleh(r), "EXPORT_DATA "+f.Kode, b.Unit.ID+" "+awal.Format("2006-01")+" "+lk.Kode) {
+		if !h.catatKeras(w, r, h.olehLingkup(r, b.Unit.ID, lk.Kode), "EXPORT_DATA "+f.Kode, b.Unit.ID+" "+awal.Format("2006-01")+" "+lk.Kode) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
@@ -522,7 +538,7 @@ func (h *Handler) sepuluhBesarXLSX(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Laporan belum dapat disusun. Coba lagi.", http.StatusInternalServerError)
 		return
 	}
-	if !h.catatKeras(w, r, h.oleh(r), "EXPORT_DATA Formulir 14", b.Unit.ID+" "+awal.Format("2006-01")) {
+	if !h.catatKeras(w, r, h.olehUnit(r, b.Unit.ID), "EXPORT_DATA Formulir 14", b.Unit.ID+" "+awal.Format("2006-01")) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

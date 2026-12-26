@@ -68,6 +68,39 @@ func TestPostgres(t *testing.T) {
 	if lain, _ := p.Terbaru(ctx, "pkm-palingkau", 10); len(lain) != 1 || lain[0].Aksi != "LOGIN" || lain[0].UserID != "" {
 		t.Errorf("isolasi antar-Puskesmas: Palingkau = %+v", lain)
 	}
+	// TerbaruPeran: lintas unit, facility_id kosong terbaca "", urutan terbaru dulu, peran lain tidak ikut, batas n.
+	for i, d := range []struct{ unit, aksi string }{{"pkm-mantangai", "VIEW A"}, {"", "VIEW B"}, {"pkm-palingkau", "EXPORT C"}} {
+		e := audit.Entri{Waktu: t0.Add(time.Duration(10+i) * time.Second), Username: "dinkes.uji", FacilityID: d.unit, Peran: "dinkes_bidang", Aksi: d.aksi, Target: "t"}
+		if err := p.Catat(ctx, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pr, err := p.TerbaruPeran(ctx, "dinkes_bidang", "", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pr) != 3 || pr[0].Aksi != "EXPORT C" || pr[0].FacilityID != "pkm-palingkau" || pr[1].Aksi != "VIEW B" || pr[1].FacilityID != "" ||
+		pr[2].Aksi != "VIEW A" || pr[2].Username != "dinkes.uji" {
+		t.Fatalf("TerbaruPeran = %+v", pr)
+	}
+	if dua, _ := p.TerbaruPeran(ctx, "dinkes_bidang", "", 2); len(dua) != 2 || dua[0].Aksi != "EXPORT C" {
+		t.Errorf("batas n=2: %+v", dua)
+	}
+	if nol, err := p.TerbaruPeran(ctx, "dinkes_bidang", "", 0); err != nil || len(nol) != 1 {
+		t.Errorf("n=0 dibatasi ke 1: %+v, %v", nol, err)
+	}
+	if kosong, _ := p.TerbaruPeran(ctx, "peran_tak_ada", "", 10); len(kosong) != 0 {
+		t.Errorf("peran lain: %+v", kosong)
+	}
+	if f, err := p.TerbaruPeran(ctx, "dinkes_bidang", "VIEW", 10); err != nil || len(f) != 2 || f[0].Aksi != "VIEW B" {
+		t.Errorf("filter awalan VIEW: %+v, %v", f, err)
+	}
+	if f, _ := p.TerbaruPeran(ctx, "dinkes_bidang", "VIEW_", 10); len(f) != 0 {
+		t.Errorf("underscore tidak boleh jadi wildcard: %+v", f)
+	}
+	if f, _ := p.TerbaruPeran(ctx, "dinkes_bidang", "%", 10); len(f) != 0 {
+		t.Errorf("persen tidak boleh jadi wildcard: %+v", f)
+	}
 	for _, q := range []string{`UPDATE audit_logs SET action = 'X'`, `DELETE FROM audit_logs`} {
 		_, err := pool.Exec(ctx, q)
 		if err == nil || !strings.Contains(err.Error(), "tidak dapat diubah") {

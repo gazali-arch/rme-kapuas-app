@@ -168,6 +168,7 @@ type page struct {
 	Rahasia   string       // rahasia TOTP untuk diketik manual
 	QR        template.URL // gambar QR PNG buatan server (data URI); aman karena bukan masukan pengguna
 	KodePulih []string     // kode pemulihan, tampil sekali
+	PerluKode bool         // kode pasang dari Tim IT belum dimasukkan: rahasia dan QR belum dibuat
 
 	Pegawai   []PegawaiBaris
 	TanpaIHS  int
@@ -464,7 +465,10 @@ func pesanSandi(err error) string {
 func (h *Handler) totpHalaman(w http.ResponseWriter, r *http.Request, sess auth.Session, status int, pesan string) {
 	d := h.base(r, "Verifikasi dua langkah")
 	d.Judul, d.Tahap, d.Pesan = "Verifikasi dua langkah", sess.Tahap, pesan
-	if sess.Tahap == auth.TahapDaftarTOTP && h.auth != nil {
+	if h.auth != nil && h.auth.KodePasangDiperlukan(sess) {
+		// Tanpa kode pasang yang benar, rahasia dan QR tidak dibuat dan tidak ada di respons.
+		d.PerluKode = true
+	} else if (sess.Tahap == auth.TahapDaftarTOTP || sess.Tahap == auth.TahapDaftarTOTPKode) && h.auth != nil {
 		rahasia, qr, err := h.auth.MulaiDaftarTOTP(sess)
 		if err != nil {
 			log.Printf("mulai TOTP: %v", err)
@@ -504,7 +508,20 @@ func (h *Handler) totpKirim(w http.ResponseWriter, r *http.Request) {
 	}
 	kode, oleh := r.PostFormValue("kode"), auth.PelakuDari(r, "")
 	switch sess.Tahap {
-	case auth.TahapDaftarTOTP:
+	case auth.TahapDaftarTOTP, auth.TahapDaftarTOTPKode:
+		if h.auth.KodePasangDiperlukan(sess) {
+			if err := h.auth.VerifikasiKodePasang(sess, oleh, kode); err != nil {
+				status := http.StatusBadRequest
+				if errors.Is(err, auth.ErrKodePasangDiblokir) {
+					status = http.StatusTooManyRequests
+				}
+				h.totpHalaman(w, r, sess, status, pesanTOTP(err))
+				return
+			}
+			// Sesi sudah bertahap "kode pasang terverifikasi"; tampilkan QR lewat GET agar muat ulang aman.
+			http.Redirect(w, r, auth.JalurTOTP, http.StatusSeeOther)
+			return
+		}
 		pulih, err := h.auth.KonfirmasiDaftarTOTP(sess, oleh, kode)
 		if err != nil {
 			h.totpHalaman(w, r, sess, http.StatusBadRequest, pesanTOTP(err))
@@ -535,6 +552,9 @@ func (h *Handler) totpKirim(w http.ResponseWriter, r *http.Request) {
 func pesanTOTP(err error) string {
 	if errors.Is(err, auth.ErrTOTPDiblokir) {
 		return auth.PesanTOTPDiblokir
+	}
+	if errors.Is(err, auth.ErrKodePasang) || errors.Is(err, auth.ErrKodePasangDiperlukan) {
+		return auth.PesanKodePasangTidakBerlaku
 	}
 	if errors.Is(err, auth.ErrKodeTOTP) {
 		return "Kode tidak sesuai. Periksa jam di HP sudah benar, lalu ketik kode yang sedang tampil."
