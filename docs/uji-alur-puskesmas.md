@@ -35,7 +35,7 @@ PIN tanda tangan (ditanyakan saat menyelesaikan pemeriksaan/validasi lab/kasir):
 | 8 | `admin1` | `admin_puskesmas` | Semua menu Puskesmas + Pengaturan, Jadwal, Jejak Aktivitas |
 | 9 | `dinkes1` | `dinkes_bidang` | Laporan agregat kabupaten (Rekap Wilayah kabupaten), tanpa data identitas pasien |
 
-> **Catatan:** Data di mode demo **tersimpan di memori** (tidak pakai database PostgreSQL). Setiap kali aplikasi dijalankan ulang, **semua data kembali ke data contoh bawaan**. Gunakan hanya data uji (nama berakhiran "Dummy"). **Jangan memasukkan data pasien asli.**
+> **Catatan:** Data di mode demo (tanpa `DATABASE_URL`) **tersimpan di memori**, tidak di PostgreSQL. Dengan `DATABASE_URL` data tersimpan di database dan tidak kembali ke contoh. Setiap kali aplikasi dijalankan ulang, **semua data kembali ke data contoh bawaan**. Gunakan hanya data uji (nama berakhiran "Dummy"). **Jangan memasukkan data pasien asli.**
 
 ---
 

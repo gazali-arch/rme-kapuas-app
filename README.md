@@ -23,9 +23,26 @@ repositori tersebut saat berjalan.
 - Perubahan lewat *pull request* dan baru digabung setelah disetujui pemilik repositori serta seluruh pemeriksaan CI lulus.
 
 ## Status
-Prototipe Fase 1A dengan data dummy: Loket dan Kasir, Rawat Jalan (Sakit, Sehat, CKG), Rekam Medis Pasien dengan
-tanda tangan PIN, Laboratorium, Apotek (FEFO, LPLPO), serta laporan LB-1 dan 10 penyakit terbanyak. Belum
-tersambung ke SATUSEHAT, BPJS, atau Dukcapil.
+Belum dipakai melayani pasien. Arah saat ini: uji coba di satu Puskesmas (Loket, Rawat Jalan, Laboratorium, Apotek,
+Kasir, Rekam Medis, laporan dasar, dan cetak dokumen).
+
+Yang ada di kode (semua diuji dengan data dummy):
+- Loket dan Kasir, Rawat Jalan (Sakit, Sehat, CKG, resep termasuk racikan), Rekam Medis dengan tanda tangan PIN dan
+  addendum, Laboratorium, Apotek (FEFO, LPLPO), Rawat Inap, Pustu, Posyandu.
+- Laporan LB-1, 10 penyakit terbanyak, dan formulir lain dengan tutup buku bulanan.
+- Cetak PDF resmi ber-QR lewat Typst (surat rujukan, keterangan sehat dan sakit, resume medis, kuitansi, hasil lab)
+  dengan model kop surat per Puskesmas.
+- Modul tingkat kabupaten: GFK, Labkesda, A-Dinkes (termasuk Brankas Arsip), dan portal publik.
+- Login petugas dengan sesi di server, TOTP, jejak aktivitas yang tidak bisa diubah, dan pemisahan peran.
+
+Penyimpanan:
+- Dengan `DATABASE_URL` (PostgreSQL 16+), data klinis, akun, sesi, dan jejak disimpan di database. Migrasi berjalan
+  otomatis saat server mulai.
+- Tanpa `DATABASE_URL` (hanya diizinkan dengan `APP_ENV=staging`), data disimpan di memori dan kembali ke data contoh
+  setiap server dimulai ulang. Mode ini untuk uji lokal dan tes otomatis.
+- Server dengan `APP_ENV` lain dari `staging` menolak start tanpa `DATABASE_URL`, `APP_TOTP_KEY`, dan TOTP wajib.
+
+Belum diuji terhadap SATUSEHAT, BPJS, atau Dukcapil sungguhan; integrasi itu menunggu akun dan dokumen resmi.
 
 ## Menjalankan di komputer sendiri
 Perlu [Go](https://go.dev/dl/). Dari folder repositori (PowerShell):
@@ -34,9 +51,18 @@ Perlu [Go](https://go.dev/dl/). Dari folder repositori (PowerShell):
 powershell -ExecutionPolicy Bypass -File .\jalankan.ps1
 ```
 
-Buka http://127.0.0.1:8080, pilih Masuk Petugas → RME Puskesmas. Akun contoh (lingkungan uji): `loket1`, `dokter1`,
-`perawat1`, `bidan1`, `apoteker1`, `lab1`, `kapus1`, `admin1`, sandi `demo`, PIN tanda tangan `246810` (hanya tampil di layar masuk bila `APP_TAMPIL_SANDI_DEMO=ya` di staging).
-Tanpa `DATABASE_URL`, data disimpan di memori dan kembali ke data contoh setiap kali aplikasi dijalankan ulang.
+Skrip itu menjalankan mode uji (`APP_ENV=staging`, data di memori). Buka http://127.0.0.1:8080, pilih Masuk Petugas →
+RME Puskesmas. Akun contoh: `loket1`, `dokter1`, `perawat1`, `bidan1`, `apoteker1`, `lab1`, `kapus1`, `admin1`, kata
+sandi `demo`. Kata sandi dan PIN tanda tangan hanya tampil di layar masuk bila `APP_TAMPIL_SANDI_DEMO=ya`
+(`docs/catatan-login-sandi-demo.md`).
+
+## Memasang di server
+Lihat `docs/uji-coba-cloud.md` (langkah pemasangan), `docs/catatan-deploy-p0.md` (pemasangan terpatok versi dan
+cadangan terenkripsi), dan `deploy/env.contoh` (variabel lingkungan). Produksi tidak membuat akun contoh.
+
+## Pemeriksaan sebelum mengirim perubahan
+`gofmt -l .` (tanpa keluaran), `go vet ./...`, `golangci-lint run ./...`, dan `go test -race ./...`. Perubahan pada
+`db/queries` juga perlu `sqlc diff`.
 
 ## Lisensi
 Belum ditetapkan. Seluruh hak cipta berada pada pemilik repositori sampai ada keputusan kelembagaan.
