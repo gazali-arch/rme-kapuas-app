@@ -113,8 +113,9 @@ type page struct {
 
 // Baris adalah satu spesimen pada daftar, dengan nama Puskesmas asal.
 type Baris struct {
-	S      Spesimen
-	AsalNm string
+	S           Spesimen
+	AsalNm      string
+	AlasanTolak string
 }
 
 func (h *Handler) base(r *http.Request, judul, tab string) page {
@@ -169,10 +170,22 @@ func (h *Handler) namaUnit(id string) string {
 	return id
 }
 
+func alasanDitolakTerakhir(sp Spesimen) string {
+	if sp.Status != StatusDitolak {
+		return ""
+	}
+	for i := len(sp.Riwayat) - 1; i >= 0; i-- {
+		if sp.Riwayat[i].Status == StatusDitolak {
+			return sp.Riwayat[i].Catatan
+		}
+	}
+	return ""
+}
+
 func (h *Handler) baris(daftar []Spesimen) []Baris {
 	out := make([]Baris, 0, len(daftar))
 	for _, x := range daftar {
-		out = append(out, Baris{S: x, AsalNm: h.asal(x)})
+		out = append(out, Baris{S: x, AsalNm: h.asal(x), AlasanTolak: alasanDitolakTerakhir(x)})
 	}
 	return out
 }
@@ -455,15 +468,36 @@ func (h *Handler) validasi(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (h *Handler) isiDaftarRujukan(p *page, status string) {
+	switch strings.TrimSpace(status) {
+	case StatusDikirim, StatusDiterima, StatusDiperiksa, StatusSelesai, StatusDitolak:
+		p.Status = strings.TrimSpace(status)
+	}
+	semua := h.s.Daftar(p.Unit.ID)
+	p.TotalSpesimen = len(semua)
+	p.Hitung = map[string]int{}
+	var saring []Spesimen
+	for _, x := range semua {
+		p.Hitung[x.Status]++
+		if p.Status == "" || x.Status == p.Status {
+			saring = append(saring, x)
+		}
+	}
+	p.Rujukan = h.baris(saring)
+}
+
 // rujukanPuskesmas menampilkan spesimen yang dirujuk Puskesmas ini ke Labkesda beserta statusnya.
 func (h *Handler) rujukanPuskesmas(w http.ResponseWriter, r *http.Request) {
 	p := h.basePuskesmas(r, "Rujukan ke Labkesda")
-	p.Rujukan = h.baris(h.s.Daftar(p.Unit.ID))
+	h.lk.Catat(h.oleh(r), "VIEW rujukan Labkesda", p.Unit.ID)
+	h.isiDaftarRujukan(&p, r.URL.Query().Get("status"))
 	switch r.URL.Query().Get("ok") {
 	case "":
 	default:
 		p.Berhasil = "Spesimen dirujuk ke Labkesda. Tempelkan kode pada tabung dan kirim bersama spesimen."
-		p.Kode = r.URL.Query().Get("kode")
+		if sp, ok := h.s.Ambil(r.URL.Query().Get("kode")); ok && !sp.Mandiri && sp.UnitAsal == p.Unit.ID {
+			p.Kode = sp.Kode
+		}
 	}
 	h.render(w, http.StatusOK, "lab_rujukan", p)
 }
@@ -479,7 +513,7 @@ func (h *Handler) rujuk(w http.ResponseWriter, r *http.Request) {
 	sp, err := h.s.Rujuk(r.Context(), p.Unit.ID, r.PathValue("vid"), r.PostForm["tes"], h.olehNama(r), h.oleh(r))
 	if err != nil {
 		p.Pesan = pesan(err)
-		p.Rujukan = h.baris(h.s.Daftar(p.Unit.ID))
+		h.isiDaftarRujukan(&p, "")
 		h.render(w, http.StatusUnprocessableEntity, "lab_rujukan", p)
 		return
 	}
