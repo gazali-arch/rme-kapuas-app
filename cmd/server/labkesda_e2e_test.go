@@ -1,17 +1,54 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/xuri/excelize/v2"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/labkesda"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
+
+var (
+	reScriptTag   = regexp.MustCompile(`(?i)<script\b([^>]*)>([\s\S]*?)</script>`)
+	reScriptOpen  = regexp.MustCompile(`(?i)<script\b([^>]*)>`)
+	reScriptLocal = regexp.MustCompile(`(?i)\ssrc\s*=\s*"/static/`)
+	reStyleTag    = regexp.MustCompile(`(?i)<style\b`)
+	reInlineStyle = regexp.MustCompile(`(?i)<[^>]*\sstyle\s*=`)
+	reInlineEvent = regexp.MustCompile(`(?i)<[^>]*\son[a-z]+\s*=`)
+	reJSURL       = regexp.MustCompile(`(?i)<[^>]*\s(?:href|src|action)\s*=\s*["']?\s*javascript:`)
+)
+
+func assertBersihCSP(t *testing.T, nama, body string) {
+	t.Helper()
+	if len(reScriptOpen.FindAllString(body, -1)) != len(reScriptTag.FindAllString(body, -1)) {
+		t.Errorf("%s: ditemukan tag <script> tanpa penutup", nama)
+	}
+	for _, m := range reScriptTag.FindAllStringSubmatch(body, -1) {
+		attrs, isi := m[1], strings.TrimSpace(m[2])
+		if isi != "" || !reScriptLocal.MatchString(attrs) {
+			t.Errorf("%s: ditemukan inline atau non-lokal <script> (melanggar CSP)", nama)
+		}
+	}
+	if reStyleTag.MatchString(body) || reInlineStyle.MatchString(body) {
+		t.Errorf("%s: ditemukan <style> atau atribut style= (melanggar CSP)", nama)
+	}
+	if reInlineEvent.MatchString(body) {
+		t.Errorf("%s: ditemukan atribut event handler inline on*= (melanggar CSP)", nama)
+	}
+	if reJSURL.MatchString(body) {
+		t.Errorf("%s: ditemukan tautan/aksi javascript: (melanggar CSP)", nama)
+	}
+}
 
 // TestLabkesdaE2ERujukanMandiriAuditDanRBAC menguji alur penuh Labkesda yang ada di main:
 // rujukan Puskesmas bernilai desimal + sensitif (Pasal 33 UU PDP), pasien mandiri (retensi 422 & simpan atomik),
@@ -32,6 +69,7 @@ func TestLabkesdaE2ERujukanMandiriAuditDanRBAC(t *testing.T) {
 		unikRujukan  = "RUJUKANUNIK-E2E-73C"
 		unikPengirim = "PENGIRIMUNIK-E2E-74D"
 		unikAlasan   = "ALASANUNIK-E2E-75E"
+		unikCariQ    = "CARIUNIK-E2E-76F"
 		unikGDS      = "118.5"
 		unikGDSBaku  = "118,5"
 		unikAHIV     = "Reaktif"
@@ -201,8 +239,139 @@ func TestLabkesdaE2ERujukanMandiriAuditDanRBAC(t *testing.T) {
 	if codeMd2 != http.StatusSeeOther || kodeTolak == "" {
 		t.Fatalf("daftar mandiri 2 = %d %q", codeMd2, hMd2.Get("Location"))
 	}
+	if code, _ := lk.post(t, "/labkesda/spesimen/"+kodeTolak+"/bayar", nil, nil); code != http.StatusSeeOther {
+		t.Fatalf("bayar mandiri 2 sebelum tolak = %d", code)
+	}
 	if code, _ := lk.post(t, "/labkesda/spesimen/"+kodeTolak+"/tolak", url.Values{"alasan": {unikAlasan}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("tolak spesimen mandiri = %d", code)
+	}
+
+	// 3b. Filter beranda (Ditolak, asal=mandiri/rujukan, q kode & q tak ada).
+	// Cek tautan baris tabel agar tidak terbentur teks placeholder="LAB-2026-0001" pada input pindai.
+	linkRjk := `href="/labkesda/spesimen/` + kodeRjk + `"`
+	linkM := `href="/labkesda/spesimen/` + mmk + `"`
+	linkTolak := `href="/labkesda/spesimen/` + kodeTolak + `"`
+	if code, b, _ := lk.get(t, "/labkesda?status=DITOLAK", nil); code != http.StatusOK || !strings.Contains(b, linkTolak) || !strings.Contains(b, "Reset filter") || strings.Contains(b, linkRjk) || strings.Contains(b, linkM) {
+		t.Errorf("filter status=DITOLAK tidak sesuai (code=%d)", code)
+	}
+	if code, b, _ := lk.get(t, "/labkesda?asal=mandiri", nil); code != http.StatusOK || !strings.Contains(b, linkM) || !strings.Contains(b, linkTolak) || strings.Contains(b, linkRjk) {
+		t.Errorf("filter asal=mandiri tidak sesuai (code=%d)", code)
+	}
+	if code, b, _ := lk.get(t, "/labkesda?asal=rujukan", nil); code != http.StatusOK || !strings.Contains(b, linkRjk) || strings.Contains(b, linkM) || strings.Contains(b, linkTolak) {
+		t.Errorf("filter asal=rujukan tidak sesuai (code=%d)", code)
+	}
+	if code, b, _ := lk.get(t, "/labkesda?q="+url.QueryEscape(kodeRjk), nil); code != http.StatusOK || !strings.Contains(b, linkRjk) || strings.Contains(b, linkM) {
+		t.Errorf("filter q=%s tidak sesuai (code=%d)", kodeRjk, code)
+	}
+	if code, b, _ := lk.get(t, "/labkesda?q="+url.QueryEscape(unikCariQ), nil); code != http.StatusOK || !strings.Contains(b, "Reset filter") || !strings.Contains(b, "Belum ada spesimen pada saring ini.") || strings.Contains(b, linkRjk) || strings.Contains(b, linkM) {
+		t.Errorf("filter q unik tidak sesuai (code=%d)", code)
+	}
+
+	// 3c. Cetak operasional (@media print), kebersihan CSP, Pasal 33 UU PDP, dan kuitansi SPESIMEN DITOLAK.
+	if code, b, _ := lk.get(t, baseRjk+"/cetak", nil); code != http.StatusOK {
+		t.Errorf("GET cetak rujukan = %d, want 200", code)
+	} else {
+		assertBersihCSP(t, "cetak rujukan", b)
+		for _, want := range []string{kodeRjk, unikGDSBaku, "Pasal 33"} {
+			if !strings.Contains(b, want) {
+				t.Errorf("cetak rujukan kurang %q", want)
+			}
+		}
+	}
+	if code, b, _ := lk.get(t, baseM+"/cetak", nil); code != http.StatusOK {
+		t.Errorf("GET cetak mandiri = %d, want 200", code)
+	} else {
+		assertBersihCSP(t, "cetak mandiri", b)
+		if !strings.Contains(b, mmk) || !strings.Contains(b, "Pasal 33") {
+			t.Errorf("cetak mandiri tidak memuat kode atau peringatan Pasal 33")
+		}
+	}
+	if code, b, _ := lk.get(t, baseRjk+"/label", nil); code != http.StatusOK {
+		t.Errorf("GET label rujukan = %d, want 200", code)
+	} else {
+		assertBersihCSP(t, "label rujukan", b)
+		for _, want := range []string{kodeRjk, "GDS", "AHIV"} {
+			if !strings.Contains(b, want) {
+				t.Errorf("label rujukan kurang %q", want)
+			}
+		}
+	}
+	if code, b, _ := lk.get(t, baseM+"/kuitansi", nil); code != http.StatusOK {
+		t.Errorf("GET kuitansi mandiri = %d, want 200", code)
+	} else {
+		assertBersihCSP(t, "kuitansi mandiri", b)
+		if !strings.Contains(b, mmk) || strings.Contains(b, "SPESIMEN DITOLAK") {
+			t.Errorf("kuitansi mandiri lunas tidak sesuai")
+		}
+	}
+	if code, b, _ := lk.get(t, "/labkesda/spesimen/"+kodeTolak+"/kuitansi", nil); code != http.StatusOK {
+		t.Errorf("GET kuitansi ditolak = %d, want 200", code)
+	} else {
+		assertBersihCSP(t, "kuitansi ditolak", b)
+		if !strings.Contains(b, kodeTolak) || !strings.Contains(b, "SPESIMEN DITOLAK") {
+			t.Errorf("kuitansi spesimen ditolak kurang penanda SPESIMEN DITOLAK")
+		}
+	}
+	if code, _, _ := lk.get(t, "/labkesda/spesimen/"+kodeTolak+"/label", nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("GET label spesimen ditolak = %d, want 422", code)
+	}
+
+	// 3d. Rekap bulanan & ekspor .xlsx bebas PII dan teks bebas.
+	larang := []string{
+		unikKondisi, unikCatatan, unikRujukan, unikPengirim, unikAlasan, unikCariQ,
+		unikGDS, unikGDSBaku, unikAHIV, "99 mg/dL",
+		"9999000000000008", "RM-100008", "Paulus Dummy",
+	}
+	bulan := time.Now().In(loket.WIB).Format("2006-01")
+	if code, b, _ := lk.get(t, "/labkesda/rekap?bulan="+bulan, nil); code != http.StatusOK {
+		t.Errorf("GET rekap = %d, want 200", code)
+	} else {
+		assertBersihCSP(t, "rekap bulanan", b)
+		if !strings.Contains(b, bulan) || !strings.Contains(b, "Total spesimen") {
+			t.Errorf("rekap bulanan tidak memuat periode %q atau ringkasan", bulan)
+		}
+		for _, pii := range []string{"Paulus Dummy", "9999000000000008", "RM-100008"} {
+			if strings.Contains(b, pii) {
+				t.Errorf("rekap bulanan membocorkan %q", pii)
+			}
+		}
+	}
+	codeX, xlsxBody, hxX := lk.get(t, "/labkesda/rekap/ekspor.xlsx?bulan="+bulan, nil)
+	if codeX != http.StatusOK || !strings.Contains(hxX.Get("Content-Type"), "spreadsheetml") || !strings.HasPrefix(xlsxBody, "PK\x03\x04") {
+		t.Fatalf("ekspor rekap .xlsx = %d %q len=%d, want 200 xlsx", codeX, hxX.Get("Content-Type"), len(xlsxBody))
+	}
+	xf, err := excelize.OpenReader(bytes.NewReader([]byte(xlsxBody)))
+	if err != nil {
+		t.Fatalf("buka rekap .xlsx: %v", err)
+	}
+	defer func() {
+		if cerr := xf.Close(); cerr != nil {
+			t.Errorf("tutup rekap .xlsx: %v", cerr)
+		}
+	}()
+	for _, sh := range []string{"Ringkasan", "Per Asal", "Per Pemeriksaan"} {
+		rows, rerr := xf.GetRows(sh)
+		if rerr != nil {
+			t.Fatalf("baca sheet %q: %v", sh, rerr)
+		}
+		if len(rows) < 2 {
+			t.Errorf("sheet %q kurang baris data (len=%d)", sh, len(rows))
+		}
+	}
+	for _, sh := range xf.GetSheetList() {
+		rows, rerr := xf.GetRows(sh)
+		if rerr != nil {
+			t.Fatalf("baca semua sel sheet %q: %v", sh, rerr)
+		}
+		for _, row := range rows {
+			for _, sel := range row {
+				for _, s := range larang {
+					if strings.Contains(sel, s) {
+						t.Errorf("ekspor rekap .xlsx sheet %q membocorkan %q", sh, s)
+					}
+				}
+			}
+		}
 	}
 
 	// 4. Kebijakan PR #308: periksa langsung seluruh entri audit lintas fasilitas (labkesda-kapuas, "", pkm-mantangai).
@@ -232,18 +401,19 @@ func TestLabkesdaE2ERujukanMandiriAuditDanRBAC(t *testing.T) {
 		"CREATE spesimen pasien mandiri|" + mmk,
 		"PAYMENT retribusi lab mandiri|" + mmk,
 		"UPDATE spesimen ditolak|" + kodeTolak,
+		"PRINT hasil spesimen|" + kodeRjk,
+		"PRINT label spesimen|" + kodeRjk,
+		"PRINT kuitansi lab mandiri|" + mmk,
+		"PRINT kuitansi lab mandiri|" + kodeTolak,
+		"VIEW rekap Labkesda|" + bulan,
+		"EXPORT_DATA rekap Labkesda|" + bulan,
 	} {
 		if !strings.Contains(jejakAll, wajib) {
 			t.Errorf("entri audit wajib tidak ditemukan: %q", wajib)
 		}
 	}
 
-	// Negative checks: bebas teks bebas, nilai hasil (termasuk Reaktif), dan identitas pasien.
-	larang := []string{
-		unikKondisi, unikCatatan, unikRujukan, unikPengirim, unikAlasan,
-		unikGDS, unikGDSBaku, unikAHIV, "99 mg/dL",
-		"9999000000000008", "RM-100008", "Paulus Dummy",
-	}
+	// Negative checks: bebas teks bebas, query q, nilai hasil (termasuk Reaktif), dan identitas pasien.
 	for _, s := range larang {
 		if strings.Contains(jejakAll, s) {
 			t.Errorf("PR #308: audit_logs membocorkan %q", s)
