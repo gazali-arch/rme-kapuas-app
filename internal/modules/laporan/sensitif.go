@@ -143,6 +143,27 @@ func (h *Handler) kunjunganSensitif(b loket.Baris) bool {
 	return b.Poli.Sensitif || DxSensitif(h.rj.Get(b.K.ID).Dx)
 }
 
+// riwayatSensitif menyatakan pasien pernah punya kunjungan sensitif di Puskesmas mana pun (kunjungan batal tidak
+// dihitung). cache dipakai bersama agar riwayat tiap pasien hanya ditelusuri sekali; penelusuran berhenti pada
+// riwayat sensitif pertama. Hanya boolean yang dikembalikan, tidak ada isi kunjungan unit lain.
+func (h *Handler) riwayatSensitif(pasienID string, cache map[string]bool) bool {
+	if pasienID == "" {
+		return false
+	}
+	if v, ok := cache[pasienID]; ok {
+		return v
+	}
+	sens := false
+	for _, x := range h.rj.Lk.RiwayatPasien(pasienID) {
+		if h.kunjunganSensitif(x.Baris) {
+			sens = true
+			break
+		}
+	}
+	cache[pasienID] = sens
+	return sens
+}
+
 // pasienSensitif mengumpulkan ID pasien yang pernah punya kunjungan sensitif pada unit lingkup sebelum batas waktu.
 func (h *Handler) pasienSensitif(l Lingkup, sampai time.Time) map[string]bool {
 	out := map[string]bool{}
