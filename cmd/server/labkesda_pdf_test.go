@@ -118,7 +118,13 @@ func TestLabkesdaPDFDanVerifikasiQR(t *testing.T) {
 	}
 
 	// RBAC: seluruh peran non-Labkesda ditolak 403 pada rute PDF Labkesda.
-	for _, user := range []string{"lab1", "dokter1", "loket1", "gfk1", "dinkes1", "admin1"} {
+	// Pakai ulang sesi lab/dok/lkt yang sudah login agar hemat waktu Argon2id di CI.
+	for nama, k := range map[string]*klien{"lab1": lab, "dokter1": dok, "loket1": lkt} {
+		if code, _, _ := k.get(t, baseRjk+"/pdf", nil); code != http.StatusForbidden {
+			t.Errorf("%s GET %s/pdf = %d, want 403", nama, baseRjk, code)
+		}
+	}
+	for _, user := range []string{"gfk1", "dinkes1", "admin1"} {
 		if code, _, _ := masuk(t, srv, user).get(t, baseRjk+"/pdf", nil); code != http.StatusForbidden {
 			t.Errorf("%s GET %s/pdf = %d, want 403", user, baseRjk, code)
 		}
