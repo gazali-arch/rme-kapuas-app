@@ -54,23 +54,33 @@ func (h *Handler) etiket(w http.ResponseWriter, r *http.Request) {
 	if d.Serah != nil {
 		baris, e.Tanggal, e.Apoteker = d.Serah.Baris, d.Serah.Waktu, d.Serah.OlehNama
 	}
+	e.Etiket = h.susunEtiket(baris, d.Serah != nil)
+	e.Title = "Etiket obat"
+	h.render(w, http.StatusOK, "etiket_obat", e)
+}
+
+// susunEtiket membentuk etiket dari baris penyerahan atau rencana. Baris tanpa jumlah dan baris bahan racikan dilewati:
+// racikan berlabel satu kali lewat baris induknya. sudahSerah menentukan apakah jumlah yang tercetak adalah yang diberi.
+func (h *Handler) susunEtiket(baris []BarisSerah, sudahSerah bool) []Etiket {
+	var out []Etiket
 	for _, b := range baris {
-		if b.TanpaJumlah() {
+		if b.TanpaJumlah() || b.BahanRacik { // bahan racikan tidak berlabel sendiri; etiketnya milik racikan
 			continue
 		}
 		x := Etiket{Nama: b.Nama, Dosis: b.Dosis, Aturan: b.Aturan, Jumlah: b.Diberi}
-		if d.Serah == nil || b.TebusLuar {
+		if !sudahSerah || b.TebusLuar {
 			x.Jumlah = b.Diminta
 		}
 		x.TebusLuar = b.TebusLuar
-		if o, ok := h.s.rj.Cat.Obat(b.KFA); ok {
+		if b.Racikan {
+			x.Satuan, x.Luar = strings.ToLower(strings.TrimPrefix(b.Bentuk, "Racikan ")), b.Bentuk == "Racikan pot"
+		} else if o, ok := h.s.rj.Cat.Obat(b.KFA); ok {
 			x.Satuan, x.Luar = strings.ToLower(o.Satuan), ObatLuar(o.Bentuk)
 		}
 		if len(b.Alokasi) > 0 {
 			x.Batch, x.ED = b.Alokasi[0].Batch, b.Alokasi[0].ED
 		}
-		e.Etiket = append(e.Etiket, x)
+		out = append(out, x)
 	}
-	e.Title = "Etiket obat"
-	h.render(w, http.StatusOK, "etiket_obat", e)
+	return out
 }

@@ -77,6 +77,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/poli/{vid}/dx/{idx}/utama", h.jaga(h.dxUtama))
 	mux.HandleFunc("POST /rme/poli/{vid}/dx/{idx}/kasus", h.jaga(h.dxKasus))
 	mux.HandleFunc("POST /rme/poli/{vid}/resep", h.jaga(h.resepTambah))
+	mux.HandleFunc("POST /rme/poli/{vid}/resep-racikan", h.jaga(h.resepRacikan))
 	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/ubah", h.jaga(h.resepUbah))
 	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/hapus", h.jaga(h.resepHapus))
 	mux.HandleFunc("POST /rme/poli/{vid}/resep/{idx}/tebus", h.jaga(h.resepTebus))
@@ -404,6 +405,9 @@ type periksaPage struct {
 	Dilimpahkan map[string]bool // KFA resep yang termasuk daftar pelimpahan
 	KetatPustu  map[string]bool // KFA resep yang termasuk obat ketat
 
+	// RacikIsi: isian formulir resep racikan yang dikirim ulang saat ditolak (kunci formulir -> nilai), supaya tidak hilang.
+	RacikIsi map[string]string
+
 	NoRujukan string // nomor Surat Rujukan bila dapat diterbitkan
 	PDF       string // hasil unduh Surat Rujukan: "tidak", "gagal", atau "syarat"
 
@@ -512,6 +516,7 @@ func (h *Handler) halaman(r *http.Request, row loket.Baris, b pageBase) periksaP
 	d.RujukKelompok, d.RujukTransport = h.s.Cat.OpsiRujukan(FRujukKelompok), h.s.Cat.OpsiRujukan(FRujukTransport)
 	d.RujukErr = h.s.Cat.ValidasiRujukan(e.Fields)
 	d.Add = h.viewAddendum(r, row, e, boleh)
+	d.RacikIsi = isianRacikan(r)
 	if row.K.TitikLayanan != "" {
 		d.RTLOpsi = OpsiRTLPustu
 		d.ObatPustu, d.Dilimpahkan, d.KetatPustu = h.s.Cat.KelompokObatPustu(), map[string]bool{}, map[string]bool{}
@@ -1248,6 +1253,40 @@ func (h *Handler) resepTambah(w http.ResponseWriter, r *http.Request) {
 	h.ulangHIV(w, r, h.s.TambahResepJaga(vid, r.PostFormValue("kfa"), h.oleh(r), izin), "resep", "ubah resep HIV", pesanResepHIV)
 }
 
+// resepRacikan menambah satu resep racikan. Formulir memuat enam baris bahan (b1_ sampai b6_); baris tanpa obat
+// diabaikan. Racikan tidak tersedia di Pustu: obat Pustu dibatasi daftar pelimpahan wewenang.
+func (h *Handler) resepRacikan(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
+		return
+	}
+	if h.resepTertutupAwal(w, r) {
+		return
+	}
+	vid := r.PathValue("vid")
+	if row, ok := h.s.Lk.KunjunganByID(vid); ok && row.K.TitikLayanan != "" {
+		h.ulang(w, r, errors.New("resep racikan tidak tersedia di Pustu"), "resep")
+		return
+	}
+	jml, err := strconv.Atoi(strings.TrimSpace(r.PostFormValue("racik_jumlah")))
+	if err != nil {
+		h.ulang(w, r, errors.New("jumlah satuan jadi racikan harus berupa angka"), "resep")
+		return
+	}
+	m := MasukanRacikan{Jenis: r.PostFormValue("racik_jenis"), Bentuk: r.PostFormValue("racik_bentuk"), Jumlah: jml,
+		Dosis: r.PostFormValue("racik_dosis"), Aturan: r.PostFormValue("racik_aturan")}
+	for i := 1; i <= MaksBahanRacikan; i++ {
+		p := "b" + strconv.Itoa(i) + "_"
+		if strings.TrimSpace(r.PostFormValue(p+"obat")) == "" {
+			continue
+		}
+		m.Bahan = append(m.Bahan, MasukanBahan{Obat: r.PostFormValue(p + "obat"), Narkotika: r.PostFormValue(p+"nar") == "ya",
+			DosisPerJadi: r.PostFormValue(p + "dosis"), KekuatanSediaan: r.PostFormValue(p + "kuat"),
+			SatuanKekuatan: r.PostFormValue(p + "satuan"), JumlahSediaan: r.PostFormValue(p + "jumlah")})
+	}
+	h.ulangHIV(w, r, h.s.TambahRacikanJaga(vid, m, h.oleh(r), h.izinVid(r)), "resep", "ubah resep HIV", pesanResepHIV)
+}
+
 func (h *Handler) resepUbah(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		h.kosong(w, r, http.StatusBadRequest, "Formulir tidak dapat dibaca.")
@@ -1775,4 +1814,18 @@ func (h *Handler) timpaIsian(d *periksaPage, g *GalatBagian) {
 	case "anthrax":
 		d.Anthrax = h.s.Cat.halamanAnthraxDari(e)
 	}
+}
+
+// isianRacikan mengambil isian formulir racikan dari permintaan POST yang baru ditolak (kosong pada tampilan biasa).
+func isianRacikan(r *http.Request) map[string]string {
+	if r == nil || r.Method != http.MethodPost || !strings.HasSuffix(r.URL.Path, "/resep-racikan") {
+		return nil
+	}
+	out := map[string]string{}
+	for k, v := range r.PostForm {
+		if len(v) > 0 && (strings.HasPrefix(k, "racik_") || (len(k) > 3 && k[0] == 'b' && k[2] == '_')) && len(v[0]) <= 400 {
+			out[k] = v[0]
+		}
+	}
+	return out
 }
