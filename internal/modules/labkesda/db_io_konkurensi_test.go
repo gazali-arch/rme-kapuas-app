@@ -192,10 +192,21 @@ func TestRujukDanMandiriLepasKunciSaatDBIO(t *testing.T) {
 		t.Fatalf("Rujuk duplikat saat DB I/O = %v, want ErrSudahDirujuk", errDup)
 	}
 
-	// Lepas DB I/O pertama agar rujukan sukses.
+	// Simulasikan gagal DB saat Baru: s.rujukAktif wajib dibersihkan sehingga retry berikutnya berhasil.
+	pg.mu.Lock()
+	pg.errBaru = errors.New("koneksi db baru putus")
+	pg.mu.Unlock()
 	close(pg.baruOut)
-	if err := <-errCh; err != nil {
-		t.Fatalf("Rujuk pertama gagal: %v", err)
+	if err := <-errCh; err == nil {
+		t.Fatal("Rujuk pertama seharusnya gagal saat DB Baru error")
+	}
+
+	pg.mu.Lock()
+	pg.errBaru = nil
+	pg.mu.Unlock()
+	pg.baruOut = nil
+	if _, errRetry := b.s.Rujuk(ctx, "pkm-mantangai", vid, []string{"GDS"}, "Analis A", oleh); errRetry != nil {
+		t.Fatalf("retry Rujuk setelah DB pulih gagal: %v", errRetry)
 	}
 
 	// Pastikan Mandiri juga tidak memblokir pembacaan saat Baru tertahan.

@@ -243,19 +243,29 @@ func (s *Store) Rujuk(ctx context.Context, unit, vid string, tes []string, olehN
 	simpan := s.simpan
 	s.mu.Unlock()
 
-	kode, err := simpan.Baru(ctx, sp)
-	s.mu.Lock()
-	for _, k := range urut {
-		delete(s.rujukAktif, vid+"\x00"+k)
-	}
-	if err == nil {
-		sp.Kode = kode
-		cp := sp.salin()
-		s.data[sp.Kode] = &cp
-	}
-	s.mu.Unlock()
+	_, err := func() (kode string, err error) {
+		sukses := false
+		defer func() {
+			s.mu.Lock()
+			for _, k := range urut {
+				delete(s.rujukAktif, vid+"\x00"+k)
+			}
+			if sukses {
+				sp.Kode = kode
+				cp := sp.salin()
+				s.data[sp.Kode] = &cp
+			}
+			s.mu.Unlock()
+		}()
+		k, e := simpan.Baru(ctx, sp)
+		if e != nil {
+			return "", fmt.Errorf("simpan spesimen: %w", e)
+		}
+		sukses = true
+		return k, nil
+	}()
 	if err != nil {
-		return Spesimen{}, fmt.Errorf("simpan spesimen: %w", err)
+		return Spesimen{}, err
 	}
 	s.rj.Lk.Catat(oleh, "CREATE rujukan spesimen", sp.Kode+" "+unit)
 	return sp.salin(), nil
@@ -386,16 +396,23 @@ func (s *Store) ubah(ctx context.Context, kode string, f func(x *Spesimen) error
 	s.proses[kode] = true
 	s.mu.Unlock()
 
-	err := simpan.Ubah(ctx, x, lama)
-	s.mu.Lock()
-	delete(s.proses, kode)
-	if err == nil {
-		cp := x.salin()
-		s.data[kode] = &cp
-	}
-	s.mu.Unlock()
+	err := func() (err error) {
+		defer func() {
+			s.mu.Lock()
+			delete(s.proses, kode)
+			if err == nil {
+				cp := x.salin()
+				s.data[kode] = &cp
+			}
+			s.mu.Unlock()
+		}()
+		if e := simpan.Ubah(ctx, x, lama); e != nil {
+			return fmt.Errorf("simpan spesimen: %w", e)
+		}
+		return nil
+	}()
 	if err != nil {
-		return Spesimen{}, fmt.Errorf("simpan spesimen: %w", err)
+		return Spesimen{}, err
 	}
 	return x.salin(), nil
 }
