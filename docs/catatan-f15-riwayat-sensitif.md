@@ -25,3 +25,13 @@ diagnosis lain (mis. J18.9), tampil lengkap (NIK, nama, alamat) bagi Kapus.
 
 `internal/modules/laporan/f15_riwayat_test.go`: pasien dengan kunjungan F20.0 lalu meninggal dengan J18.9 tersamar bagi
 peran non-klinis dan lengkap bagi peran klinis. Tes gagal tanpa perubahan di `formulir15.go`.
+
+## Catatan tinjauan independen
+
+- Tes mencakup riwayat di Puskesmas lain, kontrol tanpa riwayat sensitif (tetap lengkap untuk Kapus), peran tanpa izin
+  identitas penuh, dan sel XLSX.
+- Kunjungan yang belum selesai ikut dihitung sebagai riwayat (arah aman, sama dengan rekap kunjungan rumah).
+- Kinerja: `Store.RiwayatPasien` memindai kunjungan per pasien. Dihitung hanya untuk baris F15 non-sensitif pada peran
+  non-klinis, yaitu jumlah kematian satu bulan pada lingkup. Belum diukur pada data produksi (hanya CI PostgreSQL).
+- Umur, jenis kelamin, tanggal meninggal, dan nama Puskesmas tetap tampil pada baris tersamar (di luar cakupan keputusan
+  penyamaran NIK, nama, alamat).
