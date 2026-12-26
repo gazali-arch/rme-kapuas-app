@@ -25,11 +25,19 @@ type BarisSerah struct {
 	Alokasi []Alokasi `json:"alokasi,omitempty"`
 	// TebusLuar: obat ditandai dokter "tebus di luar (stok kosong)". Tidak memotong stok dan bukan kekurangan stok.
 	TebusLuar bool `json:"tebus_luar,omitempty"`
+	// Racikan: baris induk resep racikan (Diminta dan Diberi dalam satuan jadi, tanpa alokasi stok). Bahan-bahannya
+	// mengikuti sebagai baris BahanRacik yang memotong stok. Bentuk: "Racikan kapsul", "Racikan bungkus", "Racikan pot".
+	Racikan bool   `json:"racikan,omitempty"`
+	Bentuk  string `json:"bentuk,omitempty"`
+	// BahanRacik: satu bahan racikan. Diminta adalah stok yang dipotong (bulat); Hitung adalah kebutuhan tepat.
+	BahanRacik bool   `json:"bahan_racik,omitempty"`
+	Hitung     string `json:"hitung,omitempty"`
 }
 
-// Kurang menyatakan selisih yang belum dapat diberikan karena stok tidak cukup. Baris tebus luar selalu 0.
+// Kurang menyatakan selisih yang belum dapat diberikan karena stok tidak cukup. Baris tebus luar dan baris induk
+// racikan selalu 0 (kekurangan racikan tampil pada baris bahannya).
 func (b BarisSerah) Kurang() int {
-	if b.TebusLuar {
+	if b.TebusLuar || b.Racikan {
 		return 0
 	}
 	return b.Diminta - b.Diberi
@@ -300,21 +308,55 @@ func (s *Store) PenyerahanPeriode(unit string, sejak, sampai time.Time) []Penyer
 func rencana(stok []Batch, resep []rajal.Resep, now time.Time) []BarisSerah {
 	out := make([]BarisSerah, 0, len(resep))
 	sisa := append([]Batch(nil), stok...)
-	for _, r := range resep {
-		if r.TebusLuar { // ditebus di luar: stok tidak disentuh
-			out = append(out, BarisSerah{KFA: r.Kfa, Nama: r.Nama, Dosis: r.Dosis, Aturan: r.Aturan, Diminta: r.Jumlah, TebusLuar: true})
-			continue
-		}
-		al, kurang := FEFO(sisa, r.Kfa, r.Jumlah, now)
-		for _, a := range al { // obat yang sama pada dua baris resep tidak memakai stok yang sama dua kali
+	// ambil memilih batch FEFO dan mengurangi salinan stok, supaya obat yang sama pada dua baris resep (atau pada
+	// racikan dan baris biasa) tidak memakai stok yang sama dua kali.
+	ambil := func(kfa string, jumlah int) (al []Alokasi, kurang int) {
+		al, kurang = FEFO(sisa, kfa, jumlah, now)
+		for _, a := range al {
 			for i := range sisa {
 				if sisa[i].ID == a.BatchID {
 					sisa[i].Jumlah -= a.Jumlah
 				}
 			}
 		}
+		return al, kurang
+	}
+	for _, r := range resep {
+		if r.Racikan != nil {
+			out = append(out, rencanaRacikan(r, ambil)...)
+			continue
+		}
+		if r.TebusLuar { // ditebus di luar: stok tidak disentuh
+			out = append(out, BarisSerah{KFA: r.Kfa, Nama: r.Nama, Dosis: r.Dosis, Aturan: r.Aturan, Diminta: r.Jumlah, TebusLuar: true})
+			continue
+		}
+		al, kurang := ambil(r.Kfa, r.Jumlah)
 		out = append(out, BarisSerah{KFA: r.Kfa, Nama: r.Nama, Dosis: r.Dosis, Aturan: r.Aturan, Diminta: r.Jumlah,
 			Diberi: r.Jumlah - kurang, Alokasi: al})
+	}
+	return out
+}
+
+// rencanaRacikan menghasilkan baris induk racikan lalu satu baris per bahan. Stok bahan dipotong dalam sediaan bulat
+// (dibulatkan ke atas untuk non-narkotika; narkotika sudah dijamin bulat oleh rajal.Resep.Hitung). Bila perhitungan
+// gagal (data tidak sah), induk dibuat tanpa jumlah sehingga tidak diserahkan dan stok tidak disentuh.
+func rencanaRacikan(r rajal.Resep, ambil func(string, int) ([]Alokasi, int)) []BarisSerah {
+	induk := BarisSerah{Nama: r.Nama, Dosis: r.Dosis, Aturan: r.Aturan, Diminta: r.Jumlah, Diberi: r.Jumlah, Racikan: true, Bentuk: r.Bentuk,
+		TebusLuar: r.TebusLuar}
+	if r.TebusLuar {
+		induk.Diberi = 0
+		return []BarisSerah{induk}
+	}
+	kb, err := r.Hitung()
+	if err != nil {
+		induk.Diminta, induk.Diberi = 0, 0
+		return []BarisSerah{induk}
+	}
+	out := []BarisSerah{induk}
+	for _, k := range kb {
+		al, kurang := ambil(k.Kfa, k.Stok)
+		out = append(out, BarisSerah{KFA: k.Kfa, Nama: k.Nama, Diminta: k.Stok, Diberi: k.Stok - kurang, Alokasi: al,
+			BahanRacik: true, Hitung: k.Tepat})
 	}
 	return out
 }

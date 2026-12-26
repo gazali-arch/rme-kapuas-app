@@ -73,6 +73,9 @@ type Resep struct {
 	// TebusLuar: stok kosong, pasien menebus obat di luar. Baris ini tidak memotong stok Apotek dan tidak masuk usulan
 	// tagihan obat, tetapi tetap tampil di resep dan etiket dengan keterangan "tebus di luar".
 	TebusLuar bool `json:"tebus_luar,omitempty"`
+	// Racikan: resep racikan (puyer, kapsul, atau salep). Kfa kosong; bahan-bahannya memuat kode KFA masing-masing.
+	// Jumlah adalah jumlah satuan jadi (kapsul, bungkus, atau pot). Lihat racikan.go.
+	Racikan *Racikan `json:"racikan,omitempty"`
 }
 
 // Encounter memuat isi pemeriksaan satu kunjungan.
@@ -419,6 +422,23 @@ func (s *Store) TambahResepJaga(vid, kfa string, oleh audit.Pelaku, izin IzinHIV
 	})
 }
 
+// TambahRacikanJaga menambah satu baris resep racikan. Isian divalidasi dan dihitung penuh (BangunRacikan) sebelum
+// disimpan, sehingga racikan yang kebutuhan bahannya tidak sah tidak pernah masuk resep. Penjagaan HIV sama dengan
+// TambahResepJaga. Audit mencatat aksi dan kunjungan saja, tanpa kode atau nama obat.
+func (s *Store) TambahRacikanJaga(vid string, m MasukanRacikan, oleh audit.Pelaku, izin IzinHIV) error {
+	return s.edit(vid, oleh, "CREATE resep racikan", func(e *Encounter) error {
+		if resepTertutup(*e, izin) {
+			return ErrHIVTertutup
+		}
+		r, err := s.Cat.BangunRacikan(m)
+		if err != nil {
+			return err
+		}
+		e.Resep = append(e.Resep, r)
+		return nil
+	})
+}
+
 // UbahResep mengubah dosis, jumlah, dan aturan pakai satu baris.
 func (s *Store) UbahResep(vid string, idx int, dosis, aturan string, jumlah int, oleh audit.Pelaku) error {
 	return s.UbahResepJaga(vid, idx, dosis, aturan, jumlah, oleh, nil)
@@ -435,6 +455,13 @@ func (s *Store) UbahResepJaga(vid string, idx int, dosis, aturan string, jumlah 
 		}
 		if idx < 0 || idx >= len(e.Resep) {
 			return errors.New("baris resep tidak ditemukan")
+		}
+		if e.Resep[idx].Racikan != nil { // jumlah satuan jadi memengaruhi kebutuhan bahan (d.t.d.): hitung ulang dulu
+			probe := e.Resep[idx]
+			probe.Jumlah = jumlah
+			if _, err := probe.Hitung(); err != nil {
+				return err
+			}
 		}
 		e.Resep[idx].Dosis = strings.TrimSpace(dosis)
 		e.Resep[idx].Aturan = strings.TrimSpace(aturan)
