@@ -10,7 +10,7 @@
   <h2 id="h-cari">1. Cari pasien</h2>
   <form class="inline-form" method="get" action="/labkesda/mandiri">
     <label class="small muted" for="q">NIK atau nomor RM</label>
-    <input class="form-input mono" id="q" name="q" value="{{.Q}}" autocomplete="off" required>
+    <input class="form-input mono" id="q" name="q" value="{{.Q}}" maxlength="80" autocomplete="off" required>
     <button class="btn btn-primary" type="submit">{{icon "search"}} Cari</button>
     <a class="btn btn-outline" href="/labkesda/mandiri/baru">Pasien baru</a>
   </form>

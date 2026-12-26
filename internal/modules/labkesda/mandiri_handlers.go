@@ -18,6 +18,9 @@ func (h *Handler) mandiri(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "Pasien mandiri", "mandiri")
 	p.Tarif = h.s.DaftarTarif()
 	p.Q = strings.TrimSpace(r.URL.Query().Get("q"))
+	if rs := []rune(p.Q); len(rs) > 80 {
+		p.Q = string(rs[:80])
+	}
 	if p.Q != "" {
 		h.lk.Catat(h.oleh(r), "VIEW cari pasien mandiri Labkesda", "labkesda") // isi pencarian (NIK) tidak dicatat
 		p.Hasil, _ = h.lk.Cari(loket.Query{Q: p.Q})
