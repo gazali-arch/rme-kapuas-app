@@ -45,6 +45,7 @@ type BrankasDokuman struct {
 	DibatalkanAt   *time.Time
 	DibatalkanOleh *string
 	AlasanBatal    *string
+	DiunggahOlehID *string
 }
 
 type Desa struct {
