@@ -479,6 +479,17 @@ type TarifLayanan struct {
 	Sumber   string
 }
 
+type TotpKodePasang struct {
+	ID              int64
+	UserID          string
+	KodeHash        string
+	DibuatAt        time.Time
+	KedaluwarsaAt   time.Time
+	DipakaiAt       *time.Time
+	DiterbitkanOleh string
+	GagalHitung     int32
+}
+
 type TriaseIgd struct {
 	EncounterID string
 	VisitedAt   time.Time

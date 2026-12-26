@@ -318,6 +318,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		}
 		pengaturTOTP = auth.NewTOTP(kunci, "SIKDA-RME Kapuas")
 	}
+	if err := auth.PeriksaPenegakanKodePasang(users, pengaturTOTP, pool != nil); err != nil {
+		return nil, fmt.Errorf("start ditolak: %w", err)
+	}
 	authSvc, err := auth.NewService(users, hasher, auth.BatasDiam)
 	if err != nil {
 		return nil, fmt.Errorf("siapkan autentikasi: %w", err)

@@ -229,7 +229,7 @@ func TestPostgresTOTPKapus(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if _, err := pool.Exec(context.Background(), `DELETE FROM user_recovery_codes; DELETE FROM user_roles; DELETE FROM users`); err != nil {
+		if _, err := pool.Exec(context.Background(), `DELETE FROM totp_kode_pasang; DELETE FROM user_recovery_codes; DELETE FROM user_roles; DELETE FROM users`); err != nil {
 			t.Errorf("hapus akun uji: %v", err)
 		}
 		if err := db.MigrasiTurun(context.Background(), pool, rmekapuas.Assets); err != nil {
@@ -257,7 +257,26 @@ func TestPostgresTOTPKapus(t *testing.T) {
 	if code, _, hd := k.getTahan(t, "/rme/admin/jadwal"); code != http.StatusSeeOther || hd.Get("Location") != "/rme/totp" {
 		t.Errorf("sebelum TOTP, Administrasi = %d ke %q", code, hd.Get("Location"))
 	}
+	// Pemasangan pertama butuh kode pasang dari Tim IT: tanpa itu tidak ada rahasia dan QR.
 	_, page, _ := k.get(t, "/rme/totp", nil)
+	if strings.Contains(page, "data:image/png") || strings.Contains(page, "Kode rahasia") || !strings.Contains(page, "Masukkan kode pemasangan") {
+		t.Fatalf("sebelum kode pasang, halaman TOTP tidak boleh menampilkan QR atau rahasia")
+	}
+	kunciTOTP, err := auth.KunciDariBase64(cfg.TOTPKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kodePasang, _, err := auth.TerbitkanKodePasang(ctx, pool, hasherUji{}, kunciTOTP, "kapus.mantangai", "tim-it", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := k.post(t, "/rme/totp", url.Values{"kode": {"00000000"}}, nil); code != http.StatusBadRequest {
+		t.Errorf("kode pasang salah = %d, want 400", code)
+	}
+	if code, _ := k.post(t, "/rme/totp", url.Values{"kode": {kodePasang}}, nil); code != http.StatusOK && code != http.StatusSeeOther {
+		t.Fatalf("kode pasang benar = %d", code)
+	}
+	_, page, _ = k.get(t, "/rme/totp", nil)
 	m := regexp.MustCompile(`Kode rahasia: <code class="mono">([A-Z2-7]+)</code>`).FindStringSubmatch(page)
 	if m == nil {
 		t.Fatalf("halaman pasang TOTP tanpa kode rahasia")
