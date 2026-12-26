@@ -584,6 +584,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	}
 	lkd := labkesda.New(cfg, rend, spesimen, store)
 	lkd.PIN = authSvc // validasi hasil dengan PIN tanda tangan PJ Laboratorium
+	lkd.Audit = aud   // cetak operasional & ekspor rekap gagal-tertutup (PR #319)
 	lkd.Routes(mux)
 	// Kredensial bridging milik tiap Puskesmas (AGENTS 14): diisi Admin Puskesmas, A-Dinkes hanya membaca status.
 	kunciKred, kunciKredUji, err := kredensial.KunciDari(cfg)
