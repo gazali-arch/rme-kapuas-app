@@ -140,7 +140,7 @@ type Penyimpan interface {
 // Store menyimpan spesimen di memori, ditulis lebih dulu ke Penyimpan bila dipasang.
 type Store struct {
 	mu         sync.Mutex
-	validasiMu sync.Mutex // menyerialkan Validasi agar TerimaHasilRujukan tidak dipanggil ganda saat balapan
+	validasiMu sync.Mutex // menyerialkan Validasi dengan Validasi/IsiHasil/IsiHasilMandiri/AturRujukan agar TerimaHasilRujukan tidak ganda atau memakai hasil basi saat balapan
 	rj         *rajal.Store
 	data       map[string]*Spesimen
 	urut       map[int]int
@@ -386,6 +386,8 @@ func (s *Store) Tolak(ctx context.Context, kode, alasan, olehNama string, oleh a
 // IsiHasil menyimpan hasil per parameter (boleh sebagian). Bila semua parameter terisi, status menjadi DIPERIKSA
 // (menunggu validasi PJ); bila ada yang dikosongkan lagi, kembali ke DITERIMA.
 func (s *Store) IsiHasil(ctx context.Context, kode string, nilai map[string]string, catatan, olehNama string, oleh audit.Pelaku) (Spesimen, error) {
+	s.validasiMu.Lock()
+	defer s.validasiMu.Unlock()
 	x, err := s.ubah(ctx, kode, func(x *Spesimen) error {
 		if x.Status != StatusDiterima && x.Status != StatusDiperiksa {
 			return ErrStatus
