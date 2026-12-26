@@ -4,11 +4,14 @@
 //	akun peran    -u <nama.pengguna> -peran <kode> -puskesmas <id>   (aturan -puskesmas sama)
 //	akun nonaktif -u <nama.pengguna>
 //	akun sandi    -u <nama.pengguna>
-//	akun reset-totp -u <nama.pengguna>   (HP hilang: cabut aplikasi autentikator)
+//	akun reset-totp -u <nama.pengguna>   (HP hilang: cabut aplikasi autentikator; sekaligus menerbitkan kode pasang)
+//	akun totp-kode -u <nama.pengguna>    (terbitkan kode pasang TOTP 8 digit, sekali pakai, berlaku 24 jam; kode lama dicabut)
 //	akun bidang   -u <nama.pengguna> -bidang <kepegawaian|perencanaan|logistik|admin>   (ruang lingkup petugas Dinkes; kosong = cabut)
 //	akun daftar-peran
 //
-// Kata sandi sementara dibuat acak dan ditampilkan sekali; serahkan langsung kepada petugas. Butuh DATABASE_URL.
+// Kata sandi sementara dan kode pasang TOTP dibuat acak dan ditampilkan sekali; serahkan langsung kepada petugas, kode
+// pasang lewat kanal terpisah dari kata sandi (tatap muka atau telepon). Kode tidak pernah masuk log atau jejak audit.
+// Butuh DATABASE_URL; perintah yang menerbitkan kode pasang juga butuh APP_TOTP_KEY (kunci yang sama dengan server).
 package main
 
 import (
@@ -32,9 +35,15 @@ func main() {
 	}
 }
 
+// perluKodeSetelahPeran benar bila peran yang baru ditambahkan wajib TOTP dan akun belum punya TOTP aktif, sehingga
+// akun memerlukan kode pasang agar tidak terkunci.
+func perluKodeSetelahPeran(peran string, punyaTOTP bool) bool {
+	return auth.PeranWajibTOTP[peran] && !punyaTOTP
+}
+
 func jalan(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("perintah: tambah, peran, nonaktif, sandi, reset-totp, daftar-peran")
+		return fmt.Errorf("perintah: tambah, peran, nonaktif, sandi, reset-totp, totp-kode, daftar-peran")
 	}
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	user := fs.String("u", "", "nama pengguna")
@@ -53,6 +62,14 @@ func jalan(args []string) error {
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
 		return fmt.Errorf("DATABASE_URL kosong")
+	}
+	// Kunci TOTP diperiksa sebelum ada perubahan di database, supaya akun tidak terlanjur dibuat atau direset tanpa kode pasang.
+	var kunci *auth.Kunci
+	if args[0] == "totp-kode" || args[0] == "reset-totp" || ((args[0] == "tambah" || args[0] == "peran") && auth.PeranWajibTOTP[*peran]) {
+		var err error
+		if kunci, err = auth.KunciDariBase64(os.Getenv("APP_TOTP_KEY")); err != nil {
+			return fmt.Errorf("%s: APP_TOTP_KEY wajib diisi dengan kunci yang sama dengan server untuk menerbitkan kode pasang: %w", args[0], err)
+		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
@@ -74,6 +91,17 @@ func jalan(args []string) error {
 		}
 	}
 	h := auth.Argon2id{}
+	// terbitkanKode mencetak kode pasang sekali ke terminal. Jejak audit hanya mencatat penerbitan, tanpa kode.
+	terbitkanKode := func() error {
+		kode, sampai, err := auth.TerbitkanKodePasang(ctx, pool, h, kunci, *user, "tim-it", time.Now())
+		if err != nil {
+			return fmt.Errorf("terbitkan kode pasang (akun sudah berubah; ulangi dengan: akun totp-kode -u %s): %w", *user, err)
+		}
+		catat("ISSUE totp kode pasang")
+		fmt.Printf("Kode pasang TOTP %s: %s\nBerlaku sampai %s dan hanya bisa dipakai sekali. Sampaikan terpisah dari kata sandi (tatap muka atau telepon).\n",
+			*user, auth.FormatKodePasang(kode), sampai.In(time.FixedZone("WIB", 7*3600)).Format("02-01-2006 15:04 WIB"))
+		return nil
+	}
 	switch args[0] {
 	case "tambah":
 		sandi, err := auth.SandiSementara()
@@ -85,12 +113,29 @@ func jalan(args []string) error {
 		}
 		catat("CREATE akun " + *peran + " " + *pkm)
 		fmt.Printf("Akun %s dibuat. Kata sandi sementara: %s\n", *user, sandi)
+		if kunci != nil {
+			if err := terbitkanKode(); err != nil {
+				return fmt.Errorf("%s: %w", args[0], err)
+			}
+		}
 	case "peran":
 		if err := auth.TambahPeran(ctx, pool, *user, *peran, *pkm); err != nil {
 			return fmt.Errorf("%s: %w", args[0], err)
 		}
 		catat("ASSIGN peran " + *peran + " " + *pkm)
 		fmt.Printf("Peran %s di %s ditambahkan untuk %s.\n", *peran, *pkm, *user)
+		// Peran wajib TOTP pada akun yang belum punya autentikator: tanpa kode pasang akun langsung terkunci.
+		if kunci != nil {
+			punya, err := auth.PunyaTOTP(ctx, pool, *user)
+			if err != nil {
+				return fmt.Errorf("%s: periksa TOTP (peran sudah ditambahkan; ulangi dengan: akun totp-kode -u %s): %w", args[0], *user, err)
+			}
+			if perluKodeSetelahPeran(*peran, punya) {
+				if err := terbitkanKode(); err != nil {
+					return fmt.Errorf("%s: %w", args[0], err)
+				}
+			}
+		}
 	case "bidang":
 		if err := auth.TetapkanBidang(ctx, pool, *user, *bidang); err != nil {
 			return fmt.Errorf("%s: %w", args[0], err)
@@ -119,6 +164,13 @@ func jalan(args []string) error {
 		}
 		catat("RESET totp")
 		fmt.Printf("Aplikasi autentikator %s dicabut. Petugas memasang ulang saat masuk berikutnya.\n", *user)
+		if err := terbitkanKode(); err != nil {
+			return fmt.Errorf("%s: %w", args[0], err)
+		}
+	case "totp-kode":
+		if err := terbitkanKode(); err != nil {
+			return fmt.Errorf("%s: %w", args[0], err)
+		}
 	case "daftar-peran":
 		rows, err := kueri.New(pool).DaftarPeran(ctx)
 		if err != nil {

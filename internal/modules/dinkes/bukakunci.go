@@ -91,7 +91,17 @@ func (h *Handler) ubahKunci(w http.ResponseWriter, r *http.Request, aksi string,
 		return
 	}
 	if !h.adminDinkes(r) {
-		h.catat(r, "DENIED "+aksi, r.PostFormValue("unit")+" "+r.PostFormValue("bulan"))
+		// Target hanya dari nilai tervalidasi: unit dikenal dan bulan berformat 2006-01; selain itu "unit tidak sah"
+		// atau "bulan tidak sah". Input form mentah tidak pernah masuk jejak. FacilityID hanya unit yang dikenal.
+		denda, okUnit := h.unitByID(r.PostFormValue("unit"))
+		unitT, bulanT := "unit tidak sah", "bulan tidak sah"
+		if okUnit {
+			unitT = denda.ID
+		}
+		if t, err := time.ParseInLocation("2006-01", r.PostFormValue("bulan"), loket.WIB); err == nil && t.Format("2006-01") == r.PostFormValue("bulan") {
+			bulanT = t.Format("2006-01")
+		}
+		h.catatUnit(r, denda.ID, "DENIED "+aksi, unitT+" "+bulanT)
 		http.Error(w, ErrBukaBukanAdmin.Error()+".", http.StatusForbidden)
 		return
 	}
@@ -116,7 +126,7 @@ func (h *Handler) ubahKunci(w http.ResponseWriter, r *http.Request, aksi string,
 			return
 		}
 		// alasan tersimpan pada pembukaan, bukan di jejak
-		h.catat(r, aksi, u.ID+" "+bulan.Format("2006-01"))
+		h.catatUnit(r, u.ID, aksi, u.ID+" "+bulan.Format("2006-01"))
 		http.Redirect(w, r, Awalan+"/tutup-buku?bulan="+bulan.Format("2006-01")+"&ok=1", http.StatusSeeOther) // #nosec G710 -- tujuan tetap di /dinkes, bulan dibentuk ulang dari tanggal sah
 	}
 }

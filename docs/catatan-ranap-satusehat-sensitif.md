@@ -9,7 +9,7 @@ Keputusan Zali: data HIV hanya untuk dokter atau petugas Poli TB. Keputusan lama
 
 ## Tampilan ranap (`internal/modules/ranap/sensitif.go`)
 
-Definisi "sensitif" tunggal: `laporan.DxSensitif` (diagnosis TB `rajal.DxTB`, HIV B20-B24 dan Z21, dan kode jiwa berat dari `data/klinis/jiwa-berat-kode.csv`, KMK 1936/2022, saat ini F20 dan F20.0-F20.6). Kodenya tidak dikarang ulang.
+Definisi "sensitif" tunggal: `laporan.DxSensitif` (diagnosis TB `rajal.DxTB`, HIV B20-B24 dan Z21, dan kode jiwa berat dari `data/klinis/jiwa-berat-kode.csv`: blok F20-F29 menurut PMK 31/2019 Formulir 11 no. 7 dan PPDGJ-III). Kodenya tidak dikarang ulang.
 
 Aturan hak: diagnosis sensitif tampil apa adanya hanya bila peran aktif sesi `dokter` (`ranap.BolehDxSensitif`). Peran lain dan tanpa sesi melihat "Diagnosis sensitif" tanpa kode, nama, atau alias (`ranap.SamarkanDx`, urutan dan jumlah tetap).
 
@@ -51,7 +51,7 @@ Catatan outbox: Enqueue menerima peringatan; saat ada diagnosis ditahan ditambah
 1. **Hak diagnosis sensitif di ranap.** Sekarang hanya peran dokter (bukan DPJP episode itu, karena DPJP hanya nama bebas). Apakah cukup, atau `Rawat` perlu `DPJPUserID` agar dokter lain tidak melihat? Dokter gigi dan Kapus berperan dokter perlu dikonfirmasi.
 2. **Perawat memulangkan pasien sensitif.** Kode sensitif dibawa otomatis dari diagnosis masuk. Apakah memulangkan pasien itu hanya boleh oleh dokter?
 3. **Lembar klaim JKN bagi petugas klaim non-dokter** tersamar. Siapa yang menyusun klaim kasus sensitif?
-4. **Daftar kode** mengikuti `laporan.DxHIV` (sementara, butir 14 `catatan-akses-hiv.md`) dan daftar jiwa berat dari KMK 1936/2022 (hanya F20; F23, F25, F29, F31 belum).
+4. **Daftar kode** mengikuti `laporan.DxHIV` (sementara, butir 14 `catatan-akses-hiv.md`) dan daftar jiwa berat blok F20-F29 (PMK 31/2019 Formulir 11 no. 7; F31 belum).
 5. **Payload outbox lama** yang sudah memuat kode sensitif: dibersihkan atau ditandai batal?
 6. **Teks bebas** (Keterangan pulang, Indikasi, resume, CPPT): terima keterbatasan, atau tambah peringatan di formulir?
 7. **Keputusan hukum** pengiriman diagnosis sensitif tetap menunggu; saat disetujui, hapus `saringSensitif` di `EncounterRanap`.
