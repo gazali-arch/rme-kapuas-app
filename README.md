@@ -28,7 +28,7 @@ Kasir, Rekam Medis, laporan dasar, dan cetak dokumen).
 
 Yang ada di kode (semua diuji dengan data dummy):
 - Loket dan Kasir, Rawat Jalan (Sakit, Sehat, CKG, resep termasuk racikan), Rekam Medis dengan tanda tangan PIN dan
-  addendum, Laboratorium, Apotek (FEFO, LPLPO), Rawat Inap, Pustu, Posyandu.
+  addendum (addendum baru untuk kunjungan Sakit; lihat `docs/catatan-addendum.md`), Laboratorium, Apotek (FEFO, LPLPO), Rawat Inap, Pustu, Posyandu.
 - Laporan LB-1, 10 penyakit terbanyak, dan formulir lain dengan tutup buku bulanan.
 - Cetak PDF resmi ber-QR lewat Typst (surat rujukan, keterangan sehat dan sakit, resume medis, kuitansi, hasil lab)
   dengan model kop surat per Puskesmas.
@@ -40,9 +40,9 @@ Penyimpanan:
   otomatis saat server mulai, kecuali `APP_MIGRASI=mati`: `deploy/compose.yml` memakai itu dan menjalankan migrasi lewat layanan `migrasi` terpisah.
 - Tanpa `DATABASE_URL` (hanya diizinkan dengan `APP_ENV=staging`), data disimpan di memori dan kembali ke data contoh
   setiap server dimulai ulang. Mode ini untuk uji lokal dan tes otomatis.
-- Server dengan `APP_ENV` lain dari `staging` menolak start tanpa `DATABASE_URL`, `APP_TOTP_KEY`, dan TOTP wajib, atau bila `APP_DEMO_PASSWORD` terisi (`docs/catatan-env-bawaan.md`).
+- Server dengan `APP_ENV` lain dari `staging` menolak start tanpa `DATABASE_URL`, `APP_TOTP_KEY`, dan TOTP wajib, atau bila `APP_DEMO_PASSWORD` terisi (`internal/config/config.go`, `docs/catatan-env-bawaan.md`).
 
-Belum diuji terhadap SATUSEHAT, BPJS, atau Dukcapil sungguhan; integrasi itu menunggu akun dan dokumen resmi.
+Integrasi eksternal: SATUSEHAT baru mengirim Encounter rawat inap saat pulang dan belum diuji ke server sungguhan; pengirim P-Care/BPJS belum dibuat; verifikasi Dukcapil/IHS masih simulasi. Semuanya menunggu akun dan dokumen resmi.
 
 ## Menjalankan di komputer sendiri
 Perlu [Go](https://go.dev/dl/). Dari folder repositori (PowerShell):
@@ -62,7 +62,7 @@ cadangan terenkripsi), dan `deploy/env.contoh` (variabel lingkungan). Produksi t
 
 ## Pemeriksaan sebelum mengirim perubahan
 `gofmt -l .` (tanpa keluaran), `go vet ./...`, `golangci-lint run ./...`, dan `go test -race ./...`. Perubahan pada
-`db/queries` juga perlu `sqlc generate` tanpa selisih (CI menjalankannya).
+`db/queries` juga perlu `sqlc generate`; komit hasilnya (CI memeriksa tidak ada selisih).
 
 ## Lisensi
 Belum ditetapkan. Seluruh hak cipta berada pada pemilik repositori sampai ada keputusan kelembagaan.
