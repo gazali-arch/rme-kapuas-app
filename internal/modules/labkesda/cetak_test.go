@@ -44,6 +44,10 @@ func (auditGagalCetak) Terbaru(_ context.Context, _ string, _ int) ([]audit.Entr
 	return nil, nil
 }
 
+func (auditGagalCetak) TerbaruPeran(_ context.Context, _, _ string, _ int) ([]audit.Entri, error) {
+	return nil, nil
+}
+
 func TestCetakOperasionalLabkesda(t *testing.T) {
 	b := siapkan(t)
 	ctx := context.Background()
