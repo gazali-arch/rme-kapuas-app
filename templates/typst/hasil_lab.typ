@@ -1,6 +1,7 @@
 // Template baku Hasil Laboratorium Puskesmas, seragam 26 Puskesmas (AGENTS 5). Versi di d.versi, tercetak di kaki
 // halaman. Kop dari data Puskesmas. Semua isi dari data.json sebagai teks biasa (tidak dievaluasi sebagai markup).
 #let d = json("data.json")
+#import "kop.typ": kop
 
 #set document(title: "Hasil Laboratorium " + d.no, author: d.unit.nama)
 #set page(
@@ -18,14 +19,7 @@
 #set text(font: "Roboto", size: 10pt, lang: "id", fill: black)
 #let mono(t) = text(font: "Roboto Mono", t)
 
-#align(center)[
-  #text(size: 13pt, weight: "bold")[#upper(d.unit.nama)] \
-  #text(size: 9pt)[#d.unit.alamat] \
-  #text(size: 9pt)[Kode Puskesmas #d.unit.kode]
-]
-#v(-2pt)
-#line(length: 100%, stroke: 0.9pt)
-#v(4pt)
+#kop(d.kop, jarak: 4pt)
 #align(center)[
   #text(size: 13pt, weight: "bold", tracking: 1pt)[HASIL PEMERIKSAAN LABORATORIUM] \
   No. #mono(d.no)

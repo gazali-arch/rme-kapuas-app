@@ -558,7 +558,7 @@ func (pg *Postgres) AmbilByKode(ctx context.Context, kode string) (Spesimen, boo
 		return Spesimen{}, false, nil
 	}
 	if err != nil {
-		return Spesimen{}, false, fmt.Errorf("ambil spesimen %s: %w", kode, err)
+		return Spesimen{}, false, fmt.Errorf("ambil spesimen: %w", err)
 	}
 	var x Spesimen
 	if err := json.Unmarshal(r.Isi, &x); err != nil {

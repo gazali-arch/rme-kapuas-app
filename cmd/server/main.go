@@ -31,6 +31,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/gfk"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kinerja"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/klaimjkn"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kop"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kualitas"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/lab"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/labkesda"
@@ -407,9 +408,18 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan Surat Keterangan Sakit ke database: %w", err)
 		}
 	}
+	kopSurat := kop.NewStore(rmekapuas.Assets, store.Now)
+	if pool != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		err := kopSurat.PakaiPenyimpan(ctx, &kop.Postgres{Pool: pool})
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("sambungkan kop surat ke database: %w", err)
+		}
+	}
 	pemDok := &dokumen.Pemeriksa{Pen: dokumen.NewPenanda(dokumen.Kunci(cfg, kunciAcak)), Lk: store, Inap: inap, Lab: labor, Rj: periksa, Apotek: farmasi, Sakit: suratSakit, Now: store.Now}
 	pub.SetDokumen(pemDok)
-	(&dokumen.Handler{Mesin: typst.Baru(rmekapuas.Assets, cfg.TypstBin, cfg.TypstMaks), Pem: pemDok, TrustProxy: cfg.TrustProxy}).Routes(mux)
+	(&dokumen.Handler{Mesin: typst.Baru(rmekapuas.Assets, cfg.TypstBin, cfg.TypstMaks), Pem: pemDok, TrustProxy: cfg.TrustProxy, Kop: kopSurat}).Routes(mux)
 	antrean := satusehat.NewStore(store.Now)
 	if pool != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -584,6 +594,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	}
 	lkd := labkesda.New(cfg, rend, spesimen, store)
 	lkd.PIN = authSvc // validasi hasil dengan PIN tanda tangan PJ Laboratorium
+	lkd.Audit = aud   // cetak operasional & ekspor rekap gagal-tertutup (PR #319)
 	lkd.Routes(mux)
 	// Kredensial bridging milik tiap Puskesmas (AGENTS 14): diisi Admin Puskesmas, A-Dinkes hanya membaca status.
 	kunciKred, kunciKredUji, err := kredensial.KunciDari(cfg)
@@ -747,6 +758,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	peng := pengaturan.New(cfg, rend, store, cat, wil)
 	peng.SetAuth(authSvc)
 	peng.SetKredensial(kred)
+	peng.SetKop(kopSurat)
 	if ujiSatuSehat != nil {
 		peng.SetUji(kredensial.SatuSehat, ujiSatuSehat)
 	}
@@ -766,6 +778,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/pengaturan", Izin: auth.IzinPengaturan},
 		{Awalan: "/rme/admin", Izin: auth.IzinAdmin},
 		{Awalan: "/rme/admin/akun/", Izin: auth.IzinKelolaAkun},      // tindakan ubah akun: hanya admin_puskesmas
+		{Awalan: "/rme/admin/kop/", Izin: auth.IzinKopSurat},         // simpan kop surat: hanya admin_puskesmas (Kapus hanya melihat)
 		{Awalan: "/rme/admin/kredensial", Izin: auth.IzinKredensial}, // kredensial bridging: hanya admin_puskesmas (AGENTS 14)
 		{Awalan: "/rme/loket", Izin: auth.IzinLoket},
 		{Awalan: "/rme/loket/kasir", Izin: auth.IzinKasir},

@@ -1,5 +1,6 @@
 // Template baku Surat Keterangan Sakit/Istirahat (AGENTS 5). Tanpa diagnosis kecuali dicantumkan atas permintaan pasien.
 #let d = json("data.json")
+#import "kop.typ": kop
 
 #set document(title: "Surat Keterangan Sakit " + d.no, author: d.unit.nama)
 #set page(
@@ -19,14 +20,7 @@
 #let isian(..p) = grid(columns: (4.6cm, 1fr), column-gutter: 6pt, row-gutter: 7pt,
   ..p.pos().map(x => (x.at(0), [: #x.at(1)])).flatten())
 
-#align(center)[
-  #text(size: 13pt, weight: "bold")[#upper(d.unit.nama)] \
-  #text(size: 9pt)[#d.unit.alamat] \
-  #text(size: 9pt)[Kode Puskesmas #d.unit.kode]
-]
-#v(-2pt)
-#line(length: 100%, stroke: 0.9pt)
-#v(6pt)
+#kop(d.kop)
 #align(center)[
   #text(size: 14pt, weight: "bold", tracking: 1pt)[SURAT KETERANGAN SAKIT] \
   No. #mono(d.no)
