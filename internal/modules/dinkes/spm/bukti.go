@@ -5,12 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/gazali-arch/rme-kapuas-app/internal/platform/ekspor"
 	"io"
 	"reflect"
 	"strings"
 	"time"
 	_ "time/tzdata" // Asia/Jakarta tersedia di semua mesin
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/ekspor"
 )
 
 // Mode menentukan tingkat identitas pada ekspor.
