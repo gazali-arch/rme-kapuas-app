@@ -222,3 +222,19 @@ func TestJenisTakDikenal(t *testing.T) {
 		}
 	}
 }
+
+// TestJenisKonfigurasiDihapusDitolak: jenis P1-P3 yang sudah dihapus dari katalog ditolak 422 dan tidak tersimpan.
+func TestJenisKonfigurasiDihapusDitolak(t *testing.T) {
+	h, lk, mux := siapkan(t)
+	h.Konfig = konfigurasi.NewStore(lk.Now)
+	for _, jenis := range []string{"jadwal_p1", "smd_pertanyaan"} {
+		f := formKonfig("2027-04-01", "siklus_p1", "17.5")
+		f.Set("jenis", jenis)
+		if code, _ := kirimSebagai(mux, "perencanaan", http.MethodPost, "/dinkes/konfigurasi", f); code != http.StatusUnprocessableEntity {
+			t.Errorf("POST jenis %s = %d, want 422", jenis, code)
+		}
+		if n := len(h.Konfig.Riwayat(jenis, "siklus_p1")); n != 0 {
+			t.Errorf("jenis %s tersimpan %d versi", jenis, n)
+		}
+	}
+}

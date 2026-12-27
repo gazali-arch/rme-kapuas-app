@@ -31,3 +31,17 @@ RME), `brankas_dokumen` (kategori `mmd`, KAK/TOR/RAB), `tutup_buku`, `pembukaan_
 - Rujukan lama ke berkas yang dihapus masih ada di `docs/daftar-keputusan.md` (butir 13 sampai 15) dan catatan lama.
 - Arsip tag Git `archive-p123-prototype` belum dibuat (pembuatan tag dari sesi ini diblokir). Kode P1-P3 tetap ada di
   riwayat `main` sampai commit penggabungan PR ini, jadi tag dapat dibuat dari commit sebelum PR ini.
+
+## Tindak lanjut: jenis konfigurasi SMD dan jadwal P1 (izin Zali)
+
+Zali mengizinkan penghapusan jenis konfigurasi yang hanya melayani P1-P3, karena fungsinya kini dikerjakan repo SOP dan
+Akreditasi Puskesmas.
+
+- `platform/konfigurasi`: jenis `smd_pertanyaan` (Bank pertanyaan SMD) dan `jadwal_p1` (Jadwal siklus P1) keluar dari
+  `Katalog`, validasi bulan mulai/selesai dan nilai bawaan `siklus_p1` ikut dihapus. Teks `target_mutu` tidak lagi
+  menyebut P1. Kartu katalog Konfigurasi tidak lagi menyebut bank pertanyaan SMD.
+- Database tidak diubah. Baris lama (`smd_pertanyaan`, dan seed `jadwal_p1/siklus_p1` dari migrasi 00032) tetap ada karena
+  tabel `konfigurasi_berversi` append-only; baris itu dimuat ke memori tetapi tidak tampil di layar Konfigurasi karena
+  jenisnya tidak ada lagi di katalog. Batas `CHECK (jenis IN (...))` pada tabel masih menerima nilai itu; mengubahnya
+  butuh migrasi baru dan belum diminta.
+- Jenis lain (`sasaran`, `indikator_pws`, `terminologi`, `ambang_skdr`, `target_mutu`) tidak berubah.
