@@ -1,527 +1,269 @@
-# Product Requirements Document (PRD) — Edisi Master Lengkap
+# Product Requirements Document (PRD) — Edisi Master Konsolidasi (v4.0)
 ## Sistem Informasi Kesehatan & RME Terpadu Kabupaten Kapuas (SIKDA-RME Kapuas)
-**Versi:** 3.5 (Master Konsolidasi Final — Stack Go, Master Wilayah KMK 920/2025, Pelaporan Berjenjang Auto-Lock, PWS KIA 1–4, SIP PMK 31/2019, Portal Pasien KIA/Lansia, SPM Auto-Masking, & e-Kinerja)  
+
+**Versi:** 4.0 (Master Konsolidasi Bersih — Selaras Audit Codebase `a53e2cd`, Stack Go 1.26 + `net/http`, Fokus Inti RME, P1–P3 Dipindah ke `e-PKP`, Pemisahan Tegas Fase 1 vs Fase 2)  
 **Pemilik Sistem:** Dinas Kesehatan Kabupaten Kapuas  
 **Infrastruktur Hosting:** Server Lokal Linux Diskominfosantik Kab. Kapuas  
 **Target Transisi Vendor:** 12 Bulan (Paralel dengan masa perpanjangan kontrak vendor lama)  
 
+> **Ringkasan Perubahan v3.10 -> v4.0 (Hanya Membuang yang Disepakati & Menghapus Duplikasi/Kontradiksi):**
+> 1. **Dihapus (Dipindah ke `e-PKP`):** Siklus Manajemen Puskesmas **P1–P2–P3** (SMD Otomatis, Bank Soal SMD, MMD, Lokmin Bulanan/Triwulanan, USG/3H1P, RUK/RPK, RTL/PDCA, Audit Internal, Pembinaan TPCB). SIKDA-RME tetap mempertahankan **Kalkulator Sasaran Desa**, **Katalog Indikator `e-PKP`**, dan **Internal REST API agregat** ke `e-PKP`.
+> 2. **Diselaraskan dengan Codebase Aktual & Keputusan Audit:** Go 1.26 + stdlib `net/http` (tanpa Echo/Gin); aturan **PostgreSQL-First di produksi** (menggantikan *in-memory write-through* tak terbatas di RAM); 14 Puskesmas Ranap / 12 Non-Ranap (KMK 1206/2026); kredensial PCare/Antrol (terpisah)/SATUSEHAT/SISRUTE milik `admin_puskesmas` (tanpa VClaim di FKTP); `e-BLUD` hanya agregat uang masuk (tanpa pemakaian obat); tanpa brankas foto/daftar hadir lokmin per Puskesmas; kunci `SPM_PSEUDONYM_KEY` terpisah (48 bit); pola LB-1 `F20-29#` berversi.
+> 3. **Pemisahan Fase Tanpa Menghilangkan Spesifikasi:** Fitur non-kritis yang ditunda ke Fase 2 (Kiosk, IoT Bluetooth, Portal Pasien, Peta Leaflet, WA, PWS level Posyandu/GPS, e-Kinerja Mandiri, integrasi lanjutan) **tetap dipertahankan spesifikasinya secara utuh** di Bagian 5 agar tidak hilang saat masuk Fase 2. Adapun **Peta SVG QGIS 2 Tingkat** dan **12 Indikator SPM (Dashboard + BNBA Puskesmas & `A-Dinkes` + Bukti Validasi Ter-Masking)** menjadi **bagian aktif Fase 1**.
+
 ---
 
 ## 1. Tujuan Strategis & Kepatuhan Hukum
-1. **Kemandirian & Efisiensi Anggaran:** Menggantikan RME pihak ketiga dan menyatukan ekosistem digital kesehatan Kab. Kapuas tanpa biaya langganan tahunan berulang, serta meniadakan kebutuhan pembelian mesin antrean fisik konvensional.
+1. **Kemandirian & Efisiensi Anggaran:** Menggantikan RME pihak ketiga dan menyatukan ekosistem digital kesehatan Kab. Kapuas tanpa biaya langganan tahunan berulang, dengan ruang lingkup terfokus pada **pelayanan pasien dan pelaporan wajib fasyankes** agar stabil selama minimal 25 tahun.
 2. **Kepatuhan Regulasi Nasional:**
-   - **UU No. 17 Tahun 2023 tentang Kesehatan** (Pasal 4 ayat (1) huruf i–j, Pasal 177, Pasal 276 huruf a & e, Pasal 296, Pasal 297 — kewajiban menjaga kerahasiaan rekam medis sekaligus hak pasien mengakses informasi kesehatan dirinya).
-   - **PMK No. 24 Tahun 2022 tentang Rekam Medis** (RME, prinsip otentikasi & otorisasi Pasal 29–30, kerahasiaan audit Pasal 32, 35, 37, Audit Trail *immutable*, Addendum/tanpa hapus, retensi minimal 25 tahun & migrasi penuh data historis vendor lama).
+   - **UU No. 17 Tahun 2023 tentang Kesehatan** (Pasal 4 ayat (1) huruf i–j, Pasal 177, Pasal 276 huruf a & e, Pasal 296, Pasal 297 — kerahasiaan rekam medis, hak akses pasien atas informasi kesehatannya, serta pelimpahan wewenang nakes).
+   - **PMK No. 24 Tahun 2022 tentang Rekam Medis** (RME, otentikasi & otorisasi Pasal 29–30, kerahasiaan audit Pasal 32, 35, 37, Audit Trail *immutable*, Addendum/tanpa *hard delete*, retensi minimal 25 tahun & migrasi penuh data historis vendor lama).
    - **SE Menkes HK.02.01/MENKES/1030/2023** & **Pendaftaran Sistem RME SATUSEHAT** (Survei Keamanan & aktivasi per Puskesmas di portal **DFO `dfo.kemkes.go.id`**).
    - **UU No. 27 Tahun 2022 (UU PDP) jo. PP 33/2026** (Pasal 4 ayat (2) data kesehatan spesifik, Pasal 7 & 32 hak akses subjek data, Pasal 33 penahanan akses berisiko, Pasal 35 pengamanan teknis, pemisahan akses lintas bidang, penyamaran layar publik/kiosk, & *consent* lintas faskes).
    - **PMK No. 19 Tahun 2024** (Puskesmas berbasis **ILP 5 Klaster** + jejaring **Pustu/UPKDK** & **Posyandu**).
    - **PMK No. 31 Tahun 2019** (Sistem Informasi Puskesmas — 20 Formulir Standar Pelaporan dilayani secara otomatis dari basis data klinis 5 Klaster).
-   - **PMK No. 21 Tahun 2021** (Penyelenggaraan Pelayanan Kesehatan Masa Sebelum Hamil, Persalinan, Masa Sesudah Melahirkan, Pelayanan Kontrasepsi, dan Pelayanan Kesehatan Seksual).
+   - **PMK No. 21 Tahun 2021** (Pelayanan Kesehatan Masa Sebelum Hamil, Persalinan, Masa Sesudah Melahirkan, Pelayanan Kontrasepsi, dan Pelayanan Kesehatan Seksual).
    - **PMK No. 6 Tahun 2024** (**12 Indikator SPM** Bidang Kesehatan Kab/Kota) & **Permendagri No. 59 Tahun 2021** (Verifikasi/validasi bukti dukung capaian e-SPM oleh tim SPM & Inspektorat Daerah).
-   - **PMK No. 3 Tahun 2023 & Perdir BPJS No. 19 Tahun 2023** (Standar Tarif JKN, Klaim Non-Kapitasi Rawat Inap Tingkat Pertama/RITP, Persalinan/PONED beserta syarat wajib **SHK**, & Pra-Rujukan).
+   - **PMK No. 3 Tahun 2023 & Perdir BPJS No. 19 Tahun 2023** (Standar Tarif JKN, Klaim Non-Kapitasi FKTP: RITP, Persalinan/PONED + syarat wajib **SHK**, ANC, PNC/BBL, KB, Pra-Rujukan, Prolanis, & Ambulans).
+   - **KMK HK.01.07/MENKES/920/2025** (Master Populasi Sasaran & 231 Desa/Kelurahan Definitif Aktif Kab. Kapuas).
+   - **KMK HK.01.07/MENKES/1206/2026** (Master 26 Puskesmas Teregistrasi Semester I 2026 Kab. Kapuas).
+   - **KMK HK.01.07/MENKES/1801/2024** (Standar Labkesmas Tingkat 1 Puskesmas & Tingkat 2 Labkesda).
    - **UU No. 24 Tahun 2013, PP No. 40 Tahun 2019, & Permendagri No. 102 Tahun 2019 jo. Permendagri No. 17 Tahun 2023** (Pemanfaatan Data Kependudukan via *Web Service* PKS Resmi & mekanisme **Data Balikan** kelahiran/kematian — dilarang menyalin mentah database kependudukan).
    - **PSE Publik** (koordinasi Diskominfosantik Kab. Kapuas).
 
 ---
 
-## 2. Arsitektur Ekosistem, Tech Stack Go, & Standardisasi Wilayah
+## 2. Arsitektur Ekosistem, Tech Stack Aktual, Repositori, & Master Wilayah
 
-1. **Tech Stack Berbasis Go (Golang):**
-   - **Backend:** Go (min. v1.23) + `labstack/echo` (atau `gin-gonic/gin`) + `pgx/v5` PostgreSQL + **`sqlc`** (compile-time checked query generator; seluruh SQL ditulis di `db/queries/*.sql`). Dilarang string concatenation SQL. Menerapkan **Table Partitioning** sejak migrasi awal pada `audit_logs`, `encounters`, dan `outbox_jobs` (dengan `PRIMARY KEY` menyertakan kolom partisinya).
-   - **Frontend:** SSR `html/template` Go (*cached* saat startup) + HTMX + AlpineJS (state UI lokal saja) + Tailwind CSS + DaisyUI. Dilarang menambah SPA berat (React/Vue/Angular).
-   - **Dokumen & Cetak:** `Typst CLI` (via Go `os/exec` dengan *worker semaphore* maks 4–8 proses serentak) untuk PDF resmi & bundel klaim BPJS; `excelize` untuk ekspor/impor Excel `.xlsx`; `@media print` HTML untuk etiket obat/antrean thermal.
-   - **Kiosk & Offline:** Chromium Kiosk Mode (dengan flag `--kiosk-printing`) / PWA untuk Kiosk Mandiri; PWA (`IndexedDB`) untuk browser HP kader `e-Posyandu`, serta opsi SQLite pure Go (`modernc.org/sqlite`) bagi PC/laptop yang menjalankan biner agen Go lokal (`e-Pustu` / *Mini Edge Server*).
+### 2.1 Tech Stack Aktual Berbasis Go (Selaras Codebase `rme-kapuas-app`)
+- **Backend:** **Go 1.26+** menggunakan **stdlib `net/http` (`http.ServeMux`)** tanpa framework router eksternal (tanpa Echo/Gin/Chi), mendukung *graceful shutdown* untuk proteksi IGD/PONED 24 jam.
+- **Database & Penyimpanan Produksi (PostgreSQL-First):** PostgreSQL + `pgx/v5` + **`sqlc`** (seluruh SQL di `db/queries/*.sql`, dilarang string concatenation SQL) + **`goose/v3`** (`db/migrations/`).
+  - **Ketentuan Kritis Produksi:** Pola *in-memory store with write-through* hanya digunakan untuk uji unit / fallback pengembangan lokal tanpa `DATABASE_URL`. Di server produksi, seluruh data transaksional (pasien, kunjungan, resep, audit, sesi, hitungan gagal login/TOTP, & registri verifikasi QR) **wajib langsung membaca/menulis ke PostgreSQL** untuk mencegah *Out-Of-Memory (OOM)* selama 25 tahun dan mencegah hilangnya *state* saat restart. **Dilarang menambah store in-memory baru** pada modul baru maupun perubahan modul lama, dan CI wajib menjalankan uji terhadap **PostgreSQL sungguhan**.
+  - **Table Partitioning 25 Tahun:** `encounters`, `audit_logs`, dan `outbox_jobs` berpartisi (PK menyertakan kolom partisi; otomatisasi partisi minimal 3 bulan ke depan). Target DRP produksi: **RPO <= 15 menit** (PostgreSQL Continuous WAL Archiving + Standby Replica) dan **RTO <= 2 jam**.
+- **Frontend:** SSR `html/template` Go (*cached* saat startup) + HTMX + JavaScript ringan (state UI lokal saja) + CSS/Tailwind lokal (*self-hosted*, tanpa SPA berat React/Vue/Angular dan tanpa CDN).
+- **Dokumen & Cetak:** `Typst CLI` (via Go `os/exec` dengan *worker semaphore* maks 4–8 proses serentak) untuk PDF resmi ber-QR & bundel klaim BPJS; `excelize/v2` untuk ekspor/impor `.xlsx` (wajib sanitasi formula injection terpusat); `boombuler/barcode`; dan `@media print` HTML untuk etiket obat/antrean thermal.
+- **Offline Lapangan:** PWA + Service Worker + `IndexedDB` untuk `e-Pustu` & `e-Posyandu`. (Opsi agen PC lokal `modernc.org/sqlite` ditunda ke Fase 2).
 
-2. **Satu Database Terpusat (*Modular Monolith*) + Satu Inti, Enam Ruang Kerja Adaptif:**
-   - RME Puskesmas (termasuk Apotek/Farmasi Unit & Lab Unit), `e-Pustu/UPKDK`, `e-Posyandu`, `GFK/e-Farmasi Kabupaten`, `e-Labkesmas (Labkesda)`, dan `A-Dinkes` berada dalam **1 database terpusat** (*Single Source of Truth*) dengan 1 sesi autentikasi terpadu (*Workspace Switcher* untuk petugas multi-peran tanpa login ulang).
-   - Website terpisah yang sudah ada (`e-PKP`, `e-BLUD`, `SIMUTU`, `SatuData`) tetap berdiri di aplikasinya masing-masing dan terhubung lewat **Internal REST API** serta **SSO (Portal Satu Pintu)** menggunakan kunci referensi seragam: **Kode Fasyankes Kemenkes**, **NIK**, **Kode Desa Kemendagri**, **ICD-10**, dan **KFA**.
-   - Input klinis `web-kesehatan-lansia` dilebur ke RME Klaster 3 & `e-Posyandu`, sedangkan portal webnya bertransformasi menjadi **Portal Pasien Mandiri (Buku KIA & Buku Lansia Digital)** (akses baca *read-only* via API RME) serta Dashboard Pantauan Lansia bagi Dinkes.
+### 2.2 Struktur Repositori & Batas Ekosistem (*Single Source of Truth*)
+1. **`rme-kapuas-app` (Modular Monolith — 1 Database Terpusat, 6 Workspace):** Memuat seluruh kode RME Puskesmas (termasuk Apotek Unit & Lab Tingkat 1), `e-Pustu/UPKDK`, `e-Posyandu`, `GFK/e-Farmasi Kabupaten`, `e-Labkesmas/Labkesda` (Tingkat 2), dan `A-Dinkes` beserta `PRD.md` dan `AGENTS.md`.
+2. **`rme-kapuas-referensi` (Privat):** Berisi regulasi, juknis, terminologi SATUSEHAT, koleksi Postman (tanpa kredensial), snapshot master data (KFA/ICD/LOINC) berversi, dan format laporan contoh. Dilarang memuat data pasien, data pegawai, kredensial, atau berkas DB. Aplikasi tidak bergantung pada repo ini saat berjalan.
+3. **Aplikasi Terpisah di Luar SIKDA-RME (Terhubung via Internal REST API Agregat Non-Identitas):**
+   - **`e-PKP`:** Memegang **seluruh Siklus Manajemen Puskesmas P1–P2–P3** (SMD, MMD, USG/3H1P, RUK/RPK, Lokmin Bulanan/Triwulanan, RTL/PDCA, Audit Internal, TPCB, & Penilaian Kinerja PKP). SIKDA-RME menyuplai *numerator* & *denominator* per kode indikator `e-PKP` melalui Internal API (*upsert* idempoten, tanpa data identitas) serta menyediakan tautan keluar di menu Klaster 1.
+   - **`e-BLUD`:** SIKDA-RME hanya menyuplai **agregat uang masuk** (retribusi, kasir, QRIS, kuitansi) per Puskesmas, hari, dan shift **tanpa data pasien dan tanpa pemakaian obat/persediaan**. Perhitungan Jaspel (Perbup Kapuas 6/2022), perencanaan anggaran, TOR/RAB, & akuntansi dikerjakan di `e-BLUD`. Rekening BLUD mulai 2027 di Bank Kalteng.
+   - **`SIMUTU` & `SatuData`:** Menerima agregat mutu/waktu tunggu dan statistik non-identitas terjadwal.
+   - **`SIMRS Khanza` (RSUD):** Tetap mandiri di RSUD; terhubung di Fase 2 lewat SATUSEHAT/SISRUTE + REST API Middleware *read-only* (dilarang *direct MySQL*).
+   - **`web-kesehatan-lansia`:** Form klinis dan aturan skor Buku Kesehatan Lanjut Usia Kemenkes 2025 dilebur ke RME Klaster 3 & `e-Posyandu`. Situs lama dijalankan *read-only* selama transisi, lalu diarsipkan (data produksi lama dimigrasikan lewat *staging* & deduplikasi NIK).
+   - **Penempatan Layanan Terkait:** Batasan layanan gratis sementara (mis. Vercel Hobby non-komersial / Supabase auto-pause) dicatat sebagai risiko; Internal API mengasumsikan layanan terjangkau dari server Diskominfosantik. Repositori yang sementara di akun pribadi dipindahkan ke organisasi Dinkes lewat *Transfer repository* GitHub.
 
-3. **Master Wilayah & Populasi Sasaran Resmi (KMK No. HK.01.07/MENKES/920/2025):**
-   - **Total Penduduk Sasaran Kab. Kapuas:** **443.277 Jiwa** (227.493 Laki-laki, 215.784 Perempuan).
-   - **17 Kecamatan Resmi:** Kapuas Kuala, Tamban Catur, Kapuas Timur, Selat, Bataguh, Basarang, Kapuas Hilir, Pulau Petak, Kapuas Murung, Dadahup, Kapuas Barat, Mantangai, Timpah, Kapuas Tengah, Pasak Talawang, Kapuas Hulu, dan Mandau Talawang.
-   - **26 Puskesmas:**
-     - *13 Unit Rawat Inap:* Terusan Tengah, Pulau Kupang,  Anjir Serapat, Lupak, Tamban Catur, Dadahup, Mandomai, Mantangai, Danau Rawah, Lamunti, Timpah, Pujon, Sei Hanyo.
-     - *13 Unit Non-Rawat Inap:* Selat, Melati, Basarang, Barimba, Palingkau, Tamban Baru, Pulau Telo, Panamas, Sei Tatas, Palangkau, Talekung Punei, Jangkang, Sei Pinang.
-   - **231 Desa / Kelurahan Definitif Aktif:** 214 Desa Definitif + 17 Kelurahan. (Dua desa non-definitif dengan 0 penduduk di Kec. Dadahup, yaitu `Sri Mulya/F2` dan `Sumber Makmur/F5`, dinonaktifkan/dilewati dalam master operasional).
-   - **Prinsip Versioning Snapshot Sasaran:** Angka sasaran disimpan dengan kunci versi (`sasaran_pusdatin_2025`), sehingga pemutakhiran sasaran tahunan tidak mengubah angka agregat laporan historis retroaktif.
+### 2.3 Master Wilayah, Populasi Sasaran, & 26 Puskesmas Resmi (Berversi)
+- **Populasi Sasaran (KMK No. HK.01.07/MENKES/920/2025):** **443.277 Jiwa** (227.493 Laki-laki, 215.784 Perempuan) di **17 Kecamatan** (Kapuas Kuala, Tamban Catur, Kapuas Timur, Selat, Bataguh, Basarang, Kapuas Hilir, Pulau Petak, Kapuas Murung, Dadahup, Kapuas Barat, Mantangai, Timpah, Kapuas Tengah, Pasak Talawang, Kapuas Hulu, Mandau Talawang) dan **231 Desa/Kelurahan Definitif Aktif** (214 Desa + 17 Kelurahan; 2 desa non-definitif berpenduduk 0 di Kec. Dadahup — `Sri Mulya/F2` & `Sumber Makmur/F5` — dilewati). Target SPM Lansia (Pusdatin 2027): **53.490 jiwa**.
+- **26 Puskesmas Teregistrasi (KMK HK.01.07/MENKES/1206/2026 Semester I 2026, hal. 290–291 no. 7165–7190 — 14 Rawat Inap, 12 Non-Rawat Inap):**
+  - *14 Unit Rawat Inap:* Terusan Tengah, Pulau Kupang, Anjir Serapat, Lupak, Tamban Catur, Dadahup, Mandomai, Mantangai, Lamunti, Timpah, Pujon, Sei Hanyo, **Palingkau**, **Palangkau**.
+  - *12 Unit Non-Rawat Inap:* Selat, Melati, Basarang, Barimba, Tamban Baru, Pulau Telo, Panamas, Sei Tatas, Talekung Punei, Jangkang, Sei Pinang, **Danau Rawah**.
+- **Versioning & Integritas Wilayah:** Master Puskesmas (kode 10 digit KMK, kemampuan pelayanan, karakteristik wilayah kerja: Perkotaan/Perdesaan/Terpencil/Sangat Terpencil, alamat, koordinat terverifikasi) dan pemetaan 231 desa -> 26 Puskesmas (tepat 1 Puskesmas per desa pada tanggal tertentu) disimpan pada tabel berversi (`effective_from`/`effective_to`), dikelola hanya lewat `A-Dinkes` dengan ID internal stabil. Telepon/email baru tampil di portal publik setelah dikonfirmasi sebagai kontak resmi lembaga.
 
-4. **Pre-Load Master Data & Kepatuhan Data Kependudukan:**
-   - **Diisi Sejak Hari Pertama:** Master 26 Puskesmas, 231 Desa/Kelurahan, Pustu/Poskesdes, Pegawai/Nakes (termasuk tarik otomatis **IHS Practitioner** via NIK & **Location ID** eksisting dari SATUSEHAT), Sekolah, Target Sasaran Pusdatin, serta Template Standar ILP Kabupaten.
-   - **Verifikasi Kependudukan Legal (*Auto-Fill* Loket):** Dilarang menyalin atau menyimpan salinan penuh database penduduk Dukcapil di server Dinkes. Pendaftaran loket melakukan verifikasi *real-time* via **Web Service Dukcapil (berlandaskan PKS resmi)** dan/atau **IHS SATUSEHAT**; hanya penduduk yang terdaftar sebagai pasien/sasaran layanan aktif yang disimpan di database RME, dengan proteksi **anti-scraping/anti-ekspor bebas** (wajib cari by exact NIK/No.RM/BPJS atau Nama+Tgl Lahir+Desa).
-   - **Pasien Darurat Tanpa NIK & *Soft-Merge*:** Mendukung registrasi sementara pasien gawat darurat (`Mr. X`/NIK tertunda verifikasi) dan penggabungan profil duplikat (*Soft-Merge*) oleh Admin tanpa menghapus riwayat klinis.
-
-5. **Standardisasi Terminologi Nasional (Mapping Otomatis di Backend Go):**
-   - **ICD-10** (Diagnosis + *Guardrail* 144 Diagnosa Tuntas FKTP), **ICD-9-CM** (Tindakan), **SNOMED-CT** (Keluhan/Alergi/Klinis), **LOINC** (Observasi TTV & Lab), **KFA** (Obat & Alkes), **SDKI/SLKI/SIKI PPNI** (Askep), serta skenario **Bayi Baru Lahir menggunakan NIK Ibu** di SATUSEHAT.
-
-6. **Aturan Format Cetak & Ekspor:**
-   - **PDF (`read-only` + QR Verifikasi via Typst CLI):** Resume Medis, Resep, Surat Keterangan, Hasil Labkesmas, Paket Klaim Non-Kapitasi BPJS, SBBK GFK, Bukti Validasi SPM, Rekap e-Kinerja, & ST/SPPD/Kuitansi final.
-   - **Excel (`.xlsx` via `excelize`):** Laporan bulanan (LB1, 10 Penyakit, SPM, W2, PWS KIA Form 1–4, Form 1–20 SIP), LPLPO, Stok Opname, BNBA terkontrol, RAB, serta template impor kegiatan luar gedung.
-   - **Thermal / `@media print`:** Nomor antrean loket/kiosk, tiket kode akses Portal KIA/Lansia, dan etiket obat apotek.
-   - **Word (`.docx`):** Dilarang keras untuk rekam medis pasien; hanya digunakan untuk draf **TOR/KAK** dan tata usaha surat dinas.
-
----
-
-## 3. Pembagian 6 Ruang Kerja (*Role-Adaptive Workspaces*), Multi-Role, & e-Kinerja
-
-Sistem mengadopsi prinsip **"Satu Layar Satu Fokus, Maksimal 4–5 Menu Utama per Peran, Bridging Otomatis di Belakang Layar, Laporan Terisi Otomatis, Bukti Kinerja Otomatis, Zero Config Nakes"**:
-
-1. **Workspace 1 — RME Puskesmas (26 Unit — Berbasis 5 Klaster ILP):**
-   - *Klaster 1–5:* Klaster 1 (Manajemen), Klaster 2 (Ibu, Anak, & Remaja — ANC, INC/PNC, Bayi/Balita, SDIDTK/KPSP, Imunisasi, UKS/Sekolah), Klaster 3 (Usia Dewasa & Lansia — PTM, Prolanis, Geriatri/P3G), Klaster 4 (P2M & Kesling — TB, HIV, Malaria, Jiwa/NAPZA, Surveilans W2, & modul kegiatan luar gedung non-klinis seperti IKL/STBM/Promkes/PE DBD), Klaster 5 (Lintas Klaster — UGD, Rawat Inap/PONED, Gigi, Farmasi, Lab).
-   - *Loket & Kasir:* Pencarian cepat pasien, status BPJS, antrean, pembayaran retribusi/QRIS Bank Kalteng, buka kunci kasir surat keterangan. **DILARANG melihat SOAP/diagnosis/hasil lab pasien.**
-   - *Dokter, Dokter Gigi, Perawat, & Bidan:* Layar *Single-Page Encounter* dengan **Sticky Patient Header 1 Baris**, **Pita Warna Map Digital** berpasangan dengan ikon (*Putih/Slate = Dewasa, Kuning = Anak/Remaja, Hijau = KIA/Bumil, Pink = Gigi, Merah = IGD/PONED, Oranye = P2M, Ungu/Teal = Lansia* — hanya tampil di UI internal, dilarang di TV ruang tunggu), daftar antrean maks 6 kolom, serta **Collapsible Navigation Rail (`~64px`) + Live Notification Badge** (gaya YouTube di Google TV) agar layar kerja klinis mencapai ~95% lebar layar namun badge antrean poli/resep/lab tetap terlihat.
-   - *Farmasi Puskesmas (Apotek Unit):* Antrean e-Resep *real-time*, telaah resep, etiket thermal 1-klik, stok unit & Pustu (FEFO), LPLPO otomatis, serta **Guardrail POR (Penggunaan Obat Rasional)** untuk membatasi peresepan antibiotik pada ISPA non-pneumonia & diare non-spesifik serta injeksi pada myalgia.
-   - *Lab Puskesmas:* Worklist order lab, validasi LOINC cepat, rujuk sampel ke Labkesda.
-   - *Kepala Puskesmas & Admin:* Dashboard KPI unit (**10 Besar Penyakit, Peringatan W2/SKDR, Obat Terbanyak, Capaian SPM, Serapan BOK/DAU/BLUD, Meteran Real-Time KBK BPJS [Angka Kontak, RRNS, RPPT], Antrean & Waktu Tunggu + Kelengkapan RME 24 Jam, *Action List* wilayah kerja [TB mangkir, Bumil Risti, Gizi buruk, PRB], Alarm SIP/STR nakes 3 bulan sebelum habis & kalibrasi alkes ASPAK, serta stok kritis/ED**), Matriks Kesiapan Laporan Desa & Tutup Buku Bulanan, delegasi Plh dokter, manajemen *Trusted Device*, serta **Konfigurasi Operasional (Jadwal Shift / Poli)** secara kontekstual di sub-menu Administrasi.
-   - **Multi-Role & Active Role Session:** Satu pegawai (satu akun/NIK) boleh memiliki banyak role. Session membawa tepat satu `active_role` yang dipilih via **Role Switcher** di header. Izin dihitung dari `active_role` yang sedang aktif SAJA (bukan union).
-   - **Fitur Bukti e-Kinerja Mandiri (Self-Service Performance Log):** Setiap nakes dapat mengunduh **Rekap Bukti Kinerja Pegawai (`.xlsx`/`.pdf`)** per periode yang ditarik otomatis dari `audit_logs` dan `encounters` untuk diunggah mandiri ke aplikasi e-Kinerja BKD/Jaspel.
-
-2. **Workspace 2 — `e-Pustu` & `UPKDK` (Jejaring Desa — 231 Desa/Kelurahan Aktif):**
-   - Tablet/HP-*first*, PWA *Offline-First* (`IndexedDB` + opsi SQLite lokal Go untuk perangkat PC) dengan indikator status koneksi permanen, sinkronisasi outbox ke server pusat saat sinyal ada. Satu akun menaungi 1 desa aktif yang mengampu seluruh titik layanan fisik di desa tersebut (**Pustu, Polindes, Poskesdes** sebagai `service_point_type`), dengan identitas Nakes pemeriksa (`practitioner_id`) tetap tercatat sah demi PMK 24/2022 & SATUSEHAT, lengkap dengan sub-stok obat desa dan riwayat pasien terpadu dengan Puskesmas induk.
-
-3. **Workspace 3 — `e-Posyandu` (Kader Balita, Lansia, & Remaja):**
-   - *Ultra-simple Mobile-First* (4 tombol aksi utama besar), penyimpanan offline PWA `IndexedDB` + tombol **"Unduh Cadangan Data Offline (.json/.xlsx)"**, impor BNBA ASIK/SSI & Template Excel resmi agar kader tidak kerja ganda. **DILARANG melihat riwayat pengobatan dokter maupun diagnosis sensitif.**
-   *(Catatan teknis perangkat kader: PWA browser mendukung pembacaan timbangan Bluetooth standar pada Chrome Android/Desktop, sedangkan perangkat iOS/HarmonyOS menggunakan input manual super cepat atau Impor Excel/ASIK karena Safari iOS tidak mendukung Web Bluetooth).*
-
-4. **Workspace 4 — `GFK / e-Farmasi Kabupaten`:**
-   - Stok Pusat (Batch/ED/FEFO), LPLPO 26 Puskesmas, SBBK PDF otomatis yang langsung menambah stok Puskesmas & Pustu/UPKDK, Radar Obat Kritis/ED, & integrasi **SSL-SMILE**. **ZERO PATIENT DATA.**
-
-5. **Workspace 5 — `e-Labkesmas` / Labkesda Kabupaten:**
-   - Alur pelacakan spesimen barcode (*Diterima -> Diperiksa -> Validasi PJ -> Selesai*), parameter **LOINC**, terima rujukan sampel dari 26 Puskesmas, cetak PDF ber-QR via Typst, kirim hasil otomatis ke RME pengirim, serta siap dikembangkan ke **LIS (alat lab otomatis)**.
-   - **Jenjang Labkesmas (KMK 1801/2024):** Lab Puskesmas = Labkesmas tingkat 1 (fungsi 1–5: spesimen klinik dasar, skrining sampel lingkungan/pangan/vektor dengan Sanitarian Kit, surveilans berbasis lab, data, komunikasi). Labkesda = tingkat 2 (fungsi 1–8: pemeriksaan lanjutan seperti elektrolit, bilirubin, NAPZA, uji lingkungan metode SNI/APHA, plus pelatihan SDM, logistik reagen, dan penjaminan mutu/PME bagi Puskesmas). Rincian: `docs/catatan-labkesmas.md`.
-
-6. **Workspace 6 — `A-Dinkes` (Admin & Pimpinan Dinas Kesehatan — Lintas Bidang Yankes, P2P, Kesmas, SDK, Sekretariat):**
-   - Akses VPN/IP Kantor + wajib TOTP Offline. **Dashboard Peringatan Dini & GIS Kab. Kapuas** (SKDR/KLB, 12 Indikator SPM, Stunting), Radar Kritis/ED GFK+26 Puskesmas, pemantauan Bumil Risti/TB, kesehatan operasional 26 Puskesmas, **Dashboard *Sync Monitoring* SATUSEHAT/P-Care + tombol Kirim Ulang**, status **Tutup Buku Bulanan 26 Puskesmas (`VERIFIED_ON_TIME` vs `AUTO_LOCKED_SYSTEM`)**, **Konfigurasi Bridging & API (BPJS/SATUSEHAT/Dukcapil)** yang terisolasi dari Puskesmas *(diperbarui Bagian 14: kredensial PCare/SATUSEHAT/SISRUTE diisi Admin Puskesmas masing-masing; `A-Dinkes` hanya memantau statusnya dan tetap mengelola kredensial tingkat kabupaten seperti Dukcapil)*, ringkasan BLUD, & **Panel Kesehatan Sistem**.
-   - **Pemisahan Akses Bidang:** Agregat anonim untuk manajemen/Sekretariat/`SatuData`, sedangkan BNBA sensitif (HIV/TB/ODGJ) terkunci SK bidang terkait + tercatat di `audit_logs`.
-
-*Catatan Fleksibilitas Unit:* Tersedia **Saklar Modul per Puskesmas (*Progressive Feature Toggle*)** agar Puskesmas non-Ranap atau yang bermigrasi bertahap tidak terbebani menu yang belum mereka jalankan.
+### 2.4 Pre-Load Master Data, Kepatuhan Dukcapil, Terminologi Berversi, & Format Cetak
+- **Pre-Load Hari Pertama:** Master 26 Puskesmas, 231 Desa/Kelurahan, Pustu/Poskesdes, Pegawai/Nakes (tarik otomatis IHS Practitioner via NIK & Location ID SATUSEHAT), Sekolah, Target Sasaran Pusdatin, Katalog Indikator `e-PKP`, & Katalog Pemeriksaan Labkesmas KMK 1801/2024.
+- **Kepatuhan Data Kependudukan (Dukcapil) & Pasien Tanpa NIK:** Dilarang menyalin/menyimpan salinan penuh database penduduk Dukcapil. Verifikasi *real-time* via **Web Service Dukcapil (PKS)** dan/atau **IHS SATUSEHAT**; proteksi anti-scraping (wajib cari exact NIK/No.RM/BPJS atau Nama+Tgl Lahir+Desa). Mendukung registrasi darurat tanpa NIK (**`Mr. X` / Bayi Baru Lahir / Warga Pedalaman**) memakai nomor RM sementara yang jelas penandanya; penggabungan (**Soft-Merge**) dengan profil definitif wajib melalui **persetujuan 2 pihak (petugas + Admin Puskesmas/PJ)** + `audit_logs`, memindahkan utuh seluruh riwayat kunjungan, lab, resep, dan antrean *outbox* tanpa memutus referensi atau salah gabung.
+- **Terminologi Berversi (Dikelola di `A-Dinkes`, Impor *Dry-Run*, Dilarang *Hardcode*):**
+  - **ICD-10** (+ Guardrail 144 Diagnosa Tuntas FKTP), **ICD-9-CM**, **SNOMED-CT**, **LOINC**, **KFA**, **CVX / VGxx**, **SDKI/SLKI/SIKI PPNI** *(memperhatikan izin/MoU PPNI)*, serta skenario **Bayi Baru Lahir menggunakan NIK Ibu**.
+  - Pemetaan terdokumentasi: ANC v1.0 -> v1.1 (IMT sebelum hamil, kepala terhadap PAP, presentasi, jumlah & letak janin ke SNOMED) dan Resume Rawat Jalan v1.2 -> v2.0 (prognosis, kondisi pulang, tingkat kesadaran, RTL, edukasi).
+  - **Ambang IMT Terpisah per Modul (Berversi):** Modul ANC memakai acuan SATUSEHAT (`18,5 / 24,9 / 25 / 30`); modul MCU & Lansia memakai acuan Asia-Pasifik (`<18,5; 18,5–22,9; 23–24,9; >=25`).
+- **Aturan Format Cetak & Ekspor:**
+  - **PDF (`read-only` + QR Verifikasi via Typst CLI):** Resume Medis, Resep, Surat Keterangan, Hasil Labkesmas, Paket Klaim Non-Kapitasi BPJS, SBBK GFK, Bukti Validasi SPM, Rekap e-Kinerja, & Kwitansi resmi.
+  - **Excel (`.xlsx` via `excelize/v2`):** Laporan bulanan (Form 1–20 SIP, LB-1, 10 Penyakit, SPM, W2, PWS KIA 1–4), LPLPO, Stok Opname, BNBA terkontrol, & template impor kegiatan luar gedung.
+  - **Thermal (`@media print`):** Nomor antrean loket, tiket kode akses Portal KIA/Lansia (Fase 2), label RM/barcode, & etiket obat apotek.
+  - **Word (`.docx`):** Dilarang keras untuk rekam medis pasien.
 
 ---
 
-## 4. Ruang Lingkup Fitur Klinis, Anjungan, Pelaporan, & Portal Publik/Pasien
+## 3. Enam Ruang Kerja Adaptif, RBAC Dua Lapis, & Kredensial Bridging
+
+Prinsip: **"Satu Layar Satu Fokus, Maksimal 4–5 Menu Utama per Peran, Bridging Otomatis di Belakang Layar, Laporan Terisi Otomatis, Zero Config Nakes"**. Tersedia **Saklar Modul per Puskesmas (*Progressive Feature Toggle*)** agar 12 Puskesmas non-Ranap tidak terbebani menu Ranap/PONED.
+
+1. **Workspace 1 — RME Puskesmas (26 Unit — 5 Klaster ILP):**
+   - *Klaster 1 (Manajemen Operasional Unit):* Dashboard KPI unit (**10 Besar Penyakit, Peringatan W2/SKDR, Obat Terbanyak, Capaian SPM, Meteran Real-Time KBK BPJS [Angka Kontak, RRNS, RPPT], Antrean & Waktu Tunggu + Kelengkapan RME 24 Jam, *Action List* wilayah kerja [TB mangkir, Bumil Risti, Gizi buruk, PRB], Alarm SIP/STR nakes 3 bulan sebelum habis & kalibrasi alkes ASPAK, serta stok kritis/ED**), Matriks Kesiapan Laporan Desa & Tutup Buku Bulanan, delegasi Plh dokter, manajemen *Trusted Device*, jadwal shift/poli, pengaturan kredensial bridging Puskesmas (`admin_puskesmas`), serta **tautan keluar menuju `e-PKP`** (untuk P1–P3).
+   - *Klaster 2 (Ibu, Anak, & Remaja):* ANC 10T/12T, INC/PNC, Bayi/Balita, SDIDTK/KPSP, Imunisasi, UKS/BIAS.
+   - *Klaster 3 (Usia Dewasa & Lansia):* PTM, Prolanis, Geriatri/P3G — melebur penuh form & mesin skor deterministik **Buku Kesehatan Lanjut Usia Kemenkes 2025** (pemeriksaan Posyandu, SKILAS 6 domain, AKS Barthel, IADL Lawton, SARC-CalF, RAPUH, Mini-Cog, AD8, GDS-4/GDS-15, MNA-SF, SPPB, paket skrining Klaster 3, & SOAP).
+   - *Klaster 4 (P2M & Kesling):* TB, HIV, Malaria, Jiwa/NAPZA, Surveilans W2/SKDR, serta kegiatan luar gedung non-klinis (IKL, STBM, Promkes, PE DBD, pengujian Sanitarian Kit air/udara/pangan/vektor tanpa data pasien).
+   - *Klaster 5 (Lintas Klaster):* UGD, Rawat Inap/PONED, Poli Gigi & Odontogram, Farmasi/Apotek Unit (e-Resep *real-time*, telaah resep, etiket thermal 1-klik, FEFO, LPLPO otomatis, **Guardrail POR** membatasi antibiotik ISPA non-pneumonia/diare non-spesifik & injeksi myalgia), Lab Puskesmas (Labkesmas Tingkat 1).
+   - *Loket & Kasir:* Pencarian cepat, status BPJS, antrean, retribusi/QRIS Bank Kalteng, kunci kasir surat keterangan. **DILARANG melihat SOAP/diagnosis/hasil lab pasien.**
+   - *Dokter, Dokter Gigi, Perawat, & Bidan:* Layar *Single-Page Encounter* dengan **Sticky Patient Header 1 Baris**, **Pita Warna Map Digital** berpasangan ikon & label teks (*Putih/Slate=Dewasa, Kuning=Anak/Remaja, Hijau=KIA/Bumil, Pink=Gigi, Merah=IGD/PONED, Oranye=P2M, Ungu/Teal=Lansia* — hanya di UI internal, dilarang di TV ruang tunggu), daftar antrean maks 6 kolom, & **Collapsible Navigation Rail (`~64px`) + Live Badge** (gaya YouTube di Google TV).
+2. **Workspace 2 — `e-Pustu` & `UPKDK` (231 Desa/Kelurahan):** PWA *Offline-First* (`IndexedDB`) dengan indikator koneksi permanen, sinkronisasi outbox idempoten (`client_mutation_id`). Satu desa mengampu seluruh titik layanan fisik (**Pustu, Polindes, Poskesdes** sebagai `service_point_type`) dengan `practitioner_id` tetap tercatat sah, lengkap dengan sub-stok obat desa berbasis mutasi dan riwayat pasien terpadu Puskesmas induk.
+3. **Workspace 3 — `e-Posyandu` (Kader Balita, Lansia, & Remaja):** *Ultra-simple Mobile-First* (4 tombol aksi utama), penyimpanan offline `IndexedDB` (kedaluwarsa lokal terkontrol + tombol unduh cadangan lokal `.json/.xlsx`), impor BNBA ASIK/SSI & Template Excel resmi. **DILARANG melihat riwayat obat dokter maupun diagnosis sensitif.**
+4. **Workspace 4 — `GFK / e-Farmasi Kabupaten`:** Stok Pusat (Batch/ED/FEFO), LPLPO 26 Puskesmas, SBBK PDF otomatis menambah stok Puskesmas & Pustu/UPKDK, Radar Obat Kritis/ED. **ZERO PATIENT DATA.**
+5. **Workspace 5 — `e-Labkesmas` / Labkesda (KMK 1801/2024):**
+   - **Jenjang Labkesmas:** Lab Puskesmas = **Tingkat 1** (fungsi 1–5: spesimen klinik dasar, skrining lingkungan/pangan/vektor via Sanitarian Kit, surveilans berbasis lab, data, komunikasi). Labkesda = **Tingkat 2** (fungsi 1–8: pemeriksaan lanjutan seperti elektrolit, bilirubin, NAPZA, uji lingkungan SNI/APHA, plus pelatihan SDM, logistik reagen, & penjaminan mutu/PME).
+   - **Katalog Berjenjang:** Mengikuti KMK 1801/2024 apa adanya (pemeriksaan yang alatnya belum ada tetap tercantum untuk pemenuhan bertahap). Pemeriksaan Tingkat 2 di RME Puskesmas hanya bisa **dirujuk** ke Labkesda, tidak diisi hasilnya. Alur barcode (*Diterima -> Diperiksa -> Validasi PJ dengan PIN -> Selesai*), LOINC, cetak PDF ber-QR (sudah di `main`), kirim hasil otomatis ke RME pengirim.
+   - **Hasil Sensitif:** Anti-HIV, HIV-sifilis, TPHA, VDRL/RPR, HBsAg, anti-HCV, & NAPZA wajib ditahan dari QR publik, Portal Pasien (Pasal 33 UU PDP), dan pemilahan Posyandu.
+6. **Workspace 6 — `A-Dinkes`:** Akses dibatasi IP/VPN kantor + wajib TOTP Offline. Dashboard Peringatan Dini/SKDR & GIS Choropleth internal (dilarang di portal publik), 12 Indikator SPM, Radar Kritis/ED GFK+26 Puskesmas, status **Tutup Buku Bulanan 26 Puskesmas**, **Panel Sync Monitoring** status bridging/kredensial 26 Puskesmas, pengelolaan `konfigurasi_berversi`, arsip laporan terkunci di `brankas_dokumen`, & **Panel Kesehatan Sistem**.
+   - **Pemisahan Akses Bidang:** Default tampilan Dinkes adalah **agregat murni**; akses BNBA sensitif (HIV/TB/ODGJ/AMP-SR) hanya untuk bidang pemegang SK resmi Kadinkes + TOTP + audit log. Akun tanpa bidang ditolak pada laporan Puskesmas.
+
+### 3.1 Model RBAC Dua Lapis, Multi-Role, & Kredensial Bridging
+- **Lapis 1 (Katalog Role Terkunci di Migration):** `loket_kasir`, `dokter`, `dokter_gigi`, `perawat`, `bidan`, `apoteker_unit`, `lab_analyst`, `pj_klaster` (1–4), `koordinator_program`, `kapus`, `admin_puskesmas`, `nakes_pustu`, `kader_posyandu`, `gfk`, `dinkes_bidang`, `superadmin_it`.
+- **Lapis 2 (Penugasan di Puskesmas):** Admin Puskesmas menugaskan akun dari katalog (tanpa *self-assignment*, larang *shared account*, *segregation of duties* `apoteker_unit` != `loket_kasir`, mutasi pegawai -> `inactive`).
+- **Active Role Session:** Satu akun boleh multi-role, namun session membawa tepat **1 `active_role`** via *Role Switcher*. Izin dihitung dari `active_role` SAJA (bukan union).
+- **Kredensial Bridging per Puskesmas:** Akun **BPJS PCare**, **BPJS Antrol FKTP** *(slot terpisah dari PCare)*, **i-Care JKN**, **SATUSEHAT** (Org ID, Client ID/Secret), dan **SISRUTE** dimiliki dan diisi oleh **`admin_puskesmas`** (wajib TOTP, hanya `facility_id` sendiri). *(VClaim adalah modul RS/FKRTL dan tidak dipakai di FKTP).* Daftar FKRTL tujuan rujukan, nomor rujukan PCare, dan status peserta (**Utama/Tanggungan**) diambil dari bridging Puskesmas tersebut. Kredensial tingkat kabupaten (PKS Dukcapil) tetap di `A-Dinkes`. Rahasia dienkripsi `AES-256-GCM`, tidak pernah ditampilkan ulang, dan `A-Dinkes` hanya memantau statusnya (`superadmin_it` boleh menonaktifkan darurat kredensial bocor + TOTP + alasan + audit).
+
+---
+
+## 4. Ruang Lingkup Fitur Inti (Fase 1 — Pengganti Vendor Lama)
 
 ### A. Pelayanan Rawat Jalan (4 Mode Layar Otomatis)
-1. **Mode `Kunjungan Sakit`:** Form lengkap Anamnesa, TTV (*auto-fill* Web Serial/BLE), Antropometri/Z-Score WHO & kurva KMS, Askep **SDKI/SLKI/SIKI (PPNI)** dengan *auto-suggest* (+ Asuhan Kebidanan), Fisik / **Odontogram Interaktif Poli Gigi** / ANC 10T/12T standar KIA terbaru, Diagnosis ICD-10 (+ Guardrail 144 Diagnosa Tuntas FKTP $\le 2\%$), **Template SOAP & Paket Resep/Racikan**, **Clinical Alert** (Alergi, Bumil Risti 4T/KEK, TB mangkir), e-Resep KFA, Order Lab, & Rujukan, Otomatis bridging ke **SATUSEHAT** & **BPJS P-Care (`Kunjungan Sakit`)**
-2. **Mode `Kunjungan Sehat`:** Layar ringkas 1 halaman (tanpa form diagnosa sakit): Antropometri + TTV dasar, lalu sub-layanan: Imunisasi (**wajib Batch/Lot Number & ED Vaksin**), ANC/KB rutin, Konseling, serta **Surat Keterangan Otomatis** (Kirkes Berbadan Sehat, Catin [HB, GolDar, Triple Eliminasi, TT, KEK], Bebas Narkoba SKBN, Sakit, Buta Warna, Kematian, SKL, Istitha'ah dasar — lengkap dengan penomoran otomatis, kunci kasir BLUD/QRIS, & QR Verifikasi), Otomatis bridging ke **BPJS P-Care (`Kunjungan Sehat` — menaikkan Angka Kontak KBK)** & **SATUSEHAT**.
-3. **Mode `Kunjungan CKG` (Cek Kesehatan Gratis — *Single Entry* ke SATUSEHAT):** Tiket SATUSEHAT / NIK, Checklist Paket 4 Meja sesuai siklus hidup (Bayi/Balita, Anak Sekolah, Dewasa, Lansia), pemeriksaan PoCT (gula darah, profil lipid, Hb, indera), **Mesin Kuesioner Dinamis (FHIR `Questionnaire`/`QuestionnaireResponse`) dengan *Auto-Scoring*** (PUMA, SRQ-29, SDQ, PHQ-4/9, GAD-7, EPDS, ASSIST/AUDIT, SKILAS/ICOPE, Barthel Index/AKS, GDS-15, AMT/Mini-Cog/AD8, MNA-SF, KPSP/M-CHAT-R, FINDRISC, Risiko Kardiovaskular WHO — memakai terjemahan baku Kemenkes/profesi), Tombol 1-Klik Alihkan ke Dokter jika PoCT/TTV abnormal, & Rapor CKG (PDF+QR).
-4. **Mode `Kunjungan Lainnya`:** Ambil Obat Rutin PRB/TB, Kontrol Luka, Kunjungan Rumah (*Home Visit*), & Kegiatan Kelompok Prolanis, Otomatis mengirim ke **BPJS P-Care (`Kontak Tidak Langsung / Kegiatan Kelompok`)** & mengurangi stok obat rutin.
+1. **Mode `Kunjungan Sakit`:** Anamnesa, TTV, Antropometri/Z-Score WHO & kurva KMS, Askep SDKI/SLKI/SIKI (+ Asuhan Kebidanan), Fisik / **Odontogram Interaktif Poli Gigi** / ANC 10T–12T, Diagnosis ICD-10 (+ Guardrail 144 Diagnosa Tuntas FKTP <= 2% & penandaan otomatis **Bumil Risti** dari daftar komplikasi kehamilan kelompok O SATUSEHAT), Template SOAP & Paket Resep/Racikan, Clinical Alert (Alergi, Bumil Risti 4T/KEK, TB mangkir), e-Resep KFA, Order Lab, & Rujukan. Bridging otomatis ke **SATUSEHAT** & **BPJS PCare (`Kunjungan Sakit`)**.
+2. **Mode `Kunjungan Sehat`:** Layar ringkas 1 halaman: Antropometri + TTV dasar, Imunisasi (**wajib Batch/Lot Number & ED Vaksin**, pemetaan **1-ke-N KFA -> multiple CVX Group `VGxx` & CVX Code**, serta `Observation` **Status Sekolah** untuk BIAS/UKS), ANC/KB rutin, Konseling, & **Surat Keterangan Otomatis** (Kirkes Berbadan Sehat, Catin [HB, GolDar, Triple Eliminasi, TT, KEK], Bebas Narkoba SKBN, Sakit, Buta Warna, Kematian, SKL, Istitha'ah dasar — penomoran otomatis, kunci kasir BLUD/QRIS, & QR Verifikasi). Bridging otomatis ke **BPJS PCare (`Kunjungan Sehat` — menaikkan Angka Kontak KBK tanpa menguras kuota beban dokter ~25 pasien; kuota kunjungan sakit dokter dipisah dari kunjungan sehat)** & **SATUSEHAT**.
+3. **Mode `Kunjungan CKG / MCU` (*Single Entry* SATUSEHAT):** Modul MCU Kemenkes (`TK000660–TK000665`) mewadahi CKG (KMK 84/2026), Catin, Kirkes ASN, & Calon Haji. Tiket SATUSEHAT / NIK, Checklist 4 Meja siklus hidup, PoCT (gula darah, profil lipid, Hb, indera), **Mesin Kuesioner Dinamis (FHIR `Questionnaire`/`QuestionnaireResponse`) dengan *Auto-Scoring* Deterministik di Go** (PUMA, SRQ-20 & SRQ-29 terpisah, SDQ, PHQ-4/9, GAD-7, EPDS, ASSIST/AUDIT, SKILAS/ICOPE 6 domain, Barthel Index/AKS, IADL Lawton, SARC-CalF, RAPUH, SPPB, GDS-4 & GDS-15 terpisah, AMT/Mini-Cog/AD8, MNA-SF, KPSP/M-CHAT-R, FINDRISC, Risiko Kardiovaskular WHO — ambang batas dibaca dari tabel berversi), 1-klik Alihkan ke Dokter bila abnormal, & Rapor CKG (PDF+QR).
+4. **Mode `Kunjungan Lainnya`:** Ambil Obat Rutin PRB/TB, Kontrol Luka, Kunjungan Rumah (*Home Visit*), & Kegiatan Kelompok Prolanis. Bridging ke **BPJS PCare (`Kontak Tidak Langsung / Kegiatan Kelompok`)**.
+5. **Alur Klinis Lintas Poli & Penguncian RME:**
+   - **Konsul Internal 1 Hari:** Rujukan antar-klaster/poli di hari sama tercatat dalam 1 episode layanan tanpa menggandakan kontak BPJS.
+   - **Fleksibilitas Antrean Poli:** Tombol *"Ambil dari Antrean Poli Bersama"* agar nakes bisa saling mem-backup, dengan `practitioner_id` akhir tercatat sesuai pemeriksa riil.
+   - **Encounter Sign & Lock:** Siklus `IN_PROGRESS` -> `SIGNED/LOCKED` (target <= 24 jam) via PIN Transaksi 6 digit (Argon2id) + `Provenance.signature` (`urn:iso-astm:E1762-95:2013`). Perubahan pasca kunci wajib lewat Addendum (`medical_record_amendments`).
+   - **Otomatisasi Status Kematian:** Menonaktifkan status layanan aktif, membatalkan seluruh jadwal kontrol & antrean keluar, masuk Form 15 SIP & antrean Data Balikan Adminduk.
 
-### B. Spesifikasi Layar Master Pasien & Detail Demografi Loket (Lintas Puskesmas)
-1. **Layar Master Pasien & Kartu Keluarga (`/pasien`):**
-   - **Pencarian Cepat & Filter Terindeks:** Berdasarkan Nama, NIK, No. RM, No. BPJS, atau Tanggal Lahir (didukung `pg_trgm`) — mendukung **Auto-Fill Lintas Puskesmas** (pasien terdaftar di PKM A otomatis dikenali saat berobat ke PKM B).
-   - **Tabel Data Rapi:** No, No. e-RM Utama, No. RM Lama, Nama Pasien + Pita Risiko (Hipertensi/Stroke/Diabetes badge), NIK, No. Penjamin, Jenis Kelamin, Tempat/Tgl Lahir, Kelurahan, Alamat, Tombol Aksi (Label, Lihat Detail).
-   - **Tombol Aksi Utama:** `Verifikasi Profil Pasien`, `Fitur Tunda`, dan `Buat Baru` (Registrasi Baru dengan validasi).
-2. **Layar Detail Pasien & Riwayat (`/pasien/show/{id}`):**
-   - Dibuka via **Slide-Over Drawer** di sisi kanan (HTMX), bukan modal bertumpuk.
-   - **Demografi Lengkap:** Puskesmas, e-RM, Penjamin, No Penjamin, No KK, NIK, IHS Number, Nama, Jkel, Tempat/Tgl Lahir, Alamat, RT/RW, Pekerjaan, Agama, Pendidikan, Marital, WN, Nama Ayah/Ibu.
-   - **Riwayat Kunjungan & Lintas Faskes:** 10 pendaftaran terakhir (Tgl, Instalasi, Poli, Puskesmas, Skrining/ICD-10), serta tab **Resume Medis Lintas Puskesmas** (terbuka hanya atas *consent* pasien saat kunjungan aktif & tercatat di `audit_logs`).
-   - **Standar Pemeriksaan Siklus Hidup:** Mengacu standar nasional **Buku KIA**, **Buku Lansia (P3G)**, dan **Buku Rapor Kesehatanku (Sekolah/UKS)** (+ cetak ringkasan fisik).
+### B. Layar Master Pasien & Detail Demografi Loket (Lintas Puskesmas)
+1. **Form Ringkas Anti-Bloat:** Hanya menampilkan **8–10 kolom inti** terverifikasi Dukcapil/IHS; data kependudukan tambahan dalam lipatan opsional. Tanpa kewajiban foto wajah (cukup avatar inisial).
+2. **Layar Master Pasien (`/pasien`):** Pencarian terindeks (`pg_trgm`) berdasarkan Nama, NIK, No. RM, No. BPJS, atau Tgl Lahir (**Auto-Fill Lintas Puskesmas**). Tabel rapi (No, e-RM Utama, RM Lama, Nama + Pita Risiko, NIK, No. Penjamin, JK, TTL, Kelurahan, Alamat, Aksi) + tombol `Verifikasi Profil`, `Fitur Tunda`, & `Buat Baru`.
+3. **Detail Pasien (`/pasien/show/{id}`):** Dibuka via **Slide-Over Drawer** kanan (bukan modal bertumpuk) berisi demografi lengkap, 10 pendaftaran terakhir, tab **Resume Medis Lintas Puskesmas** (terbuka atas *consent* pasien saat kunjungan aktif + `audit_logs`), serta ringkasan standar **Buku KIA**, **Buku Lansia 2025**, & **Buku Rapor Kesehatanku**.
 
-### C. Pelayanan UGD, Rawat Inap, & PONED 24 Jam (6 Tab Terpadu)
-*(Menghapus formulir RS tipe A/B yang tidak relevan di FKTP: Observasi Transfusi Darah, Checklist Kamar Bedah/OK/Tourniquet/ICU, Clinical Pathway NIC/NOC, serta parameter Lab RS seperti LCS/PSA/AFP).*
-1. **Tab 1 — Masuk, Triase IGD & Persetujuan:** Triase IGD, *General/Informed Consent*, **Surat Perintah Rawat Inap (SPR)** (wajib indikasi medis), Catatan Serah Terima IGD->Ranap, **Persetujuan Rawat Inap Terpadu** (gabungan Persetujuan Dirawat + Orientasi 3P + Persetujuan Pengelolaan Obat), **Penolakan Dirawat / Pulang Paksa** tersendiri, serta *Bed Monitoring*.
-2. **Tab 2 — Asesmen Awal Medis & Keperawatan:** Medis Dokter + Keperawatan ringkas (**B1 Pernapasan, B2 Sirkulasi, B3 Persarafan, B4 Eliminasi, B5 Pencernaan, B6 Kulit/Muskuloskeletal** — detail melebar bila abnormal), Skrining Nyeri (PQRST), Risiko Jatuh (**Morse Fall Scale terkoreksi** [`25`/`15`; rentang `0–24`, `25–44`, `≥45`] & **Humpty Dumpty** anak), Skrining Gizi.
-3. **Tab 3 — Observasi, Grafik TTV & Skor EWS Otomatis:** Grafik TD/Nadi/Suhu/RR/SpO2/O2 & cairan per jam; **EWS Modified** otomatis (skor $\ge 3$ trigger alert). Form **VIP Phlebitis** (skor urut `0–5` & koreksi *Pireksia* — muncul bersyarat bila terpasang infus), **ISK Kateter** (bila pasang kateter), & **Dekubitus** (1 skala tunggal — bila tirah baring).
-4. **Tab 4 — CPPT Lintas Shift & e-MAR (Pemberian Obat):** CPPT Dokter/Perawat/Bidan/Gizi + Askep SDKI/SLKI/SIKI; dukungan instruksi jarak jauh (`Phone/Verbal Order`) dengan **Remote Sign-Off** & Plh Dokter; tab **e-MAR** terintegrasi resep (gabungan Oral/Parenteral, kode `CHK/GIV/REJECT/FASTING/COND/ABSENT` + tombol cetak PDF **Pernyataan Menolak Minum Obat** saat status `REJECT`).
-5. **Tab 5 — Khusus PONED & Persalinan** *(muncul bersyarat pada kasus kebidanan)*: Asesmen Kala I–IV & Nifas, **Partograf Digital WHO**, Catatan Bayi Baru Lahir (Apgar, IMD, Vit K1, Salep Mata, Hb0), **Bukti Pengambilan Sampel SHK** (syarat mutlak klaim persalinan PMK 3/2023), pencatatan Ambulans, & **SKL** terhubung Adminduk (SATUSEHAT–SIAK / 3-in-1 Disdukcapil).
-6. **Tab 6 — Pulang, Resume Medis, Surat & Paket Klaim BPJS:** Resume Medis Pulang 90% otomatis, Pra-Rujukan, Surat Dirawat/Istirahat/Kontrol/Kematian (PDF+QR), **Panel Checklist Klaim Non-Kapitasi BPJS** (RITP/Persalinan) dengan tombol **Unduh Gabungan Paket Klaim PDF** (terhubung ke perhitungan Jasa Pelayanan / Jaspel BLUD).
+### C. Pelayanan UGD, Rawat Inap, PONED 24 Jam (6 Tab), Klaim Non-Kapitasi, & Mode Jaga Malam
+*(Bebas formulir RS tipe A/B: tanpa OK/Bedah, Transfusi Darah UPD, ICU, Clinical Pathway NIC/NOC, DICOM/PACS, atau ICD-IM iDRG).*
+1. **Tab 1 — Masuk, Triase IGD & Persetujuan:** Triase IGD, status keluar IGD (DOA, Luka-luka, False Emergency), *General/Informed Consent*, **Surat Perintah Rawat Inap (SPR)**, Serah Terima IGD->Ranap, **Persetujuan Rawat Inap Terpadu**, **Penolakan Dirawat / Pulang Paksa**, & *Bed Monitoring*.
+2. **Tab 2 — Asesmen Awal Medis & Keperawatan:** Medis Dokter + Keperawatan ringkas (**B1–B6** melebar bila abnormal), Nyeri (PQRST), Risiko Jatuh (**Morse Fall Scale terkoreksi** [`25`/`15`; `0–24`, `25–44`, `>=45`] & **Humpty Dumpty** ambang `>= 12`), Skrining Gizi.
+3. **Tab 3 — Observasi, Grafik TTV & Skor EWS:** Grafik TD/Nadi/Suhu/RR/SpO2/O2 & cairan per jam; **EWS Modified** otomatis (alert `>= 3`), **VIP Phlebitis** (skor `0–5` + koreksi *Pireksia*, bersyarat infus), **ISK Kateter** (bersyarat kateter), & **Dekubitus** (1 skala tunggal, bersyarat tirah baring).
+4. **Tab 4 — CPPT Lintas Shift & e-MAR:** CPPT lintas profesi/shift + Askep; dukungan `Phone/Verbal Order` + **Remote Sign-Off** & Plh Dokter; tab **e-MAR** terintegrasi resep (Oral/Parenteral, kode `CHK/GIV/REJECT/FASTING/COND/ABSENT` + cetak PDF **Pernyataan Menolak Minum Obat** saat `REJECT`).
+5. **Tab 5 — Khusus PONED & Persalinan (bersyarat):** Kala I–IV & Nifas, **Partograf Digital WHO**, Catatan BBL (Apgar, IMD, Vit K1, Salep Mata, Hb0), **Bukti Pengambilan Sampel SHK** (syarat mutlak klaim persalinan PMK 3/2023), Ambulans, & **SKL** (wajib nama asli bayi — tolak draf `By. Ny.` untuk pengiriman `Task` Akta Lahir `444561001` & penomoran `TRX-...`).
+6. **Tab 6 — Pulang, Resume, & Otomasi Bundel Klaim Non-Kapitasi BPJS:**
+   - Resume Medis Pulang otomatis, Pra-Rujukan, Surat Dirawat/Istirahat/Kontrol/Kematian (PDF+QR).
+   - **Bundel Klaim Non-Kapitasi Lengkap (RITP + Non-Ranap):** RITP, Persalinan/PONED, **ANC** (10T/12T + USG + bukti layanan), **PNC & BBL** (KF1–KF4, KN1–KN3, SKL), **KB** (IUD/Implan + Informed Consent), **Pra-Rujukan Kebidanan/Neonatal**, **Prolanis & Skrining Sekunder** (daftar hadir, foto kegiatan, lab GDP/HbA1c/kimia darah, IVA/Krioterapi), dan **Ambulans Rujukan** (rute darat/sungai, tarif Perda, TTD petugas & keluarga) — lengkap dengan Kuitansi Kolektif (tanda wajib meterai Rp10.000 jika `> Rp 5 juta`) & SPTJM Kepala Puskesmas untuk disandingkan dengan **FPK P-Care**.
+7. **Mode Jaga Malam Puskesmas Ranap Terpencil & Sub-Stok UGD:**
+   - Registrasi cepat IGD/PONED oleh perawat/bidan/dokter jaga malam tanpa membuka loket siang.
+   - Retribusi malam: BPJS/opname -> `MENUNGGU_KASIR_PAGI` (*Open Billing*); umum didorong **QRIS Statis Bank Kalteng**; jika terpaksa tunai di unit terpencil, Kapus mengaktifkan Mode Jaga Malam -> tercatat di `audit_logs` (`NIGHT_SHIFT_COLLECTION`) untuk rekonsiliasi kasir pagi.
+   - **Sub-Stok Lemari Emergensi (*Floor Stock*):** Obat darurat malam memotong `sub_inventory` UGD/PONED via transaksi terkunci dan direkonsiliasi apoteker pagi hari.
 
-### D. Kiosk, IoT, Pencarian, Impor Excel, Pelaporan Berjenjang, & Validasi SPM Ter-Masking
-1. **Kiosk Antrean Pasien:** Rute `/kiosk-mandiri` (Chromium `--kiosk-printing`/PWA) di laptop/tablet Puskesmas sebagai pengganti mesin antrean konvensional:
-   - Input via **Scan Barcode Kartu BPJS / QR IKD** atau ketik NIK, dengan penyamaran nama di layar konfirmasi (UU PDP).
-   - **Pasien Lama** melewati **Filter Kegawatdaruratan (*Red Flag*)** -> prioritas merah IGD/PONED, lalu memilih keluhan lewat **Kartu Ikon Besar + Panduan Suara (TTS)** (ketik/suara opsional) dan **Matriks Triage Deterministik 5 Klaster**; **Pasien Baru / terkendala** otomatis diarahkan ke Loket khusus pendaftar baru.
-   - Otomatis validasi BPJS P-Care *real-time* (jika non-aktif/faskes luar kota, beri opsi daftar **Umum** atau ke **Loket**), sinkron **Antrol FKTP**, & cetak struk thermal; terhubung ke TV Ruang Tunggu dengan pemanggil suara otomatis (*Text-to-Speech*, tanpa pita warna P2M).
-2. **Integrasi Alat Kesehatan (IoT):** Pembacaan otomatis timbangan, tensimeter, termometer, & pulse oximeter via Web Bluetooth / Web Serial (`SIG GATT 0x1810/0x181D/0x1809/0x1822`) atau *local bridge*; pengadaan alat baru **wajib mensyaratkan protokol terbuka (Bluetooth SIG GATT / USB Serial terbuka)** agar tidak terkunci ke aplikasi *proprietary*; hasil hanya bersifat *auto-fill* (*Human-in-the-Loop*).
-3. **Pencarian Terpadu (`Ctrl+K`) & Sub-Pencarian Klinis:**
-   - **Global Command Palette (`Ctrl+K`):** Pencarian cepat menu (sesuai RBAC), tema, daftar Puskesmas/Desa, & bantuan `?` (DILARANG menampilkan pasien di search bar global).
-   - **Sub-Pencarian Spesifik (`pg_trgm`):** Master Pasien terkontrol, ICD-10/ICD-9-CM (sinonim awam + Top 20 Puskesmas), SDKI/SLKI/SIKI, dan Obat KFA/Lab LOINC (lengkap stok unit & ED/FEFO).
-4. **Impor Massal Excel (`excelize`):** Unggah rekapan hasil kegiatan luar gedung yang dikerjakan secara *offline* (Posyandu Lansia/Balita, Posbindu PTM, CKG Sekolah/Komunitas) menggunakan **Template Excel resmi** dari aplikasi. Wajib melewati layar **Pratinjau & Validasi (*Dry-Run*)** (baris Hijau = Valid, Kuning = Peringatan, Merah = Error), **anti-duplikasi `(patient_id, visited_at::date, facility_id, activity_type)`**, pencatatan sumber `excel_import` di `audit_logs`, lalu otomatis masuk pelayanan & antrean SATUSEHAT.
-5. **Harmonisasi 20 Formulir Permenkes 31/2019 (SIP) ke Integrasi Layanan Primer (ILP):**
-   - *Klaster 1 (Manajemen):* Form 1 (Data Dasar Tahunan: Sarpras USG, SDMK/SIP/STR, BLUD), Form 16 (LPLPO Gudang), Form 20 (Tahunan Program: Dana Desa UKBM & Kemitraan).
-   - *Klaster 2 (Ibu & Anak):* Form 4 (KIA/Gizi/Buku KIA), Form 5 (Imunisasi Lengkap Bayi/Baduta/WUS), Form 19 (Data Kelahiran), Form UKS & SDIDTK.
-   - *Klaster 3 (Dewasa & Lansia):* Form 7 (Pengendalian PTM, Posbindu, IVA-SADANIS), Form 8 (Perkesmas Home Care KM-I s.d. KM-IV), Form 9 (Kesjaor & Akupresur), Skrining Lansia Barthel Index ADL (Tingkat Kemandirian A/B/C).
-   - *Klaster 4 (P2M & Sanitasi / Promkes & Kesling):* **Form 2 (Laporan Bulanan Promosi Kesehatan)**, **Form 3 (Laporan Bulanan Kesehatan Lingkungan: Air Minum, Jamban, TPM, TTU)**, Form 6 (P2P Bulanan: TB, Kusta, DBD ABJ, Malaria, HIV, Sifilis, ISPA, Rabies), Form 17 (W2 SKDR Mingguan 21 Penyakit Potensi Wabah), dan Form 18 (W1 KLB 24 Jam).
-   - *Lintas Klaster (UGD/Ranap/Apotek/Lab):* Form 10 (Kunjungan, Rujukan, Ranap, Utilisasi Lab LOINC, POR Farmasi), Form 11 (LB1 Kesakitan Umum ICD-10 dengan **10 Interval Umur Baku**: *0–7 hr, 8–28 hr, 1–11 bln, 1–4 th, 5–9 th, 10–14 th, 15–19 th, 20–44 th, 45–59 th, >59 th*, terpilah Kasus Baru vs Lama dan L/P), Form 12 (Gejala), Form 13 (Gigi & Mulut), Form 14 (10 Besar Penyakit Terbanyak), Form 15 (Data Kematian).
-   - **Aturan Zero Reporting:** Pada ekspor resmi Excel dan PDF Form 1 s.d. 20, baris tanpa kasus tetap wajib dicetak lengkap dengan angka `0` atau `-` demi validitas audit epidemiologi Kemenkes (kecuali Form 14 yang memotong baris kosong sesuai peringkat). Di layar antarmuka web (UI), disediakan saklar *"Sembunyikan Baris Nol"* (aktif *default*) agar nakes nyaman membaca.
-6. **Standarisasi Modul PWS KIA (Formulir 1–4):**
-   - *Rumus Sasaran Baku:* Sasaran Bumil mengacu proyeksi Pusdatin per desa (KMK 920/2025); **Sasaran Bumil Risti = $20\% \times \text{Sasaran Bumil}$**.
-   - *Form 1 (Ante Natal Care):* K1 Murni vs K1 Akses, K1 & K5 Dokter + USG (TM1/TM3), K4, K6 Standar PMK 21/2021, ANC 8x, TTD Fe1 & Fe3, Faktor Risiko 4T (Muda, Tua, Dekat, Banyak), Skrining ANC 10T/12T standar terbaru KIA, dan status imunisasi Td (T1–T5, T2+).
-   - *Form 2 (Persalinan, Nifas, & BBL):* Sasaran Bulin, Persalinan Faskes (PF), Persalinan Nakes (PN), Penanganan Komplikasi (PK), Nifas Lengkap KF1–KF4, Vit A Nifas, Kunjungan Neonatal KN1 & KN Lengkap, Profilaksis BBL (Salep Mata, Vit K1, Hb0), dan **Sampel Skrining Hipotiroid Kongenital (SHK)**.
-   - *Form 3 (Kesehatan Bayi & Balita):* Sasaran Bayi/Balita, Kunjungan Bayi Lengkap, Imunisasi Dasar Lengkap (IDL) & Baduta, SDIDTK minimal 2x setahun, MTBS, Vit A balita (Februari & Agustus), SKDN, dan status gizi Z-Score WHO.
-   - *Form 4 (Pelayanan Kontrasepsi / KB):* Pasangan Usia Subur (PUS), KB Aktif (CPR), MKJP vs Non-MKJP, **KB Pasca Persalinan (KBPP)**, efek samping, dan *unmet need*.
-7. **Arsitektur Pelaporan Berjenjang & Tutup Buku Terkendali:**
-   - *Single Polymorphic Template:* 1 engine laporan dinamis di mana kolom pertama beradaptasi (*Titik Layanan di e-Pustu* $\rightarrow$ *Desa di Puskesmas* $\rightarrow$ *Puskesmas di A-Dinkes*).
-   - *Lapis 1 — Aliran Operasional Real-Time (`LIVE_DRAFT`):* Setiap input layanan langsung mengalir ke pantauan berjalan Dinkes tanpa tombol kirim harian.
-   - *Lapis 2 — Verifikasi Berjenjang (Tgl 1–5):* Tgl 1–3 penanggung jawab desa meninjau rekap gabungan desa (*pre-check* data offline tertunda) lalu menekan `Konfirmasi Selesai Bulan Ini`; Tgl 1–5 Kapus memantau Matriks Kesiapan Desa dan menekan `Tutup Buku & Sahkan Laporan Puskesmas` (`VERIFIED_ON_TIME`) paling lambat tgl 5 pukul 23:59 WIB.
-   - *Lapis 3 — Auto-Lock Safety Net & Blank Spot (> Tgl 5):* Tepat **tanggal 5 pukul 23:59 WIB**, background worker otomatis membekukan *snapshot* laporan faskes yang belum tutup buku dengan status **`AUTO_LOCKED_SYSTEM`**. Data tablet wilayah *blank spot* yang baru masuk pasca tanggal 5 tetap tersimpan di RME pasien dan dialokasikan sebagai **Addendum Pelaporan** tanpa mengubah arsip *snapshot* resmi (pembukaan kunci hanya oleh Admin `A-Dinkes` tercatat di `audit_logs`).
-8. **Modul Ekspor Bukti Validasi SPM Per Indikator (Permendagri 59/2021, PMK 6/2024, & UU PDP):**
-   - Petugas berwenang dapat menarik daftar layanan terfilter secara spesifik per **1 dari 12 Indikator SPM** lengkap dengan bukti tanggal kunjungan dan pemenuhan standar klinis (tanpa mencampur seluruh kunjungan umum dan tanpa membocorkan SOAP lengkap).
-   - **Auto-Masking & Pseudonimisasi Kasus Sensitif:** Untuk indikator **HIV/AIDS, ODGJ Berat, dan TB**, ekspor bukti verifikasi SPM **WAJIB** menyamarkan otomatis **Nama (`B*** S***`)** dan **NIK (`620301********04`)** dengan tanda bintang (`*`), membatasi alamat **hanya sampai tingkat Desa/Kelurahan & Kecamatan** (tanpa RT/RW, detail rumah, atau No. HP), serta menyertakan **Kode Unik Pseudonim Deterministik** (misal `SPM-HIV-7F2A9C`) agar verifikator/Inspektorat tetap dapat memvalidasi ketiadaan data ganda tanpa mengetahui identitas asli pasien.
-   - Untuk indikator non-sensitif, tersedia opsi tombol ekspor **Ter-Masking (`*`)** untuk verifikator eksternal/lintas OPD, sedangkan akses BNBA utuh di layar aplikasi hanya untuk PJ Program/Bidan wilayah terkait dan seluruh unduhan tercatat di `audit_logs` (`EXPORT_SPM_EVIDENCE`).
+### D. Farmasi, Hierarki KFA, Presisi Dosis, & Tarif Retribusi Temporal
+- **Hierarki KFA:** `BZA` (91xxxxxx) -> `POV` (92xxxxxx) -> `POA` (93xxxxxx) -> `POAK`. `Medication.code` hanya boleh **POV atau POA** (kode BZA ditolak). POA pada dispense turunan POV pada resep.
+- **Obat Racikan & Pembulatan Deterministik (Anti-Float):** Tiap bahan ditulis sebagai `Medication.ingredient`. Narkotika **tidak dibulatkan**. Non-narkotika dibulatkan ke atas hanya pada kolom *numerator* dispense, sedangkan **pemotongan stok memakai nilai asli** (mis. 7,5 tab). Obat bersisa (sirup/suntik) wajib catatan dokter *"dihabiskan atau tidak"*.
+- **Operasional Lengkap & Keselamatan Dosis Anak:** FEFO + row-level lock, peringatan alergi lintas kelas, **Peringatan Dosis Anak Otomatis Berbasis Berat Badan (*Non-Blokir*, `mg/kgBB`)** yang menarik berat badan dari antropometri kunjungan hari itu untuk memberi peringatan halus bila dosis melebihi rentang aman tanpa mengunci dokter, status **Obat Kosong / Tebus Luar**, **Retur Obat Ranap**, & **Tarif Retribusi Temporal** (`effective_from`–`effective_to` + *snapshot* nominal di tiap tagihan).
 
-### E. Portal Publik, Peta Drill-Down Wilayah QGIS, & Gerbang Masuk Petugas (*Split-Screen Login*)
-1. **Halaman Depan Publik (`rme-puskesmas.kapuaskab.go.id`) + Peta Interaktif 2 Tingkat:**
-   - Dapat diakses masyarakat umum tanpa login untuk melihat **informasi publik non-sensitif**: persentase capaian SPM kabupaten, jadwal & info layanan 26 Puskesmas/Posyandu, tarif retribusi resmi, serta fitur **Cek Keaslian QR Code** surat keterangan/hasil lab. Dilarang keras menampilkan identitas pasien atau kasus penyakit individu.
-   - **Peta Wilayah *Drill-Down* 2 Tingkat (Ringan & Fokus):**
-     * *Tingkat 1 (Peta Induk Kabupaten):* Memakai peta SVG ekspor QGIS 17 Kecamatan berwarna lokal (`viewBox` presisi `740 310 730 1860`, tanpa kotak putih A4, `pointer-events: none` pada label teks, tooltip nama kecamatan).
-     * *Tingkat 2 (Peta Terisolasi per Kecamatan via HTMX):* Mengklik salah satu kecamatan (`/public/kecamatan/{kode_kec}`) langsung mengganti kanvas menjadi **HANYA peta kecamatan terpilih** beserta pin lokasi Puskesmas & Pustu/UPKDK di dalamnya serta tombol `« Kembali ke Peta Kabupaten` (disertai fallback daftar interaktif jika peta kecamatan belum diunggah).
-     * *Kartu Profil & 4 Tab Akuntabilitas Publik Puskesmas:* Mengklik pin Puskesmas (`/public/puskesmas/{id}`) menampilkan profil unit (Nama, Kode, Jenis Ranap/Non-Ranap/PONED, Alamat, Jam Pelayanan, Wilayah Kerja desa binaan, tautan **"Petunjuk Arah (Google Maps)"** gratis) serta **4 Tab Capaian Publik dari tabel *cache pre-computed***: 12 Indikator SPM, Kinerja PKP (`e-PKP`), Mutu (`SIMUTU`), dan Ringkasan Realisasi Anggaran Makro (`e-BLUD`/BOK — bebas rincian jaspel/gaji individu).
-     * *Mode Peta Jalan (OpenStreetMap + Leaflet):* Dimuat secara *lazy-load* hanya saat tab peta jalan diklik.
-2. **Menu Masuk Petugas (Pojok Kanan Atas Header + Taskbar Dock ala macOS):**
-   - Tombol **`Masuk Petugas ▾`** dan *Taskbar Dock* cepat menyediakan pilihan portal: **RME Puskesmas**, **Pustu/UPKDK**, **e-Posyandu**, **GFK**, **Labkesda/Labkesmas**, dan **Admin Dinkes (`A-Dinkes`)** *(akses `A-Dinkes` dibatasi jaringan/VPN kantor + TOTP)*.
-3. **Layar Login Terbagi 2 (*Split-Screen*) per Portal:**
-   - **Sisi Kiri:** Sapaan unit kerja (*"Selamat Datang Kembali, Puskesmas A"* via *Trusted Device* / sub-URL), latar warna medis menenangkan, serta ilustrasi vektor SVG kesehatan (stetoskop, ambulans, rekam medis, lambang Puskesmas & Pemkab Kapuas; menyusut di layar HP).
-   - **Sisi Kanan:** Kartu login berbingkai rapi dengan tombol ikon mata (*show/hide password*). Tombol login awal berwarna Teal/Amber lembut (dilarang merah awal); saat memproses, **bingkai berpendar CSS (`conic-gradient`)** mengelilingi kotak login; saat berhasil, **tombol berubah menjadi hijau dengan tanda centang (`✓`)** dan **pendaran berhenti menyala hijau stabil (`0.4–0.6s`)** sebelum masuk dashboard; jika gagal, berhenti merah.
+### E. Interoperabilitas Non-Blokir, Pencarian, & Impor Excel
+1. **Transactional Outbox + Pre-Flight Check Non-Blokir:**
+   - Lencana mikro halus (`SS`/`JKN`) ber-tooltip di samping kolom pemetaan (dilarang warna bahaya merah).
+   - **Local Pre-Flight Check (< 10 ms)** sebelum `SIGNED` menampilkan *Soft Warning* HTMX (`[Lengkapi Sekarang]` / `[Tetap Selesaikan]`) tanpa memblokir dokter.
+   - Error `5xx`/timeout di-retry senyap (*exponential backoff*); error `4xx` berulang masuk `DEAD_LETTER` -> notifikasi Admin Puskesmas (+ tombol `Perbaiki & Kirim Ulang`) & Panel Sync Monitoring `A-Dinkes`.
+   - **Proteksi Teks Bebas Sensitif:** Kosongkan atau ganti dengan teks generik baku kolom `dischargeDisposition.text` (`Pulang.Kondisi`/`Pulang.Kontrol`) untuk kunjungan yang diagnosisnya ditahan agar tidak bocor ke SATUSEHAT.
+2. **Pencarian Terpadu (`Ctrl+K`) & Sub-Pencarian Klinis:** `Ctrl+K` hanya mengindeks menu RBAC, tema, fasilitas/wilayah, & bantuan `?` (dilarang menampilkan pasien). Sub-pencarian `pg_trgm` untuk Pasien, ICD-10/ICD-9-CM (sinonim + Top 20 Puskesmas), SDKI/SLKI/SIKI, & Obat KFA/Lab LOINC.
+3. **Impor Massal Excel (`excelize/v2`):** Template resmi `<= 5 MB`, cek *magic bytes* OOXML/ZIP, pratinjau *dry-run* (Hijau/Kuning/Merah), anti-duplikasi `(patient_id, visited_at::date, facility_id, activity_type)`, hapus file temp, & catat `excel_import` di `audit_logs`.
 
-### F. Portal Pasien Mandiri — Buku KIA & Buku Lansia Digital (Akses Publik Ibu Hamil & Lansia)
-1. **Dasar & Tujuan:** Memenuhi hak akses pasien atas informasi rekam medis dirinya (UU 17/2023 Pasal 276 huruf e & Pasal 296; UU PDP Pasal 7 & Pasal 32) bagi ibu hamil dan lansia di Kab. Kapuas yang tidak menggunakan aplikasi *SATUSEHAT Mobile*.
-2. **Arsitektur *Read-Only*:** Modul `patient_portal` di dalam repositori `rme-kapuas-app` (layout `patient_portal.html`; pengganti `web-kesehatan-lansia` / Portal KIA & Lansia) membaca secara *read-only* dari database inti RME (tanpa input ganda oleh nakes).
-3. **Keamanan Login 3 Faktor & Kode Berganti Tiap Kunjungan:**
-   - Ibu hamil/lansia (atau wali resmi) masuk memakai **`NIK` + `Tanggal Lahir` + `Kode Akses Acak 8–10 Karakter Alfanumerik`** yang di-hash Argon2id dan diberikan saat selesai pelayanan (tercetak di struk/tiket pulang atau via WA *opt-in*).
-   - Setiap kali pasien berkunjung baru, **kode akses lama otomatis hangus** dan diterbitkan kode baru (TTL maksimal 6 bulan). Dilindungi *rate limiter*, blokir 5x gagal, pesan error netral (anti-enumerasi NIK), dan *idle timeout* 15 menit.
-4. **Batasan Konten (UU PDP Pasal 33):** Menampilkan ringkasan **Buku KIA** (TTV, BB/Z-Score, HB, jadwal ANC/imunisasi, KIE) & **Buku Lansia** (tensi, gula darah, kolesterol, IMT, jadwal kontrol, obat rutin). Hasil lab sangat sensitif (seperti HIV reaktif atau psikiatri risiko tinggi) otomatis ditahan dan diarahkan untuk konsultasi tatap muka dengan dokter.
+### F. Pelaporan Wajib (20 Form SIP, PWS KIA 1–4, Kalkulator Sasaran, Tutup Buku Auto-Lock Tgl 5, & Internal API)
+1. **Harmonisasi 20 Formulir Permenkes 31/2019 (SIP) ke ILP:**
+   - *Klaster 1:* Form 1 (Data Dasar Tahunan), Form 16 (LPLPO), Form 20 (Tahunan Program).
+   - *Klaster 2:* Form 4 (KIA/Gizi/Buku KIA), Form 5 (Imunisasi Lengkap), Form 19 (Data Kelahiran), UKS & SDIDTK.
+   - *Klaster 3:* Form 7 (PTM/Posbindu/IVA-SADANIS), Form 8 (Perkesmas KM-I s.d. KM-IV), Form 9 (Kesjaor & Akupresur), Skrining Lansia Barthel Index.
+   - *Klaster 4:* Form 2 (Promkes), Form 3 (Kesling: Air Minum, Jamban, TPM, TTU), Form 6 (P2P Bulanan: TB, Kusta, DBD ABJ, Malaria, HIV, Sifilis, ISPA, Rabies), Form 17 (W2 SKDR Mingguan 21 Penyakit), Form 18 (W1 KLB 24 Jam).
+   - *Lintas Klaster:* Form 10 (Kunjungan, Rujukan, Ranap, Lab LOINC, POR Farmasi), **Form 11 (LB-1 Kesakitan Umum: 10 interval umur baku *0–7 hr, 8–28 hr, 1–11 bln, 1–4 th, 5–9 th, 10–14 th, 15–19 th, 20–44 th, 45–59 th, >59 th*, Baru vs Lama, L/P, pola psikotik `F20-29#` berversi)**, Form 12 (Gejala), Form 13 (Gigi & Mulut), Form 14 (10 Besar Penyakit), Form 15 (Data Kematian).
+   - **Filter Blok `Z00–Z99`:** Dikecualikan mutlak dari Form 11 (LB-1) & Form 14, namun **tidak** mempengaruhi capaian layanan/PWS (ANC `Z34`, KB, Imunisasi, CKG tetap terhitung).
+   - **Zero Reporting & Sel Kecil:** Angka `0` tetap utuh pada ekspor resmi Form 1–20 (kecuali Form 14); layar UI boleh memiliki saklar *"Sembunyikan Baris Nol"*. Laporan resmi internal PMK 31/2019 menampilkan **angka asli** (proteksi lewat RBAC + audit); penyamaran angka kecil (`< 5`) hanya untuk publik/eksternal.
+2. **Standarisasi PWS KIA (Formulir 1–4):**
+   - *Form 1 (ANC):* K1 Murni vs Akses, K1 & K5 Dokter + USG (TM1/TM3), K4, K6 PMK 21/2021, ANC 8x, Fe1 & Fe3, 4T, ANC 10T/12T, Td (T1–T5, T2+).
+   - *Form 2 (Persalinan/Nifas/BBL):* Bulin, PF, PN, PK, KF1–KF4, Vit A Nifas, KN1 & KN Lengkap, Salep Mata/Vit K1/Hb0, & **SHK**.
+   - *Form 3 (Bayi & Balita):* Kunjungan Bayi Lengkap, IDL & Baduta, SDIDTK 2x/th, MTBS, Vit A (Feb/Agt), SKDN, Z-Score WHO.
+   - *Form 4 (KB):* PUS, CPR, MKJP vs Non-MKJP, **KBPP**, efek samping, *unmet need*.
+3. **Kalkulator Target Sasaran Desa 3 Lapis (Berversi di `A-Dinkes` — Tetap di SIKDA-RME untuk PWS/SPM/API `e-PKP`):**
+   - *Lapis 1 (KMK 920/2025):* Distribusi proporsional 443.277 jiwa ke 231 desa aktif.
+   - *Lapis 2 (Rumus Proyeksi Mikro Berbasis Penduduk Desa `P` & CBR Kabupaten — Dilarang Hardcode):* Bayi = `CBR x P`; Bumil = `1,1 x CBR x P` (Bumil Risti = `20% x Bumil`); Bulin/Nifas = `1,05 x CBR x P`; Neonatus Risti = `15%–20% x Bayi`; kelompok usia lain dari rasio demografi resmi.
+   - *Lapis 3 (Rekonsiliasi Riil):* Membandingkan proyeksi resmi vs data riil `e-Posyandu` (tanda peringatan bila selisih `> ±15%`).
+4. **Pelaporan Berjenjang & Auto-Lock Tanggal 5:** *Single Polymorphic Aggregation* (*Titik Layanan* -> *Desa* -> *Puskesmas*). `LIVE_DRAFT` -> konfirmasi desa (tgl 1–3) -> pengesahan Kapus `VERIFIED_ON_TIME` (tgl 1–5) -> **Auto-Lock otomatis tanggal 5 pukul 23:59 WIB (`AUTO_LOCKED_SYSTEM`)**. Data *blank spot* pasca tgl 5 masuk RME & **Addendum Pelaporan** tanpa mengubah *snapshot* resmi.
+5. **Katalog Indikator & Internal REST API ke `e-PKP` & `e-BLUD`:**
+   - `indicator_catalog` mengadopsi kode indikator `e-PKP` (impor *dry-run*, menolak kode ganda). Kontrak API `e-PKP`: `{indicator_code, facility_id, period, numerator, denominator, scope}` (agregat non-identitas, *upsert* idempoten).
+   - Kontrak API `e-BLUD`: hanya agregat jumlah uang masuk per Puskesmas, tanggal, shift, jenis penerimaan (tanpa identitas pasien & tanpa obat).
 
-### G. Interoperabilitas Eksternal & Ekosistem Manajemen Dinkes
-1. **Gerbang BPJS Kesehatan:** **P-Care BPJS**, **Antrol FKTP / Mobile JKN**, **i-Care JKN**, serta **Rekap Klaim Non-Kapitasi BPJS**.
-2. **Gerbang Kemenkes (SATUSEHAT Single Gateway):** Master Data, Rawat Jalan, IGD, PONED, Farmasi, Lab, Imunisasi, Gigi, **CKG (*Single Entry* ASIK/SSI)**, serta integrasi program **SITB (TB)**, **SIHA (HIV)**, **SIMKESWA (Jiwa)**, **E-SISMAL (Malaria)**, **SIGIZI/ASIK**, **SSL-SMILE**, dan **SATUSEHAT Rujukan / SISRUTE** (+ cadangan Export Excel masa transisi).
-3. **Integrasi Adminduk & RSUD:**
-   - **SIAK Terpusat (KK, Akta Kelahiran, & KIA Otomatis):** Data kelahiran dari PONED/KIA dikirim lewat jalur resmi **SATUSEHAT–SIAK** dan/atau modul **SKL Digital (PKS Disdukcapil Kapuas / 3-in-1)**; setelah verifikasi & TTE Dukcapil, dokumen dikirim ke email orang tua atau siap cetak di Puskesmas.
-   - **SIMRS Khanza RSUD:** Lewat **SATUSEHAT & SATUSEHAT Rujukan (PMK 16/2024)** + **REST API Middleware *read-only*** di server Khanza (dilarang *direct MySQL connection*) untuk rujuk balik (PRB), persalinan/PWS KIA, info bed & jadwal poli, dan setoran kasus SPM/TB/PTM warga Kapuas.
-4. **Integrasi Internal Dinkes, Keuangan, & Layanan Tambahan:**
-   - **`e-PKP`** & **`SIMUTU`** (tarik capaian UKP/UKM & INM waktu tunggu otomatis).
-   - **`e-BLUD`:** Jurnal pendapatan retribusi/QRIS & pemakaian obat (2 arah), hitung Jaspel, serta **AI Asisten TOR/KAK (`.docx`) & RAB (`.xlsx`)** di mana **angka harga & perkalian wajib dihitung deterministik oleh Go dari Database Master SSH/SBU Kab. Kapuas & SIPD** (AI hanya menyusun narasi & rekomendasi pos item), lalu mengalir ke **ST/SPPD & Kuitansi (PDF)**.
-   - **QRIS Bank Kalteng:** QRIS Statis (Fase 1) -> QRIS Dinamis via SNAP BI / *Host-to-Host* + Webhook `LUNAS` (Fase 2).
-   - **`SatuData`:** Tarik agregat statistik non-identitas terjadwal.
-   - **Layanan Tambahan (Fase Lanjutan):** Notifikasi WhatsApp, Persetujuan pasien (wa_opt_in) beserta nomor HP aktif mulai dikumpulkan di loket pendaftaran sejak Fase 1 agar saat Fase 2 diaktifkan, sistem pengingat dapat langsung berjalan (wajib `wa_opt_in`, *Quiet Hours* `08.00–17.00 WIB`, tanpa sebut penyakit sensitif, & otomatis dibatalkan jika pasien sudah kontrol lebih awal, resep batal, atau berstatus **meninggal dunia**), Portal Pelaporan Ringan Fasyankes Swasta, & Portal Publik lanjutan.
-
----
-
-## 5. Modul Cetak Terpusat & Master Template Baku
-
-1. **Prinsip Cetak Kontekstual & Terpusat:**
-   - Tombol cetak **melekat pada aksi/layanan** di setiap modul, bukan menu global.
-   - Template cetak dikelola terpusat di repositori (`templates/typst/` dan `templates/thermal/`) dengan nomor versi — BUKAN template bebas per Puskesmas; kop/logo dinamis per unit lewat context Typst.
-2. **Katalog Template Baku:**
-   - *Thermal:* Etiket Obat, Label Pasien/Barcode RM, Tiket Antrean, **Tiket Kode Akses Portal KIA/Lansia**.
+### G. Modul Cetak Terpusat, Tanda Tangan, & Verifikasi QR 2-Lapis
+1. **Prinsip Cetak Terpusat:** Tombol cetak melekat di aksi layanan; katalog template baku di `templates/typst/` & `templates/thermal/` (kop/logo dinamis per faskes, bukan template bebas per Puskesmas).
+   - *Thermal:* Etiket Obat, Label Pasien/Barcode RM, Tiket Antrean, Tiket Kode Akses Portal KIA/Lansia (Fase 2).
    - *Struk/Kwitansi:* Struk Kasir Retribusi (Thermal) + Kwitansi Resmi Ber-QR (PDF).
-   - *Full Page A4 (Typst PDF ber-QR):* Surat Keterangan Sakit/Sehat/Kirkes/Berobat/SKBN/Buta Warna/Kematian, Sertifikat Catin, Rujukan BPJS/Manual, Informed Consent/Refusal, Resume Medis, Hasil Lab, SKL, Partograf WHO, Rapor CKG, **Bundel Paket Klaim Non-Kapitasi BPJS**, **Rekap Bukti e-Kinerja Pegawai**, & **Laporan Bukti Validasi SPM Ter-Masking**.
+   - *A4 Typst ber-QR:* Surat Keterangan (Sakit/Sehat/Kirkes/Berobat/SKBN/Buta Warna/Kematian), Sertifikat Catin, Rujukan BPJS/Manual, Informed Consent/Refusal, Resume Medis, Hasil Lab/Labkesda, SKL, Partograf WHO, Rapor CKG, Bundel Paket Klaim Non-Kapitasi BPJS, SBBK GFK, Bukti Validasi SPM Ter-Masking (Fase 1), & Rekap Bukti e-Kinerja (Fase 2).
+2. **Tanda Tangan Nakes & Verifikasi QR 2-Lapis:**
+   - Nakes/Kapus menandatangani via akun + **PIN Transaksi 6 digit** (Argon2id) + `Provenance.signature` -> QR Code unik (spesimen TTD opsional hanya tercetak bila disahkan PIN). Registri QR disimpan **permanen di PostgreSQL**.
+   - **Cek QR Publik (`/public/verify-qr/{uuid}`):** *Lapis 1 (Publik)* hanya menampilkan validitas, nomor surat, faskes, penandatangan, & `nama` pasien ter-masking (`B*** S***`); *Lapis 2 (Terotorisasi)* butuh 4–6 digit kode verifikasi fisik atau tanggal lahir. Hasil sensitif ditahan total.
+
+### H. Portal Publik & Peta SVG QGIS 2 Tingkat — Dua Wajah, Satu Aset (Fitur Unggulan Fase 1)
+1. **Keunggulan Peta SVG QGIS Lokal (*Zero-Tile, Offline-Ready, < 80 KB*):**
+   - Menggunakan aset vektor murni lokal hasil `cmd/geoprep` di `static/maps/` (`viewBox="740 310 730 1860"`, tanpa kotak putih A4, disederhanakan poligonnya agar `< 80 KB`, `data-kode-kec` Kemendagri resmi, `pointer-events: none` pada label, adaptif Light/Dark Mode, tanpa biaya API peta eksternal, dan tetap secepat kilat di jaringan 3G pedalaman).
+2. **Wajah 1 — Portal Publik (`rme-puskesmas.kapuaskab.go.id`):**
+   - Header memuat tombol **`Masuk Petugas ▾`** di pojok kanan atas, **Taskbar Dock ala macOS**, pencarian cepat kecamatan/Puskesmas, serta Cek QR Surat.
+   - **Navigasi 2 Tingkat Interaktif via HTMX:** *Tingkat 1* menampilkan peta 17 kecamatan Kab. Kapuas dengan *hover glow* & *tooltip* halus; *Tingkat 2 (Drill-Down)* mengklik kecamatan mengganti kanvas secara mulus menjadi hanya peta kecamatan terpilih + tombol `« Semua Kecamatan` + pin Puskesmas/Pustu (membedakan ikon **14 Rawat Inap / Jaga 24 Jam** vs **12 Non-Rawat Inap** + lencana karakteristik wilayah KMK 1206/2026). Mengklik pin membuka **Slide-Over Drawer** profil faskes, jam pelayanan, daftar klaster, & tautan arah gratis Google Maps (`?q={lat},{lon}`). Tanpa data pasien atau kasus sensitif.
+3. **Wajah 2 — Peta Choropleth Hidup di Dashboard `A-Dinkes` (Internal):**
+   - Memakai file SVG 17 kecamatan yang **sama persis** (cukup mengubah warna `fill` per `<path>` dari Go/HTMX tanpa library GIS berat) dilengkapi saklar layer: **Rapor 12 Indikator SPM Kabupaten**, **Status Tutup Buku Tgl 5** (Hijau/Kuning/Merah), **Peringatan Dini SKDR/W2**, **Radar Stok Kritis Obat**, & **Capaian PWS KIA** — 1 klik kecamatan langsung memfilter tabel/KPI di sebelahnya.
+
+### I. Rapor 12 Indikator SPM Bidang Kesehatan — Dashboard & *By Name By Address* (BNBA) di Puskesmas & `A-Dinkes` (Fase 1 — PMK 6/2024 & Permendagri 59/2021)
+1. **Cakupan Penuh 12 Indikator SPM (Rapor Wajib Kabupaten):**
+   - Meliputi: **(1) Ibu Hamil, (2) Ibu Bersalin, (3) Bayi Baru Lahir, (4) Balita, (5) Usia Pendidikan Dasar, (6) Usia Produktif, (7) Usia Lanjut, (8) Penderita Hipertensi, (9) Penderita Diabetes Melitus, (10) ODGJ Berat, (11) Terduga/Penderita TB, dan (12) Orang dengan Risiko Terinfeksi HIV** — ditarik otomatis dari data klinis 5 Klaster & dibandingkan terhadap target sasaran berversi KMK 920/2025.
+2. **Tampilan & Penarikan BNBA di Workspace Puskesmas (`facility_id` Sendiri):**
+   - Petugas berwenang Puskesmas (`kapus`, `pj_klaster`, `koordinator_program` terkait) dapat memantau capaian 12 indikator unitnya serta membuka/menarik daftar **By Name By Address (BNBA)** per indikator untuk wilayah kerjanya sendiri (status terpenuhi vs belum lengkap standar layanan, tanggal layanan terakhir, & tindak lanjut sasaran). Peran non-klinis (`loket_kasir`, `gfk`, `kader_posyandu`) tetap dilarang mengakses BNBA klinis.
+3. **Tampilan Rapor & BNBA Terkendali di Workspace `A-Dinkes` (Lintas 26 Puskesmas):**
+   - **Dashboard Rapor Kabupaten:** Menampilkan agregat 12 indikator per Puskesmas/Kecamatan/Kabupaten (terhubung ke **Peta Choropleth SVG QGIS**) secara *real-time* dan berdasar *snapshot* tutup buku.
+   - **Akses BNBA Internal `A-Dinkes`:**
+     - *9 Indikator Non-Sensitif (Bumil, Bulin, BBL, Balita, Usia Dikdas, Produktif, Lansia, Hipertensi, DM):* Dapat ditarik BNBA-nya oleh `dinkes_bidang` berwenang (+ wajib TOTP, `audit_logs` *fail-closed*, & watermark ekspor) untuk verifikasi capaian kabupaten.
+     - *3 Indikator Sensitif (HIV/AIDS, ODGJ Berat, TB):* Akses BNBA penuh internal hanya bagi `dinkes_bidang` pemegang **SK resmi Kadinkes** pada program terkait (+ wajib TOTP, `audit_logs` *fail-closed*, & watermark ekspor).
+4. **Ekspor Bukti Validasi SPM ke Pihak Eksternal (Tim SPM Pemda / Inspektorat / BPK / e-SPM):**
+   - Filter spesifik 1 dari 12 indikator (hanya kolom bukti tanggal & pemenuhan standar layanan SPM, tanpa membocorkan SOAP/resep lengkap).
+   - Untuk **HIV/AIDS, ODGJ Berat, dan TB**, wajib **Auto-Masking**: `nama` (`B*** S***`), `nik` (`620301********04`), alamat maksimal tingkat desa/kecamatan (tanpa jalan/RT/RW/HP), serta `pseudonym_id` deterministik 48-bit (`SPM-<IND>-v1-<12 hex>`) memakai kunci terpisah **`SPM_PSEUDONYM_KEY`** (rotasi per tahun anggaran), persetujuan 2 pihak (*four-eyes*), watermark, & tercatat di `audit_logs` (`EXPORT_SPM_EVIDENCE`).
 
 ---
 
-## 6. Keamanan, Desain UI, Wilayah Sulit Akses, Migrasi, & Optimalisasi 25 Tahun
+## 5. Fitur Dibekukan & Pengembangan Susulan (Fase 2 — Spesifikasi Utuh)
+
+*(Seluruh spesifikasi di bawah tetap dijaga utuh; tidak menjadi penghambat Go-Live 12 bulan penggantian vendor lama, namun skema DB dasarnya disiapkan sejak Fase 1).*
+
+### 5.1 Fitur Sudah Terbangun Cukup Jauh di Repo (BEKUKAN — Jangan Dibuang, Jangan Ditambah di Fase 1)
+1. **Brankas Arsip (`brankas_dokumen`, ~85% di repo):** Dipertahankan khusus untuk arsip `laporan_terkunci` & dokumen resmi Dinkes dengan *Document Scope* ketat (dilarang *shared account*). Tanpa brankas foto/daftar hadir lokmin per Puskesmas (sesuai Keputusan #14). Pembatalan kategori `umum` hanya oleh pengunggah/admin; berkas pra-migrasi `00051` hanya oleh admin; `laporan_terkunci` khusus admin.
+2. **TV Ruang Tunggu (`/rme/loket/tv`, ~70% di repo):** Polling 10 detik, tanpa pita warna/nama poli P2M sensitif. Dipertahankan apa adanya sebagai fitur opsional; uji perangkat keras & TTS penuh masuk Fase 2.
+3. **Paket Inti `kinerja` (e-Kinerja Mandiri, ~35–40% di repo):** Paket inti dibiarkan di repo; pembukaan rute & UI ditunda ke Fase 2 agar fokus penuh pada Go-Live klinis & Rapor SPM.
+
+### 5.2 Fitur Ditunda Penuh ke Fase 2 (Spesifikasi Lengkap Tetap Terjaga)
+1. **Anjungan Kiosk Mandiri (`/kiosk-mandiri`):** Chromium `--kiosk-printing`/PWA; input scan barcode BPJS/QR IKD/NIK dengan penyamaran nama (UU PDP); pasien lama lewat **Filter Kegawatdaruratan (*Red Flag*)** -> **Matriks Triage Deterministik 5 Klaster** (dilarang *generative AI*) + kartu ikon besar + TTS; pasien baru diarahkan ke Loket; validasi PCare & sinkron Antrol FKTP.
+2. **Integrasi Alat Kesehatan (IoT):** Web Bluetooth / Web Serial (`SIG GATT 0x1810/0x181D/0x1809/0x1822`) hanya sebagai *auto-fill* (*Human-in-the-Loop*, dilarang auto-commit); pengadaan alat baru mensyaratkan protokol terbuka (catatan: Safari iOS tidak mendukung Web Bluetooth).
+3. **Tanda Tangan Pasien Layar Sentuh / Pen-Pad:** Diambil *per-encounter* (dilarang menempelkan TTD lama otomatis), hapus payload sementara pasca PDF final. (Fase 1 memakai cetak PDF + tanda tangan basah).
+4. **Portal Pasien Mandiri — Buku KIA & Buku Lansia Digital:** Modul `patient_portal` (layout `patient_portal.html`, subdomain & koneksi DB *read-only* terpisah). Login **3 faktor cocok sekaligus (`NIK + Tanggal Lahir + Kode Akses acak 8–10 karakter alfanumerik`)** di-hash Argon2id, otomatis hangus saat kunjungan baru (TTL maks 6 bln), pesan gagal netral (anti-enumerasi NIK), *idle timeout* 15 menit. Lansia: huruf isi >= 18 px, target sentuh >= 48 px, kontras tinggi, dukungan suara, & 8 tanda bahaya Buku Lansia. Hasil sangat sensitif ditahan (Pasal 33 UU PDP).
+5. **Pengayaan Portal Publik (Tab Leaflet OSM *Lazy-Load* + 4 Tab Akuntabilitas Lintas Aplikasi):** Menambahkan tab kedua **OpenStreetMap + Leaflet (*lazy-load*)** di samping Peta SVG QGIS Fase 1 serta **4 Tab Transparansi Publik *cache pre-computed*** (SPM, PKP, Mutu, & Ringkasan Anggaran Makro tanpa gaji/jaspel individu).
+6. **PWS 4 Kuadran Mandiri Sampai Level Posyandu & *Action List* Tindak Lanjut Kader:**
+   - Karena **ASDK ILP** Kemenkes belum berjalan di Kab. Kapuas, SIKDA-RME membangun model PWS mandiri (dengan pemetaan ASDK dicadangkan di tabel berversi saat aktif) dan menyimpan **tabel ringkasan hasil** turunan yang diisi worker dari mesin `internal/reporting/` (bukan sumber data kedua).
+   - Master Posyandu (wilayah binaan RT/RW/dusun; sasaran belum terpetakan masuk kategori *"Belum terpetakan"*).
+   - 4 Kuadran (Baik Hijau, Kurang Kuning, Cukup Biru, Jelek/Waspada Merah) dari capaian kumulatif vs target kumulatif + tren bulan berjalan vs bulan lalu (profil musiman berversi; bulan pertama *"tren belum tersedia"*; sasaran di bawah minimal *"data terbatas"*). Kuadran resmi dari *snapshot* tutup buku.
+   - *Action List* BNBA *drop-out* berversi (ANC berdasar HPHT/trimester, Imunisasi sesuai jadwal, PTM default 30 hari, TB definisi mangkir). **Batas pandang `kader_posyandu`:** hanya nama, alamat, & tindakan generik (tanpa diagnosis/program sensitif); indikator TB/HIV/ODGJ berat dilarang terpilah sampai level Posyandu; data offline dibatasi kolom & kedaluwarsa + `audit_logs`. Peta GPS rumah kader wajib DPIA hukum terlebih dahulu.
+7. **e-Kinerja Mandiri Pegawai:** Ekspor rekap kinerja sendiri (`.xlsx`/`.pdf`) dari `audit_logs` & `encounters`, **dilarang mencantumkan NIK, Nama Lengkap Pasien, Alamat, atau Diagnosis sensitif** (cukup identitas nakes, tanggal/jam, jenis layanan, inisial/register ter-masking, & volume).
+8. **Notifikasi WhatsApp Otomatis:** Wajib `wa_opt_in == true` (dikumpulkan sejak Fase 1 di loket), *Quiet Hours* `08.00–17.00 WIB`, dilarang menyebut penyakit sensitif, dan otomatis dibatalkan bila pasien kontrol lebih awal, resep batal, atau berstatus meninggal dunia.
+9. **Integrasi Ekosistem Lanjutan & Edge PC:** Bridging **SIMRS Khanza RSUD** (SATUSEHAT + REST API Middleware *read-only*), **SATUSEHAT–SIAK / 3-in-1 Disdukcapil**, **QRIS Dinamis SNAP BI Bank Kalteng** (webhook `LUNAS`), **TTE BSrE**, **SSO Portal Satu Pintu** (`e-PKP`/`e-BLUD`/`SIMUTU`/`SatuData`), **Portal Pelaporan Ringan Fasyankes Swasta**, use case lanjutan Kemenkes (**SITB, SIHA, SIMKESWA, E-SISMAL, SIGIZI/ASIK, SSL-SMILE, DICOM/MWL**), & *Mini Edge Server* lokal PC (`modernc.org/sqlite`).
+
+---
+
+## 6. Keamanan Berlapis, Standar UI, Ketahanan Sinyal, Migrasi, & Optimalisasi 25 Tahun
 
 1. **Keamanan Berlapis (*Defense in Depth*):**
-   - Server **Linux** Diskominfosantik (anti-BSOD); Go tanpa `panic()` + `recover()` pada router & worker; SSR + HTMX (*Zero API Exposed di DevTools*, Cookie `HttpOnly/Secure/SameSite=Strict`, CSRF, Anti-IDOR).
-   - **Autentikasi Ramah Sinyal Lemah:** Argon2id; *Idle Timeout* 30 mnt (popup menit ke-28); *Trusted Device*; Captcha SVG lokal (3x gagal) + Lockout 5x gagal (15–30 mnt) + Honeypot + Rate Limiter; **TOTP Offline** wajib untuk `A-Dinkes`/Kapus/Admin/GFK atau perangkat baru; Passkey/WebAuthn; reset password tatap muka via Admin Puskesmas; pengingat ganti password 3–6 bulan; VPN/IP Whitelist Admin; Backup 3-2-1 + uji restore bulanan; VA/Pentest CSIRT/BSSN.
-2. **No Hard Delete & Retensi 25 Tahun:** Dilarang `DELETE`; gunakan status `cancelled`/`void`, Addendum, & *Soft-Merge*.
-3. **Standar Desain Visual, Tonal Elevation, & *Impeccable Polish*:**
-   - **Tonal Elevation:** Canvas `#F8FAFC`, Surface Kartu `#FFFFFF`, Sub-Surface `#F1F5F9`, border tipis `1px solid rgba(15, 23, 42, 0.08)`, Mode **Light / Campuran / Dark (`#0B1120` & `#111827`)**, font lokal `Plus Jakarta Sans` + `Roboto` + `Roboto Mono` (`tabular-nums`).
-   - **Anti-Pattern UI:** Dilarang gaya DaisyUI mentah tanpa kustomisasi border/padding, dilarang horizontal scrollbar di layar 1366px, maksimal 3 badge per baris tabel, Slide-Over Drawer kanan tanpa modal bertumpuk, *empty state* tenang & validasi form *inline*, serta sentuhan taktil CSS-only & Taskbar Dock macOS (tanpa `scale > 1` di baris tabel klinis).
-   - **Collapsible Navigation Rail & Live Badge:** Sidebar kiri dapat diciutkan menjadi jalur ikon vertikal ramping (`~64px`) lengkap dengan *badge* jumlah antrean/resep/lab *real-time* dan *tooltip* hover (status ciut/terbuka tersimpan di `localStorage` per pengguna).
-4. **Ketahanan Jaringan & *Change Management*:** SSR+HTMX hemat kuota; PWA *Offline-First* (`IndexedDB` di HP kader, opsi biner Go + `modernc.org/sqlite` di PC); Impor Excel `.xlsx`; Mode Input Susulan (*Backdate* terkontrol); opsi *Mini Edge Server* lokal + UPS; tombol `?` kontekstual (+ video YouTube `Unlisted` 2 menit), Changelog *"Apa yang Baru?"*, Mode Latihan (*Sandbox* pegawai), Tim Champion 26 Puskesmas, Helpdesk, UAT & *Load Testing*, serta **Paket Formulir Darurat Offline (*Downtime PDF Pack*)** yang tersimpan di cache browser masing-masing Puskesmas bersama **Halaman/Banner Status Layanan** apabila terjadi gangguan jaringan menuju server Diskominfosantik.
-5. **Strategi Migrasi (12 Bulan):** *Database dump* dari vendor lama sebelum *cut-off*; Auto-Fetch IHS Nakes; Pipeline Staging & Cleansing; **Tab *Read-Only Legacy Viewer*** demi kepatuhan retensi 25 tahun PMK 24/2022.
-6. **Optimalisasi & Pemeliharaan Berkala (Keberlanjutan 25 Tahun):**
-   - **Pemeliharaan Database Non-Stop:** Partisi tabel sejak migrasi awal (`audit_logs`, `encounters`, `outbox_jobs`) dipadukan dengan `REINDEX CONCURRENTLY` pada jam dini hari sehingga performa pencarian tetap di bawah target tanpa mengganggu layanan IGD/PONED 24 jam.
-   - ***Ephemeral Housekeeping* Terjadwal:** Pembersihan otomatis data sementara yang kadaluwarsa (sesi login, Captcha SVG, file *temp* impor Excel) serta pengarsipan *payload* antrean *outbox* yang telah sukses terkirim `> 90 hari` (**dilarang menghapus data rekam medis maupun `audit_logs`**).
-   - **Tata Kelola Operasional Rutin & Panel Kesehatan Sistem:** Pembersihan *Dead-Letter Queue* bridging setiap minggu, rekonsiliasi profil pasien darurat (*Soft-Merge*), penonaktifan otomatis/berkala akun nakes mutasi (`inactive`) atau SIP kedaluwarsa, audit latensi & kuota per triwulan, pemindaian keamanan `govulncheck` & *patch* server Linux bulanan, uji *restore* backup 3-2-1 bulanan, serta pemantauan terpusat lewat **Panel Kesehatan Sistem** di ruang kerja `A-Dinkes`.
+   - Server Linux Diskominfosantik; Go tanpa `panic()` + `recover()` di router & worker; Cookie `HttpOnly/Secure/SameSite=Strict`; HSTS produksi; middleware pemeriksaan `Origin`/`Sec-Fetch-Site` pada semua POST browser; Anti-IDOR.
+   - Argon2id; *Idle Timeout* 30 menit (popup menit ke-28); *Absolute Session Lifetime* configurable (default 12 jam, batas atas 24 jam untuk shift IGD/PONED); pencabutan sesi saat bidang berubah; *Trusted Device*; Captcha SVG lokal (3x gagal) + Lockout 5x gagal (15–30 menit, persisten di PostgreSQL) + Honeypot + Rate Limiter; **TOTP Offline** wajib (produksi *fail-closed*) untuk `A-Dinkes`/Kapus/Admin/GFK; Passkey/WebAuthn; kode pasang TOTP sekali pakai dari Tim IT; reset sandi tatap muka via Admin Puskesmas; pengingat ganti password **3–6 bulan**; VPN/IP Whitelist `A-Dinkes`; Backup 3-2-1 + uji *restore* bulanan; VA/Pentest CSIRT/BSSN.
+   - Staging terjangkau internet dilarang menampilkan sandi demo/PIN dan **dilarang berisi data pasien nyata** (wajib `/robots.txt` `Disallow: /`, `X-Robots-Tag: noindex, nofollow`, & pita *"LINGKUNGAN UJI COBA — DATA DUMMY"*).
+   - **Watermark & Batas Frekuensi Ekspor Data Individu:** Setiap ekspor Excel/PDF yang memuat data per orang (termasuk bukti SPM & BNBA berwenang) otomatis membubuhkan catatan/watermark *"Diekspor oleh [Nama/Peran] pada [Tanggal & Jam WIB] — Rahasia Medis"* serta menerapkan *rate limit* ekspor per jam guna mencegah dan melacak kebocoran data massal.
+2. **Standar Desain Visual (*Impeccable Polish* — Non-AI-Slop), Tema, & Loading Sinyal Lemah (Rujukan Prototipe `SIKDA-RME-Preview.html`):**
+   - **Tonal Elevation, Anti-AI-Slop, & Tema:** Estetika konsol klinis modern yang tenang, tajam, dan ringan (bebas hiasan generik AI seperti gradien pelangi, kartu KPI berlebihan, *drop shadow* tebal, atau ikon berulang dalam kotak warna-warni). Canvas `#F8FAFC`, Surface `#FFFFFF`, Sub-Surface `#F1F5F9`, satu aksen primer Kapuas Medical Teal (`#0F766E`/`#0D9488`), border tipis `1px solid rgba(15,23,42,0.08)`, Mode **Light** (default), **Campuran**, & **Dark** (`#0B1120` & `#111827`, dilarang `#000000`). Font lokal `Plus Jakarta Sans` + `Roboto` + `Roboto Mono` (`tabular-nums`). Karakter lokal kesehatan & Kab. Kapuas hadir elegan pada momen fokus (portal publik, layar login *split-screen*, kop cetak, & aksen warna sungai), tanpa mengganggu ketenangan ruang periksa. Cetak selalu hitam di atas putih.
+   - **Tata Letak, Komponen Terpusat, & Interaksi Instan:** Seluruh halaman SSR/HTMX menggunakan pustaka komponen partial terpusat (`templates/components/`) & token CSS bersama agar 163+ halaman seragam dan cepat (partial swap HTMX tanpa reload penuh). Bebas *horizontal scrollbar* di 1366px, maks 3 badge per baris tabel, Slide-Over Drawer kanan tanpa modal bertumpuk, *empty state* tenang + validasi form *inline*, sentuhan taktil ringan & *Collapsible Navigation Rail* (`~64px`), dilarang `scale > 1` pada baris tabel klinis/resep, tombol bantuan kontekstual `?` (+ video YouTube Unlisted 2 mnt), Changelog *"Apa yang Baru?"*, & Mode Latihan (*Sandbox*).
+   - **Layar Login *Split-Screen*:** Sisi kiri sapaan unit + ilustrasi SVG ringan bernuansa kesehatan & Kab. Kapuas (menyusut di HP); sisi kanan kartu login + ikon mata + animasi bingkai berpendar CSS (`conic-gradient`) -> hijau centang `0,4–0,6 dtk` saat sukses / merah saat gagal.
+   - **Standar Loading:** Skeleton berdimensi tetap (CLS = 0), jeda tampil 150–200 ms, timeout default 8 detik -> *"Koneksi lambat, masih mencoba…"* + tombol `Coba Lagi`. Dilarang spinner untuk memuat konten; aksi simpan memakai status teks (`Menyimpan…` -> `Tersimpan` / `Tersimpan di perangkat, menunggu sinyal`). Hormati `prefers-reduced-motion`.
+3. **Ketahanan Jaringan & *Change Management*:** SSR+HTMX hemat kuota, PWA `IndexedDB`, Impor Excel, Mode Input Susulan (*Backdate* terkontrol), Tim Champion 26 Puskesmas, Helpdesk, **Paket Formulir Darurat Offline (*Downtime PDF Pack*)** di cache browser + **Banner Status Layanan**.
+4. **Strategi Migrasi Vendor Lama (12 Bulan):** *Database dump* sebelum *cut-off* -> Auto-Fetch IHS Nakes -> Pipeline Staging & Cleansing -> **Tab *Read-Only Legacy Viewer*** (retensi 25 tahun PMK 24/2022).
+5. **Optimalisasi & Pemeliharaan Berkala (25 Tahun):** Partisi otomatis 3 bulan ke depan + `REINDEX CONCURRENTLY` dini hari; *Housekeeping Worker* membersihkan data *ephemeral* (sesi expired, Captcha, file temp Excel) & mengarsipkan payload `outbox_jobs` sukses `> 90 hari` (dilarang hapus RM atau `audit_logs`); rekonsiliasi DLQ mingguan, *Soft-Merge* pasien darurat, penonaktifan nakes mutasi, `govulncheck` & *patch* Linux bulanan, uji *restore* bulanan, dipantau lewat **Panel Kesehatan Sistem `A-Dinkes`**.
 
 ---
 
-## 7. Tahap Realisasi & Syarat Lulus Uji (*Go-Live Gate*)
+## 7. Tahap Realisasi & Syarat Mutlak *Go-Live Gate*
 
-* **FASE 0 (Bulan 1–3 — Percontohan / *Vertical Slice*):** Repo Go, CI (`gofmt`/`golangci-lint`/`go test -race`), skema DB berpartisi (`goose` + `sqlc`) & Pre-load Master Data Resmi (17 Kecamatan, 26 Puskesmas, 231 Desa aktif, 443.277 jiwa KMK 920/2025), **Portal Publik + Peta Drill-Down SVG QGIS + Split-Screen Login**, alur *end-to-end* 1 Puskesmas percontohan.
-* **FASE 1 (Bulan 4–12 — Skala Penuh 26 Puskesmas):**
-  1. * **FASE 1A (Bulan 4–9 — *Mandatory Cut-Over* Menggantikan Vendor Lama):**
-    Full 6 workspace + *Collapsible Icon Rail*, Rawat Jalan 4 Mode (Sakit, Sehat, CKG, Lainnya), IGD/Ranap/PONED (6 Tab + SHK + Klaim BPJS), Farmasi (POR Guardrail)/GFK/Lab/Labkesda, `e-Pustu`/`e-Posyandu` + Impor Excel *Dry-Run*, Pelaporan Wajib & PWS KIA 1–4 + Auto-Lock Tgl 5, SATUSEHAT + P-Care/Antrol, QRIS Statis Bank Kalteng, & Migrasi Data 25 Tahun (*Legacy Viewer*).
-  * **FASE 1B (Bulan 10–12 — Penguatan Lintas Program & *Go-Live Gate*):**
-    Kelengkapan penuh 20 Form SIP PMK 31/2019, Ekspor Validasi SPM *Auto-Masking*, Portal Pasien Mandiri KIA/Lansia, *e-Kinerja Mandiri*, Kiosk Chromium (`--kiosk-printing`), & IoT Bluetooth. *(Seluruh skema DB disiapkan di Fase 0/1A).*
-    **Syarat Lulus Uji (*Go-Live Gate*):** 100% arsip 25 tahun teramankan, *Shadow Run* paralel 2 minggu (Puskesmas perkotaan/Ranap + terpencil/Pustu), tingkat sukses *bridging* SATUSEHAT & P-Care **`≥ 98%`**, *Load Test* 26 Puskesmas serentak (`< 300 ms`), UAT Tim Champion, & lolos VA/Pentest sebelum memutus kontrak vendor lama.
-  2. **Pelaporan Wajib Otomatis & Berjenjang:** Mesin Agregasi **PWS KIA Form 1–4** (dengan rumus Bumil Risti $20\%$), **Harmonisasi 20 Form SIP PMK 31/2019** (termasuk LB-1 10 kelompok umur & aturan *Zero Reporting*), serta **Alur Verifikasi Berjenjang + Auto-Lock Tgl 5 pukul 23:59 WIB + Addendum *Blank Spot***.
-  3. **Ekspor Validasi SPM Auto-Masking**, **Portal Pasien KIA/Lansia**, **e-Kinerja Mandiri**, SATUSEHAT + BPJS P-Care/Antrol, QRIS Statis Bank Kalteng, migrasi vendor (*Read-Only Legacy Viewer*), UAT & *Load Testing* 26 Puskesmas serentak (`< 300 ms`), *Shadow Run* 2 minggu, & *Rollout*.
-* **FASE 2 (Pasca Go-Live Stabil):** Use case lanjutan SATUSEHAT (SITB/SIHA/Simkeswa/Sismal/Sigizi/SSL-SMILE/Rujukan), SATUSEHAT–SIAK / 3-in-1 Disdukcapil, SIMRS Khanza RSUD, SSO Portal Satu Pintu, `e-PKP`/`SIMUTU`/`SatuData`/`e-BLUD` (AI TOR/KAK + RAB deterministik SSH/SIPD), QRIS Dinamis Bank Kalteng, TTE BSrE, WA Notifikasi Quiet Hours (+ guardrail meninggal/batal), Portal Fasyankes Swasta, & Mini Edge Server.
-
----
-
-## 8. Addendum Kesiapan Produksi, Operasional Klinis, & Tata Kelola (Tambahan v3.5+)
-
-> Bagian ini ditambahkan tanpa mengubah atau mengurangi satu pun ketentuan pada Bagian 1–7 di atas.
-
-1. **Siklus Hidup Rekam Medis & Penguncian (*Encounter Sign & Lock*):**
-   - Setiap kunjungan memiliki status terkontrol (`IN_PROGRESS` $\rightarrow$ `SIGNED/LOCKED`). Pengisian RME ditargetkan selesai dan dikunci oleh DPJP/penanggung jawab maksimal 24 jam setelah pelayanan berakhir (mendukung KPI kelengkapan RME 24 jam).
-   - Setelah status `SIGNED/LOCKED`, catatan klinis inti tidak dapat diubah langsung; seluruh perbaikan wajib dicatat melalui mekanisme **Addendum (`medical_record_amendments`)** lengkap dengan timestamp, alasan koreksi, dan identitas pengubah.
-2. **Kelengkapan Operasional Farmasi, Alergi, & Tarif Temporal:**
-   - **Alur Farmasi Lengkap:** Mendukung peresepan **Obat Racikan (Puyer/Salep)** dengan konversi unit terkecil, status **Obat Kosong / Tebus Luar** agar antrean apotek tidak macet, serta **Retur Obat Rawat Inap** saat pasien pulang/meninggal agar sisa stok kembali tercatat akurat.
-   - **Peringatan Alergi Lintas Kelas:** e-Resep otomatis memeriksa riwayat alergi obat pada profil pasien dan memicu peringatan klinis sebelum resep disimpan.
-   - **Tarif Retribusi Temporal:** Master tarif retribusi daerah (Perda) dan paket layanan wajib mendukung masa berlaku tanggal (`effective_from`–`effective_to`) serta menyimpan *snapshot* nominal pada setiap tagihan agar laporan keuangan BLUD historis tetap akurat saat terjadi perubahan Perda tarif.
-3. **Konsul / Rujukan Internal Antar-Klaster & Manajemen Kematian Lintas Modul:**
-   - **Konsul Internal 1 Hari:** Pasien yang dirujuk antar-klaster atau antar-poli di dalam Puskesmas pada hari yang sama dicatat sebagai rujukan internal terhubung dalam satu episode layanan tanpa menggandakan penghitungan kontak BPJS secara tidak sah.
-   - **Otomatisasi Status Kematian:** Pencatatan kematian pasien secara otomatis menonaktifkan status layanan aktif pasien, membatalkan seluruh jadwal kontrol & antrean notifikasi WA keluar, serta mengalirkan data ke Formulir 15 SIP dan antrean Data Balikan Adminduk (SATUSEHAT–SIAK / Disdukcapil).
-4. **Privasi Ekspor e-Kinerja Mandiri & Manajemen Lampiran Medis:**
-   - **Batasan Privasi e-Kinerja (UU PDP):** File rekap **Bukti e-Kinerja Mandiri** (`.xlsx`/`.pdf`) yang diunduh pegawai untuk portal e-Kinerja BKD **DILARANG mencantumkan NIK, Nama Lengkap Pasien, Alamat, maupun Diagnosis sensitif**. File cukup memuat identitas nakes, tanggal/jam, jenis layanan/tindakan, inisial/register ter-masking, serta volume kinerja, dan hanya dapat diunduh untuk akun pegawai bersangkutan (atau oleh Kapus/Admin untuk verifikasi internal).
-   - **Lampiran Dokumen/Foto Klinis:** Unggahan dokumen penunjang eksternal (hasil USG/EKG/foto luka/surat rujukan) wajib melewati validasi file aman, pembersihan metadata lokasi/EXIF, dan hanya diakses melalui jalur terotorisasi yang tercatat di `audit_logs`.
-5. **Target Pemulihan Bencana (*DRP*), DFO Kemenkes, & Rujukan Prototipe UI:**
-   - Server produksi menerapkan target **RPO $\le 15$ menit** dan **RTO $\le 2$ jam**, dilengkapi prosedur aktivasi **Downtime PDF Pack** lokal Puskesmas bila jaringan terputus.
-   - Seluruh pengendalian teknis didokumentasikan untuk pemenuhan Survei Keamanan RME pada portal **DFO (`dfo.kemkes.go.id`)** Kemenkes dan pendaftaran PSE Publik.
-   - Desain antarmuka merujuk pada prototipe lokal **`SIKDA-RME-Preview.html`**.
-
----
-
-## 9. Addendum Modul Manajemen Puskesmas (P1–P2–P3), SMD Otomatis, Kalkulator Sasaran Desa, & Sinergi `e-PKP`
-
-> Bagian ini ditambahkan tanpa mengubah atau mengurangi ketentuan pada bagian sebelumnya.
-
-1. **Batas Peran dengan `e-PKP` (*Single Source of Truth*):**
-   - **SIKDA-RME (Klaster 1 — Manajemen)** berfungsi sebagai mesin data dan operasional harian/bulanan untuk siklus **P1 (Perencanaan)**, **P2 (Penggerakan & Pelaksanaan)**, dan **P3 (Pengawasan & Pengendalian Berjalan)** berbasis PMK No. 44 Tahun 2016 dan PMK No. 19 Tahun 2024 (ILP).
-   - **`e-PKP`** tetap berperan sebagai portal resmi **Penilaian Kinerja Puskesmas (PKP)** dan verifikasi skor akhir oleh Dinkes. SIKDA-RME menyuplai otomatis angka *numerator/denominator* capaian program serta status keterlaksanaan P1–P2 ke `e-PKP` melalui **Internal REST API** guna mencegah entri data ganda.
-2. **Modul P1 (Perencanaan Terjadwal, Analisis Masalah, SMD Otomatis, & MMD):**
-   - **Pengingat Siklus P1 Otomatis:** Pada periode perencanaan tahunan (dapat dikonfigurasi oleh `A-Dinkes`, default **Juli–Agustus** dengan pengingat awal mulai Juni), dashboard **Kepala Puskesmas, PJ Klaster 1, dan Admin Puskesmas** menampilkan *Checklist* Siklus P1.
-   - **Deteksi Celah Masalah Otomatis (*Gap Analyzer*) per Desa:** Menarik otomatis data SPM, capaian PWS KIA 1–4, 10 Penyakit Terbanyak, cakupan PTM/P2M, dan kondisi kesling per desa untuk menandai indikator tertinggal (*zona merah*) sebagai dasar identifikasi masalah.
-   - **Survei Mawas Diri (SMD) Otomatis (*Gap-Driven*):** Berdasarkan celah masalah tiap desa, sistem menyusun **Draf Instrumen Kuesioner SMD Tertarget per Desa** yang mengambil pertanyaan relevan dari **Bank Pertanyaan Standar Kabupaten** (dikelola Bidang Kesmas/Promkes di `A-Dinkes`). Mendukung pengisian digital ringan maupun ekspor PDF cetak (Typst), serta otomatis merekap hasil persepsi dan kebutuhan warga sebagai bahan paparan **Musyawarah Masyarakat Desa (MMD)** dan draf usulan RUK/RPK.
-3. **Kalkulator Target Sasaran Per Desa (3 Lapis Berbasis KMK 920/2025 & Proyeksi Kemenkes):**
-   - Tabel koefisien dan konstanta dasar disimpan secara terpusat dan berversi (*versioned*) di `A-Dinkes`:
-     - **Lapis 1 (Acuan Utama KMK No. HK.01.07/MENKES/920/2025):** Mendistribusikan sasaran resmi Kabupaten (443.277 jiwa, 60 kategori sasaran) ke **231 desa definitif aktif** secara proporsional berdasarkan rasio jumlah penduduk desa.
-     - **Lapis 2 (Rumus Proyeksi Mikro Berbasis Jumlah Penduduk Desa $P$ & CBR Kabupaten):**
-       - $\text{Sasaran Bayi (0–11 bln)} = \text{CBR} \times P$
-       - $\text{Sasaran Ibu Hamil (Bumil)} = 1{,}1 \times \text{CBR} \times P$, dengan $\text{Bumil Risti} = 20\% \times \text{Sasaran Bumil}$
-       - $\text{Sasaran Ibu Bersalin/Nifas} = 1{,}05 \times \text{CBR} \times P$
-       - $\text{Sasaran Neonatus Risti} = 15\%\text{–}20\% \times \text{Sasaran Bayi}$ (sesuai parameter ketetapan Dinkes)
-       - Kelompok umur lainnya (Balita, Anak Prasekolah, Anak Sekolah, PUS, WUS, Usia Produktif, & Lansia) menggunakan rasio persentase struktur demografi resmi Kab. Kapuas.
-     - **Lapis 3 (Rekonsiliasi Data Riil Desa):** Membandingkan *Target Proyeksi Resmi* dengan *Data Riil Pendataan Desa* (`e-Posyandu`/PIS-PK) disertai penanda peringatan apabila selisih melebihi batas kewajaran $\pm 15\%$ untuk diverifikasi Dinkes.
-4. **Modul P2 (Penggerakan & Pelaksanaan) & P3 (Pengawasan & Pengendalian):**
-   - **Asisten Lokmin (P2):** Menghasilkan ringkasan eksekutif otomatis menjelang **Lokmin Bulanan** dan **Lokmin Tribulanan Lintas Sektor**, mencatat notulensi & matriks **Rencana Tindak Lanjut (RTL/PDCA)** beserta pemantauan status ketuntasan bulan sebelumnya, serta menghubungkan jadwal kegiatan luar gedung RPK Bulanan ke kalender operasional `e-Pustu`/`e-Posyandu`.
-   - **Pengawasan & Umpan Balik Pembinaan (P3):** Panel **Audit Internal Puskesmas**, pencatatan rekomendasi pembinaan **TPCB Dinas Kesehatan**, serta jembatan data capaian otomatis menuju **`e-PKP`**. Seluruh paket bukti P1–P2–P3 (SMD, MMD, Lokmin, RTL) dapat dicetak PDF ber-QR untuk kesiapan Akreditasi Puskesmas.
-
----
-
-## 10. Addendum Penandaan Indikator Interoperabilitas, *Pre-Flight Check*, & Notifikasi Gagal Bridging
-
-> Bagian ini ditambahkan tanpa mengubah atau mengurangi ketentuan pada bagian sebelumnya.
-
-1. **Penandaan Visual Halus Kolom Interoperabilitas (*Subtle Micro-Badge*):**
-   - Kolom klinis yang menjadi syarat pemetaan pengiriman ke SATUSEHAT atau BPJS P-Care (antara lain Keluhan SNOMED, TTV/Lab LOINC, Diagnosis ICD-10, Obat KFA, Batch/Lot Vaksin, serta Status Pulang BPJS) diberi **lencana mikro halus** (`SS` untuk SATUSEHAT dan `JKN` untuk BPJS) di samping label kolom beserta *tooltip* informasi.
-   - Penandaan ini **dilarang memakai blok warna mencolok atau ikon bahaya merah** agar tidak menimbulkan kelelahan visual dan tetap membedakan indikator integrasi dari peringatan bahaya klinis (*Red Flag*/Alergi).
-2. **Peringatan Kesiapan Sebelum Selesai (*Local Pre-Flight Check* — Non-Blokir):**
-   - Sebelum petugas mengklik tombol finalisasi/kunci pemeriksaan (`Selesai`), sistem menjalankan pengecekan kesiapan data **secara lokal dan instan tanpa memanggil API eksternal** (misalnya memeriksa apakah pasien telah memiliki NIK/IHS terverifikasi, nakes memiliki IHS Practitioner, obat telah terpetakan ke KFA, lab memiliki LOINC, atau nomor batch imunisasi sudah terisi).
-   - Apabila ditemukan risiko gagal kirim akibat kekurangan pemetaan/data lokal, sistem menampilkan **peringatan lunak (*Soft Warning*)** yang menjelaskan penyebab risiko dan menyediakan opsi **`[Lengkapi Sekarang]`** atau **`[Tetap Selesaikan Pemeriksaan]`**. Layanan klinis **tidak pernah diblokir** oleh status kesiapan bridging.
-3. **Alur Notifikasi Kegagalan Bridging Bertingkat ke Admin:**
-   - **Kegagalan Jaringan / Server Pusat (`5xx` / Timeout):** Tidak ditampilkan kepada nakes ruang periksa; antrean *Outbox* otomatis melakukan pengiriman ulang bertahap (*exponential backoff*).
-   - **Kegagalan Data / Dead-Letter Queue (`4xx` / Gagal Berulang):** Memicu **Notifikasi Real-Time dan Badge Antrean Gagal** pada:
-     1. **Admin Puskesmas** (panel *Monitoring Bridging Unit* di RME): untuk menindaklanjuti kegagalan tingkat fasilitas (seperti pemetaan poli/nakes, verifikasi NIK pasien darurat pasca-penanganan, atau kode lokal yang belum dipetakan) lengkap dengan tombol **`Perbaiki & Kirim Ulang`**.
-     2. **Admin `A-Dinkes`**: untuk kegagalan masif lintas Puskesmas, pemetaan master KFA/LOINC tingkat kabupaten, serta pemantauan kesehatan kredensial bridging pusat.
-
-     ---
-
-## 8B. Addendum Konsolidasi Operasional Lapangan & Interoperabilitas (v3.5 Final)
-
-> Bagian ini adalah pelengkap operasional (*append-only*) terhadap Bagian 1–7 tanpa mengubah rancangan awal.
-
-### A. Siklus Manajemen Puskesmas P1, P2, P3 & Sinergi `e-PKP` (Klaster 1 ILP)
-1. **Pemisahan Peran Tegas:**
-   - **SIKDA-RME (Klaster 1 — Manajemen)** mengelola data operasional harian/bulanan untuk memfasilitasi **P1 (Perencanaan)**, **P2 (Penggerakan & Pelaksanaan)**, dan **P3 (Pengawasan & Pengendalian Berjalan)** sesuai PMK 44/2016 jo. PMK 19/2024.
-   - **`e-PKP`** tetap berdiri sebagai aplikasi penilaian kinerja resmi. RME menyuplai otomatis data *numerator/denominator* capaian program dan status pelaksanaan dokumen P1–P2 ke `e-PKP` melalui **Internal REST API** (mencegah kerja ganda nakes).
-2. **Modul P1 Terjadwal & Survei Mawas Diri (SMD) Otomatis (*Gap-Driven*):**
-   - **Pengingat Siklus P1:** Dashboard Kapus, PJ Klaster 1, dan Admin Puskesmas menampilkan pengingat aktif pada bulan **Juli–Agustus** (dimulai Juni).
-   - **Gap Analyzer per Desa:** Sistem membaca kesenjangan capaian berjalan (SPM, PWS KIA, 10 Penyakit, Kesling) untuk memetakan indikator merah per desa.
-   - **SMD Otomatis:** Sistem merakit instrumen kuesioner tertarget per desa dari **Bank Pertanyaan Standar Kabupaten** (dikelola Bidang Kesmas Dinkes), mendukung entri digital ringan kader/nakes desa maupun ekspor PDF Typst untuk survei fisik, dan mengagregasi grafik kebutuhan warga untuk bahan paparan **Musyawarah Masyarakat Desa (MMD)** serta draf usulan RUK.
-3. **Kalkulator Target Sasaran Desa 3 Lapis:**
-   - *Lapis 1 (KMK HK.01.07/MENKES/920/2025):* Distribusi proporsional sasaran resmi kabupaten (443.277 jiwa) ke 231 desa definitif aktif berbasis rasio penduduk desa.
-   - *Lapis 2 (Proyeksi Mikro Desa $P$ & CBR):* Rumus baku Kemenkes ($\text{Bayi} = \text{CBR} \times P$; $\text{Bumil} = 1{,}1 \times \text{CBR} \times P$; $\text{Bumil Risti} = 20\% \times \text{Bumil}$; $\text{Bulin} = 1{,}05 \times \text{CBR} \times P$; $\text{Neonatus Risti} = 15\%\text{–}20\% \times \text{Bayi}$; kelompok usia lain berdasarkan persentase struktur demografi resmi).
-   - *Lapis 3 (Rekonsiliasi Riil Lapangan):* Menampilkan perbandingan target proyeksi resmi vs data riil pendataan desa (`e-Posyandu`) dengan penanda jika deviasi melebihi $\pm 15\%$.
-4. **Modul P2 (Asisten Lokmin) & P3 (Pengawasan Berjalan):**
-   - Menghasilkan ringkasan eksekutif bahan tayang Lokmin Bulanan dan Tribulanan Lintas Sektor secara otomatis.
-   - Pencatatan notulen, matriks **Rencana Tindak Lanjut (RTL/PDCA)** dengan tagihan status tindak lanjut bulan lalu, menghubungkan RPK Bulanan ke jadwal `e-Pustu`/`e-Posyandu`, serta pencatatan audit internal & pembinaan TPCB Dinkes (semua paket dokumen dapat dicetak PDF ber-QR untuk bukti akreditasi).
-
-### B. Brankas Arsip Terpadu (*Unified Document Vault* — Pengganti Google Drive)
-1. **Pemusatan Arsip di Server Dinas:**
-   - Menghentikan pengumpulan laporan melalui Google Drive pribadi / WhatsApp demi kepatuhan UU PDP dan PMK 24/2022.
-   - Brankas menampung arsip resmi bulanan/tahunan 26 Puskesmas: **Laporan SIP/PWS/SPM Terkunci**, **Rekap Absen Bulanan Pegawai (PDF tervalidasi Kapus)**, **KAK/TOR/RAB BOK**, dan Berita Acara Stok Opname.
-   - Khusus dokumen yang dihasilkan `e-BLUD`, sistem menautkan file via Internal API tanpa entri ulang.
-2. **Tata Kelola Hak Akses Berwenang (*Document Scope*):**
-   - **DILARANG memakai akun bersama (*shared account*) atau meminjamkan akun Admin.**
-   - Peran `dinkes_bidang` dibagi ruang lingkup bacanya (*Read-Only*):
-     * *Pengelola BOK / Perencana Dinkes:* Hanya mengakses kategori Dokumen BOK/Perencanaan dan data agregat non-identitas (terkunci dari absen dan rekam medis pasien).
-     * *Kepegawaian / Sekretariat Dinkes:* Hanya mengakses kategori Rekap Absen Bulanan dan data STR/SIP nakes.
-     * *Tim Pemeriksa (Inspektorat/BPK):* Diberikan akun peninjau (*viewer*) sementara dengan masa aktif terbatas (misal 7–14 hari) pada kategori terkait.
-
-### C. Otomasi Berkas Klaim Non-Kapitasi BPJS di Luar Rawat Inap
-1. **Layanan Non-Kapitasi yang Didukung Otomatis:**
-   - **ANC:** Catatan pemeriksaan kehamilan standar KIA 10T/12T + lembar hasil USG + bukti pelayanan pasien.
-   - **PNC & BBL:** Catatan KF1–KF4 & KN1–KN3 + Surat Keterangan Lahir (SKL) + bukti pelayanan.
-   - **Pelayanan KB:** Lembar Informed Consent tindakan IUD/Implan + kartu pelayanan KB.
-   - **Pra-Rujukan Kebidanan/Neonatal:** Resume tindakan stabilisasi pra-rujukan + surat rujukan.
-   - **Prolanis & Skrining Sekunder:** Draf laporan pelaksanaan kelompok Prolanis (senam/edukasi) + daftar hadir peserta + slot foto kegiatan; lembar hasil lab penunjang (GDP, HbA1c, kimia darah) dan skrining IVA/Krioterapi + Informed Consent.
-   - **Pelayanan Ambulans Rujukan:** Surat rujukan + bukti pelayanan evakuasi ambulans (mencatat rute darat/sungai-air, tarif Perda, dan tanda tangan petugas/sopir serta keluarga).
-2. **Mekanisme Bundel Klaim:**
-   - Setiap transaksi non-kapitasi otomatis masuk antrean klaim bulan berjalan di kasir/admin. Petugas tinggal mengunduh **Paket Bundel PDF** siap verifikasi, lengkap dengan Kuitansi Kolektif (tanda wajib meterai Rp10.000 jika nilai $> \text{Rp } 5\text{ juta}$) dan SPTJM Kepala Puskesmas untuk disandingkan dengan FPK P-Care.
-
-### D. Standarisasi Tanda Tangan & Verifikasi QR 2-Lapis
-1. **Tanda Tangan Nakes & Kapus:**
-   - Menggunakan otentikasi sistem berbasis akun + verifikasi **PIN Transaksi 6 digit** (pada aksi klinis selesai/kunci, surat keterangan, dan klaim) yang menghasilkan **QR Code Verifikasi Unik** per dokumen (dilarang gores mouse per pasien).
-   - Opsi spesimen tanda tangan diunggah sekali di profil terenkripsi dan hanya dicetak jika pemilik akun mengesahkannya dengan PIN. Siap beralih ke TTE BSrE pada Fase 2.
-2. **Tanda Tangan Pasien/Wali:**
-   - Wajib diambil per tindakan (*per-encounter*, dilarang menempelkan tanda tangan lama secara otomatis) menggunakan layar sentuh/tablet meja periksa atau pen-pad USB, dengan opsi cetak fisik basah sebagai cadangan.
-3. **Cek Keaslian QR di Portal Publik (`pub.html`):**
-   - *Lapis 1 (Publik):* Pemindaian bebas hanya menampilkan status keabsahan dokumen, jenis & nomor surat, faskes, penandatangan, dan nama pasien ter-masking (`B*** S***`) — **DILARANG** menampilkan NIK penuh atau diagnosis medis.
-   - *Lapis 2 (Terotorisasi BPJS/Instansi):* Memerlukan input 4–6 digit kode verifikasi yang tertera di bawah QR atau tanggal lahir pasien untuk membuka detail isi ringkasan.
-
-### E. Mode Jaga Malam & Puskesmas Ranap Terpencil
-1. **Registrasi Cepat IGD/PONED:** Nakes jaga malam (perawat/bidan/dokter) dapat langsung meregistrasikan pasien darurat baru (`Mr. X` / NIK / BPJS) langsung dari modul UGD/PONED tanpa harus membuka menu loket kasir siang.
-2. **Penyelesaian Retribusi Malam:**
-   - Pasien BPJS atau opname diset status **`MENUNGGU_KASIR_PAGI` (*Open Billing*)**.
-   - Pasien umum rawat jalan malam didorong menggunakan scan **QRIS Bank Kalteng**.
-   - Jika terpaksa menerima uang tunai malam di unit terpencil, Kapus dapat mengaktifkan **Mode Jaga Malam** sehingga nakes piket memegang peran kasir darurat yang tercatat di `audit_logs` (`NIGHT_SHIFT_COLLECTION`) dan wajib menyetorkan fisik kas ke kasir pagi melalui rekap setoran otomatis.
-3. **Sub-Stok Emergensi (*Floor Stock*):** Lemari emergensi UGD/PONED disediakan untuk pemberian obat darurat malam hari tanpa kehadiran apoteker, langsung memotong sub-stok ruangan dan direkonsiliasi apoteker di pagi hari.
-
-### F. Integritas Epidemiologi, Kuota Dokter, & Alur Loket
-1. **Filter Kode `Z` dari 10 Penyakit Terbanyak:** Mesin pelaporan resmi LB-1 (Form 11) dan 10 Besar Penyakit (Form 14) **WAJIB mengecualikan seluruh kode kontak sehat/administratif blok `Z00–Z99`** (seperti `Z00.0` CKG, `Z30` KB, `Z34` bumil normal) agar peringkat penyakit menular/PTM riil tidak tergeser oleh kunjungan massal orang sehat. Kode sakit baru dihitung bila pasien CKG ditemukan sakit dan dialihkan ke dokter.
-2. **Proteksi Kuota Dokter BPJS:** Pelayanan CKG dan Kunjungan Sehat standar dilayani di meja/poli terpisah oleh Perawat/Bidan/ATLM sebagai `Kunjungan Sehat` P-Care (meningkatkan Angka Kontak KBK tanpa menguras jatah beban dokter ~25 pasien). Sistem menyediakan kuota terpisah antara kunjungan sakit dokter dan kunjungan sehat.
-3. **Pendaftaran & Fleksibilitas Poli:** Loket/kiosk memilih poli dan memetakan jadwal dokter, namun nakes di ruang poli dibekali tombol **"Ambil dari Antrean Poli Bersama"** untuk saling mem-backup antrean, dengan `practitioner_id` akhir otomatis tercatat sesuai nakes yang memeriksa riil.
-
-### G. Penyelarasan Standar Data & UI (Evaluasi Screenshot & SATUSEHAT v7.24–v7.25)
-1. **GIS Sebaran Penyakit:** Ditempatkan khusus di workspace internal (`dinkes.html` & `rme.html`), **DILARANG tampil di portal publik**. Menggunakan peta vektor **Choropleth SVG QGIS** (pewarnaan wilayah gradasi hijau-merah) tanpa balon popup bertumpuk dan tanpa API Google Maps berbayar.
-2. **Form Master Pasien Ringkas (Anti-Bloat):** Form pendaftaran hanya menampilkan **Data Inti (~8–10 kolom terverifikasi Dukcapil/IHS)**, sedangkan data tambahan kependudukan disembunyikan dalam lipatan opsional. Menghapus kewajiban foto wajah pasien (cukup avatar inisial) dan menghapus menu kamar operasi RS.
-3. **Penyelarasan SATUSEHAT Terkini:**
-   - Modul MCU Kemenkes (`TK000660–TK000665`) mewadahi CKG (KMK 84/2026), Catin, Kirkes ASN, dan Calon Haji, mengacu standar IMT Asia-Pasifik dan hipertensi Kemenkes.
-   - Pemanfaatan resource `Provenance` (`signature`) untuk TTE 9 jenis dokumen resmi Puskesmas.
-   - Data Kelahiran wajib nama asli bayi (tanpa "By. Ny.") untuk penerbitan `Task` Akta Lahir (`444561001`) dan penomoran `TRX-...`.
-   - Modul Imunisasi menyertakan variabel `Status Sekolah` (`Observation`) untuk kegiatan BIAS/UKS serta pemetaan 3 lapis kode (`vaccineCode`: KFA, CVX Group `VGxx`, dan CVX Code).
-   - Penyesuaian ambang skor risiko jatuh anak Humpty Dumpty menjadi $\ge 12$, status keluar IGD (DOA, Luka-luka, False Emergency), serta penegasan bahwa modul khusus RS (DICOM/PACS, Bank Darah UPD, ICD-IM iDRG, Account) tidak diterapkan di FKTP Puskesmas.
-
-   ---
-
-## 11. Addendum Struktur Repositori, Terminologi Berversi, KFA/Farmasi, ANC, Imunisasi, & Standar Loading (Tambahan v3.6)
-
-> Bagian ini ditambahkan tanpa mengubah konteks Bagian 1–10.
-
-1. **Struktur Repositori & Portal Pasien:**
-   - **`rme-kapuas-app`** adalah satu-satunya repositori kode (*modular monolith*) beserta `PRD.md` dan `AGENTS.md`.
-   - **`rme-kapuas-referensi`** (privat) berisi regulasi, juknis, terminologi SATUSEHAT, snapshot master data (KFA/ICD/LOINC) berversi, dan format laporan contoh. Dilarang memuat data pasien, data pegawai, atau kredensial. Aplikasi tidak bergantung pada repositori ini saat berjalan.
-   - `e-PKP`, `e-BLUD`, `SIMUTU`, dan `SatuData` tetap berada di repositori masing-masing dan terhubung via Internal API/SSO.
-   - Portal lansia (`web-kesehatan-lansia`) dilebur menjadi modul `patient_portal` di `rme-kapuas-app` sehingga Puskesmas tidak mengisi data dua kali. Situs lama dijalankan *read-only* selama transisi, lalu repositorinya diarsipkan (bukan dihapus). Data lama dimigrasikan melalui *staging*, pembersihan, dan pemeriksaan duplikat berbasis NIK.
-   - Repositori sementara berada di akun pribadi dan dipindahkan ke organisasi Dinas Kesehatan melalui fitur *Transfer repository* GitHub.
-
-2. **Terminologi Berversi:**
-   - Seluruh pemetaan kode (SNOMED, ICD-10, LOINC, KFA, CVX, kode lokal `clinical-term`) disimpan di tabel berversi yang dikelola di `A-Dinkes`, bukan ditulis tetap di kode.
-   - Pemutakhiran dilakukan lewat impor tabel resmi dengan pratinjau *dry-run*. Pengiriman mencatat versi terminologi yang dipakai, sehingga kegagalan `4xx` dapat dipetakan ulang dan dikirim ulang.
-   - Pemetaan yang sudah diketahui: ANC v1.0 ke v1.1 (IMT sebelum hamil, kepala terhadap PAP, presentasi, jumlah dan letak janin ke SNOMED) dan Resume Rawat Jalan v1.2 ke v2.0 (prognosis, kondisi pulang, tingkat kesadaran, RTL, edukasi).
-   - Ambang IMT dibaca per modul dari tabel berversi: modul ANC mengikuti acuan SATUSEHAT (18,5 / 24,9 / 25 / 30) dan modul MCU mengikuti acuan Asia-Pasifik.
-
-3. **Hierarki KFA & Aturan Resep/Dispense:**
-   - Hierarki: BZA (91xxxxxx) → POV (92xxxxxx) → POA (93xxxxxx) → POAK (produk dalam kemasan; format kode dikonfirmasi dari dokumentasi resmi).
-   - `Medication.code` hanya memakai POV atau POA. Kode BZA tidak valid sebagai kode obat tunggal. Kode POA pada dispense sebaiknya turunan dari POV pada resep.
-   - Untuk racikan, setiap bahan ditulis sebagai `Medication.ingredient` dengan kekuatan dan penyebut yang tepat. Narkotika tidak dibulatkan. Non-narkotika dibulatkan ke atas pada kolom *numerator* dispense, sedangkan pemotongan stok memakai nilai asli (mis. 7,5 tab).
-   - Untuk obat dengan sisa (sirup/suntik), dokter wajib memberi catatan "dihabiskan atau tidak".
-   - Seluruh konversi dan pembulatan dihitung deterministik oleh Go. Apoteker tidak perlu memahami aturan pemetaan.
-
-4. **ANC & Bumil Risti:**
-   - Daftar ICD-10 komplikasi kehamilan SATUSEHAT (kelompok O, dengan keterangan trimester) menjadi dasar penandaan **Bumil Risti** otomatis dan *Clinical Alert*.
-   - IMT sebelum hamil menggunakan `Observation.interpretation` (SNOMED).
-
-5. **Imunisasi (Relasi 1-ke-N):** Satu KFA vaksin dapat memetakan ke lebih dari satu CVX Group (`VGxx`) dan satu atau lebih CVX Code (mis. DTP-HB-Hib memetakan ke HepB, HIB, dan DTAP). Skema dan pengiriman wajib mendukung beberapa kode per vaksin. Pemetaan diimpor dari tabel resmi Kemenkes, bukan ditulis tangan.
-
-6. **Standar Tampilan Memuat (*Loading*) untuk Sinyal Lemah:**
-   - Spinner/donut dilarang untuk memuat daftar, tabel, kartu, atau *drawer*; gunakan **skeleton** berdimensi tetap (CLS = 0).
-   - Skeleton baru tampil setelah jeda 150–200 ms agar tidak berkedip pada respons cepat.
-   - Setelah batas waktu (default 8 detik, dapat diatur `A-Dinkes`), skeleton berubah menjadi pesan "Koneksi lambat, masih mencoba…" dengan tombol `Coba Lagi`.
-   - Aksi simpan memakai status teks: "Menyimpan…" lalu "Tersimpan", atau "Tersimpan di perangkat, menunggu sinyal" pada `e-Pustu`/`e-Posyandu`. Skeleton tidak dipakai untuk aksi simpan.
-   - Kerangka halaman di-*cache* PWA. Indikator koneksi permanen berlaku di semua ruang kerja. Animasi mengikuti `prefers-reduced-motion`.
-
-7. **DICOM/MWL:** Alur DICOM untuk Puskesmas tidak diterapkan pada Fase 1 dan dicatat sebagai pertimbangan Fase 2.
-
-8. **Acuan Kolaborasi:** Koleksi Postman SATUSEHAT dipakai sebagai acuan baca untuk contoh payload dan urutan alur. Kredensial wajib dibersihkan sebelum berkas dibagikan atau disimpan.
-
----
-
-## 12. Addendum Pemantauan Wilayah Setempat (PWS) Mandiri Sampai Level Posyandu, Tindak Lanjut Tertutup, & Penutupan P1 (Tambahan v3.7)
-
-> Bagian ini ditambahkan tanpa mengubah konteks Bagian 1–11.
-
-1. **PWS Mandiri SIKDA-RME:**
-   - ASDK ILP (Aplikasi Satu Data Kesehatan, Kemenkes) belum berjalan di Kab. Kapuas. SIKDA-RME membangun **model PWS sendiri** di atas mesin pelaporan yang sama (`Scope::Desa`, diperluas ke `Scope::Posyandu`) tanpa logika hitung ganda.
-   - Cakupan: Klaster 2 (Ibu dan Anak), Klaster 3 (Dewasa dan Lansia), dan Klaster 4 (P2M, Kesling, termasuk SKDR mingguan). Klaster 1 mengonsolidasikan hasilnya pada Lokmin Bulanan dan Triwulanan.
-   - Level pantauan: **Puskesmas → Desa/Kelurahan → Posyandu**.
-   - Pelaporan ke ASDK dicadangkan setelah ASDK aktif di Kab. Kapuas, dengan pemetaan indikator di tabel berversi.
-   - Dokumen acuan ASDK/PWS disimpan di `rme-kapuas-referensi` dan ditandai "belum diverifikasi juknis resmi".
-
-2. **Indikator PWS (Usulan Awal — Perlu Konfirmasi Pemegang Program):**
-   - Jangkar utama: **12 Indikator SPM (PMK 6/2024)**, ditambah indikator program dan indikator PKP. Daftar akhir disepakati bersama pemegang program (KIA, Gizi, P2PTM, P2M, Kesling) dan dikelola sebagai tabel berversi di `A-Dinkes`.
-   - *Klaster 2:* K1, K4, K6, persalinan di faskes (PF), penanganan komplikasi (PK), nifas (KF), neonatal (KN), imunisasi dasar lengkap (IDL), penimbangan balita (SKDN), SDIDTK, serta skrining anemia/UKS remaja.
-   - *Klaster 3:* skrining hipertensi, diabetes melitus, kanker payudara dan leher rahim (CBE/IVA), PPOK/merokok, serta skrining geriatri (SKILAS dan Barthel Index).
-   - *Klaster 4:* penemuan dan pengobatan TB, diare/ISPA, angka bebas jentik (ABJ) DBD, malaria, serta indikator Kesling (akses air minum aman, jamban sehat/STBM, pengawasan tempat pengolahan pangan).
-   - **Sumber data:** indikator klinis berasal dari transaksi RME, `e-Pustu`, `e-Posyandu`, dan impor Excel kegiatan luar gedung. Indikator Kesling dan ABJ berasal dari modul kegiatan lapangan Klaster 4 (IKL/STBM/PE DBD).
-   - **Tahapan:** Klaster 2 pada Fase 1A, Klaster 3 dan 4 pada Fase 1B.
-
-3. **Master Posyandu & Penetapan Wilayah:**
-   - Master Posyandu (kode, nama, desa, wilayah binaan RT/RW atau dusun, status aktif, daftar kader) masuk pre-load data.
-   - Setiap sasaran dikaitkan ke desa **domisili** (kode Kemendagri) dan ke Posyandu melalui wilayah binaan. Sasaran yang belum terpetakan ditampilkan sebagai "Belum terpetakan" dan tidak dibuang dari hitungan desa.
-   - Sasaran Posyandu dialokasikan dari sasaran resmi desa berdasarkan data riil pendataan `e-Posyandu`, berversi, dengan penanda bila selisih melebihi ±15% dari proyeksi.
-
-4. **Klasifikasi 4 Kuadran PWS:**
-   - Target bulanan = target tahunan / 12 (bawaan linear). Target kumulatif bulan ke-n = n × target bulanan. Indikator musiman (mis. Vitamin A Februari dan Agustus) memakai profil target per indikator di tabel berversi.
-   - Status memakai **capaian kumulatif** terhadap target kumulatif. **Tren** memakai **capaian bulan berjalan** dibanding bulan lalu.
-   - **Baik** (Hijau): ≥ target dan tren meningkat/tetap. **Kurang** (Kuning): ≥ target tetapi tren menurun. **Cukup** (Biru): < target tetapi tren meningkat. **Jelek/Waspada** (Merah): < target dan tren menurun/stagnan.
-   - Bulan pertama tanpa pembanding ditandai "tren belum tersedia". Unit dengan sasaran di bawah batas minimal (diatur `A-Dinkes`) ditandai "data terbatas" dan tidak otomatis berstatus merah.
-   - Warna selalu berpasangan dengan ikon dan teks. Nama dan kriteria status berlaku sementara sampai dikonfirmasi dengan juknis resmi.
-   - Grafik batang per desa/Posyandu ditampilkan bersama **garis target kumulatif bulanan**.
-   - Kuadran **resmi** dihitung dari *snapshot* tutup buku (tgl 5). Pantauan harian memakai `LIVE_DRAFT` dan diberi label jelas.
-
-5. **Action List Tindak Lanjut (BNBA *Drop-Out*):**
-   - Dari desa/indikator berstatus Merah/Kuning, sistem menampilkan daftar sasaran yang belum terlayani. Definisi *drop-out* **tidak ditulis tetap**, melainkan mengikuti tabel berversi:
-     * ANC: jadwal K4/K6 dihitung dari usia kehamilan (HPHT/trimester), bukan interval tetap.
-     * Imunisasi: interval dosis lanjutan mengikuti jadwal imunisasi resmi.
-     * PTM: batas hari tidak kontrol/tidak mengambil obat (bawaan 30 hari, dapat diatur).
-     * TB: definisi mangkir mengikuti definisi resmi program TB.
-   - Alur: Lokmin Bulanan → Pustu → kader per Posyandu → layanan di Pustu/Puskesmas. Status sasaran berubah "terlayani" otomatis saat layanan tercatat, lalu memperbarui kuadran periode berikutnya. Hasil masuk ke matriks RTL/PDCA modul P2.
-
-6. **Batas Pandang Kader & Privasi:**
-   - Daftar untuk kader hanya memuat nama, alamat, dan **tindakan generik** ("perlu dikunjungi" atau "ajak ke Pustu"), tanpa diagnosis atau kondisi sensitif.
-   - Kasus TB, HIV, dan jiwa ditangani nakes Pustu. Indikator sensitif (TB, HIV, ODGJ berat) hanya tampil pada tingkat Puskesmas dan desa dan tidak terpilah sampai level Posyandu.
-   - Daftar pada perangkat offline dibatasi kolomnya, diberi masa kedaluwarsa, dan setiap akses atau unduhan tercatat di `audit_logs`.
-
-7. **PWS dan Siklus P1:** Hasil PWS (semester 1) dibaca oleh *Gap Analyzer* untuk menentukan desa prioritas **SMD otomatis**.
-
-8. **Penutupan Siklus P1 (SMD & MMD):**
-   - Hasil SMD disimpan **agregat per desa tanpa identitas** (jumlah responden sebagai angka). Dokumen MMD (masalah prioritas, kesepakatan, daftar hadir) disimpan sebagai PDF ber-QR di **Brankas Arsip Terpadu** sebagai bukti akreditasi, dengan *Document Scope*.
-   - `e-PKP` hanya menerima **status** keterlaksanaan (SMD selesai, MMD selesai, RUK tersusun).
-   - Koreksi dicatat sebagai revisi bertanggal beralasan (append-only), tanpa menimpa versi sebelumnya.
-
-
----
-
-## 13. Addendum Data Puskesmas & Wilayah Kerja, Integrasi `e-PKP`/`e-BLUD`, & Peleburan Web Kesehatan Lansia (Tambahan v3.8)
-
-> Bagian ini ditambahkan tanpa mengubah konteks Bagian 1–12. Jika ada selisih dengan butir lama, butir pada Bagian 13 yang berlaku.
-
-1. **Sumber Data Puskesmas & Wilayah Kerja:**
-   - **KMK HK.01.07/MENKES/1206/2026** (Puskesmas teregistrasi Semester I 2026; Kab. Kapuas pada halaman 290–291, nomor 7165–7190) menjadi acuan **kode Puskesmas (10 digit), nama, alamat, kemampuan pelayanan (Rawat Inap/Non Rawat Inap), dan karakteristik wilayah kerja** (Perkotaan, Perdesaan, Terpencil, Sangat Terpencil). Data ini tampil pada profil Puskesmas di portal publik.
-   - Menurut KMK tersebut Kab. Kapuas memiliki **14 Puskesmas Rawat Inap dan 12 Non Rawat Inap**. Daftar pada Bagian 2 butir 3 diselaraskan: Danau Rawah berstatus Non Rawat Inap, sedangkan Palingkau dan Palangkau berstatus Rawat Inap. Perubahan status berikutnya mengikuti KMK semester berikutnya dan dikelola di `A-Dinkes`.
-   - **Master Wilayah Kerja Puskesmas** (desa/kelurahan → Puskesmas; saat ini 231 desa/kelurahan ke 26 Puskesmas) berasal dari tabel sasaran Pusdatin (KMK 920/2025), berversi dengan tanggal berlaku, dan hanya dapat diubah oleh `A-Dinkes`. Master ini menjadi dasar agregasi per wilayah kerja, pewarnaan peta kecamatan, dan PWS.
-   - Koordinat Puskesmas diambil dari database Puskesmas dan diverifikasi terhadap batas wilayah. Telepon dan email baru ditampilkan di portal publik setelah dikonfirmasi sebagai kontak resmi lembaga, bukan nomor pribadi pegawai.
-
-2. **Katalog Indikator `e-PKP` sebagai Sumber Kode Indikator:**
-   - Katalog indikator PKP pada `e-PKP` (Klaster 1: 111 indikator dalam 10 sub-klaster dengan skala 0/4/7/10 dan bobot; Klaster 2–5: target persen, definisi operasional, cara hitung, satuan, dan sumber data) menjadi acuan **kode indikator** (mis. `2.1.1` K1 Murni).
-   - Indikator PWS (Bagian 12 butir 2) dan Internal API ke `e-PKP` memakai kode ini. SIKDA-RME menyuplai numerator dan denominator per kode indikator, Puskesmas/desa, dan periode. Penilaian dan skor akhir PKP tetap milik `e-PKP`.
-   - Katalog dimuat ke tabel berversi di `A-Dinkes` lewat impor dengan pratinjau *dry-run*, bukan ditulis tetap di kode.
-
-3. **Peleburan Web Kesehatan Lansia ke RME:**
-   - Formulir dan aturan skor Buku Kesehatan Lanjut Usia Kemenkes 2025 dari web lansia menjadi modul Lansia pada Klaster 3 dan `e-Posyandu`: pemeriksaan Posyandu, SKILAS 6 domain, AKS Barthel, asesmen lanjutan, paket skrining Klaster 3, dan catatan SOAP.
-   - Instrumen yang ditambahkan ke PRD: **IADL Lawton, SARC-CalF, RAPUH, dan SPPB**. GDS-4 dan GDS-15 serta SRQ-20 dan SRQ-29 disediakan sebagai kuesioner terpisah pada Mesin Kuesioner Dinamis dan dipilih menurut konteks layanan.
-   - Cut-off tiap instrumen dibaca dari tabel berversi. IMT lansia memakai acuan Asia-Pasifik (<18,5; 18,5–22,9; 23–24,9; ≥25) dan dipisahkan dari tabel IMT modul ANC.
-   - Target SPM lansia (Pusdatin 2027: 53.490 jiwa) per Puskesmas dan desa masuk ke Kalkulator Sasaran dengan 231 desa/kelurahan.
-   - Portal Pasien Mandiri untuk lansia memakai huruf isi minimal 18 px, target sentuh 48 px, kontras tinggi, dukungan suara, serta materi edukasi dan 8 tanda bahaya Buku Lansia.
-   - Web lansia lama dijalankan *read-only* selama transisi. Bila ada data produksi, migrasi melalui *staging*, pembersihan, dan deduplikasi NIK. Berkas basis data uji tidak boleh tercatat di Git.
-
-4. **Batas Integrasi `e-BLUD`:**
-   - SIKDA-RME hanya menyuplai **jumlah uang masuk** (retribusi, kasir, QRIS, kuitansi) per Puskesmas, hari, dan shift kepada `e-BLUD`, tanpa data pasien. **Pemakaian obat dan persediaan tidak mengalir dari RME ke `e-BLUD`** (menggantikan butir "pemakaian obat (2 arah)" pada Bagian 4.G butir 4).
-   - Jasa pelayanan dihitung di `e-BLUD` menurut Perbup Kapuas 6/2022 sebagai pengaturan. Master tarif retribusi bertanggal berlaku bersumber dari Perbup tarif layanan BLUD. Rekening BLUD mulai 2027 di Bank Kalteng.
-   - Laporan kasir RME harus dapat ditelusuri per hari untuk rekonsiliasi pendapatan bulanan dengan Dinas.
-
-5. **Penempatan Layanan Terkait:** Tempat `e-PKP` dan `e-BLUD` berjalan (layanan gratis sementara atau server kantor) diputuskan terpisah. Batasan layanan gratis (mis. Vercel Hobby untuk pemakaian non-komersial, proyek Supabase gratis yang dijeda bila tidak aktif) dicatat sebagai risiko, dan Internal API mengasumsikan layanan tersebut terjangkau dari server Diskominfosantik.
-
----
-
-## 14. Addendum Kredensial Bridging per Puskesmas (Tambahan v3.10)
-
-1. Akun bridging **PCare/Antrol/VCLAIM, SATUSEHAT, dan SISRUTE** dimiliki dan diisi oleh **Admin Puskesmas** masing-masing di halaman Admin Puskesmas (wajib TOTP), karena terkait akun admin Puskesmas di aplikasi tersebut. Rincian keamanan: AGENTS Bagian 14.
-2. `A-Dinkes` memantau status kredensial 26 Puskesmas (terisi, uji koneksi, kedaluwarsa) tanpa membaca isinya, dan tetap mengelola kredensial tingkat kabupaten (PKS Dukcapil).
-3. Daftar FKRTL tujuan rujukan, nomor rujukan PCare, dan status peserta (Utama/Tanggungan) diambil dari bridging Puskesmas tersebut.
+- **FASE 0 (Bulan 1–3 — Fondasi & Percontohan):** Repo Go 1.26 (`net/http`), CI (`gofmt`/`golangci-lint`/`go test -race`/`govulncheck`), DB berpartisi (`goose` + `sqlc`), pre-load Master KMK 920/2025 & KMK 1206/2026, *Split-Screen Login* + Portal Publik dasar (info 26 Puskesmas & Cek QR), alur klinis *end-to-end* di 1 Puskesmas percontohan (akun sandbox SATUSEHAT).
+- **FASE 1 (Bulan 4–12 — *Mandatory Cut-Over* Menggantikan Vendor Lama di 26 Puskesmas):**
+  - **FASE 1A (Bulan 4–9 — Inti Klinis, PostgreSQL-First, & Bridging Nyata):** Hapus bersih P1–P3 ke `e-PKP`; migrasi produksi **PostgreSQL-First** (termasuk failed-login/TOTP & registri QR permanen); 6 workspace inti; Rawat Jalan 4 mode + Modul Lansia Buku 2025; IGD/Ranap/PONED 6 Tab + SHK + Bundel Klaim Non-Kapitasi BPJS + Mode Jaga Malam; Farmasi (KFA/FEFO/POR/Racikan/Sub-Stok) & GFK; Lab Tk 1 & Labkesda Tk 2; `e-Pustu`/`e-Posyandu` offline + Impor Excel *Dry-Run*; SIP inti + PWS KIA 1–4 + Auto-Lock Tgl 5; **Klien Nyata BPJS PCare + Antrol FKTP** & **SATUSEHAT Rawat Jalan penuh**; QRIS Statis Bank Kalteng; & **Migrasi Data 25 Tahun (*Legacy Viewer*)**.
+  - **FASE 1B (Bulan 10–12 — Pelengkapan Pelaporan, Rapor 12 Indikator SPM + BNBA, Peta SVG Unggulan, Internal API, & Penguatan Uji):** Kelengkapan penuh 20 Form SIP PMK 31/2019; **12 Indikator SPM (Dashboard + BNBA Puskesmas & `A-Dinkes` + Ekspor Bukti Validasi Ter-Masking)**; **Peta SVG QGIS 2 Tingkat** (Portal Publik 17 kecamatan -> drill-down 26 Puskesmas/Pustu + Mode Choropleth internal `A-Dinkes`); **Internal REST API agregat ke `e-PKP` & `e-BLUD`**; penutupan lubang unit test (`pustu`, `posyandu`, `klaimjkn`, `typst`, `sinkron`); *Downtime PDF Pack*; & pelatihan Tim Champion 26 Puskesmas.
+  - **Syarat Mutlak *Go-Live Gate* (Sebelum Memutus Kontrak Vendor Lama):**
+    1. 100% arsip 25 tahun teramankan di *Legacy Viewer* + backup 3-2-1 & uji *restore* lulus (RPO <= 15 mnt, RTO <= 2 jam).
+    2. *Shadow Run* paralel minimal 2 minggu (Puskesmas perkotaan/Ranap + terpencil/Pustu).
+    3. Tingkat sukses bridging SATUSEHAT & BPJS PCare **>= 98%**.
+    4. *Load Test* 26 Puskesmas serentak pada jalur PostgreSQL (**p95 < 300 ms**), UAT Tim Champion lulus, & lolos VA/Pentest CSIRT/BSSN.
+- **FASE 2 (Pasca Go-Live 26 Puskesmas Stabil):** Seluruh fitur pada Bagian 5.2 (Kiosk, IoT Bluetooth, Pen-Pad TTD, Portal Pasien KIA/Lansia, Tab Leaflet OSM *lazy-load* + 4 Tab Transparansi Lintas Aplikasi, PWS 4 Kuadran Posyandu + GPS Kader, e-Kinerja Mandiri, WA Notifikasi *Quiet Hours*, Bridging SIMRS Khanza RSUD, SATUSEHAT–SIAK 3-in-1, QRIS Dinamis SNAP BI, TTE BSrE, SSO Portal Satu Pintu, Portal Fasyankes Swasta, Program Kemenkes Lanjutan, & Mini Edge Server PC).
