@@ -99,6 +99,14 @@ func NewService(users UserStore, h Hasher, idle time.Duration) (*Service, error)
 	return &Service{Users: users, Hasher: h, Sessions: NewSessions(idle), perUser: NewLimiter(5, 15*time.Minute), perIP: NewLimiter(30, 15*time.Minute), perPIN: NewLimiter(5, 15*time.Minute), dummy: d, Captcha: NewCaptcha()}, nil
 }
 
+// PakaiPenyimpanPercobaan memindahkan hitungan gagal masuk (per pengguna dan IP, per IP) dan salah PIN ke penyimpan
+// bersama (PostgreSQL) agar tahan restart dan dibagi antar instance. Panggil sekali saat server mulai.
+func (s *Service) PakaiPenyimpanPercobaan(p PenyimpanPercobaan) {
+	s.perUser.PakaiPenyimpan("masuk_user", p)
+	s.perIP.PakaiPenyimpan("masuk_ip", p)
+	s.perPIN.PakaiPenyimpan("pin", p)
+}
+
 func (s *Service) audit(oleh audit.Pelaku, aksi, target string) {
 	if s.Audit != nil {
 		s.Audit(oleh, aksi, target)

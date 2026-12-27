@@ -327,6 +327,15 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	authSvc.TOTP = pengaturTOTP
 	if pool != nil {
 		authSvc.Sessions.PakaiPenyimpan(&auth.PgSesi{Pool: pool})
+		// Hitungan percobaan gagal di PostgreSQL: tahan restart dan dibagi antar instance.
+		percobaan := &auth.PgPercobaan{Pool: pool}
+		if pengaturTOTP != nil {
+			percobaan.Kunci = pengaturTOTP.Kunci // kunci hitungan di tabel di-HMAC, bukan SHA-256 polos
+		}
+		authSvc.PakaiPenyimpanPercobaan(percobaan)
+		if pengaturTOTP != nil {
+			pengaturTOTP.PakaiPenyimpanPercobaan(percobaan)
+		}
 	}
 	pub := publicportal.New(cfg, rend, wil, pkm)
 	pub.SetAuth(authSvc, sandi)

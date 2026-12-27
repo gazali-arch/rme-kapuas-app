@@ -52,9 +52,33 @@ BEGIN
             AND has_table_privilege('rme_app', 'totp_kode_pasang', 'UPDATE')) THEN
         RAISE EXCEPTION 'rme_app tidak punya SELECT/INSERT/UPDATE pada totp_kode_pasang';
     END IF;
+    -- Hitungan percobaan gagal: aplikasi membaca, menambah, dan mengosongkan (UPDATE). Pembersihan lewat fungsi SECURITY DEFINER,
+    -- jadi rme_app tidak memegang DELETE/TRUNCATE (hak DELETE dicabut rme_terapkan_hak() setiap dijalankan ulang).
+    IF NOT (has_table_privilege('rme_app', 'percobaan_gagal', 'SELECT') AND has_table_privilege('rme_app', 'percobaan_gagal', 'INSERT')
+            AND has_table_privilege('rme_app', 'percobaan_gagal', 'UPDATE')) THEN
+        RAISE EXCEPTION 'rme_app tidak punya SELECT/INSERT/UPDATE pada percobaan_gagal';
+    END IF;
+    IF has_table_privilege('rme_app', 'percobaan_gagal', 'DELETE') OR has_table_privilege('rme_app', 'percobaan_gagal', 'TRUNCATE') THEN
+        RAISE EXCEPTION 'rme_app memiliki DELETE/TRUNCATE pada percobaan_gagal';
+    END IF;
+    IF NOT has_function_privilege('rme_app', 'percobaan_gagal_bersihkan(timestamptz, integer)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'rme_app tidak boleh EXECUTE percobaan_gagal_bersihkan';
+    END IF;
     IF NOT has_table_privilege('rme_app', 'audit_logs', 'INSERT') THEN RAISE EXCEPTION 'rme_app tidak boleh INSERT audit_logs'; END IF;
     IF NOT has_table_privilege('rme_app', 'sesi', 'DELETE') THEN RAISE EXCEPTION 'rme_app tidak boleh DELETE sesi'; END IF;
     IF NOT has_table_privilege('rme_app', 'user_recovery_codes', 'DELETE') THEN RAISE EXCEPTION 'rme_app tidak boleh DELETE user_recovery_codes'; END IF;
+
+    -- percobaan_gagal: DELETE langsung ditolak, pembersihan hanya lewat fungsi (baris kedaluwarsa lebih dari satu jam).
+    BEGIN
+        DELETE FROM percobaan_gagal;
+        RAISE EXCEPTION 'DELETE percobaan_gagal seharusnya ditolak';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    INSERT INTO percobaan_gagal (jenis, kunci_hash, jumlah, sampai, diubah_at)
+    VALUES ('totp', repeat('a', 64), 5, now() - interval '30 minutes', now() - interval '45 minutes'),
+           ('totp', repeat('b', 64), 5, now() - interval '3 hours', now() - interval '4 hours');
+    PERFORM percobaan_gagal_bersihkan(now());
+    IF EXISTS (SELECT 1 FROM percobaan_gagal WHERE kunci_hash = repeat('b', 64)) THEN RAISE EXCEPTION 'baris kedaluwarsa tidak dibersihkan'; END IF;
+    IF NOT EXISTS (SELECT 1 FROM percobaan_gagal WHERE kunci_hash = repeat('a', 64)) THEN RAISE EXCEPTION 'blokir yang baru lewat 30 menit ikut terhapus'; END IF;
 
     -- Menulis kunjungan tetap bisa (termasuk pemeriksaan FK dan sequence).
     INSERT INTO patients (id, no_rm, nik, nama, jk) VALUES ('P-PERAN1', 'RM-PERAN1', '9999000000009981', 'Pasien Peran', 'P');

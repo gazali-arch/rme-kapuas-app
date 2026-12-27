@@ -60,6 +60,13 @@ func NewTOTP(k *Kunci, penerbit string) *TOTP {
 	return &TOTP{Kunci: k, Penerbit: penerbit, calon: map[string]string{}, terpakai: map[string]string{}, gagal: NewLimiter(batasKodeSalah, jendelaBlokirTOTP), gagalKode: NewLimiter(batasKodeSalah, jendelaBlokirTOTP)}
 }
 
+// PakaiPenyimpanPercobaan memindahkan hitungan kode TOTP salah dan kode pasang salah ke penyimpan bersama (PostgreSQL).
+// Panggil sekali saat server mulai.
+func (t *TOTP) PakaiPenyimpanPercobaan(p PenyimpanPercobaan) {
+	t.gagal.PakaiPenyimpan("totp", p)
+	t.gagalKode.PakaiPenyimpan("totp_kode", p)
+}
+
 // ErrKodeTOTP dikembalikan bila kode autentikator atau kode pemulihan salah.
 var ErrKodeTOTP = errors.New("kode tidak sesuai")
 
