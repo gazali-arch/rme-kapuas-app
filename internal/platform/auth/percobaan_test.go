@@ -61,6 +61,9 @@ func (s *simpanPalsu) Reset(_ context.Context, jenis, kunci string, sekarang tim
 	if s.galat != nil {
 		return s.galat
 	}
+	if s.galatTulis != nil {
+		return s.galatTulis
+	}
 	if b := s.baris[kunciHash(jenis, kunci)]; b != nil {
 		b.n, b.sampai = 0, sekarang
 	}
@@ -141,9 +144,33 @@ func TestLimiterPenyimpanTulisGagalTetapMenghitung(t *testing.T) {
 	if l.Terblokir("lain") {
 		t.Error("kunci lain ikut terblokir")
 	}
+	if l.Jumlah("k") < AmbangCaptcha {
+		t.Errorf("Jumlah = %d saat tulis gagal, want minimal ambang captcha (%d)", l.Jumlah("k"), AmbangCaptcha)
+	}
 	l.Reset("k") // Reset juga gagal ditulis, tetapi hitungan memori dikosongkan
-	if l.Terblokir("k") {
+	if l.Terblokir("k") || l.Jumlah("k") != 0 {
 		t.Error("Reset harus mengosongkan hitungan memori")
+	}
+}
+
+// Sebagian kegagalan tertulis dan sisanya tidak: hitungan penyimpan dan memori tidak dijumlahkan, jadi tidak ada
+// penguncian palsu, dan kunci tetap terkunci begitu salah satunya mencapai batas.
+func TestLimiterPenyimpanTulisSebagianGagal(t *testing.T) {
+	jam := time.Date(2027, 1, 4, 8, 0, 0, 0, time.UTC)
+	p := baruSimpanPalsu()
+	l := limiterSimpan(p, &jam)
+	for i := 0; i < 4; i++ {
+		l.Gagal("k")
+	}
+	if l.Terblokir("k") || l.Jumlah("k") != 4 {
+		t.Fatalf("4 tertulis: terblokir=%v jumlah=%d", l.Terblokir("k"), l.Jumlah("k"))
+	}
+	p.galatTulis = errors.New("timeout tulis")
+	for i := 0; i < 5; i++ {
+		l.Gagal("k")
+	}
+	if !l.Terblokir("k") {
+		t.Error("kunci harus terblokir setelah 5 kegagalan tak tertulis di memori")
 	}
 }
 

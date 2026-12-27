@@ -38,7 +38,7 @@ const (
 	simpanSesudah    = 24 * time.Hour
 	batasBersih      = 1000
 	maksPutaran      = 20
-	batasWaktuBersih = 30 * time.Second
+	batasWaktuBersih = 10 * time.Second
 )
 
 // PgPercobaan menyimpan hitungan di tabel percobaan_gagal. Kunci asli (IP, nama pengguna, ID akun) tidak ditulis: hanya
@@ -95,9 +95,9 @@ func (p *PgPercobaan) Reset(ctx context.Context, jenis, kunci string, sekarang t
 	return nil
 }
 
-// jadwalkanBersih memulai pembersihan di latar belakang bila sudah lewat satu jam sejak yang terakhir. Penanda dimajukan
-// sebelum mulai (mencegah pembersihan serentak pada proses ini) dan dikembalikan bila gagal, supaya dicoba lagi pada
-// pencatatan berikutnya.
+// jadwalkanBersih memulai pembersihan di latar belakang bila sudah lewat satu jam sejak percobaan terakhir. Penanda
+// dimajukan sebelum mulai (mencegah pembersihan serentak pada proses ini) dan tidak dikembalikan bila gagal: galat
+// permanen (mis. hak EXECUTE hilang) hanya menghasilkan satu percobaan dan satu baris log per jam, bukan satu per kegagalan masuk.
 func (p *PgPercobaan) jadwalkanBersih(sekarang time.Time) {
 	terakhir := p.bersihTerakhir.Load()
 	if sekarang.Unix()-terakhir < int64(jedaBersih/time.Second) || !p.bersihTerakhir.CompareAndSwap(terakhir, sekarang.Unix()) {
@@ -108,7 +108,6 @@ func (p *PgPercobaan) jadwalkanBersih(sekarang time.Time) {
 		defer cancel()
 		if err := p.Bersihkan(ctx, sekarang); err != nil {
 			log.Printf("bersihkan percobaan_gagal: %v", err) // hak EXECUTE fungsi hilang? lihat docs/catatan-percobaan-gagal.md
-			p.bersihTerakhir.CompareAndSwap(sekarang.Unix(), terakhir)
 		}
 	}()
 }

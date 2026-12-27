@@ -7,7 +7,7 @@ PostgreSQL-first untuk hitungan gagal login/TOTP).
 ## Perubahan
 
 - Migrasi `00065_percobaan_gagal.sql`: tabel `percobaan_gagal(jenis, kunci_hash, jumlah, sampai, diubah_at)`, kunci utama
-  `(jenis, kunci_hash)`. `kunci_hash` adalah SHA-256 dari jenis dan kunci; IP, nama pengguna, dan ID akun tidak tersimpan.
+  `(jenis, kunci_hash)`. `kunci_hash` adalah HMAC-SHA256 (produksi; SHA-256 polos di staging) dari jenis dan kunci; IP, nama pengguna, dan ID akun tidak tersimpan.
 - `auth.Limiter.PakaiPenyimpan(jenis, penyimpan)` memindahkan hitungan ke `PenyimpanPercobaan`. `auth.PgPercobaan`
   mengimplementasikannya; `Service.PakaiPenyimpanPercobaan` dan `TOTP.PakaiPenyimpanPercobaan` memasangnya, dipanggil
   `cmd/server/main.go` hanya bila ada `DATABASE_URL`. Tanpa database, hitungan tetap di memori (uji unit, dev lokal).
@@ -17,7 +17,9 @@ PostgreSQL-first untuk hitungan gagal login/TOTP).
 - **Gagal-tertutup saat membaca:** bila database tidak terbaca, kunci dianggap terblokir (`Terblokir` benar, `Jumlah`
   memicu captcha). Login sandi juga butuh database, jadi tidak ada ketersediaan tambahan yang hilang.
 - **Saat menulis gagal** (mis. replika hanya-baca atau timeout), kegagalan tetap dihitung di memori proses sebagai cadangan:
-  hitungan terus naik dan kunci terblokir setelah 5 kegagalan di proses itu; `Reset` juga mengosongkan hitungan memori.
+  hitungan terus naik dan kunci terblokir setelah 5 kegagalan di proses itu; `Reset` juga mengosongkan hitungan memori. `Jumlah`
+  mengambil yang terbesar antara penyimpan dan memori (bukan jumlah keduanya). Bila sebagian kegagalan tertulis dan sisanya
+  tidak, kunci terblokir begitu salah satu hitungan mencapai 5 (bisa lebih dari 5 kegagalan total sebelum terkunci).
 - Reset setelah berhasil memakai UPDATE (hitungan 0, jendela ditutup), bukan DELETE.
 - **Kunci tabel:** `HMAC-SHA256` dengan kunci turunan dari `APP_TOTP_KEY` bila TOTP wajib (produksi); tanpa kunci (staging)
   SHA-256 polos. SHA-256 polos dapat dibalik untuk IPv4 atau daftar nama pengguna oleh pemegang akses tabel; HMAC tidak.
@@ -25,9 +27,9 @@ PostgreSQL-first untuk hitungan gagal login/TOTP).
 - **Pembersihan** lewat fungsi `percobaan_gagal_bersihkan` (SECURITY DEFINER, pola partisi audit di 00041), bukan DELETE
   langsung: `rme_terapkan_hak()` mencabut DELETE dari semua tabel selain daftar tetapnya dan dijalankan ulang oleh CI
   (out-of-order) dan pemasangan server lama. Fungsi hanya menghapus baris yang jendelanya lewat lebih dari satu jam,
-  paling banyak 1000 baris per panggilan. Aplikasi memanggilnya di latar belakang paling sering sekali per jam per proses
-  (sampai 20 putaran); bila gagal, kegagalan dicatat di log (`bersihkan percobaan_gagal`) dan dicoba lagi pada pencatatan
-  berikutnya. `rme_app` mendapat `EXECUTE` lewat `GRANT EXECUTE ON ALL FUNCTIONS` dari `rme_terapkan_hak()` dan GRANT
+  paling banyak 1000 baris per panggilan, dan menolak argumen NULL. `rme_app` tetap memegang UPDATE (perlu untuk Reset dan
+  penambahan), jadi aplikasi yang diretas masih dapat mengosongkan hitungan aktif; fungsi hanya menghindari hak DELETE langsung. Aplikasi memanggilnya di latar belakang paling sering sekali per jam per proses
+  (sampai 20 putaran); bila gagal, kegagalan dicatat di log (`bersihkan percobaan_gagal`) satu kali per jam dan dicoba lagi jam berikutnya. `rme_app` mendapat `EXECUTE` lewat `GRANT EXECUTE ON ALL FUNCTIONS` dari `rme_terapkan_hak()` dan GRANT
   eksplisit di 00065. `db/tests-peran/peran_app.sql` memeriksa: SELECT/INSERT/UPDATE ada, DELETE/TRUNCATE tidak, EXECUTE ada.
 
 ## Batas dan risiko

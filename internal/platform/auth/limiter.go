@@ -111,18 +111,19 @@ func (l *Limiter) Reset(kunci string) {
 
 // Jumlah mengembalikan jumlah kegagalan yang masih berlaku untuk kunci.
 func (l *Limiter) Jumlah(kunci string) int {
+	terbesar := 0
 	if l.simpan != nil {
-		n, _, aktif := l.bacaSimpan(kunci)
-		if !aktif {
-			return 0
+		if n, _, aktif := l.bacaSimpan(kunci); aktif {
+			terbesar = n
 		}
-		return n
+		// Kegagalan yang tak tertulis ke penyimpan dihitung di memori (lihat Gagal); ambil yang terbesar, bukan jumlah,
+		// supaya kegagalan yang tertulis dan terhitung ganda tidak melipatgandakan hitungan.
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	a := l.m[kunci]
-	if a == nil || l.now().After(a.sampai) {
-		return 0
+	if a != nil && !l.now().After(a.sampai) && a.n > terbesar {
+		terbesar = a.n
 	}
-	return a.n
+	return terbesar
 }

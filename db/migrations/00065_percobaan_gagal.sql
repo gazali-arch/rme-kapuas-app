@@ -15,15 +15,16 @@ CREATE INDEX percobaan_gagal_sampai ON percobaan_gagal (sampai);
 -- Pembersihan lewat fungsi SECURITY DEFINER (pola partisi audit, 00041), bukan DELETE langsung: rme_terapkan_hak() mencabut
 -- DELETE dari semua tabel kecuali daftar tetapnya, dan dijalankan ulang oleh CI (out-of-order) serta pemasangan server lama.
 -- Fungsi hanya menghapus baris yang jendela blokirnya sudah lewat lebih dari satu jam, paling banyak p_batas baris sekali
--- panggil, sehingga aplikasi yang diretas pun tidak bisa memakainya untuk menghapus blokir yang masih aktif.
+-- panggil. Catatan: rme_app tetap memegang UPDATE pada tabel ini (perlu untuk Reset dan penambahan), jadi aplikasi yang
+-- diretas masih dapat mengosongkan hitungan aktif; fungsi ini hanya menghindari hak DELETE langsung.
 -- +goose StatementBegin
 CREATE FUNCTION percobaan_gagal_bersihkan(p_sebelum timestamptz, p_batas integer DEFAULT 1000) RETURNS bigint
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
     n bigint;
 BEGIN
-    IF p_batas < 1 OR p_batas > 10000 THEN
-        RAISE EXCEPTION 'batas pembersihan di luar 1..10000';
+    IF p_sebelum IS NULL OR p_batas IS NULL OR p_batas < 1 OR p_batas > 10000 THEN
+        RAISE EXCEPTION 'batas waktu wajib diisi dan jumlah pembersihan harus 1..10000';
     END IF;
     WITH hapus AS (
         DELETE FROM percobaan_gagal

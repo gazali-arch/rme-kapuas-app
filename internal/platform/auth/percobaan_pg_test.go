@@ -32,7 +32,7 @@ func TestPostgresPercobaanGagal(t *testing.T) {
 		_, _ = pool.Exec(context.Background(), `DELETE FROM percobaan_gagal`)
 		_ = db.MigrasiTurun(context.Background(), pool, rmekapuas.Assets)
 	})
-	a, b := &PgPercobaan{Pool: pool}, &PgPercobaan{Pool: pool, Kunci: nil}
+	a, b := &PgPercobaan{Pool: pool}, &PgPercobaan{Pool: pool}
 	jam := time.Date(2027, 1, 4, 8, 0, 0, 0, time.UTC)
 	window := 15 * time.Minute
 
@@ -83,7 +83,7 @@ func TestPostgresPercobaanGagal(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM percobaan_gagal WHERE jenis = 'totp'`).Scan(&sisa); err != nil || sisa != 2 {
 		t.Errorf("baris totp setelah pembersihan = %d (%v), want 2 (lama dihapus; baru dan yang masih berjalan tetap)", sisa, err)
 	}
-	// Fungsi tidak boleh menghapus blokir yang belum lewat sehari walau batas yang diminta lebih baru.
+	// Fungsi tidak boleh menghapus baris yang jendelanya lewat kurang dari satu jam walau batas yang diminta lebih baru.
 	var dihapus int64
 	if err := pool.QueryRow(ctx, `SELECT percobaan_gagal_bersihkan(now() + interval '10 days')`).Scan(&dihapus); err != nil {
 		t.Fatal(err)

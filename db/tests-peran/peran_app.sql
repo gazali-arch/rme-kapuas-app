@@ -68,6 +68,18 @@ BEGIN
     IF NOT has_table_privilege('rme_app', 'sesi', 'DELETE') THEN RAISE EXCEPTION 'rme_app tidak boleh DELETE sesi'; END IF;
     IF NOT has_table_privilege('rme_app', 'user_recovery_codes', 'DELETE') THEN RAISE EXCEPTION 'rme_app tidak boleh DELETE user_recovery_codes'; END IF;
 
+    -- percobaan_gagal: DELETE langsung ditolak, pembersihan hanya lewat fungsi (baris kedaluwarsa lebih dari satu jam).
+    BEGIN
+        DELETE FROM percobaan_gagal;
+        RAISE EXCEPTION 'DELETE percobaan_gagal seharusnya ditolak';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    INSERT INTO percobaan_gagal (jenis, kunci_hash, jumlah, sampai, diubah_at)
+    VALUES ('totp', repeat('a', 64), 5, now() - interval '30 minutes', now() - interval '45 minutes'),
+           ('totp', repeat('b', 64), 5, now() - interval '3 hours', now() - interval '4 hours');
+    PERFORM percobaan_gagal_bersihkan(now());
+    IF EXISTS (SELECT 1 FROM percobaan_gagal WHERE kunci_hash = repeat('b', 64)) THEN RAISE EXCEPTION 'baris kedaluwarsa tidak dibersihkan'; END IF;
+    IF NOT EXISTS (SELECT 1 FROM percobaan_gagal WHERE kunci_hash = repeat('a', 64)) THEN RAISE EXCEPTION 'blokir yang baru lewat 30 menit ikut terhapus'; END IF;
+
     -- Menulis kunjungan tetap bisa (termasuk pemeriksaan FK dan sequence).
     INSERT INTO patients (id, no_rm, nik, nama, jk) VALUES ('P-PERAN1', 'RM-PERAN1', '9999000000009981', 'Pasien Peran', 'P');
     INSERT INTO encounters (id, visited_at, facility_id, patient_id, tanggal, poli_kode, penjamin, jenis, nomor_antrean, status)
