@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
@@ -164,16 +163,6 @@ func (h *Handler) xlsx(w http.ResponseWriter, r *http.Request) {
 	if _, err := w.Write(data); err != nil { // #nosec G705 -- arsip XLSX biner, bukan HTML
 		log.Printf("tulis XLSX e-Kinerja: %v", err)
 	}
-}
-
-func aman(s string) string {
-	// Awalan pemicu rumus: = + - @ serta tab, CR, dan LF. Hanya spasi ASCII di depan yang dilewati (agar " =1+1" tetap ditangani); spasi Unicode seperti NBSP tidak, karena
-	// spreadsheet tidak menafsirkannya sebagai awal rumus.
-	t := strings.TrimLeft(s, " ")
-	if t != "" && strings.ContainsRune("=+-@\t\r\n", rune(t[0])) {
-		return "'" + s
-	}
-	return s
 }
 
 // catatKeras mencatat jejak sebelum data apa pun ditulis ke w. Bila jejak tidak tertulis, permintaan dijawab 500

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 	_ "time/tzdata" // Asia/Jakarta tersedia di semua mesin
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/ekspor"
 )
 
 // Mode menentukan tingkat identitas pada ekspor.
@@ -141,8 +143,8 @@ func siapkan(indikator string, sumber []BarisSumber, kunci []byte, mode Mode) ([
 	return hasil, nil
 }
 
-// TulisCSV menulis baris ke CSV. Sel yang diawali = + - @ tab atau CR diberi awalan apostrof (injeksi rumus
-// spreadsheet); apostrof itu tampil literal di spreadsheet.
+// TulisCSV menulis baris ke CSV. Sel yang berawalan rumus spreadsheet dinetralkan oleh ekspor.Aman (apostrof tampil
+// literal di spreadsheet).
 func (h *Hasil) TulisCSV(w io.Writer) error {
 	cw := csv.NewWriter(w)
 	if err := cw.Write(KolomCSV); err != nil {
@@ -152,9 +154,7 @@ func (h *Hasil) TulisCSV(w io.Writer) error {
 		for _, b := range h.baris {
 			rec := []string{b.PseudonymID, b.Indikator, b.Tanggal, b.Pemenuhan, b.Desa, b.Kecamatan, b.Nama, b.NIK}
 			for i, v := range rec {
-				if v != "" && strings.ContainsRune("=+-@\t\r", rune(v[0])) {
-					rec[i] = "'" + v
-				}
+				rec[i] = ekspor.Aman(v)
 			}
 			if err := cw.Write(rec); err != nil {
 				return fmt.Errorf("spm: tulis csv: %w", err)

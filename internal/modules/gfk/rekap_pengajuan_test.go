@@ -12,6 +12,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/ekspor"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -127,11 +128,11 @@ func TestRekapPengajuanXLSXDanAmanSel(t *testing.T) {
 
 	// Cek amanSel untuk formula injection termasuk spasi ASCII dan LF.
 	for _, in := range []string{"=SUM(A1)", "+1+1", "-2", "@cmd", " =1+1", "\t=1", "\n=1", "\r=1"} {
-		if got := amanSel(in); !strings.HasPrefix(got, "'") {
-			t.Errorf("amanSel(%q) = %q, harus diawali kutip tunggal", in, got)
+		if got := ekspor.Aman(in); !strings.HasPrefix(got, "'") {
+			t.Errorf("ekspor.Aman(%q) = %q, harus diawali kutip tunggal", in, got)
 		}
 	}
-	if got := amanSel("Paracetamol 500 mg"); got != "Paracetamol 500 mg" {
+	if got := ekspor.Aman("Paracetamol 500 mg"); got != "Paracetamol 500 mg" {
 		t.Errorf("amanSel teks biasa berubah: %q", got)
 	}
 
