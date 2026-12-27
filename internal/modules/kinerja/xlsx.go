@@ -13,16 +13,13 @@ func BuatXLSX(unit, nama, role string, awal time.Time, rekap Rekap) ([]byte, err
 	defer func() { _ = f.Close() }()
 	ringkas := "Ringkasan"
 	harian := "Per hari"
-	index, err := f.NewSheet(ringkas)
-	if err != nil {
-		return nil, fmt.Errorf("buat lembar Ringkasan: %w", err)
-	}
-	_ = index
-	if _, err := f.NewSheet(harian); err != nil {
-		return nil, fmt.Errorf("buat lembar Per hari: %w", err)
-	}
+	// Lembar bawaan "Sheet1" diganti nama menjadi Ringkasan. Membuat lembar Ringkasan lebih dulu menghasilkan dua lembar
+	// bernama sama (berkas tidak valid di Excel dan isi Ringkasan tidak terbaca).
 	if err := f.SetSheetName("Sheet1", ringkas); err != nil {
 		return nil, fmt.Errorf("ganti lembar awal: %w", err)
+	}
+	if _, err := f.NewSheet(harian); err != nil {
+		return nil, fmt.Errorf("buat lembar Per hari: %w", err)
 	}
 
 	titleStyle, err := f.NewStyle(&excelize.Style{Font: &excelize.Font{Bold: true}})
