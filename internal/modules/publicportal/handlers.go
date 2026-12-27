@@ -213,8 +213,6 @@ type homeData struct {
 	Kec      *kecDetail
 	Wil      *wilDetail
 	Unplaced []pkmRow
-	FasKab   *Fasyankes // total fasilitas kabupaten (tanpa RSUD pada tenaga)
-	FasRSUD  *Fasyankes // tenaga RSUD kabupaten, dihitung terpisah
 	Stats    []stat
 }
 
@@ -331,7 +329,7 @@ func (h *Handler) kabupatenMap(withPulau bool) mapView {
 		mv.Shapes = append(mv.Shapes, shape{
 			Kode: k.Kode, Nama: k.Nama, D: h.w.Proj.PathD(k.Polys),
 			Href: "/public/kecamatan/" + k.Kode,
-			Tip:  fmt.Sprintf("Kec. %s · %d desa/kelurahan", k.Nama, len(k.Desa)),
+			Tip:  tambahBaris(fmt.Sprintf("Kec. %s · %d desa/kelurahan", k.Nama, len(k.Desa)), h.w.TipFasyankes(k.Kode)),
 		})
 	}
 	return mv
@@ -348,7 +346,7 @@ func (h *Handler) kecamatanMap(k *Kecamatan) mapView {
 		names[p.ID] = p.Nama
 	}
 	for _, d := range k.Desa {
-		tip := TipDesa(d, names[d.PkmID])
+		tip := h.tipDesa(d, names[d.PkmID])
 		mv.Shapes = append(mv.Shapes, shape{Kode: d.Kode, Nama: d.Nama, D: proj.PathD(d.Polys), Tip: tip, Class: cls[d.PkmID]})
 	}
 	for _, p := range h.pkm {
@@ -370,7 +368,7 @@ func (h *Handler) wilayahKerjaMap(p *Puskesmas, class string) mapView {
 	proj := NewProjection(boundsOf(polys))
 	mv := mapView{ViewBox: proj.ViewBox(), PinR: fmt.Sprintf("%.1f", math.Max(proj.W, proj.H)*0.014), Label: "Peta wilayah kerja " + p.Nama}
 	for _, d := range p.Wilker {
-		mv.Shapes = append(mv.Shapes, shape{Kode: d.Kode, Nama: d.Nama, D: proj.PathD(d.Polys), Tip: TipDesa(d, p.Nama), Class: class})
+		mv.Shapes = append(mv.Shapes, shape{Kode: d.Kode, Nama: d.Nama, D: proj.PathD(d.Polys), Tip: h.tipDesa(d, p.Nama), Class: class})
 	}
 	if p.Loc != nil {
 		x, y := proj.XY(*p.Loc)
@@ -409,9 +407,6 @@ func (h *Handler) homeData() homeData {
 		if p.Loc == nil {
 			d.Unplaced = append(d.Unplaced, h.toRow(p))
 		}
-	}
-	if kab, rsud, ok := h.w.FasyankesKabupaten(); ok {
-		d.FasKab, d.FasRSUD = &kab, &rsud
 	}
 	d.Stats = []stat{
 		{"Puskesmas", fmt.Sprintf("%d unit", len(h.pkm)), false},
@@ -917,4 +912,17 @@ func (h *Handler) clientIP(r *http.Request) string {
 // petaPulau melayani lapisan Pulau Kalimantan secara terpisah agar halaman awal tetap ringan.
 func (h *Handler) petaPulau(w http.ResponseWriter, _ *http.Request) {
 	h.render(w, http.StatusOK, "home", "peta_pulau", h.kabupatenMap(true))
+}
+
+// tipDesa melengkapi tooltip desa dengan fasilitas kesehatan kecamatannya (data fasilitas hanya ada per kecamatan).
+func (h *Handler) tipDesa(d *Desa, pkmNama string) string {
+	return tambahBaris(TipDesa(d, pkmNama), h.w.TipFasyankes(d.KecKode))
+}
+
+// tambahBaris menyambung dua teks tooltip dengan satu baris kosong; teks kosong dilewati.
+func tambahBaris(a, b string) string {
+	if b == "" {
+		return a
+	}
+	return a + "\n\n" + b
 }
