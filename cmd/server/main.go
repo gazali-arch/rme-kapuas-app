@@ -325,10 +325,12 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	authSvc.Audit = store.Catat
 	auth.PaksaSecure(!cfg.Staging())
 	authSvc.TOTP = pengaturTOTP
+	var percobaanPG *auth.PgPercobaan
 	if pool != nil {
 		authSvc.Sessions.PakaiPenyimpan(&auth.PgSesi{Pool: pool})
 		// Hitungan percobaan gagal di PostgreSQL: tahan restart dan dibagi antar instance.
 		percobaan := &auth.PgPercobaan{Pool: pool}
+		percobaanPG = percobaan
 		if pengaturTOTP != nil {
 			percobaan.Kunci = pengaturTOTP.Kunci // kunci hitungan di tabel di-HMAC, bukan SHA-256 polos
 		}
@@ -423,6 +425,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		}
 	}
 	pemDok := &dokumen.Pemeriksa{Pen: dokumen.NewPenanda(dokumen.Kunci(cfg, kunciAcak)), Lk: store, Inap: inap, Lab: labor, Rj: periksa, Apotek: farmasi, Sakit: suratSakit, Now: store.Now}
+	if percobaanPG != nil {
+		pemDok.PakaiPenyimpanPercobaan(percobaanPG) // PIN verifikasi dokumen publik: hitungan salah di PostgreSQL
+	}
 	pub.SetDokumen(pemDok)
 	(&dokumen.Handler{Mesin: typst.Baru(rmekapuas.Assets, cfg.TypstBin, cfg.TypstMaks), Pem: pemDok, TrustProxy: cfg.TrustProxy, Kop: kopSurat, Audit: aud}).Routes(mux)
 	antrean := satusehat.NewStore(store.Now)

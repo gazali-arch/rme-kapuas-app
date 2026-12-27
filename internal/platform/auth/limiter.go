@@ -31,6 +31,16 @@ func NewLimiter(max int, window time.Duration) *Limiter {
 	return &Limiter{max: max, window: window, m: map[string]*percobaan{}, now: time.Now}
 }
 
+// AturJam mengganti sumber waktu pembatas (disuntik tes atau pemilik yang punya jam sendiri). Nil berarti time.Now.
+func (l *Limiter) AturJam(f func() time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if f == nil {
+		f = time.Now
+	}
+	l.now = f
+}
+
 // PakaiPenyimpan memindahkan hitungan ke penyimpan bersama. jenis membedakan pembatas satu sama lain di penyimpan.
 // Panggil sekali saat server mulai, sebelum menerima permintaan.
 func (l *Limiter) PakaiPenyimpan(jenis string, p PenyimpanPercobaan) {
