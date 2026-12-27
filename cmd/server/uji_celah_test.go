@@ -142,3 +142,17 @@ func TestUjiCelahLintasPuskesmasTercatat(t *testing.T) {
 		t.Error("entri lintas tanpa pasien, dasar, atau pelaku")
 	}
 }
+
+// TestRuteManajemenP123Hilang: modul P1-P3 dipindah ke e-PKP. Alamat lamanya tidak boleh dilayani lagi dan tidak
+// boleh terbuka bagi peran apa pun yang sudah masuk (tidak ada aturan izin untuk awalan itu).
+func TestRuteManajemenP123Hilang(t *testing.T) {
+	srv := testServer(t)
+	for _, user := range []string{"kapus1", "admin1", "dokter1", "dinkes1"} {
+		c := masuk(t, srv, user)
+		for _, path := range []string{"/rme/manajemen", "/rme/manajemen/p1", "/rme/manajemen/p2"} {
+			if code, _, _ := c.get(t, path, nil); code != http.StatusNotFound {
+				t.Errorf("%s membuka %s = %d, want 404", user, path, code)
+			}
+		}
+	}
+}
