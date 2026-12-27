@@ -86,20 +86,6 @@
       <ul class="kec-list">
         {{range .Kecs}}<li><a href="{{.Href}}" data-frag="#peta-area"><span>{{.Nama}}</span><span class="muted small tabular">{{.JmlDesa}} desa · {{.JmlPKM}} PKM</span></a></li>{{end}}
       </ul>
-      {{with .FasKab}}<h3>Fasilitas dan tenaga kesehatan kabupaten ({{.Tahun}})</h3>
-      <dl class="dl tabular">
-        <dt>Rumah sakit</dt><dd>{{.RumahSakit}}</dd>
-        <dt>Rumah bersalin</dt><dd>{{.RumahBersalin}}</dd>
-        <dt>Puskesmas</dt><dd>{{.Pkm}}</dd>
-        <dt>Apotek</dt><dd>{{.Apotek}}</dd>
-        <dt>Dokter (di luar RSUD)</dt><dd>{{.Dokter}}</dd>
-        <dt>Paramedis (di luar RSUD)</dt><dd>{{.Paramedis}}</dd>
-        <dt>Apoteker (di luar RSUD)</dt><dd>{{.Apoteker}}</dd>
-        <dt>Penyehat tradisional</dt><dd>{{.PenyehatTradisional}}</dd>
-        <dt>Toko obat tradisional</dt><dd>{{.TokoObatTrad}}</dd>
-      </dl>
-      {{with $.FasRSUD}}<p class="muted small">RSUD dr. H. Soemarno Sostroadmodjo: {{.Dokter}} dokter, {{.Paramedis}} paramedis, {{.Apoteker}} apoteker (dihitung terpisah).</p>{{end}}
-      <p class="muted small">Sumber: {{.Sumber}}. Angka agregat; belum diverifikasi.</p>{{end}}
       {{if .Unplaced}}<p class="muted small note">Lokasi belum dipetakan (data contoh): {{range $i, $u := .Unplaced}}{{if $i}}, {{end}}{{$u.Nama}}{{end}}.</p>{{end}}
     {{end}}
   </section>

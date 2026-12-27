@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"strconv"
+	"strings"
 )
 
 // Fasyankes adalah jumlah fasilitas dan tenaga kesehatan satu kecamatan menurut data Dinas Kesehatan Kab. Kapuas
@@ -100,4 +101,25 @@ func (w *Wilayah) FasyankesKabupaten() (kab Fasyankes, rsud Fasyankes, ok bool) 
 		}
 	}
 	return kab, w.fas[KodeRSUD], true
+}
+
+// TipFasyankes menyusun baris tooltip peta berisi fasilitas dan tenaga kesehatan satu kecamatan (data Dinas Kesehatan,
+// agregat, belum diverifikasi). Kosong bila kecamatan tidak punya data. Nama dan alamat fasilitas tidak pernah ditampilkan.
+func (w *Wilayah) TipFasyankes(kodeKec string) string {
+	f, ok := w.fas[kodeKec]
+	if !ok {
+		return ""
+	}
+	judul := "Fasilitas kesehatan Kec. " + f.Nama
+	if f.Tahun > 0 {
+		judul += fmt.Sprintf(" (%d)", f.Tahun)
+	}
+	return strings.Join([]string{
+		judul,
+		fmt.Sprintf("Rumah sakit %d · Rumah bersalin %d", f.RumahSakit, f.RumahBersalin),
+		fmt.Sprintf("Puskesmas %d · Apotek %d", f.Pkm, f.Apotek),
+		fmt.Sprintf("Dokter %d · Paramedis %d · Apoteker %d", f.Dokter, f.Paramedis, f.Apoteker),
+		fmt.Sprintf("Penyehat tradisional %d · Toko obat tradisional %d", f.PenyehatTradisional, f.TokoObatTrad),
+		"(data Dinkes, belum diverifikasi)",
+	}, "\n")
 }

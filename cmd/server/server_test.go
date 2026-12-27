@@ -704,8 +704,16 @@ func TestInfoFasyankesPublik(t *testing.T) {
 	if strings.Contains(page, "Sejahtera") || strings.Contains(page, "Jl.Barito") {
 		t.Error("nama dan alamat apotek tidak boleh tampil")
 	}
+	// Beranda tidak lagi memuat panel total kabupaten; angkanya tampil di tooltip peta (data-tip kecamatan dan desa).
 	code, page, _ = k.get(t, "/", nil)
-	if code != http.StatusOK || !strings.Contains(page, "Fasilitas dan tenaga kesehatan kabupaten") || !strings.Contains(page, "RSUD dr. H. Soemarno Sostroadmodjo") {
-		t.Errorf("beranda = %d, harus memuat total kabupaten dan tenaga RSUD", code)
+	if code != http.StatusOK || strings.Contains(page, "Fasilitas dan tenaga kesehatan kabupaten") || strings.Contains(page, "RSUD dr. H. Soemarno") {
+		t.Errorf("beranda = %d, tidak boleh lagi memuat panel fasilitas kabupaten", code)
+	}
+	if !strings.Contains(page, "Fasilitas kesehatan Kec. Selat (2026)") || !strings.Contains(page, "Rumah sakit 1 · Rumah bersalin 51") {
+		t.Error("tooltip peta kecamatan harus memuat fasilitas kesehatan kecamatan")
+	}
+	_, page, _ = k.get(t, "/public/kecamatan/62.03.01", nil)
+	if strings.Count(page, "Fasilitas kesehatan Kec. Selat (2026)") < 2 || !strings.Contains(page, "Apotek 29") {
+		t.Error("tooltip desa harus memuat fasilitas kesehatan kecamatannya")
 	}
 }
