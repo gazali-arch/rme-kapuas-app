@@ -2,9 +2,12 @@
 {{define "content"}}
 {{template "poli_head" .}}
 <nav class="filter" aria-label="Pilih poli">
-  <a class="chip-link" href="/rme/poli/tb">{{icon "clipboard-list"}} Pasien TB</a>
   {{range .Polis}}<a class="chip-link" href="/rme/poli?poli={{.Kode}}" {{if eq $.Poli .Kode}}aria-current="true"{{end}}>{{icon .Ikon}} {{.Nama}}{{with index $.Jumlah .Kode}} <span class="lk-num" title="Pasien aktif hari ini">{{.}}</span>{{end}}</a>{{end}}
 </nav>
+{{if eq .Poli "TB"}}<nav class="filter" aria-label="Tampilan Poli TB dan Paru">
+  <a class="chip-link" href="/rme/poli?poli=TB" aria-current="true">{{icon "list-ordered"}} Antrean hari ini</a>
+  <a class="chip-link" href="/rme/poli/tb">{{icon "clipboard-list"}} Daftar pasien TB</a>
+</nav>{{end}}
 <section class="card" aria-label="Antrean poli hari ini">
   {{if .Baris}}
   <table class="lk-tbl">

@@ -7,6 +7,10 @@
   </div>
   <a class="btn btn-ghost btn-sm" href="/rme/poli">Kembali ke antrean poli</a>
 </header>
+<nav class="filter" aria-label="Tampilan Poli TB dan Paru">
+  <a class="chip-link" href="/rme/poli?poli=TB">{{icon "list-ordered"}} Antrean hari ini</a>
+  <a class="chip-link" href="/rme/poli/tb" aria-current="true">{{icon "clipboard-list"}} Daftar pasien TB</a>
+</nav>
 <section class="card" aria-label="Pilih periode">
   <form method="get" action="/rme/poli/tb" class="row2">
     <div><label class="form-label" for="dari">Dari tanggal</label><input class="form-input" type="date" id="dari" name="dari" value="{{.Dari}}"></div>
