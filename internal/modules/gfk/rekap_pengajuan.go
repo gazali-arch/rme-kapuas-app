@@ -11,6 +11,7 @@ import (
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/ekspor"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -49,15 +50,6 @@ type RekapPengajuanObat struct {
 	Obat           []BarisAgregatObat
 	TopKurang      []BarisAgregatObat
 	Unit           []BarisStatusUnit
-}
-
-// amanSel menetralkan awalan rumus spreadsheet pada ekspor Excel (selaras dengan apotek/laporan PR #274).
-func amanSel(s string) string {
-	t := strings.TrimLeft(s, " ")
-	if t != "" && strings.ContainsRune("=+-@\t\r\n", rune(t[0])) {
-		return "'" + s
-	}
-	return s
 }
 
 func (h *Handler) hitungRekapPengajuan(bulan string, now time.Time, tampilSemua bool) RekapPengajuanObat {
@@ -217,8 +209,8 @@ func buatRekapPengajuanXLSX(rekap RekapPengajuanObat) ([]byte, error) {
 			col int
 			val string
 		}{
-			{2, amanSel(b.KFA)},
-			{3, amanSel(b.Nama)},
+			{2, ekspor.Aman(b.KFA)},
+			{3, ekspor.Aman(b.Nama)},
 		}
 		angka := []struct {
 			col int
@@ -279,9 +271,9 @@ func buatRekapPengajuanXLSX(rekap RekapPengajuanObat) ([]byte, error) {
 			col int
 			val string
 		}{
-			{2, amanSel(u.Unit.ID)},
-			{3, amanSel(u.Unit.Nama)},
-			{4, amanSel(statusLabel)},
+			{2, ekspor.Aman(u.Unit.ID)},
+			{3, ekspor.Aman(u.Unit.Nama)},
+			{4, ekspor.Aman(statusLabel)},
 		} {
 			sel, err := excelize.CoordinatesToCellName(t.col, row)
 			if err != nil {

@@ -226,7 +226,7 @@ func TestSiapkanNonSensitifDanValidasi(t *testing.T) {
 }
 
 func TestCSVAntiInjeksiRumus(t *testing.T) {
-	for _, awal := range []string{"=", "+", "-", "@", "\t", "\r"} {
+	for _, awal := range []string{"=", "+", "-", "@", "\t", "\r", "\n", " =", "\u00a0@"} {
 		h := &Hasil{baris: []BarisBukti{{Desa: awal + "d", Nama: awal + "n", NIK: awal + "k"}}}
 		var buf bytes.Buffer
 		if err := h.TulisCSV(&buf); err != nil {

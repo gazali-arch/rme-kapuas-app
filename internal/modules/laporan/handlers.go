@@ -18,6 +18,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/ekspor"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 	"github.com/gazali-arch/rme-kapuas-app/internal/reporting"
 	"github.com/xuri/excelize/v2"
@@ -298,17 +299,6 @@ func (h *Handler) renderLB1(w http.ResponseWriter, d lb1Page) {
 
 func periode(t time.Time) string { return namaBulan[t.Month()] + " " + strconv.Itoa(t.Year()) }
 
-// aman mencegah injeksi rumus spreadsheet.
-func aman(s string) string {
-	// Awalan pemicu rumus: = + - @ serta tab, CR, dan LF. Hanya spasi ASCII di depan yang dilewati (agar " =1+1" tetap ditangani); spasi Unicode seperti NBSP tidak, karena
-	// spreadsheet tidak menafsirkannya sebagai awal rumus.
-	t := strings.TrimLeft(s, " ")
-	if t != "" && strings.ContainsRune("=+-@\t\r\n", rune(t[0])) {
-		return "'" + s
-	}
-	return s
-}
-
 // kesakitanXLSX mengunduh formulir kesakitan lengkap (semua baris daftar, termasuk nol). Dicatat EXPORT_DATA.
 func (h *Handler) kesakitanXLSX(pilih func() FormKesakitan) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -357,7 +347,7 @@ func BuatXLSXForm(fk FormKesakitan, unit, per string, berjalan bool, l reporting
 	if berjalan {
 		judul += " (sementara, bulan berjalan)"
 	}
-	if err := f.SetCellStr(sheet, "A1", aman(judul)); err != nil {
+	if err := f.SetCellStr(sheet, "A1", ekspor.Aman(judul)); err != nil {
 		return nil, fmt.Errorf("judul: %w", err)
 	}
 	ket := fmt.Sprintf("Blok Z00–Z99 tidak dihitung (%d diagnosis). Tanpa umur: %d. Tanpa jenis kelamin: %d.", l.BlokZ, l.TanpaUmur, l.TanpaJK)
@@ -380,7 +370,7 @@ func BuatXLSXForm(fk FormKesakitan, unit, per string, berjalan bool, l reporting
 		case int:
 			err = f.SetCellInt(sheet, cell, int64(x))
 		case string:
-			err = f.SetCellStr(sheet, cell, aman(x))
+			err = f.SetCellStr(sheet, cell, ekspor.Aman(x))
 		}
 		if err != nil {
 			return fmt.Errorf("tulis sel %s: %w", cell, err)
@@ -570,7 +560,7 @@ func BuatXLSXSepuluh(unit, per string, berjalan bool, baris []BarisPeringkat, to
 		case int:
 			err = f.SetCellInt(sheet, cell, int64(x))
 		case string:
-			err = f.SetCellStr(sheet, cell, aman(x))
+			err = f.SetCellStr(sheet, cell, ekspor.Aman(x))
 		}
 		if err != nil {
 			return fmt.Errorf("tulis sel %s: %w", cell, err)

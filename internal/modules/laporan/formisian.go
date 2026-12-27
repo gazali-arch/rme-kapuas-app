@@ -12,6 +12,7 @@ import (
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/ekspor"
 	"github.com/gazali-arch/rme-kapuas-app/internal/reporting"
 	"github.com/xuri/excelize/v2"
 )
@@ -812,7 +813,7 @@ func BuatXLSXIsian(f FormIsian, unit, per string, baris []TampilIsian) ([]byte, 
 			}
 			return nil
 		}
-		if err := x.SetCellStr(sheet, cell, aman(v)); err != nil {
+		if err := x.SetCellStr(sheet, cell, ekspor.Aman(v)); err != nil {
 			return fmt.Errorf("tulis sel %s: %w", cell, err)
 		}
 		return nil

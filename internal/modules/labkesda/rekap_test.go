@@ -38,27 +38,6 @@ func (auditGagalRekap) TerbaruPeran(_ context.Context, _, _ string, _ int) ([]au
 	return nil, nil
 }
 
-func TestAmanSelLabkesda(t *testing.T) {
-	kasus := []struct{ in, want string }{
-		{"", ""},
-		{"Glukosa", "Glukosa"},
-		{"=1+1", "'=1+1"},
-		{" =1+1", "' =1+1"},
-		{"\u00a0=1", "'\u00a0=1"},
-		{"\n=CMD", "'\n=CMD"},
-		{"\r+1", "'\r+1"},
-		{"\t=1", "'\t=1"},
-		{"+SUM(A1)", "'+SUM(A1)"},
-		{"@SUM(A1)", "'@SUM(A1)"},
-		{"-2", "'-2"},
-	}
-	for _, k := range kasus {
-		if got := amanSel(k.in); got != k.want {
-			t.Errorf("amanSel(%q) = %q, want %q", k.in, got, k.want)
-		}
-	}
-}
-
 func TestRekapBulananDanXLSXLabkesda(t *testing.T) {
 	b := siapkan(t)
 	ctx := context.Background()

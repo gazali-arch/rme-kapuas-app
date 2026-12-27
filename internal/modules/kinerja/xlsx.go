@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/ekspor"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -38,19 +39,19 @@ func BuatXLSX(unit, nama, role string, awal time.Time, rekap Rekap) ([]byte, err
 		if err := f.SetCellStyle(sheet, "A1", "A1", titleStyle); err != nil {
 			return nil, fmt.Errorf("atur judul %s: %w", sheet, err)
 		}
-		if err := f.SetCellStr(sheet, "A1", aman("Jejak Layanan Saya")); err != nil {
+		if err := f.SetCellStr(sheet, "A1", ekspor.Aman("Jejak Layanan Saya")); err != nil {
 			return nil, fmt.Errorf("tulis judul %s: %w", sheet, err)
 		}
-		if err := f.SetCellStr(sheet, "A2", aman("Pegawai: "+nama)); err != nil {
+		if err := f.SetCellStr(sheet, "A2", ekspor.Aman("Pegawai: "+nama)); err != nil {
 			return nil, fmt.Errorf("tulis pegawai %s: %w", sheet, err)
 		}
-		if err := f.SetCellStr(sheet, "B2", aman("Peran aktif: "+role)); err != nil {
+		if err := f.SetCellStr(sheet, "B2", ekspor.Aman("Peran aktif: "+role)); err != nil {
 			return nil, fmt.Errorf("tulis peran %s: %w", sheet, err)
 		}
-		if err := f.SetCellStr(sheet, "C2", aman("Unit: "+unit)); err != nil {
+		if err := f.SetCellStr(sheet, "C2", ekspor.Aman("Unit: "+unit)); err != nil {
 			return nil, fmt.Errorf("tulis unit %s: %w", sheet, err)
 		}
-		if err := f.SetCellStr(sheet, "D2", aman("Periode: "+BulanLabel(awal))); err != nil {
+		if err := f.SetCellStr(sheet, "D2", ekspor.Aman("Periode: "+BulanLabel(awal))); err != nil {
 			return nil, fmt.Errorf("tulis periode %s: %w", sheet, err)
 		}
 	}
@@ -67,7 +68,7 @@ func BuatXLSX(unit, nama, role string, awal time.Time, rekap Rekap) ([]byte, err
 	}
 	for i, b := range rekap.Ringkas {
 		row := i + 5
-		if err := f.SetCellStr(ringkas, fmt.Sprintf("A%d", row), aman(b.Jenis)); err != nil {
+		if err := f.SetCellStr(ringkas, fmt.Sprintf("A%d", row), ekspor.Aman(b.Jenis)); err != nil {
 			return nil, fmt.Errorf("tulis jenis Ringkasan: %w", err)
 		}
 		if err := f.SetCellInt(ringkas, fmt.Sprintf("B%d", row), int64(b.Jumlah)); err != nil {
@@ -81,7 +82,7 @@ func BuatXLSX(unit, nama, role string, awal time.Time, rekap Rekap) ([]byte, err
 		}
 		for i, b := range rekap.Tempat {
 			r := row + 1 + i
-			if err := f.SetCellStr(ringkas, fmt.Sprintf("A%d", r), aman(b.Jenis)); err != nil {
+			if err := f.SetCellStr(ringkas, fmt.Sprintf("A%d", r), ekspor.Aman(b.Jenis)); err != nil {
 				return nil, fmt.Errorf("tulis tempat: %w", err)
 			}
 			if err := f.SetCellInt(ringkas, fmt.Sprintf("B%d", r), int64(b.Jumlah)); err != nil {

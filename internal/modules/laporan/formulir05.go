@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/ekspor"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -345,7 +346,7 @@ func BuatXLSXF5(unit, per string, kab bool, kolom []KolomF5, baris []BarisF5, to
 		case int:
 			err = f.SetCellInt(sheet, cell, int64(x))
 		case string:
-			err = f.SetCellStr(sheet, cell, aman(x))
+			err = f.SetCellStr(sheet, cell, ekspor.Aman(x))
 		}
 		if err != nil {
 			return fmt.Errorf("tulis sel %s: %w", cell, err)

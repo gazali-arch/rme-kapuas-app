@@ -9,12 +9,12 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/xuri/excelize/v2"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/ekspor"
 )
 
 type rekapPage struct {
@@ -188,17 +188,6 @@ func (h *Handler) hitungRekapBulanan(ctx context.Context, bulan string) (RekapBu
 	return out, dariDB, nil
 }
 
-// amanSel menetralkan awalan pemicu rumus spreadsheet (= + - @ tab CR LF) termasuk setelah spasi ASCII/Unicode di depan.
-func amanSel(s string) string {
-	t := strings.TrimLeftFunc(s, func(r rune) bool {
-		return unicode.IsSpace(r) && r != '\t' && r != '\r' && r != '\n'
-	})
-	if t != "" && strings.ContainsRune("=+-@\t\r\n", rune(t[0])) {
-		return "'" + s
-	}
-	return s
-}
-
 func buatRekapLabkesdaXLSX(r RekapBulanan, dariDB bool) ([]byte, error) {
 	f := excelize.NewFile()
 	defer func() { _ = f.Close() }()
@@ -244,7 +233,7 @@ func buatRekapLabkesdaXLSX(r RekapBulanan, dariDB bool) ([]byte, error) {
 	if err := f.SetCellStr(sRingkas, "A2", "Bulan"); err != nil {
 		return nil, fmt.Errorf("tulis bulan: %w", err)
 	}
-	if err := f.SetCellStr(sRingkas, "B2", amanSel(r.Bulan)); err != nil {
+	if err := f.SetCellStr(sRingkas, "B2", ekspor.Aman(r.Bulan)); err != nil {
 		return nil, fmt.Errorf("tulis nilai bulan: %w", err)
 	}
 	barisRingkas := []struct {
@@ -292,7 +281,7 @@ func buatRekapLabkesdaXLSX(r RekapBulanan, dariDB bool) ([]byte, error) {
 		for _, t := range []struct {
 			col int
 			val string
-		}{{2, amanSel(ra.ID)}, {3, amanSel(ra.Nama)}} {
+		}{{2, ekspor.Aman(ra.ID)}, {3, ekspor.Aman(ra.Nama)}} {
 			sel, cerr := excelize.CoordinatesToCellName(t.col, row)
 			if cerr != nil {
 				return nil, fmt.Errorf("sel teks asal: %w", cerr)
@@ -328,7 +317,7 @@ func buatRekapLabkesdaXLSX(r RekapBulanan, dariDB bool) ([]byte, error) {
 		for _, t := range []struct {
 			col int
 			val string
-		}{{2, amanSel(rt.Kode)}, {3, amanSel(rt.Nama)}} {
+		}{{2, ekspor.Aman(rt.Kode)}, {3, ekspor.Aman(rt.Nama)}} {
 			sel, cerr := excelize.CoordinatesToCellName(t.col, row)
 			if cerr != nil {
 				return nil, fmt.Errorf("sel teks pemeriksaan: %w", cerr)

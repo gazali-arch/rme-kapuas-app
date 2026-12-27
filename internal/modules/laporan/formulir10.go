@@ -12,6 +12,7 @@ import (
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/ekspor"
 	"github.com/gazali-arch/rme-kapuas-app/internal/reporting"
 	"github.com/xuri/excelize/v2"
 )
@@ -349,7 +350,7 @@ func BuatXLSXF10(unit, per string, berjalan bool, baris []NilaiF10) ([]byte, err
 		case int:
 			err = f.SetCellInt(sheet, cell, int64(x))
 		case string:
-			err = f.SetCellStr(sheet, cell, aman(x))
+			err = f.SetCellStr(sheet, cell, ekspor.Aman(x))
 		}
 		if err != nil {
 			return fmt.Errorf("tulis sel %s: %w", cell, err)

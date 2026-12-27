@@ -10,6 +10,7 @@ import (
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/ekspor"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -161,7 +162,7 @@ func BuatXLSXF15(unit, per string, baris []BarisF15) ([]byte, error) {
 		if err != nil {
 			return fmt.Errorf("alamat sel: %w", err)
 		}
-		if err := f.SetCellStr(sheet, cell, aman(v)); err != nil {
+		if err := f.SetCellStr(sheet, cell, ekspor.Aman(v)); err != nil {
 			return fmt.Errorf("tulis sel %s: %w", cell, err)
 		}
 		return nil

@@ -19,6 +19,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/ekspor"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/web"
 	"github.com/xuri/excelize/v2"
 )
@@ -640,12 +641,12 @@ func (h *Handler) lplpoCSV(w http.ResponseWriter, r *http.Request) {
 	if l.Berjalan {
 		periode += " (sementara, bulan berjalan)"
 	}
-	_ = c.Write([]string{"LPLPO", aman(b.Unit.Nama), aman(periode)})
-	_ = c.Write([]string{"Parameter", aman("versi " + l.Parameter.Versi), "waktu tunggu " + strconv.Itoa(l.Parameter.WaktuTunggu) + " bulan", "stok pengaman " + strconv.Itoa(l.Parameter.PengamanPersen) + "%"})
+	_ = c.Write([]string{"LPLPO", ekspor.Aman(b.Unit.Nama), ekspor.Aman(periode)})
+	_ = c.Write([]string{"Parameter", ekspor.Aman("versi " + l.Parameter.Versi), "waktu tunggu " + strconv.Itoa(l.Parameter.WaktuTunggu) + " bulan", "stok pengaman " + strconv.Itoa(l.Parameter.PengamanPersen) + "%"})
 	_ = c.Write(lplpoHeader)
 	it := strconv.Itoa
 	for i, x := range l.Baris {
-		_ = c.Write([]string{it(i + 1), aman(x.KFA), aman(x.Nama), it(x.Awal), it(x.Terima), it(x.Persediaan), it(x.Pakai), it(x.Rusak), it(x.Koreksi), it(x.Sisa), it(x.Optimum), it(x.Permintaan)})
+		_ = c.Write([]string{it(i + 1), ekspor.Aman(x.KFA), ekspor.Aman(x.Nama), it(x.Awal), it(x.Terima), it(x.Persediaan), it(x.Pakai), it(x.Rusak), it(x.Koreksi), it(x.Sisa), it(x.Optimum), it(x.Permintaan)})
 	}
 	c.Flush()
 	if err := c.Error(); err != nil {
@@ -690,7 +691,7 @@ func buatLPLPOXLSX(l LPLPO, namaUnit string) ([]byte, error) {
 		periode += " (sementara, bulan berjalan)"
 	}
 	judul := "LPLPO - " + namaUnit + " - " + periode
-	if err := f.SetCellStr(sheet, "A1", aman(judul)); err != nil {
+	if err := f.SetCellStr(sheet, "A1", ekspor.Aman(judul)); err != nil {
 		return nil, fmt.Errorf("tulis judul: %w", err)
 	}
 	parameter := []string{
@@ -704,7 +705,7 @@ func buatLPLPOXLSX(l LPLPO, namaUnit string) ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("alamat sel parameter: %w", err)
 		}
-		if err := f.SetCellStr(sheet, cell, aman(v)); err != nil {
+		if err := f.SetCellStr(sheet, cell, ekspor.Aman(v)); err != nil {
 			return nil, fmt.Errorf("tulis parameter: %w", err)
 		}
 	}
@@ -745,7 +746,7 @@ func buatLPLPOXLSX(l LPLPO, namaUnit string) ([]byte, error) {
 		if err := f.SetCellInt(sheet, "A"+strconv.Itoa(row), int64(i+1)); err != nil {
 			return nil, fmt.Errorf("tulis nomor baris: %w", err)
 		}
-		for col, value := range []string{aman(baris.KFA), aman(baris.Nama)} {
+		for col, value := range []string{ekspor.Aman(baris.KFA), ekspor.Aman(baris.Nama)} {
 			cell, err := excelize.CoordinatesToCellName(col+2, row)
 			if err != nil {
 				return nil, fmt.Errorf("alamat sel teks: %w", err)
@@ -770,17 +771,6 @@ func buatLPLPOXLSX(l LPLPO, namaUnit string) ([]byte, error) {
 		return nil, fmt.Errorf("simpan workbook: %w", err)
 	}
 	return buf.Bytes(), nil
-}
-
-// aman mencegah injeksi rumus spreadsheet (CSV injection): sel yang diawali = + - @ serta tab, CR, dan LF diberi tanda kutip tunggal.
-func aman(s string) string {
-	// Awalan pemicu rumus: = + - @ serta tab, CR, dan LF. Hanya spasi ASCII di depan yang dilewati (agar " =1+1" tetap ditangani); spasi Unicode seperti NBSP tidak, karena
-	// spreadsheet tidak menafsirkannya sebagai awal rumus.
-	t := strings.TrimLeft(s, " ")
-	if t != "" && strings.ContainsRune("=+-@\t\r\n", rune(t[0])) {
-		return "'" + s
-	}
-	return s
 }
 
 func buatPeringatanXLSX(p Peringatan) ([]byte, error) {
@@ -853,7 +843,7 @@ func buatPeringatanXLSX(p Peringatan) ([]byte, error) {
 				if err != nil {
 					return nil, fmt.Errorf("alamat sel teks: %w", err)
 				}
-				if err := f.SetCellStr(sheet.nama, cell, aman(value)); err != nil {
+				if err := f.SetCellStr(sheet.nama, cell, ekspor.Aman(value)); err != nil {
 					return nil, fmt.Errorf("tulis sel teks: %w", err)
 				}
 			}
@@ -868,7 +858,7 @@ func buatPeringatanXLSX(p Peringatan) ([]byte, error) {
 				return nil, fmt.Errorf("tulis hari ED: %w", err)
 			}
 			if len(sheet.header) == 7 {
-				if err := f.SetCellStr(sheet.nama, "G"+strconv.Itoa(row+2), aman(item.Kelompok)); err != nil {
+				if err := f.SetCellStr(sheet.nama, "G"+strconv.Itoa(row+2), ekspor.Aman(item.Kelompok)); err != nil {
 					return nil, fmt.Errorf("tulis kelompok ED: %w", err)
 				}
 			}
@@ -880,7 +870,7 @@ func buatPeringatanXLSX(p Peringatan) ([]byte, error) {
 				if err != nil {
 					return nil, fmt.Errorf("alamat sel teks: %w", err)
 				}
-				if err := f.SetCellStr(sheet.nama, cell, aman(value)); err != nil {
+				if err := f.SetCellStr(sheet.nama, cell, ekspor.Aman(value)); err != nil {
 					return nil, fmt.Errorf("tulis sel teks: %w", err)
 				}
 			}
