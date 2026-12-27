@@ -47,3 +47,17 @@ PostgreSQL-first untuk hitungan gagal login/TOTP).
   lewat halaman masuk), batas PIN verifikasi dokumen publik (`dokumen.Pemeriksa`), dan pembatas portal publik.
 - Jalur PostgreSQL hanya teruji di CI (`TestPostgresPercobaanGagal`, dilewati tanpa `DATABASE_URL_UJI`); tes PG memakai
   peran pemilik, sehingga hak `rme_app` hanya diperiksa oleh `db/tests-peran/peran_app.sql`.
+
+## PIN verifikasi dokumen publik (migrasi 00066)
+
+`dokumen.Pemeriksa` (cek QR publik, tanpa login) kini memakai `auth.Limiter` dengan jenis `pin_dokumen`, kunci = kode
+verifikasi. `Pemeriksa.PakaiPenyimpanPercobaan` memasangnya ke `PgPercobaan` di `main.go` bila ada database. Migrasi 00066
+menambah `pin_dokumen` pada CHECK jenis. Perubahan perilaku kecil: jendela blokir kini diperpanjang pada setiap PIN salah
+(sebelumnya tiap kegagalan kedaluwarsa sendiri-sendiri setelah 15 menit), seperti pembatas lain.
+
+## Temuan: registri QR tidak punya tabel sendiri
+`Pemeriksa.temukan` tidak membaca registri. Ia mencocokkan kode (HMAC) dengan dokumen yang ada di penyimpan memori
+(`ranap`, `lab`, `rajal`, `apotek`, `loket`, surat sakit). Dokumen yang sudah keluar dari memori (mis. rekam medis rajal
+lama di luar jendela 90 hari, yang hanya ada di `rajal.Postgres` sebagai arsip) tidak ditemukan saat QR dipindai. Menyimpan
+registri permanen berarti menyimpan ringkasan publik dokumen (nomor, faskes, penandatangan, status, nama tersamar) dan
+mungkin rincian setelah PIN; itu keputusan data sensitif (butir keputusan baru), belum dikerjakan.

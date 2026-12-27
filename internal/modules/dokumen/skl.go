@@ -12,6 +12,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
 // JenisSKL adalah kode jenis dokumen Keterangan Lahir pada kode verifikasi.
@@ -59,8 +60,31 @@ type Pemeriksa struct {
 	Sakit *SuratSakitStore
 	Now   func() time.Time
 
-	mu    sync.Mutex
-	gagal map[string][]time.Time
+	mu sync.Mutex
+	// pin membatasi percobaan PIN salah per kode verifikasi. Dibuat saat pertama dipakai; hitungannya di memori kecuali
+	// PakaiPenyimpanPercobaan dipanggil (PostgreSQL, tahan restart dan dibagi antar instance).
+	pin       *auth.Limiter
+	penyimpan auth.PenyimpanPercobaan
+}
+
+// PakaiPenyimpanPercobaan memindahkan hitungan PIN salah ke penyimpan bersama. Panggil sekali saat server mulai.
+func (p *Pemeriksa) PakaiPenyimpanPercobaan(s auth.PenyimpanPercobaan) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.penyimpan, p.pin = s, nil
+}
+
+// pembatasPIN mengembalikan pembatas PIN, membuatnya bila belum ada. Pemanggil memegang p.mu.
+func (p *Pemeriksa) pembatasPIN() *auth.Limiter {
+	if p.pin == nil {
+		l := auth.NewLimiter(maksGagal, jedaBlokir)
+		l.AturJam(func() time.Time { return p.Now() })
+		if p.penyimpan != nil {
+			l.PakaiPenyimpan("pin_dokumen", p.penyimpan)
+		}
+		p.pin = l
+	}
+	return p.pin
 }
 
 type temuanSKL struct {
@@ -161,27 +185,16 @@ func (p *Pemeriksa) BukaRincian(kode, pin string) (Info, error) {
 	}
 	now := p.Now()
 	p.mu.Lock()
-	if p.gagal == nil {
-		p.gagal = map[string][]time.Time{}
-	}
-	var baru []time.Time
-	for _, w := range p.gagal[kode] {
-		if now.Sub(w) < jedaBlokir {
-			baru = append(baru, w)
-		}
-	}
-	p.gagal[kode] = baru
-	if len(baru) >= maksGagal {
-		p.mu.Unlock()
+	lim := p.pembatasPIN()
+	p.mu.Unlock()
+	if lim.Terblokir(kode) {
 		return Info{}, ErrTerblokir
 	}
 	if pin != p.Pen.PIN(t.jenis, t.no) {
-		p.gagal[kode] = append(baru, now)
-		p.mu.Unlock()
+		lim.Gagal(kode)
 		return Info{}, ErrPIN
 	}
-	delete(p.gagal, kode)
-	p.mu.Unlock()
+	lim.Reset(kode)
 	in := t.info
 	in.NamaSamar, in.Rincian = "", t.rincian(now)
 	return in, nil
