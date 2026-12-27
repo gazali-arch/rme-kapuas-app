@@ -191,3 +191,33 @@ func TestTargetMutuSatuanDanArahDitolak(t *testing.T) {
 		t.Error("arah tidak dikenal harus ditolak")
 	}
 }
+
+// TestNormalisasiBulatDanPanjangTeks: cabang tipe bulat (Min/Max) dan panjang teks tetap teruji lewat jenis yang masih ada.
+func TestNormalisasiBulatDanPanjangTeks(t *testing.T) {
+	skdr := func(kasus string) error {
+		_, _, _, err := Normalisasi(Masukan{Jenis: "ambang_skdr", Kunci: "skdr_a", BerlakuMulai: "2027-04-01", Nilai: map[string]string{"kasus": kasus}, Alasan: "SK Kadinkes contoh"})
+		return err
+	}
+	for _, tc := range []struct {
+		kasus string
+		ok    bool
+	}{{"1", true}, {"100000", true}, {"0", false}, {"100001", false}, {"x", false}, {"2.5", false}, {"", false}} {
+		if err := skdr(tc.kasus); (err == nil) != tc.ok {
+			t.Errorf("ambang kasus %q: %v", tc.kasus, err)
+		}
+	}
+	label := func(n int) error {
+		_, _, _, err := Normalisasi(Masukan{Jenis: "terminologi", Kunci: "satusehat", BerlakuMulai: "2027-04-01", Nilai: map[string]string{"label_versi": strings.Repeat("a", n)}, Alasan: "label versi contoh"})
+		return err
+	}
+	if label(60) != nil || label(61) == nil {
+		t.Error("label versi terminologi maksimal 60 huruf")
+	}
+	// Jenis yang sudah dihapus dari katalog ditolak.
+	for _, jenis := range []string{"smd_pertanyaan", "jadwal_p1"} {
+		_, _, _, err := Normalisasi(Masukan{Jenis: jenis, Kunci: "k", BerlakuMulai: "2027-04-01", Nilai: map[string]string{"nilai": "1"}, Alasan: "jenis sudah dihapus"})
+		if !errors.Is(err, ErrJenis) {
+			t.Errorf("jenis %s = %v, want ErrJenis", jenis, err)
+		}
+	}
+}
