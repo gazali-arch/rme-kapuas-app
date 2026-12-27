@@ -77,7 +77,7 @@ func TestGFKZeroPatientData(t *testing.T) {
 	srv := testServer(t)
 	gk := masuk(t, srv, "gfk1")
 	for _, path := range []string{"/rme/loket", "/rme/loket/pasien", "/rme/loket/kasir", "/rme/poli", "/rme/apotek", "/rme/lab", "/rme/igd", "/rme/pustu",
-		"/rme/laporan/pmk", "/rme/laporan/wilayah?lingkup=kab", "/rme/dasbor", "/rme/admin/jadwal", "/rme/kinerja", "/rme/manajemen/p1", "/dinkes", "/dinkes/sinkron"} {
+		"/rme/laporan/pmk", "/rme/laporan/wilayah?lingkup=kab", "/rme/dasbor", "/rme/admin/jadwal", "/rme/kinerja", "/dinkes", "/dinkes/sinkron"} {
 		if code, _, _ := gk.get(t, path, nil); code != http.StatusForbidden {
 			t.Errorf("gfk1 membuka %s = %d, want 403", path, code)
 		}

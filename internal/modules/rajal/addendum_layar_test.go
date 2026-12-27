@@ -12,7 +12,6 @@ import (
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
-	"github.com/gazali-arch/rme-kapuas-app/internal/modules/manajemen"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
@@ -24,7 +23,7 @@ import (
 func layarUji(t *testing.T, s *rajal.Store) (*rajal.Handler, http.Handler) {
 	t.Helper()
 	funcs := publicportal.Funcs(rmekapuas.Assets)
-	for _, f := range []map[string]any{loket.Funcs(), rajal.Funcs(), ranap.Funcs(), manajemen.Funcs()} {
+	for _, f := range []map[string]any{loket.Funcs(), rajal.Funcs(), ranap.Funcs()} {
 		for k, v := range f {
 			funcs[k] = v
 		}

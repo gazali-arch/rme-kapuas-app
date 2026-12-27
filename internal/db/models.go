@@ -203,17 +203,6 @@ type KredensialBridging struct {
 	BerlakuSampai *time.Time
 }
 
-type LokminRevisi struct {
-	FacilityID string
-	ID         string
-	Versi      int32
-	Status     string
-	Waktu      time.Time
-	Isi        []byte
-	Oleh       string
-	DibuatAt   time.Time
-}
-
 type LplpoPengajuan struct {
 	ID            int64
 	FacilityID    string
@@ -391,16 +380,6 @@ type RawatInap struct {
 	Pulang          bool
 	PulangAt        *time.Time
 	UpdatedAt       time.Time
-}
-
-type RencanaPuskesmasRevisi struct {
-	FacilityID string
-	Tahun      int32
-	Versi      int32
-	Status     string
-	Isi        []byte
-	Oleh       string
-	DibuatAt   time.Time
 }
 
 type Role struct {

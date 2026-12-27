@@ -37,7 +37,6 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/labkesda"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
-	"github.com/gazali-arch/rme-kapuas-app/internal/modules/manajemen"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/pengaturan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/posyandu"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
@@ -227,9 +226,6 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		funcs[k] = v
 	}
 	funcs["persen"] = laporan.TeksPersen
-	for k, v := range manajemen.Funcs() {
-		funcs[k] = v
-	}
 	funcs["menuAtas"] = workspace.MenuAtas
 	funcs["izin"] = workspace.Boleh
 	rend, err := web.NewRenderer(rmekapuas.Assets, funcs)
@@ -724,35 +720,6 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	kq := kualitas.New(cfg, rend, store, posCatat, ambKD)
 	kq.Audit = aud
 	kq.Routes(mux) // /rme/laporan/kualitas-data (izin laporan)
-	mMaster, err := manajemen.MuatMaster(rmekapuas.Assets)
-	if err != nil {
-		return nil, fmt.Errorf("data manajemen: %w", err)
-	}
-	rencana := manajemen.NewStore(mMaster, store.Now)
-	rencana.Audit = store.Catat
-	if pool != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		err := rencana.PakaiPenyimpan(ctx, &manajemen.Postgres{Pool: pool})
-		cancel()
-		if err != nil {
-			return nil, fmt.Errorf("sambungkan perencanaan ke database: %w", err)
-		}
-	}
-	lokmin := manajemen.NewStoreLokmin(mMaster, store.Now)
-	lokmin.Audit = store.Catat
-	if pool != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		err := lokmin.PakaiPenyimpan(ctx, &manajemen.PostgresLokmin{Pool: pool})
-		cancel()
-		if err != nil {
-			return nil, fmt.Errorf("sambungkan lokakarya mini ke database: %w", err)
-		}
-	}
-	mh := manajemen.New(cfg, rend, rencana, store)
-	mh.Konfig = konf
-	mh.PIN = authSvc // penetapan dokumen perencanaan dan notulen dengan PIN Kepala Puskesmas
-	mh.Lokmin = lokmin
-	mh.Routes(mux)
 	lonceng := notifikasi.Baru()
 	sumberNotifikasi(lonceng, store, periksa, labor, farmasi, inap, antrean)
 	lonceng.Routes(mux)
@@ -797,7 +764,6 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		{Awalan: "/rme/igd", Izin: auth.IzinIGD},             // UGD, Rawat Inap, dan PONED
 		{Awalan: "/rme/pustu", Izin: auth.IzinPustu},         // titik layanan jejaring desa: hanya nakes Pustu
 		{Awalan: "/rme/posyandu", Izin: auth.IzinPosyandu},   // e-Posyandu: hanya kader di Posyandu penugasannya
-		{Awalan: "/rme/manajemen", Izin: auth.IzinManajemen}, // P1–P2–P3 Klaster 1: Kapus, PJ Klaster, Admin (AGENTS 8.1)
 		{Awalan: "/rme/laporan", Izin: auth.IzinLaporan},
 		{Awalan: "/rme/dasbor", Izin: auth.IzinLaporan},
 		// Daftar per orang (nama/NIK/alamat): bukan untuk Dinkes (angka agregat saja). Pencocokan awalan polos:

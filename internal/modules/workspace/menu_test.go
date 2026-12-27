@@ -21,13 +21,13 @@ func adaUbin(gs []Grup, href string) bool {
 	return false
 }
 
-// Loket tidak boleh melihat grup klinis, penunjang, laporan, manajemen, atau admin.
+// Loket tidak boleh melihat grup klinis, penunjang, laporan, atau admin.
 func TestMenuAtasLoketHanyaLoket(t *testing.T) {
 	g := namaGrup(MenuAtas("loket_kasir"))
 	if !g["loket"] {
 		t.Fatal("loket harus melihat grup Loket")
 	}
-	for _, dilarang := range []string{"pelayanan", "penunjang", "laporan", "manajemen", "admin"} {
+	for _, dilarang := range []string{"pelayanan", "penunjang", "laporan", "admin"} {
 		if g[dilarang] {
 			t.Errorf("loket tidak boleh melihat grup %s", dilarang)
 		}
@@ -44,11 +44,11 @@ func TestMenuAtasPerPeran(t *testing.T) {
 		{"dokter", []string{"pelayanan"}, []string{"loket", "penunjang", "admin", "laporan"}, []string{"/rme/poli", "/rme/igd"}},
 		{"apoteker_unit", []string{"penunjang"}, []string{"loket", "pelayanan", "admin"}, []string{"/rme/apotek"}},
 		{"lab_analyst", []string{"penunjang"}, []string{"loket", "pelayanan"}, []string{"/rme/lab"}},
-		{"kapus", []string{"laporan", "manajemen", "admin"}, []string{"loket", "pelayanan", "penunjang"}, []string{"/rme/dasbor"}},
-		{"admin_puskesmas", []string{"laporan", "manajemen", "admin"}, []string{"loket", "pelayanan"}, []string{"/rme/admin/akun"}},
-		{"nakes_pustu", []string{"pelayanan"}, []string{"loket", "penunjang", "admin", "laporan", "manajemen"}, []string{"/rme/pustu"}},
-		{"kader_posyandu", []string{"pelayanan"}, []string{"loket", "penunjang", "admin", "laporan", "manajemen"}, []string{"/rme/posyandu"}},
-		{"dinkes_bidang", []string{"laporan"}, []string{"loket", "pelayanan", "admin", "manajemen"}, []string{"/rme/laporan/pmk", "/rme/laporan/klaster"}},
+		{"kapus", []string{"laporan", "admin"}, []string{"loket", "pelayanan", "penunjang"}, []string{"/rme/dasbor"}},
+		{"admin_puskesmas", []string{"laporan", "admin"}, []string{"loket", "pelayanan"}, []string{"/rme/admin/akun"}},
+		{"nakes_pustu", []string{"pelayanan"}, []string{"loket", "penunjang", "admin", "laporan"}, []string{"/rme/pustu"}},
+		{"kader_posyandu", []string{"pelayanan"}, []string{"loket", "penunjang", "admin", "laporan"}, []string{"/rme/posyandu"}},
+		{"dinkes_bidang", []string{"laporan"}, []string{"loket", "pelayanan", "admin"}, []string{"/rme/laporan/pmk", "/rme/laporan/klaster"}},
 	}
 	for _, c := range cases {
 		gs := MenuAtas(c.peran)

@@ -36,7 +36,6 @@ var urutanGrup = []Grup{
 	{Slug: "pelayanan", Nama: "Pelayanan", Ikon: "stethoscope"},
 	{Slug: "penunjang", Nama: "Penunjang", Ikon: "flask-conical"},
 	{Slug: "laporan", Nama: "Laporan", Ikon: "chart-column"},
-	{Slug: "manajemen", Nama: "Manajemen", Ikon: "clipboard-list"},
 	{Slug: "admin", Nama: "Admin", Ikon: "wrench"},
 }
 
@@ -65,11 +64,6 @@ var daftarMenu = []butirMenu{
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "PWS per desa", Ikon: "chart-column", Href: "/rme/laporan/pws", Ringkas: "Capaian layanan per desa"}},
 	{grup: "laporan", izin: auth.IzinLaporanOrang, ubin: Ubin{Nama: "Kunjungan rumah", Ikon: "house", Href: "/rme/laporan/kunjungan-rumah", Ringkas: "Rekap mingguan kunjungan rumah nakes"}},
 	{grup: "laporan", izin: auth.IzinLaporan, ubin: Ubin{Nama: "Rekap wilayah", Ikon: "map-pin", Href: "/rme/laporan/wilayah", Ringkas: "Per desa dan per Puskesmas"}},
-
-	{grup: "manajemen", izin: auth.IzinManajemen,
-		ubin: Ubin{Nama: "P1 Perencanaan", Ikon: "clipboard-list", Href: "/rme/manajemen/p1", Ringkas: "Prioritas, akar penyebab, RUK"}},
-	{grup: "manajemen", izin: auth.IzinManajemen,
-		ubin: Ubin{Nama: "P2 Lokakarya Mini", Ikon: "users", Href: "/rme/manajemen/p2", Ringkas: "Notulen, RTL, pemantauan"}},
 
 	{grup: "admin", bagian: "Organisasi", izin: auth.IzinAdmin, ubin: Ubin{Nama: "Jadwal dan poli", Ikon: "clock", Href: "/rme/admin/jadwal", Ringkas: "Jam pelayanan dan poli aktif"}},
 	{grup: "admin", bagian: "Organisasi", izin: auth.IzinAdmin, ubin: Ubin{Nama: "Fitur Puskesmas", Ikon: "toggle-right", Href: "/rme/admin/fitur", Ringkas: "Saklar modul sesuai kemampuan"}},

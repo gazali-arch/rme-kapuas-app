@@ -5,12 +5,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
-	"time"
-
-	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 )
 
 // daftarCelah mendaftarkan pasien lewat Loket pada unit tertentu dan mengembalikan ID kunjungan.
@@ -147,21 +143,16 @@ func TestUjiCelahLintasPuskesmasTercatat(t *testing.T) {
 	}
 }
 
-// TestUjiCelahManajemenPINKosong: aksi P1 yang memakai PIN (tetapkan) dengan PIN kosong oleh Kepala Puskesmas
-// ditolak dengan pesan "Isi PIN tanda tangan." dan dokumen tidak ditetapkan.
-func TestUjiCelahManajemenPINKosong(t *testing.T) {
+// TestRuteManajemenP123Hilang: modul P1-P3 dipindah ke e-PKP. Alamat lamanya tidak boleh dilayani lagi dan tidak
+// boleh terbuka bagi peran apa pun yang sudah masuk (tidak ada aturan izin untuk awalan itu).
+func TestRuteManajemenP123Hilang(t *testing.T) {
 	srv := testServer(t)
-	tahun := strconv.Itoa(time.Now().In(loket.WIB).Year() + 1)
-	kp := masuk(t, srv, "kapus1")
-	code, lokasi := postLokasi(t, kp, "/rme/manajemen/p1/"+tahun+"/tetapkan", url.Values{"pin": {""}})
-	if code != http.StatusSeeOther {
-		t.Fatalf("tetapkan PIN kosong = %d", code)
-	}
-	u, err := url.Parse(lokasi)
-	if err != nil {
-		t.Fatalf("lokasi %q: %v", lokasi, err)
-	}
-	if got := u.Query().Get("galat"); got != "Isi PIN tanda tangan." {
-		t.Errorf("galat = %q, want %q (lokasi %q)", got, "Isi PIN tanda tangan.", lokasi)
+	for _, user := range []string{"kapus1", "admin1", "dokter1", "dinkes1"} {
+		c := masuk(t, srv, user)
+		for _, path := range []string{"/rme/manajemen", "/rme/manajemen/p1", "/rme/manajemen/p2"} {
+			if code, _, _ := c.get(t, path, nil); code != http.StatusNotFound {
+				t.Errorf("%s membuka %s = %d, want 404", user, path, code)
+			}
+		}
 	}
 }

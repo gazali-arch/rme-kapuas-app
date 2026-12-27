@@ -23,7 +23,6 @@ const (
 	IzinKinerja       Izin = "kinerja.mandiri"     // melihat dan mengunduh rekap kinerja milik akun sendiri
 	IzinIGD           Izin = "igd"                 // UGD, Rawat Inap, dan PONED (layanan 24 jam di gedung Puskesmas)
 	IzinPustu         Izin = "pustu"               // layanan titik jejaring desa (Pustu/UPKDK), terbatas pada desa penugasan
-	IzinManajemen     Izin = "manajemen"           // P1–P2–P3 Klaster 1 Manajemen (AGENTS 8.1): Kapus, PJ Klaster, Admin
 	IzinPosyandu      Izin = "posyandu"            // e-Posyandu: pencatatan kader di Posyandu penugasan (PRD 3.3)
 	IzinDinkes        Izin = "dinkes"              // ruang kerja A-Dinkes (/dinkes): pantauan lintas Puskesmas, hanya peran Dinkes
 	IzinLabkesda      Izin = "labkesda"            // ruang kerja Labkesda (/labkesda); selain izin, petugas wajib bertugas di Labkesda
@@ -46,11 +45,11 @@ var matriks = map[string][]Izin{
 	// nakes_pustu memeriksa pasien di titik layanan desanya. Isi pemeriksaan dibuka lewat layar Rawat Jalan yang
 	// sama, tetapi hanya untuk kunjungan di desa penugasannya (dicek di modul rajal). Tanpa antrean poli dan UGD.
 	"nakes_pustu":         {IzinPustu, IzinPeriksa, IzinPersalinan, IzinIdentitas, IzinPengaturan, IzinKinerja},
-	"kapus":               {IzinAdmin, IzinKlaimJKN, IzinLaporan, IzinLaporanOrang, IzinIsiLaporan, IzinSahkanLaporan, IzinManajemen, IzinIdentitas, IzinPengaturan},
-	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinKredensial, IzinKopSurat, IzinKlaimJKN, IzinLaporan, IzinLaporanOrang, IzinIsiLaporan, IzinManajemen, IzinPengaturan},
+	"kapus":               {IzinAdmin, IzinKlaimJKN, IzinLaporan, IzinLaporanOrang, IzinIsiLaporan, IzinSahkanLaporan, IzinIdentitas, IzinPengaturan},
+	"admin_puskesmas":     {IzinAdmin, IzinKelolaAkun, IzinKredensial, IzinKopSurat, IzinKlaimJKN, IzinLaporan, IzinLaporanOrang, IzinIsiLaporan, IzinPengaturan},
 	"apoteker_unit":       {IzinApotek, IzinIdentitas, IzinPengaturan, IzinKinerja},
 	"lab_analyst":         {IzinLab, IzinLabkesda, IzinIdentitas, IzinPengaturan, IzinKinerja},
-	"pj_klaster":          {IzinLaporan, IzinLaporanOrang, IzinIsiLaporan, IzinManajemen, IzinPengaturan},
+	"pj_klaster":          {IzinLaporan, IzinLaporanOrang, IzinIsiLaporan, IzinPengaturan},
 	"koordinator_program": {IzinPengaturan},
 	// Kader hanya mencatat kegiatan Posyandunya. Tanpa izin periksa, identitas lengkap, atau laporan (AGENTS 3.2, 11.7).
 	"kader_posyandu": {IzinPosyandu, IzinPengaturan},
