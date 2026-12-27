@@ -19,7 +19,6 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/apotek"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/laporan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
-	"github.com/gazali-arch/rme-kapuas-app/internal/modules/manajemen"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/publicportal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
@@ -50,7 +49,7 @@ func siapkanApotekHTTP(t *testing.T) (*apotek.Handler, *apotek.Store, *loket.Sto
 		t.Fatalf("parameter LPLPO: %v", err)
 	}
 	funcs := publicportal.Funcs(rmekapuas.Assets)
-	for _, f := range []map[string]any{loket.Funcs(), rajal.Funcs(), ranap.Funcs(), manajemen.Funcs()} {
+	for _, f := range []map[string]any{loket.Funcs(), rajal.Funcs(), ranap.Funcs()} {
 		for k, v := range f {
 			funcs[k] = v
 		}

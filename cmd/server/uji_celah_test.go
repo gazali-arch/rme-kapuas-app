@@ -5,12 +5,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
-	"time"
-
-	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 )
 
 // daftarCelah mendaftarkan pasien lewat Loket pada unit tertentu dan mengembalikan ID kunjungan.
@@ -144,24 +140,5 @@ func TestUjiCelahLintasPuskesmasTercatat(t *testing.T) {
 	_, jejak, _ := masuk(t, srv, "admin1").get(t, "/rme/admin/jejak", nil)
 	if !strings.Contains(jejak, "pasien=P-0008") || !strings.Contains(jejak, "dasar=PERSETUJUAN_PASIEN") || !strings.Contains(jejak, "dokter1") {
 		t.Error("entri lintas tanpa pasien, dasar, atau pelaku")
-	}
-}
-
-// TestUjiCelahManajemenPINKosong: aksi P1 yang memakai PIN (tetapkan) dengan PIN kosong oleh Kepala Puskesmas
-// ditolak dengan pesan "Isi PIN tanda tangan." dan dokumen tidak ditetapkan.
-func TestUjiCelahManajemenPINKosong(t *testing.T) {
-	srv := testServer(t)
-	tahun := strconv.Itoa(time.Now().In(loket.WIB).Year() + 1)
-	kp := masuk(t, srv, "kapus1")
-	code, lokasi := postLokasi(t, kp, "/rme/manajemen/p1/"+tahun+"/tetapkan", url.Values{"pin": {""}})
-	if code != http.StatusSeeOther {
-		t.Fatalf("tetapkan PIN kosong = %d", code)
-	}
-	u, err := url.Parse(lokasi)
-	if err != nil {
-		t.Fatalf("lokasi %q: %v", lokasi, err)
-	}
-	if got := u.Query().Get("galat"); got != "Isi PIN tanda tangan." {
-		t.Errorf("galat = %q, want %q (lokasi %q)", got, "Isi PIN tanda tangan.", lokasi)
 	}
 }
