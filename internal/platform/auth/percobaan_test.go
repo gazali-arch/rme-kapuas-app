@@ -15,7 +15,9 @@ import (
 type simpanPalsu struct {
 	mu    sync.Mutex
 	baris map[string]*percobaan
-	galat error
+	galat error // galat baca dan tulis
+	// galatTulis hanya menggagalkan Catat dan Reset (baca tetap berhasil), mis. replika hanya-baca atau timeout tulis.
+	galatTulis error
 }
 
 func baruSimpanPalsu() *simpanPalsu { return &simpanPalsu{baris: map[string]*percobaan{}} }
@@ -38,6 +40,9 @@ func (s *simpanPalsu) Catat(_ context.Context, jenis, kunci string, sekarang, sa
 	defer s.mu.Unlock()
 	if s.galat != nil {
 		return 0, s.galat
+	}
+	if s.galatTulis != nil {
+		return 0, s.galatTulis
 	}
 	k := kunciHash(jenis, kunci)
 	b := s.baris[k]
@@ -104,8 +109,8 @@ func TestLimiterPenyimpanBlokirDanKedaluwarsa(t *testing.T) {
 	}
 }
 
-// Kegagalan membaca atau menulis penyimpan tidak boleh membuka blokir.
-func TestLimiterPenyimpanGagalTertutup(t *testing.T) {
+// Kegagalan membaca penyimpan tidak boleh membuka blokir.
+func TestLimiterPenyimpanBacaGagalTertutup(t *testing.T) {
 	jam := time.Date(2027, 1, 4, 8, 0, 0, 0, time.UTC)
 	p := baruSimpanPalsu()
 	p.galat = errors.New("database mati")
@@ -113,11 +118,42 @@ func TestLimiterPenyimpanGagalTertutup(t *testing.T) {
 	if !l.Terblokir("k") {
 		t.Error("galat baca harus dianggap terblokir")
 	}
-	if n := l.Gagal("k"); n < 5 {
-		t.Errorf("galat tulis: Gagal = %d, want minimal batas (5)", n)
-	}
 	if l.Jumlah("k") < AmbangCaptcha {
 		t.Error("galat baca: Jumlah harus memicu captcha")
+	}
+}
+
+// Penulisan yang gagal tidak boleh membuat tebakan berulang lolos: kegagalan dihitung di memori proses sebagai cadangan,
+// sehingga hitungan terus naik (pemanggil yang memblokir pada n > batas tetap bekerja) dan kunci akhirnya terblokir.
+func TestLimiterPenyimpanTulisGagalTetapMenghitung(t *testing.T) {
+	jam := time.Date(2027, 1, 4, 8, 0, 0, 0, time.UTC)
+	p := baruSimpanPalsu()
+	p.galatTulis = errors.New("replika hanya-baca")
+	l := limiterSimpan(p, &jam)
+	for i := 1; i <= 6; i++ {
+		if n := l.Gagal("k"); n != i {
+			t.Fatalf("Gagal ke-%d saat tulis gagal = %d, want %d", i, n, i)
+		}
+	}
+	if !l.Terblokir("k") {
+		t.Error("setelah 5 kegagalan yang tak tertulis, kunci harus terblokir lewat hitungan memori")
+	}
+	if l.Terblokir("lain") {
+		t.Error("kunci lain ikut terblokir")
+	}
+	l.Reset("k") // Reset juga gagal ditulis, tetapi hitungan memori dikosongkan
+	if l.Terblokir("k") {
+		t.Error("Reset harus mengosongkan hitungan memori")
+	}
+}
+
+// Dengan kunci aplikasi, kunci dihitung HMAC: berbeda dari SHA-256 polos, stabil, dan terikat jenis.
+func TestKunciHashDenganKunciAplikasi(t *testing.T) {
+	k := kunciUji(t)
+	a, b := &PgPercobaan{Kunci: k}, &PgPercobaan{}
+	h := a.kunciHash("masuk_ip", "10.1.2.3")
+	if len(h) != 64 || h == b.kunciHash("masuk_ip", "10.1.2.3") || h != a.kunciHash("masuk_ip", "10.1.2.3") || h == a.kunciHash("masuk_user", "10.1.2.3") {
+		t.Errorf("HMAC tidak sesuai harapan: %q", h)
 	}
 }
 

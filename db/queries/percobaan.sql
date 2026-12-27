@@ -17,5 +17,7 @@ RETURNING jumlah;
 UPDATE percobaan_gagal SET jumlah = 0, sampai = @sekarang::timestamptz, diubah_at = @sekarang::timestamptz
  WHERE jenis = @jenis AND kunci_hash = @kunci_hash;
 
--- name: HapusPercobaanKedaluwarsa :exec
-DELETE FROM percobaan_gagal WHERE sampai < @batas::timestamptz;
+-- name: BersihkanPercobaan :one
+-- Fungsi SECURITY DEFINER menghapus paling banyak 1000 baris yang jendelanya lewat sebelum @sebelum (dan lebih dari satu jam
+-- yang lalu). Mengembalikan jumlah baris yang dihapus; panggil lagi selama hasilnya 1000.
+SELECT percobaan_gagal_bersihkan(@sebelum::timestamptz)::bigint AS dihapus;

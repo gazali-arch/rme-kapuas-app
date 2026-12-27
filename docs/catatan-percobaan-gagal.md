@@ -14,20 +14,34 @@ PostgreSQL-first untuk hitungan gagal login/TOTP).
 - Semantik sama dengan pembatas memori: 5 gagal memblokir sampai akhir jendela 15 menit; jendela diperpanjang pada setiap
   kegagalan; jendela yang lewat dimulai lagi dari 1. Penambahan atomik (`INSERT ... ON CONFLICT DO UPDATE`), jadi
   permintaan serentak dan beberapa instance tidak melewati batas.
-- **Gagal-tertutup:** bila database tidak terbaca, kunci dianggap terblokir (`Terblokir` benar, `Jumlah` memicu captcha,
-  `Gagal` mengembalikan batas). Login sandi juga butuh database, jadi tidak ada ketersediaan tambahan yang hilang.
+- **Gagal-tertutup saat membaca:** bila database tidak terbaca, kunci dianggap terblokir (`Terblokir` benar, `Jumlah`
+  memicu captcha). Login sandi juga butuh database, jadi tidak ada ketersediaan tambahan yang hilang.
+- **Saat menulis gagal** (mis. replika hanya-baca atau timeout), kegagalan tetap dihitung di memori proses sebagai cadangan:
+  hitungan terus naik dan kunci terblokir setelah 5 kegagalan di proses itu; `Reset` juga mengosongkan hitungan memori.
 - Reset setelah berhasil memakai UPDATE (hitungan 0, jendela ditutup), bukan DELETE.
-- Pembersihan: baris yang jendelanya lewat lebih dari sehari dihapus paling sering sekali per jam per proses, dari jalur
-  `Catat`. Ini butuh `DELETE` untuk `rme_app`, yang diberikan `GRANT` eksplisit di migrasi 00065.
+- **Kunci tabel:** `HMAC-SHA256` dengan kunci turunan dari `APP_TOTP_KEY` bila TOTP wajib (produksi); tanpa kunci (staging)
+  SHA-256 polos. SHA-256 polos dapat dibalik untuk IPv4 atau daftar nama pengguna oleh pemegang akses tabel; HMAC tidak.
+  Mengganti `APP_TOTP_KEY` mengosongkan hitungan yang sedang berjalan.
+- **Pembersihan** lewat fungsi `percobaan_gagal_bersihkan` (SECURITY DEFINER, pola partisi audit di 00041), bukan DELETE
+  langsung: `rme_terapkan_hak()` mencabut DELETE dari semua tabel selain daftar tetapnya dan dijalankan ulang oleh CI
+  (out-of-order) dan pemasangan server lama. Fungsi hanya menghapus baris yang jendelanya lewat lebih dari satu jam,
+  paling banyak 1000 baris per panggilan. Aplikasi memanggilnya di latar belakang paling sering sekali per jam per proses
+  (sampai 20 putaran); bila gagal, kegagalan dicatat di log (`bersihkan percobaan_gagal`) dan dicoba lagi pada pencatatan
+  berikutnya. `rme_app` mendapat `EXECUTE` lewat `GRANT EXECUTE ON ALL FUNCTIONS` dari `rme_terapkan_hak()` dan GRANT
+  eksplisit di 00065. `db/tests-peran/peran_app.sql` memeriksa: SELECT/INSERT/UPDATE ada, DELETE/TRUNCATE tidak, EXECUTE ada.
 
 ## Batas dan risiko
 
-- **`rme_terapkan_hak()`** (migrasi 00041) mencabut semua hak lalu memberi DELETE hanya ke `sesi` dan `user_recovery_codes`.
-  Fungsi itu dijalankan sekali oleh 00041 dan tidak dipanggil di tempat lain; bila dijalankan ulang manual, DELETE pada
-  `percobaan_gagal` tercabut: pembersihan gagal (tercatat di log `bersihkan percobaan_gagal`) dan tabel membesar. Setelah
-  menjalankannya, ulangi `GRANT DELETE ON percobaan_gagal TO rme_app`. `db/tests-peran/peran_app.sql` memeriksa hak ini di CI.
-- Kecepatan: satu kueri database per percobaan gagal dan per pemeriksaan blokir pada jalur masuk. Beban kecil dibanding
-  hash Argon2id, tetapi belum diukur pada PostgreSQL produksi.
-- Yang masih di memori: pencegahan pemakaian ulang kode TOTP yang sama (`TOTP.terpakai`), captcha, dan batas PIN
-  verifikasi dokumen publik (`dokumen.Pemeriksa`), serta pembatas portal publik. Belum diubah.
-- Jalur PostgreSQL hanya teruji di CI (`TestPostgresPercobaanGagal`, dilewati tanpa `DATABASE_URL_UJI`).
+- **Jam:** `sampai` memakai jam instance yang menulis (tanpa `GREATEST`). Selisih jam antar instance menggeser blokir
+  sebesar selisihnya; jalankan NTP.
+- **Pertumbuhan tabel:** satu IPv4 dapat menambah sampai kira-kira 2.900 baris `masuk_user` per hari (batas `masuk_ip`
+  30 gagal per 15 menit); IPv6 atau IP berganti tidak terbatas. Baris dibersihkan sehari setelah jendelanya lewat. Versi
+  memori sebelumnya juga tidak memangkas peta, jadi ini bukan regresi.
+- **Beban:** `Masuk` melakukan sampai 3 baca sebelum Argon2id, 2 tulis saat gagal atau 1 UPDATE saat berhasil, plus 1 baca
+  lewat `PerluCaptcha`. Beban kecil dibanding Argon2id tetapi belum diukur di PostgreSQL produksi. Setiap `Gagal` mengubah
+  kolom berindeks `sampai`.
+- Yang masih di memori: pencegahan pemakaian ulang kode TOTP yang sama (`TOTP.terpakai`), captcha (hitungan perlu captcha
+  kini bersama, tetapi captcha dibuat di memori instance yang melayani: pengguna yang pindah instance mendapat captcha baru
+  lewat halaman masuk), batas PIN verifikasi dokumen publik (`dokumen.Pemeriksa`), dan pembatas portal publik.
+- Jalur PostgreSQL hanya teruji di CI (`TestPostgresPercobaanGagal`, dilewati tanpa `DATABASE_URL_UJI`); tes PG memakai
+  peran pemilik, sehingga hak `rme_app` hanya diperiksa oleh `db/tests-peran/peran_app.sql`.

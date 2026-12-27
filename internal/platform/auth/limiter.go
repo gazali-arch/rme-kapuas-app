@@ -58,8 +58,10 @@ func (l *Limiter) bacaSimpan(kunci string) (n int, sampai time.Time, aktif bool)
 // Terblokir menyatakan apakah kunci sedang diblokir.
 func (l *Limiter) Terblokir(kunci string) bool {
 	if l.simpan != nil {
-		n, _, aktif := l.bacaSimpan(kunci)
-		return aktif && n >= l.max
+		if n, _, aktif := l.bacaSimpan(kunci); aktif && n >= l.max {
+			return true
+		}
+		// Kegagalan yang tidak dapat ditulis ke penyimpan dihitung di memori (lihat Gagal) dan ikut menutup kunci.
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -74,11 +76,12 @@ func (l *Limiter) Gagal(kunci string) int {
 		defer cancel()
 		sekarang := l.now()
 		n, err := l.simpan.Catat(ctx, l.jenis, kunci, sekarang, sekarang.Add(l.window))
-		if err != nil {
-			log.Printf("pembatas %s: %v", l.jenis, err)
-			return l.max // gagal-tertutup: dianggap sudah mencapai batas
+		if err == nil {
+			return n
 		}
-		return n
+		// Penulisan gagal: kegagalan tetap dihitung di memori proses ini (jatuh ke bawah), jadi tebakan berulang tidak
+		// lolos tanpa batas selama penyimpan bermasalah.
+		log.Printf("pembatas %s: %v", l.jenis, err)
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -100,7 +103,6 @@ func (l *Limiter) Reset(kunci string) {
 		if err := l.simpan.Reset(ctx, l.jenis, kunci, l.now()); err != nil {
 			log.Printf("pembatas %s: %v", l.jenis, err)
 		}
-		return
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()

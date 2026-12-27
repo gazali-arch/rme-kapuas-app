@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -30,17 +31,33 @@ type PenyimpanPercobaan interface {
 // batasWaktuPercobaan membatasi satu panggilan database dari jalur masuk.
 const batasWaktuPercobaan = 3 * time.Second
 
-// jedaBersih adalah jarak minimal antar pembersihan baris kedaluwarsa; baris disimpan sehari setelah jendelanya lewat.
+// Pembersihan: baris yang jendelanya lewat lebih dari sehari dihapus paling sering sekali per jam per proses, di latar
+// belakang, per 1000 baris (fungsi database percobaan_gagal_bersihkan).
 const (
-	jedaBersih    = time.Hour
-	simpanSesudah = 24 * time.Hour
+	jedaBersih       = time.Hour
+	simpanSesudah    = 24 * time.Hour
+	batasBersih      = 1000
+	maksPutaran      = 20
+	batasWaktuBersih = 30 * time.Second
 )
 
-// PgPercobaan menyimpan hitungan di tabel percobaan_gagal. Kunci asli (IP, nama pengguna, ID akun) tidak ditulis:
-// hanya SHA-256 dari jenis dan kunci.
+// PgPercobaan menyimpan hitungan di tabel percobaan_gagal. Kunci asli (IP, nama pengguna, ID akun) tidak ditulis: hanya
+// HMAC-SHA256 dari jenis dan kunci dengan kunci turunan dari Kunci (APP_TOTP_KEY); tanpa Kunci (staging) SHA-256 polos,
+// yang bagi IPv4 atau daftar nama pengguna dapat dibalik oleh pemegang akses tabel. Mengganti APP_TOTP_KEY mengosongkan
+// hitungan yang sedang berjalan.
 type PgPercobaan struct {
 	Pool           *pgxpool.Pool
-	bersihTerakhir atomic.Int64 // detik Unix pembersihan terakhir pada proses ini
+	Kunci          *Kunci
+	bersihTerakhir atomic.Int64 // detik Unix pembersihan terakhir yang berhasil dimulai pada proses ini
+}
+
+func (p *PgPercobaan) kunciHash(jenis, kunci string) string {
+	if p.Kunci == nil {
+		return kunciHash(jenis, kunci)
+	}
+	m := hmac.New(sha256.New, p.Kunci.turunan("percobaan-gagal/v1"))
+	m.Write([]byte(jenis + "\x00" + kunci))
+	return hex.EncodeToString(m.Sum(nil))
 }
 
 func kunciHash(jenis, kunci string) string {
@@ -50,7 +67,7 @@ func kunciHash(jenis, kunci string) string {
 
 // Baca mengimplementasikan PenyimpanPercobaan.
 func (p *PgPercobaan) Baca(ctx context.Context, jenis, kunci string) (int, time.Time, bool, error) {
-	r, err := kueri.New(p.Pool).BacaPercobaan(ctx, kueri.BacaPercobaanParams{Jenis: jenis, KunciHash: kunciHash(jenis, kunci)})
+	r, err := kueri.New(p.Pool).BacaPercobaan(ctx, kueri.BacaPercobaanParams{Jenis: jenis, KunciHash: p.kunciHash(jenis, kunci)})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, time.Time{}, false, nil
 	}
@@ -62,32 +79,52 @@ func (p *PgPercobaan) Baca(ctx context.Context, jenis, kunci string) (int, time.
 
 // Catat mengimplementasikan PenyimpanPercobaan.
 func (p *PgPercobaan) Catat(ctx context.Context, jenis, kunci string, sekarang, sampai time.Time) (int, error) {
-	n, err := kueri.New(p.Pool).CatatPercobaan(ctx, kueri.CatatPercobaanParams{Jenis: jenis, KunciHash: kunciHash(jenis, kunci), Sampai: sampai, Sekarang: sekarang})
+	n, err := kueri.New(p.Pool).CatatPercobaan(ctx, kueri.CatatPercobaanParams{Jenis: jenis, KunciHash: p.kunciHash(jenis, kunci), Sampai: sampai, Sekarang: sekarang})
 	if err != nil {
 		return 0, fmt.Errorf("catat percobaan gagal: %w", err)
 	}
-	p.bersihkan(ctx, sekarang)
+	p.jadwalkanBersih(sekarang)
 	return int(n), nil
 }
 
 // Reset mengimplementasikan PenyimpanPercobaan.
 func (p *PgPercobaan) Reset(ctx context.Context, jenis, kunci string, sekarang time.Time) error {
-	if err := kueri.New(p.Pool).ResetPercobaan(ctx, kueri.ResetPercobaanParams{Jenis: jenis, KunciHash: kunciHash(jenis, kunci), Sekarang: sekarang}); err != nil {
+	if err := kueri.New(p.Pool).ResetPercobaan(ctx, kueri.ResetPercobaanParams{Jenis: jenis, KunciHash: p.kunciHash(jenis, kunci), Sekarang: sekarang}); err != nil {
 		return fmt.Errorf("reset percobaan gagal: %w", err)
 	}
 	return nil
 }
 
-// bersihkan menghapus baris yang jendelanya sudah lewat lebih dari sehari, paling sering sekali per jam per proses.
-// Kegagalan membersihkan tidak mengganggu pencatatan.
-func (p *PgPercobaan) bersihkan(ctx context.Context, sekarang time.Time) {
+// jadwalkanBersih memulai pembersihan di latar belakang bila sudah lewat satu jam sejak yang terakhir. Penanda dimajukan
+// sebelum mulai (mencegah pembersihan serentak pada proses ini) dan dikembalikan bila gagal, supaya dicoba lagi pada
+// pencatatan berikutnya.
+func (p *PgPercobaan) jadwalkanBersih(sekarang time.Time) {
 	terakhir := p.bersihTerakhir.Load()
 	if sekarang.Unix()-terakhir < int64(jedaBersih/time.Second) || !p.bersihTerakhir.CompareAndSwap(terakhir, sekarang.Unix()) {
 		return
 	}
-	// Kegagalan membersihkan hanya berarti baris lama bertahan sampai pembersihan berikutnya; dicatat agar terlihat bila
-	// hak DELETE rme_app pada percobaan_gagal hilang (docs/catatan-percobaan-gagal.md).
-	if err := kueri.New(p.Pool).HapusPercobaanKedaluwarsa(ctx, sekarang.Add(-simpanSesudah)); err != nil {
-		log.Printf("bersihkan percobaan_gagal: %v", err)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), batasWaktuBersih)
+		defer cancel()
+		if err := p.Bersihkan(ctx, sekarang); err != nil {
+			log.Printf("bersihkan percobaan_gagal: %v", err) // hak EXECUTE fungsi hilang? lihat docs/catatan-percobaan-gagal.md
+			p.bersihTerakhir.CompareAndSwap(sekarang.Unix(), terakhir)
+		}
+	}()
+}
+
+// Bersihkan menghapus baris yang jendelanya lewat lebih dari sehari sebelum sekarang, per 1000 baris, paling banyak
+// maksPutaran putaran per panggilan.
+func (p *PgPercobaan) Bersihkan(ctx context.Context, sekarang time.Time) error {
+	q := kueri.New(p.Pool)
+	for i := 0; i < maksPutaran; i++ {
+		n, err := q.BersihkanPercobaan(ctx, sekarang.Add(-simpanSesudah))
+		if err != nil {
+			return fmt.Errorf("bersihkan percobaan gagal: %w", err)
+		}
+		if n < batasBersih {
+			return nil
+		}
 	}
+	return nil
 }

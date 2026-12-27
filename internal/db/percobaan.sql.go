@@ -31,6 +31,19 @@ func (q *Queries) BacaPercobaan(ctx context.Context, arg BacaPercobaanParams) (B
 	return i, err
 }
 
+const bersihkanPercobaan = `-- name: BersihkanPercobaan :one
+SELECT percobaan_gagal_bersihkan($1::timestamptz)::bigint AS dihapus
+`
+
+// Fungsi SECURITY DEFINER menghapus paling banyak 1000 baris yang jendelanya lewat sebelum @sebelum (dan lebih dari satu jam
+// yang lalu). Mengembalikan jumlah baris yang dihapus; panggil lagi selama hasilnya 1000.
+func (q *Queries) BersihkanPercobaan(ctx context.Context, sebelum time.Time) (int64, error) {
+	row := q.db.QueryRow(ctx, bersihkanPercobaan, sebelum)
+	var dihapus int64
+	err := row.Scan(&dihapus)
+	return dihapus, err
+}
+
 const catatPercobaan = `-- name: CatatPercobaan :one
 INSERT INTO percobaan_gagal (jenis, kunci_hash, jumlah, sampai, diubah_at)
 VALUES ($1, $2, 1, $3::timestamptz, $4::timestamptz)
@@ -60,15 +73,6 @@ func (q *Queries) CatatPercobaan(ctx context.Context, arg CatatPercobaanParams) 
 	var jumlah int32
 	err := row.Scan(&jumlah)
 	return jumlah, err
-}
-
-const hapusPercobaanKedaluwarsa = `-- name: HapusPercobaanKedaluwarsa :exec
-DELETE FROM percobaan_gagal WHERE sampai < $1::timestamptz
-`
-
-func (q *Queries) HapusPercobaanKedaluwarsa(ctx context.Context, batas time.Time) error {
-	_, err := q.db.Exec(ctx, hapusPercobaanKedaluwarsa, batas)
-	return err
 }
 
 const resetPercobaan = `-- name: ResetPercobaan :exec
