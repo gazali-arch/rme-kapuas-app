@@ -1,5 +1,5 @@
 // Package konfigurasi menyimpan konfigurasi berversi A-Dinkes (AGENTS 8.2, 10.3, 11.3): rasio sasaran dan CBR,
-// indikator dan target PWS, bank pertanyaan SMD, jadwal siklus P1, dan versi terminologi. Setiap perubahan adalah versi
+// indikator dan target PWS, ambang SKDR, target mutu, dan versi terminologi. Setiap perubahan adalah versi
 // baru yang berlaku mulai tanggal tertentu; versi lama tidak pernah diubah atau dihapus. Modul lain membaca nilai yang
 // berlaku pada suatu tanggal lewat Aktif, sehingga angka tidak ditulis tetap di kode dan laporan lama dapat dihitung ulang.
 // Nilai angka disimpan sebagai teks desimal dan dibandingkan dengan math/big (tanpa float).
@@ -56,19 +56,11 @@ var Katalog = []Jenis{
 			{Kode: "nama", Label: "Nama indikator", Tipe: TipeTeks, Wajib: true, MaksPanjang: 120},
 			{Kode: "target_tahunan", Label: "Target tahunan (%)", Tipe: TipeDesimal, Wajib: true, Min: "0", Max: "1000"},
 			{Kode: "min_sasaran", Label: "Batas minimal sasaran (data terbatas)", Tipe: TipeBulat, Min: "0", Max: "1000000"}}},
-	{Kode: "smd_pertanyaan", Nama: "Bank pertanyaan SMD", Keterangan: "Pertanyaan Survei Mawas Diri per kode indikator kesenjangan. Kode kunci = kode indikator.",
-		Bidang: []Bidang{
-			{Kode: "pertanyaan", Label: "Pertanyaan", Tipe: TipeTeks, Wajib: true, MaksPanjang: 300},
-			{Kode: "pilihan", Label: "Pilihan jawaban (opsional)", Tipe: TipeTeks, MaksPanjang: 120}}},
 	{Kode: "terminologi", Nama: "Versi terminologi", Keterangan: "Label versi tabel terminologi yang dipakai (dicatat pada setiap pekerjaan kirim). Kode kunci = nama sistem.",
 		Bidang: []Bidang{
 			{Kode: "label_versi", Label: "Label versi", Tipe: TipeTeks, Wajib: true, MaksPanjang: 60},
 			{Kode: "sumber", Label: "Sumber (dokumen)", Tipe: TipeTeks, MaksPanjang: 200}}},
-	{Kode: "jadwal_p1", Nama: "Jadwal siklus P1", Keterangan: "Bulan mulai dan selesai pengingat siklus perencanaan P1. Kode kunci mis. siklus_p1.",
-		Bidang: []Bidang{
-			{Kode: "bulan_mulai", Label: "Bulan mulai (1-12)", Tipe: TipeBulat, Wajib: true, Min: "1", Max: "12"},
-			{Kode: "bulan_selesai", Label: "Bulan selesai (1-12)", Tipe: TipeBulat, Wajib: true, Min: "1", Max: "12"}}},
-	{Kode: "target_mutu", Nama: "Target indikator mutu dan SPM", Keterangan: "Target indikator yang tertulis pada peraturan resmi (Indikator Nasional Mutu Puskesmas, SPM Kesehatan) dan target tambahan yang ditetapkan Dinkes. Dipakai sebagai acuan pengisian P1 Perencanaan. Kode kunci mis. inm_apd atau spm_ibu_hamil.",
+	{Kode: "target_mutu", Nama: "Target indikator mutu dan SPM", Keterangan: "Target indikator yang tertulis pada peraturan resmi (Indikator Nasional Mutu Puskesmas, SPM Kesehatan) dan target tambahan yang ditetapkan Dinkes. Dipakai sebagai acuan target mutu dan SPM di laporan. Kode kunci mis. inm_apd atau spm_ibu_hamil.",
 		Bidang: []Bidang{
 			{Kode: "nama", Label: "Nama indikator", Tipe: TipeTeks, Wajib: true, MaksPanjang: 120},
 			{Kode: "kelompok", Label: "Kelompok", Tipe: TipeTeks, Wajib: true, MaksPanjang: 40},
@@ -187,13 +179,6 @@ func Normalisasi(m Masukan) (Jenis, map[string]string, time.Time, error) {
 			}
 		}
 		bersih[b.Kode] = v
-	}
-	if j.Kode == "jadwal_p1" {
-		a, _ := new(big.Rat).SetString(bersih["bulan_mulai"])
-		z, _ := new(big.Rat).SetString(bersih["bulan_selesai"])
-		if a.Cmp(z) > 0 {
-			return Jenis{}, nil, time.Time{}, ErrIsian{"Bulan selesai", "tidak boleh sebelum bulan mulai"}
-		}
 	}
 	if j.Kode == "target_mutu" {
 		if s := bersih["satuan"]; s != "persen" && s != "skor" {
@@ -381,8 +366,6 @@ func (s *Store) IsiBawaan(ctx context.Context) error {
 	for _, m := range []Masukan{
 		{Jenis: "sasaran", Kunci: "persen_bumil_risti", BerlakuMulai: "2026-01-01", Nilai: map[string]string{"nilai": "20", "satuan": "persen"},
 			Alasan: "PRD 4.D.6: Sasaran Bumil Risti = 20% x Sasaran Bumil", Oleh: "seed"},
-		{Jenis: "jadwal_p1", Kunci: "siklus_p1", BerlakuMulai: "2026-01-01", Nilai: map[string]string{"bulan_mulai": "7", "bulan_selesai": "8"},
-			Alasan: "AGENTS 8.1: pengingat siklus P1 default Juli sampai Agustus", Oleh: "seed"},
 	} {
 		if len(s.Riwayat(m.Jenis, m.Kunci)) > 0 {
 			continue

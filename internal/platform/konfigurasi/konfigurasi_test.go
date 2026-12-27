@@ -86,27 +86,6 @@ func TestNormalisasiAturanLain(t *testing.T) {
 	if _, _, _, err := Normalisasi(m); err != nil {
 		t.Errorf("alasan 10 huruf = %v", err)
 	}
-	// Jadwal P1: bulan 1..12 dan mulai tidak setelah selesai.
-	jp := func(a, z string) error {
-		_, _, _, err := Normalisasi(Masukan{Jenis: "jadwal_p1", Kunci: "siklus_p1", BerlakuMulai: "2027-04-01", Nilai: map[string]string{"bulan_mulai": a, "bulan_selesai": z}, Alasan: "SK Kadinkes contoh"})
-		return err
-	}
-	for _, tc := range []struct {
-		a, z string
-		ok   bool
-	}{{"1", "12", true}, {"7", "7", true}, {"8", "7", false}, {"0", "5", false}, {"5", "13", false}, {"x", "5", false}} {
-		if err := jp(tc.a, tc.z); (err == nil) != tc.ok {
-			t.Errorf("jadwal %s-%s: %v", tc.a, tc.z, err)
-		}
-	}
-	// Teks: panjang maksimal.
-	pq := func(n int) error {
-		_, _, _, err := Normalisasi(Masukan{Jenis: "smd_pertanyaan", Kunci: "k_anc", BerlakuMulai: "2027-04-01", Nilai: map[string]string{"pertanyaan": strings.Repeat("a", n)}, Alasan: "bank pertanyaan contoh"})
-		return err
-	}
-	if pq(300) != nil || pq(301) == nil {
-		t.Error("pertanyaan SMD maksimal 300 huruf")
-	}
 }
 
 // TestVersiBerlaku: versi baru berlaku mulai tanggalnya; sebelum itu versi lama tetap dipakai, sehingga laporan lama
