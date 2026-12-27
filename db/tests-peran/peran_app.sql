@@ -52,6 +52,12 @@ BEGIN
             AND has_table_privilege('rme_app', 'totp_kode_pasang', 'UPDATE')) THEN
         RAISE EXCEPTION 'rme_app tidak punya SELECT/INSERT/UPDATE pada totp_kode_pasang';
     END IF;
+    -- Hitungan percobaan gagal: aplikasi membaca, menambah, mengosongkan (UPDATE), dan membersihkan baris kedaluwarsa (DELETE); tanpa TRUNCATE.
+    IF NOT (has_table_privilege('rme_app', 'percobaan_gagal', 'SELECT') AND has_table_privilege('rme_app', 'percobaan_gagal', 'INSERT')
+            AND has_table_privilege('rme_app', 'percobaan_gagal', 'UPDATE') AND has_table_privilege('rme_app', 'percobaan_gagal', 'DELETE')) THEN
+        RAISE EXCEPTION 'rme_app tidak punya SELECT/INSERT/UPDATE/DELETE pada percobaan_gagal';
+    END IF;
+    IF has_table_privilege('rme_app', 'percobaan_gagal', 'TRUNCATE') THEN RAISE EXCEPTION 'rme_app memiliki TRUNCATE pada percobaan_gagal'; END IF;
     IF NOT has_table_privilege('rme_app', 'audit_logs', 'INSERT') THEN RAISE EXCEPTION 'rme_app tidak boleh INSERT audit_logs'; END IF;
     IF NOT has_table_privilege('rme_app', 'sesi', 'DELETE') THEN RAISE EXCEPTION 'rme_app tidak boleh DELETE sesi'; END IF;
     IF NOT has_table_privilege('rme_app', 'user_recovery_codes', 'DELETE') THEN RAISE EXCEPTION 'rme_app tidak boleh DELETE user_recovery_codes'; END IF;

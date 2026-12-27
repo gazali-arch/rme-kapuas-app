@@ -333,6 +333,14 @@ type PenyerahanObat struct {
 	DiserahkanAt   time.Time
 }
 
+type PercobaanGagal struct {
+	Jenis     string
+	KunciHash string
+	Jumlah    int32
+	Sampai    time.Time
+	DiubahAt  time.Time
+}
+
 type PosyanduCatatan struct {
 	ID               string
 	ClientMutationID string
