@@ -262,6 +262,33 @@
   {{template "ranap_sec_head" (list2 . "mar" "Pemberian obat (MAR) · RM 9")}}
   <div class="sec-body">
   <p class="muted small">Kode: {{range $i, $m := index .M.Pilihan "mar"}}{{if $i}} · {{end}}<strong>{{$m.Kode}}</strong> {{$m.Label}}{{end}}. Kode REJECT otomatis mencatat Pernyataan Menolak Minum Obat (RM 10) di Tab 1.</p>
+  <h3 class="sec-sub">Permintaan obat ke Apotek (resep rawat inap)</h3>
+  {{range .R.PermintaanObat}}
+  <div class="card soft">
+    <strong>{{.ID}}</strong> <span class="muted small">{{tgl .Waktu}} {{jam .Waktu}} · {{.Oleh}}</span>
+    {{if eq .Status "MENUNGGU"}}<span class="chip st-do">Menunggu Apotek</span>{{else if eq .Status "DISERAHKAN"}}<span class="chip st-ok">Diserahkan{{with .Serah}} {{tgl .Waktu}} {{jam .Waktu}} · {{.Oleh}} · penerima {{.Penerima}}{{end}}</span>{{else}}<span class="chip">Dibatalkan{{with .Batal}}: {{.Alasan}}{{end}}</span>{{end}}
+    <ul class="small">{{range .Item}}<li><strong>{{.Nama}}</strong>{{with .Bentuk}} ({{.}}){{end}} · {{.Dosis}} · {{.Aturan}} · jumlah {{.Jumlah}}</li>{{end}}</ul>
+    {{with .Catatan}}<p class="muted small">Catatan: {{.}}</p>{{end}}
+    {{if and (not $kunci) (eq .Status "MENUNGGU") $.BolehVerif}}
+    <form method="post" action="/rme/ranap/{{$.R.ID}}/batal_obat" class="row-actions"><input type="hidden" name="pid" value="{{.ID}}"><label class="sr" for="bo-{{.ID}}">Alasan batal</label><input class="form-input" id="bo-{{.ID}}" name="alasan" maxlength="200" placeholder="Alasan pembatalan" required><button class="btn btn-sm btn-ghost" type="submit">Batalkan permintaan</button></form>
+    {{end}}
+  </div>
+  {{else}}<p class="muted small">Belum ada permintaan obat.</p>{{end}}
+  {{if and (not $kunci) .BolehVerif}}
+  <form method="post" action="/rme/ranap/{{.R.ID}}/minta_obat" class="form-grid">
+    <p class="muted small wide">Tulis kode KFA atau nama lengkap obat (daftar Fornas). Baris kosong dilewati. Apotek memotong stok saat menyerahkan.</p>
+    {{range $n := list "1" "2" "3" "4" "5"}}{{$p := printf "o%s_" $n}}
+    <div class="wide row-actions">
+      <label class="sr" for="{{$p}}obat">Obat {{$n}}</label><input class="form-input" id="{{$p}}obat" name="{{$p}}obat" maxlength="200" placeholder="Obat {{$n}}: kode KFA atau nama">
+      <label class="sr" for="{{$p}}dosis">Dosis {{$n}}</label><input class="form-input" id="{{$p}}dosis" name="{{$p}}dosis" maxlength="200" placeholder="Dosis">
+      <label class="sr" for="{{$p}}aturan">Aturan {{$n}}</label><input class="form-input" id="{{$p}}aturan" name="{{$p}}aturan" maxlength="200" placeholder="Aturan pakai">
+      <label class="sr" for="{{$p}}jumlah">Jumlah {{$n}}</label><input class="form-input mono narrow" id="{{$p}}jumlah" name="{{$p}}jumlah" inputmode="numeric" maxlength="3" placeholder="Jumlah">
+    </div>
+    {{end}}
+    <label class="form-label" for="catatan_obat">Catatan untuk apoteker</label><input class="form-input" id="catatan_obat" name="catatan_obat" maxlength="200">
+    <div class="wide"><button class="btn btn-primary" type="submit">Kirim permintaan ke Apotek</button></div>
+  </form>
+  {{else if not $kunci}}<p class="muted small">Permintaan obat hanya dapat ditulis oleh dokter.</p>{{end}}
   {{range $i, $o := .R.Obat}}
   <div class="card soft">
     <strong>{{.Nama}}</strong> {{.Dosis}} · {{.Rute}} · {{.Frekuensi}} <span class="muted small">mulai {{tgl .Mulai}} {{jam .Mulai}} · {{.Oleh}}</span>{{if .Henti}} <span class="chip">Dihentikan {{tgl .HentiAt}} {{jam .HentiAt}}</span>{{end}}
@@ -284,7 +311,7 @@
     <label class="form-label" for="ob-dosis">Dosis</label><input class="form-input" id="ob-dosis" name="dosis" maxlength="200" required>
     <label class="form-label" for="ob-rute">Rute</label><div class="fw"><input class="form-input" id="ob-rute" name="rute" maxlength="200" required>{{template "ranap_frasa" (list2 . "obat_rute" "ob-rute")}}</div>
     <label class="form-label" for="ob-frek">Frekuensi</label><div class="fw"><input class="form-input" id="ob-frek" name="frekuensi" maxlength="200" required>{{template "ranap_frasa" (list2 . "obat_frekuensi" "ob-frek")}}</div>
-    <div class="wide"><button class="btn btn-ghost" type="submit">Tambah obat</button> <span class="muted small">Tautan ke stok lemari obat rawat inap menyusul.</span></div>
+    <div class="wide"><button class="btn btn-ghost" type="submit">Tambah obat</button> <span class="muted small">Daftar ini untuk pencatatan pemberian (MAR). Resep ke Apotek lewat bagian Permintaan obat di atas.</span></div>
   </form>
   {{end}}
   </div>
