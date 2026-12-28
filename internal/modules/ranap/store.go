@@ -194,8 +194,10 @@ type Rawat struct {
 	Observasi    []Observasi       `json:"observasi,omitempty"`
 	CPPT         []CPPT            `json:"cppt,omitempty"`
 	Obat         []Obat            `json:"obat,omitempty"`
-	Pulang       *Pulang           `json:"pulang,omitempty"`
-	Persalinan   *Persalinan       `json:"persalinan,omitempty"`
+	// PermintaanObat adalah resep rawat inap ke Apotek (permintaan_obat.go).
+	PermintaanObat []PermintaanObat `json:"permintaan_obat,omitempty"`
+	Pulang         *Pulang          `json:"pulang,omitempty"`
+	Persalinan     *Persalinan      `json:"persalinan,omitempty"`
 }
 
 // Status mengembalikan AKTIF atau PULANG.
@@ -995,6 +997,7 @@ func (s *Store) Pulangkan(ctx context.Context, id, unit string, in IsianPulang, 
 			return ErrPerluAPS
 		}
 		p.Waktu = now
+		batalkanSisaPermintaan(r, now, nama)
 		r.Riwayat = append(r.Riwayat, Peristiwa{Waktu: now, Jenis: "PULANG", Uraian: s.M.LabelOpsi("cara_pulang", in.Cara), Oleh: nama})
 		r.Pulang = &p
 		if ttd != nil {

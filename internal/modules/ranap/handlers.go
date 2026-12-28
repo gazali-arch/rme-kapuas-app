@@ -348,7 +348,7 @@ func (h *Handler) rawat(w http.ResponseWriter, r *http.Request) {
 var tabAksi = map[string]string{
 	"persetujuan": "masuk", "pernyataan": "masuk", "serah": "masuk", "pindah": "masuk", "dpjp": "masuk", "dpjp_tambah": "masuk",
 	"asesmen": "asesmen", "penilaian": "asesmen", "observasi": "observasi",
-	"cppt": "cppt", "verifikasi": "cppt", "obat": "cppt", "mar": "cppt", "henti": "cppt", "pulang": "pulang",
+	"cppt": "cppt", "verifikasi": "cppt", "obat": "cppt", "minta_obat": "cppt", "batal_obat": "cppt", "mar": "cppt", "henti": "cppt", "pulang": "pulang",
 	"catatan": "persalinan", "partograf": "persalinan", "kala4": "persalinan", "bayi": "persalinan", "bayi_isian": "persalinan",
 	"apgar": "persalinan", "skl": "persalinan", "shk": "persalinan", "nifas": "persalinan",
 }
@@ -460,6 +460,19 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request) {
 		}
 	case "obat":
 		err = h.s.TambahObat(ctx, id, unit, Obat{Nama: f("nama"), Dosis: f("dosis"), Rute: f("rute"), Frekuensi: f("frekuensi"), Oleh: nama}, oleh)
+	case "minta_obat":
+		if !d.BolehVerif {
+			err = errBukanDokterObat
+			break
+		}
+		var baris []IsianObat
+		for n := 1; n <= MaksItemPermintaan; n++ {
+			p := "o" + strconv.Itoa(n) + "_"
+			baris = append(baris, IsianObat{Obat: f(p + "obat"), Dosis: f(p + "dosis"), Aturan: f(p + "aturan"), Jumlah: f(p + "jumlah")})
+		}
+		_, err = h.s.BuatPermintaanObat(ctx, id, unit, baris, f("catatan_obat"), nama, oleh.Peran, oleh)
+	case "batal_obat":
+		err = h.s.BatalkanPermintaanObat(ctx, id, unit, f("pid"), f("alasan"), nama, oleh)
 	case "mar":
 		err = h.s.CatatMAR(ctx, id, unit, indeks(r), f("kode"), f("catatan"), nama, oleh)
 	case "henti":
@@ -523,14 +536,16 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request) {
 
 var errBukanDokter = errors.New("verifikasi instruksi lisan hanya oleh dokter (DPJP)")
 
+var errBukanDokterObat = errors.New("permintaan obat hanya oleh dokter")
+
 func pesan(err error) string {
 	if errors.Is(err, auth.ErrPINKosong) {
 		return "Isi PIN tanda tangan."
 	}
 	aman := []error{ErrTidakAda, ErrTerkunci, ErrBukanSPR, ErrSudahMasuk, ErrBedTerpakai, ErrBedTidakAda, ErrWajib, ErrPilihan, ErrTTV,
 		ErrIndeks, ErrSudahVerif, ErrBukanLisan, ErrObatHenti, ErrPerluAPS, ErrDxPulang, ErrBukanRanap, ErrPasienTakAda, ErrBukanUnitAsal,
-		ErrJawaban, errBukanDokter, ErrAngka, ErrWaktu, ErrBukanKebidanan, ErrKlaimSiap, ErrKlaimBelumPulang, ErrKlaimTarif, ErrKlaimBelumLengkap, ErrKlaimNilai, ErrBayi, ErrSKLTerbit, ErrSKLData, ErrBayiMati, ErrSHKWaktu, ErrNamaBayiDraf, ErrNIKKelahiran, ErrNomorTRX, ErrKosong, ErrBukanUGD, ErrUGDSelesai, ErrKategoriTriase, ErrKeluhan, auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi}
-	for _, a := range []error{ErrNIKKelahiran, ErrNomorTRX} { // galat per kolom: sertakan nama isian
+		ErrJawaban, errBukanDokter, errBukanDokterObat, ErrPermintaanKosong, ErrPermintaanTidak, ErrPermintaanSelesai, ErrPermintaanBanyak, ErrAngka, ErrWaktu, ErrBukanKebidanan, ErrKlaimSiap, ErrKlaimBelumPulang, ErrKlaimTarif, ErrKlaimBelumLengkap, ErrKlaimNilai, ErrBayi, ErrSKLTerbit, ErrSKLData, ErrBayiMati, ErrSHKWaktu, ErrNamaBayiDraf, ErrNIKKelahiran, ErrNomorTRX, ErrKosong, ErrBukanUGD, ErrUGDSelesai, ErrKategoriTriase, ErrKeluhan, auth.ErrPINBelumAda, auth.ErrPINSalah, auth.ErrPINDiblokir, rajal.ErrTanpaSesi}
+	for _, a := range []error{ErrNIKKelahiran, ErrNomorTRX, ErrObatTidakDikenal, ErrObatKembar, ErrJumlahObat, ErrIsianObat} { // galat per kolom: sertakan nama isian
 		if errors.Is(err, a) {
 			return err.Error() + "."
 		}
