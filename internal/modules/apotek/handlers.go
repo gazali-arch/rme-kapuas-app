@@ -16,6 +16,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
@@ -34,6 +35,7 @@ type Handler struct {
 	s     *Store
 	impMu sync.Mutex
 	imp   map[string]*sesiImporApotek
+	ranap *ranap.Store // resep rawat inap (ranap.go); nil: tidak aktif
 }
 
 // New membuat Handler.
@@ -62,6 +64,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rme/apotek/resep/{vid}", h.resep)
 	mux.HandleFunc("POST /rme/apotek/resep/{vid}/serahkan", h.serahkan)
 	mux.HandleFunc("GET /rme/apotek/resep/{vid}/etiket", h.etiket)
+	mux.HandleFunc("GET /rme/apotek/ranap/{rid}/{pid}", h.resepRanap)
+	mux.HandleFunc("POST /rme/apotek/ranap/{rid}/{pid}/serahkan", h.serahkanRanap)
 	mux.HandleFunc("GET /rme/apotek/distribusi", h.distribusi)
 	mux.HandleFunc("POST /rme/apotek/distribusi", h.kirim)
 }
@@ -209,6 +213,9 @@ type antreanPage struct {
 	pageBase
 	Baris           []BarisAntrean
 	Menunggu, Sudah int
+	// Ranap adalah permintaan obat rawat inap (ranap.go) dengan hitungan terpisah.
+	Ranap                     []BarisAntreanRanap
+	RanapMenunggu, RanapSudah int
 }
 
 func (h *Handler) antrean(w http.ResponseWriter, r *http.Request) {
@@ -232,6 +239,7 @@ func (h *Handler) antrean(w http.ResponseWriter, r *http.Request) {
 		d.Baris = append(d.Baris, row)
 	}
 	sort.SliceStable(d.Baris, func(i, j int) bool { return d.Baris[i].Serah == nil && d.Baris[j].Serah != nil })
+	d.Ranap, d.RanapMenunggu, d.RanapSudah = h.antreanRanap(b.Unit.ID, b.Now)
 	h.render(w, http.StatusOK, "apotek", d)
 }
 

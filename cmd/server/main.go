@@ -377,7 +377,8 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 			return nil, fmt.Errorf("sambungkan Apotek ke database: %w", err)
 		}
 	}
-	apotek.New(cfg, rend, farmasi).Routes(mux)
+	apotekH := apotek.New(cfg, rend, farmasi)
+	apotekH.Routes(mux)
 	labor := lab.NewStore(periksa)
 	if pool != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -397,6 +398,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		return nil, fmt.Errorf("data rujukan Rawat Inap: %w", err)
 	}
 	inap := ranap.NewStore(periksa, mRanap)
+	apotekH.SetRanap(inap) // resep rawat inap: antrean dan penyerahan di Apotek
 	if pool != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		err := inap.PakaiPenyimpan(ctx, &ranap.Postgres{Pool: pool})

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -204,4 +205,62 @@ func batalkanSisaPermintaan(r *Rawat, now time.Time, nama string) {
 			p.Status, p.Batal = ObatBatal, &BatalObat{Waktu: now, Oleh: nama, Alasan: "Pasien dipulangkan sebelum obat diserahkan"}
 		}
 	}
+}
+
+// AntreanObat adalah satu permintaan obat rawat inap beserta rawat inap asalnya, untuk antrean Apotek.
+type AntreanObat struct {
+	RawatID  string
+	PasienID string
+	Bed      string
+	DPJP     string
+	Alergi   string // isian alergi dari asesmen awal (kosong bila belum diisi)
+	Q        PermintaanObat
+}
+
+// PermintaanObatUnit mengembalikan permintaan obat pada Puskesmas ini: semua yang MENUNGGU, dan yang DISERAHKAN sejak
+// batas waktu (mis. awal hari). Yang dibatalkan tidak ditampilkan. Urutan: menunggu dulu, lalu yang paling lama.
+func (s *Store) PermintaanObatUnit(unit string, diserahkanSejak time.Time) []AntreanObat {
+	var out []AntreanObat
+	for _, r := range s.Daftar(unit, func(r *Rawat) bool { return len(r.PermintaanObat) > 0 }) {
+		var alergi string
+		for k, v := range r.Asesmen {
+			if strings.HasSuffix(k, "alergi") && strings.TrimSpace(v) != "" {
+				alergi = strings.TrimSpace(v)
+				break
+			}
+		}
+		for _, q := range r.PermintaanObat {
+			if q.Status == ObatMenunggu || (q.Status == ObatDiserahkan && q.Serah != nil && !q.Serah.Waktu.Before(diserahkanSejak)) {
+				out = append(out, AntreanObat{RawatID: r.ID, PasienID: r.PasienID, Bed: r.Bed, DPJP: r.DPJP, Alergi: alergi, Q: q})
+			}
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if (out[i].Q.Status == ObatMenunggu) != (out[j].Q.Status == ObatMenunggu) {
+			return out[i].Q.Status == ObatMenunggu
+		}
+		return out[i].Q.Waktu.Before(out[j].Q.Waktu)
+	})
+	return out
+}
+
+// CariPermintaanObat mengembalikan satu permintaan beserta rawat inapnya, hanya bila rawat inap itu milik unit.
+func (s *Store) CariPermintaanObat(unit, rid, pid string) (AntreanObat, bool) {
+	r, ok := s.Get(rid)
+	if !ok || r.Unit != unit {
+		return AntreanObat{}, false
+	}
+	for _, q := range r.PermintaanObat {
+		if q.ID == pid {
+			a := AntreanObat{RawatID: r.ID, PasienID: r.PasienID, Bed: r.Bed, DPJP: r.DPJP, Q: q}
+			for k, v := range r.Asesmen {
+				if strings.HasSuffix(k, "alergi") && strings.TrimSpace(v) != "" {
+					a.Alergi = strings.TrimSpace(v)
+					break
+				}
+			}
+			return a, true
+		}
+	}
+	return AntreanObat{}, false
 }
