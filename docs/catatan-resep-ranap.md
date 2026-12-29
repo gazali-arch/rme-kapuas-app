@@ -25,11 +25,14 @@ terpotong, dan tidak ada tagihan obat. Pekerjaan dibagi beberapa PR kecil.
 - Penyerahan memakai `apotek.Store.Serahkan` yang sama dengan resep rawat jalan (telaah wajib, FEFO, mutasi stok, tulis ke
   PostgreSQL dalam satu transaksi), dengan kunci `R-0001/O1` (`ranap.KunciSerah`) pengganti ID kunjungan. `penyerahan_obat`
   dan `mutasi_stok` memakai kolom teks tanpa kunci asing, jadi tanpa migrasi.
-- Setelah stok terpotong, permintaan ditandai DISERAHKAN di rawat inap. Urutannya stok dulu, penandaan kedua. Bila
-  penandaan gagal setelah stok terpotong (gangguan di antara keduanya), memanggil ulang hanya menyelesaikan penandaan karena
-  penyerahan ganda ditolak (`ErrSudahDiserahkan`) dan diabaikan.
-- Batas yang diketahui: bila pasien dipulangkan tepat di antara pemeriksaan status dan penandaan, stok terpotong tetapi
-  penandaan ditolak (`ErrTerkunci`); pesan galat menyebutnya dan penyerahan tercatat di `penyerahan_obat`.
+- Setelah stok terpotong, permintaan ditandai DISERAHKAN di rawat inap (stok dulu, penandaan kedua; tidak atomik).
+  - Bila penandaan gagal, layar Apotek menampilkan "Selesaikan penandaan": tombol itu hanya menandai, tanpa memotong stok
+    lagi dan tanpa meminta telaah atau penerima ulang. Antrean menandainya "Stok terpotong, penandaan belum selesai".
+  - Dokter tidak dapat membatalkan permintaan yang penyerahannya sudah tercatat (`ranap.Store.CekSerah`, dipasang di main).
+  - Dokter membatalkan tepat di tengah proses: stok terpotong, penandaan ditolak; pesan galat menyebutnya dan penyerahan
+    tetap tercatat di Apotek. Pasien dipulangkan di tengah proses: sama, dengan pesan sendiri.
+- Stok kurang: obat yang tersedia tetap diserahkan; nama obat yang kurang tercatat pada penandaan (`SerahObat.Kurang`) dan
+  tampil di rawat inap ("Diserahkan sebagian"). Sisanya harus ditulis dokter sebagai permintaan baru.
 - Penyerahan rawat inap ikut dihitung di laporan pemakaian obat dan e-Kinerja karena memakai tabel yang sama.
 - Etiket obat untuk resep rawat inap belum ada.
 
@@ -39,3 +42,5 @@ terpotong, dan tidak ada tagihan obat. Pekerjaan dibagi beberapa PR kecil.
 3. Menautkan permintaan ke daftar MAR (otomatis membuat baris pemberian) dan narkotika/psikotropika.
 4. Stok lemari obat ruangan (sub-stok) sebagai pengganti stok Apotek untuk obat siap pakai.
 5. Etiket untuk resep rawat inap.
+6. Narkotika dan psikotropika: katalog Fornas belum memuat golongan obat, jadi obat tunggal tidak diperlakukan khusus.
+7. Lencana notifikasi Apotek belum menghitung permintaan rawat inap.

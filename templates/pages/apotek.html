@@ -18,7 +18,7 @@
       <td><a class="btn btn-sm {{if .Serah}}btn-ghost{{else}}btn-primary{{end}}" href="/rme/apotek/resep/{{.B.K.ID}}">{{if .Serah}}Lihat{{else}}Telaah dan serahkan{{end}}</a></td>
     </tr>{{end}}</tbody>
   </table>
-  {{else}}<div class="empty">{{icon "pill"}}<p>Belum ada resep hari ini. Resep muncul setelah pemeriksaan selesai.</p><a class="btn btn-outline" href="/rme/apotek/stok">{{icon "package"}} Lihat stok obat</a></div>{{end}}
+  {{else if not .Ranap}}<div class="empty">{{icon "pill"}}<p>Belum ada resep hari ini. Resep muncul setelah pemeriksaan selesai.</p><a class="btn btn-outline" href="/rme/apotek/stok">{{icon "package"}} Lihat stok obat</a></div>{{end}}
 </section>
 {{if .Ranap}}
 <section class="card" aria-labelledby="h-ranap">
@@ -32,8 +32,8 @@
       <td><strong>{{.P.Nama}}</strong><br><span class="muted small">{{.P.JKLabel}} · {{.P.Umur $.Now}} · <span class="mono">{{.P.NoRM}}</span></span></td>
       <td class="small">{{.A.Bed}}<br>{{.A.DPJP}}</td>
       <td class="num">{{len .A.Q.Item}}</td>
-      <td>{{if eq .A.Q.Status "DISERAHKAN"}}<span class="chip st-ok">Diserahkan{{with .Serah}} {{jam .Waktu}}{{end}}</span>{{else}}<span class="chip st-wait">Menunggu</span>{{end}}</td>
-      <td><a class="btn btn-sm {{if eq .A.Q.Status "MENUNGGU"}}btn-primary{{else}}btn-ghost{{end}}" href="/rme/apotek/ranap/{{.A.RawatID}}/{{.A.Q.ID}}">{{if eq .A.Q.Status "MENUNGGU"}}Telaah dan serahkan{{else}}Lihat{{end}}</a></td>
+      <td>{{if eq .A.Q.Status "DISERAHKAN"}}<span class="chip st-ok">Diserahkan{{with .Serah}} {{jam .Waktu}}{{end}}</span>{{else if .Serah}}<span class="chip st-no">Stok terpotong, penandaan belum selesai</span>{{else}}<span class="chip st-wait">Menunggu</span>{{end}}</td>
+      <td><a class="btn btn-sm {{if eq .A.Q.Status "MENUNGGU"}}btn-primary{{else}}btn-ghost{{end}}" href="/rme/apotek/ranap/{{.A.RawatID}}/{{.A.Q.ID}}">{{if and (eq .A.Q.Status "MENUNGGU") (not .Serah)}}Telaah dan serahkan{{else if eq .A.Q.Status "MENUNGGU"}}Selesaikan{{else}}Lihat{{end}}</a></td>
     </tr>{{end}}</tbody>
   </table>
 </section>

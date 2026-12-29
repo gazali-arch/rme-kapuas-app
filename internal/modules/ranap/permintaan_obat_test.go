@@ -98,7 +98,7 @@ func TestPermintaanObatRawatInap(t *testing.T) {
 	if err := s.BatalkanPermintaanObat(ctx, r.ID, u.ID, id, "dosis salah", "dr. Uji", oleh); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.TandaiObatDiserahkan(ctx, r.ID, u.ID, id, "Ns. Uji", "Apt. Uji", oleh); !errors.Is(err, ranap.ErrPermintaanSelesai) {
+	if err := s.TandaiObatDiserahkan(ctx, r.ID, u.ID, id, "Ns. Uji", "Apt. Uji", nil, oleh); !errors.Is(err, ranap.ErrPermintaanSelesai) {
 		t.Errorf("serah permintaan batal = %v, want ErrPermintaanSelesai", err)
 	}
 
@@ -107,7 +107,7 @@ func TestPermintaanObatRawatInap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.TandaiObatDiserahkan(ctx, r.ID, u.ID, id2, "Ns. Uji", "Apt. Uji", oleh); err != nil {
+	if err := s.TandaiObatDiserahkan(ctx, r.ID, u.ID, id2, "Ns. Uji", "Apt. Uji", nil, oleh); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.BatalkanPermintaanObat(ctx, r.ID, u.ID, id2, "x", "dr. Uji", oleh); !errors.Is(err, ranap.ErrPermintaanSelesai) {
@@ -130,5 +130,29 @@ func TestPermintaanObatRawatInap(t *testing.T) {
 	}
 	if _, err := s.BuatPermintaanObat(ctx, r.ID, u.ID, []ranap.IsianObat{{Obat: kfa, Dosis: "1", Aturan: "1x", Jumlah: "2"}}, "", "dr. Uji", "dokter", oleh); !errors.Is(err, ranap.ErrTerkunci) {
 		t.Errorf("permintaan setelah pulang = %v, want ErrTerkunci", err)
+	}
+}
+
+// Permintaan yang stoknya sudah dipotong Apotek (CekSerah) tidak boleh dibatalkan walau penandaan belum selesai.
+func TestPermintaanObatTidakBisaBatalSetelahApotekMemotongStok(t *testing.T) {
+	s, cat, r, u := rawatUjiObat(t)
+	ctx, oleh := context.Background(), audit.Sebagai("dokter")
+	id, err := s.BuatPermintaanObat(ctx, r.ID, u.ID, []ranap.IsianObat{{Obat: cat.KFAPaket()[0], Dosis: "1", Aturan: "1x", Jumlah: "2"}}, "", "dr. Uji", "dokter", oleh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.CekSerah = func(kunci string) bool { return kunci == ranap.KunciSerah(r.ID, id) }
+	if err := s.BatalkanPermintaanObat(ctx, r.ID, u.ID, id, "salah", "dr. Uji", oleh); !errors.Is(err, ranap.ErrPermintaanSelesai) {
+		t.Errorf("batal saat Apotek sudah memotong stok = %v, want ErrPermintaanSelesai", err)
+	}
+	if x, _ := s.Get(r.ID); x.PermintaanObat[0].Status != ranap.ObatMenunggu {
+		t.Errorf("status = %s, harus tetap MENUNGGU", x.PermintaanObat[0].Status)
+	}
+	// Kekurangan stok tercatat pada penandaan.
+	if err := s.TandaiObatDiserahkan(ctx, r.ID, u.ID, id, "Ns. Uji", "Apt. Uji", []string{"Obat A"}, oleh); err != nil {
+		t.Fatal(err)
+	}
+	if x, _ := s.Get(r.ID); len(x.PermintaanObat[0].Serah.Kurang) != 1 || x.PermintaanObat[0].Serah.Kurang[0] != "Obat A" {
+		t.Errorf("kekurangan tidak tercatat: %+v", x.PermintaanObat[0].Serah)
 	}
 }

@@ -266,7 +266,7 @@
   {{range .R.PermintaanObat}}
   <div class="card soft">
     <strong>{{.ID}}</strong> <span class="muted small">{{tgl .Waktu}} {{jam .Waktu}} · {{.Oleh}}</span>
-    {{if eq .Status "MENUNGGU"}}<span class="chip st-do">Menunggu Apotek</span>{{else if eq .Status "DISERAHKAN"}}<span class="chip st-ok">Diserahkan{{with .Serah}} {{tgl .Waktu}} {{jam .Waktu}} · {{.Oleh}} · penerima {{.Penerima}}{{end}}</span>{{else}}<span class="chip">Dibatalkan{{with .Batal}}: {{.Alasan}}{{end}}</span>{{end}}
+    {{if eq .Status "MENUNGGU"}}<span class="chip st-do">Menunggu Apotek</span>{{else if eq .Status "DISERAHKAN"}}<span class="chip st-ok">Diserahkan{{with .Serah}} {{tgl .Waktu}} {{jam .Waktu}} · {{.Oleh}} · penerima {{.Penerima}}{{end}}</span>{{with .Serah}}{{if .Kurang}} <span class="chip st-no">Diserahkan sebagian, stok kurang: {{range $i, $n := .Kurang}}{{if $i}}, {{end}}{{$n}}{{end}}. Tulis permintaan baru untuk sisanya.</span>{{end}}{{end}}{{else}}<span class="chip">Dibatalkan{{with .Batal}}: {{.Alasan}}{{end}}</span>{{end}}
     <ul class="small">{{range .Item}}<li><strong>{{.Nama}}</strong>{{with .Bentuk}} ({{.}}){{end}} · {{.Dosis}} · {{.Aturan}} · jumlah {{.Jumlah}}</li>{{end}}</ul>
     {{with .Catatan}}<p class="muted small">Catatan: {{.}}</p>{{end}}
     {{if and (not $kunci) (eq .Status "MENUNGGU") $.BolehVerif}}

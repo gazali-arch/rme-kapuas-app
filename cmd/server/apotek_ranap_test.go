@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"regexp"
 	"strings"
@@ -22,24 +23,7 @@ func TestApotekResepRawatInapHTTP(t *testing.T) {
 	kfa := cat.KFAPaket()[0]
 	obat, _ := cat.Obat(kfa)
 	srv := testServer(t)
-	lk := masuk(t, srv, "loket1")
-	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0005", url.Values{"poli": {"UGD|dr. Jaga Contoh"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
-	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
-	if m == nil {
-		t.Fatalf("daftar UGD gagal: %q", h.Get("Location"))
-	}
-	vid := m[1]
-	dok := masuk(t, srv, "dokter1")
-	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
-	dok.post(t, "/rme/poli/"+vid+"/dx", url.Values{"kode": {"A09"}}, nil)
-	dok.post(t, "/rme/poli/"+vid+"/simpan/akhir", url.Values{"rtl": {"Rujuk ke rawat inap"}, "prognosis": {"Baik"}}, nil)
-	pr := masuk(t, srv, "perawat1")
-	_, _, h = pr.do(t, pr.tahan, http.MethodPost, "/rme/ranap/masuk", url.Values{"vid": {vid}, "bed": {"B-1"}, "dpjp": {"dr. Jaga Contoh"}, "indikasi": {"Diare"}}, nil)
-	rm := regexp.MustCompile(`^/rme/ranap/(R-\d+)\?`).FindStringSubmatch(h.Get("Location"))
-	if rm == nil {
-		t.Fatalf("terima pasien gagal: %q", h.Get("Location"))
-	}
-	rid := rm[1]
+	rid, dok := rawatInapUji(t, srv)
 	if code, _ := dok.post(t, "/rme/ranap/"+rid+"/minta_obat", url.Values{"o1_obat": {kfa}, "o1_dosis": {"500 mg"}, "o1_aturan": {"3x sehari"}, "o1_jumlah": {"3"}, "catatan_obat": {"Cek alergi"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("dokter menulis permintaan obat = %d", code)
 	}
@@ -111,5 +95,57 @@ func TestApotekResepRawatInapHTTP(t *testing.T) {
 	_, page, _ = ap.get(t, "/rme/apotek", nil)
 	if !strings.Contains(page, "Diserahkan") {
 		t.Error("antrean Apotek harus menandai resep rawat inap Diserahkan")
+	}
+}
+
+// rawatInapUji menyiapkan satu rawat inap aktif di Puskesmas Mantangai dan mengembalikan ID-nya beserta sesi dokter1.
+func rawatInapUji(t *testing.T, srv *httptest.Server) (string, *klien) {
+	t.Helper()
+	lk := masuk(t, srv, "loket1")
+	_, _, h := lk.do(t, lk.tahan, http.MethodPost, "/rme/loket/daftar/P-0005", url.Values{"poli": {"UGD|dr. Jaga Contoh"}, "penjamin": {"UMUM"}, "jenis": {"Sakit"}, "lanjut": {"1"}}, nil)
+	m := regexp.MustCompile(`^/rme/loket/tiket/(V-\d+)$`).FindStringSubmatch(h.Get("Location"))
+	if m == nil {
+		t.Fatalf("daftar UGD gagal: %q", h.Get("Location"))
+	}
+	vid := m[1]
+	dok := masuk(t, srv, "dokter1")
+	dok.post(t, "/rme/poli/"+vid+"/mulai", nil, nil)
+	dok.post(t, "/rme/poli/"+vid+"/dx", url.Values{"kode": {"A09"}}, nil)
+	dok.post(t, "/rme/poli/"+vid+"/simpan/akhir", url.Values{"rtl": {"Rujuk ke rawat inap"}, "prognosis": {"Baik"}}, nil)
+	pr := masuk(t, srv, "perawat1")
+	_, _, h = pr.do(t, pr.tahan, http.MethodPost, "/rme/ranap/masuk", url.Values{"vid": {vid}, "bed": {"B-1"}, "dpjp": {"dr. Jaga Contoh"}, "indikasi": {"Diare"}}, nil)
+	rm := regexp.MustCompile(`^/rme/ranap/(R-\d+)\?`).FindStringSubmatch(h.Get("Location"))
+	if rm == nil {
+		t.Fatalf("terima pasien gagal: %q", h.Get("Location"))
+	}
+	return rm[1], dok
+}
+
+// Stok kurang: permintaan melebihi stok tetap diserahkan sebagian, dan kekurangan tampil di rawat inap agar dokter menulis
+// permintaan baru untuk sisanya.
+func TestApotekResepRawatInapStokKurang(t *testing.T) {
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kfa := cat.KFAPaket()[1]
+	obat, _ := cat.Obat(kfa)
+	srv := testServer(t)
+	rid, dok := rawatInapUji(t, srv)
+	if code, _ := dok.post(t, "/rme/ranap/"+rid+"/minta_obat", url.Values{"o1_obat": {kfa}, "o1_dosis": {"1 tab"}, "o1_aturan": {"3x"}, "o1_jumlah": {"999"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("permintaan = %d", code)
+	}
+	ap := masuk(t, srv, "apoteker1")
+	ap.get(t, "/rme/unit?u=pkm-mantangai", nil)
+	semua := url.Values{"penerima": {"Ns. Uji"}}
+	for _, tl := range apotek.TelaahResep {
+		semua.Add("telaah", tl.Kode)
+	}
+	if c, body := ap.post(t, "/rme/apotek/ranap/"+rid+"/O1/serahkan", semua, nil); c != http.StatusSeeOther {
+		t.Fatalf("serah = %d: %.300s", c, body)
+	}
+	_, page, _ := dok.get(t, "/rme/ranap/"+rid+"?tab=cppt", nil)
+	if !strings.Contains(page, "Diserahkan sebagian") || !strings.Contains(page, "stok kurang") || !strings.Contains(page, obat.Nama) {
+		t.Error("rawat inap harus menampilkan penyerahan sebagian beserta nama obat yang kurang")
 	}
 }

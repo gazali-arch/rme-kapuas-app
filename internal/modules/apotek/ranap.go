@@ -39,6 +39,8 @@ type ranapResepPage struct {
 	Dipilih  map[string]bool
 	Penerima string
 	Catatan  string
+	// TandaBelum: stok sudah terpotong (penyerahan tercatat) tetapi penandaan DISERAHKAN di rawat inap belum selesai.
+	TandaBelum bool
 }
 
 // antreanRanap menyusun baris antrean rawat inap untuk halaman Apotek.
@@ -51,10 +53,10 @@ func (h *Handler) antreanRanap(unit string, now time.Time) (baris []BarisAntrean
 	for _, a := range h.ranap.PermintaanObatUnit(unit, awalHari) {
 		p, _ := h.s.rj.Lk.PasienByID(a.PasienID)
 		row := BarisAntreanRanap{A: a, P: p}
+		if s, ok := h.s.Penyerahan(ranap.KunciSerah(a.RawatID, a.Q.ID)); ok {
+			row.Serah = &s
+		}
 		if a.Q.Status == ranap.ObatDiserahkan {
-			if s, ok := h.s.Penyerahan(ranap.KunciSerah(a.RawatID, a.Q.ID)); ok {
-				row.Serah = &s
-			}
 			sudah++
 		} else {
 			menunggu++
@@ -81,6 +83,7 @@ func (h *Handler) muatRanap(w http.ResponseWriter, r *http.Request) (ranapResepP
 	d := ranapResepPage{pageBase: b, A: a, P: p, Telaah: TelaahResep, Dipilih: map[string]bool{}}
 	if s, ok := h.s.Penyerahan(ranap.KunciSerah(a.RawatID, a.Q.ID)); ok {
 		d.Serah = &s
+		d.TandaBelum = a.Q.Status == ranap.ObatMenunggu
 	} else if a.Q.Status == ranap.ObatMenunggu {
 		d.Rencana = h.s.Rencana(b.Unit.ID, a.Q.Item)
 		for _, x := range d.Rencana {
@@ -132,25 +135,58 @@ func (h *Handler) serahkanRanap(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/rme/apotek/ranap/"+d.A.RawatID+"/"+d.A.Q.ID, http.StatusSeeOther) // #nosec G710 -- ID dari data rawat inap unit ini
 }
 
-// serahRanap memotong stok lalu menandai permintaan DISERAHKAN. Bila penyerahan sudah tercatat tetapi penandaan belum
-// (gangguan di antara keduanya), memanggil ulang hanya menyelesaikan penandaan, tanpa memotong stok dua kali.
+// Galat khusus penyerahan rawat inap.
+var (
+	errBatalSetelahSerah = errors.New("permintaan dibatalkan dokter saat obat diserahkan")
+	errPasienPulang      = errors.New("pasien dipulangkan saat obat diserahkan")
+)
+
+// serahRanap memotong stok lalu menandai permintaan DISERAHKAN. Urutannya stok dulu, penandaan kedua. Bila penyerahan sudah
+// tercatat tetapi penandaan belum (gangguan di antara keduanya), hanya penandaan yang diselesaikan, tanpa memotong stok dua
+// kali dan tanpa meminta telaah atau penerima lagi.
 func (h *Handler) serahRanap(ctx context.Context, q Permintaan, d ranapResepPage, oleh audit.Pelaku) error {
-	_, err := h.s.Serahkan(ctx, q, oleh)
-	if err != nil && !errors.Is(err, ErrSudahDiserahkan) {
-		return err
+	p, sudah := h.s.Penyerahan(q.VID)
+	if !sudah {
+		var err error
+		if p, err = h.s.Serahkan(ctx, q, oleh); err != nil && !errors.Is(err, ErrSudahDiserahkan) {
+			return err
+		}
 	}
-	if err := h.ranap.TandaiObatDiserahkan(ctx, d.A.RawatID, d.Unit.ID, d.A.Q.ID, q.Penerima, q.Nama, oleh); err != nil && !errors.Is(err, ranap.ErrPermintaanSelesai) {
-		return fmt.Errorf("tandai permintaan obat rawat inap: %w", err)
+	err := h.ranap.TandaiObatDiserahkan(ctx, d.A.RawatID, d.Unit.ID, d.A.Q.ID, p.Penerima, p.OlehNama, kurangObat(p), oleh)
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, ranap.ErrTerkunci):
+		return errPasienPulang
+	case errors.Is(err, ranap.ErrPermintaanSelesai):
+		// Sudah ditandai (mis. oleh panggilan lain) bukan galat; dibatalkan dokter di tengah proses adalah galat nyata.
+		if a, ok := h.ranap.CariPermintaanObat(d.Unit.ID, d.A.RawatID, d.A.Q.ID); ok && a.Q.Status == ranap.ObatDiserahkan {
+			return nil
+		}
+		return errBatalSetelahSerah
 	}
-	return nil
+	return fmt.Errorf("tandai permintaan obat rawat inap: %w", err)
+}
+
+// kurangObat mengembalikan nama obat yang stoknya tidak mencukupi pada penyerahan (kosong bila lengkap).
+func kurangObat(p Penyerahan) []string {
+	var out []string
+	for _, b := range p.Baris {
+		if b.Kurang() > 0 && !b.BahanRacik {
+			out = append(out, b.Nama)
+		}
+	}
+	return out
 }
 
 func pesanRanap(err error) string {
 	switch {
 	case errors.Is(err, ranap.ErrPermintaanSelesai):
 		return "Permintaan ini sudah diserahkan atau dibatalkan."
-	case errors.Is(err, ranap.ErrTerkunci):
-		return "Pasien sudah dipulangkan; permintaan obat tidak dapat diserahkan lagi."
+	case errors.Is(err, errPasienPulang):
+		return "Pasien dipulangkan saat obat diserahkan. Stok sudah terpotong dan penyerahan tercatat di Apotek, tetapi permintaan tidak dapat ditandai lagi di rawat inap."
+	case errors.Is(err, errBatalSetelahSerah):
+		return "Dokter membatalkan permintaan ini saat obat diserahkan. Stok sudah terpotong dan penyerahan tercatat di Apotek; hubungi dokter dan perawat ruangan."
 	}
 	if p := pesan(err); p != "Penyerahan belum tersimpan karena gangguan. Coba lagi." {
 		return p

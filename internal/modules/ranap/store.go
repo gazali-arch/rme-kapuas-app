@@ -327,6 +327,9 @@ type Store struct {
 	// SetelahPulang dipanggil (di luar kunci) sesudah pasien berhasil dipulangkan, mis. untuk menaruh pengiriman SATUSEHAT
 	// di antrean. Galatnya hanya dicatat; tidak membatalkan pemulangan.
 	SetelahPulang func(Rawat)
+	// CekSerah menyatakan Apotek sudah mencatat penyerahan untuk kunci tertentu (KunciSerah). Dipakai agar permintaan yang
+	// stoknya sudah terpotong tidak dapat dibatalkan walau penandaan DISERAHKAN belum selesai. Boleh nil.
+	CekSerah func(kunci string) bool
 }
 
 // NewStore membuat Store.

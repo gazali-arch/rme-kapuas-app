@@ -61,6 +61,9 @@ type SerahObat struct {
 	Waktu    time.Time `json:"waktu"`
 	Oleh     string    `json:"oleh"`
 	Penerima string    `json:"penerima"`
+	// Kurang memuat nama obat yang stoknya tidak mencukupi saat diserahkan (kosong bila lengkap). Dokter perlu menulis
+	// permintaan baru untuk sisanya.
+	Kurang []string `json:"kurang,omitempty"`
 }
 
 // BatalObat mencatat pembatalan permintaan.
@@ -169,6 +172,10 @@ func (s *Store) BatalkanPermintaanObat(ctx context.Context, id, unit, pid, alasa
 	if alasan == "" {
 		return ErrWajib
 	}
+	// Apotek sudah memotong stok tetapi penandaan belum selesai: permintaan tidak boleh dibatalkan.
+	if s.CekSerah != nil && s.CekSerah(KunciSerah(id, pid)) {
+		return ErrPermintaanSelesai
+	}
 	return s.edit(ctx, id, unit, oleh, "CANCEL rawat inap permintaan obat", func(r *Rawat, now time.Time) error {
 		p, err := cariPermintaan(r, pid)
 		if err != nil {
@@ -184,7 +191,7 @@ func (s *Store) BatalkanPermintaanObat(ctx context.Context, id, unit, pid, alasa
 
 // TandaiObatDiserahkan menandai permintaan DISERAHKAN setelah Apotek memotong stok. Idempotensi ada di pemanggil:
 // permintaan yang sudah DISERAHKAN mengembalikan ErrPermintaanSelesai.
-func (s *Store) TandaiObatDiserahkan(ctx context.Context, id, unit, pid, penerima, nama string, oleh audit.Pelaku) error {
+func (s *Store) TandaiObatDiserahkan(ctx context.Context, id, unit, pid, penerima, nama string, kurang []string, oleh audit.Pelaku) error {
 	return s.edit(ctx, id, unit, oleh, "DISPENSE rawat inap permintaan obat", func(r *Rawat, now time.Time) error {
 		p, err := cariPermintaan(r, pid)
 		if err != nil {
@@ -193,7 +200,7 @@ func (s *Store) TandaiObatDiserahkan(ctx context.Context, id, unit, pid, penerim
 		if p.Status != ObatMenunggu {
 			return ErrPermintaanSelesai
 		}
-		p.Status, p.Serah = ObatDiserahkan, &SerahObat{Waktu: now, Oleh: nama, Penerima: potong(penerima, maksBaris)}
+		p.Status, p.Serah = ObatDiserahkan, &SerahObat{Waktu: now, Oleh: nama, Penerima: potong(penerima, maksBaris), Kurang: kurang}
 		return nil
 	})
 }
@@ -222,13 +229,7 @@ type AntreanObat struct {
 func (s *Store) PermintaanObatUnit(unit string, diserahkanSejak time.Time) []AntreanObat {
 	var out []AntreanObat
 	for _, r := range s.Daftar(unit, func(r *Rawat) bool { return len(r.PermintaanObat) > 0 }) {
-		var alergi string
-		for k, v := range r.Asesmen {
-			if strings.HasSuffix(k, "alergi") && strings.TrimSpace(v) != "" {
-				alergi = strings.TrimSpace(v)
-				break
-			}
-		}
+		alergi := alergiAsesmen(r.Asesmen)
 		for _, q := range r.PermintaanObat {
 			if q.Status == ObatMenunggu || (q.Status == ObatDiserahkan && q.Serah != nil && !q.Serah.Waktu.Before(diserahkanSejak)) {
 				out = append(out, AntreanObat{RawatID: r.ID, PasienID: r.PasienID, Bed: r.Bed, DPJP: r.DPJP, Alergi: alergi, Q: q})
@@ -252,15 +253,23 @@ func (s *Store) CariPermintaanObat(unit, rid, pid string) (AntreanObat, bool) {
 	}
 	for _, q := range r.PermintaanObat {
 		if q.ID == pid {
-			a := AntreanObat{RawatID: r.ID, PasienID: r.PasienID, Bed: r.Bed, DPJP: r.DPJP, Q: q}
-			for k, v := range r.Asesmen {
-				if strings.HasSuffix(k, "alergi") && strings.TrimSpace(v) != "" {
-					a.Alergi = strings.TrimSpace(v)
-					break
-				}
-			}
-			return a, true
+			return AntreanObat{RawatID: r.ID, PasienID: r.PasienID, Bed: r.Bed, DPJP: r.DPJP, Alergi: alergiAsesmen(r.Asesmen), Q: q}, true
 		}
 	}
 	return AntreanObat{}, false
+}
+
+// alergiAsesmen mengambil isian alergi dari asesmen awal (kunci berakhiran "alergi"), dengan urutan kunci yang tetap.
+func alergiAsesmen(as map[string]string) string {
+	kunci := make([]string, 0, len(as))
+	for k := range as {
+		kunci = append(kunci, k)
+	}
+	sort.Strings(kunci)
+	for _, k := range kunci {
+		if strings.HasSuffix(k, "alergi") && strings.TrimSpace(as[k]) != "" {
+			return strings.TrimSpace(as[k])
+		}
+	}
+	return ""
 }
