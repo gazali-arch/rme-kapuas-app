@@ -19,6 +19,13 @@ const (
 	StatusDiganti    = "DIGANTI"
 )
 
+// Alasan baku pada status non-SAH. Sengaja bukan alasan bebas dari petugas (bisa memuat data pribadi); alasan aslinya
+// tetap di tabel sumber dan jejak aktivitas.
+const (
+	AlasanKuitansiBatal = "Kuitansi dibatalkan pada hari pembayaran"
+	AlasanSBBKDikoreksi = "SBBK dikoreksi (jurnal balik)"
+)
+
 // kunciVersiBawaan adalah versi kunci HMAC yang dipakai Penanda saat ini. Naikkan bersama rotasi kunci.
 const kunciVersiBawaan = 1
 

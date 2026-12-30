@@ -167,8 +167,8 @@ func TestRegistriSBBKDikoreksi(t *testing.T) {
 	oleh := audit.Pelaku{UserID: "u1", Peran: "gfk", FacilityID: apotek.UnitGFK}
 	pasang := func(p *Pemeriksa, reg *regPalsu) {
 		p.Reg = reg
-		p.Apotek.SetSBBKDikoreksi(func(ctx context.Context, nomor, unit, alasan string, waktu time.Time) error {
-			_, err := reg.UbahStatus(ctx, JenisSBBK, nomor, unit, StatusDibatalkan, alasan, waktu)
+		p.Apotek.SetSBBKDikoreksi(func(ctx context.Context, nomor, unit string, waktu time.Time) error {
+			_, err := reg.UbahStatus(ctx, JenisSBBK, nomor, unit, StatusDibatalkan, AlasanSBBKDikoreksi, waktu)
 			return err
 		})
 	}
@@ -184,7 +184,7 @@ func TestRegistriSBBKDikoreksi(t *testing.T) {
 	if _, err := p.Apotek.KoreksiSBBK(ctx, sb.Nomor, "Salah tujuan pengiriman", "Petugas GFK", oleh); err != nil {
 		t.Fatalf("KoreksiSBBK: %v", err)
 	}
-	if x, _ := reg.baca(kode); x.Status != StatusDibatalkan || x.Alasan != "Salah tujuan pengiriman" {
+	if x, _ := reg.baca(kode); x.Status != StatusDibatalkan || x.Alasan != AlasanSBBKDikoreksi {
 		t.Errorf("setelah koreksi: status %q alasan %q", x.Status, x.Alasan)
 	}
 	if in, ok, _ := p.Periksa(kode); !ok || in.Status != StatusDibatalkan || in.Berlaku() {
@@ -210,15 +210,32 @@ func TestRegistriSBBKDikoreksi(t *testing.T) {
 	}
 }
 
-// Galat pemberitahuan status tidak menggagalkan koreksi yang sudah tersimpan.
-func TestRegistriSBBKDikoreksiGalatPemberitahuan(t *testing.T) {
+// Registri tidak dapat ditandai: koreksi ditolak (gagal-tertutup), SBBK belum dikoreksi dan tidak ada stok yang bergerak;
+// setelah registri pulih, koreksi yang sama berhasil.
+func TestRegistriSBBKDikoreksiGagalTertutup(t *testing.T) {
 	p, sb := siapkanSBBK(t)
-	p.Apotek.SetSBBKDikoreksi(func(context.Context, string, string, string, time.Time) error { return errors.New("registri mati") })
+	rusak := true
+	reg := &regPalsu{}
+	p.Apotek.SetSBBKDikoreksi(func(ctx context.Context, nomor, unit string, waktu time.Time) error {
+		if rusak {
+			return errors.New("registri mati")
+		}
+		_, err := reg.UbahStatus(ctx, JenisSBBK, nomor, unit, StatusDibatalkan, AlasanSBBKDikoreksi, waktu)
+		return err
+	})
 	oleh := audit.Pelaku{UserID: "u1", Peran: "gfk", FacilityID: apotek.UnitGFK}
-	if _, err := p.Apotek.KoreksiSBBK(context.Background(), sb.Nomor, "Salah tujuan pengiriman", "Petugas GFK", oleh); err != nil {
-		t.Fatalf("KoreksiSBBK = %v, want sukses walau pemberitahuan registri gagal", err)
+	stokTujuan := p.Apotek.Stok(sb.Tujuan)
+	if _, err := p.Apotek.KoreksiSBBK(context.Background(), sb.Nomor, "Salah tujuan pengiriman", "Petugas GFK", oleh); !errors.Is(err, apotek.ErrRegistriSBBK) {
+		t.Fatalf("KoreksiSBBK saat registri rusak = %v, want ErrRegistriSBBK", err)
 	}
-	if _, ada := p.Apotek.SBBKKoreksiBySBBK(sb.Nomor); !ada {
-		t.Error("koreksi tidak tersimpan")
+	if _, ada := p.Apotek.SBBKKoreksiBySBBK(sb.Nomor); ada {
+		t.Error("koreksi tersimpan walau registri gagal")
+	}
+	if got := p.Apotek.Stok(sb.Tujuan); len(got) != len(stokTujuan) || (len(got) > 0 && got[0].Jumlah != stokTujuan[0].Jumlah) {
+		t.Error("stok berubah walau koreksi ditolak")
+	}
+	rusak = false
+	if _, err := p.Apotek.KoreksiSBBK(context.Background(), sb.Nomor, "Salah tujuan pengiriman", "Petugas GFK", oleh); err != nil {
+		t.Fatalf("koreksi setelah registri pulih: %v", err)
 	}
 }

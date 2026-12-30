@@ -611,7 +611,11 @@ func (h *Handler) verifikasiPIN(w http.ResponseWriter, r *http.Request) {
 		d.I, d.Terbuka = in, true
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	h.render(w, http.StatusOK, "verifikasi", "layout", d)
+	status := http.StatusOK
+	if d.Gangguan {
+		status = http.StatusServiceUnavailable
+	}
+	h.render(w, status, "verifikasi", "layout", d)
 }
 
 func (h *Handler) cekQR(w http.ResponseWriter, r *http.Request) {

@@ -142,6 +142,39 @@ func TestPostgresRegistriQR(t *testing.T) {
 		t.Error("status tidak dikenal harus ditolak")
 	}
 
+	// Dicetak sebelum ditandatangani, lalu dicetak ulang setelah ditandatangani: tanda tangan dilengkapi sekali, tidak
+	// bisa diganti lagi.
+	kodeJ := "JJJJJJJJJJJJJJJJJJJJJJ"
+	belum := Ringkasan{Jenis: JenisSKL, Unit: "pkm-mantangai", Info: Info{Kode: kodeJ, Jenis: "Keterangan Lahir", Nomor: "SKL/MANTANGAI/2026/0001", Faskes: "Puskesmas Mantangai", NamaSamar: "Bayi dari S***"}}
+	if err := pg.Daftarkan(ctx, belum, now); err != nil {
+		t.Fatal(err)
+	}
+	if y, _, _ := pg.CariKode(ctx, kodeJ); y.Info.Ditandatangani || y.Info.SidikSah || y.Info.Penandatangan != "" || !y.Info.Waktu.IsZero() {
+		t.Fatalf("SKL belum ditandatangani: %+v", y)
+	}
+	ttd := belum
+	ttd.Info.Ditandatangani, ttd.Info.SidikSah, ttd.Info.Penandatangan, ttd.Info.Peran, ttd.Info.Waktu = true, true, "bd. Contoh A", "bidan", now.Add(time.Hour)
+	if err := pg.Daftarkan(ctx, ttd, now.Add(2*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if y, _, _ := pg.CariKode(ctx, kodeJ); !y.Info.Ditandatangani || !y.Info.SidikSah || y.Info.Penandatangan != "bd. Contoh A" || y.Info.Peran != "bidan" || !y.Info.Waktu.Equal(now.Add(time.Hour)) || !y.Terbit.Equal(now) {
+		t.Fatalf("SKL setelah ditandatangani: %+v", y)
+	}
+	lain := ttd
+	lain.Info.Penandatangan = "bd. Lain"
+	if err := pg.Daftarkan(ctx, lain, now.Add(3*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if y, _, _ := pg.CariKode(ctx, kodeJ); y.Info.Penandatangan != "bd. Contoh A" {
+		t.Errorf("tanda tangan diganti oleh cetak ulang: %q", y.Info.Penandatangan)
+	}
+	if _, err := pool.Exec(ctx, "UPDATE dokumen_terbit SET penandatangan = 'Orang Lain' WHERE kode = $1", kodeJ); err == nil {
+		t.Error("UPDATE penandatangan setelah ditandatangani harus ditolak")
+	}
+	if _, err := pool.Exec(ctx, "UPDATE dokumen_terbit SET alasan_status = 'diubah' WHERE kode = $1", kodeJ); err == nil {
+		t.Error("alasan status tidak boleh berubah tanpa status")
+	}
+
 	// Batasan skema: kode 22 karakter, jenis dikenal, fasilitas ada.
 	for nama, buruk := range map[string]Ringkasan{
 		"kode pendek":     {Jenis: JenisKuitansi, Unit: "pkm-mantangai", Info: Info{Kode: "PENDEK", Nomor: "N"}},

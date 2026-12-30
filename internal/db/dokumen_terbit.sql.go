@@ -48,8 +48,16 @@ INSERT INTO dokumen_terbit (kode, jenis, nomor, facility_id, judul, faskes, terb
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
         $11, $12, $13, $14, $15, $16, $17)
 ON CONFLICT (kode) DO UPDATE SET
-    status = EXCLUDED.status, status_at = EXCLUDED.status_at, alasan_status = EXCLUDED.alasan_status
- WHERE dokumen_terbit.status = 'SAH' AND EXCLUDED.status <> 'SAH'
+    status = CASE WHEN dokumen_terbit.status = 'SAH' THEN EXCLUDED.status ELSE dokumen_terbit.status END,
+    status_at = CASE WHEN dokumen_terbit.status = 'SAH' AND EXCLUDED.status <> 'SAH' THEN EXCLUDED.status_at ELSE dokumen_terbit.status_at END,
+    alasan_status = CASE WHEN dokumen_terbit.status = 'SAH' AND EXCLUDED.status <> 'SAH' THEN EXCLUDED.alasan_status ELSE dokumen_terbit.alasan_status END,
+    ditandatangani = dokumen_terbit.ditandatangani OR EXCLUDED.ditandatangani,
+    penandatangan = CASE WHEN NOT dokumen_terbit.ditandatangani AND EXCLUDED.ditandatangani THEN EXCLUDED.penandatangan ELSE dokumen_terbit.penandatangan END,
+    peran = CASE WHEN NOT dokumen_terbit.ditandatangani AND EXCLUDED.ditandatangani THEN EXCLUDED.peran ELSE dokumen_terbit.peran END,
+    waktu = CASE WHEN NOT dokumen_terbit.ditandatangani AND EXCLUDED.ditandatangani THEN EXCLUDED.waktu ELSE dokumen_terbit.waktu END,
+    sidik_sah = CASE WHEN NOT dokumen_terbit.ditandatangani AND EXCLUDED.ditandatangani THEN EXCLUDED.sidik_sah ELSE dokumen_terbit.sidik_sah END
+ WHERE (dokumen_terbit.status = 'SAH' AND EXCLUDED.status <> 'SAH')
+    OR (NOT dokumen_terbit.ditandatangani AND EXCLUDED.ditandatangani)
 `
 
 type DaftarkanDokumenTerbitParams struct {
@@ -73,8 +81,8 @@ type DaftarkanDokumenTerbitParams struct {
 }
 
 // Mencatat ringkasan publik dokumen yang QR-nya dicetak. Idempoten per kode: cetak ulang tidak mengubah ringkasan.
-// Satu-satunya perubahan pada kode yang sudah ada: status SAH boleh menjadi DIBATALKAN/DIGANTI (misalnya dokumen
-// dicetak ulang setelah dibatalkan); status tidak pernah kembali ke SAH.
+// Dua perubahan yang diizinkan pada kode yang sudah ada: status SAH menjadi DIBATALKAN/DIGANTI (dokumen dicetak ulang
+// setelah dibatalkan; tidak pernah kembali ke SAH), dan tanda tangan dilengkapi sekali (dicetak sebelum ditandatangani).
 func (q *Queries) DaftarkanDokumenTerbit(ctx context.Context, arg DaftarkanDokumenTerbitParams) error {
 	_, err := q.db.Exec(ctx, daftarkanDokumenTerbit,
 		arg.Kode,

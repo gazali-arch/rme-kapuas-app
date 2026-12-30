@@ -11,7 +11,9 @@ import (
 	"testing"
 	"time"
 
+	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/dokumen"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 )
 
 // registriPalsu menggantikan tabel dokumen_terbit di uji tanpa database. Perilakunya mengikuti SQL: Daftarkan idempoten
@@ -21,6 +23,7 @@ type registriPalsu struct {
 	baris      map[string]*dokumen.Terdaftar
 	gagalTulis bool
 	gagalBaca  bool
+	gagalUbah  bool
 	tulis      int
 }
 
@@ -64,6 +67,9 @@ func (r *registriPalsu) CariKode(_ context.Context, kode string) (dokumen.Terdaf
 func (r *registriPalsu) UbahStatus(_ context.Context, jenis, nomor, unit, status, alasan string, _ time.Time) (int64, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.gagalUbah {
+		return 0, errors.New("registri palsu: gagal ubah status")
+	}
 	var n int64
 	for _, x := range r.baris {
 		if x.Jenis == jenis && x.Info.Nomor == nomor && x.Unit == unit && x.Status == dokumen.StatusSah {
@@ -85,10 +91,10 @@ func (r *registriPalsu) ambil(t *testing.T, kode string) dokumen.Terdaftar {
 	return *x
 }
 
-func (r *registriPalsu) atur(gagalTulis, gagalBaca bool) {
+func (r *registriPalsu) atur(gagalTulis, gagalBaca, gagalUbah bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.gagalTulis, r.gagalBaca = gagalTulis, gagalBaca
+	r.gagalTulis, r.gagalBaca, r.gagalUbah = gagalTulis, gagalBaca, gagalUbah
 }
 
 func (r *registriPalsu) jumlah() int {
@@ -168,11 +174,25 @@ func TestRegistriQRKuitansiDicetakDanDibatalkan(t *testing.T) {
 		t.Error("kuitansi terdaftar harus sah")
 	}
 
-	alasan := "Kasir salah memilih rincian tarif"
+	alasan := "Kasir salah memilih rincian tarif Budi Santoso"
+	// Registri tidak dapat ditandai: pembatalan ditolak (gagal-tertutup), kuitansi tetap lunas dan tetap sah.
+	reg.atur(false, false, true)
+	if code, body := lk.post(t, "/rme/loket/kasir/"+vid+"/batal", url.Values{"alasan": {alasan}, "konfirmasi": {"ya"}}, nil); code != http.StatusUnprocessableEntity ||
+		!strings.Contains(body, "registri verifikasi QR") {
+		t.Fatalf("batal saat registri gagal ubah = %d %.300s", code, body)
+	}
+	if code, _, _ := unduhPDF(t, lk, pdfPath); code != http.StatusOK {
+		t.Errorf("kuitansi setelah pembatalan ditolak = %d, want 200 (masih lunas)", code)
+	}
+	if got := reg.ambil(t, kode); got.Status != dokumen.StatusSah {
+		t.Errorf("status registri setelah pembatalan ditolak = %q, want SAH", got.Status)
+	}
+	reg.atur(false, false, false)
 	if code, body := lk.post(t, "/rme/loket/kasir/"+vid+"/batal", url.Values{"alasan": {alasan}, "konfirmasi": {"ya"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("batalkan kuitansi = %d %.200s", code, body)
 	}
-	if got := reg.ambil(t, kode); got.Status != dokumen.StatusDibatalkan || got.Alasan != alasan {
+	// Registri hanya memuat alasan baku, bukan alasan bebas petugas (bisa memuat nama).
+	if got := reg.ambil(t, kode); got.Status != dokumen.StatusDibatalkan || got.Alasan != dokumen.AlasanKuitansiBatal || strings.Contains(got.Alasan, "Budi") {
 		t.Errorf("setelah batal: status %q alasan %q", got.Status, got.Alasan)
 	}
 	code, page, _ := tm.get(t, "/public/verify-qr/"+kode, nil)
@@ -196,7 +216,7 @@ func TestRegistriQRGagalTulisMenolakCetak(t *testing.T) {
 	bayarUji(t, lk, vid)
 	pdfPath := "/rme/loket/kuitansi/" + vid + "/pdf"
 
-	reg.atur(true, false)
+	reg.atur(true, false, false)
 	code, body, h := unduhPDF(t, lk, pdfPath)
 	if code != http.StatusSeeOther || !strings.Contains(h.Get("Location"), "pdf=gagal") || strings.HasPrefix(body, "%PDF") {
 		t.Fatalf("cetak saat registri gagal tulis = %d ke %q", code, h.Get("Location"))
@@ -204,7 +224,11 @@ func TestRegistriQRGagalTulisMenolakCetak(t *testing.T) {
 	if reg.jumlah() != 0 {
 		t.Errorf("registri berisi %d baris setelah tulis gagal", reg.jumlah())
 	}
-	reg.atur(false, false)
+	// Halaman asal menyebut kegagalannya, bukan diam.
+	if _, halaman, _ := lk.get(t, h.Get("Location"), nil); !strings.Contains(halaman, "PDF resmi belum berhasil dibuat") {
+		t.Errorf("halaman kuitansi tidak menyebut kegagalan cetak: %.300s", halaman)
+	}
+	reg.atur(false, false, false)
 	if code, pdf, _ := unduhPDF(t, lk, pdfPath); code != http.StatusOK || !strings.HasPrefix(pdf, "%PDF") {
 		t.Errorf("cetak setelah registri pulih = %d", code)
 	}
@@ -215,7 +239,7 @@ func TestRegistriQRGagalBacaBukanTidakDitemukan(t *testing.T) {
 	reg := pasangRegistri(t)
 	srv := testServer(t)
 	kode := kodePen(t).Kode(dokumen.JenisKuitansi, "KW/MANTANGAI/2026/12/0001")
-	reg.atur(false, true)
+	reg.atur(false, true, false)
 	tm := tamu(t, srv)
 	code, page, _ := tm.get(t, "/public/verify-qr/"+kode, nil)
 	if code != http.StatusServiceUnavailable || !strings.Contains(page, "terganggu") || strings.Contains(page, "tidak ditemukan") {
@@ -259,5 +283,66 @@ func TestRegistriQRDokumenLuarJendela(t *testing.T) {
 	// Kode lain yang tidak terdaftar tetap tidak ditemukan.
 	if code, _, _ := tm.get(t, "/public/verify-qr/"+pen.Kode(dokumen.JenisKuitansi, "KW/LAIN/0001"), nil); code != http.StatusNotFound {
 		t.Errorf("kode tidak terdaftar = %d, want 404", code)
+	}
+}
+
+// SBBK: cetak mendaftarkan, gagal tulis menolak cetak, koreksi menandai DIBATALKAN, dan koreksi ditolak (gagal-tertutup)
+// selama registri tidak dapat ditandai. Peran lain tetap 403.
+func TestRegistriQRSBBK(t *testing.T) {
+	typstPalsu(t)
+	reg := pasangRegistri(t)
+	srv := testServer(t)
+	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gk := masuk(t, srv, "gfk1")
+	code, _, h := gk.do(t, gk.tahan, http.MethodPost, "/gfk/sbbk", url.Values{"tujuan": {"pkm-mantangai"}, "j_" + cat.KFAPaket()[0]: {"5"}}, nil)
+	if code != http.StatusSeeOther {
+		t.Fatalf("buat SBBK = %d", code)
+	}
+	cetak := h.Get("Location")
+	lokasi, err := url.Parse(cetak)
+	nomor := ""
+	if err == nil {
+		nomor = lokasi.Query().Get("nomor")
+	}
+	if !strings.HasPrefix(nomor, "SBBK/GFK/") {
+		t.Fatalf("lokasi cetak %q", cetak)
+	}
+	pdf := "/gfk/sbbk/pdf?nomor=" + url.QueryEscape(nomor)
+	kode := kodePen(t).Kode(dokumen.JenisSBBK, nomor)
+
+	if code, _, _ := unduhPDF(t, masuk(t, srv, "apoteker1"), pdf); code != http.StatusForbidden {
+		t.Errorf("apoteker mengunduh SBBK = %d, want 403", code)
+	}
+	reg.atur(true, false, false)
+	if code, _, hh := unduhPDF(t, gk, pdf); code != http.StatusSeeOther || !strings.Contains(hh.Get("Location"), "pdf=gagal") || reg.jumlah() != 0 {
+		t.Fatalf("cetak SBBK saat registri gagal tulis = %d ke %q, baris %d", code, hh.Get("Location"), reg.jumlah())
+	}
+	reg.atur(false, false, false)
+	if code, body, _ := unduhPDF(t, gk, pdf); code != http.StatusOK || !strings.HasPrefix(body, "%PDF") {
+		t.Fatalf("cetak SBBK = %d", code)
+	}
+	if row := reg.ambil(t, kode); row.Jenis != dokumen.JenisSBBK || row.Unit != "gfk-kapuas" || row.Info.Nomor != nomor || row.Status != dokumen.StatusSah {
+		t.Fatalf("baris SBBK = %+v", row)
+	}
+
+	reg.atur(false, false, true)
+	if code, body := gk.post(t, "/gfk/sbbk/koreksi", url.Values{"nomor": {nomor}, "alasan": {"Salah tujuan pengiriman"}}, nil); code != http.StatusUnprocessableEntity || !strings.Contains(body, "gangguan") {
+		t.Fatalf("koreksi saat registri gagal ubah = %d %.200s", code, body)
+	}
+	if row := reg.ambil(t, kode); row.Status != dokumen.StatusSah {
+		t.Errorf("status registri setelah koreksi ditolak = %q", row.Status)
+	}
+	reg.atur(false, false, false)
+	if code, body := gk.post(t, "/gfk/sbbk/koreksi", url.Values{"nomor": {nomor}, "alasan": {"Salah tujuan pengiriman"}}, nil); code != http.StatusSeeOther {
+		t.Fatalf("koreksi = %d %.200s", code, body)
+	}
+	if row := reg.ambil(t, kode); row.Status != dokumen.StatusDibatalkan || row.Alasan != dokumen.AlasanSBBKDikoreksi {
+		t.Errorf("status registri setelah koreksi = %q alasan %q", row.Status, row.Alasan)
+	}
+	if _, page, _ := tamu(t, srv).get(t, "/public/verify-qr/"+kode, nil); !strings.Contains(page, "Dokumen dibatalkan") {
+		t.Errorf("verifikasi SBBK terkoreksi: %.300s", page)
 	}
 }

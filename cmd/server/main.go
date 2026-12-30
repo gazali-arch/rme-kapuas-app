@@ -441,14 +441,15 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		// Registri QR permanen: verifikasi tidak lagi bergantung pada jendela memori; dokumen yang dibatalkan atau dikoreksi
 		// ditandai di registri. Tanpa database, Reg nil dan verifikasi hanya mencocokkan dokumen di memori.
 		pemDok.Reg = reg
-		store.SetKuitansiBatal(func(ctx context.Context, nomor, unitID, alasan string, waktu time.Time) error {
-			if _, err := reg.UbahStatus(ctx, dokumen.JenisKuitansi, nomor, unitID, dokumen.StatusDibatalkan, alasan, waktu); err != nil {
+		// Alasan di registri adalah teks baku, bukan alasan bebas petugas (yang bisa memuat data pribadi).
+		store.SetKuitansiBatal(func(ctx context.Context, nomor, unitID string, waktu time.Time) error {
+			if _, err := reg.UbahStatus(ctx, dokumen.JenisKuitansi, nomor, unitID, dokumen.StatusDibatalkan, dokumen.AlasanKuitansiBatal, waktu); err != nil {
 				return fmt.Errorf("tandai kuitansi batal di registri QR: %w", err)
 			}
 			return nil
 		})
-		farmasi.SetSBBKDikoreksi(func(ctx context.Context, nomorSBBK, unitAsal, alasan string, waktu time.Time) error {
-			if _, err := reg.UbahStatus(ctx, dokumen.JenisSBBK, nomorSBBK, unitAsal, dokumen.StatusDibatalkan, alasan, waktu); err != nil {
+		farmasi.SetSBBKDikoreksi(func(ctx context.Context, nomorSBBK, unitAsal string, waktu time.Time) error {
+			if _, err := reg.UbahStatus(ctx, dokumen.JenisSBBK, nomorSBBK, unitAsal, dokumen.StatusDibatalkan, dokumen.AlasanSBBKDikoreksi, waktu); err != nil {
 				return fmt.Errorf("tandai SBBK dikoreksi di registri QR: %w", err)
 			}
 			return nil

@@ -141,6 +141,7 @@ type temuan struct {
 	jenis, no string
 	unit      string // ID fasilitas penerbit
 	status    string // StatusSah atau lainnya; kosong dibaca StatusSah
+	alasan    string // alasan baku bila status bukan SAH
 	info      Info
 	rincian   func(now time.Time) []Pasangan
 }
@@ -177,8 +178,7 @@ func (p *Pemeriksa) temukanJenis(jenis, kode string) (temuan, bool) {
 		}
 	case JenisSBBK:
 		if b, ok := p.cariSBBK(kode); ok {
-			return temuan{jenis: JenisSBBK, no: b.Nomor, unit: b.Asal, status: p.statusSBBK(b.Nomor), info: p.infoSBBK(b, kode),
-				rincian: func(time.Time) []Pasangan { return p.rincianSBBK(b) }}, true
+			return temuan{jenis: JenisSBBK, no: b.Nomor, unit: b.Asal, info: p.infoSBBK(b, kode), rincian: func(time.Time) []Pasangan { return p.rincianSBBK(b) }}.denganStatus(p.statusSBBK(b.Nomor)), true
 		}
 	case JenisRujukan:
 		if t, ok := p.cariRujukan(kode); ok {
@@ -200,14 +200,20 @@ func (p *Pemeriksa) temukanJenis(jenis, kode string) (temuan, bool) {
 	return temuan{}, false
 }
 
-// statusSBBK menyebut DIBATALKAN bila SBBK sudah dikoreksi (jurnal balik).
-func (p *Pemeriksa) statusSBBK(nomor string) string {
+// statusSBBK menyebut DIBATALKAN bila SBBK sudah dikoreksi (jurnal balik), beserta alasan bakunya.
+func (p *Pemeriksa) statusSBBK(nomor string) (status, alasan string) {
 	if p.Apotek != nil {
 		if _, ada := p.Apotek.SBBKKoreksiBySBBK(nomor); ada {
-			return StatusDibatalkan
+			return StatusDibatalkan, AlasanSBBKDikoreksi
 		}
 	}
-	return StatusSah
+	return StatusSah, ""
+}
+
+// denganStatus mengisi status dan alasan temuan.
+func (t temuan) denganStatus(status, alasan string) temuan {
+	t.status, t.alasan = status, alasan
+	return t
 }
 
 // temukan mencari dokumen menurut kode verifikasi. Dengan registri (PostgreSQL), kode dicari di registri lebih dulu:
@@ -240,7 +246,7 @@ func (p *Pemeriksa) temukan(kode string) (temuan, bool, error) {
 	// tersedia); status dibatalkan atau diganti dari registri tetap berlaku.
 	if t, ok := p.temukanJenis(rg.Jenis, kode); ok {
 		if rg.Status != StatusSah {
-			t.status = rg.Status
+			t.status, t.alasan = rg.Status, rg.Alasan
 		}
 		return t, true, nil
 	}
@@ -275,7 +281,7 @@ func (p *Pemeriksa) isiMalas(t temuan) {
 func (t temuan) ringkasan() Ringkasan {
 	in := t.info
 	in.Rincian, in.Status = nil, ""
-	return Ringkasan{Jenis: t.jenis, Unit: t.unit, Status: t.status, Info: in}
+	return Ringkasan{Jenis: t.jenis, Unit: t.unit, Status: t.status, Alasan: t.alasan, Info: in}
 }
 
 // Periksa mengembalikan ringkasan publik dokumen: status, nomor, faskes, penandatangan, dan nama tersamar. Galat hanya
