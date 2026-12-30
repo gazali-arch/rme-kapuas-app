@@ -30,6 +30,12 @@ func testServer(t *testing.T) *httptest.Server {
 	cfg.Version = "uji"
 	cfg.DemoPassword = "demo"
 	cfg.TampilSandiDemo = true
+	if registriUji == nil {
+		// Semua uji HTTP berjalan dengan registri QR (palsu) aktif, seperti produksi; uji yang butuh perilaku khusus
+		// memasangnya sendiri lebih dulu lewat pasangRegistri.
+		registriUji = &registriPalsu{}
+		t.Cleanup(func() { registriUji = nil })
+	}
 	h, err := newHandler(cfg, hasherUji{}, nil)
 	if err != nil {
 		t.Fatalf("newHandler: %v", err)

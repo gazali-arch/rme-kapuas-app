@@ -97,6 +97,39 @@ func (s *Store) SBBKKoreksiDiMemori(nomorSBBK string) bool {
 // KoreksiSBBK membatalkan satu SBBK dengan membuat dokumen SBBK koreksi (jurnal balik):
 // stok Apotek Puskesmas tujuan dipotong kembali dan stok GFK dipulihkan dalam satu transaksi atomik.
 func (s *Store) KoreksiSBBK(ctx context.Context, nomorSBBK, alasan, olehNama string, oleh audit.Pelaku) (SBBKKoreksi, error) {
+	kor, err := s.koreksiSBBK(ctx, nomorSBBK, alasan, olehNama, oleh)
+	if err != nil {
+		return SBBKKoreksi{}, err
+	}
+	s.mu.Lock()
+	f := s.sbbkDikoreksi
+	s.mu.Unlock()
+	if f == nil {
+		return kor, nil
+	}
+	cx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := f(cx, kor.SBBKNomor, kor.Asal, kor.Alasan, kor.Waktu); err != nil {
+		// Koreksi sudah tersimpan. Registri QR masih menganggap SBBK SAH sampai status dibaca ulang; verifikasi dan cetak
+		// ulang memakai status koreksi hidup (SBBKKoreksiBySBBK), jadi hanya dokumen di luar jendela yang terdampak.
+		log.Printf("registri QR: SBBK %s dikoreksi tetapi status registri gagal diubah: %v", kor.SBBKNomor, err)
+		s.rj.Lk.Catat(oleh, "REGISTRI_QR_GAGAL SBBK koreksi", kor.SBBKNomor)
+	}
+	return kor, nil
+}
+
+// PemberitahuSBBKDikoreksi dipanggil setelah SBBK berhasil dikoreksi (di luar kunci Store), mis. untuk menandai QR SBBK itu
+// DIBATALKAN di registri verifikasi. Galatnya hanya dicatat; koreksi sudah tersimpan.
+type PemberitahuSBBKDikoreksi func(ctx context.Context, nomorSBBK, unitAsal, alasan string, waktu time.Time) error
+
+// SetSBBKDikoreksi memasang PemberitahuSBBKDikoreksi. Dipanggil sekali saat server mulai.
+func (s *Store) SetSBBKDikoreksi(f PemberitahuSBBKDikoreksi) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.sbbkDikoreksi = f
+}
+
+func (s *Store) koreksiSBBK(ctx context.Context, nomorSBBK, alasan, olehNama string, oleh audit.Pelaku) (SBBKKoreksi, error) {
 	nomorSBBK = strings.TrimSpace(nomorSBBK)
 	alasan = strings.Join(strings.Fields(alasan), " ")
 	if utf8.RuneCountInString(alasan) < 5 {

@@ -65,6 +65,26 @@ BEGIN
         RAISE EXCEPTION 'rme_app tidak boleh EXECUTE percobaan_gagal_bersihkan';
     END IF;
     IF NOT has_table_privilege('rme_app', 'audit_logs', 'INSERT') THEN RAISE EXCEPTION 'rme_app tidak boleh INSERT audit_logs'; END IF;
+    -- Registri QR (dokumen_terbit): aplikasi membaca, menyisipkan, dan mengubah status (UPDATE dibatasi trigger pada kolom
+    -- status). Tanpa DELETE/TRUNCATE; kolom ringkasan tidak dapat diubah; status tidak kembali ke SAH.
+    IF NOT (has_table_privilege('rme_app', 'dokumen_terbit', 'SELECT') AND has_table_privilege('rme_app', 'dokumen_terbit', 'INSERT')
+            AND has_table_privilege('rme_app', 'dokumen_terbit', 'UPDATE')) THEN
+        RAISE EXCEPTION 'rme_app tidak punya SELECT/INSERT/UPDATE pada dokumen_terbit';
+    END IF;
+    IF has_table_privilege('rme_app', 'dokumen_terbit', 'DELETE') OR has_table_privilege('rme_app', 'dokumen_terbit', 'TRUNCATE') THEN
+        RAISE EXCEPTION 'rme_app memiliki DELETE/TRUNCATE pada dokumen_terbit';
+    END IF;
+    INSERT INTO dokumen_terbit (kode, jenis, nomor, facility_id, judul, faskes, terbit_at, sidik_sah)
+    VALUES ('ABCDEFGHIJKLMNOPQRSTUV', 'KWT', 'KW/PERAN/0001', 'pkm-mantangai', 'Kuitansi Retribusi', 'Puskesmas Mantangai', now(), true);
+    BEGIN
+        UPDATE dokumen_terbit SET nomor = 'KW/PERAN/9999' WHERE kode = 'ABCDEFGHIJKLMNOPQRSTUV';
+        RAISE EXCEPTION 'rme_app berhasil mengubah ringkasan dokumen_terbit';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    UPDATE dokumen_terbit SET status = 'DIBATALKAN', status_at = now(), alasan_status = 'uji' WHERE kode = 'ABCDEFGHIJKLMNOPQRSTUV';
+    BEGIN
+        UPDATE dokumen_terbit SET status = 'SAH' WHERE kode = 'ABCDEFGHIJKLMNOPQRSTUV';
+        RAISE EXCEPTION 'rme_app berhasil mengembalikan dokumen_terbit ke SAH';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
     IF NOT has_table_privilege('rme_app', 'sesi', 'DELETE') THEN RAISE EXCEPTION 'rme_app tidak boleh DELETE sesi'; END IF;
     IF NOT has_table_privilege('rme_app', 'user_recovery_codes', 'DELETE') THEN RAISE EXCEPTION 'rme_app tidak boleh DELETE user_recovery_codes'; END IF;
 

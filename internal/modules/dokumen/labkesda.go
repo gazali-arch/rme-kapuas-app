@@ -307,6 +307,10 @@ func (h *Handler) labkesdaPDF(w http.ResponseWriter, r *http.Request) {
 	d := DataLabkesda(sp, namaAsalLabkesda(h.Pem.Lk, sp), cat, h.Pem.Labkesda.DaftarTarif(), h.Pem.Now())
 	d.VerifikasiURL = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisLabkesda, sp.Kode))
 	d.PIN = h.Pem.Pen.PIN(JenisLabkesda, sp.Kode)
+	if !h.daftarkan(w, r, "/labkesda/spesimen/"+url.PathEscape(sp.Kode), Ringkasan{Jenis: JenisLabkesda, Unit: unitLabkesda,
+		Info: h.Pem.infoLabkesda(sp, h.Pem.Pen.Kode(JenisLabkesda, sp.Kode))}) {
+		return
+	}
 
 	svg, err := qrsvg.SVG(d.VerifikasiURL)
 	var pdf []byte

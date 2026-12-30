@@ -125,5 +125,10 @@ func (h *Handler) sbbkPDF(w http.ResponseWriter, r *http.Request) {
 	}
 	d := DataSBBKDari(h.Pem.Lk, b, h.Pem.Now())
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisSBBK, b.Nomor)), h.Pem.Pen.PIN(JenisSBBK, b.Nomor)
-	h.kirimPDF(w, r, "/gfk/sbbk/cetak?nomor="+url.QueryEscape(b.Nomor), "sbbk", "sbbk.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF SBBK "+b.Nomor, b.Nomor)
+	kembali := "/gfk/sbbk/cetak?nomor=" + url.QueryEscape(b.Nomor)
+	rg := Ringkasan{Jenis: JenisSBBK, Unit: b.Asal, Status: h.Pem.statusSBBK(b.Nomor), Info: h.Pem.infoSBBK(b, h.Pem.Pen.Kode(JenisSBBK, b.Nomor))}
+	if !h.daftarkan(w, r, kembali, rg) {
+		return
+	}
+	h.kirimPDF(w, r, kembali, "sbbk", "sbbk.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF SBBK "+b.Nomor, b.Nomor)
 }

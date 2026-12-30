@@ -539,6 +539,8 @@ type qrData struct {
 	Valid  bool
 	Kosong bool
 	Doc    *dokumen.Info // dokumen resmi yang ditemukan (selain kode contoh)
+	// Gangguan benar bila registri verifikasi tidak dapat dibaca (bukan "kode tidak ditemukan").
+	Gangguan bool
 }
 
 type verifikasiData struct {
@@ -548,6 +550,8 @@ type verifikasiData struct {
 	I       dokumen.Info
 	Terbuka bool   // PIN cocok: rincian tampil
 	Pesan   string // galat PIN
+	// Gangguan benar bila registri verifikasi tidak dapat dibaca: layar menyebut gangguan sementara, bukan "tidak ditemukan".
+	Gangguan bool
 }
 
 // SetDokumen mengaktifkan verifikasi QR dokumen resmi (AGENTS 8B.E.3).
@@ -557,11 +561,16 @@ func (h *Handler) SetDokumen(p *dokumen.Pemeriksa) { h.dok = p }
 func (h *Handler) verifikasi(w http.ResponseWriter, r *http.Request) {
 	d := verifikasiData{page: h.base("Verifikasi dokumen"), Kode: r.PathValue("kode")}
 	if h.dok != nil {
-		d.I, d.Ada = h.dok.Cari(d.Kode)
+		var err error
+		d.I, d.Ada, err = h.dok.Periksa(d.Kode)
+		d.Gangguan = errors.Is(err, dokumen.ErrRegistri)
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	status := http.StatusOK
-	if !d.Ada {
+	switch {
+	case d.Gangguan:
+		status = http.StatusServiceUnavailable
+	case !d.Ada:
 		status = http.StatusNotFound
 	}
 	h.render(w, status, "verifikasi", "layout", d)
@@ -575,7 +584,14 @@ func (h *Handler) verifikasiPIN(w http.ResponseWriter, r *http.Request) {
 		h.render(w, http.StatusNotFound, "verifikasi", "layout", d)
 		return
 	}
-	d.I, d.Ada = h.dok.Cari(d.Kode)
+	var err error
+	d.I, d.Ada, err = h.dok.Periksa(d.Kode)
+	if errors.Is(err, dokumen.ErrRegistri) {
+		d.Gangguan = true
+		w.Header().Set("Cache-Control", "no-store")
+		h.render(w, http.StatusServiceUnavailable, "verifikasi", "layout", d)
+		return
+	}
 	if !d.Ada {
 		h.render(w, http.StatusNotFound, "verifikasi", "layout", d)
 		return
@@ -583,6 +599,10 @@ func (h *Handler) verifikasiPIN(w http.ResponseWriter, r *http.Request) {
 	pin := strings.TrimSpace(r.PostFormValue("pin"))
 	in, err := h.dok.BukaRincian(d.Kode, pin)
 	switch {
+	case errors.Is(err, dokumen.ErrRegistri):
+		d.Gangguan = true
+	case errors.Is(err, dokumen.ErrRincianLuarJendela):
+		d.Pesan = "Rincian tidak tersedia daring, hubungi Puskesmas penerbit."
 	case errors.Is(err, dokumen.ErrTerblokir):
 		d.Pesan = "Terlalu banyak percobaan PIN untuk dokumen ini. Coba lagi 15 menit lagi."
 	case err != nil:
@@ -601,7 +621,9 @@ func (h *Handler) cekQR(w http.ResponseWriter, r *http.Request) {
 	}
 	d := qrData{Kode: kode, Kosong: kode == "", Valid: h.cfg.Staging() && strings.EqualFold(kode, "DEMO-123456")}
 	if h.dok != nil && !d.Kosong && !d.Valid {
-		if in, ok := h.dok.Cari(kode); ok {
+		in, ok, err := h.dok.Periksa(kode)
+		d.Gangguan = errors.Is(err, dokumen.ErrRegistri)
+		if ok {
 			d.Doc = &in
 		}
 	}

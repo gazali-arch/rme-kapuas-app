@@ -1,8 +1,10 @@
 package loket
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"log"
 	"sort"
 	"strings"
 	"time"
@@ -459,28 +461,62 @@ func (s *Store) bayarOpsi(u Unit, id, metode string, dipungut []string, opsi Ops
 	return nil
 }
 
+// PemberitahuKuitansiBatal dipanggil setelah kuitansi berhasil dibatalkan (di luar kunci Store), mis. untuk menandai
+// QR kuitansi itu DIBATALKAN di registri verifikasi. Galatnya hanya dicatat; pembatalan sudah tersimpan.
+type PemberitahuKuitansiBatal func(ctx context.Context, nomor, unitID, alasan string, waktu time.Time) error
+
+// SetKuitansiBatal memasang PemberitahuKuitansiBatal. Dipanggil sekali saat server mulai.
+func (s *Store) SetKuitansiBatal(f PemberitahuKuitansiBatal) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.kuitansiBatal = f
+}
+
 // BatalkanKuitansi membatalkan kuitansi lunas pada hari pembayaran tanpa menghapus riwayatnya.
 func (s *Store) BatalkanKuitansi(u Unit, id, alasan string, oleh audit.Pelaku) error {
+	nomor, waktu, alasan, err := s.batalkanKuitansi(u, id, alasan, oleh)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	f := s.kuitansiBatal
+	s.mu.Unlock()
+	if f == nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := f(ctx, nomor, u.ID, alasan, waktu); err != nil {
+		// Pembatalan sudah tersimpan. Registri QR masih menganggap kuitansi SAH sampai dokumen ini keluar dari jendela
+		// memori (selama di memori, verifikasi memakai keadaan hidup dan menolak kuitansi yang sudah dibatalkan).
+		log.Printf("registri QR: kuitansi %s dibatalkan tetapi status registri gagal diubah: %v", nomor, err)
+		s.Catat(oleh, "REGISTRI_QR_GAGAL kuitansi batal", id+" "+nomor)
+	}
+	return nil
+}
+
+// batalkanKuitansi membatalkan kuitansi di bawah kunci Store dan mengembalikan nomor yang dibatalkan.
+func (s *Store) batalkanKuitansi(u Unit, id, alasan string, oleh audit.Pelaku) (string, time.Time, string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k, ok := s.kunjungan[id]
 	if !ok || s.unitOf[id] != u.ID {
-		return errors.New("kunjungan tidak ditemukan pada unit ini")
+		return "", time.Time{}, "", errors.New("kunjungan tidak ditemukan pada unit ini")
 	}
 	if k.Bayar.Status != "LUNAS" || k.Bayar.NoKuitansi == "" {
-		return errors.New("hanya kuitansi yang lunas yang dapat dibatalkan")
+		return "", time.Time{}, "", errors.New("hanya kuitansi yang lunas yang dapat dibatalkan")
 	}
 	if k.Bayar.Setoran != nil {
-		return errors.New("retribusi Pustu ini sudah disetorkan; kuitansi tidak dapat dibatalkan")
+		return "", time.Time{}, "", errors.New("retribusi Pustu ini sudah disetorkan; kuitansi tidak dapat dibatalkan")
 	}
 	now := s.Now()
 	if k.Bayar.Dibayar.IsZero() || k.Bayar.Dibayar.In(WIB).Format("2006-01-02") != now.In(WIB).Format("2006-01-02") {
-		return errors.New("kuitansi hanya dapat dibatalkan pada hari pembayaran")
+		return "", time.Time{}, "", errors.New("kuitansi hanya dapat dibatalkan pada hari pembayaran")
 	}
 	alasan = strings.TrimSpace(alasan)
 	jumlahKarakter := utf8.RuneCountInString(alasan)
 	if jumlahKarakter < 10 || jumlahKarakter > 200 {
-		return errors.New("alasan pembatalan harus 10–200 karakter")
+		return "", time.Time{}, "", errors.New("alasan pembatalan harus 10–200 karakter")
 	}
 
 	baru := salin(k)
@@ -502,12 +538,12 @@ func (s *Store) BatalkanKuitansi(u Unit, id, alasan string, oleh audit.Pelaku) e
 	baru.Bayar.DipungutDi, baru.Bayar.DipungutOl = "", ""
 	baru.Bayar.TanpaUsulan = ""
 	if err := s.simpanKunjungan(baru); err != nil {
-		return err
+		return "", time.Time{}, "", err
 	}
 	*k = baru
 	batal := k.Bayar.Batal[len(k.Bayar.Batal)-1]
 	s.catat(oleh, "CANCEL kuitansi", id+" "+batal.NoKuitansi)
-	return nil
+	return batal.NoKuitansi, now, alasan, nil
 }
 
 // KunjunganPasien mengembalikan kunjungan hari ini milik satu pasien pada unit.

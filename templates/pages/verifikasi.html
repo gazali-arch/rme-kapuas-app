@@ -2,11 +2,15 @@
 {{define "content"}}
 <section class="card verifikasi" aria-labelledby="h-verif">
   <h1 id="h-verif">{{icon "qr-code"}} Verifikasi dokumen</h1>
-  {{if not .Ada}}
+  {{if .Gangguan}}
+  <p class="form-note warn" role="alert">Layanan verifikasi sedang terganggu sehingga dokumen ini belum dapat diperiksa. Bukan berarti dokumen palsu. Coba lagi beberapa saat lagi.</p>
+  {{else if not .Ada}}
   <p class="qr-bad" role="status">Kode verifikasi tidak ditemukan. Periksa kembali alamat atau kode QR pada dokumen.</p>
   <a class="btn btn-outline" href="/">Cek kode lain</a>
   {{else}}
-  {{if .I.SidikSah}}<p class="qr-ok" role="status"><strong>Dokumen sah.</strong> Isi dokumen sama dengan yang ditandatangani.</p>
+  {{if eq .I.Status "DIBATALKAN"}}<p class="qr-bad" role="alert"><strong>Dokumen dibatalkan.</strong> Dokumen ini pernah diterbitkan tetapi tidak berlaku lagi.</p>
+  {{else if eq .I.Status "DIGANTI"}}<p class="qr-bad" role="alert"><strong>Dokumen diganti.</strong> Dokumen ini sudah digantikan dokumen lain dan tidak berlaku lagi.</p>
+  {{else if .I.SidikSah}}<p class="qr-ok" role="status"><strong>Dokumen sah.</strong> Isi dokumen sama dengan yang ditandatangani.</p>
   {{else if .I.Ditandatangani}}<p class="qr-bad" role="alert"><strong>Tanda tangan tidak sah.</strong> Isi dokumen berubah setelah ditandatangani.</p>
   {{else}}<p class="form-note warn" role="status">Dokumen terdaftar tetapi belum ditandatangani elektronik.</p>{{end}}
   <dl class="dl">

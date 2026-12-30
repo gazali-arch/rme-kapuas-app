@@ -35,6 +35,8 @@ type Store struct {
 	simpan    Penyimpan // nil berarti hanya di memori
 	Now       func() time.Time
 	redamBuka peredamBuka // peredam audit pembukaan pasien luar jangkauan (tidak memakai s.mu)
+	// kuitansiBatal memberi tahu registri QR bahwa kuitansi dibatalkan (nil di mode tanpa database); lihat SetKuitansiBatal.
+	kuitansiBatal PemberitahuKuitansiBatal
 }
 
 // NewStore membaca data referensi dari fsys dan mengisi data dummy.

@@ -1,6 +1,7 @@
 package dokumen
 
 import (
+	"context"
 	"errors"
 	"log"
 	"maps"
@@ -65,6 +66,28 @@ func (h *Handler) AlamatVerifikasi(r *http.Request, kode string) string {
 	return u.String()
 }
 
+// daftarkan mendaftarkan dokumen ke registri QR permanen sebelum PDF dibuat. Gagal-tertutup: bila registri tidak dapat
+// ditulis, PDF tidak dicetak dan pengguna dikembalikan ke halaman asal dengan pesan "PDF belum berhasil dibuat, coba
+// lagi" (?pdf=gagal), sebab QR yang tidak dapat diverifikasi lebih buruk daripada tidak ada QR. Tanpa registri (mode
+// tanpa database) tidak melakukan apa pun. Mengembalikan false bila pemanggil harus berhenti.
+func (h *Handler) daftarkan(w http.ResponseWriter, r *http.Request, kembali string, rg Ringkasan) bool {
+	if h.Pem.Reg == nil {
+		return true
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), batasRegistri)
+	defer cancel()
+	if err := h.Pem.Reg.Daftarkan(ctx, rg, h.Pem.Now()); err != nil {
+		log.Printf("registri QR: cetak %s %s ditolak: %v", rg.Jenis, rg.Info.Nomor, err)
+		sep := "?"
+		if strings.Contains(kembali, "?") {
+			sep = "&"
+		}
+		http.Redirect(w, r, kembali+sep+"pdf=gagal", http.StatusSeeOther) // #nosec G710 -- jalur lokal dari ID yang disandikan
+		return false
+	}
+	return true
+}
+
 func (h *Handler) sklPDF(w http.ResponseWriter, r *http.Request) {
 	kembali := "/rme/ranap/" + url.PathEscape(r.PathValue("rid")) + "/skl/" + url.PathEscape(r.PathValue("idx"))
 	x, ok := h.Pem.Inap.Get(r.PathValue("rid"))
@@ -85,6 +108,9 @@ func (h *Handler) sklPDF(w http.ResponseWriter, r *http.Request) {
 	d.TempatLahir = h.Pem.TempatLahir(x, u)
 	kode := h.Pem.Pen.Kode(JenisSKL, b.SKL.No)
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, kode), h.Pem.Pen.PIN(JenisSKL, b.SKL.No)
+	if !h.daftarkan(w, r, kembali, Ringkasan{Jenis: JenisSKL, Unit: u.ID, Info: infoSKL(temuanSKL{R: x, B: b, Ibu: ibu, U: u}, kode)}) {
+		return
+	}
 	h.kirimPDF(w, r, kembali, "keterangan_lahir", "keterangan-lahir.pdf", d.VerifikasiURL, &d, "PRINT_CERT PDF Keterangan Lahir "+b.SKL.No, x.ID)
 }
 
@@ -142,7 +168,11 @@ func (h *Handler) labPDF(w http.ResponseWriter, r *http.Request) {
 	u := h.Pem.Lk.UnitByID(unit)
 	d := DataLab(u, b, hs, h.Pem.Lab.Order(vid), h.Pem.Now())
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisLab, d.No)), h.Pem.Pen.PIN(JenisLab, d.No)
-	h.kirimPDF(w, r, "/rme/lab/"+url.PathEscape(vid), "hasil_lab", "hasil-laboratorium.pdf", d.VerifikasiURL, &d,
+	kembali := "/rme/lab/" + url.PathEscape(vid)
+	if !h.daftarkan(w, r, kembali, Ringkasan{Jenis: JenisLab, Unit: u.ID, Info: infoLab(temuanLab{H: hs, B: b, U: u}, h.Pem.Pen.Kode(JenisLab, d.No))}) {
+		return
+	}
+	h.kirimPDF(w, r, kembali, "hasil_lab", "hasil-laboratorium.pdf", d.VerifikasiURL, &d,
 		"PRINT_CERT PDF Hasil Laboratorium "+d.No, vid)
 }
 
@@ -163,6 +193,9 @@ func (h *Handler) sksPDF(w http.ResponseWriter, r *http.Request) {
 	u := h.Pem.Lk.UnitByID(unit)
 	d := DataSKS(u, b, e, h.Pem.Now())
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisSKS, d.No)), h.Pem.Pen.PIN(JenisSKS, d.No)
+	if !h.daftarkan(w, r, kembali, Ringkasan{Jenis: JenisSKS, Unit: u.ID, Info: infoSKS(temuanSKS{B: b, E: e, U: u}, h.Pem.Pen.Kode(JenisSKS, d.No))}) {
+		return
+	}
 	h.kirimPDF(w, r, kembali, "keterangan_sehat", "surat-keterangan-sehat.pdf", d.VerifikasiURL, &d,
 		"PRINT_CERT PDF Surat Keterangan Sehat "+d.No, vid)
 }
@@ -182,8 +215,12 @@ func (h *Handler) rujukanPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sess, adaSesi := auth.FromContext(r.Context())
-	d := DataRujukanUntuk(h.Pem.Lk.UnitByID(unit), b, e, h.Pem.Now(), rajal.BolehHIV(sess, adaSesi, b, e))
+	u := h.Pem.Lk.UnitByID(unit)
+	d := DataRujukanUntuk(u, b, e, h.Pem.Now(), rajal.BolehHIV(sess, adaSesi, b, e))
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisRujukan, d.No)), h.Pem.Pen.PIN(JenisRujukan, d.No)
+	if !h.daftarkan(w, r, kembali, Ringkasan{Jenis: JenisRujukan, Unit: u.ID, Info: infoRujukan(temuanRujukan{B: b, E: e, U: u}, h.Pem.Pen.Kode(JenisRujukan, d.No))}) {
+		return
+	}
 	h.kirimPDF(w, r, kembali, "surat_rujukan", "surat-rujukan.pdf", d.VerifikasiURL, d, "PRINT_CERT PDF Surat Rujukan "+d.No, vid)
 }
 
@@ -205,8 +242,12 @@ func (h *Handler) resumePDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sess, adaSesi := auth.FromContext(r.Context())
-	d := DataResumeUntuk(h.Pem.Lk.UnitByID(unit), b, e, h.Pem.Rj.Addenda(vid), h.Pem.Now(), rajal.BolehHIV(sess, adaSesi, b, e))
+	u := h.Pem.Lk.UnitByID(unit)
+	d := DataResumeUntuk(u, b, e, h.Pem.Rj.Addenda(vid), h.Pem.Now(), rajal.BolehHIV(sess, adaSesi, b, e))
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisResume, d.No)), h.Pem.Pen.PIN(JenisResume, d.No)
+	if !h.daftarkan(w, r, kembali, Ringkasan{Jenis: JenisResume, Unit: u.ID, Info: infoResume(temuanResume{B: b, E: e, U: u}, h.Pem.Pen.Kode(JenisResume, d.No))}) {
+		return
+	}
 	h.kirimPDF(w, r, kembali, "resume_medis", "resume-medis.pdf", d.VerifikasiURL, &d, "PRINT_CERT PDF Resume Medis "+d.No, vid)
 }
 
@@ -269,6 +310,9 @@ func (h *Handler) sakitPDF(w http.ResponseWriter, r *http.Request) {
 	}
 	d := DataSakit(u, b, e, sk, h.Pem.Now())
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisSuratSakit, d.No)), h.Pem.Pen.PIN(JenisSuratSakit, d.No)
+	if !h.daftarkan(w, r, kembali, Ringkasan{Jenis: JenisSuratSakit, Unit: u.ID, Info: infoSakit(temuanSakit{B: b, E: e, U: u, SK: sk}, h.Pem.Pen.Kode(JenisSuratSakit, d.No))}) {
+		return
+	}
 	h.kirimPDF(w, r, kembali, "surat_sakit", "surat-keterangan-sakit.pdf", d.VerifikasiURL, &d, "PRINT_CERT PDF Surat Keterangan Sakit "+d.No, vid)
 }
 
@@ -292,7 +336,11 @@ func (h *Handler) kuitansiPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b = h.Pem.Lk.Tampilkan(b)
-	d := DataKuitansiDari(h.Pem.Lk.UnitByID(unit), b, h.Pem.Now())
+	u := h.Pem.Lk.UnitByID(unit)
+	d := DataKuitansiDari(u, b, h.Pem.Now())
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, h.Pem.Pen.Kode(JenisKuitansi, d.No)), h.Pem.Pen.PIN(JenisKuitansi, d.No)
+	if !h.daftarkan(w, r, kembali, Ringkasan{Jenis: JenisKuitansi, Unit: u.ID, Info: infoKuitansi(temuanKuitansi{B: b, U: u}, h.Pem.Pen.Kode(JenisKuitansi, d.No))}) {
+		return
+	}
 	h.kirimPDF(w, r, kembali, "kuitansi", "kuitansi.pdf", d.VerifikasiURL, &d, "PRINT_CERT PDF Kuitansi "+d.No, vid)
 }
