@@ -90,7 +90,8 @@ func (x *indeksPasien) tambah(p *Pasien) {
 	x.idBaru = append(x.idBaru, p.ID)
 }
 
-// urut mengembalikan semua ID terurut menurut teks. ID yang ditambahkan sejak panggilan terakhir diurutkan lalu
+// urut mengembalikan semua ID terurut menurut teks. Mengubah indeks (menggabung idBaru), jadi hanya boleh dipanggil dengan
+// Store.mu.Lock(); bila mu kelak menjadi RWMutex, pemanggilnya tidak boleh memakai RLock. ID yang ditambahkan sejak panggilan terakhir diurutkan lalu
 // digabung dengan idUrut (merge O(N), satu kali per batch tambahan, bukan per pasien).
 func (x *indeksPasien) urut() []string {
 	if len(x.idBaru) == 0 {

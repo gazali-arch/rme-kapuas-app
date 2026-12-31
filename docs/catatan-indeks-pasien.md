@@ -21,11 +21,19 @@ yang append semua ID lalu mengurutkan sekali). `masukkanPasien` menolak ID yang 
 slice terurut tidak dipakai: setelah ID melewati P-9999, ID baru ("P-10000", ...) urut menurut teks di tengah dan
 setiap sisipan memindahkan seluruh slice di bawah `Store.mu`.
 
-`TestSemuaTulisanPasienLewatIndeks` menggagalkan tes bila kode lain menulis atau menghapus dari `Store.pasien`, atau
-mengubah kolom yang diindeks (NIK, NoRM, NoBPJS, NIKIbu, Nama, TglLahir, Desa, Darurat) di tempat. Dua pengecualian
-tercatat di tes (pasien yang belum masuk Store). Penjaga ini berbasis teks sumber dan tidak menangkap semua kemungkinan
-(mis. alias peta); karena itu fitur ubah atau soft-merge pasien di `loket.Store`, bila kelak ada, wajib memperbarui indeks
-lewat fungsi di `indeks_pasien.go` dan menambah tesnya.
+`TestSemuaTulisanPasienLewatIndeks` menggagalkan tes bila kode lain menulis atau menghapus dari `Store.pasien` (kecuali
+muat awal di `penyimpan.go`, yang hanya diperiksa memanggil `bangunIndeksPasien` sesudah mengisi peta), atau mengubah
+kolom yang diindeks (NIK, NoRM, NoBPJS, NIKIbu, Nama, TglLahir, Desa, Darurat) di tempat. Tiga baris dikecualikan di tes:
+nomor RM pasien baru sebelum masuk Store (`store.go`), tanggal lahir saat membaca baris database (`postgres.go`), dan
+`d.Desa` pada data halaman yang bukan Pasien (`handlers.go`). Penjaga ini berbasis teks sumber dan tidak menangkap semua
+kemungkinan (alias peta, fungsi bantu yang menerima peta, `*p = Pasien{}`, tulisan kedua di `penyimpan.go`); karena itu
+fitur ubah atau soft-merge pasien di `loket.Store`, bila kelak ada, wajib memperbarui indeks lewat fungsi di
+`indeks_pasien.go` dan menambah tesnya.
+
+`urutPasien` mengubah indeks (menggabung `idBaru`) sehingga hanya boleh dipanggil dengan `Store.mu.Lock()`. Bila `mu`
+kelak menjadi `RWMutex`, pemanggilnya tidak boleh memakai `RLock`. Biaya penggabungan itu (merge O(N), sekitar 4,8 MB
+alokasi pada 300 ribu pasien) dibayar pada panggilan `urutPasien` berikutnya, bukan pada `TambahPasien`, dan tidak termasuk
+dalam angka `TambahPasien` di bawah.
 
 ## Perilaku tidak berubah
 
