@@ -111,13 +111,14 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool)
 		s.simpan = p
 		return nil
 	}
-	s.pasien, s.kunjungan, s.unitOf, s.urutan = map[string]*Pasien{}, map[string]*Kunjungan{}, map[string]string{}, nil
+	s.pasien, s.kunjungan, s.unitOf, s.urutan = make(map[string]*Pasien, len(pas)), map[string]*Kunjungan{}, map[string]string{}, nil
 	s.seqPas, s.seqKun, s.seqNomor, s.seqKw = 0, 0, map[string]int{}, map[string]int{}
 	for i := range pas {
 		x := pas[i]
 		s.pasien[x.ID] = &x
 		s.seqPas = max(s.seqPas, angkaAkhir(x.ID))
 	}
+	s.bangunIndeksPasien() // indeks pencarian diturunkan sekali dari peta pasien yang baru (append, lalu urutkan sekali)
 	for i := range kun {
 		k := kun[i].Kunjungan
 		s.kunjungan[k.ID] = &k

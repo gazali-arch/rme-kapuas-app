@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
-	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -24,6 +23,7 @@ type Store struct {
 	Titik     []TitikLayanan  // titik layanan jejaring desa (Pustu, Polindes, Poskesdes)
 	Posyandu  []PosyanduOpsi  // Posyandu (data/wilayah/posyandu.csv)
 	pasien    map[string]*Pasien
+	indeks    indeksPasien // indeks pencarian turunan dari pasien; hanya diubah lewat masukkanPasien dan bangunIndeksPasien
 	kunjungan map[string]*Kunjungan
 	urutan    []string // ID kunjungan menurut waktu daftar
 	seqPas    int
@@ -189,14 +189,9 @@ func (s *Store) Cari(q Query) ([]Pasien, string) {
 	nama := strings.ToLower(strings.TrimSpace(q.Nama))
 	switch {
 	case kunci != "":
-		var out []Pasien
-		for _, p := range s.urutPasien() {
-			// NIK ibu kandung menemukan anak-anaknya yang belum punya NIK (ASIK: pencarian dengan data ibu/wali).
-			if p.NIK == kunci || strings.ToUpper(p.NoRM) == kunci || (p.NoBPJS != "" && p.NoBPJS == kunci) || (p.NIKIbu != "" && p.NIKIbu == kunci) {
-				out = append(out, *p)
-			}
-		}
-		return out, ""
+		// NIK, nomor RM, nomor BPJS, dan NIK ibu kandung (menemukan anak-anaknya yang belum punya NIK; ASIK: pencarian
+		// dengan data ibu/wali) dicari lewat satu indeks; hasil terurut menurut teks ID, tanpa batas jumlah.
+		return s.salinPasienID(s.indeks.idKunci(kunci)), ""
 	case nama != "" || q.Tgl != "" || q.Desa != "":
 		if nama == "" || q.Tgl == "" || q.Desa == "" {
 			return nil, "Pencarian nama wajib mengisi Nama, Tanggal Lahir, dan Desa sekaligus."
@@ -206,8 +201,9 @@ func (s *Store) Cari(q Query) ([]Pasien, string) {
 			return nil, "Format tanggal lahir tidak valid."
 		}
 		var out []Pasien
-		for _, p := range s.urutPasien() {
-			if strings.ToLower(p.Nama) == nama && p.TglLahir.Equal(tgl) && p.Desa == q.Desa {
+		// Hash hanya menyaring kandidat; kecocokan persis diperiksa ulang pada tiap kandidat.
+		for _, id := range s.indeks.idNama(strings.TrimSpace(q.Nama), tgl, q.Desa) {
+			if p, ok := s.pasien[id]; ok && strings.ToLower(p.Nama) == nama && p.TglLahir.Equal(tgl) && p.Desa == q.Desa {
 				out = append(out, *p)
 			}
 		}
@@ -216,14 +212,11 @@ func (s *Store) Cari(q Query) ([]Pasien, string) {
 	return nil, ""
 }
 
+// urutPasien mengembalikan semua pasien terurut menurut teks ID. Urutan dijaga indeks, jadi tidak mengurutkan ulang.
+// Pemanggil memegang s.mu.
 func (s *Store) urutPasien() []*Pasien {
-	ids := make([]string, 0, len(s.pasien))
-	for id := range s.pasien {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	out := make([]*Pasien, 0, len(ids))
-	for _, id := range ids {
+	out := make([]*Pasien, 0, len(s.indeks.idUrut))
+	for _, id := range s.indeks.idUrut {
 		out = append(out, s.pasien[id])
 	}
 	return out
@@ -248,10 +241,10 @@ func (s *Store) TambahPasien(p Pasien, oleh audit.Pelaku) (Pasien, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if p.NIK != "" {
-		for _, x := range s.pasien {
-			if x.NIK == p.NIK {
-				return *x, ErrNIKGanda
-			}
+		// Hanya kolom NIK yang dihitung ganda: pasien yang NIK ibunya, nomor BPJS-nya, atau nomor RM-nya kebetulan sama
+		// dengan NIK ini bukan duplikat (ibu boleh mendaftar setelah bayinya terdaftar dengan NIK ibu).
+		if x, ada := s.pasienDenganNIK(p.NIK); ada {
+			return *x, ErrNIKGanda
 		}
 	}
 	s.seqPas++
@@ -261,7 +254,7 @@ func (s *Store) TambahPasien(p Pasien, oleh audit.Pelaku) (Pasien, error) {
 		s.seqPas--
 		return Pasien{}, err
 	}
-	s.pasien[p.ID] = &p
+	s.masukkanPasien(&p)
 	s.catat(oleh, "CREATE pasien", p.ID)
 	return p, nil
 }
@@ -270,13 +263,7 @@ func (s *Store) TambahPasien(p Pasien, oleh audit.Pelaku) (Pasien, error) {
 func (s *Store) SeqDarurat() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	n := 1
-	for _, p := range s.pasien {
-		if p.Darurat {
-			n++
-		}
-	}
-	return n
+	return s.indeks.darurat + 1
 }
 
 func (s *Store) entri(oleh audit.Pelaku, aksi, target string) Aksi {
