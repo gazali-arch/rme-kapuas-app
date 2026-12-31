@@ -19,6 +19,10 @@ type Limiter struct {
 	// bukan di memori. Penyimpan yang gagal dibaca dianggap penuh (gagal-tertutup): kunci diperlakukan terblokir.
 	jenis  string
 	simpan PenyimpanPercobaan
+	// bukaBilaGalat: galat membaca penyimpan tidak memblokir kunci. Hanya untuk pembatas yang bukan kredensial (mis.
+	// verifikasi QR publik), yang layanannya sendiri sudah gagal-tertutup bila penyimpan bermasalah. Bawaan: gagal-tertutup.
+	bukaBilaGalat bool
+	sapuTerakhir  time.Time // sapuan terakhir entri kedaluwarsa di memori
 }
 
 type percobaan struct {
@@ -49,26 +53,38 @@ func (l *Limiter) PakaiPenyimpan(jenis string, p PenyimpanPercobaan) {
 	l.jenis, l.simpan = jenis, p
 }
 
+// BukaBilaGalat membuat galat membaca penyimpan tidak memblokir kunci (bawaan: memblokir). Jangan dipakai untuk
+// pembatas kredensial (sandi, PIN, TOTP). Panggil sekali saat server mulai.
+func (l *Limiter) BukaBilaGalat() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.bukaBilaGalat = true
+}
+
 func konteksPercobaan() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), batasWaktuPercobaan)
 }
 
 // bacaSimpan membaca hitungan dari penyimpan. aktif salah bila kunci belum pernah gagal atau jendelanya sudah lewat.
-func (l *Limiter) bacaSimpan(kunci string) (n int, sampai time.Time, aktif bool) {
+// galat benar bila penyimpan tidak terbaca; hasilnya lalu gagal-tertutup (kunci dianggap penuh) kecuali bukaBilaGalat.
+func (l *Limiter) bacaSimpan(kunci string) (n int, sampai time.Time, aktif, galat bool) {
 	ctx, cancel := konteksPercobaan()
 	defer cancel()
 	n, sampai, ada, err := l.simpan.Baca(ctx, l.jenis, kunci)
 	if err != nil {
 		log.Printf("pembatas %s: %v", l.jenis, err)
-		return l.max, l.now().Add(l.window), true // gagal-tertutup
+		if l.bukaBilaGalat {
+			return 0, time.Time{}, false, true
+		}
+		return l.max, l.now().Add(l.window), true, true // gagal-tertutup
 	}
-	return n, sampai, ada && !l.now().After(sampai)
+	return n, sampai, ada && !l.now().After(sampai), false
 }
 
 // Terblokir menyatakan apakah kunci sedang diblokir.
 func (l *Limiter) Terblokir(kunci string) bool {
 	if l.simpan != nil {
-		if n, _, aktif := l.bacaSimpan(kunci); aktif && n >= l.max {
+		if n, _, aktif, _ := l.bacaSimpan(kunci); aktif && n >= l.max {
 			return true
 		}
 		// Kegagalan yang tidak dapat ditulis ke penyimpan dihitung di memori (lihat Gagal) dan ikut menutup kunci.
@@ -95,6 +111,7 @@ func (l *Limiter) Gagal(kunci string) int {
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.sapuLocked()
 	a := l.m[kunci]
 	if a == nil || l.now().After(a.sampai) {
 		a = &percobaan{}
@@ -103,6 +120,26 @@ func (l *Limiter) Gagal(kunci string) int {
 	a.n++
 	a.sampai = l.now().Add(l.window)
 	return a.n
+}
+
+// batasSapuMemori: di atas jumlah ini entri yang jendelanya sudah lewat dibuang (paling sering sekali per jendela), agar peta
+// berkunci IP tidak tumbuh tanpa batas pada mode tanpa penyimpan. Pemanggil memegang l.mu.
+const batasSapuMemori = 50_000
+
+func (l *Limiter) sapuLocked() {
+	if len(l.m) <= batasSapuMemori {
+		return
+	}
+	sekarang := l.now()
+	if sekarang.Sub(l.sapuTerakhir) < l.window {
+		return
+	}
+	l.sapuTerakhir = sekarang
+	for k, a := range l.m {
+		if sekarang.After(a.sampai) {
+			delete(l.m, k)
+		}
+	}
 }
 
 // Reset menghapus catatan setelah berhasil masuk.
@@ -123,7 +160,7 @@ func (l *Limiter) Reset(kunci string) {
 func (l *Limiter) Jumlah(kunci string) int {
 	terbesar := 0
 	if l.simpan != nil {
-		if n, _, aktif := l.bacaSimpan(kunci); aktif {
+		if n, _, aktif, _ := l.bacaSimpan(kunci); aktif {
 			terbesar = n
 		}
 		// Kegagalan yang tak tertulis ke penyimpan dihitung di memori (lihat Gagal); ambil yang terbesar, bukan jumlah,

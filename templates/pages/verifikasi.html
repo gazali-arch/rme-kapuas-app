@@ -2,7 +2,9 @@
 {{define "content"}}
 <section class="card verifikasi" aria-labelledby="h-verif">
   <h1 id="h-verif">{{icon "qr-code"}} Verifikasi dokumen</h1>
-  {{if .Gangguan}}
+  {{if .Dibatasi}}
+  <p class="form-note warn" role="alert">Terlalu banyak pemeriksaan kode dari jaringan ini dalam waktu singkat. Tunggu beberapa menit, lalu coba lagi.</p>
+  {{else if .Gangguan}}
   <p class="form-note warn" role="alert">Layanan verifikasi sedang terganggu sehingga dokumen ini belum dapat diperiksa. Bukan berarti dokumen palsu. Coba lagi beberapa saat lagi.</p>
   {{else if not .Ada}}
   <p class="qr-bad" role="status">Kode verifikasi tidak ditemukan. Periksa kembali alamat atau kode QR pada dokumen.</p>

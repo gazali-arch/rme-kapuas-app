@@ -534,7 +534,11 @@ func (h *Handler) totpKirim(w http.ResponseWriter, r *http.Request) {
 		}
 		pulih, err := h.auth.KonfirmasiDaftarTOTP(sess, oleh, kode)
 		if err != nil {
-			h.totpHalaman(w, r, sess, http.StatusBadRequest, pesanTOTP(err))
+			status := http.StatusBadRequest
+			if errors.Is(err, auth.ErrTOTPSementara) {
+				status = http.StatusServiceUnavailable
+			}
+			h.totpHalaman(w, r, sess, status, pesanTOTP(err))
 			return
 		}
 		d := h.base(r, "Kode pemulihan")
@@ -547,8 +551,11 @@ func (h *Handler) totpKirim(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			status := http.StatusBadRequest
-			if errors.Is(err, auth.ErrTOTPDiblokir) {
+			switch {
+			case errors.Is(err, auth.ErrTOTPDiblokir):
 				status = http.StatusTooManyRequests
+			case errors.Is(err, auth.ErrTOTPSementara):
+				status = http.StatusServiceUnavailable
 			}
 			h.totpHalaman(w, r, sess, status, pesanTOTP(err))
 			return
@@ -568,6 +575,9 @@ func pesanTOTP(err error) string {
 	}
 	if errors.Is(err, auth.ErrKodeTOTP) {
 		return "Kode tidak sesuai. Periksa jam di HP sudah benar, lalu ketik kode yang sedang tampil."
+	}
+	if errors.Is(err, auth.ErrTOTPSementara) {
+		return "Kode belum dapat diperiksa karena gangguan sementara. Coba lagi sebentar lagi."
 	}
 	log.Printf("TOTP: %v", err)
 	return "Kode belum dapat diperiksa karena gangguan. Coba lagi."

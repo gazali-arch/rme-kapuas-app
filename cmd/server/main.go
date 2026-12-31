@@ -344,6 +344,9 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	}
 	pub := publicportal.New(cfg, rend, wil, pkm)
 	pub.SetAuth(authSvc, sandi)
+	if percobaanPG != nil {
+		pub.PakaiPenyimpanPercobaan(percobaanPG) // login prototipe dan verifikasi QR gagal: hitungan di PostgreSQL
+	}
 	pub.Routes(mux)
 	authSvc.Routes(mux)
 	lkh := loket.New(cfg, rend, store)

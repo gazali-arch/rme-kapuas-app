@@ -1,5 +1,6 @@
 {{define "qr_result"}}
 {{if .Kosong}}<p class="muted small">Masukkan kode verifikasi yang tertera di bawah QR pada dokumen.</p>
+{{else if .Dibatasi}}<p class="form-note warn" role="alert">Terlalu banyak pemeriksaan kode dari jaringan ini dalam waktu singkat. Tunggu beberapa menit, lalu coba lagi.</p>
 {{else if .Gangguan}}<p class="form-note warn" role="alert">Layanan verifikasi sedang terganggu. Bukan berarti kode salah. Coba lagi beberapa saat lagi.</p>
 {{else if .Doc}}
 <div class="{{if .Doc.Berlaku}}qr-ok{{else}}qr-bad{{end}}" role="{{if .Doc.Berlaku}}status{{else}}alert{{end}}">

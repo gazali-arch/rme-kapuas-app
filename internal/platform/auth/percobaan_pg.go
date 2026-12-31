@@ -32,12 +32,12 @@ type PenyimpanPercobaan interface {
 const batasWaktuPercobaan = 3 * time.Second
 
 // Pembersihan: baris yang jendelanya lewat lebih dari sehari dihapus paling sering sekali per jam per proses, di latar
-// belakang, per 1000 baris (fungsi database percobaan_gagal_bersihkan).
+// belakang, per 1000 baris (fungsi database percobaan_gagal_bersihkan), paling banyak maksPutaran putaran per jam.
 const (
 	jedaBersih       = time.Hour
 	simpanSesudah    = 24 * time.Hour
 	batasBersih      = 1000
-	maksPutaran      = 20
+	maksPutaran      = 100 // 100 ribu baris per jam: pemindai yang memakai banyak IP menambah baris verifikasi_gagal
 	batasWaktuBersih = 10 * time.Second
 )
 

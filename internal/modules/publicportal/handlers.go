@@ -7,12 +7,11 @@ import (
 	"fmt"
 	"log"
 	"math"
-	"net"
 	"net/http"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/config"
@@ -82,13 +81,17 @@ func portalBySlug(slug string) (Portal, bool) {
 
 // Handler menyimpan dependensi modul portal publik.
 type Handler struct {
-	cfg  config.Config
-	r    *web.Renderer
-	w    *Wilayah
-	pkm  []*Puskesmas
-	lim  *limiter
+	cfg config.Config
+	r   *web.Renderer
+	w   *Wilayah
+	pkm []*Puskesmas
+	// lim membatasi percobaan masuk portal prototipe (jenis demo_ip) per alamat klien; PostgreSQL bila dipasang.
+	lim  *auth.Limiter
 	demo struct{ user, pass string }
-	auth *auth.Service // bila terisi, portal "rme" dan "pustu" memakai akun dan sesi sungguhan
+	// gagalVerif (tingkat 1, jenis verifikasi_gagal) dan laju (tingkat 2) membatasi verifikasi QR publik; lihat throttle.go.
+	gagalVerif *auth.Limiter
+	laju       *pembatasLaju
+	auth       *auth.Service // bila terisi, portal "rme" dan "pustu" memakai akun dan sesi sungguhan
 	// sandiDemo ditampilkan pada layar masuk lingkungan uji.
 	sandiDemo string
 	// dok memeriksa kode QR dokumen resmi; nil: hanya kode contoh.
@@ -97,10 +100,25 @@ type Handler struct {
 
 // New membuat Handler.
 func New(cfg config.Config, r *web.Renderer, w *Wilayah, pkm []*Puskesmas) *Handler {
-	h := &Handler{cfg: cfg, r: r, w: w, pkm: pkm, lim: newLimiter(5, 15*time.Minute)}
+	h := &Handler{cfg: cfg, r: r, w: w, pkm: pkm, lim: auth.NewLimiter(5, 15*time.Minute),
+		gagalVerif: auth.NewLimiter(batasVerifikasiGagal, jendelaVerifikasiGagal),
+		laju:       newPembatasLaju(batasAksesPerMenit, time.Minute, kapasitasKunciLaju)}
+	// Layanan verifikasi sendiri gagal-tertutup (503) bila PostgreSQL bermasalah; pembatas tidak menambah 429 yang menyesatkan.
+	h.gagalVerif.BukaBilaGalat()
 	h.demo.user, h.demo.pass = "demo", "demo"
 	return h
 }
+
+// PakaiPenyimpanPercobaan memindahkan hitungan pembatas (login prototipe dan verifikasi QR gagal) ke penyimpan bersama
+// (PostgreSQL). Panggil sekali saat server mulai, sebelum menerima permintaan.
+func (h *Handler) PakaiPenyimpanPercobaan(p auth.PenyimpanPercobaan) {
+	h.lim.PakaiPenyimpan("demo_ip", p)
+	h.gagalVerif.PakaiPenyimpan("verifikasi_gagal", p)
+}
+
+// demoAktif benar hanya di staging atau tanpa database (uji lokal): login prototipe demo/demo dan dasbor /demo tidak
+// ada di produksi.
+func (h *Handler) demoAktif() bool { return h.cfg.Staging() || h.cfg.DatabaseURL == "" }
 
 // Routes mendaftarkan rute pada mux.
 func (h *Handler) Routes(mux *http.ServeMux) {
@@ -541,6 +559,8 @@ type qrData struct {
 	Doc    *dokumen.Info // dokumen resmi yang ditemukan (selain kode contoh)
 	// Gangguan benar bila registri verifikasi tidak dapat dibaca (bukan "kode tidak ditemukan").
 	Gangguan bool
+	// Dibatasi benar bila alamat klien melewati batas verifikasi (HTTP 429 pada halaman penuh).
+	Dibatasi bool
 }
 
 type verifikasiData struct {
@@ -552,6 +572,28 @@ type verifikasiData struct {
 	Pesan   string // galat PIN
 	// Gangguan benar bila registri verifikasi tidak dapat dibaca: layar menyebut gangguan sementara, bukan "tidak ditemukan".
 	Gangguan bool
+	// Dibatasi benar bila alamat klien melewati batas verifikasi: layar meminta menunggu, tanpa menyebut ada tidaknya dokumen.
+	Dibatasi bool
+}
+
+// periksaBatas menerapkan batas verifikasi: tingkat 2 (akses per menit, memori) lalu tingkat 1 (kegagalan, PostgreSQL).
+// blokir benar bila permintaan harus ditolak; tunggu adalah saran Retry-After dalam detik.
+func (h *Handler) periksaBatas(ip string) (tunggu int, blokir bool) {
+	if ok, t := h.laju.Izinkan(ip); !ok {
+		return t, true
+	}
+	if h.gagalVerif.Terblokir(ip) {
+		return int(jendelaVerifikasiGagal / time.Second), true
+	}
+	return 0, false
+}
+
+// tolakBatas menjawab halaman verifikasi yang dibatasi: 429 + Retry-After, tanpa memeriksa kode sama sekali.
+func (h *Handler) tolakBatas(w http.ResponseWriter, d verifikasiData, tunggu int) {
+	d.Dibatasi = true
+	w.Header().Set("Retry-After", strconv.Itoa(tunggu))
+	w.Header().Set("Cache-Control", "no-store")
+	h.render(w, http.StatusTooManyRequests, "verifikasi", "layout", d)
 }
 
 // SetDokumen mengaktifkan verifikasi QR dokumen resmi (AGENTS 8B.E.3).
@@ -560,10 +602,18 @@ func (h *Handler) SetDokumen(p *dokumen.Pemeriksa) { h.dok = p }
 // verifikasi menampilkan lapis pertama: status, nomor, faskes, penandatangan, dan nama tersamar.
 func (h *Handler) verifikasi(w http.ResponseWriter, r *http.Request) {
 	d := verifikasiData{page: h.base("Verifikasi dokumen"), Kode: r.PathValue("kode")}
+	ip := h.clientIP(r)
 	if h.dok != nil {
+		if tunggu, blokir := h.periksaBatas(ip); blokir {
+			h.tolakBatas(w, d, tunggu)
+			return
+		}
 		var err error
 		d.I, d.Ada, err = h.dok.Periksa(d.Kode)
 		d.Gangguan = errors.Is(err, dokumen.ErrRegistri)
+		if !d.Ada && !d.Gangguan {
+			h.gagalVerif.Gagal(ip) // kode tidak ditemukan: menghabiskan jatah kegagalan alamat ini
+		}
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	status := http.StatusOK
@@ -584,6 +634,11 @@ func (h *Handler) verifikasiPIN(w http.ResponseWriter, r *http.Request) {
 		h.render(w, http.StatusNotFound, "verifikasi", "layout", d)
 		return
 	}
+	ip := h.clientIP(r)
+	if tunggu, blokir := h.periksaBatas(ip); blokir {
+		h.tolakBatas(w, d, tunggu)
+		return
+	}
 	var err error
 	d.I, d.Ada, err = h.dok.Periksa(d.Kode)
 	if errors.Is(err, dokumen.ErrRegistri) {
@@ -593,6 +648,7 @@ func (h *Handler) verifikasiPIN(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !d.Ada {
+		h.gagalVerif.Gagal(ip)
 		h.render(w, http.StatusNotFound, "verifikasi", "layout", d)
 		return
 	}
@@ -607,6 +663,9 @@ func (h *Handler) verifikasiPIN(w http.ResponseWriter, r *http.Request) {
 		d.Pesan = "Terlalu banyak percobaan PIN untuk dokumen ini. Coba lagi 15 menit lagi."
 	case err != nil:
 		d.Pesan = "PIN tidak sesuai. Periksa PIN verifikasi yang tercetak pada surat."
+		if errors.Is(err, dokumen.ErrPIN) {
+			h.gagalVerif.Gagal(ip) // PIN salah menghabiskan jatah kegagalan alamat ini (selain batas 5 per dokumen)
+		}
 	default:
 		d.I, d.Terbuka = in, true
 	}
@@ -625,10 +684,21 @@ func (h *Handler) cekQR(w http.ResponseWriter, r *http.Request) {
 	}
 	d := qrData{Kode: kode, Kosong: kode == "", Valid: h.cfg.Staging() && strings.EqualFold(kode, "DEMO-123456")}
 	if h.dok != nil && !d.Kosong && !d.Valid {
+		ip := h.clientIP(r)
+		if tunggu, blokir := h.periksaBatas(ip); blokir {
+			// Potongan HTMX: tetap 200 agar htmx menukar isinya; Retry-After menyatakan lamanya.
+			d.Dibatasi = true
+			w.Header().Set("Retry-After", strconv.Itoa(tunggu))
+			w.Header().Set("Cache-Control", "no-store")
+			h.render(w, http.StatusOK, "home", "qr_result", d)
+			return
+		}
 		in, ok, err := h.dok.Periksa(kode)
 		d.Gangguan = errors.Is(err, dokumen.ErrRegistri)
 		if ok {
 			d.Doc = &in
+		} else if !d.Gangguan {
+			h.gagalVerif.Gagal(ip)
 		}
 	}
 	h.render(w, http.StatusOK, "home", "qr_result", d)
@@ -794,8 +864,12 @@ func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
 		h.loginRME(w, r)
 		return
 	}
+	if !h.demoAktif() {
+		writeJSON(w, http.StatusNotFound, loginResp{Msg: "Portal tidak ditemukan"}) // login prototipe tidak ada di produksi
+		return
+	}
 	ip := h.clientIP(r)
-	if h.lim.blocked(ip) {
+	if h.lim.Terblokir(ip) {
 		writeJSON(w, http.StatusTooManyRequests, loginResp{Msg: "Terlalu banyak percobaan. Coba lagi 15 menit lagi."})
 		return
 	}
@@ -811,11 +885,11 @@ func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
 	userOK := subtle.ConstantTimeCompare([]byte(r.PostFormValue("username")), []byte(h.demo.user)) == 1
 	passOK := subtle.ConstantTimeCompare([]byte(r.PostFormValue("password")), []byte(h.demo.pass)) == 1
 	if userOK && passOK {
-		h.lim.reset(ip)
+		h.lim.Reset(ip)
 		writeJSON(w, http.StatusOK, loginResp{OK: true, Next: "/demo/" + p.Slug})
 		return
 	}
-	h.lim.fail(ip)
+	h.lim.Gagal(ip)
 	writeJSON(w, http.StatusUnauthorized, loginResp{Msg: "Kombinasi pengguna dan kata sandi tidak sesuai"})
 }
 
@@ -867,73 +941,16 @@ func (h *Handler) bantuan(w http.ResponseWriter, r *http.Request) {
 // demoDashboard menampilkan ruang kerja contoh setelah "masuk" simulasi.
 func (h *Handler) demoDashboard(w http.ResponseWriter, r *http.Request) {
 	ws := workspace.BySlug(r.PathValue("portal"))
-	if ws == nil {
+	if ws == nil || !h.demoAktif() {
 		h.notFound(w)
 		return
 	}
 	h.render(w, http.StatusOK, "workspace", "layout", h.wsData(ws, true))
 }
 
-// ---------- pembatas percobaan login (memori, hanya untuk prototipe) ----------
-
-type limiter struct {
-	mu     sync.Mutex
-	max    int
-	window time.Duration
-	m      map[string]*attempt
-}
-
-type attempt struct {
-	n     int
-	until time.Time
-}
-
-func newLimiter(max int, window time.Duration) *limiter {
-	return &limiter{max: max, window: window, m: make(map[string]*attempt)}
-}
-
-func (l *limiter) blocked(ip string) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	a := l.m[ip]
-	return a != nil && a.n >= l.max && time.Now().Before(a.until)
-}
-
-func (l *limiter) fail(ip string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	a := l.m[ip]
-	if a == nil || time.Now().After(a.until) {
-		a = &attempt{}
-		l.m[ip] = a
-	}
-	a.n++
-	a.until = time.Now().Add(l.window)
-}
-
-func (l *limiter) reset(ip string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	delete(l.m, ip)
-}
-
-// clientIP mengembalikan alamat pengguna. Di balik proxy tepercaya dipakai entri paling kanan X-Forwarded-For,
-// yaitu alamat yang dilihat proxy itu sendiri (entri di kirinya bisa dipalsukan pengguna).
-func (h *Handler) clientIP(r *http.Request) string {
-	if h.cfg.TrustProxy {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			parts := strings.Split(xff, ",")
-			if ip := net.ParseIP(strings.TrimSpace(parts[len(parts)-1])); ip != nil {
-				return ip.String()
-			}
-		}
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
-}
+// clientIP mengembalikan alamat klien untuk pembatas (lihat web.IPKlien): di balik proxy tepercaya entri paling kanan
+// X-Forwarded-For, dinormalkan (IPv6 per /64).
+func (h *Handler) clientIP(r *http.Request) string { return web.IPKlien(r, h.cfg.TrustProxy) }
 
 // petaPulau melayani lapisan Pulau Kalimantan secara terpisah agar halaman awal tetap ringan.
 func (h *Handler) petaPulau(w http.ResponseWriter, _ *http.Request) {
