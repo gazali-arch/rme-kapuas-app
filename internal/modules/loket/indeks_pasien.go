@@ -155,11 +155,11 @@ func urutUnik(ids []string) []string {
 func hashNama(nama string, tgl time.Time, desa string) uint64 {
 	h := uint64(14695981039346656037)
 	for _, r := range nama {
-		h = fnvTambah(h, uint64(uint32(unicode.ToLower(r))), 4)
+		h = fnvTambah(h, uint64(uint32(unicode.ToLower(r))), 4) // #nosec G115 -- rune dari range string tidak negatif; hanya pola bit untuk hash
 	}
-	h = fnvTambah(h, 0xFF, 1) // pemisah: bukan awal rune sah
-	h = fnvTambah(h, uint64(tgl.Unix()), 8)
-	h = fnvTambah(h, uint64(tgl.Nanosecond()), 4)
+	h = fnvTambah(h, 0xFF, 1)                     // pemisah: bukan awal rune sah
+	h = fnvTambah(h, uint64(tgl.Unix()), 8)       // #nosec G115 -- detik bisa negatif (sebelum 1970); yang dipakai pola bit untuk hash, wrap disengaja
+	h = fnvTambah(h, uint64(tgl.Nanosecond()), 4) // #nosec G115 -- 0..999999999
 	h = fnvTambah(h, 0xFE, 1)
 	for i := 0; i < len(desa); i++ {
 		h = fnvTambah(h, uint64(desa[i]), 1)
