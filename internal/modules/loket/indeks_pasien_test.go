@@ -347,10 +347,23 @@ func TestSeqDaruratDariIndeks(t *testing.T) {
 	}
 }
 
-// Tidak ada jalur tulis ke Store.pasien di luar masukkanPasien (indeks_pasien.go) dan muat awal (penyimpan.go, yang
-// wajib memanggil bangunIndeksPasien). Menjaga agar indeks tidak pernah basi bila ada kode baru.
+// Penjaga statis agar indeks tidak pernah basi bila ada kode baru:
+//  1. Store.pasien hanya ditulis lewat masukkanPasien (indeks_pasien.go) dan muat awal (penyimpan.go, yang wajib memanggil
+//     bangunIndeksPasien SESUDAH mengisi peta); tidak ada delete.
+//  2. Kolom yang diindeks (NIK, NoRM, NoBPJS, NIKIbu, Nama, TglLahir, Desa, Darurat) tidak diubah di tempat. Pengecualian
+//     tercatat: dua penulisan pada pasien yang belum masuk Store (nomor RM di TambahPasien, tanggal lahir saat membaca baris).
+//
+// Fitur ubah atau soft-merge pasien kelak harus memperbarui indeks lewat fungsi di indeks_pasien.go; tes ini sengaja
+// gagal sampai itu dikerjakan.
 func TestSemuaTulisanPasienLewatIndeks(t *testing.T) {
-	tulis := regexp.MustCompile(`\.pasien\s*(\[[^\]]*\])?\s*(=[^=]|,[^=\n]*=[^=])`)
+	tulisPeta := regexp.MustCompile(`\.pasien\s*(\[[^\]]*\])?\s*(=[^=]|,[^=\n]*=[^=])`)
+	hapus := regexp.MustCompile(`delete\(\s*[A-Za-z_.]*pasien\b`)
+	ubahKolom := regexp.MustCompile(`\b[A-Za-z_][A-Za-z0-9_]*(\[[^\]]*\])?\.(NIK|NoRM|NoBPJS|NIKIbu|Nama|TglLahir|Desa|Darurat)\s*(=[^=]|\+=|-=|\+\+|--)`)
+	izinKolom := map[string][]string{
+		"store.go":    {`p.NoRM = fmt.Sprintf("RM-%06d", 100000+s.seqPas)`}, // pasien baru, sebelum masukkanPasien
+		"postgres.go": {`p.TglLahir = *r.TglLahir`},                         // membaca baris database menjadi Pasien baru
+		"handlers.go": {`d.Desa = append(d.Desa, x)`},                       // data halaman formulir, bukan Pasien
+	}
 	berkas, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
@@ -365,19 +378,101 @@ func TestSemuaTulisanPasienLewatIndeks(t *testing.T) {
 		}
 		isi := string(b)
 		if f == "penyimpan.go" {
-			if !strings.Contains(isi, "s.bangunIndeksPasien()") {
-				t.Errorf("%s menulis Store.pasien tetapi tidak memanggil bangunIndeksPasien", f)
+			isiPeta, bangun := strings.Index(isi, "s.pasien[x.ID] = &x"), strings.Index(isi, "s.bangunIndeksPasien()")
+			if isiPeta < 0 || bangun < isiPeta {
+				t.Errorf("%s mengisi Store.pasien tetapi tidak memanggil bangunIndeksPasien sesudahnya", f)
 			}
-			continue
 		}
 		for i, baris := range strings.Split(isi, "\n") {
-			if strings.HasPrefix(strings.TrimSpace(baris), "//") {
+			ringkas := strings.TrimSpace(baris)
+			if strings.HasPrefix(ringkas, "//") {
 				continue
 			}
-			if tulis.MatchString(baris) {
-				t.Errorf("%s:%d menulis Store.pasien di luar indeks_pasien.go: %s", f, i+1, strings.TrimSpace(baris))
+			if f != "penyimpan.go" && tulisPeta.MatchString(baris) {
+				t.Errorf("%s:%d menulis Store.pasien di luar indeks_pasien.go: %s", f, i+1, ringkas)
+			}
+			if hapus.MatchString(baris) {
+				t.Errorf("%s:%d menghapus pasien dari peta: %s", f, i+1, ringkas)
+			}
+			if ubahKolom.MatchString(baris) && !slices.Contains(izinKolom[f], ringkas) {
+				t.Errorf("%s:%d mengubah kolom pasien yang diindeks di tempat: %s", f, i+1, ringkas)
 			}
 		}
+	}
+}
+
+// Urutan idUrut mengikuti TEKS ID, termasuk ID yang ditambahkan sesudah melewati P-9999 (ID baru jatuh di tengah, bukan
+// di ujung), pada muat awal, penambahan, dan penggabungan berulang di antara pemanggilan urutPasien.
+func TestIdUrutMenurutTeksSetelahP9999(t *testing.T) {
+	s := storeUji(t)
+	muat := []Pasien{{ID: "P-9999", NoRM: "RM-1"}, {ID: "P-10000", NoRM: "RM-2"}, {ID: "P-2", NoRM: "RM-3"}}
+	if err := s.PakaiPenyimpan(context.Background(), &penyimpanUji{pasien: muat}, false); err != nil {
+		t.Fatal(err)
+	}
+	cek := func(tahap string) {
+		t.Helper()
+		var want []string
+		for id := range s.pasien {
+			want = append(want, id)
+		}
+		slices.Sort(want)
+		var got []string
+		for _, p := range s.urutPasien() {
+			got = append(got, p.ID)
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("%s: urutPasien = %v, want %v", tahap, got, want)
+		}
+	}
+	cek("muat awal")
+	if want := []string{"P-10000", "P-2", "P-9999"}; !slices.Equal(func() []string {
+		var o []string
+		for _, p := range s.urutPasien() {
+			o = append(o, p.ID)
+		}
+		return o
+	}(), want) {
+		t.Fatal("muat awal tidak terurut menurut teks")
+	}
+	oleh := audit.Sebagai("uji")
+	for i := 0; i < 5; i++ {
+		if _, err := s.TambahPasien(Pasien{NIK: fmt.Sprintf("9999%012d", 500+i), Nama: "Baru"}, oleh); err != nil {
+			t.Fatal(err)
+		}
+		if i%2 == 0 {
+			cek(fmt.Sprintf("setelah tambah %d", i)) // penggabungan di tengah rangkaian tambahan
+		}
+	}
+	cek("setelah semua tambah")
+	// Tambahan yang datang tidak berurutan (mis. kelak dari jalur lain) tetap tergabung terurut.
+	for _, id := range []string{"P-5000", "P-100", "P-3", "P-99999"} {
+		if err := s.masukkanPasien(&Pasien{ID: id, NoRM: "RM-" + id}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cek("setelah tambahan tidak berurutan")
+	if got := s.urutPasien()[0].ID; got != "P-100" {
+		t.Errorf("pasien pertama = %s, want P-100 (teks)", got)
+	}
+}
+
+// Indeks menolak ID yang sudah ada: kunci dan penghitung darurat tidak ganda, peta tidak ditimpa.
+func TestMasukkanPasienIDGanda(t *testing.T) {
+	s := storeUji(t)
+	awal := s.SeqDarurat()
+	a := &Pasien{ID: "P-7777", NoRM: "RM-7", NIK: "9999000000007777", Darurat: true}
+	if err := s.masukkanPasien(a); err != nil {
+		t.Fatal(err)
+	}
+	b := &Pasien{ID: "P-7777", NoRM: "RM-8", NIK: "9999000000008888", Darurat: true}
+	if err := s.masukkanPasien(b); !errors.Is(err, errPasienAda) {
+		t.Fatalf("ID ganda = %v, want errPasienAda", err)
+	}
+	if s.pasien["P-7777"] != a || s.SeqDarurat() != awal+1 {
+		t.Error("ID ganda menimpa peta atau menggandakan penghitung darurat")
+	}
+	if hasil, _ := s.Cari(Query{Q: "9999000000008888"}); len(hasil) != 0 {
+		t.Error("kunci pasien yang ditolak masuk ke indeks")
 	}
 }
 

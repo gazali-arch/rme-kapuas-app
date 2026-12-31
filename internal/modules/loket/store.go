@@ -215,8 +215,9 @@ func (s *Store) Cari(q Query) ([]Pasien, string) {
 // urutPasien mengembalikan semua pasien terurut menurut teks ID. Urutan dijaga indeks, jadi tidak mengurutkan ulang.
 // Pemanggil memegang s.mu.
 func (s *Store) urutPasien() []*Pasien {
-	out := make([]*Pasien, 0, len(s.indeks.idUrut))
-	for _, id := range s.indeks.idUrut {
+	urut := s.indeks.urut()
+	out := make([]*Pasien, 0, len(urut))
+	for _, id := range urut {
 		out = append(out, s.pasien[id])
 	}
 	return out
@@ -254,7 +255,10 @@ func (s *Store) TambahPasien(p Pasien, oleh audit.Pelaku) (Pasien, error) {
 		s.seqPas--
 		return Pasien{}, err
 	}
-	s.masukkanPasien(&p)
+	if err := s.masukkanPasien(&p); err != nil {
+		s.seqPas--
+		return Pasien{}, err
+	}
 	s.catat(oleh, "CREATE pasien", p.ID)
 	return p, nil
 }

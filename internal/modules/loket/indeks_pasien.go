@@ -1,6 +1,8 @@
 package loket
 
 import (
+	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -23,8 +25,12 @@ type indeksPasien struct {
 	// pemanggil memverifikasi kecocokan persis pada kandidatnya.
 	nama      map[uint64]string
 	namaLebih map[uint64][]string
-	// idUrut berisi semua ID pasien, terurut menurut teks (bukan angka), sama dengan urutan pemindaian lama.
+	// idUrut berisi ID pasien yang sudah digabung, terurut menurut teks (bukan angka), sama dengan urutan pemindaian lama.
+	// idBaru menampung ID yang ditambahkan sesudahnya (tidak terurut); urut() menggabungkannya. Menyisip langsung ke
+	// idUrut memindahkan seluruh isi slice (O(N)) di bawah Store.mu pada hampir setiap pendaftaran, sebab setelah ID
+	// melewati P-9999 ID baru ("P-10000", ...) urut menurut teks di tengah, bukan di ujung.
 	idUrut  []string
+	idBaru  []string
 	darurat int // jumlah pasien darurat
 }
 
@@ -76,25 +82,40 @@ func (x *indeksPasien) catat(p *Pasien) {
 	}
 }
 
-// tambah memasukkan satu pasien baru, termasuk idUrut (sisip biner; ID baru hampir selalu paling akhir).
+// tambah memasukkan satu pasien baru (O(1)); ID-nya digabung ke idUrut oleh urut() saat dibutuhkan. Pemanggil menjamin ID
+// belum ada (Store.masukkanPasien memeriksanya).
 func (x *indeksPasien) tambah(p *Pasien) {
 	x.siap(0)
 	x.catat(p)
-	if n := len(x.idUrut); n == 0 || p.ID > x.idUrut[n-1] {
-		x.idUrut = append(x.idUrut, p.ID)
-		return
+	x.idBaru = append(x.idBaru, p.ID)
+}
+
+// urut mengembalikan semua ID terurut menurut teks. ID yang ditambahkan sejak panggilan terakhir diurutkan lalu
+// digabung dengan idUrut (merge O(N), satu kali per batch tambahan, bukan per pasien).
+func (x *indeksPasien) urut() []string {
+	if len(x.idBaru) == 0 {
+		return x.idUrut
 	}
-	i, ada := slices.BinarySearch(x.idUrut, p.ID)
-	if !ada {
-		x.idUrut = slices.Insert(x.idUrut, i, p.ID)
+	slices.Sort(x.idBaru)
+	gabung := make([]string, 0, len(x.idUrut)+len(x.idBaru))
+	a, b := x.idUrut, x.idBaru
+	for len(a) > 0 && len(b) > 0 {
+		if a[0] <= b[0] {
+			gabung, a = append(gabung, a[0]), a[1:]
+		} else {
+			gabung, b = append(gabung, b[0]), b[1:]
+		}
 	}
+	gabung = append(append(gabung, a...), b...)
+	x.idUrut, x.idBaru = gabung, nil
+	return x.idUrut
 }
 
 // bangun membangun ulang seluruh indeks dari peta pasien: append semua ID lalu urutkan sekali (O(N log N)).
 func (x *indeksPasien) bangun(pasien map[string]*Pasien) {
 	x.kosongkan()
 	x.siap(len(pasien))
-	x.idUrut = make([]string, 0, len(pasien))
+	x.idUrut, x.idBaru = make([]string, 0, len(pasien)), nil
 	for _, p := range pasien {
 		x.catat(p)
 		x.idUrut = append(x.idUrut, p.ID)
@@ -156,11 +177,19 @@ func fnvTambah(h, v uint64, n int) uint64 {
 	return h
 }
 
+// errPasienAda: ID pasien sudah terpakai. Pasien tidak pernah diganti setelah masuk, jadi indeks tidak boleh menerima ID
+// yang sama dua kali (kunci dan penghitung darurat akan ganda).
+var errPasienAda = errors.New("id pasien sudah terpakai")
+
 // masukkanPasien menaruh pasien baru ke Store.pasien dan indeks. Pemanggil memegang s.mu. Satu-satunya jalur tulis ke
 // Store.pasien selain muat awal (bangunIndeksPasien).
-func (s *Store) masukkanPasien(p *Pasien) {
+func (s *Store) masukkanPasien(p *Pasien) error {
+	if _, ada := s.pasien[p.ID]; ada {
+		return fmt.Errorf("masukkan pasien %s: %w", p.ID, errPasienAda)
+	}
 	s.pasien[p.ID] = p
 	s.indeks.tambah(p)
+	return nil
 }
 
 // bangunIndeksPasien membangun ulang indeks setelah Store.pasien diisi massal (muat awal). Pemanggil memegang s.mu.

@@ -148,7 +148,8 @@ func BenchmarkSeqDarurat(b *testing.B) {
 	}
 }
 
-// BenchmarkMuatPasien mengukur waktu muat awal dan memori yang tertahan setelahnya (pasien beserta indeksnya).
+// BenchmarkMuatPasien mengukur waktu PakaiPenyimpan saja (pembuatan Store dan GC di luar penghitung waktu) dan melaporkan
+// heap yang tertahan sesudahnya (pasien beserta indeksnya) sebagai MB-heap.
 func BenchmarkMuatPasien(b *testing.B) {
 	for _, n := range ukuran() {
 		data := pasienSintetis(n)
@@ -156,15 +157,18 @@ func BenchmarkMuatPasien(b *testing.B) {
 			var sebelum, sesudah runtime.MemStats
 			var terakhir *loket.Store
 			for i := 0; i < b.N; i++ {
+				b.StopTimer()
 				runtime.GC()
 				runtime.ReadMemStats(&sebelum)
 				s, err := loket.NewStore(rmekapuas.Assets)
 				if err != nil {
 					b.Fatal(err)
 				}
+				b.StartTimer()
 				if err := s.PakaiPenyimpan(context.Background(), &penyimpanBesar{pasien: data}, false); err != nil {
 					b.Fatal(err)
 				}
+				b.StopTimer()
 				runtime.GC()
 				runtime.ReadMemStats(&sesudah)
 				terakhir = s

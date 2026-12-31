@@ -10,16 +10,22 @@ dan `SeqDarurat` memindai seluruh pasien untuk menghitung pasien darurat. Berkas
 |---|---|---|
 | `kunci` | NIK, NoRM (huruf besar), NoBPJS, NIKIbu yang tidak kosong, ke ID pasien (satu ID per kunci, ID tambahan hanya bila kunci kembar) | `Cari` (kunci umum), cek NIK ganda |
 | `nama` | hash FNV-1a 64-bit atas nama (huruf kecil per rune), tanggal lahir, desa, ke ID pasien | `Cari` (nama + tanggal lahir + desa); kandidat diverifikasi persis |
-| `idUrut` | semua ID terurut menurut **teks** | `urutPasien` (daftar master, `PasienDesa`, salin data contoh) tanpa mengurutkan ulang |
+| `idUrut` + `idBaru` | semua ID terurut menurut **teks**; ID baru ditampung di `idBaru` (O(1) per pasien) dan digabung (merge O(N)) saat `urutPasien` dipanggil | `urutPasien` (daftar master, `PasienDesa`, salin data contoh) tanpa mengurutkan seluruh pasien |
 | `darurat` | jumlah pasien darurat | `SeqDarurat` |
 
 ## Sinkronisasi
 
 Pasien tidak pernah diubah atau dihapus setelah masuk, jadi indeks hanya bertambah lewat dua pintu:
 `Store.masukkanPasien` (`TambahPasien`, termasuk `seed`) dan `Store.bangunIndeksPasien` (muat awal di `PakaiPenyimpan`,
-yang append semua ID lalu mengurutkan sekali). `TestSemuaTulisanPasienLewatIndeks` menggagalkan tes bila ada kode lain
-yang menulis `Store.pasien`. Bila kelak ada ubah, hapus, atau soft-merge pasien di `loket.Store`, wajib memperbarui
-indeks lewat fungsi yang sama.
+yang append semua ID lalu mengurutkan sekali). `masukkanPasien` menolak ID yang sudah ada. Menyisip ID baru langsung ke
+slice terurut tidak dipakai: setelah ID melewati P-9999, ID baru ("P-10000", ...) urut menurut teks di tengah dan
+setiap sisipan memindahkan seluruh slice di bawah `Store.mu`.
+
+`TestSemuaTulisanPasienLewatIndeks` menggagalkan tes bila kode lain menulis atau menghapus dari `Store.pasien`, atau
+mengubah kolom yang diindeks (NIK, NoRM, NoBPJS, NIKIbu, Nama, TglLahir, Desa, Darurat) di tempat. Dua pengecualian
+tercatat di tes (pasien yang belum masuk Store). Penjaga ini berbasis teks sumber dan tidak menangkap semua kemungkinan
+(mis. alias peta); karena itu fitur ubah atau soft-merge pasien di `loket.Store`, bila kelak ada, wajib memperbarui indeks
+lewat fungsi di `indeks_pasien.go` dan menambah tesnya.
 
 ## Perilaku tidak berubah
 
@@ -33,24 +39,30 @@ ganda. Ibu yang mendaftar dengan NIK yang sudah tercatat sebagai NIK ibu pada ba
 
 ## Hasil benchmark (sandbox 8 vCPU, `-benchtime 20x`, data sintetis, tanpa PostgreSQL)
 
+Sebelum = `origin/main` (1429faf) dengan berkas benchmark yang sama; sesudah = cabang ini. Satu kali jalan per sisi, jadi
+angka kecil (mikrodetik) hanya indikatif.
+
 | Operasi | 100 ribu sebelum | 100 ribu sesudah | 300 ribu sebelum | 300 ribu sesudah |
 |---|---|---|---|---|
-| `Cari` NIK | 28,5 ms | 2,8 µs | 125 ms | 4,4 µs |
-| `Cari` NoRM | 28,3 ms | 2,7 µs | 128 ms | 3,5 µs |
-| `Cari` BPJS | 27,5 ms | 2,4 µs | 128 ms | 2,9 µs |
-| `Cari` NIK ibu | 28,2 ms | 4,1 µs | 126 ms | 5,3 µs |
-| `Cari` nama + tgl + desa | 36,3 ms | 3,7 µs | 149 ms | 5,1 µs |
-| `Cari` tidak ketemu | 28,7 ms | 0,6 µs | 126 ms | 0,8 µs |
-| `Cari` paralel (8 goroutine) | 29,2 ms | 5,1 µs | 133 ms | 4,7 µs |
+| `Cari` NIK | 29,6 ms | 3,8 µs | 137,8 ms | 3,7 µs |
+| `Cari` NoRM | 30,0 ms | 2,6 µs | 133,3 ms | 3,6 µs |
+| `Cari` BPJS | 31,5 ms | 3,1 µs | 134,0 ms | 4,0 µs |
+| `Cari` NIK ibu | 31,4 ms | 4,9 µs | 135,5 ms | 5,0 µs |
+| `Cari` nama + tgl + desa | 39,0 ms | 3,5 µs | 155,9 ms | 5,5 µs |
+| `Cari` tidak ketemu | 31,0 ms | 0,7 µs | 133,8 ms | 1,0 µs |
+| `Cari` paralel (8 goroutine) | 31,3 ms | 5,3 µs | 133,7 ms | 4,9 µs |
 | Memori per `Cari` NIK | 2,4 MB | 328 B | 7,2 MB | 328 B |
-| `TambahPasien` | 3,2 ms | 0,28 ms | 24,7 ms | 0,21 ms |
-| `SeqDarurat` | 1,5 ms | 72 ns | 11,4 ms | 83 ns |
-| Muat awal (`PakaiPenyimpan`) | 43 ms | 143 ms | 155 ms | 560 ms |
+| `TambahPasien` | 5,1 ms | 5,6 µs | 25,7 ms | 6,1 µs |
+| `SeqDarurat` | 1,6 ms | 86 ns | 12,0 ms | 90 ns |
+| Muat awal (hanya `PakaiPenyimpan`) | 33 ms | 132 ms | 124 ms | 525 ms |
 | Heap tertahan setelah muat | 31 MB | 57 MB | 96 MB | 164 MB |
 
 Harga indeks: heap bertambah sekitar 26 MB (100 ribu) dan 68 MB (300 ribu), dan muat awal lebih lama sekitar 0,4 detik
-pada 300 ribu pasien. Angka dari data sintetis di sandbox; belum diukur di server produksi dan tanpa jalur PostgreSQL.
-Benchmark: `go test -run xxx -bench . -benchtime 20x ./internal/modules/loket/`.
+pada 300 ribu pasien (membangun tiga peta dan mengurutkan ID sekali). Angka dari data sintetis di sandbox; belum diukur
+di server produksi dan tanpa jalur PostgreSQL.
+
+Mengulang: `go test -run xxx -bench . -benchtime 20x ./internal/modules/loket/`. Untuk baseline, salin
+`pasien_bench_test.go` ke checkout `origin/main` (hanya memakai API publik) lalu jalankan perintah yang sama.
 
 ## Belum
 
