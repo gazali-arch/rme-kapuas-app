@@ -18,6 +18,24 @@
       <td><a class="btn btn-sm {{if .Serah}}btn-ghost{{else}}btn-primary{{end}}" href="/rme/apotek/resep/{{.B.K.ID}}">{{if .Serah}}Lihat{{else}}Telaah dan serahkan{{end}}</a></td>
     </tr>{{end}}</tbody>
   </table>
-  {{else}}<div class="empty">{{icon "pill"}}<p>Belum ada resep hari ini. Resep muncul setelah pemeriksaan selesai.</p><a class="btn btn-outline" href="/rme/apotek/stok">{{icon "package"}} Lihat stok obat</a></div>{{end}}
+  {{else if not .Ranap}}<div class="empty">{{icon "pill"}}<p>Belum ada resep hari ini. Resep muncul setelah pemeriksaan selesai.</p><a class="btn btn-outline" href="/rme/apotek/stok">{{icon "package"}} Lihat stok obat</a></div>{{end}}
 </section>
+{{if .Ranap}}
+<section class="card" aria-labelledby="h-ranap">
+  <h2 id="h-ranap">Resep rawat inap <span class="muted small">· menunggu <span class="num">{{.RanapMenunggu}}</span> · diserahkan hari ini <span class="num">{{.RanapSudah}}</span></span></h2>
+  <p class="muted small">Permintaan obat dari dokter di rawat inap. Telaah, stok dipotong FEFO, lalu status di rawat inap berubah menjadi Diserahkan.</p>
+  <table class="lk-tbl">
+    <thead><tr><th>Permintaan</th><th>Pasien</th><th>Ruang · DPJP</th><th>Obat</th><th>Status</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>{{range .Ranap}}
+    <tr>
+      <td class="mono">{{.A.RawatID}}/{{.A.Q.ID}}<br><span class="muted small">{{tgl .A.Q.Waktu}} {{jam .A.Q.Waktu}}</span></td>
+      <td><strong>{{.P.Nama}}</strong><br><span class="muted small">{{.P.JKLabel}} · {{.P.Umur $.Now}} · <span class="mono">{{.P.NoRM}}</span></span></td>
+      <td class="small">{{.A.Bed}}<br>{{.A.DPJP}}</td>
+      <td class="num">{{len .A.Q.Item}}</td>
+      <td>{{if eq .A.Q.Status "DISERAHKAN"}}<span class="chip st-ok">Diserahkan{{with .Serah}} {{jam .Waktu}}{{end}}</span>{{else if .Serah}}<span class="chip st-no">Stok terpotong, penandaan belum selesai</span>{{else}}<span class="chip st-wait">Menunggu</span>{{end}}</td>
+      <td><a class="btn btn-sm {{if eq .A.Q.Status "MENUNGGU"}}btn-primary{{else}}btn-ghost{{end}}" href="/rme/apotek/ranap/{{.A.RawatID}}/{{.A.Q.ID}}">{{if and (eq .A.Q.Status "MENUNGGU") (not .Serah)}}Telaah dan serahkan{{else if eq .A.Q.Status "MENUNGGU"}}Selesaikan{{else}}Lihat{{end}}</a></td>
+    </tr>{{end}}</tbody>
+  </table>
+</section>
+{{end}}
 {{end}}

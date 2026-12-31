@@ -1,0 +1,42 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "apotek_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+<section class="card pasien-bar" aria-label="Pasien rawat inap">
+  <div><strong>{{.P.Nama}}</strong> <span class="muted small">{{.P.JKLabel}} · {{.P.Umur .Now}} · <span class="mono">{{.P.NoRM}}</span></span></div>
+  <div class="small">Rawat inap {{.A.RawatID}} · permintaan {{.A.Q.ID}} · ruang {{.A.Bed}} · DPJP {{.A.DPJP}} · ditulis oleh {{.A.Q.Oleh}}</div>
+  <div>{{if .A.Alergi}}<span class="chip st-no" title="Alergi dari asesmen awal rawat inap">{{icon "info"}} Alergi: {{.A.Alergi}}</span>{{else}}<span class="chip">Alergi belum diisi di asesmen rawat inap</span>{{end}}</div>
+</section>
+{{with .A.Q.Catatan}}<p class="small">Catatan dokter: {{.}}</p>{{end}}
+
+{{if .Serah}}
+<section class="card" aria-labelledby="h-serah">
+  <h2 id="h-serah">{{icon "badge-check"}} Obat sudah diserahkan</h2>
+  {{if .TandaBelum}}<p class="form-note warn small" role="note">Stok sudah terpotong, tetapi status di rawat inap masih "Menunggu Apotek". Tekan tombol di bawah untuk menyelesaikan penandaan (stok tidak dipotong lagi).</p>
+  <form method="post" action="/rme/apotek/ranap/{{.A.RawatID}}/{{.A.Q.ID}}/serahkan"><button class="btn btn-primary btn-sm" type="submit">Selesaikan penandaan</button></form>{{end}}
+  <p class="small">Diserahkan oleh <strong>{{.Serah.OlehNama}}</strong> ({{.Serah.OlehPeran}}) kepada <strong>{{.Serah.Penerima}}</strong> pada {{tgl .Serah.Waktu}} {{jam .Serah.Waktu}}.</p>
+  {{template "apotek_baris" .Serah.Baris}}
+  {{with .Serah.Catatan}}<p class="small">Catatan: {{.}}</p>{{end}}
+  <p><a class="btn btn-ghost btn-sm" href="/rme/apotek">Kembali ke antrean</a></p>
+</section>
+{{else if eq .A.Q.Status "MENUNGGU"}}
+<section class="card" aria-labelledby="h-resep">
+  <h2 id="h-resep">Resep dan rencana pengambilan stok</h2>
+  <p class="muted small">Batch dipilih otomatis: kedaluwarsa terdekat keluar lebih dulu (FEFO). Batch yang sudah kedaluwarsa tidak dipakai.</p>
+  {{template "apotek_baris" .Rencana}}
+  {{if .Kurang}}<p class="form-note warn small" role="note">Sebagian obat stoknya kurang. Obat yang tersedia tetap diserahkan. Kekurangan dicatat pada penyerahan dan tampil di rawat inap; dokter perlu menulis permintaan baru untuk sisanya.</p>{{end}}
+  <form method="post" action="/rme/apotek/ranap/{{.A.RawatID}}/{{.A.Q.ID}}/serahkan" class="form-stack">
+    <fieldset class="field"><legend class="form-label">Telaah resep</legend>
+      {{range .Telaah}}<label class="check"><input type="checkbox" name="telaah" value="{{.Kode}}" {{if index $.Dipilih .Kode}}checked{{end}}> <strong>{{.Nama}}</strong> <span class="muted small">{{.Ket}}</span></label>{{end}}
+    </fieldset>
+    <label class="form-label" for="penerima">Nama penerima obat (perawat ruangan)</label>
+    <input class="form-input" id="penerima" name="penerima" value="{{.Penerima}}" maxlength="80" required placeholder="mis. Ns. ...">
+    <label class="form-label" for="catatan">Catatan (opsional)</label>
+    <input class="form-input" id="catatan" name="catatan" value="{{.Catatan}}" maxlength="200">
+    <div class="row-actions"><button class="btn btn-primary" type="submit">{{icon "pill"}} Serahkan obat</button><a class="btn btn-ghost" href="/rme/apotek">Kembali ke antrean</a></div>
+  </form>
+</section>
+{{else}}
+<section class="card"><p class="muted">Permintaan ini sudah tidak berlaku.</p><a class="btn btn-ghost btn-sm" href="/rme/apotek">Kembali ke antrean</a></section>
+{{end}}
+{{end}}
