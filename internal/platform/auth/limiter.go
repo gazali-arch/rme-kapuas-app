@@ -22,7 +22,11 @@ type Limiter struct {
 	// bukaBilaGalat: galat membaca penyimpan tidak memblokir kunci. Hanya untuk pembatas yang bukan kredensial (mis.
 	// verifikasi QR publik), yang layanannya sendiri sudah gagal-tertutup bila penyimpan bermasalah. Bawaan: gagal-tertutup.
 	bukaBilaGalat bool
-	sapuTerakhir  time.Time // sapuan terakhir entri kedaluwarsa di memori
+	// jendelaTetap: jendela dihitung dari kegagalan pertama dan tidak diperpanjang oleh kegagalan berikutnya ("N kegagalan
+	// per jendela"). Bawaan (geser): setiap kegagalan memperpanjang jendela, jadi kegagalan yang tersebar jarang pun
+	// akhirnya memblokir; cocok untuk kredensial, tidak untuk alamat bersama (NAT).
+	jendelaTetap bool
+	sapuTerakhir time.Time // sapuan terakhir entri kedaluwarsa di memori
 }
 
 type percobaan struct {
@@ -61,38 +65,57 @@ func (l *Limiter) BukaBilaGalat() {
 	l.bukaBilaGalat = true
 }
 
+// JendelaTetap membuat jendela dihitung dari kegagalan pertama dan tidak diperpanjang oleh kegagalan berikutnya (bawaan:
+// bergeser pada tiap kegagalan). Dipakai untuk pembatas per alamat bersama (verifikasi QR publik), supaya kegagalan yang
+// jarang dari banyak pengguna di balik satu NAT tidak menumpuk tanpa batas waktu. Jangan dipakai untuk kredensial. Panggil
+// sekali saat server mulai.
+func (l *Limiter) JendelaTetap() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.jendelaTetap = true
+}
+
 func konteksPercobaan() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), batasWaktuPercobaan)
 }
 
 // bacaSimpan membaca hitungan dari penyimpan. aktif salah bila kunci belum pernah gagal atau jendelanya sudah lewat.
-// galat benar bila penyimpan tidak terbaca; hasilnya lalu gagal-tertutup (kunci dianggap penuh) kecuali bukaBilaGalat.
-func (l *Limiter) bacaSimpan(kunci string) (n int, sampai time.Time, aktif, galat bool) {
+// Penyimpan yang tidak terbaca dianggap penuh (gagal-tertutup) kecuali bukaBilaGalat (dianggap kosong).
+func (l *Limiter) bacaSimpan(kunci string) (n int, sampai time.Time, aktif bool) {
 	ctx, cancel := konteksPercobaan()
 	defer cancel()
 	n, sampai, ada, err := l.simpan.Baca(ctx, l.jenis, kunci)
 	if err != nil {
 		log.Printf("pembatas %s: %v", l.jenis, err)
 		if l.bukaBilaGalat {
-			return 0, time.Time{}, false, true
+			return 0, time.Time{}, false
 		}
-		return l.max, l.now().Add(l.window), true, true // gagal-tertutup
+		return l.max, l.now().Add(l.window), true // gagal-tertutup
 	}
-	return n, sampai, ada && !l.now().After(sampai), false
+	return n, sampai, ada && !l.now().After(sampai)
 }
 
 // Terblokir menyatakan apakah kunci sedang diblokir.
 func (l *Limiter) Terblokir(kunci string) bool {
+	blokir, _ := l.TerblokirSampai(kunci)
+	return blokir
+}
+
+// TerblokirSampai seperti Terblokir, dan mengembalikan akhir blokir bila terblokir.
+func (l *Limiter) TerblokirSampai(kunci string) (bool, time.Time) {
 	if l.simpan != nil {
-		if n, _, aktif, _ := l.bacaSimpan(kunci); aktif && n >= l.max {
-			return true
+		if n, sampai, aktif := l.bacaSimpan(kunci); aktif && n >= l.max {
+			return true, sampai
 		}
 		// Kegagalan yang tidak dapat ditulis ke penyimpan dihitung di memori (lihat Gagal) dan ikut menutup kunci.
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	a := l.m[kunci]
-	return a != nil && a.n >= l.max && l.now().Before(a.sampai)
+	if a != nil && a.n >= l.max && l.now().Before(a.sampai) {
+		return true, a.sampai
+	}
+	return false, time.Time{}
 }
 
 // Gagal mencatat satu kegagalan dan mengembalikan jumlah kegagalan terkini.
@@ -101,7 +124,14 @@ func (l *Limiter) Gagal(kunci string) int {
 		ctx, cancel := konteksPercobaan()
 		defer cancel()
 		sekarang := l.now()
-		n, err := l.simpan.Catat(ctx, l.jenis, kunci, sekarang, sekarang.Add(l.window))
+		sampai := sekarang.Add(l.window)
+		if l.jendelaTetap {
+			// Jendela yang masih berjalan dipertahankan: kegagalan baru tidak memperpanjangnya.
+			if _, lama, ada, err := l.simpan.Baca(ctx, l.jenis, kunci); err == nil && ada && !sekarang.After(lama) {
+				sampai = lama
+			}
+		}
+		n, err := l.simpan.Catat(ctx, l.jenis, kunci, sekarang, sampai)
 		if err == nil {
 			return n
 		}
@@ -118,7 +148,9 @@ func (l *Limiter) Gagal(kunci string) int {
 		l.m[kunci] = a
 	}
 	a.n++
-	a.sampai = l.now().Add(l.window)
+	if !l.jendelaTetap || a.n == 1 {
+		a.sampai = l.now().Add(l.window)
+	}
 	return a.n
 }
 
@@ -160,7 +192,7 @@ func (l *Limiter) Reset(kunci string) {
 func (l *Limiter) Jumlah(kunci string) int {
 	terbesar := 0
 	if l.simpan != nil {
-		if n, _, aktif, _ := l.bacaSimpan(kunci); aktif {
+		if n, _, aktif := l.bacaSimpan(kunci); aktif {
 			terbesar = n
 		}
 		// Kegagalan yang tak tertulis ke penyimpan dihitung di memori (lihat Gagal); ambil yang terbesar, bukan jumlah,

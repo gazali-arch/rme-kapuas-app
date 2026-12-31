@@ -67,3 +67,62 @@ func TestLimiterMemoriMenyapuEntriKedaluwarsa(t *testing.T) {
 		t.Error("satu kegagalan tidak boleh memblokir")
 	}
 }
+
+// Bawaan (jendela bergeser): kegagalan yang jarang pun akhirnya memblokir karena tiap kegagalan memperpanjang jendela. Jendela
+// tetap: hitungan dimulai dari kegagalan pertama dan tidak diperpanjang, sehingga kegagalan yang tersebar (banyak pengguna di
+// balik satu NAT) tidak menumpuk tanpa batas waktu, dan blokir berakhir tepat jendela sejak kegagalan pertama.
+func TestLimiterJendelaTetap(t *testing.T) {
+	for nama, simpan := range map[string]PenyimpanPercobaan{"penyimpan": baruSimpanPalsu(), "memori": nil} {
+		t.Run(nama, func(t *testing.T) {
+			jam := time.Date(2027, 1, 4, 8, 0, 0, 0, time.UTC)
+			baru := func(tetap bool, jenis string) *Limiter {
+				l := NewLimiter(5, 15*time.Minute)
+				l.now = func() time.Time { return jam }
+				if simpan != nil {
+					l.PakaiPenyimpan(jenis, simpan)
+				}
+				if tetap {
+					l.JendelaTetap()
+				}
+				return l
+			}
+			geser, tetap := baru(false, "geser"), baru(true, "tetap")
+			// Satu kegagalan tiap 4 menit: bergeser menumpuk sampai memblokir pada kegagalan ke-5; tetap tidak, karena
+			// jendela 15 menit hanya memuat 4 kegagalan lalu mulai lagi.
+			for i := 0; i < 12; i++ {
+				geser.Gagal("ip")
+				tetap.Gagal("ip")
+				jam = jam.Add(4 * time.Minute)
+			}
+			if !geser.Terblokir("ip") {
+				t.Error("kontrol: jendela bergeser harus memblokir kegagalan jarang yang terus-menerus")
+			}
+			if tetap.Terblokir("ip") {
+				t.Error("jendela tetap tidak boleh memblokir 1 kegagalan per 4 menit (maksimal 4 per jendela)")
+			}
+			if n := tetap.Jumlah("ip"); n > 4 {
+				t.Errorf("hitungan jendela tetap = %d, want paling banyak 4 per jendela 15 menit", n)
+			}
+
+			// Kegagalan cepat: blokir berakhir tepat jendela sejak kegagalan pertama, bukan sejak yang terakhir.
+			jam = time.Date(2027, 1, 5, 8, 0, 0, 0, time.UTC)
+			cepat := baru(true, "tetap-cepat")
+			awal := jam
+			for i := 0; i < 5; i++ {
+				cepat.Gagal("ip2")
+				jam = jam.Add(10 * time.Second)
+			}
+			blokir, sampai := cepat.TerblokirSampai("ip2")
+			if !blokir || !sampai.Equal(awal.Add(15*time.Minute)) {
+				t.Fatalf("TerblokirSampai = %v %v, want terblokir sampai %v (kegagalan pertama + 15 menit)", blokir, sampai, awal.Add(15*time.Minute))
+			}
+			jam = awal.Add(15*time.Minute + time.Second)
+			if cepat.Terblokir("ip2") {
+				t.Error("blokir harus berakhir 15 menit sejak kegagalan pertama")
+			}
+			if n := cepat.Gagal("ip2"); n != 1 {
+				t.Errorf("kegagalan sesudah jendela lewat = %d, want mulai lagi dari 1", n)
+			}
+		})
+	}
+}

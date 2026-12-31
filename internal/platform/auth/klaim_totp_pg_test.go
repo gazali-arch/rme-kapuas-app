@@ -31,7 +31,9 @@ func TestPostgresKlaimKodeTOTP(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `DELETE FROM percobaan_gagal`)
-		_ = db.MigrasiTurun(context.Background(), pool, rmekapuas.Assets)
+		if err := db.MigrasiTurun(context.Background(), pool, rmekapuas.Assets); err != nil {
+			t.Errorf("migrasi turun: %v", err)
+		}
 	})
 
 	kunci := kunciUji(t)

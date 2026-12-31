@@ -5,6 +5,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/config"
 )
 
 func lajuUji(maks, kapasitas int, jam *time.Time) *pembatasLaju {
@@ -127,5 +129,41 @@ func TestPembatasLajuSerentak(t *testing.T) {
 	}
 	if n := p.ukuran(); n > 51 {
 		t.Errorf("tabel melebihi kapasitas+1: %d", n)
+	}
+}
+
+// Pemasangan limiter pada Handler: kegagalan verifikasi memakai jendela tetap 15 menit dengan batas 30; login prototipe
+// memakai jendela bergeser dengan batas 5 (kredensial).
+func TestLimiterHandlerTerpasangSesuaiRancangan(t *testing.T) {
+	h := New(config.Config{}, nil, nil, nil)
+	jam := time.Date(2027, 1, 4, 8, 0, 0, 0, time.UTC)
+	h.gagalVerif.AturJam(func() time.Time { return jam })
+	h.lim.AturJam(func() time.Time { return jam })
+
+	// Satu kegagalan tiap 4 menit selama 3 jam: jendela tetap tidak pernah menampung lebih dari 4 kegagalan.
+	for i := 0; i < 45; i++ {
+		h.gagalVerif.Gagal("203.0.113.5")
+		if h.gagalVerif.Terblokir("203.0.113.5") {
+			t.Fatalf("kegagalan jarang (1 per 4 menit) memblokir pada ke-%d: jendela tidak tetap", i+1)
+		}
+		jam = jam.Add(4 * time.Minute)
+	}
+	// 30 kegagalan cepat memblokir tepat pada yang ke-30.
+	for i := 0; i < 29; i++ {
+		h.gagalVerif.Gagal("203.0.113.6")
+	}
+	if h.gagalVerif.Terblokir("203.0.113.6") {
+		t.Fatal("29 kegagalan tidak boleh memblokir")
+	}
+	h.gagalVerif.Gagal("203.0.113.6")
+	if !h.gagalVerif.Terblokir("203.0.113.6") {
+		t.Fatal("kegagalan ke-30 harus memblokir")
+	}
+	// Login prototipe: 5 kegagalan memblokir.
+	for i := 0; i < 5; i++ {
+		h.lim.Gagal("203.0.113.7")
+	}
+	if !h.lim.Terblokir("203.0.113.7") {
+		t.Error("login prototipe harus terblokir setelah 5 kegagalan")
 	}
 }

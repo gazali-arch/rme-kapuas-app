@@ -46,6 +46,17 @@ func TestIPKlien(t *testing.T) {
 	}
 }
 
+// X-Forwarded-For yang tampil sebagai beberapa baris header: yang dipakai entri terakhir pada baris terakhir (yang
+// ditambahkan proxy); baris awal buatan klien diabaikan.
+func TestIPKlienBeberapaBarisHeader(t *testing.T) {
+	r := permintaan("172.18.0.3:40000", "")
+	r.Header.Add("X-Forwarded-For", "198.51.100.77")
+	r.Header.Add("X-Forwarded-For", "10.0.0.1, 203.0.113.9")
+	if got := IPKlien(r, true); got != "203.0.113.9" {
+		t.Errorf("IPKlien = %q, want 203.0.113.9 (entri terakhir baris terakhir)", got)
+	}
+}
+
 // Dua klien berbeda di belakang proxy yang sama tidak berbagi kunci, dan satu klien tidak dapat meminjam alamat klien lain
 // dengan menulis header.
 func TestIPKlienKlienBerbedaKunciBerbeda(t *testing.T) {

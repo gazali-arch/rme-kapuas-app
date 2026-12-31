@@ -64,7 +64,7 @@ Migrasi 00068 menambah tiga jenis pada CHECK `percobaan_gagal`; tabel, fungsi pe
 |---|---|---|---|
 | `totp_pakai` | ID akun + kode 6 digit | 2 menit | klaim kode TOTP sekali pakai |
 | `demo_ip` | IP klien | 15 menit, 5 gagal | login portal prototipe |
-| `verifikasi_gagal` | IP klien | 15 menit, 30 gagal | kode tidak ditemukan dan PIN salah pada verifikasi QR |
+| `verifikasi_gagal` | IP klien | 15 menit tetap, 30 gagal | kode tidak ditemukan dan PIN salah pada verifikasi QR |
 
 **Klaim kode TOTP (`TOTP.klaimKode`).** Menggantikan `TOTP.terpakai` yang menyimpan satu kode terakhir per akun dan punya
 celah balapan (baca, validasi, lalu tulis, tanpa kunci di antaranya). Klaim = `Catat` (UPSERT satu baris, atomik):
@@ -94,7 +94,11 @@ paling kanan menjadi alamat proxy itu: tambahkan jumlah lompatan tepercaya sebel
 **Verifikasi QR publik (`/public/verify-qr/{kode}` GET dan POST, `/public/cek-qr`).**
 
 - *Tingkat 1, ketat, PostgreSQL* (`verifikasi_gagal`): kode tidak ditemukan (termasuk panjang salah) dan PIN salah, 30 per
-  15 menit per alamat; setelah itu 429 + `Retry-After: 900` untuk semua pemeriksaan dari alamat itu. Dokumen yang ditemukan
+  jendela tetap 15 menit per alamat (`Limiter.JendelaTetap`: jendela dihitung dari kegagalan pertama dan tidak diperpanjang
+  kegagalan berikutnya, tidak seperti pembatas kredensial yang jendelanya bergeser); setelah itu 429 + `Retry-After` sisa
+  jendela (paling lama 900 detik) untuk semua pemeriksaan dari alamat itu. Pembatas bergeser tidak dipakai karena kegagalan
+  jarang (mis. satu salah ketik tiap beberapa menit dari banyak pengguna di balik satu NAT atau CGNAT seluler) akan
+  menumpuk tanpa batas waktu dan akhirnya mengunci alamat bersama. Dokumen yang ditemukan
   tidak mengurangi jatah, sehingga instansi yang berbagi satu alamat publik (NAT kantor, Puskesmas, BPJS, Inspektorat)
   terkena hanya bila banyak kode salah dalam 15 menit. Batas 5 PIN salah per dokumen tetap berlaku. Gangguan registri
   (503) tidak dihitung. Galat membaca penyimpan tidak memblokir (`Limiter.BukaBilaGalat`): layanan verifikasinya sendiri
@@ -104,12 +108,34 @@ paling kanan menjadi alamat proxy itu: tambahkan jumlah lompatan tepercaya sebel
   detik), alamat baru memakai satu bucket bersama `__overflow__` dengan batas yang sama, jadi banjir alamat tetap terkendali
   tanpa menambah memori. Sengaja di memori (pengecualian dari aturan "tanpa store in-memory baru", disetujui pemilik):
   mengendalikan beban, bukan kebenaran data; menulis ke PostgreSQL pada tiap permintaan anonim justru membuka jalan banjir.
-  Hilang saat restart (hanya mereset kuota) dan per instance.
+  Hilang saat restart (hanya mereset kuota) dan per instance. Efek samping yang perlu diketahui: pihak yang menguasai blok
+  IPv6 besar (mis. /48 = 65 ribu blok /64) dapat mengisi tabel dalam satu menit; sesudahnya alamat baru (pengguna sah yang
+  belum pernah terlihat dalam menit itu) berbagi satu jatah 300 akses per menit, jadi sebagian tertolak dengan 429 selama
+  serangan. Alamat yang sudah dilacak tidak terpengaruh. Pencegahan banjir sebenarnya ada di tepi jaringan (Caddy atau
+  penyedia), di luar cakupan ini.
+  Pengecualian aturan "tanpa store in-memory baru" dicatat di `AGENTS.md` §1.
 - Jawaban 429 tidak mengungkap ada tidaknya dokumen. Potongan HTMX `/public/cek-qr` tetap 200 agar htmx menukar isinya
   (pesan + `Retry-After`).
 - Tabel `percobaan_gagal` tumbuh hanya oleh kegagalan (satu baris per alamat yang pernah salah), dibersihkan 24 jam setelah
   jendelanya lewat, hingga 100 ribu baris per jam. Pemindai dengan jutaan alamat berbeda tetap perlu penanganan di tepi
   (Caddy atau penyedia jaringan), di luar cakupan ini.
+
+**Batas dan catatan lain (hasil tinjauan).**
+
+- `Gagal` pada `VerifikasiTOTP` dicatat sebelum kode diperiksa (agar permintaan serentak tidak melewati batas), jadi kode yang
+  dipakai ulang dan gangguan klaim (`ErrTOTPSementara`) ikut memakai satu jatah dari 5.
+- `KonfirmasiDaftarTOTP` mengklaim kode sebelum `SimpanTOTP`; bila penyimpanan gagal, kode itu hangus dan pengguna menunggu
+  kode berikutnya (klaim lebih dulu mencegah dua konfirmasi serentak saling menimpa kode pemulihan).
+- Klaim memakai jam aplikasi (`sampai` dihitung proses yang menulis): selisih jam antar instance di atas sekitar 30 detik
+  melemahkan jendela 2 menit. Jalankan NTP; aplikasi saat ini satu instance.
+- Mengelompokkan IPv6 per /64 mengubah kunci pembatas login: hitungan yang sedang berjalan hilang saat deploy, dan satu /64
+  berbagi satu jatah.
+- Tiap permintaan verifikasi membaca PostgreSQL (registri dan pembatas) dan tiap kegagalan menulis; tingkat 2 membatasi laju
+  per alamat tetapi banjir dari banyak alamat tetap membebani database. Pencegahan di tepi jaringan.
+- Peringatan konfigurasi proxy hanya muncul bila `X-Forwarded-For` kosong atau tidak valid; kasus semua klien tampil sebagai
+  satu alamat valid (mis. proxy userland Docker yang menimpa alamat asal) tidak terdeteksi.
+- Sapuan memori `Limiter` baru berjalan di atas 50 ribu entri; saat PostgreSQL mati, kegagalan jatuh ke peta memori yang dapat
+  tumbuh oleh banyak alamat /64.
 
 **Login prototipe.** Cabang demo `loginSubmit` (`demo/demo`, "simulasi prototipe") hanya terjangkau bila `auth.Service`
 tidak terpasang; server produksi selalu memasangnya, jadi cabang itu sebenarnya tak terjangkau di produksi. Meski begitu

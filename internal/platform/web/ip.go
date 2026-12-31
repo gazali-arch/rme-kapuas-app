@@ -25,8 +25,9 @@ var peringatanProxyKosong sync.Once
 // mendapat seluruh /64, jadi berganti alamat di dalamnya tidak menghindari batas).
 func IPKlien(r *http.Request, percayaProxy bool) string {
 	if percayaProxy {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			bagian := strings.Split(xff, ",")
+		// Header bisa tampil sebagai beberapa baris; proxy menambahkan alamat peer di akhir baris terakhir.
+		if baris := r.Header.Values("X-Forwarded-For"); len(baris) > 0 {
+			bagian := strings.Split(baris[len(baris)-1], ",")
 			if ip, err := netip.ParseAddr(strings.TrimSpace(bagian[len(bagian)-1])); err == nil {
 				return normalIP(ip)
 			}

@@ -202,8 +202,10 @@ func TestBatasVerifikasiKodeTidakDitemukanMemblokirAlamat(t *testing.T) {
 		}
 	}
 	rec := l.kirim("GET", "/public/verify-qr/"+kodeAcak(99), proxy, "203.0.113.5", nil)
-	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") != "900" || !strings.Contains(rec.Body.String(), "Terlalu banyak pemeriksaan") {
-		t.Fatalf("setelah 30 kegagalan = %d Retry-After %q: %.200s", rec.Code, rec.Header().Get("Retry-After"), rec.Body.String())
+	var tunggu1 int
+	_, errTunggu := fmt.Sscanf(rec.Header().Get("Retry-After"), "%d", &tunggu1)
+	if rec.Code != http.StatusTooManyRequests || errTunggu != nil || tunggu1 < 800 || tunggu1 > 900 || !strings.Contains(rec.Body.String(), "Terlalu banyak pemeriksaan") {
+		t.Fatalf("setelah 30 kegagalan = %d Retry-After %q (want 800..900 detik sampai jendela tetap berakhir): %.200s", rec.Code, rec.Header().Get("Retry-After"), rec.Body.String())
 	}
 	if strings.Contains(rec.Body.String(), "tidak ditemukan") || strings.Contains(rec.Body.String(), "Dokumen sah") {
 		t.Error("jawaban 429 tidak boleh mengungkap ada tidaknya dokumen")
@@ -373,6 +375,33 @@ func TestLoginPrototipeTidakAdaDiProduksi(t *testing.T) {
 			}
 			if strings.Contains(login.Body.String(), "/demo/") {
 				t.Error("jawaban login memuat tujuan /demo/ di produksi")
+			}
+		})
+	}
+}
+
+// Setiap pintu pemeriksaan menghitung kode yang tidak ditemukan: cek cepat dan POST PIN pada kode asing sama dengan GET.
+func TestBatasVerifikasiSemuaPintuMenghitungKegagalan(t *testing.T) {
+	pintu := map[string]func(l *lingkunganUji, i int, remote string){
+		"cek cepat": func(l *lingkunganUji, i int, remote string) {
+			l.kirim("GET", "/public/cek-qr?kode="+kodeAcak(i), remote, "", nil)
+		},
+		"POST PIN": func(l *lingkunganUji, i int, remote string) {
+			l.kirim("POST", "/public/verify-qr/"+kodeAcak(i), remote, "", url.Values{"pin": {"0000"}})
+		},
+	}
+	for nama, kirimGagal := range pintu {
+		t.Run(nama, func(t *testing.T) {
+			l := bangunLingkungan(t, config.Config{}, nil)
+			kode, _ := l.daftarkan(t, "KW/MANTANGAI/2026/12/0005")
+			for i := 0; i < 30; i++ {
+				kirimGagal(l, i, "203.0.113.5:51000")
+			}
+			if rec := l.kirim("GET", "/public/verify-qr/"+kode, "203.0.113.5:51000", "", nil); rec.Code != http.StatusTooManyRequests {
+				t.Errorf("setelah 30 kegagalan lewat %s = %d, want 429", nama, rec.Code)
+			}
+			if rec := l.kirim("GET", "/public/verify-qr/"+kode, "203.0.113.6:51000", "", nil); rec.Code != http.StatusOK {
+				t.Errorf("alamat lain = %d, want 200", rec.Code)
 			}
 		})
 	}

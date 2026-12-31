@@ -105,6 +105,9 @@ func New(cfg config.Config, r *web.Renderer, w *Wilayah, pkm []*Puskesmas) *Hand
 		laju:       newPembatasLaju(batasAksesPerMenit, time.Minute, kapasitasKunciLaju)}
 	// Layanan verifikasi sendiri gagal-tertutup (503) bila PostgreSQL bermasalah; pembatas tidak menambah 429 yang menyesatkan.
 	h.gagalVerif.BukaBilaGalat()
+	// Jendela tetap (30 kegagalan sejak kegagalan pertama): kegagalan jarang dari banyak pengguna di balik satu NAT tidak
+	// menumpuk tanpa batas waktu.
+	h.gagalVerif.JendelaTetap()
 	h.demo.user, h.demo.pass = "demo", "demo"
 	return h
 }
@@ -582,8 +585,8 @@ func (h *Handler) periksaBatas(ip string) (tunggu int, blokir bool) {
 	if ok, t := h.laju.Izinkan(ip); !ok {
 		return t, true
 	}
-	if h.gagalVerif.Terblokir(ip) {
-		return int(jendelaVerifikasiGagal / time.Second), true
+	if blokir, sampai := h.gagalVerif.TerblokirSampai(ip); blokir {
+		return max(int((time.Until(sampai)+time.Second-1)/time.Second), 1), true
 	}
 	return 0, false
 }

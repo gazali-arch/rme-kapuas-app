@@ -11,3 +11,7 @@ b346257cd7d806826df5b37935f5675643cb137b:internal/platform/auth/kodepasang_test.
 b346257cd7d806826df5b37935f5675643cb137b:internal/platform/auth/kodepasang_test.go:generic-api-key:370
 b346257cd7d806826df5b37935f5675643cb137b:internal/platform/auth/kodepasang_test.go:generic-api-key:383
 b346257cd7d806826df5b37935f5675643cb137b:internal/platform/auth/kodepasang_test.go:generic-api-key:395
+# Temuan palsu yang sudah diperiksa: kata sandi akun uji palsu pada tes klaim TOTP (bukan akun sungguhan), bukan rahasia.
+# Hanya sidik jari ini yang dikecualikan; baris sudah diganti konstanta bernama di commit berikutnya.
+71e184dbee55d14677108a9cc15b3d61478e1318:internal/platform/auth/klaim_totp_test.go:generic-api-key:194
+71e184dbee55d14677108a9cc15b3d61478e1318:internal/platform/auth/klaim_totp_test.go:generic-api-key:301

@@ -19,6 +19,45 @@ func TestMasaKlaimKodeLebihPanjangDariMasaBerlakuKode(t *testing.T) {
 	}
 }
 
+// Rentang waktu sebenarnya yang diterima pustaka untuk satu kode (bukan angka yang diasumsikan): pemakaian ulang kode dapat
+// terjadi sepanjang rentang itu, jadi masaKlaimKode harus lebih panjang darinya.
+func TestMasaKlaimKodeMenutupiRentangDiterimaPustaka(t *testing.T) {
+	rahasia := "JBSWY3DPEHPK3PXP"
+	t0 := time.Date(2027, 1, 4, 8, 0, 0, 0, time.UTC) // awal sebuah periode 30 detik
+	kode, err := totp.GenerateCode(rahasia, t0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opsi := totp.ValidateOpts{Period: 30, Skew: 1, Digits: 6}
+	var pertama, terakhir time.Duration
+	ada := false
+	for d := -3 * time.Minute; d <= 3*time.Minute; d += time.Second {
+		if ok, _ := totp.ValidateCustom(kode, rahasia, t0.Add(d), opsi); ok {
+			if !ada {
+				pertama, ada = d, true
+			}
+			terakhir = d
+		}
+	}
+	if !ada {
+		t.Fatal("kode tidak pernah diterima; tes rusak")
+	}
+	rentang := terakhir - pertama + time.Second
+	if masaKlaimKode < rentang {
+		t.Errorf("masaKlaimKode %v lebih pendek dari rentang kode diterima pustaka %v", masaKlaimKode, rentang)
+	}
+	if rentang < 85*time.Second || rentang > 95*time.Second {
+		t.Errorf("rentang diterima pustaka = %v, want sekitar 90 detik (periode 30 detik, toleransi 1)", rentang)
+	}
+}
+
+// Kata sandi akun uji palsu pada tes unit (bukan rahasia; tidak dipakai di server mana pun).
+const (
+	sandiKlaimK = "sandi-k-12345"
+	sandiKlaimC = "sandi-c-12345"
+	sandiKlaimD = "sandi-d-12345"
+)
+
 func totpDenganJam(t *testing.T, simpan PenyimpanPercobaan, jam *time.Time) *TOTP {
 	t.Helper()
 	tt := NewTOTP(kunciUji(t), "uji")
@@ -191,7 +230,7 @@ func TestVerifikasiTOTPPakaiUlangPemasanganDanPemulihan(t *testing.T) {
 	svc.Audit = func(_ audit.Pelaku, aksi, target string) { jejak = append(jejak, aksi+"|"+target) }
 	oleh := audit.Sebagai("kapus")
 
-	sess, err := svc.Masuk(Permintaan{Username: "kapus.k", Password: "sandi-k-12345", IP: "1.1.1.1"})
+	sess, err := svc.Masuk(Permintaan{Username: "kapus.k", Password: sandiKlaimK, IP: "1.1.1.1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +243,7 @@ func TestVerifikasiTOTPPakaiUlangPemasanganDanPemulihan(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sess2 := masukKodeUntuk(t, svc, "kapus.k", "sandi-k-12345")
+	sess2 := masukKodeUntuk(t, svc, "kapus.k", sandiKlaimK)
 	if err := svc.VerifikasiTOTP(sess2, oleh, kode); !errors.Is(err, ErrKodeTOTP) {
 		t.Fatalf("kode yang dipakai untuk memasang dipakai lagi untuk login = %v, want ErrKodeTOTP", err)
 	}
@@ -216,7 +255,7 @@ func TestVerifikasiTOTPPakaiUlangPemasanganDanPemulihan(t *testing.T) {
 	if err := svc.VerifikasiTOTP(sess2, oleh, baru); err != nil {
 		t.Fatalf("kode baru: %v", err)
 	}
-	sess3 := masukKodeUntuk(t, svc, "kapus.k", "sandi-k-12345")
+	sess3 := masukKodeUntuk(t, svc, "kapus.k", sandiKlaimK)
 	if err := svc.VerifikasiTOTP(sess3, oleh, baru); !errors.Is(err, ErrKodeTOTP) {
 		t.Fatalf("kode baru dipakai ulang = %v, want ErrKodeTOTP", err)
 	}
@@ -237,7 +276,7 @@ func TestVerifikasiTOTPPakaiUlangPemasanganDanPemulihan(t *testing.T) {
 	simpan.mu.Lock()
 	simpan.galatTulis = errors.New("tulis gagal")
 	simpan.mu.Unlock()
-	sess4 := masukKodeUntuk(t, svc, "kapus.k", "sandi-k-12345")
+	sess4 := masukKodeUntuk(t, svc, "kapus.k", sandiKlaimK)
 	if err := svc.VerifikasiTOTP(sess4, oleh, pulih[0]); err != nil {
 		t.Errorf("kode pemulihan saat penyimpan klaim rusak = %v, want diterima", err)
 	}
@@ -298,7 +337,7 @@ func TestCalonTOTPKedaluwarsaDibuang(t *testing.T) {
 	svc.TOTP = totpDenganJam(t, nil, &jam)
 	oleh := audit.Sebagai("kapus")
 
-	sc, err := svc.Masuk(Permintaan{Username: "kapus.c", Password: "sandi-c-12345", IP: "1.1.1.1"})
+	sc, err := svc.Masuk(Permintaan{Username: "kapus.c", Password: sandiKlaimC, IP: "1.1.1.1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -311,7 +350,7 @@ func TestCalonTOTPKedaluwarsaDibuang(t *testing.T) {
 		t.Error("memuat ulang dalam umur calon tidak boleh mengganti rahasia")
 	}
 	jam = jam.Add(masaCalonTOTP) // sudah lewat umur sejak dibuat (memuat ulang tidak memperpanjang)
-	sd, err := svc.Masuk(Permintaan{Username: "kapus.d", Password: "sandi-d-12345", IP: "1.1.1.1"})
+	sd, err := svc.Masuk(Permintaan{Username: "kapus.d", Password: sandiKlaimD, IP: "1.1.1.1"})
 	if err != nil {
 		t.Fatal(err)
 	}
