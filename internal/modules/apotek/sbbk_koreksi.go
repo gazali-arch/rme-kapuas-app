@@ -83,6 +83,20 @@ func (s *Store) SBBKKoreksiBySBBK(nomorSBBK string) (SBBKKoreksi, bool) {
 	return salinSBBKKoreksi(x), true
 }
 
+// ErrRegistriSBBK: koreksi ditolak karena registri verifikasi QR tidak dapat diperbarui. Aman diulang.
+var ErrRegistriSBBK = errors.New("SBBK belum dikoreksi karena registri verifikasi QR tidak dapat diperbarui; coba lagi")
+
+// PemberitahuSBBKDikoreksi menandai QR SBBK DIBATALKAN di registri verifikasi, dipanggil sebelum koreksi disimpan dan di
+// bawah kunci Store (hanya boleh menyentuh registri, bukan Store ini).
+type PemberitahuSBBKDikoreksi func(ctx context.Context, nomorSBBK, unitAsal string, waktu time.Time) error
+
+// SetSBBKDikoreksi memasang PemberitahuSBBKDikoreksi. Dipanggil sekali saat server mulai.
+func (s *Store) SetSBBKDikoreksi(f PemberitahuSBBKDikoreksi) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.sbbkDikoreksi = f
+}
+
 // SBBKKoreksiDiMemori mengecek apakah satu SBBK sudah dikoreksi dari cache memori (tanpa memicu kueri DB N+1 pada daftar).
 func (s *Store) SBBKKoreksiDiMemori(nomorSBBK string) bool {
 	if nomorSBBK == "" {
@@ -160,6 +174,19 @@ func (s *Store) KoreksiSBBK(ctx context.Context, nomorSBBK, alasan, olehNama str
 		Oleh:      olehNama,
 		Waktu:     now,
 		Item:      append([]ItemSBBK(nil), sb.Item...),
+	}
+
+	// Registri QR ditandai lebih dulu, sebelum koreksi disimpan: bila registri gagal, koreksi ditolak (gagal-tertutup)
+	// sehingga SBBK yang dibatalkan tidak pernah terverifikasi sebagai sah. Bila penyimpanan sesudahnya gagal, registri
+	// sudah DIBATALKAN dan koreksi diulang oleh petugas (UbahStatus idempoten).
+	if s.sbbkDikoreksi != nil {
+		cx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		err := s.sbbkDikoreksi(cx, sb.Nomor, sb.Asal, now)
+		cancel()
+		if err != nil {
+			log.Printf("registri QR: SBBK %s tidak dapat ditandai dikoreksi: %v", sb.Nomor, err)
+			return SBBKKoreksi{}, ErrRegistriSBBK
+		}
 	}
 
 	asalIDs := make([]int64, len(kor.Item))

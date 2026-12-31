@@ -67,6 +67,26 @@ type DistribusiObat struct {
 	DiterimaAt   *time.Time
 }
 
+type DokumenTerbit struct {
+	Kode           string
+	Jenis          string
+	Nomor          string
+	FacilityID     string
+	Judul          string
+	Faskes         string
+	TerbitAt       time.Time
+	NamaSamar      string
+	Ditandatangani bool
+	Penandatangan  string
+	Peran          string
+	Waktu          *time.Time
+	SidikSah       bool
+	KunciVersi     int16
+	Status         string
+	StatusAt       *time.Time
+	AlasanStatus   string
+}
+
 type Encounter struct {
 	ID                  string
 	VisitedAt           time.Time

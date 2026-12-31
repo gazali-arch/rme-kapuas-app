@@ -1,8 +1,10 @@
 package dokumen
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"log"
 	"strconv"
 	"sync"
 	"time"
@@ -32,12 +34,20 @@ type Info struct {
 	Ditandatangani, SidikSah   bool
 	NamaSamar                  string
 	Rincian                    []Pasangan // hanya setelah PIN cocok
+	// Status adalah StatusSah, StatusDibatalkan, atau StatusDiganti. Kosong dibaca StatusSah (dokumen dari jalur memori).
+	Status string
 }
+
+// Berlaku benar bila dokumen tidak dibatalkan atau diganti.
+func (i Info) Berlaku() bool { return i.Status == "" || i.Status == StatusSah }
 
 // Galat verifikasi yang aman ditampilkan.
 var (
 	ErrPIN       = errors.New("PIN tidak sesuai")
 	ErrTerblokir = errors.New("terlalu banyak percobaan PIN; coba lagi 15 menit lagi")
+	// ErrRincianLuarJendela: PIN cocok, tetapi dokumen sudah di luar jendela memori sehingga rinciannya belum bisa dibaca
+	// dari tabel sumber (PR lanjutan). Pesannya aman ditampilkan ke publik.
+	ErrRincianLuarJendela = errors.New("rincian tidak tersedia daring, hubungi Puskesmas penerbit")
 )
 
 const (
@@ -59,6 +69,9 @@ type Pemeriksa struct {
 	// Sakit: nil berarti Surat Keterangan Sakit tidak diverifikasi.
 	Sakit *SuratSakitStore
 	Now   func() time.Time
+	// Reg adalah registri QR permanen (PostgreSQL). Nil berarti mode tanpa database: verifikasi hanya mencocokkan
+	// dokumen di memori dan cetak tidak mendaftarkan apa pun.
+	Reg Registri
 
 	mu sync.Mutex
 	// pin membatasi percobaan PIN salah per kode verifikasi. Dibuat saat pertama dipakai; hitungannya di memori kecuali
@@ -126,60 +139,184 @@ func infoSKL(t temuanSKL, kode string) Info {
 // temuan adalah satu dokumen yang cocok dengan kode verifikasi.
 type temuan struct {
 	jenis, no string
+	unit      string // ID fasilitas penerbit
+	status    string // StatusSah atau lainnya; kosong dibaca StatusSah
+	alasan    string // alasan baku bila status bukan SAH
 	info      Info
 	rincian   func(now time.Time) []Pasangan
 }
 
-// temukan mencari dokumen dari semua jenis menurut kode verifikasi.
-func (p *Pemeriksa) temukan(kode string) (temuan, bool) {
-	if t, ok := p.cariSKL(kode); ok {
-		return temuan{jenis: JenisSKL, no: t.B.SKL.No, info: infoSKL(t, kode), rincian: func(now time.Time) []Pasangan {
-			d := DataSKL(t.R, t.B, t.Ibu, t.U, p.Inap.M, now)
-			tempat := d.Unit.Nama
-			if t.R.TitikLayanan != "" {
-				tempat = p.TempatLahir(t.R, t.U)
-			}
-			return []Pasangan{{"Nama bayi", d.NamaBayi}, {"Lahir", d.Hari + ", " + d.Tanggal + " pukul " + d.Jam + " WIB"}, {"Jenis kelamin", d.JK},
-				{"Berat lahir", d.BB}, {"Panjang badan", d.PB}, {"Tempat lahir", tempat}, {"Nama ibu", d.Ibu.Nama}, {"Nama ayah", d.Ayah.Nama}}
-		}}, true
-	}
-	if t, ok := p.cariLab(kode); ok {
-		return temuan{jenis: JenisLab, no: NomorLab(t.U, t.B), info: infoLab(t, kode), rincian: func(time.Time) []Pasangan { return p.rincianLab(t) }}, true
-	}
-	if sp, ok := p.cariLabkesda(kode); ok {
-		return temuan{jenis: JenisLabkesda, no: sp.Kode, info: p.infoLabkesda(sp, kode), rincian: func(time.Time) []Pasangan { return p.rincianLabkesda(sp) }}, true
-	}
-	if t, ok := p.cariSKS(kode); ok {
-		return temuan{jenis: JenisSKS, no: NomorSKS(t.U, t.B), info: infoSKS(t, kode), rincian: func(now time.Time) []Pasangan { return rincianSKS(t, now) }}, true
-	}
-	if b, ok := p.cariSBBK(kode); ok {
-		return temuan{jenis: JenisSBBK, no: b.Nomor, info: p.infoSBBK(b, kode), rincian: func(time.Time) []Pasangan { return p.rincianSBBK(b) }}, true
-	}
-	if t, ok := p.cariRujukan(kode); ok {
-		return temuan{jenis: JenisRujukan, no: NomorRujukan(t.U, t.B), info: infoRujukan(t, kode), rincian: func(now time.Time) []Pasangan { return rincianRujukan(t, now) }}, true
-	}
-	if t, ok := p.cariSakit(kode); ok {
-		return temuan{jenis: JenisSuratSakit, no: t.SK.Nomor, info: infoSakit(t, kode), rincian: func(time.Time) []Pasangan { return rincianSakit(t) }}, true
-	}
-	if t, ok := p.cariResume(kode); ok {
-		return temuan{jenis: JenisResume, no: NomorResume(t.U, t.B), info: infoResume(t, kode), rincian: func(time.Time) []Pasangan { return rincianResume(t) }}, true
-	}
-	if t, ok := p.cariKuitansi(kode); ok {
-		return temuan{jenis: JenisKuitansi, no: t.B.K.Bayar.NoKuitansi, info: infoKuitansi(t, kode), rincian: func(time.Time) []Pasangan { return rincianKuitansi(t) }}, true
+// urutanJenis adalah urutan pemindaian memori bila kode belum ada di registri.
+var urutanJenis = []string{JenisSKL, JenisLab, JenisLabkesda, JenisSKS, JenisSBBK, JenisRujukan, JenisSuratSakit, JenisResume, JenisKuitansi}
+
+// temukanJenis mencari dokumen satu jenis di memori menurut kode verifikasi.
+func (p *Pemeriksa) temukanJenis(jenis, kode string) (temuan, bool) {
+	switch jenis {
+	case JenisSKL:
+		if t, ok := p.cariSKL(kode); ok {
+			return temuan{jenis: JenisSKL, no: t.B.SKL.No, unit: t.U.ID, info: infoSKL(t, kode), rincian: func(now time.Time) []Pasangan {
+				d := DataSKL(t.R, t.B, t.Ibu, t.U, p.Inap.M, now)
+				tempat := d.Unit.Nama
+				if t.R.TitikLayanan != "" {
+					tempat = p.TempatLahir(t.R, t.U)
+				}
+				return []Pasangan{{"Nama bayi", d.NamaBayi}, {"Lahir", d.Hari + ", " + d.Tanggal + " pukul " + d.Jam + " WIB"}, {"Jenis kelamin", d.JK},
+					{"Berat lahir", d.BB}, {"Panjang badan", d.PB}, {"Tempat lahir", tempat}, {"Nama ibu", d.Ibu.Nama}, {"Nama ayah", d.Ayah.Nama}}
+			}}, true
+		}
+	case JenisLab:
+		if t, ok := p.cariLab(kode); ok {
+			return temuan{jenis: JenisLab, no: NomorLab(t.U, t.B), unit: t.U.ID, info: infoLab(t, kode), rincian: func(time.Time) []Pasangan { return p.rincianLab(t) }}, true
+		}
+	case JenisLabkesda:
+		if sp, ok := p.cariLabkesda(kode); ok {
+			return temuan{jenis: JenisLabkesda, no: sp.Kode, unit: unitLabkesda, info: p.infoLabkesda(sp, kode), rincian: func(time.Time) []Pasangan { return p.rincianLabkesda(sp) }}, true
+		}
+	case JenisSKS:
+		if t, ok := p.cariSKS(kode); ok {
+			return temuan{jenis: JenisSKS, no: NomorSKS(t.U, t.B), unit: t.U.ID, info: infoSKS(t, kode), rincian: func(now time.Time) []Pasangan { return rincianSKS(t, now) }}, true
+		}
+	case JenisSBBK:
+		if b, ok := p.cariSBBK(kode); ok {
+			return temuan{jenis: JenisSBBK, no: b.Nomor, unit: b.Asal, info: p.infoSBBK(b, kode), rincian: func(time.Time) []Pasangan { return p.rincianSBBK(b) }}.denganStatus(p.statusSBBK(b.Nomor)), true
+		}
+	case JenisRujukan:
+		if t, ok := p.cariRujukan(kode); ok {
+			return temuan{jenis: JenisRujukan, no: NomorRujukan(t.U, t.B), unit: t.U.ID, info: infoRujukan(t, kode), rincian: func(now time.Time) []Pasangan { return rincianRujukan(t, now) }}, true
+		}
+	case JenisSuratSakit:
+		if t, ok := p.cariSakit(kode); ok {
+			return temuan{jenis: JenisSuratSakit, no: t.SK.Nomor, unit: t.U.ID, info: infoSakit(t, kode), rincian: func(time.Time) []Pasangan { return rincianSakit(t) }}, true
+		}
+	case JenisResume:
+		if t, ok := p.cariResume(kode); ok {
+			return temuan{jenis: JenisResume, no: NomorResume(t.U, t.B), unit: t.U.ID, info: infoResume(t, kode), rincian: func(time.Time) []Pasangan { return rincianResume(t) }}, true
+		}
+	case JenisKuitansi:
+		if t, ok := p.cariKuitansi(kode); ok {
+			return temuan{jenis: JenisKuitansi, no: t.B.K.Bayar.NoKuitansi, unit: t.U.ID, info: infoKuitansi(t, kode), rincian: func(time.Time) []Pasangan { return rincianKuitansi(t) }}, true
+		}
 	}
 	return temuan{}, false
 }
 
-// Cari mengembalikan ringkasan publik dokumen: status, nomor, faskes, penandatangan, dan nama tersamar.
+// statusSBBK menyebut DIBATALKAN bila SBBK sudah dikoreksi (jurnal balik), beserta alasan bakunya.
+func (p *Pemeriksa) statusSBBK(nomor string) (status, alasan string) {
+	if p.Apotek != nil {
+		if _, ada := p.Apotek.SBBKKoreksiBySBBK(nomor); ada {
+			return StatusDibatalkan, AlasanSBBKDikoreksi
+		}
+	}
+	return StatusSah, ""
+}
+
+// denganStatus mengisi status dan alasan temuan.
+func (t temuan) denganStatus(status, alasan string) temuan {
+	t.status, t.alasan = status, alasan
+	return t
+}
+
+// temukan mencari dokumen menurut kode verifikasi. Dengan registri (PostgreSQL), kode dicari di registri lebih dulu:
+// satu query berindeks, termasuk dokumen di luar jendela memori. Kode yang belum terdaftar (dicetak sebelum registri
+// ada) dipindai di memori lalu didaftarkan (pengisian malas). Tanpa registri, hanya pemindaian memori.
+// Galat hanya ErrRegistri (registri tidak dapat dibaca); kode yang tidak ditemukan bukan galat.
+func (p *Pemeriksa) temukan(kode string) (temuan, bool, error) {
+	if len(kode) != 22 {
+		return temuan{}, false, nil
+	}
+	if p.Reg == nil {
+		t, ok := p.pindaiMemori(kode)
+		return t, ok, nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), batasRegistri)
+	defer cancel()
+	rg, ada, err := p.Reg.CariKode(ctx, kode)
+	if err != nil {
+		log.Printf("registri QR: %v", err)
+		return temuan{}, false, ErrRegistri
+	}
+	if !ada {
+		t, ok := p.pindaiMemori(kode)
+		if ok {
+			p.isiMalas(t)
+		}
+		return t, ok, nil
+	}
+	// Terdaftar: pindai hanya jenisnya. Dokumen yang masih di memori memakai isi hidup (sidik dihitung ulang, rincian
+	// tersedia); status dibatalkan atau diganti dari registri tetap berlaku.
+	if t, ok := p.temukanJenis(rg.Jenis, kode); ok {
+		if rg.Status != StatusSah {
+			t.status, t.alasan = rg.Status, rg.Alasan
+		}
+		return t, true, nil
+	}
+	in := rg.Info
+	in.Kode = kode
+	return temuan{jenis: rg.Jenis, no: in.Nomor, unit: rg.Unit, status: rg.Status, info: in}, true, nil
+}
+
+func (p *Pemeriksa) pindaiMemori(kode string) (temuan, bool) {
+	for _, j := range urutanJenis {
+		if t, ok := p.temukanJenis(j, kode); ok {
+			return t, true
+		}
+	}
+	return temuan{}, false
+}
+
+// batasRegistri membatasi satu pembacaan atau penulisan registri.
+const batasRegistri = 5 * time.Second
+
+// isiMalas mendaftarkan dokumen yang ditemukan lewat pemindaian memori. Kegagalan hanya dicatat: verifikasi tetap
+// dijawab dari memori.
+func (p *Pemeriksa) isiMalas(t temuan) {
+	ctx, cancel := context.WithTimeout(context.Background(), batasRegistri)
+	defer cancel()
+	if err := p.Reg.Daftarkan(ctx, t.ringkasan(), p.Now()); err != nil {
+		log.Printf("registri QR: pengisian malas %s %s: %v", t.jenis, t.no, err)
+	}
+}
+
+// ringkasan menyusun baris registri dari temuan. Status memori (kosong) dibaca SAH.
+func (t temuan) ringkasan() Ringkasan {
+	in := t.info
+	in.Rincian, in.Status = nil, ""
+	return Ringkasan{Jenis: t.jenis, Unit: t.unit, Status: t.status, Alasan: t.alasan, Info: in}
+}
+
+// Periksa mengembalikan ringkasan publik dokumen: status, nomor, faskes, penandatangan, dan nama tersamar. Galat hanya
+// ErrRegistri (registri tidak dapat dibaca); kode yang tidak ditemukan mengembalikan ok false tanpa galat.
+func (p *Pemeriksa) Periksa(kode string) (Info, bool, error) {
+	t, ok, err := p.temukan(kode)
+	if err != nil || !ok {
+		return Info{}, false, err
+	}
+	in := t.info
+	in.Status = statusAtauSah(t.status)
+	return in, true, nil
+}
+
+// Cari seperti Periksa, tanpa galat: registri yang tidak terbaca dianggap tidak ditemukan. Layar publik memakai Periksa.
 func (p *Pemeriksa) Cari(kode string) (Info, bool) {
-	t, ok := p.temukan(kode)
-	return t.info, ok
+	in, ok, _ := p.Periksa(kode)
+	return in, ok
+}
+
+// statusAtauSah mengembalikan StatusSah untuk status kosong.
+func statusAtauSah(status string) string {
+	if status == "" {
+		return StatusSah
+	}
+	return status
 }
 
 // BukaRincian membuka isi dokumen bila PIN verifikasi fisik cocok. Paling banyak 5 percobaan salah per dokumen dalam
-// 15 menit.
+// 15 menit. Dokumen yang hanya ada di registri (di luar jendela memori) mengembalikan ErrRincianLuarJendela setelah PIN cocok.
 func (p *Pemeriksa) BukaRincian(kode, pin string) (Info, error) {
-	t, ok := p.temukan(kode)
+	t, ok, err := p.temukan(kode)
+	if err != nil {
+		return Info{}, err
+	}
 	if !ok {
 		return Info{}, ErrPIN
 	}
@@ -195,7 +332,11 @@ func (p *Pemeriksa) BukaRincian(kode, pin string) (Info, error) {
 		return Info{}, ErrPIN
 	}
 	lim.Reset(kode)
+	if t.rincian == nil {
+		return Info{}, ErrRincianLuarJendela
+	}
 	in := t.info
+	in.Status = statusAtauSah(t.status)
 	in.NamaSamar, in.Rincian = "", t.rincian(now)
 	return in, nil
 }

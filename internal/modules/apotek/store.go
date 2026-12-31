@@ -131,6 +131,7 @@ type Store struct {
 	sbbkKoreksi    map[string]*SBBKKoreksi // kunci: nomor SBBK asal
 	sbbkKorUrut    map[int]int
 	lplpoPengajuan map[string]*PengajuanLPLPO // kunci: unit|YYYY-MM
+	sbbkDikoreksi  PemberitahuSBBKDikoreksi   // nil di mode tanpa database; lihat SetSBBKDikoreksi
 	simpan         Penyimpan
 	nextID         int64
 	Now            func() time.Time

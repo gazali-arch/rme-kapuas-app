@@ -1,6 +1,7 @@
 {{define "layout"}}{{template "rme" .}}{{end}}
 {{define "content"}}
 <div class="no-print">{{template "loket_head" .}}</div>
+{{with .Pesan}}<p class="form-note warn no-print" role="alert">{{.}}</p>{{end}}
 <div class="tiket-wrap">
   <article class="kuitansi print-area" aria-label="Kuitansi">
     <h2>Kuitansi Retribusi</h2>

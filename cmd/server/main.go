@@ -202,6 +202,9 @@ func run() error {
 // bungkusAudit hanya diisi oleh tes untuk menyuntik kegagalan penulisan jejak. Nil di produksi.
 var bungkusAudit func(audit.Pencatat) audit.Pencatat
 
+// registriUji hanya diisi oleh tes untuk memasang registri QR palsu tanpa database. Nil di produksi.
+var registriUji dokumen.Registri
+
 // newHandler merangkai seluruh modul menjadi satu http.Handler. Dipisah dari run agar dapat diuji.
 // pool nil berarti akun contoh dan jejak aktivitas di memori.
 func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http.Handler, error) {
@@ -430,6 +433,30 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	pemDok := &dokumen.Pemeriksa{Pen: dokumen.NewPenanda(dokumen.Kunci(cfg, kunciAcak)), Lk: store, Inap: inap, Lab: labor, Rj: periksa, Apotek: farmasi, Sakit: suratSakit, Now: store.Now}
 	if percobaanPG != nil {
 		pemDok.PakaiPenyimpanPercobaan(percobaanPG) // PIN verifikasi dokumen publik: hitungan salah di PostgreSQL
+	}
+	var reg dokumen.Registri
+	if pool != nil {
+		reg = &dokumen.Postgres{Pool: pool}
+	} else if registriUji != nil {
+		reg = registriUji
+	}
+	if reg != nil {
+		// Registri QR permanen: verifikasi tidak lagi bergantung pada jendela memori; dokumen yang dibatalkan atau dikoreksi
+		// ditandai di registri. Tanpa database, Reg nil dan verifikasi hanya mencocokkan dokumen di memori.
+		pemDok.Reg = reg
+		// Alasan di registri adalah teks baku, bukan alasan bebas petugas (yang bisa memuat data pribadi).
+		store.SetKuitansiBatal(func(ctx context.Context, nomor, unitID string, waktu time.Time) error {
+			if _, err := reg.UbahStatus(ctx, dokumen.JenisKuitansi, nomor, unitID, dokumen.StatusDibatalkan, dokumen.AlasanKuitansiBatal, waktu); err != nil {
+				return fmt.Errorf("tandai kuitansi batal di registri QR: %w", err)
+			}
+			return nil
+		})
+		farmasi.SetSBBKDikoreksi(func(ctx context.Context, nomorSBBK, unitAsal string, waktu time.Time) error {
+			if _, err := reg.UbahStatus(ctx, dokumen.JenisSBBK, nomorSBBK, unitAsal, dokumen.StatusDibatalkan, dokumen.AlasanSBBKDikoreksi, waktu); err != nil {
+				return fmt.Errorf("tandai SBBK dikoreksi di registri QR: %w", err)
+			}
+			return nil
+		})
 	}
 	pub.SetDokumen(pemDok)
 	(&dokumen.Handler{Mesin: typst.Baru(rmekapuas.Assets, cfg.TypstBin, cfg.TypstMaks), Pem: pemDok, TrustProxy: cfg.TrustProxy, Kop: kopSurat, Audit: aud}).Routes(mux)

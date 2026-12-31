@@ -1,8 +1,10 @@
 package loket
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"log"
 	"sort"
 	"strings"
 	"time"
@@ -501,6 +503,18 @@ func (s *Store) BatalkanKuitansi(u Unit, id, alasan string, oleh audit.Pelaku) e
 	baru.Bayar.Dibayar = time.Time{}
 	baru.Bayar.DipungutDi, baru.Bayar.DipungutOl = "", ""
 	baru.Bayar.TanpaUsulan = ""
+	// Registri QR ditandai lebih dulu, sebelum pembatalan disimpan: bila registri gagal, pembatalan ditolak (gagal-tertutup)
+	// sehingga kuitansi yang batal tidak pernah terverifikasi sebagai sah. Bila penyimpanan sesudahnya gagal, registri
+	// sudah DIBATALKAN dan pembatalan diulang oleh kasir (UbahStatus idempoten, nol baris bukan galat).
+	if s.kuitansiBatal != nil {
+		ctx, cancel := ctxSimpan()
+		err := s.kuitansiBatal(ctx, k.Bayar.NoKuitansi, u.ID, now)
+		cancel()
+		if err != nil {
+			log.Printf("registri QR: kuitansi %s tidak dapat ditandai batal: %v", k.Bayar.NoKuitansi, err)
+			return ErrRegistriKuitansi
+		}
+	}
 	if err := s.simpanKunjungan(baru); err != nil {
 		return err
 	}
@@ -508,6 +522,20 @@ func (s *Store) BatalkanKuitansi(u Unit, id, alasan string, oleh audit.Pelaku) e
 	batal := k.Bayar.Batal[len(k.Bayar.Batal)-1]
 	s.catat(oleh, "CANCEL kuitansi", id+" "+batal.NoKuitansi)
 	return nil
+}
+
+// ErrRegistriKuitansi: pembatalan ditolak karena registri verifikasi QR tidak dapat diperbarui. Aman diulang.
+var ErrRegistriKuitansi = errors.New("kuitansi belum dibatalkan karena registri verifikasi QR tidak dapat diperbarui; coba lagi")
+
+// PemberitahuKuitansiBatal menandai QR kuitansi DIBATALKAN di registri verifikasi, dipanggil sebelum pembatalan
+// disimpan dan di bawah kunci Store (hanya boleh menyentuh registri, bukan Store ini).
+type PemberitahuKuitansiBatal func(ctx context.Context, nomor, unitID string, waktu time.Time) error
+
+// SetKuitansiBatal memasang PemberitahuKuitansiBatal. Dipanggil sekali saat server mulai.
+func (s *Store) SetKuitansiBatal(f PemberitahuKuitansiBatal) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.kuitansiBatal = f
 }
 
 // KunjunganPasien mengembalikan kunjungan hari ini milik satu pasien pada unit.

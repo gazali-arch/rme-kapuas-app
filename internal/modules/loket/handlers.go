@@ -920,6 +920,9 @@ func (h *Handler) kuitansi(w http.ResponseWriter, r *http.Request) {
 		h.notFound(w, r, "Kuitansi belum tersedia untuk kunjungan ini.")
 		return
 	}
+	if r.URL.Query().Get("pdf") == "gagal" {
+		d.Pesan = "PDF resmi belum berhasil dibuat. Coba lagi; bila tetap gagal, laporkan ke Admin."
+	}
 	h.render(w, http.StatusOK, "loket_kuitansi", d)
 }
 
