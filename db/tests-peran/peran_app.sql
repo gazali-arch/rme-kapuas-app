@@ -67,13 +67,14 @@ BEGIN
     IF NOT has_table_privilege('rme_app', 'audit_logs', 'INSERT') THEN RAISE EXCEPTION 'rme_app tidak boleh INSERT audit_logs'; END IF;
     -- Jenis baru percobaan_gagal (00068): klaim kode TOTP, login prototipe, dan verifikasi QR gagal dapat ditulis dan diperbarui
     -- aplikasi; jenis asing ditolak CHECK.
+    -- Nilai kunci_hash memakai 'e', 'f', 'g' agar tidak bertabrakan dengan pemeriksaan pembersihan di bawah (memakai 'a' dan 'b').
     INSERT INTO percobaan_gagal (jenis, kunci_hash, jumlah, sampai, diubah_at) VALUES
-        ('totp_pakai', repeat('a', 64), 1, now() + interval '2 minutes', now()),
-        ('demo_ip', repeat('b', 64), 1, now() + interval '15 minutes', now()),
-        ('verifikasi_gagal', repeat('c', 64), 1, now() + interval '15 minutes', now());
-    UPDATE percobaan_gagal SET jumlah = jumlah + 1 WHERE jenis = 'totp_pakai' AND kunci_hash = repeat('a', 64);
+        ('totp_pakai', repeat('e', 64), 1, now() + interval '2 minutes', now()),
+        ('demo_ip', repeat('f', 64), 1, now() + interval '15 minutes', now()),
+        ('verifikasi_gagal', repeat('g', 64), 1, now() + interval '15 minutes', now());
+    UPDATE percobaan_gagal SET jumlah = jumlah + 1 WHERE jenis = 'totp_pakai' AND kunci_hash = repeat('e', 64);
     BEGIN
-        INSERT INTO percobaan_gagal (jenis, kunci_hash, jumlah, sampai, diubah_at) VALUES ('jenis_asing', repeat('d', 64), 1, now(), now());
+        INSERT INTO percobaan_gagal (jenis, kunci_hash, jumlah, sampai, diubah_at) VALUES ('jenis_asing', repeat('h', 64), 1, now(), now());
         RAISE EXCEPTION 'percobaan_gagal menerima jenis asing';
     EXCEPTION WHEN check_violation THEN NULL; END;
     -- Registri QR (dokumen_terbit): aplikasi membaca, menyisipkan, dan mengubah status (UPDATE dibatasi trigger pada kolom
