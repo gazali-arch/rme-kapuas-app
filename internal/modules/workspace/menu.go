@@ -45,6 +45,7 @@ var daftarMenu = []butirMenu{
 	{grup: "loket", izin: auth.IzinLoket, ubin: Ubin{Nama: "Antrean dan pendaftaran", Ikon: "list-ordered", Href: "/rme/loket", Ringkas: "Daftar dan panggil pasien"}},
 	{grup: "loket", izin: auth.IzinLoket, ubin: Ubin{Nama: "Master pasien", Ikon: "users", Href: "/rme/loket/pasien", Ringkas: "Cari dan daftarkan pasien"}},
 	{grup: "loket", izin: auth.IzinKasir, ubin: Ubin{Nama: "Kasir", Ikon: "receipt", Href: "/rme/loket/kasir", Ringkas: "Retribusi dan kuitansi"}},
+	{grup: "loket", izin: auth.IzinKasir, ubin: Ubin{Nama: "Kasir rawat inap", Ikon: "hospital", Href: "/rme/loket/kasir/ranap", Ringkas: "Tagihan pasien pulang rawat inap"}},
 
 	{grup: "pelayanan", izin: auth.IzinAntreanPoli, ubin: Ubin{Nama: "Rawat jalan", Ikon: "stethoscope", Href: "/rme/poli", Ringkas: "Poli umum, gigi, KIA, dan lainnya"}},
 	{grup: "pelayanan", izin: auth.IzinPustu, ubin: Ubin{Nama: "Pustu / UPKDK", Ikon: "house", Href: "/rme/pustu", Ringkas: "Layanan di titik layanan desa"}},

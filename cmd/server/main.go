@@ -45,6 +45,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/sinkron"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/tagihan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/workspace"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
@@ -500,6 +501,32 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		}
 	}
 	sinkron.New(cfg, rend, store, antrean).Routes(mux)
+	// Tagihan rawat inap di Kasir: PostgreSQL bila ada database. Penyimpan memori hanya saat pool nil, yaitu staging/uji
+	// lokal tanpa DATABASE_URL (pengecualian tercatat di AGENTS.md). Produksi tanpa DATABASE_URL tidak pernah sampai ke sini:
+	// config.Validasi menolak start.
+	aturanTagihan, err := tagihan.MuatAturan(rmekapuas.Assets, store.Tarif)
+	if err != nil {
+		return nil, fmt.Errorf("aturan tagihan rawat inap: %w", err)
+	}
+	var repoTagihan tagihan.Repositori = tagihan.NewMemori()
+	if pool != nil {
+		repoTagihan = &tagihan.Postgres{Pool: pool}
+	}
+	layananTagihan := tagihan.NewLayanan(repoTagihan, inap, store, aturanTagihan)
+	tagihan.NewHandler(cfg, rend, layananTagihan).Routes(mux)
+	// Tagihan dibuka saat pasien dipulangkan agar penjamin dibekukan pada saat itu; bila gagal, Kasir membukanya kemudian
+	// (idempoten). Pemulangan klinis tidak pernah diblokir tagihan.
+	pulangSebelumnya := inap.SetelahPulang
+	inap.SetelahPulang = func(x ranap.Rawat) {
+		if pulangSebelumnya != nil {
+			pulangSebelumnya(x)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if _, err := layananTagihan.Buka(ctx, x.Unit, x.ID, audit.Sebagai("sistem")); err != nil {
+			log.Printf("buka tagihan rawat inap %s: %v", x.ID, err)
+		}
+	}
 	rh := ranap.New(cfg, rend, inap)
 	rh.PIN = authSvc // verifikasi instruksi lisan dan resume pulang dengan PIN tanda tangan
 	rh.Routes(mux)

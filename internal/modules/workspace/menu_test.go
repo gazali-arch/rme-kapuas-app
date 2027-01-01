@@ -122,3 +122,16 @@ func TestMenuAtasPustuTerpisah(t *testing.T) {
 		t.Error("dokter tidak boleh melihat ubin Pustu")
 	}
 }
+
+// Kasir rawat inap hanya untuk peran dengan izin kasir; peran klinis, apotek, dan GFK tidak melihat ubinnya.
+func TestMenuKasirRawatInapHanyaKasir(t *testing.T) {
+	const href = "/rme/loket/kasir/ranap"
+	if !adaUbin(MenuAtas("loket_kasir"), href) {
+		t.Error("loket_kasir harus melihat ubin Kasir rawat inap")
+	}
+	for _, peran := range []string{"dokter", "perawat", "bidan", "apoteker_unit", "kapus", "gfk", "dinkes_bidang"} {
+		if adaUbin(MenuAtas(peran), href) {
+			t.Errorf("%s tidak boleh melihat ubin Kasir rawat inap", peran)
+		}
+	}
+}
