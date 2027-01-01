@@ -1,8 +1,8 @@
-# Tagihan rawat inap di Kasir (migrasi 00069, Gelombang 2a-1)
+# Tagihan rawat inap di Kasir (migrasi 00069 dan 00070, Gelombang 2a)
 
 Kasir menagih pasien yang sudah dipulangkan secara klinis di `/rme/loket/kasir/ranap`. Pemulangan di `ranap` tidak
 diblokir tagihan; Kasir melihat daftar "Menunggu penagihan". Kuitansi PDF ber-QR (jenis `KWR`), pembatalan kuitansi, dan
-rekap kas menyusul di PR 2a-2.
+rekap kas dikerjakan di 2a-2 (bagian "Tahap 2a-2" di bawah).
 
 ## Penyimpanan
 - `tagihan_ranap`: satu baris per rawatan (`rawat_id`), tanpa DELETE/TRUNCATE. Kolom: penjamin (`UMUM`/`BPJS`), status
@@ -79,3 +79,43 @@ pembayaran ditolak dan Kasir memeriksa rincian baru.
   peringatan yang sama dengan tanggal merah.
 - Penanda `Masalah` di daftar baru mencakup kunjungan asal yang hilang; kegagalan pembukaan karena tarif atau data obat tetap
   tampil sebagai tombol "Buka tagihan" yang menampilkan galatnya.
+
+## Tahap 2a-2: kuitansi KWR, pembatalan, dan rekap kas (migrasi 00070)
+
+**Registri QR atomik.** Dokumen `KWR` (registri `dokumen_terbit`) didaftarkan saat tagihan menjadi `LUNAS` dan ditandai
+`DIBATALKAN` saat kuitansi dibatalkan, dalam satu transaksi dengan `UPDATE tagihan_ranap` (`tagihan.Postgres.Ubah`, efek
+registri dipicu perubahan status, tidak ada jalur tulis yang melewatinya). Registri gagal = pembayaran atau pembatalan gagal
+seluruhnya (503 "registri verifikasi QR tidak dapat diperbarui"), nomor kuitansi tidak hangus. Tanpa `EfekDokumen`, PostgreSQL
+menolak perubahan itu (`ErrDokumenWajib`). Baris `dokumen_terbit` hanya memuat `nama_samar` (B*** S***), nomor, judul, Puskesmas,
+"Kasir <Puskesmas>", dan waktu bayar (jam database); alasan batal hanya teks baku. Nama samar dibaca dari `loket.Store` SEBELUM
+transaksi tulis dimulai (`Layanan.efek`), supaya transaksi singkat dan tidak ada urutan kunci lintas store.
+
+**Penjaga dokumen yatim (migrasi 00070, constraint trigger deferred).** Saat COMMIT: tagihan `LUNAS` harus punya `dokumen_terbit`
+KWR `SAH` untuk nomornya, dan tidak boleh ada baris KWR `SAH` (versi cetak/kunci HMAC mana pun) untuk nomor yang ada di riwayat
+`batal`. Pembatalan memakai `UbahStatusDokumenTerbit` yang menandai SEMUA baris `(KWR, nomor, facility_id)`, jadi rotasi kunci HMAC
+tidak meninggalkan baris `SAH`. Tagihan `LUNAS` dari 2a-1 (tanpa registri) boleh dibatalkan.
+
+**Pembatalan** (`POST /rme/loket/kasir/ranap/{rid}/batal`): hanya Kasir, alasan 10-200 karakter dan konfirmasi, hanya pada hari
+pembayaran (WIB; pra-cek aplikasi dan trigger 00069 dengan jam database), versi formulir harus cocok. Kuitansi lama pindah ke riwayat
+`batal` (append-only), nomor aktif dikosongkan, rincian tetap; bayar ulang mendapat nomor baru. Jejak memakai aksi `CANCEL`.
+
+**PDF** (`GET /rme/loket/kuitansi/ranap/{rid}/pdf`, template `kuitansi_ranap.typ`): nama lengkap, no. RM, lama rawat, dan rincian
+tarif Perda; tanpa diagnosis, CPPT, atau nama obat (baris obat hanya "Obat Paket I/II/III"). Hanya untuk tagihan `LUNAS`.
+
+**Verifikasi publik.** Status KWR selalu dari registri. Rincian setelah PIN hanya untuk KWR `SAH` yang nomornya masih ada pada tagihan
+`LUNAS` (`TagihanRanapByNomor`). KWR yang dibatalkan, termasuk nomor lama yang sudah diganti nomor baru setelah bayar ulang, tetap
+tampil "dibatalkan" dan tidak membuka rincian apa pun. Tanpa registri (mode lokal), KWR lunas ditemukan lewat pemindaian memori
+(`Memori.LunasMemori`); PostgreSQL tidak pernah dipindai dari rute publik.
+
+**Rekap kas** (`loket.Store.RekapLengkap`, antarmuka `loket.SumberPenerimaan` yang dipenuhi `tagihan.Layanan`): total kas gabungan,
+tabel "Penerimaan per sumber" (Rawat jalan, Rawat inap), kolom Sumber di daftar kuitansi dan batal (juga di XLSX), dan baris informasi
+"Rawat inap ditanggung JKN" yang bukan kas dan tidak masuk total mana pun. Hanya tagihan `LUNAS` menurut waktu bayar (hari WIB) yang
+dihitung; setiap catatan batal berwaktu pada hari itu dihitung (satu tagihan dapat dibatalkan lebih dari sekali sehari); JKN dihitung
+menurut tanggal dibuka (= tanggal pulang, WIB). Bayar ulang aman: yang dihitung keadaan sekarang, jadi nomor lama hanya di daftar batal.
+Sumber rawat inap dipanggil setelah kunci `loket.Store` dilepas; bila gagal dibaca, rekap ditolak (503), tidak disajikan sebagian.
+
+**Mode lokal (`pool == nil`).** `tagihan.Memori` memakai registri tiruan/uji bila ada (`dokumen.RegistriKuitansiRanap`), atau tanpa
+registri; pembayaran, pembatalan, rekap, dan PDF tidak panik di kedua keadaan (teruji).
+
+**Migrasi 00070** hanya menambah tiga indeks parsial untuk rekap, fungsi `tagihan_ranap_ada_batal_antara` (pencarian catatan batal
+menurut waktu), dan constraint trigger penjaga; tanpa perubahan struktur tabel.

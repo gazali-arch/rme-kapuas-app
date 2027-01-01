@@ -10,6 +10,13 @@ DECLARE
                                 {"kode":"E.2","uraian":"Rawat inap","satuan":"Per Hari","tarif":75000,"qty":1,"jumlah":75000,"asal":"OTOMATIS"}]';
     n integer;
 BEGIN
+    -- TRUNCATE ditolak (dijalankan paling awal: PostgreSQL menolak TRUNCATE lebih dulu bila ada kejadian trigger tertunda,
+    -- yang muncul setelah baris pertama disisipkan karena penjaga dokumen 00070 bersifat deferred).
+    BEGIN
+        TRUNCATE tagihan_ranap;
+        RAISE EXCEPTION 'TRUNCATE tagihan diterima';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+
     -- Hari yang sama menurut WIB, bukan UTC: 17.30 UTC tanggal 9 adalah 00.30 WIB tanggal 10.
     IF NOT tagihan_ranap_hari_sama('2026-03-09 17:30+00', '2026-03-10 10:00+07') THEN RAISE EXCEPTION '00.30 WIB dan 10.00 WIB tanggal 10 dianggap hari berbeda'; END IF;
     IF tagihan_ranap_hari_sama('2026-03-09 16:30+00', '2026-03-10 00:10+07') THEN RAISE EXCEPTION '23.30 WIB tanggal 9 dan 00.10 WIB tanggal 10 dianggap hari sama'; END IF;
@@ -110,10 +117,6 @@ BEGIN
         DELETE FROM tagihan_ranap WHERE rawat_id = 'R-U1';
         RAISE EXCEPTION 'DELETE tagihan diterima';
     EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-    BEGIN
-        TRUNCATE tagihan_ranap;
-        RAISE EXCEPTION 'TRUNCATE tagihan diterima';
-    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 
     -- Pembatalan hari yang sama: LUNAS -> BELUM, kuitansi lama pindah ke riwayat batal, nomor aktif kosong, rincian tetap.
     BEGIN
@@ -167,10 +170,10 @@ BEGIN
         RAISE EXCEPTION 'nomor kuitansi ganda diterima';
     EXCEPTION WHEN unique_violation THEN NULL; END;
 
-    -- Pembatalan di hari lain ditolak: geser waktu bayar ke dua hari lalu dengan trigger dimatikan (hanya di uji ini).
-    ALTER TABLE tagihan_ranap DISABLE TRIGGER tagihan_ranap_jaga_ubah;
+    -- Pembatalan di hari lain ditolak: geser waktu bayar ke dua hari lalu dengan trigger dimatikan (session_replication_role, hanya di uji ini).
+    SET LOCAL session_replication_role = replica;
     UPDATE tagihan_ranap SET dibayar_at = now() - interval '2 days' WHERE rawat_id = 'R-U1';
-    ALTER TABLE tagihan_ranap ENABLE TRIGGER tagihan_ranap_jaga_ubah;
+    SET LOCAL session_replication_role = origin;
     BEGIN
         UPDATE tagihan_ranap SET status = 'BELUM', metode = '', nomor_kuitansi = '', dibayar_at = NULL, versi = 7,
                batal = '[{"nomor_kuitansi":"KWR/MANTANGAI/2026/01/0001","total":100000,"alasan":"uji"},

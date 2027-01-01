@@ -131,5 +131,36 @@ var (
 	ErrMetode          = errors.New("metode pembayaran tidak dikenal")
 	ErrTotalNol        = errors.New("tagihan tanpa rincian tidak dapat dibayar")
 	ErrBukanUmum       = errors.New("tagihan ditanggung JKN tidak dipungut dari pasien")
+	ErrRegistri        = errors.New("registri verifikasi QR tidak dapat diperbarui; tidak ada yang berubah, coba lagi")
+	ErrKonfirmasiBatal = errors.New("centang konfirmasi pembatalan kuitansi")
+	ErrDokumenWajib    = errors.New("registri dokumen kuitansi tidak disiapkan untuk perubahan ini; perubahan dibatalkan")
+	ErrAlasanBatal     = errors.New("alasan pembatalan harus 10–200 karakter")
+	ErrBukanLunas      = errors.New("hanya tagihan yang lunas yang dapat dibatalkan kuitansinya")
+	ErrBukanHariBayar  = errors.New("kuitansi hanya dapat dibatalkan pada hari pembayaran")
+	ErrDitolakDatabase = errors.New("perubahan ditolak oleh aturan database kuitansi; muat ulang halaman lalu periksa keadaan tagihan")
 	ErrBanyakBaris     = errors.New("rincian terlalu besar: jumlah baris atau total melebihi batas")
 )
+
+// EfekDokumen memuat data tetap dokumen registri QR (jenis KWR) untuk perubahan status kuitansi. Disusun Layanan SEBELUM
+// transaksi tulis dimulai (nama samar dibaca dari loket.Store di luar transaksi), supaya transaksi tetap singkat dan tidak
+// memegang kunci antar-store. Tanpa NIK, ID pasien, rincian, atau alasan bebas petugas.
+type EfekDokumen struct {
+	Jenis         string // kode jenis pada registri (KWR)
+	Judul         string
+	Faskes        string
+	NamaSamar     string // nama tersamar (B*** S***)
+	Penandatangan string
+	Peran         string
+	KunciVersi    int16
+	// Kode menghitung kode verifikasi (HMAC) dari nomor kuitansi.
+	Kode func(nomor string) string
+	// AlasanBatal adalah alasan baku pada registri saat kuitansi dibatalkan.
+	AlasanBatal string
+}
+
+// HariKas memuat data rekap kas satu rentang waktu untuk satu Puskesmas.
+type HariKas struct {
+	Lunas []Tagihan // LUNAS dengan waktu bayar dalam rentang
+	Batal []Tagihan // tagihan yang punya paling sedikit satu catatan batal dalam rentang
+	JKN   int       // DITANGGUNG_JKN menurut tanggal dibuka (informasi, bukan kas)
+}

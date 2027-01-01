@@ -14,6 +14,7 @@ import (
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/tagihan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 )
 
@@ -68,7 +69,9 @@ type Pemeriksa struct {
 	Apotek *apotek.Store
 	// Sakit: nil berarti Surat Keterangan Sakit tidak diverifikasi.
 	Sakit *SuratSakitStore
-	Now   func() time.Time
+	// Tagihan: nil berarti rincian Kuitansi Rawat Inap (KWR) tidak dapat dibuka; statusnya tetap dari registri.
+	Tagihan *tagihan.Layanan
+	Now     func() time.Time
 	// Reg adalah registri QR permanen (PostgreSQL). Nil berarti mode tanpa database: verifikasi hanya mencocokkan
 	// dokumen di memori dan cetak tidak mendaftarkan apa pun.
 	Reg Registri
@@ -147,7 +150,7 @@ type temuan struct {
 }
 
 // urutanJenis adalah urutan pemindaian memori bila kode belum ada di registri.
-var urutanJenis = []string{JenisSKL, JenisLab, JenisLabkesda, JenisSKS, JenisSBBK, JenisRujukan, JenisSuratSakit, JenisResume, JenisKuitansi}
+var urutanJenis = []string{JenisSKL, JenisLab, JenisLabkesda, JenisSKS, JenisSBBK, JenisRujukan, JenisSuratSakit, JenisResume, JenisKuitansi, JenisKuitansiRanap}
 
 // temukanJenis mencari dokumen satu jenis di memori menurut kode verifikasi.
 func (p *Pemeriksa) temukanJenis(jenis, kode string) (temuan, bool) {
@@ -192,6 +195,8 @@ func (p *Pemeriksa) temukanJenis(jenis, kode string) (temuan, bool) {
 		if t, ok := p.cariResume(kode); ok {
 			return temuan{jenis: JenisResume, no: NomorResume(t.U, t.B), unit: t.U.ID, info: infoResume(t, kode), rincian: func(time.Time) []Pasangan { return rincianResume(t) }}, true
 		}
+	case JenisKuitansiRanap:
+		return p.cariKWRMemori(kode)
 	case JenisKuitansi:
 		if t, ok := p.cariKuitansi(kode); ok {
 			return temuan{jenis: JenisKuitansi, no: t.B.K.Bayar.NoKuitansi, unit: t.U.ID, info: infoKuitansi(t, kode), rincian: func(time.Time) []Pasangan { return rincianKuitansi(t) }}, true
@@ -241,6 +246,10 @@ func (p *Pemeriksa) temukan(kode string) (temuan, bool, error) {
 			p.isiMalas(t)
 		}
 		return t, ok, nil
+	}
+	// KWR: status selalu dari registri; rincian dibaca dari tagihan menurut nomor (bukan dari memori).
+	if rg.Jenis == JenisKuitansiRanap {
+		return p.temuanKWR(rg, kode), true, nil
 	}
 	// Terdaftar: pindai hanya jenisnya. Dokumen yang masih di memori memakai isi hidup (sidik dihitung ulang, rincian
 	// tersedia); status dibatalkan atau diganti dari registri tetap berlaku.

@@ -34,7 +34,8 @@ type Store struct {
 	audit     audit.Pencatat
 	simpan    Penyimpan // nil berarti hanya di memori
 	Now       func() time.Time
-	redamBuka peredamBuka // peredam audit pembukaan pasien luar jangkauan (tidak memakai s.mu)
+	sumberKas SumberPenerimaan // penerimaan rawat inap untuk rekap kas (nil: hanya rawat jalan); dipasang SetSumberPenerimaan
+	redamBuka peredamBuka      // peredam audit pembukaan pasien luar jangkauan (tidak memakai s.mu)
 	// kuitansiBatal memberi tahu registri QR bahwa kuitansi dibatalkan (nil di mode tanpa database); lihat SetKuitansiBatal.
 	kuitansiBatal PemberitahuKuitansiBatal
 }

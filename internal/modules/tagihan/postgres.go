@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	kueri "github.com/gazali-arch/rme-kapuas-app/internal/db"
@@ -112,7 +113,7 @@ func (pg *Postgres) Buka(ctx context.Context, t Tagihan) (Tagihan, bool, error) 
 }
 
 // Ubah membaca dan mengunci tagihan, menjalankan fn, lalu menulis hasilnya dan menaikkan versi dalam satu transaksi.
-func (pg *Postgres) Ubah(ctx context.Context, rawatID string, fn func(t *Tagihan, beriNomor Penomor) error) (Tagihan, error) {
+func (pg *Postgres) Ubah(ctx context.Context, rawatID string, fn func(t *Tagihan, beriNomor Penomor) error, efek *EfekDokumen) (Tagihan, error) {
 	tx, err := pg.Pool.Begin(ctx)
 	if err != nil {
 		return Tagihan{}, fmt.Errorf("mulai transaksi tagihan: %w", err)
@@ -161,6 +162,10 @@ func (pg *Postgres) Ubah(ctx context.Context, rawatID string, fn func(t *Tagihan
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Tagihan{}, ErrBasi
 	}
+	var pe *pgconn.PgError
+	if errors.As(err, &pe) && pe.Code == "42501" {
+		return Tagihan{}, fmt.Errorf("%w (%s)", ErrDitolakDatabase, rawatID)
+	}
 	if err != nil {
 		return Tagihan{}, fmt.Errorf("simpan tagihan %s: %w", rawatID, err)
 	}
@@ -169,8 +174,94 @@ func (pg *Postgres) Ubah(ctx context.Context, rawatID string, fn func(t *Tagihan
 	if tersimpan != nil {
 		baru.Dibayar = *tersimpan
 	}
+	if err := efekRegistri(ctx, q, lama, baru, efek); err != nil {
+		return Tagihan{}, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return Tagihan{}, fmt.Errorf("simpan tagihan %s: %w", rawatID, err)
 	}
 	return baru, nil
+}
+
+// efekRegistri menerapkan efek registri QR di transaksi yang sama dengan perubahan tagihan: kuitansi baru didaftarkan
+// (idempoten per kode) dan kuitansi yang dibatalkan ditandai DIBATALKAN untuk SEMUA baris (versi kunci HMAC) nomor itu.
+// Penjaga constraint trigger 00070 memeriksa hasilnya saat COMMIT.
+func efekRegistri(ctx context.Context, q *kueri.Queries, lama, baru Tagihan, efek *EfekDokumen) error {
+	bayar := lama.Status != StatusLunas && baru.Status == StatusLunas
+	batal := lama.Status == StatusLunas && baru.Status != StatusLunas
+	if !bayar && !batal {
+		return nil
+	}
+	if efek == nil || efek.Kode == nil {
+		return ErrDokumenWajib
+	}
+	if bayar {
+		dibayar := baru.Dibayar
+		if err := q.DaftarkanDokumenTerbit(ctx, kueri.DaftarkanDokumenTerbitParams{
+			Kode: efek.Kode(baru.NomorKuitansi), Jenis: efek.Jenis, Nomor: baru.NomorKuitansi, FacilityID: baru.Unit, Judul: efek.Judul,
+			Faskes: efek.Faskes, TerbitAt: dibayar, NamaSamar: efek.NamaSamar, Ditandatangani: true, Penandatangan: efek.Penandatangan,
+			Peran: efek.Peran, Waktu: &dibayar, SidikSah: true, KunciVersi: efek.KunciVersi, Status: "SAH",
+		}); err != nil {
+			return fmt.Errorf("%w: daftarkan kuitansi %s: %v", ErrRegistri, baru.NomorKuitansi, err)
+		}
+		return nil
+	}
+	waktu := baru.Diubah
+	if _, err := q.UbahStatusDokumenTerbit(ctx, kueri.UbahStatusDokumenTerbitParams{Status: "DIBATALKAN", StatusAt: &waktu,
+		AlasanStatus: efek.AlasanBatal, Jenis: efek.Jenis, Nomor: lama.NomorKuitansi, FacilityID: lama.Unit}); err != nil {
+		return fmt.Errorf("%w: tandai kuitansi %s batal: %v", ErrRegistri, lama.NomorKuitansi, err)
+	}
+	return nil
+}
+
+// PerNomor membaca tagihan menurut nomor kuitansi aktif.
+func (pg *Postgres) PerNomor(ctx context.Context, unit, nomor string) (Tagihan, bool, error) {
+	r, err := kueri.New(pg.Pool).TagihanRanapByNomor(ctx, kueri.TagihanRanapByNomorParams{FacilityID: unit, NomorKuitansi: nomor})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Tagihan{}, false, nil
+	}
+	if err != nil {
+		return Tagihan{}, false, fmt.Errorf("baca tagihan menurut nomor: %w", err)
+	}
+	t, err := dariBaris(r)
+	return t, err == nil, err
+}
+
+// Hari membaca data rekap kas dalam satu transaksi baca-saja REPEATABLE READ, supaya tiga bagiannya satu pandangan.
+func (pg *Postgres) Hari(ctx context.Context, unit string, dari, sampai time.Time) (HariKas, error) {
+	tx, err := pg.Pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return HariKas{}, fmt.Errorf("mulai transaksi rekap: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := kueri.New(tx)
+	var out HariKas
+	lunas, err := q.TagihanRanapLunasHari(ctx, kueri.TagihanRanapLunasHariParams{FacilityID: unit, Dari: &dari, Sampai: &sampai})
+	if err != nil {
+		return HariKas{}, fmt.Errorf("baca tagihan lunas hari itu: %w", err)
+	}
+	for _, r := range lunas {
+		t, err := dariBaris(r)
+		if err != nil {
+			return HariKas{}, err
+		}
+		out.Lunas = append(out.Lunas, t)
+	}
+	batal, err := q.TagihanRanapBatalHari(ctx, kueri.TagihanRanapBatalHariParams{FacilityID: unit, Dari: dari, Sampai: sampai})
+	if err != nil {
+		return HariKas{}, fmt.Errorf("baca tagihan batal hari itu: %w", err)
+	}
+	for _, r := range batal {
+		t, err := dariBaris(r)
+		if err != nil {
+			return HariKas{}, err
+		}
+		out.Batal = append(out.Batal, t)
+	}
+	n, err := q.HitungTagihanRanapJKNHari(ctx, kueri.HitungTagihanRanapJKNHariParams{FacilityID: unit, Dari: dari, Sampai: sampai})
+	if err != nil {
+		return HariKas{}, fmt.Errorf("hitung tagihan JKN hari itu: %w", err)
+	}
+	out.JKN = int(n)
+	return out, nil
 }

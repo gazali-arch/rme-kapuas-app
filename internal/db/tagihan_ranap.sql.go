@@ -46,6 +46,25 @@ func (q *Queries) BukaTagihanRanap(ctx context.Context, arg BukaTagihanRanapPara
 	return result.RowsAffected(), nil
 }
 
+const hitungTagihanRanapJKNHari = `-- name: HitungTagihanRanapJKNHari :one
+SELECT count(*) FROM tagihan_ranap
+ WHERE facility_id = $1 AND status = 'DITANGGUNG_JKN' AND dibuka_at >= $2 AND dibuka_at < $3
+`
+
+type HitungTagihanRanapJKNHariParams struct {
+	FacilityID string
+	Dari       time.Time
+	Sampai     time.Time
+}
+
+// Rekap kas (baris informasi, bukan kas): tagihan DITANGGUNG_JKN menurut tanggal dibuka (= tanggal pulang), dalam [dari, sampai).
+func (q *Queries) HitungTagihanRanapJKNHari(ctx context.Context, arg HitungTagihanRanapJKNHariParams) (int64, error) {
+	row := q.db.QueryRow(ctx, hitungTagihanRanapJKNHari, arg.FacilityID, arg.Dari, arg.Sampai)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const kunciTagihanRanap = `-- name: KunciTagihanRanap :one
 SELECT rawat_id, facility_id, patient_id, penjamin, status, items, total, metode, nomor_kuitansi, dibayar_at, batal, versi, dibuka_at, diubah_at
   FROM tagihan_ranap
@@ -97,6 +116,57 @@ func (q *Queries) NomorKuitansiRanapBerikut(ctx context.Context, arg NomorKuitan
 	return terakhir, err
 }
 
+const tagihanRanapBatalHari = `-- name: TagihanRanapBatalHari :many
+SELECT rawat_id, facility_id, patient_id, penjamin, status, items, total, metode, nomor_kuitansi, dibayar_at, batal, versi, dibuka_at, diubah_at
+  FROM tagihan_ranap
+ WHERE facility_id = $1 AND batal <> '[]'::jsonb
+   AND tagihan_ranap_ada_batal_antara(batal, $2, $3)
+ ORDER BY rawat_id
+`
+
+type TagihanRanapBatalHariParams struct {
+	FacilityID string
+	Dari       time.Time
+	Sampai     time.Time
+}
+
+// Rekap kas: tagihan yang punya paling sedikit satu catatan batal berwaktu dalam [dari, sampai). Pemanggil menghitung SEMUA
+// catatan batal dalam rentang itu (satu tagihan dapat dibatalkan lebih dari sekali dalam sehari).
+func (q *Queries) TagihanRanapBatalHari(ctx context.Context, arg TagihanRanapBatalHariParams) ([]TagihanRanap, error) {
+	rows, err := q.db.Query(ctx, tagihanRanapBatalHari, arg.FacilityID, arg.Dari, arg.Sampai)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TagihanRanap
+	for rows.Next() {
+		var i TagihanRanap
+		if err := rows.Scan(
+			&i.RawatID,
+			&i.FacilityID,
+			&i.PatientID,
+			&i.Penjamin,
+			&i.Status,
+			&i.Items,
+			&i.Total,
+			&i.Metode,
+			&i.NomorKuitansi,
+			&i.DibayarAt,
+			&i.Batal,
+			&i.Versi,
+			&i.DibukaAt,
+			&i.DiubahAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const tagihanRanapByID = `-- name: TagihanRanapByID :one
 SELECT rawat_id, facility_id, patient_id, penjamin, status, items, total, metode, nomor_kuitansi, dibayar_at, batal, versi, dibuka_at, diubah_at
   FROM tagihan_ranap
@@ -123,6 +193,90 @@ func (q *Queries) TagihanRanapByID(ctx context.Context, rawatID string) (Tagihan
 		&i.DiubahAt,
 	)
 	return i, err
+}
+
+const tagihanRanapByNomor = `-- name: TagihanRanapByNomor :one
+SELECT rawat_id, facility_id, patient_id, penjamin, status, items, total, metode, nomor_kuitansi, dibayar_at, batal, versi, dibuka_at, diubah_at
+  FROM tagihan_ranap
+ WHERE facility_id = $1 AND nomor_kuitansi = $2 AND nomor_kuitansi <> ''
+`
+
+type TagihanRanapByNomorParams struct {
+	FacilityID    string
+	NomorKuitansi string
+}
+
+// Tagihan LUNAS menurut nomor kuitansi aktif (verifikasi QR publik setelah PIN). Nomor yang sudah dibatalkan tidak ada di
+// kolom nomor_kuitansi, jadi tidak ditemukan.
+func (q *Queries) TagihanRanapByNomor(ctx context.Context, arg TagihanRanapByNomorParams) (TagihanRanap, error) {
+	row := q.db.QueryRow(ctx, tagihanRanapByNomor, arg.FacilityID, arg.NomorKuitansi)
+	var i TagihanRanap
+	err := row.Scan(
+		&i.RawatID,
+		&i.FacilityID,
+		&i.PatientID,
+		&i.Penjamin,
+		&i.Status,
+		&i.Items,
+		&i.Total,
+		&i.Metode,
+		&i.NomorKuitansi,
+		&i.DibayarAt,
+		&i.Batal,
+		&i.Versi,
+		&i.DibukaAt,
+		&i.DiubahAt,
+	)
+	return i, err
+}
+
+const tagihanRanapLunasHari = `-- name: TagihanRanapLunasHari :many
+SELECT rawat_id, facility_id, patient_id, penjamin, status, items, total, metode, nomor_kuitansi, dibayar_at, batal, versi, dibuka_at, diubah_at
+  FROM tagihan_ranap
+ WHERE facility_id = $1 AND status = 'LUNAS' AND dibayar_at >= $2 AND dibayar_at < $3
+ ORDER BY dibayar_at, nomor_kuitansi
+`
+
+type TagihanRanapLunasHariParams struct {
+	FacilityID string
+	Dari       *time.Time
+	Sampai     *time.Time
+}
+
+// Rekap kas: tagihan LUNAS yang dibayar dalam rentang waktu [dari, sampai) (batas hari WIB dihitung pemanggil).
+func (q *Queries) TagihanRanapLunasHari(ctx context.Context, arg TagihanRanapLunasHariParams) ([]TagihanRanap, error) {
+	rows, err := q.db.Query(ctx, tagihanRanapLunasHari, arg.FacilityID, arg.Dari, arg.Sampai)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TagihanRanap
+	for rows.Next() {
+		var i TagihanRanap
+		if err := rows.Scan(
+			&i.RawatID,
+			&i.FacilityID,
+			&i.PatientID,
+			&i.Penjamin,
+			&i.Status,
+			&i.Items,
+			&i.Total,
+			&i.Metode,
+			&i.NomorKuitansi,
+			&i.DibayarAt,
+			&i.Batal,
+			&i.Versi,
+			&i.DibukaAt,
+			&i.DiubahAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const tagihanRanapUnit = `-- name: TagihanRanapUnit :many

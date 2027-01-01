@@ -12,6 +12,7 @@ import (
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/kop"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/rajal"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/tagihan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/qrsvg"
@@ -44,6 +45,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rme/poli/{vid}/surat-sakit", h.sakitPDF)
 	// Kuitansi ber-QR berada di bawah /rme/loket (izin loket).
 	mux.HandleFunc("GET /rme/loket/kuitansi/{vid}/pdf", h.kuitansiPDF)
+	mux.HandleFunc("GET /rme/loket/kuitansi/ranap/{rid}/pdf", h.kuitansiRanapPDF)
 	// SBBK ber-QR dari GFK berada di bawah /gfk (izin GFK).
 	mux.HandleFunc("GET /gfk/sbbk/pdf", h.sbbkPDF)
 }
@@ -343,4 +345,35 @@ func (h *Handler) kuitansiPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.kirimPDF(w, r, kembali, "kuitansi", "kuitansi.pdf", d.VerifikasiURL, &d, "PRINT_CERT PDF Kuitansi "+d.No, vid)
+}
+
+// kuitansiRanapPDF mencetak Kuitansi Rawat Inap (KWR) untuk tagihan LUNAS milik Puskesmas sesi. Tagihan belum lunas, JKN, yang
+// dibatalkan, atau milik Puskesmas lain dijawab 404 yang sama. Registri QR sudah memuat barisnya sejak pembayaran (transaksi
+// yang sama); pendaftaran di sini idempoten dan menjaga mode tanpa database.
+func (h *Handler) kuitansiRanapPDF(w http.ResponseWriter, r *http.Request) {
+	rid, unit := r.PathValue("rid"), auth.UnitID(r)
+	if h.Pem.Tagihan == nil {
+		http.NotFound(w, r)
+		return
+	}
+	t, ada, err := h.Pem.Tagihan.Ambil(r.Context(), unit, rid)
+	if err != nil {
+		log.Printf("kuitansi rawat inap: %v", err)
+		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
+		return
+	}
+	rr, pas, errR := h.Pem.Tagihan.Rawatan(unit, rid)
+	if !ada || errR != nil || t.Status != tagihan.StatusLunas || t.NomorKuitansi == "" {
+		http.NotFound(w, r)
+		return
+	}
+	kembali := "/rme/loket/kasir/ranap/" + url.PathEscape(rid)
+	u := h.Pem.Lk.UnitByID(unit)
+	d := DataKuitansiRanapDari(u, pas, rr, t, h.Pem.Tagihan.Tampil(t.Items), h.Pem.Now())
+	kode := h.Pem.Pen.Kode(JenisKuitansiRanap, d.No)
+	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, kode), h.Pem.Pen.PIN(JenisKuitansiRanap, d.No)
+	if !h.daftarkan(w, r, kembali, Ringkasan{Jenis: JenisKuitansiRanap, Unit: u.ID, Info: infoKuitansiRanap(u, pas, t, kode)}) {
+		return
+	}
+	h.kirimPDF(w, r, kembali, "kuitansi_ranap", "kuitansi-rawat-inap.pdf", d.VerifikasiURL, &d, "PRINT_CERT PDF Kuitansi Rawat Inap "+d.No, rid)
 }

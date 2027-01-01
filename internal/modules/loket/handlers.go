@@ -664,7 +664,12 @@ func (h *Handler) rekap(w http.ResponseWriter, r *http.Request) {
 		h.render(w, http.StatusBadRequest, "loket_rekap", rekapPage{pageBase: b, Tanggal: b.Now.In(WIB).Format("2006-01-02")})
 		return
 	}
-	rekap := h.store.Rekap(b.Unit, tanggal)
+	rekap, err := h.store.RekapLengkap(r.Context(), b.Unit, tanggal)
+	if err != nil {
+		b.Pesan = err.Error()
+		h.render(w, http.StatusServiceUnavailable, "loket_rekap", rekapPage{pageBase: b, Tanggal: tanggal.Format("2006-01-02")})
+		return
+	}
 	h.render(w, http.StatusOK, "loket_rekap", rekapPage{
 		pageBase: b,
 		Tanggal:  tanggal.Format("2006-01-02"),
@@ -679,7 +684,12 @@ func (h *Handler) rekapXLSX(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, pesan, http.StatusBadRequest)
 		return
 	}
-	data, err := buatRekapXLSX(h.store.Rekap(b.Unit, tanggal))
+	rekap, err := h.store.RekapLengkap(r.Context(), b.Unit, tanggal)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		return
+	}
+	data, err := buatRekapXLSX(rekap)
 	if err != nil {
 		log.Printf("buat XLSX rekap retribusi: %v", err)
 		http.Error(w, "Rekap belum dapat disusun. Coba lagi.", http.StatusInternalServerError)

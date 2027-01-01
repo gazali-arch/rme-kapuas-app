@@ -48,6 +48,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+jalur+"/{rid}/item", h.itemTambah)
 	mux.HandleFunc("POST "+jalur+"/{rid}/item/{idx}/hapus", h.itemHapus)
 	mux.HandleFunc("POST "+jalur+"/{rid}/bayar", h.bayar)
+	mux.HandleFunc("POST "+jalur+"/{rid}/batal", h.batal)
 }
 
 type pageBase struct {
@@ -130,7 +131,8 @@ type detailPage struct {
 	Manual []PilihanManual
 	// ObatUsang: penyerahan obat berubah sejak rincian disusun; Kasir memperbarui rincian obat lebih dulu.
 	ObatUsang bool
-	Perlu     int // jumlah baris yang perlu dikonfirmasi sebelum dibayar
+	Perlu     int  // jumlah baris yang perlu dikonfirmasi sebelum dibayar
+	BisaBatal bool // LUNAS dan masih hari pembayaran (WIB)
 }
 
 // halaman menyusun data halaman detail. Galat ErrTidakAda berarti rawatan bukan milik Puskesmas sesi.
@@ -148,6 +150,7 @@ func (h *Handler) halaman(ctx context.Context, r *http.Request, rid string) (det
 		return d, nil
 	}
 	d.T = &t
+	d.BisaBatal = h.l.BisaBatal(t)
 	d.Items = h.l.Tampil(t.Items)
 	for _, b := range t.Batal {
 		b.Items = h.l.Tampil(b.Items)
@@ -191,6 +194,8 @@ func (h *Handler) detail(w http.ResponseWriter, r *http.Request) {
 		d.Berhasil = "Rincian obat diperbarui sesuai penyerahan Apotek."
 	case "bayar":
 		d.Berhasil = "Pembayaran diterima."
+	case "batal":
+		d.Berhasil = "Kuitansi dibatalkan dan tersimpan di riwayat. Revisi rincian bila perlu, lalu tagih ulang dengan nomor kuitansi baru."
 	}
 	h.render(w, http.StatusOK, "tagihan_ranap_detail", d)
 }
@@ -235,6 +240,16 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request, ok string, fn fun
 		return
 	}
 	pesan := pesanPemakai(err)
+	if errors.Is(err, ErrRegistri) {
+		log.Printf("tagihan rawat inap: %v", err)
+		d, e := h.halaman(ctx, r, rid)
+		if h.galatDasar(w, r, e) {
+			return
+		}
+		d.Pesan = ErrRegistri.Error()
+		h.render(w, http.StatusServiceUnavailable, "tagihan_ranap_detail", d)
+		return
+	}
 	if pesan == "" {
 		log.Printf("tagihan rawat inap: %v", err)
 		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
@@ -253,7 +268,7 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request, ok string, fn fun
 }
 
 // galatPemakai adalah galat yang aman ditampilkan apa adanya kepada Kasir.
-var galatPemakai = []error{ErrSudahFinal, ErrTarifTakDikenal, ErrQty, ErrBarisTakAda, ErrBarisTerkunci, ErrKembar, ErrMetode, ErrTotalNol, ErrBukanUmum, ErrBanyakBaris, ErrBasi, ErrAsalTakAda}
+var galatPemakai = []error{ErrSudahFinal, ErrTarifTakDikenal, ErrQty, ErrBarisTakAda, ErrBarisTerkunci, ErrKembar, ErrMetode, ErrTotalNol, ErrBukanUmum, ErrBanyakBaris, ErrBasi, ErrAsalTakAda, ErrAlasanBatal, ErrBukanLunas, ErrBukanHariBayar, ErrDitolakDatabase, ErrKonfirmasiBatal}
 
 // pesanPemakai mengembalikan teks galat pemakai yang cocok, atau "" bila galat bukan kesalahan masukan.
 func pesanPemakai(err error) string {
@@ -324,6 +339,20 @@ func (h *Handler) bayar(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		_, err = h.l.Bayar(ctx, unit, rid, versi, r.PostFormValue("metode"), h.oleh(r))
+		return err
+	})
+}
+
+func (h *Handler) batal(w http.ResponseWriter, r *http.Request) {
+	h.aksi(w, r, "batal", func(ctx context.Context, unit, rid string) error {
+		versi, err := versiForm(r)
+		if err != nil {
+			return err
+		}
+		if r.PostFormValue("konfirmasi") != "ya" {
+			return ErrKonfirmasiBatal
+		}
+		_, err = h.l.Batalkan(ctx, unit, rid, versi, r.PostFormValue("alasan"), h.oleh(r))
 		return err
 	})
 }

@@ -61,6 +61,20 @@
     </form>
     {{else}}
     <p class="small">Dibayar {{.T.Metode}} pada {{tgl .T.Dibayar}} {{jam .T.Dibayar}}. Kuitansi <span class="mono">{{.T.NomorKuitansi}}</span>.</p>
+    <p><a class="btn btn-primary" href="/rme/loket/kuitansi/ranap/{{.RID}}/pdf" target="_blank" rel="noopener">{{icon "printer"}} Kuitansi PDF</a></p>
+    {{if .BisaBatal}}
+    <details class="sec usulan">
+      <summary class="btn btn-outline">Batalkan kuitansi</summary>
+      <p class="form-note warn">Kuitansi {{.T.NomorKuitansi}} akan berstatus DIBATALKAN (QR-nya tidak lagi sah), tersimpan di riwayat, dan hanya dapat dibatalkan pada hari pembayaran. Rincian dibuka kembali agar dapat diperbaiki dan dibayar ulang dengan nomor kuitansi baru.</p>
+      <form method="post" action="/rme/loket/kasir/ranap/{{.RID}}/batal">
+        <input type="hidden" name="versi" value="{{.T.Versi}}">
+        <label class="form-label" for="alasan-batal">Alasan pembatalan (10–200 karakter)</label>
+        <textarea class="form-input" id="alasan-batal" name="alasan" minlength="10" maxlength="200" rows="3" required></textarea>
+        <label class="check"><input type="checkbox" name="konfirmasi" value="ya" required> Saya memahami kuitansi lama tidak lagi sah dan akan tersimpan sebagai DIBATALKAN.</label>
+        <button class="btn btn-outline" type="submit">Konfirmasi pembatalan kuitansi</button>
+      </form>
+    </details>
+    {{end}}
     {{end}}
   {{end}}
   {{if .Batal}}

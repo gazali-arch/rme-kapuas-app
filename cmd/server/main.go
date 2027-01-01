@@ -508,11 +508,20 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	if err != nil {
 		return nil, fmt.Errorf("aturan tagihan rawat inap: %w", err)
 	}
-	var repoTagihan tagihan.Repositori = tagihan.NewMemori()
+	repoMemoriTagihan := tagihan.NewMemori()
+	var repoTagihan tagihan.Repositori = repoMemoriTagihan
 	if pool != nil {
 		repoTagihan = &tagihan.Postgres{Pool: pool}
+	} else if reg != nil {
+		repoMemoriTagihan.Registri = dokumen.RegistriKuitansiRanap{Reg: reg} // mode tanpa database: registri uji
 	}
 	layananTagihan := tagihan.NewLayanan(repoTagihan, inap, store, aturanTagihan)
+	// Kuitansi Rawat Inap (KWR): data registri QR disusun Layanan di luar transaksi tulis; PostgreSQL mendaftarkan dan membatalkan
+	// dokumennya di transaksi yang sama dengan tagihan. Verifikasi publik membaca rincian dari tagihan; rekap kas menerima
+	// penerimaan rawat inap lewat antarmuka kecil (loket tidak mengimpor tagihan).
+	layananTagihan.Penerbit = dokumen.PenerbitKuitansiRanap(pemDok.Pen)
+	pemDok.Tagihan = layananTagihan
+	store.SetSumberPenerimaan(layananTagihan)
 	log.Printf("tagihan rawat inap: berlaku untuk pasien yang dipulangkan sejak %s (data/tarif/tagihan-ranap.csv, mulai_berlaku)", aturanTagihan.MulaiBerlaku.Format("2006-01-02"))
 	tagihan.NewHandler(cfg, rend, layananTagihan).Routes(mux)
 	// Tagihan dibuka saat pasien dipulangkan agar penjamin dibekukan pada saat itu; bila gagal, Kasir membukanya kemudian
