@@ -81,6 +81,9 @@ type Handler struct {
 	Housekeeping func() housekeeping.StatusSnapshot
 	Disk         func(path string) (DiskInfo, error)
 	DiskPath     string
+	// Memori dapat diganti untuk uji; bawaan membaca runtime.ReadMemStats. EntriStore mengembalikan jumlah entri per store.
+	Memori     func() MemoriInfo
+	EntriStore func() []EntriMemori
 }
 
 // New membuat Handler.
@@ -146,6 +149,8 @@ type page struct {
 	DB                      bool
 	AmbangLambat            float64
 	Hari                    string
+	Memori                  *MemoriInfo
+	EntriStore              []EntriMemori
 
 	// Jejak A-Dinkes.
 	Jejak         []BarisJejak

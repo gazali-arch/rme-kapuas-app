@@ -376,6 +376,13 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 	return nil
 }
 
+// JumlahEntri mengembalikan jumlah episode rawat inap, triase UGD, dan klaim di memori (O(1), tanpa pemindaian data).
+func (s *Store) JumlahEntri() (rawat, triase, klaim int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.rawat), len(s.triase), len(s.klaim)
+}
+
 func (s *Store) tulis(ctx context.Context, r Rawat) error {
 	if s.simpan == nil {
 		return nil

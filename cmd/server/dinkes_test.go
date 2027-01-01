@@ -158,7 +158,7 @@ func TestDinkesKesehatanSistem(t *testing.T) {
 	srv := testServer(t)
 	dk := masuk(t, srv, "dinkes1")
 	_, page, _ := dk.get(t, "/dinkes/sistem", nil)
-	for _, want := range []string{"Kesehatan Sistem", "Antrean pengiriman", "Uji restore backup", "Query lambat"} {
+	for _, want := range []string{"Kesehatan Sistem", "Antrean pengiriman", "Memori aplikasi", "Loket — Pasien", "Uji restore backup", "Query lambat"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("panel tidak memuat %q", want)
 		}

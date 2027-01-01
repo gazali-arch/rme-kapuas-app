@@ -179,3 +179,64 @@ func TestHalamanSistemDanUjiRestore(t *testing.T) {
 		t.Error("uji restore harus tercatat di jejak aktivitas")
 	}
 }
+
+func TestNilaiKesehatanMemori(t *testing.T) {
+	now := time.Date(2027, 3, 15, 10, 0, 0, 0, loket.WIB)
+	const batas uint64 = 1000 << 20 // 1000 MiB untuk hitung ambang presisi
+	tests := []struct {
+		nama   string
+		inuse  uint64
+		batas  uint64
+		status string
+	}{
+		{"di bawah perhatian 69.9%", 699 << 20, batas, TingkatBaik},
+		{"tepat perhatian 70.0%", 700 << 20, batas, TingkatPerhatian},
+		{"di bawah kritis 84.9%", 849 << 20, batas, TingkatPerhatian},
+		{"tepat kritis 85.0%", 850 << 20, batas, TingkatKritis},
+		{"penuh 100%", 1000 << 20, batas, TingkatKritis},
+		{"batas nol pakai bawaan 3 GiB", 2100 << 20, 0, TingkatBaik},
+	}
+	for _, tc := range tests {
+		m := MemoriInfo{HeapInuse: tc.inuse, BatasByte: tc.batas}
+		got := temuanBagian(NilaiKesehatan(MasukanKesehatan{Sekarang: now, Memori: &m}), "Memori aplikasi").Tingkat
+		if got != tc.status {
+			t.Errorf("%s: tingkat = %q, want %q (%.2f%%)", tc.nama, got, tc.status, m.PersenTerpakai())
+		}
+	}
+	if got := temuanBagian(NilaiKesehatan(MasukanKesehatan{Sekarang: now}), "Memori aplikasi"); got.Bagian != "" {
+		t.Errorf("Memori nil tidak boleh menambah temuan, got %+v", got)
+	}
+	if (MemoriInfo{}).BatasGB() != 3 {
+		t.Errorf("batas bawaan = %.1f GB, want 3.0 GB", (MemoriInfo{}).BatasGB())
+	}
+}
+
+func TestHalamanSistemMemori(t *testing.T) {
+	h, _, mux := siapkan(t)
+	h.Sistem = &SistemMemori{}
+	h.Memori = func() MemoriInfo {
+		return MemoriInfo{
+			HeapAlloc: 120 << 20,
+			HeapInuse: 150 << 20,
+			Sys:       220 << 20,
+			NumGC:     42,
+			Goroutine: 19,
+			BatasByte: 3 << 30,
+		}
+	}
+	h.EntriStore = func() []EntriMemori {
+		return []EntriMemori{
+			{Modul: "Loket — Pasien", Jumlah: 1234},
+			{Modul: "Rawat Jalan — Pemeriksaan", Jumlah: 567},
+		}
+	}
+	code, body := ambil(t, mux, "/dinkes/sistem")
+	if code != http.StatusOK {
+		t.Fatalf("GET /dinkes/sistem = %d", code)
+	}
+	for _, want := range []string{"Memori aplikasi", "120.0 MB", "150.0 MB", "220.0 MB", "42", "19", "3.0 GB", "Loket — Pasien", "1234", "Rawat Jalan — Pemeriksaan", "567"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("halaman tidak memuat %q", want)
+		}
+	}
+}

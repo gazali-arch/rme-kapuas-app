@@ -95,6 +95,13 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 	return nil
 }
 
+// JumlahEntri mengembalikan jumlah hasil laboratorium yang tersimpan di memori (O(1), tanpa pemindaian data).
+func (s *Store) JumlahEntri() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.hasil)
+}
+
 // Hasil mengembalikan hasil kunjungan.
 func (s *Store) Hasil(vid string) (Hasil, bool) {
 	s.mu.Lock()
