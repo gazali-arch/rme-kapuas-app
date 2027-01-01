@@ -1,0 +1,77 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "loket_head" .}}
+{{if .Pesan}}<p class="form-note warn" role="alert">{{.Pesan}}</p>{{end}}
+{{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
+<section class="card pasien-bar" aria-label="Rawatan">
+  <div><strong>{{template "nama_pasien" .P}}</strong> <span class="muted small">{{.P.NoRM}}</span></div>
+  <div class="small">Rawat inap {{.R.Bed}} · {{tgl .R.Masuk}} – {{tgl .R.Pulang}} · {{.R.Hari}} hari{{if .R.Kebidanan}} · kebidanan{{end}}</div>
+  {{if .T}}<div class="small">{{if eq .T.Penjamin "BPJS"}}BPJS/JKN{{else}}Umum{{end}}</div>
+  <div>{{template "bayar_chip" .T.Status}}</div>{{end}}
+</section>
+<section class="card" aria-labelledby="h-rinci">
+  <h2 id="h-rinci">Rincian tagihan rawat inap</h2>
+  {{if not .T}}
+    <div class="empty">{{icon "receipt"}}<p>Tagihan belum dibuka.</p>
+      <form method="post" action="/rme/loket/kasir/ranap/{{.RID}}/buka"><button class="btn btn-primary" type="submit">Buka tagihan</button></form></div>
+  {{else if eq .T.Status "DITANGGUNG_JKN"}}
+    <div class="empty">{{icon "shield-check"}}<p>Pelayanan ditanggung JKN. Tidak ada retribusi yang dipungut dari pasien dan tidak ada kuitansi.</p></div>
+  {{else}}
+    {{if .ObatUsang}}
+    <div class="usulan" role="alert">
+      <p class="small">{{icon "triangle-alert"}} Penyerahan obat dari Apotek berubah sejak rincian disusun. Perbarui rincian obat sebelum menerima pembayaran.</p>
+      <form method="post" action="/rme/loket/kasir/ranap/{{.RID}}/sinkron"><button class="btn btn-outline" type="submit">Perbarui rincian obat</button></form>
+    </div>
+    {{end}}
+    {{if .Perlu}}<p class="form-note warn" role="note">{{icon "triangle-alert"}} Ada baris yang perlu dikonfirmasi Kasir (lihat catatan pada baris). Koreksi dengan menghapus baris otomatis lalu menambahkan baris manual dengan jumlah yang benar.</p>{{end}}
+    {{if .Items}}
+    <table class="lk-tbl">
+      <thead><tr><th>Kode</th><th>Uraian</th><th>Asal</th><th class="r">Tarif</th><th class="r">Jml</th><th class="r">Subtotal</th><th><span class="sr">Aksi</span></th></tr></thead>
+      <tbody>
+      {{range $i, $it := .Items}}
+      <tr>
+        <td class="mono">{{$it.Kode}}</td>
+        <td>{{$it.Uraian}}<br><span class="muted small">{{$it.Satuan}}{{with $it.Ref}} · permintaan {{.}}{{end}}</span>{{with $it.Catatan}}<br><span class="chip st-wait small">{{.}}</span>{{end}}</td>
+        <td class="small">{{if eq $it.Asal "OTOMATIS"}}Otomatis{{else if eq $it.Asal "OBAT"}}Obat{{else}}Manual{{end}}</td>
+        <td class="r mono">{{rupiah $it.Tarif}}</td><td class="r mono">{{$it.Qty}}</td><td class="r mono">{{rupiah $it.Jumlah}}</td>
+        <td>{{if and (eq $.T.Status "BELUM") (ne $it.Asal "OBAT")}}<form method="post" action="/rme/loket/kasir/ranap/{{$.RID}}/item/{{$i}}/hapus"><input type="hidden" name="versi" value="{{$.T.Versi}}"><button class="btn btn-ghost btn-sm" type="submit">Hapus</button></form>{{end}}</td>
+      </tr>
+      {{end}}
+      </tbody>
+      <tfoot><tr><th colspan="5" class="r">Total</th><th class="r mono">{{rupiah .T.Total}}</th><th></th></tr></tfoot>
+    </table>
+    {{else}}<div class="empty">{{icon "receipt"}}<p>Rincian kosong. Tambahkan tarif dari daftar Perda.</p></div>{{end}}
+
+    {{if eq .T.Status "BELUM"}}
+    <form method="post" action="/rme/loket/kasir/ranap/{{.RID}}/item" class="inline-form">
+      <input type="hidden" name="versi" value="{{.T.Versi}}">
+      <label class="small" for="kode">Tambah tarif</label>
+      <select class="form-select" id="kode" name="kode">
+        {{range .Manual}}<optgroup label="{{.Kelompok}}">{{range .Tarif}}<option value="{{.Kode}}">{{.Kode}} · {{.Uraian}} ({{rupiah .Tarif}})</option>{{end}}</optgroup>{{end}}
+      </select>
+      <label class="small" for="qty">Jumlah</label>
+      <input class="form-input narrow" id="qty" name="qty" type="number" min="1" max="99" value="1" inputmode="numeric">
+      <button class="btn btn-outline" type="submit">Tambah</button>
+    </form>
+    <form method="post" action="/rme/loket/kasir/ranap/{{.RID}}/bayar" class="inline-form pay">
+      <input type="hidden" name="versi" value="{{.T.Versi}}">
+      <label class="small" for="metode">Metode</label>
+      <select class="form-select" id="metode" name="metode"><option>Tunai</option><option>QRIS (simulasi)</option></select>
+      <button class="btn btn-primary" type="submit" {{if or .ObatUsang (le .T.Total 0)}}disabled{{end}}>Terima {{rupiah .T.Total}}</button>
+    </form>
+    {{else}}
+    <p class="small">Dibayar {{.T.Metode}} pada {{tgl .T.Dibayar}} {{jam .T.Dibayar}}. Kuitansi <span class="mono">{{.T.NomorKuitansi}}</span>.</p>
+    {{end}}
+  {{end}}
+  {{if .Batal}}
+  <section class="usulan" aria-labelledby="h-kuitansi-batal">
+    <h3 id="h-kuitansi-batal">Riwayat kuitansi dibatalkan</h3>
+    <table class="lk-tbl compact">
+      <thead><tr><th>Nomor kuitansi</th><th>Dibayar</th><th>Dibatalkan</th><th class="r">Total</th><th>Alasan</th><th>Oleh</th></tr></thead>
+      <tbody>{{range .Batal}}<tr><td class="mono">{{.NomorKuitansi}}</td><td>{{tgl .Dibayar}} {{jam .Dibayar}}</td><td>{{tgl .Waktu}} {{jam .Waktu}}</td><td class="r mono">{{rupiah .Total}}</td><td>{{.Alasan}}</td><td>{{.OlehNama}} <span class="muted small">{{.OlehPeran}}</span></td></tr>{{end}}</tbody>
+    </table>
+  </section>
+  {{end}}
+  <p><a class="btn btn-ghost" href="/rme/loket/kasir/ranap">Kembali ke daftar tagihan rawat inap</a></p>
+</section>
+{{end}}

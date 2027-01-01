@@ -1,0 +1,459 @@
+package tagihan
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"sort"
+	"time"
+
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
+)
+
+// RiwayatSelesai adalah lama tagihan yang sudah diproses tetap tampil di daftar kerja Kasir.
+const RiwayatSelesai = 7 * 24 * time.Hour
+
+// Layanan menjalankan aturan tagihan rawat inap di atas Repositori. Catatan rawat inap dibaca dari ranap.Store; tagihan
+// disimpan di Repositori (PostgreSQL). Semua metode menerima ID Puskesmas dari sesi server dan menolak rawatan atau
+// tagihan milik Puskesmas lain dengan ErrTidakAda.
+type Layanan struct {
+	Repo   Repositori
+	Inap   *ranap.Store
+	Lk     *loket.Store
+	Aturan *Aturan
+	tarif  map[string]loket.Tarif
+}
+
+// NewLayanan membuat Layanan.
+func NewLayanan(repo Repositori, inap *ranap.Store, lk *loket.Store, aturan *Aturan) *Layanan {
+	t := make(map[string]loket.Tarif, len(lk.Tarif))
+	for _, x := range lk.Tarif {
+		t[x.Kode] = x
+	}
+	return &Layanan{Repo: repo, Inap: inap, Lk: lk, Aturan: aturan, tarif: t}
+}
+
+func (l *Layanan) cariTarif(kode string) (loket.Tarif, bool) { t, ok := l.tarif[kode]; return t, ok }
+
+// RawatRingkas adalah ringkasan rawatan untuk Kasir: tanpa diagnosis, CPPT, obat, maupun isi klinis lain.
+type RawatRingkas struct {
+	ID        string
+	Bed       string
+	Masuk     time.Time
+	Pulang    time.Time
+	Hari      int
+	Kebidanan bool
+}
+
+func ringkas(r ranap.Rawat) RawatRingkas {
+	x := RawatRingkas{ID: r.ID, Bed: r.Bed, Masuk: r.Masuk, Kebidanan: r.Kebidanan}
+	if r.Pulang != nil {
+		x.Pulang = r.Pulang.Waktu
+		x.Hari = r.HariRawat(r.Pulang.Waktu)
+	}
+	return x
+}
+
+// Baris adalah satu rawatan pada daftar kerja Kasir. T nil bila tagihan belum dibuka.
+type Baris struct {
+	R RawatRingkas
+	P loket.Pasien
+	T *Tagihan
+}
+
+// Daftar memuat daftar kerja Kasir rawat inap.
+type Daftar struct {
+	Menunggu []Baris // pulang, tagihan belum dibuka atau masih BELUM; terlama lebih dulu
+	Selesai  []Baris // LUNAS atau DITANGGUNG_JKN, pulang dalam RiwayatSelesai terakhir
+}
+
+// Antrean menyusun daftar kerja Kasir untuk satu Puskesmas.
+func (l *Layanan) Antrean(ctx context.Context, unit string) (Daftar, error) {
+	now := l.Lk.Now()
+	rawat := l.Inap.Daftar(unit, func(r *ranap.Rawat) bool {
+		return r.Pulang != nil && r.TitikLayanan == "" && l.Aturan.Berlaku(r.Pulang.Waktu)
+	})
+	ids := make([]string, 0, len(rawat))
+	for _, r := range rawat {
+		ids = append(ids, r.ID)
+	}
+	tagihan, err := l.Repo.Unit(ctx, unit, ids)
+	if err != nil {
+		return Daftar{}, fmt.Errorf("daftar tagihan: %w", err)
+	}
+	var d Daftar
+	for _, r := range rawat {
+		p, _ := l.Lk.PasienByID(r.PasienID)
+		b := Baris{R: ringkas(r), P: p}
+		if t, ok := tagihan[r.ID]; ok {
+			b.T = &t
+		}
+		switch {
+		case b.T == nil || b.T.Status == StatusBelum:
+			d.Menunggu = append(d.Menunggu, b)
+		case now.Sub(r.Pulang.Waktu) <= RiwayatSelesai:
+			d.Selesai = append(d.Selesai, b)
+		}
+	}
+	sort.Slice(d.Menunggu, func(i, j int) bool { return d.Menunggu[i].R.Pulang.Before(d.Menunggu[j].R.Pulang) })
+	sort.Slice(d.Selesai, func(i, j int) bool { return d.Selesai[i].R.Pulang.After(d.Selesai[j].R.Pulang) })
+	return d, nil
+}
+
+// rawatUnit mengembalikan rawatan milik unit yang layak ditagih (sudah pulang, bukan persalinan di titik layanan Pustu).
+func (l *Layanan) rawatUnit(unit, rawatID string) (ranap.Rawat, error) {
+	r, ok := l.Inap.Get(rawatID)
+	if !ok || r.Unit != unit || r.TitikLayanan != "" {
+		return ranap.Rawat{}, ErrTidakAda
+	}
+	if r.Pulang == nil {
+		return ranap.Rawat{}, ErrBelumPulang
+	}
+	if !l.Aturan.Berlaku(r.Pulang.Waktu) {
+		return ranap.Rawat{}, ErrSebelumBerlaku
+	}
+	return r, nil
+}
+
+// PenjaminTagihan menentukan penjamin tagihan: BPJS hanya bila kunjungan asal berpenjamin BPJS dan kepesertaan pasien
+// aktif; kepesertaan yang tidak aktif (NONAKTIF atau tanpa kartu) diperlakukan sebagai Umum.
+func PenjaminTagihan(penjaminKunjungan, statusBPJS string) string {
+	if penjaminKunjungan == "BPJS" && statusBPJS == "AKTIF" {
+		return PenjaminBPJS
+	}
+	return PenjaminUmum
+}
+
+// penjamin membaca penjamin kunjungan asal dan kepesertaan pasien saat tagihan dibuka (setelah pulang). Hasilnya dibekukan
+// pada tagihan, jadi kunjungan asal yang tidak ditemukan ditolak (ErrAsalTakAda) dan tidak diam-diam dianggap Umum.
+func (l *Layanan) penjamin(r ranap.Rawat) (string, error) {
+	b, ok := l.Lk.KunjunganByID(r.AsalVID)
+	if !ok {
+		return "", ErrAsalTakAda
+	}
+	return PenjaminTagihan(b.K.Penjamin, b.P.StatusBPJS), nil
+}
+
+func (l *Layanan) obat(r ranap.Rawat) ([]Item, error) {
+	return Obat(r, l.Inap.Rj.Cat.PaketObat, l.cariTarif)
+}
+
+// Buka membuka tagihan untuk rawatan yang sudah pulang. Idempoten: tagihan yang sudah ada dikembalikan tanpa diubah.
+// Pasien BPJS aktif langsung berstatus DITANGGUNG_JKN (tanpa rincian); selain itu rincian awal berisi komponen otomatis
+// dan paket obat.
+func (l *Layanan) Buka(ctx context.Context, unit, rawatID string, oleh audit.Pelaku) (Tagihan, error) {
+	r, err := l.rawatUnit(unit, rawatID)
+	if err != nil {
+		return Tagihan{}, err
+	}
+	if t, ada, err := l.Repo.Ambil(ctx, rawatID); err != nil {
+		return Tagihan{}, fmt.Errorf("buka tagihan: %w", err)
+	} else if ada {
+		if t.Unit != unit {
+			return Tagihan{}, ErrTidakAda
+		}
+		return t, nil
+	}
+	penjamin, err := l.penjamin(r)
+	if err != nil {
+		return Tagihan{}, err
+	}
+	now := l.Lk.Now()
+	baru := Tagihan{RawatID: r.ID, Unit: r.Unit, PasienID: r.PasienID, Penjamin: penjamin, Status: StatusBelum, Dibuka: now}
+	if baru.Penjamin == PenjaminBPJS {
+		baru.Status = StatusJKN
+	} else {
+		otomatis, err := l.Aturan.Otomatis(r, l.cariTarif)
+		if err != nil {
+			return Tagihan{}, fmt.Errorf("hitung komponen otomatis: %w", err)
+		}
+		obat, err := l.obat(r)
+		if err != nil {
+			return Tagihan{}, fmt.Errorf("hitung obat: %w", err)
+		}
+		baru.Items = append(otomatis, obat...)
+		baru.Total = HitungTotal(baru.Items)
+	}
+	t, dibuat, err := l.Repo.Buka(ctx, baru)
+	if err != nil {
+		return Tagihan{}, fmt.Errorf("buka tagihan: %w", err)
+	}
+	if t.Unit != unit {
+		return Tagihan{}, ErrTidakAda
+	}
+	if dibuat {
+		l.Lk.Catat(oleh, "CREATE tagihan rawat inap", fmt.Sprintf("%s %s %s Rp%d", rawatID, t.Penjamin, t.Status, t.Total))
+	}
+	return t, nil
+}
+
+// ubah membungkus Repositori.Ubah; galat sentinel dari fn tetap dapat dicocokkan dengan errors.Is.
+func (l *Layanan) ubah(ctx context.Context, rawatID string, fn func(t *Tagihan, beriNomor Penomor) error) (Tagihan, error) {
+	t, err := l.Repo.Ubah(ctx, rawatID, fn)
+	if err != nil {
+		return Tagihan{}, fmt.Errorf("ubah tagihan: %w", err)
+	}
+	return t, nil
+}
+
+// errTanpaPerubahan menghentikan Ubah tanpa menulis apa pun.
+var errTanpaPerubahan = errors.New("tanpa perubahan")
+
+// Sinkron memperbarui baris berasal OBAT dengan penyerahan Apotek terbaru selama tagihan masih BELUM. Baris OTOMATIS dan
+// MANUAL tidak pernah disentuh. Mengembalikan true bila rincian berubah. Tagihan yang sudah final dikembalikan apa adanya.
+func (l *Layanan) Sinkron(ctx context.Context, unit, rawatID string, oleh audit.Pelaku) (Tagihan, bool, error) {
+	r, err := l.rawatUnit(unit, rawatID)
+	if err != nil {
+		return Tagihan{}, false, err
+	}
+	obat, err := l.obat(r)
+	if err != nil {
+		return Tagihan{}, false, fmt.Errorf("hitung obat: %w", err)
+	}
+	t, err := l.ubah(ctx, rawatID, func(t *Tagihan, _ Penomor) error {
+		if t.Unit != unit {
+			return ErrTidakAda
+		}
+		if t.Status != StatusBelum {
+			return errTanpaPerubahan
+		}
+		items, berubah := SinkronObat(t.Items, obat)
+		if !berubah {
+			return errTanpaPerubahan
+		}
+		t.Items, t.Total, t.Diubah = items, HitungTotal(items), l.Lk.Now()
+		return nil
+	})
+	if errors.Is(err, errTanpaPerubahan) {
+		cur, ada, err := l.Repo.Ambil(ctx, rawatID)
+		if err != nil {
+			return Tagihan{}, false, fmt.Errorf("sinkron tagihan: %w", err)
+		}
+		if !ada || cur.Unit != unit {
+			return Tagihan{}, false, ErrTidakAda
+		}
+		return cur, false, nil
+	}
+	if err != nil {
+		return Tagihan{}, false, err
+	}
+	l.Lk.Catat(oleh, "UPDATE rincian tagihan rawat inap", fmt.Sprintf("%s sinkron obat, total Rp%d", rawatID, t.Total))
+	return t, true, nil
+}
+
+// Ambil membaca tagihan; ada false bila belum dibuka atau milik Puskesmas lain.
+func (l *Layanan) Ambil(ctx context.Context, unit, rawatID string) (Tagihan, bool, error) {
+	t, ada, err := l.Repo.Ambil(ctx, rawatID)
+	if err != nil {
+		return Tagihan{}, false, fmt.Errorf("baca tagihan: %w", err)
+	}
+	if !ada || t.Unit != unit {
+		return Tagihan{}, false, nil
+	}
+	return t, true, nil
+}
+
+// Rawatan mengembalikan ringkasan rawatan dan pasiennya untuk tampilan Kasir.
+func (l *Layanan) Rawatan(unit, rawatID string) (RawatRingkas, loket.Pasien, error) {
+	r, err := l.rawatUnit(unit, rawatID)
+	if err != nil {
+		return RawatRingkas{}, loket.Pasien{}, err
+	}
+	p, _ := l.Lk.PasienByID(r.PasienID)
+	return ringkas(r), p, nil
+}
+
+// ubahBelum menjalankan perubahan rincian atas tagihan BELUM milik unit; versi harus cocok dengan yang dilihat Kasir.
+func (l *Layanan) ubahBelum(ctx context.Context, unit, rawatID string, versi int, fn func(t *Tagihan) error) (Tagihan, error) {
+	if _, err := l.rawatUnit(unit, rawatID); err != nil {
+		return Tagihan{}, err
+	}
+	return l.ubah(ctx, rawatID, func(t *Tagihan, _ Penomor) error {
+		if t.Unit != unit {
+			return ErrTidakAda
+		}
+		if t.Status != StatusBelum {
+			return ErrSudahFinal
+		}
+		if t.Versi != versi {
+			return ErrBasi
+		}
+		sebelum := len(t.Items)
+		if err := fn(t); err != nil {
+			return err
+		}
+		// Hanya pertumbuhan yang dibatasi: rincian besar (banyak paket obat) tetap dapat dikurangi Kasir.
+		if total := HitungTotal(t.Items); total > maksTotal || (len(t.Items) > maksBaris && len(t.Items) > sebelum) {
+			return ErrBanyakBaris
+		}
+		t.Total, t.Diubah = HitungTotal(t.Items), l.Lk.Now()
+		return nil
+	})
+}
+
+// TambahManual menambah baris tarif Perda dari kelompok yang diizinkan (aturan tagihan-ranap.csv). Baris manual dengan
+// kode yang sama digabung. Ditolak bila masih ada baris otomatis berkode sama: hapus dulu baris otomatisnya.
+func (l *Layanan) TambahManual(ctx context.Context, unit, rawatID string, versi int, kode string, qty int, oleh audit.Pelaku) (Tagihan, error) {
+	tf, ok := l.cariTarif(kode)
+	if !ok || !l.Aturan.KelompokManual[tf.Kelompok] {
+		return Tagihan{}, ErrTarifTakDikenal
+	}
+	if qty < 1 || qty > MaksQtyManual {
+		return Tagihan{}, ErrQty
+	}
+	t, err := l.ubahBelum(ctx, unit, rawatID, versi, func(t *Tagihan) error {
+		for i := range t.Items {
+			it := &t.Items[i]
+			if it.Kode != kode {
+				continue
+			}
+			if it.Asal == AsalOtomatis {
+				return ErrKembar
+			}
+			if it.Asal == AsalManual {
+				if it.Qty+qty > MaksQtyManual {
+					return ErrQty
+				}
+				it.Qty += qty
+				it.Jumlah = it.Qty * it.Tarif
+				return nil
+			}
+		}
+		t.Items = append(t.Items, buatItem(tf, qty, AsalManual))
+		return nil
+	})
+	if err != nil {
+		return Tagihan{}, err
+	}
+	l.Lk.Catat(oleh, "UPDATE rincian tagihan rawat inap", fmt.Sprintf("%s tambah %s x%d, total Rp%d", rawatID, kode, qty, t.Total))
+	return t, nil
+}
+
+// Hapus membuang satu baris OTOMATIS atau MANUAL. Baris OBAT terkunci: jumlahnya mengikuti penyerahan Apotek.
+func (l *Layanan) Hapus(ctx context.Context, unit, rawatID string, versi, idx int, oleh audit.Pelaku) (Tagihan, error) {
+	kode := ""
+	t, err := l.ubahBelum(ctx, unit, rawatID, versi, func(t *Tagihan) error {
+		if idx < 0 || idx >= len(t.Items) {
+			return ErrBarisTakAda
+		}
+		if t.Items[idx].Asal == AsalObat {
+			return ErrBarisTerkunci
+		}
+		kode = t.Items[idx].Kode
+		t.Items = append(t.Items[:idx:idx], t.Items[idx+1:]...)
+		return nil
+	})
+	if err != nil {
+		return Tagihan{}, err
+	}
+	l.Lk.Catat(oleh, "UPDATE rincian tagihan rawat inap", fmt.Sprintf("%s hapus %s, total Rp%d", rawatID, kode, t.Total))
+	return t, nil
+}
+
+// Bayar menerima pembayaran dan memberi nomor kuitansi KWR secara atomik. Rincian obat disinkronkan lebih dulu; bila
+// berubah, versi formulir Kasir menjadi usang dan pembayaran ditolak dengan ErrBasi supaya Kasir memeriksa rincian baru.
+func (l *Layanan) Bayar(ctx context.Context, unit, rawatID string, versi int, metode string, oleh audit.Pelaku) (Tagihan, error) {
+	if metode != MetodeTunai && metode != MetodeQRIS {
+		return Tagihan{}, ErrMetode
+	}
+	r, err := l.rawatUnit(unit, rawatID)
+	if err != nil {
+		return Tagihan{}, err
+	}
+	if _, _, err := l.Sinkron(ctx, unit, rawatID, oleh); err != nil {
+		return Tagihan{}, err
+	}
+	obat, err := l.obat(r)
+	if err != nil {
+		return Tagihan{}, fmt.Errorf("hitung obat: %w", err)
+	}
+	t, err := l.ubah(ctx, rawatID, func(t *Tagihan, beriNomor Penomor) error {
+		if t.Unit != unit {
+			return ErrTidakAda
+		}
+		if t.Status == StatusJKN {
+			return ErrBukanUmum
+		}
+		if t.Status != StatusBelum {
+			return ErrSudahFinal
+		}
+		if t.Versi != versi {
+			return ErrBasi
+		}
+		if _, berubah := SinkronObat(t.Items, obat); berubah {
+			return ErrBasi
+		}
+		if t.Total <= 0 {
+			return ErrTotalNol
+		}
+		now := l.Lk.Now()
+		nomor, err := beriNomor(unit, now)
+		if err != nil {
+			return err
+		}
+		t.Status, t.Metode, t.NomorKuitansi, t.Dibayar, t.Diubah = StatusLunas, metode, nomor, now, now
+		return nil
+	})
+	if err != nil {
+		return Tagihan{}, err
+	}
+	l.Lk.Catat(oleh, "UPDATE pembayaran tagihan rawat inap", fmt.Sprintf("%s %s %s Rp%d", rawatID, t.NomorKuitansi, t.Metode, t.Total))
+	return t, nil
+}
+
+// Tampil mengembalikan rincian dengan uraian yang aman ditampilkan (kode tarif sensitif diganti uraian generik).
+func (l *Layanan) Tampil(items []Item) []Item {
+	out := make([]Item, len(items))
+	for i, it := range items {
+		it.Uraian = l.Lk.UraianTampil(it.Kode, it.Uraian)
+		out[i] = it
+	}
+	return out
+}
+
+// PilihanManual mengelompokkan tarif yang boleh ditambahkan Kasir, dengan uraian yang aman ditampilkan.
+type PilihanManual struct {
+	Kelompok string
+	Tarif    []loket.Tarif
+}
+
+// Manual menyusun pilihan tarif manual menurut kelompok (urutan mengikuti tarif Perda).
+func (l *Layanan) Manual() []PilihanManual {
+	var out []PilihanManual
+	for _, t := range l.Lk.Tarif {
+		if !l.Aturan.KelompokManual[t.Kelompok] {
+			continue
+		}
+		if len(out) == 0 || out[len(out)-1].Kelompok != t.Kelompok {
+			out = append(out, PilihanManual{Kelompok: t.Kelompok})
+		}
+		out[len(out)-1].Tarif = append(out[len(out)-1].Tarif, l.Lk.TarifTampil(t))
+	}
+	return out
+}
+
+// SetelahPulang mengembalikan fungsi untuk ranap.Store.SetelahPulang: memanggil sebelumnya (bila ada) lalu membuka tagihan
+// pasien yang baru dipulangkan agar penjamin dibekukan saat itu. Galat hanya dicatat dan panik dipulihkan: pemulangan klinis
+// tidak pernah diblokir atau digagalkan tagihan, dan Kasir dapat membuka tagihan kemudian (Buka idempoten).
+func (l *Layanan) SetelahPulang(sebelumnya func(ranap.Rawat)) func(ranap.Rawat) {
+	return func(x ranap.Rawat) {
+		defer func() {
+			if p := recover(); p != nil {
+				log.Printf("buka tagihan rawat inap setelah pulang: panik dipulihkan: %v", p)
+			}
+		}()
+		if sebelumnya != nil {
+			sebelumnya(x)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		// Jejak memuat Puskesmas rawatan agar tampil di jejak Puskesmas itu (AGENTS 3.4).
+		pelaku := audit.Pelaku{Peran: "sistem", FacilityID: x.Unit}
+		if _, err := l.Buka(ctx, x.Unit, x.ID, pelaku); err != nil && !errors.Is(err, ErrSebelumBerlaku) {
+			log.Printf("buka tagihan rawat inap setelah pulang: %v", err)
+		}
+	}
+}

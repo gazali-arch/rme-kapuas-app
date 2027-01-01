@@ -267,6 +267,12 @@ type MutasiStok struct {
 	Keterangan  *string
 }
 
+type NomorKuitansiRanap struct {
+	FacilityID string
+	Periode    string
+	Terakhir   int32
+}
+
 type OutboxJob struct {
 	ID         string
 	CreatedAt  time.Time
@@ -493,6 +499,23 @@ type SuratSakit struct {
 	DokterPeran string
 	TerbitAt    time.Time
 	Sidik       string
+}
+
+type TagihanRanap struct {
+	RawatID       string
+	FacilityID    string
+	PatientID     string
+	Penjamin      string
+	Status        string
+	Items         []byte
+	Total         int32
+	Metode        string
+	NomorKuitansi string
+	DibayarAt     *time.Time
+	Batal         []byte
+	Versi         int32
+	DibukaAt      time.Time
+	DiubahAt      time.Time
 }
 
 type TarifLayanan struct {

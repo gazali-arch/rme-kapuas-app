@@ -1,0 +1,11 @@
+versi,komponen,nilai,keterangan
+2026.1,mulai_berlaku,2027-01-01,Tanggal go-live: hanya rawatan yang dipulangkan pada atau setelah tanggal ini ditagih di modul ini (sesuaikan saat rilis)
+2026.1,administrasi,E.1,Otomatis 1 kali per rawatan
+2026.1,kamar,E.2,Otomatis per hari rawat (tanggal keluar dikurangi tanggal masuk; minimal 1 hari)
+2026.1,gizi,E.3,Otomatis per hari rawat
+2026.1,kamar_bersalin,E.4,Otomatis per hari rawat hanya pada rawat kebidanan
+2026.1,visite_kerja,E.10,Otomatis per hari ber-CPPT dokter pada hari kerja (Senin sampai Jumat)
+2026.1,visite_libur,E.11,Otomatis per hari ber-CPPT dokter pada Sabtu dan Minggu
+2026.1,manual_kelompok,Pelayanan Rawat Inap,Dipilih Kasir: persalinan dan tindakan (E.5 sampai E.9) serta visite spesialis
+2026.1,manual_kelompok,Laboratorium,Dipilih Kasir: laboratorium dan penunjang
+2026.1,manual_kelompok,Transportasi Ambulans,Dipilih Kasir: ambulans

@@ -97,6 +97,37 @@ BEGIN
         UPDATE dokumen_terbit SET status = 'SAH' WHERE kode = 'ABCDEFGHIJKLMNOPQRSTUV';
         RAISE EXCEPTION 'rme_app berhasil mengembalikan dokumen_terbit ke SAH';
     EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    -- Tagihan rawat inap (00069): aplikasi membaca, menyisipkan, dan mengubah; tanpa DELETE/TRUNCATE. Rincian terkunci saat LUNAS
+    -- (trigger); penghitung nomor kuitansi hanya naik satu.
+    IF NOT (has_table_privilege('rme_app', 'tagihan_ranap', 'SELECT') AND has_table_privilege('rme_app', 'tagihan_ranap', 'INSERT')
+            AND has_table_privilege('rme_app', 'tagihan_ranap', 'UPDATE')
+            AND has_table_privilege('rme_app', 'nomor_kuitansi_ranap', 'SELECT') AND has_table_privilege('rme_app', 'nomor_kuitansi_ranap', 'INSERT')
+            AND has_table_privilege('rme_app', 'nomor_kuitansi_ranap', 'UPDATE')) THEN
+        RAISE EXCEPTION 'rme_app tidak punya SELECT/INSERT/UPDATE pada tagihan_ranap dan nomor_kuitansi_ranap';
+    END IF;
+    IF has_table_privilege('rme_app', 'tagihan_ranap', 'DELETE') OR has_table_privilege('rme_app', 'tagihan_ranap', 'TRUNCATE')
+       OR has_table_privilege('rme_app', 'nomor_kuitansi_ranap', 'DELETE') OR has_table_privilege('rme_app', 'nomor_kuitansi_ranap', 'TRUNCATE') THEN
+        RAISE EXCEPTION 'rme_app memiliki DELETE/TRUNCATE pada tagihan_ranap atau nomor_kuitansi_ranap';
+    END IF;
+    INSERT INTO tagihan_ranap (rawat_id, facility_id, patient_id, penjamin, items, total, dibuka_at, diubah_at)
+    VALUES ('R-PERAN1', 'pkm-mantangai', 'P-PERAN1', 'UMUM',
+            '[{"kode":"E.1","uraian":"Administrasi","satuan":"Per Kunjungan","tarif":25000,"qty":1,"jumlah":25000,"asal":"OTOMATIS"}]', 25000, now(), now());
+    INSERT INTO nomor_kuitansi_ranap (facility_id, periode, terakhir) VALUES ('pkm-mantangai', '209901', 1);
+    UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KWR/MANTANGAI/2099/01/0001', dibayar_at = now(), versi = versi + 1
+     WHERE rawat_id = 'R-PERAN1';
+    BEGIN
+        UPDATE tagihan_ranap SET total = 1, items = '[]', versi = versi + 1 WHERE rawat_id = 'R-PERAN1';
+        RAISE EXCEPTION 'rme_app berhasil mengubah tagihan rawat inap yang sudah lunas';
+    EXCEPTION WHEN insufficient_privilege OR check_violation THEN NULL; END;
+    BEGIN
+        DELETE FROM tagihan_ranap WHERE rawat_id = 'R-PERAN1';
+        RAISE EXCEPTION 'DELETE tagihan_ranap seharusnya ditolak';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    UPDATE nomor_kuitansi_ranap SET terakhir = terakhir + 1 WHERE facility_id = 'pkm-mantangai' AND periode = '209901';
+    BEGIN
+        UPDATE nomor_kuitansi_ranap SET terakhir = 1 WHERE facility_id = 'pkm-mantangai' AND periode = '209901';
+        RAISE EXCEPTION 'rme_app berhasil menurunkan penghitung nomor kuitansi rawat inap';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
     IF NOT has_table_privilege('rme_app', 'sesi', 'DELETE') THEN RAISE EXCEPTION 'rme_app tidak boleh DELETE sesi'; END IF;
     IF NOT has_table_privilege('rme_app', 'user_recovery_codes', 'DELETE') THEN RAISE EXCEPTION 'rme_app tidak boleh DELETE user_recovery_codes'; END IF;
 

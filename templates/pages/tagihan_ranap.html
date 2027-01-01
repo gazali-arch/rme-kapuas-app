@@ -1,0 +1,52 @@
+{{define "layout"}}{{template "rme" .}}{{end}}
+{{define "content"}}
+{{template "loket_head" .}}
+{{with .Berhasil}}<p class="form-note ok" role="status">{{.}}</p>{{end}}
+<p><a class="btn btn-outline btn-sm" href="/rme/loket/kasir">Kasir rawat jalan</a></p>
+{{if not .BolehUnit}}
+<section class="card"><div class="empty">{{icon "receipt"}}<p>{{.Unit.Nama}} bukan Puskesmas Rawat Inap, jadi tidak ada tagihan rawat inap.</p></div></section>
+{{else}}
+<section class="card" aria-labelledby="h-tunggu">
+  <h2 id="h-tunggu">Menunggu penagihan</h2>
+  {{if .D.Menunggu}}
+  <table class="lk-tbl">
+    <thead><tr><th>Pasien</th><th>Dirawat</th><th class="r">Hari</th><th>Status tagihan</th><th class="r">Total</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>
+    {{range .D.Menunggu}}
+    <tr>
+      <td>{{template "nama_pasien" .P}}<br><span class="muted small">{{.P.NoRM}} · {{.R.Bed}}</span></td>
+      <td class="small">{{tgl .R.Masuk}} – {{tgl .R.Pulang}}</td>
+      <td class="r mono">{{.R.Hari}}</td>
+      <td>{{if .T}}{{template "bayar_chip" .T.Status}}{{else}}<span class="chip">Belum dibuka</span>{{end}}</td>
+      <td class="r mono">{{if .T}}{{rupiah .T.Total}}{{else}}<span class="muted">–</span>{{end}}</td>
+      <td>{{if .T}}<a class="btn btn-primary btn-sm" href="/rme/loket/kasir/ranap/{{.R.ID}}">Buka</a>
+        {{else}}<form method="post" action="/rme/loket/kasir/ranap/{{.R.ID}}/buka" class="inline-form"><button class="btn btn-primary btn-sm" type="submit">Buka tagihan</button></form>{{end}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<div class="empty">{{icon "receipt"}}<p>Tidak ada pasien pulang yang menunggu penagihan.</p></div>{{end}}
+  <p class="muted small">Pasien dipulangkan secara klinis lebih dulu; penagihan tidak menahan kepulangan. Tarif mengikuti Perda Kab. Kapuas No. 1 Tahun 2024.</p>
+</section>
+<section class="card" aria-labelledby="h-selesai">
+  <h2 id="h-selesai">Sudah diproses (7 hari terakhir)</h2>
+  {{if .D.Selesai}}
+  <table class="lk-tbl compact">
+    <thead><tr><th>Pasien</th><th>Pulang</th><th>Status</th><th>Kuitansi</th><th class="r">Total</th><th><span class="sr">Aksi</span></th></tr></thead>
+    <tbody>
+    {{range .D.Selesai}}
+    <tr>
+      <td>{{template "nama_pasien" .P}}</td>
+      <td class="small">{{tgl .R.Pulang}}</td>
+      <td>{{template "bayar_chip" .T.Status}}</td>
+      <td class="mono small">{{with .T.NomorKuitansi}}{{.}}{{else}}–{{end}}</td>
+      <td class="r mono">{{rupiah .T.Total}}</td>
+      <td><a class="btn btn-outline btn-sm" href="/rme/loket/kasir/ranap/{{.R.ID}}">Lihat</a></td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="muted small">Belum ada tagihan yang selesai diproses dalam 7 hari terakhir.</p>{{end}}
+</section>
+{{end}}
+{{end}}
