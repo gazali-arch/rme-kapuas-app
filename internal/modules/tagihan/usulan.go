@@ -60,7 +60,7 @@ func (a *Aturan) Otomatis(r ranap.Rawat, tarif FungsiTarif) ([]Item, error) {
 	}
 	hari := r.HariRawat(r.Pulang.Waktu)
 	var out []Item
-	tambah := func(kode string, qty int, catatan string) error {
+	tambah := func(kode string, qty int, catatan string, perlu bool) error {
 		if qty < 1 {
 			return nil
 		}
@@ -69,44 +69,60 @@ func (a *Aturan) Otomatis(r ranap.Rawat, tarif FungsiTarif) ([]Item, error) {
 			return fmt.Errorf("tarif %s tidak ada: %w", kode, ErrTarifTakDikenal)
 		}
 		it := buatItem(t, qty, AsalOtomatis)
-		it.Catatan = catatan
+		it.Catatan, it.Perlu = catatan, perlu
 		out = append(out, it)
 		return nil
 	}
-	if err := tambah(a.Administrasi, 1, ""); err != nil {
+	if err := tambah(a.Administrasi, 1, "", false); err != nil {
 		return nil, err
 	}
-	if err := tambah(a.Kamar, hari, ""); err != nil {
+	if err := tambah(a.Kamar, hari, "", false); err != nil {
 		return nil, err
 	}
-	if err := tambah(a.Gizi, hari, ""); err != nil {
+	if err := tambah(a.Gizi, hari, "", false); err != nil {
 		return nil, err
 	}
 	if r.Kebidanan {
-		if err := tambah(a.KamarBersalin, hari, ""); err != nil {
+		if err := tambah(a.KamarBersalin, hari, "", false); err != nil {
 			return nil, err
 		}
 	}
-	var kerja, libur int
+	var kerja, libur []time.Time
 	var merah []string
 	for _, d := range hariVisite(r) {
 		if d.Weekday() == time.Saturday || d.Weekday() == time.Sunday {
-			libur++
+			libur = append(libur, d)
 			continue
 		}
-		kerja++
+		kerja = append(kerja, d)
 		if ket, ok := a.Libur(d); ok {
 			merah = append(merah, tanggalTeks(d)+" ("+ket+")")
 		}
 	}
-	catatan := ""
-	if len(merah) > 0 {
-		catatan = "Perlu konfirmasi, tanggal merah dihitung sebagai hari kerja: " + strings.Join(merah, ", ")
+	// Sumber hitungan visite disebut pada baris: tanggal diambil dari CPPT yang penulisnya memilih profesi dokter (isian
+	// itu belum diverifikasi terhadap peran akun). Kasir tidak melihat isi CPPT, jadi keterangan ini yang dapat ditinjau.
+	sumber := func(ds []time.Time) string {
+		var t []string
+		for _, d := range ds {
+			t = append(t, tanggalTeks(d))
+		}
+		return "Dihitung dari tanggal CPPT berprofesi dokter (isian profesi belum diverifikasi): " + strings.Join(t, ", ")
 	}
-	if err := tambah(a.VisiteKerja, kerja, catatan); err != nil {
+	catatanKerja := ""
+	if len(kerja) > 0 {
+		catatanKerja = sumber(kerja)
+	}
+	if len(merah) > 0 {
+		catatanKerja += ". Perlu konfirmasi, tanggal merah dihitung sebagai hari kerja: " + strings.Join(merah, ", ")
+	}
+	if err := tambah(a.VisiteKerja, len(kerja), catatanKerja, len(merah) > 0); err != nil {
 		return nil, err
 	}
-	if err := tambah(a.VisiteLibur, libur, ""); err != nil {
+	catatanLibur := ""
+	if len(libur) > 0 {
+		catatanLibur = sumber(libur)
+	}
+	if err := tambah(a.VisiteLibur, len(libur), catatanLibur, false); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -158,6 +174,7 @@ func Obat(r ranap.Rawat, paket PaketObat, tarif FungsiTarif) ([]Item, error) {
 		it.Ref = p.ID
 		if len(bersih) > rajal.MaksJenisPaket {
 			it.Catatan = fmt.Sprintf("%d jenis obat, melebihi %d jenis per paket; periksa", len(bersih), rajal.MaksJenisPaket)
+			it.Perlu = true
 		}
 		out = append(out, it)
 	}

@@ -62,6 +62,8 @@ type Baris struct {
 	R RawatRingkas
 	P loket.Pasien
 	T *Tagihan
+	// Masalah berisi alasan tagihan belum dapat dibuka dan perlu tindak lanjut admin (kosong bila tidak ada).
+	Masalah string
 }
 
 // Daftar memuat daftar kerja Kasir rawat inap.
@@ -73,9 +75,7 @@ type Daftar struct {
 // Antrean menyusun daftar kerja Kasir untuk satu Puskesmas.
 func (l *Layanan) Antrean(ctx context.Context, unit string) (Daftar, error) {
 	now := l.Lk.Now()
-	rawat := l.Inap.Daftar(unit, func(r *ranap.Rawat) bool {
-		return r.Pulang != nil && r.TitikLayanan == "" && l.Aturan.Berlaku(r.Pulang.Waktu)
-	})
+	rawat := l.Inap.Daftar(unit, func(r *ranap.Rawat) bool { return r.Pulang != nil && r.TitikLayanan == "" })
 	ids := make([]string, 0, len(rawat))
 	for _, r := range rawat {
 		ids = append(ids, r.ID)
@@ -90,6 +90,10 @@ func (l *Layanan) Antrean(ctx context.Context, unit string) (Daftar, error) {
 		b := Baris{R: ringkas(r), P: p}
 		if t, ok := tagihan[r.ID]; ok {
 			b.T = &t
+		} else if !l.Aturan.Berlaku(r.Pulang.Waktu) {
+			continue // dipulangkan sebelum mulai berlaku dan belum pernah dibuka: bukan urusan halaman ini
+		} else if _, ada := l.Lk.KunjunganByID(r.AsalVID); !ada {
+			b.Masalah = ErrAsalTakAda.Error()
 		}
 		switch {
 		case b.T == nil || b.T.Status == StatusBelum:
@@ -104,6 +108,8 @@ func (l *Layanan) Antrean(ctx context.Context, unit string) (Daftar, error) {
 }
 
 // rawatUnit mengembalikan rawatan milik unit yang layak ditagih (sudah pulang, bukan persalinan di titik layanan Pustu).
+// Batas mulai berlaku hanya dipakai saat membuka tagihan baru dan menyusun daftar (rawatan lama tanpa tagihan disembunyikan);
+// tagihan yang sudah terbuka tetap tampil di daftar dan dapat diubah dan dibayar walau tanggal mulai berlaku kemudian digeser.
 func (l *Layanan) rawatUnit(unit, rawatID string) (ranap.Rawat, error) {
 	r, ok := l.Inap.Get(rawatID)
 	if !ok || r.Unit != unit || r.TitikLayanan != "" {
@@ -111,9 +117,6 @@ func (l *Layanan) rawatUnit(unit, rawatID string) (ranap.Rawat, error) {
 	}
 	if r.Pulang == nil {
 		return ranap.Rawat{}, ErrBelumPulang
-	}
-	if !l.Aturan.Berlaku(r.Pulang.Waktu) {
-		return ranap.Rawat{}, ErrSebelumBerlaku
 	}
 	return r, nil
 }
@@ -157,6 +160,9 @@ func (l *Layanan) Buka(ctx context.Context, unit, rawatID string, oleh audit.Pel
 		}
 		return t, nil
 	}
+	if !l.Aturan.Berlaku(r.Pulang.Waktu) {
+		return Tagihan{}, ErrSebelumBerlaku
+	}
 	penjamin, err := l.penjamin(r)
 	if err != nil {
 		return Tagihan{}, err
@@ -185,7 +191,7 @@ func (l *Layanan) Buka(ctx context.Context, unit, rawatID string, oleh audit.Pel
 		return Tagihan{}, ErrTidakAda
 	}
 	if dibuat {
-		l.Lk.Catat(oleh, "CREATE tagihan rawat inap", fmt.Sprintf("%s %s %s Rp%d", rawatID, t.Penjamin, t.Status, t.Total))
+		l.Lk.Catat(oleh, "CREATE tagihan rawat inap", fmt.Sprintf("%s %s %s Rp%d%s", rawatID, t.Penjamin, t.Status, t.Total, ringkasKomponen(t.Items)))
 	}
 	return t, nil
 }
@@ -334,7 +340,8 @@ func (l *Layanan) TambahManual(ctx context.Context, unit, rawatID string, versi 
 
 // Hapus membuang satu baris OTOMATIS atau MANUAL. Baris OBAT terkunci: jumlahnya mengikuti penyerahan Apotek.
 func (l *Layanan) Hapus(ctx context.Context, unit, rawatID string, versi, idx int, oleh audit.Pelaku) (Tagihan, error) {
-	kode := ""
+	var dibuang Item
+	totalSebelum := 0
 	t, err := l.ubahBelum(ctx, unit, rawatID, versi, func(t *Tagihan) error {
 		if idx < 0 || idx >= len(t.Items) {
 			return ErrBarisTakAda
@@ -342,14 +349,14 @@ func (l *Layanan) Hapus(ctx context.Context, unit, rawatID string, versi, idx in
 		if t.Items[idx].Asal == AsalObat {
 			return ErrBarisTerkunci
 		}
-		kode = t.Items[idx].Kode
+		dibuang, totalSebelum = t.Items[idx], t.Total
 		t.Items = append(t.Items[:idx:idx], t.Items[idx+1:]...)
 		return nil
 	})
 	if err != nil {
 		return Tagihan{}, err
 	}
-	l.Lk.Catat(oleh, "UPDATE rincian tagihan rawat inap", fmt.Sprintf("%s hapus %s, total Rp%d", rawatID, kode, t.Total))
+	l.Lk.Catat(oleh, "UPDATE rincian tagihan rawat inap", fmt.Sprintf("%s hapus %s %s x%d Rp%d, total Rp%d menjadi Rp%d", rawatID, dibuang.Asal, dibuang.Kode, dibuang.Qty, dibuang.Jumlah, totalSebelum, t.Total))
 	return t, nil
 }
 
@@ -436,24 +443,50 @@ func (l *Layanan) Manual() []PilihanManual {
 }
 
 // SetelahPulang mengembalikan fungsi untuk ranap.Store.SetelahPulang: memanggil sebelumnya (bila ada) lalu membuka tagihan
-// pasien yang baru dipulangkan agar penjamin dibekukan saat itu. Galat hanya dicatat dan panik dipulihkan: pemulangan klinis
-// tidak pernah diblokir atau digagalkan tagihan, dan Kasir dapat membuka tagihan kemudian (Buka idempoten).
+// pasien yang baru dipulangkan agar penjamin dibekukan saat itu. Setiap langkah punya pemulihan panik sendiri, sehingga
+// panik di hook sebelumnya tidak melewatkan pembukaan tagihan dan sebaliknya. Galat hanya dicatat (dengan ID rawatan):
+// pemulangan klinis tidak pernah diblokir atau digagalkan tagihan, dan Kasir dapat membuka tagihan kemudian (Buka idempoten).
 func (l *Layanan) SetelahPulang(sebelumnya func(ranap.Rawat)) func(ranap.Rawat) {
 	return func(x ranap.Rawat) {
-		defer func() {
-			if p := recover(); p != nil {
-				log.Printf("buka tagihan rawat inap setelah pulang: panik dipulihkan: %v", p)
+		aman := func(langkah string, fn func() error) {
+			defer func() {
+				if p := recover(); p != nil {
+					log.Printf("setelah pulang %s (%s, %s): panik dipulihkan: %v", langkah, x.ID, x.Unit, p)
+				}
+			}()
+			if err := fn(); err != nil {
+				log.Printf("setelah pulang %s (%s, %s): %v", langkah, x.ID, x.Unit, err)
 			}
-		}()
-		if sebelumnya != nil {
-			sebelumnya(x)
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		defer cancel()
-		// Jejak memuat Puskesmas rawatan agar tampil di jejak Puskesmas itu (AGENTS 3.4).
-		pelaku := audit.Pelaku{Peran: "sistem", FacilityID: x.Unit}
-		if _, err := l.Buka(ctx, x.Unit, x.ID, pelaku); err != nil && !errors.Is(err, ErrSebelumBerlaku) {
-			log.Printf("buka tagihan rawat inap setelah pulang: %v", err)
+		if sebelumnya != nil {
+			aman("hook sebelumnya", func() error { sebelumnya(x); return nil })
+		}
+		aman("buka tagihan rawat inap", func() error {
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+			// Jejak memuat Puskesmas rawatan agar tampil di jejak Puskesmas itu (AGENTS 3.4).
+			_, err := l.Buka(ctx, x.Unit, x.ID, audit.Pelaku{Peran: "sistem", FacilityID: x.Unit})
+			if errors.Is(err, ErrSebelumBerlaku) {
+				return fmt.Errorf("dilewati, dipulangkan sebelum %s: %w", l.Aturan.MulaiBerlaku.Format("2006-01-02"), err)
+			}
+			return err
+		})
+	}
+}
+
+// ringkasKomponen meringkas jumlah komponen otomatis dan baris obat untuk jejak (mis. " E.2x7 E.10x2 obat 1").
+func ringkasKomponen(items []Item) string {
+	out, obat := "", 0
+	for _, it := range items {
+		switch it.Asal {
+		case AsalOtomatis:
+			out += fmt.Sprintf(" %sx%d", it.Kode, it.Qty)
+		case AsalObat:
+			obat++
 		}
 	}
+	if obat > 0 {
+		out += fmt.Sprintf(" obat %d", obat)
+	}
+	return out
 }

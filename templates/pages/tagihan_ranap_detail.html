@@ -23,7 +23,7 @@
       <form method="post" action="/rme/loket/kasir/ranap/{{.RID}}/sinkron"><button class="btn btn-outline" type="submit">Perbarui rincian obat</button></form>
     </div>
     {{end}}
-    {{if .Perlu}}<p class="form-note warn" role="note">{{icon "triangle-alert"}} Ada baris yang perlu dikonfirmasi Kasir (lihat catatan pada baris). Koreksi dengan menghapus baris otomatis lalu menambahkan baris manual dengan jumlah yang benar.</p>{{end}}
+    {{if .Perlu}}<p class="form-note warn" role="note">{{icon "triangle-alert"}} Ada baris yang perlu dikonfirmasi sebelum dibayar (lihat catatan pada baris). Kasir tidak melihat isi catatan klinis: konfirmasikan kepada DPJP atau perawat ruangan. Bila jumlah perlu dikoreksi, hapus baris otomatis lalu tambahkan baris manual dengan jumlah yang benar.</p>{{end}}
     {{if .Items}}
     <table class="lk-tbl">
       <thead><tr><th>Kode</th><th>Uraian</th><th>Asal</th><th class="r">Tarif</th><th class="r">Jml</th><th class="r">Subtotal</th><th><span class="sr">Aksi</span></th></tr></thead>

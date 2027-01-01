@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
@@ -99,21 +100,30 @@ func TestPostgresTagihanDatabaseMenjagaRincian(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for nama, q := range map[string]string{
-		"[trigger] ubah rincian lunas":  "UPDATE tagihan_ranap SET total = 1, items = '[]', versi = versi + 1 WHERE rawat_id = $1",
-		"[trigger] ubah total lunas":    "UPDATE tagihan_ranap SET total = total + 1, versi = versi + 1 WHERE rawat_id = $1",
-		"[trigger] ganti metode lunas":  "UPDATE tagihan_ranap SET metode = 'QRIS (simulasi)', versi = versi + 1 WHERE rawat_id = $1",
-		"[trigger] ganti nomor lunas":   "UPDATE tagihan_ranap SET nomor_kuitansi = 'KWR/MANTANGAI/2027/03/0099', versi = versi + 1 WHERE rawat_id = $1",
-		"[trigger] geser waktu bayar":   "UPDATE tagihan_ranap SET dibayar_at = now() + interval '1 day', versi = versi + 1 WHERE rawat_id = $1",
-		"[trigger] hapus":               "DELETE FROM tagihan_ranap WHERE rawat_id = $1",
-		"[trigger] tanpa naik versi":    "UPDATE tagihan_ranap SET diubah_at = now() WHERE rawat_id = $1",
-		"[trigger] batal tanpa catatan": "UPDATE tagihan_ranap SET status = 'BELUM', metode = '', nomor_kuitansi = '', dibayar_at = NULL, versi = versi + 1 WHERE rawat_id = $1",
-		"[trigger] ganti penjamin":      "UPDATE tagihan_ranap SET penjamin = 'BPJS', versi = versi + 1 WHERE rawat_id = $1",
-		"[CHECK] kosongkan nomor":       "UPDATE tagihan_ranap SET nomor_kuitansi = '', versi = versi + 1 WHERE rawat_id = $1",
-		"[CHECK] pindah ke JKN":         "UPDATE tagihan_ranap SET status = 'DITANGGUNG_JKN', versi = versi + 1 WHERE rawat_id = $1",
+	// Trigger BEFORE berjalan lebih dulu daripada CHECK tabel, jadi setiap perubahan pada tagihan LUNAS ditolak trigger:
+	// insufficient_privilege (42501), atau check_violation (23514) bila rincian dan total tidak konsisten.
+	const ditolakTrigger, ditolakKonsisten = "42501", "23514"
+	for nama, c := range map[string]struct{ q, kode string }{
+		"ubah rincian lunas":  {"UPDATE tagihan_ranap SET total = 0, items = '[]', versi = versi + 1 WHERE rawat_id = $1", ditolakTrigger},
+		"ubah total lunas":    {"UPDATE tagihan_ranap SET total = total + 1, versi = versi + 1 WHERE rawat_id = $1", ditolakKonsisten},
+		"ganti metode lunas":  {"UPDATE tagihan_ranap SET metode = 'QRIS (simulasi)', versi = versi + 1 WHERE rawat_id = $1", ditolakTrigger},
+		"ganti nomor lunas":   {"UPDATE tagihan_ranap SET nomor_kuitansi = 'KWR/MANTANGAI/2027/03/0099', versi = versi + 1 WHERE rawat_id = $1", ditolakTrigger},
+		"kosongkan nomor":     {"UPDATE tagihan_ranap SET nomor_kuitansi = '', versi = versi + 1 WHERE rawat_id = $1", ditolakTrigger},
+		"geser waktu bayar":   {"UPDATE tagihan_ranap SET dibayar_at = now() + interval '1 day', versi = versi + 1 WHERE rawat_id = $1", ditolakTrigger},
+		"hapus":               {"DELETE FROM tagihan_ranap WHERE rawat_id = $1", ditolakTrigger},
+		"tanpa naik versi":    {"UPDATE tagihan_ranap SET diubah_at = now() WHERE rawat_id = $1", ditolakTrigger},
+		"batal tanpa catatan": {"UPDATE tagihan_ranap SET status = 'BELUM', metode = '', nomor_kuitansi = '', dibayar_at = NULL, versi = versi + 1 WHERE rawat_id = $1", ditolakTrigger},
+		"ganti penjamin":      {"UPDATE tagihan_ranap SET penjamin = 'BPJS', versi = versi + 1 WHERE rawat_id = $1", ditolakTrigger},
+		"pindah ke JKN":       {"UPDATE tagihan_ranap SET status = 'DITANGGUNG_JKN', versi = versi + 1 WHERE rawat_id = $1", ditolakTrigger},
 	} {
-		if _, err := pool.Exec(ctx, q, r.ID); err == nil {
-			t.Errorf("%s: database menerima perintah yang seharusnya ditolak", nama)
+		_, err := pool.Exec(ctx, c.q, r.ID)
+		var pe *pgconn.PgError
+		if !errors.As(err, &pe) {
+			t.Errorf("%s: database menerima perintah yang seharusnya ditolak (err = %v)", nama, err)
+			continue
+		}
+		if pe.Code != c.kode {
+			t.Errorf("%s: SQLSTATE %s (%s), want %s", nama, pe.Code, pe.Message, c.kode)
 		}
 	}
 	got, _, _ := pg.Ambil(ctx, r.ID)
@@ -309,5 +319,43 @@ func TestPostgresTagihanUnitMenyaring(t *testing.T) {
 	}
 	if _, err := pg.Ubah(ctx, "R-TIDAK-ADA", func(*tagihan.Tagihan, tagihan.Penomor) error { return nil }); !errors.Is(err, tagihan.ErrTidakAda) {
 		t.Errorf("Ubah tagihan tidak ada: err = %v", err)
+	}
+}
+
+// Nomor berlapis nol ("00001") tidak menyaru sebagai nomor lain: pemeriksaan batal dan indeks unik membandingkan teks, jadi
+// trigger mewajibkan bentuk baku persis.
+func TestPostgresTagihanNomorBerlapisNolDitolak(t *testing.T) {
+	pool := poolUji(t)
+	kosongkan(t, pool)
+	pg := &tagihan.Postgres{Pool: pool}
+	e := baru(t, pg)
+	r := e.siap(t)
+	tg, _ := e.ly.Buka(ctx, e.u.ID, r.ID, kasir())
+	lunas, err := e.ly.Bayar(ctx, e.u.ID, r.ID, tg.Versi, tagihan.MetodeTunai, kasir())
+	if err != nil || lunas.NomorKuitansi != "KWR/MANTANGAI/2027/03/0001" {
+		t.Fatalf("lunas = %+v err %v", lunas, err)
+	}
+	if _, err := pg.Ubah(ctx, r.ID, func(t *tagihan.Tagihan, _ tagihan.Penomor) error {
+		t.Batal = append(t.Batal, tagihan.Batal{NomorKuitansi: t.NomorKuitansi, Total: t.Total, Metode: t.Metode, Dibayar: t.Dibayar, Alasan: "Uji batal", Waktu: time.Now()})
+		t.Status, t.Metode, t.NomorKuitansi, t.Dibayar = tagihan.StatusBelum, "", "", time.Time{}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, varian := range []string{"KWR/MANTANGAI/2027/03/00001", "KWR/MANTANGAI/2027/03/000001", "KWR/MANTANGAI/2027/03/0001"} {
+		_, err := pg.Ubah(ctx, r.ID, func(t *tagihan.Tagihan, _ tagihan.Penomor) error {
+			t.Status, t.Metode, t.NomorKuitansi = tagihan.StatusLunas, tagihan.MetodeTunai, varian
+			return nil
+		})
+		var pe *pgconn.PgError
+		if !errors.As(err, &pe) || pe.Code != "42501" {
+			t.Errorf("nomor %s (varian nomor yang sudah dibatalkan): err = %v, want SQLSTATE 42501", varian, err)
+		}
+	}
+	// Kontrol positif: nomor baku berikutnya dari penghitung tetap diterima.
+	tg2, _, _ := e.ly.Ambil(ctx, e.u.ID, r.ID)
+	ulang, err := e.ly.Bayar(ctx, e.u.ID, r.ID, tg2.Versi, tagihan.MetodeTunai, kasir())
+	if err != nil || ulang.NomorKuitansi != "KWR/MANTANGAI/2027/03/0002" {
+		t.Errorf("tagih ulang = %q err %v, want KWR/MANTANGAI/2027/03/0002", ulang.NomorKuitansi, err)
 	}
 }

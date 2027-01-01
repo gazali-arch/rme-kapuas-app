@@ -20,13 +20,14 @@
       <td>{{if .T}}{{template "bayar_chip" .T.Status}}{{else}}<span class="chip">Belum dibuka</span>{{end}}</td>
       <td class="r mono">{{if .T}}{{rupiah .T.Total}}{{else}}<span class="muted">–</span>{{end}}</td>
       <td>{{if .T}}<a class="btn btn-primary btn-sm" href="/rme/loket/kasir/ranap/{{.R.ID}}">Buka</a>
+        {{else if .Masalah}}<span class="chip st-wait small">{{.Masalah}}</span>
         {{else}}<form method="post" action="/rme/loket/kasir/ranap/{{.R.ID}}/buka" class="inline-form"><button class="btn btn-primary btn-sm" type="submit">Buka tagihan</button></form>{{end}}</td>
     </tr>
     {{end}}
     </tbody>
   </table>
   {{else}}<div class="empty">{{icon "receipt"}}<p>Tidak ada pasien pulang yang menunggu penagihan.</p></div>{{end}}
-  <p class="muted small">Pasien dipulangkan secara klinis lebih dulu; penagihan tidak menahan kepulangan. Tarif mengikuti Perda Kab. Kapuas No. 1 Tahun 2024.</p>
+  <p class="muted small">Pasien dipulangkan secara klinis lebih dulu; penagihan tidak menahan kepulangan. Tarif mengikuti Perda Kab. Kapuas No. 1 Tahun 2024. Halaman ini hanya memuat pasien yang dipulangkan sejak {{tgl .Mulai}}; pasien yang dipulangkan sebelumnya ditagih dengan cara lama.</p>
 </section>
 <section class="card" aria-labelledby="h-selesai">
   <h2 id="h-selesai">Sudah diproses (7 hari terakhir)</h2>

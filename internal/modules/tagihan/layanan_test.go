@@ -774,8 +774,9 @@ func TestRawatanSebelumMulaiBerlakuTidakDitagih(t *testing.T) {
 	if _, err := e.ly.Buka(ctx, e.u.ID, lama.ID, kasir()); !errors.Is(err, tagihan.ErrSebelumBerlaku) {
 		t.Errorf("Buka rawatan lama: err = %v, want ErrSebelumBerlaku", err)
 	}
-	if _, err := e.ly.Bayar(ctx, e.u.ID, lama.ID, 1, tagihan.MetodeTunai, kasir()); !errors.Is(err, tagihan.ErrSebelumBerlaku) {
-		t.Errorf("Bayar rawatan lama: err = %v, want ErrSebelumBerlaku", err)
+	// Tanpa tagihan terbuka tidak ada yang dapat dibayar.
+	if _, err := e.ly.Bayar(ctx, e.u.ID, lama.ID, 1, tagihan.MetodeTunai, kasir()); !errors.Is(err, tagihan.ErrTidakAda) {
+		t.Errorf("Bayar rawatan lama tanpa tagihan: err = %v, want ErrTidakAda", err)
 	}
 	if _, err := e.ly.Buka(ctx, e.u.ID, baruan.ID, kasir()); err != nil {
 		t.Errorf("Buka rawatan pada hari berlaku: %v", err)
@@ -814,5 +815,78 @@ func TestBukaMenolakBilaKunjunganAsalHilang(t *testing.T) {
 	}
 	if _, ada, _ := e.ly.Ambil(ctx, e.u.ID, "R-0099"); ada {
 		t.Error("tagihan terbuka walau penjamin tidak dapat ditentukan")
+	}
+}
+
+// Panik pada hook sebelumnya tidak melewatkan pembukaan tagihan.
+func TestSetelahPulangPanikHookSebelumnyaTetapMembukaTagihan(t *testing.T) {
+	e := baru(t, tagihan.NewMemori())
+	e.inap.SetelahPulang = e.ly.SetelahPulang(func(ranap.Rawat) { panic("hook SATUSEHAT rusak") })
+	r := e.rawatan(t, "P-0008", "UMUM", false)
+	e.pulang(t, r.ID, wib(2027, 3, 2, 10))
+	if _, ada, _ := e.ly.Ambil(ctx, e.u.ID, r.ID); !ada {
+		t.Error("tagihan tidak dibuka setelah hook sebelumnya panik")
+	}
+}
+
+// Repositori yang macet tidak menahan pemulangan lebih dari batas waktu hook.
+type repoMacet struct{ repoGagal }
+
+func (repoMacet) Ambil(c context.Context, _ string) (tagihan.Tagihan, bool, error) {
+	<-c.Done()
+	return tagihan.Tagihan{}, false, fmt.Errorf("repositori macet: %w", c.Err())
+}
+
+func TestSetelahPulangBerhentiPadaBatasWaktu(t *testing.T) {
+	e := baru(t, repoMacet{})
+	e.inap.SetelahPulang = e.ly.SetelahPulang(nil)
+	r := e.rawatan(t, "P-0008", "UMUM", false)
+	mulai := time.Now()
+	e.pulang(t, r.ID, wib(2027, 3, 2, 10))
+	if d := time.Since(mulai); d > 10*time.Second {
+		t.Errorf("pemulangan menunggu repositori macet %v", d)
+	}
+	if got, _ := e.inap.Get(r.ID); got.Pulang == nil {
+		t.Error("pasien tidak terpulangkan")
+	}
+}
+
+// Rawatan tanpa kunjungan asal: hook mencatat galat tanpa menggagalkan pemulangan, dan baris ditandai di daftar Kasir.
+func TestKunjunganAsalHilangDitandaiDiDaftar(t *testing.T) {
+	e := baru(t, tagihan.NewMemori())
+	e.atur(wib(2027, 3, 9, 9))
+	hilang := ranap.Rawat{ID: "R-0098", Nomor: 98, Unit: e.u.ID, PasienID: "P-0008", AsalVID: "V-TAK-ADA", Masuk: wib(2027, 3, 7, 9),
+		Pulang: &ranap.Pulang{Waktu: wib(2027, 3, 8, 9), Cara: "SEMBUH"}}
+	if err := e.inap.PakaiPenyimpan(ctx, penyimpanRawat{rawat: []ranap.Rawat{hilang}}); err != nil {
+		t.Fatal(err)
+	}
+	e.ly.SetelahPulang(nil)(hilang) // tidak boleh panik atau membuka tagihan
+	d, err := e.ly.Antrean(ctx, e.u.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(d.Menunggu) != 1 || d.Menunggu[0].Masalah != tagihan.ErrAsalTakAda.Error() || d.Menunggu[0].T != nil {
+		t.Errorf("antrean = %+v, want satu baris bertanda masalah kunjungan asal", d.Menunggu)
+	}
+}
+
+// Menggeser tanggal mulai berlaku ke depan tidak mengunci tagihan yang sudah terbuka: tetap dapat diubah dan dibayar.
+func TestTagihanTerbukaTetapDapatDibayarBilaMulaiBerlakuDigeser(t *testing.T) {
+	e := baru(t, tagihan.NewMemori())
+	r := e.siap(t)
+	tg, err := e.ly.Buka(ctx, e.u.ID, r.ID, kasir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.ly.Aturan.MulaiBerlaku = wib(2027, 6, 1, 0) // go-live digeser setelah tagihan terbuka
+	if d, _ := e.ly.Antrean(ctx, e.u.ID); len(d.Menunggu) != 1 || d.Menunggu[0].T == nil {
+		t.Errorf("tagihan yang sudah terbuka harus tetap tampil di daftar: %+v", d.Menunggu)
+	}
+	tg, err = e.ly.TambahManual(ctx, e.u.ID, r.ID, tg.Versi, "E.7", 1, kasir())
+	if err != nil {
+		t.Fatalf("ubah tagihan terbuka: %v", err)
+	}
+	if _, err := e.ly.Bayar(ctx, e.u.ID, r.ID, tg.Versi, tagihan.MetodeTunai, kasir()); err != nil {
+		t.Errorf("bayar tagihan terbuka: %v", err)
 	}
 }

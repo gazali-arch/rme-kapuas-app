@@ -136,7 +136,10 @@ BEGIN
             RAISE EXCEPTION 'nomor kuitansi % bukan milik Puskesmas %', NEW.nomor_kuitansi, NEW.facility_id USING ERRCODE = 'check_violation';
         END IF;
         SELECT n.terakhir INTO n_hitung FROM nomor_kuitansi_ranap n WHERE n.facility_id = NEW.facility_id AND n.periode = bagian[3] || bagian[4];
-        IF n_hitung IS NULL OR bagian[5]::integer <> n_hitung THEN
+        -- Bentuk baku persis (urutan empat digit berlapis nol, lebih panjang hanya bila melewati 9999), supaya "0001" dan
+        -- "00001" tidak dianggap nomor berbeda oleh pemeriksaan teks (riwayat batal, indeks unik).
+        IF n_hitung IS NULL OR NEW.nomor_kuitansi <> format('KWR/%s/%s/%s/%s', bagian[2], bagian[3], bagian[4],
+                                                              CASE WHEN n_hitung < 10000 THEN lpad(n_hitung::text, 4, '0') ELSE n_hitung::text END) THEN
             RAISE EXCEPTION 'nomor kuitansi % tidak berasal dari penghitung', NEW.nomor_kuitansi USING ERRCODE = 'insufficient_privilege';
         END IF;
         IF EXISTS (SELECT 1 FROM jsonb_array_elements(NEW.batal) b WHERE b->>'nomor_kuitansi' = NEW.nomor_kuitansi) THEN

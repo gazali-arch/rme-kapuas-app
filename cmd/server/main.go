@@ -513,6 +513,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		repoTagihan = &tagihan.Postgres{Pool: pool}
 	}
 	layananTagihan := tagihan.NewLayanan(repoTagihan, inap, store, aturanTagihan)
+	log.Printf("tagihan rawat inap: berlaku untuk pasien yang dipulangkan sejak %s (data/tarif/tagihan-ranap.csv, mulai_berlaku)", aturanTagihan.MulaiBerlaku.Format("2006-01-02"))
 	tagihan.NewHandler(cfg, rend, layananTagihan).Routes(mux)
 	// Tagihan dibuka saat pasien dipulangkan agar penjamin dibekukan pada saat itu; bila gagal, Kasir membukanya kemudian
 	// (idempoten). Pemulangan klinis tidak pernah diblokir atau digagalkan tagihan (galat dicatat, panik dipulihkan).

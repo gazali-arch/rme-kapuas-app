@@ -95,11 +95,12 @@ type daftarPage struct {
 	pageBase
 	D         Daftar
 	BolehUnit bool
+	Mulai     time.Time // rawatan yang dipulangkan sebelum tanggal ini tidak ditagih lewat halaman ini
 }
 
 func (h *Handler) daftar(w http.ResponseWriter, r *http.Request) {
 	d := daftarPage{pageBase: h.base(r, "Kasir rawat inap")}
-	d.BolehUnit = d.Unit.Ranap()
+	d.BolehUnit, d.Mulai = d.Unit.Ranap(), h.l.Aturan.MulaiBerlaku
 	if r.URL.Query().Get("ok") == "buka" {
 		d.Berhasil = "Tagihan dibuka."
 	}
@@ -129,7 +130,7 @@ type detailPage struct {
 	Manual []PilihanManual
 	// ObatUsang: penyerahan obat berubah sejak rincian disusun; Kasir memperbarui rincian obat lebih dulu.
 	ObatUsang bool
-	Perlu     int // jumlah baris dengan catatan perlu konfirmasi
+	Perlu     int // jumlah baris yang perlu dikonfirmasi sebelum dibayar
 }
 
 // halaman menyusun data halaman detail. Galat ErrTidakAda berarti rawatan bukan milik Puskesmas sesi.
@@ -153,7 +154,7 @@ func (h *Handler) halaman(ctx context.Context, r *http.Request, rid string) (det
 		d.Batal = append(d.Batal, b)
 	}
 	for _, it := range t.Items {
-		if it.Catatan != "" {
+		if it.Perlu {
 			d.Perlu++
 		}
 	}
