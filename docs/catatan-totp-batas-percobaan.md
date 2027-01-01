@@ -24,14 +24,11 @@ pernah masuk jejak. Pembaca jejak yang menyaring `FAILED_LOGIN` tetap melihat ke
 
 ## Penyimpanan dan batas
 
-Hitungan ada di memori proses (`TOTP.gagal`, `Limiter` dengan mutex), seperti penguncian login sandi. Akibatnya:
+Dengan database, hitungan kode salah dan kode pasang salah ada di tabel `percobaan_gagal` (migrasi 00065; lihat
+`docs/catatan-percobaan-gagal.md`): tahan restart dan dibagi antar instance. Klaim kode sekali pakai (migrasi 00068)
+juga di sana. Tanpa database (uji unit), hitungan dan klaim di memori proses.
 
-- Hilang saat server restart; penyerang yang dapat memicu restart mendapat jatah baru.
-- Per instance: bila ada beberapa instance, jatah efektif dikali jumlah instance.
-- Entri tidak dibuang otomatis (sama dengan `Limiter` lain); jumlahnya dibatasi jumlah akun.
-
-Tidak ada migrasi. Bila perlu tahan restart atau multi-instance, pindahkan hitungan ke tabel database (nomor migrasi
-0050-0059 dicadangkan untuk itu).
+Yang masih di memori: kunci calon yang sedang dipasang (`TOTP.calon`), dibuang setelah 30 menit.
 
 ## Belum dicakup
 

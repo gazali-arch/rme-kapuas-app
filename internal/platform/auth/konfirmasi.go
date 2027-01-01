@@ -72,12 +72,9 @@ func (s *Service) cekKonfirmasi(sess Session, kode string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	t := s.TOTP
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	if t.terpakai[sess.UserID] == kode || !totp.Validate(kode, string(rahasia)) {
+	if !totp.Validate(kode, string(rahasia)) {
 		return false, nil
 	}
-	t.terpakai[sess.UserID] = kode
-	return true, nil
+	// Kode yang sudah dipakai (login atau konfirmasi lain) ditolak; klaim atomik dan gagal-tertutup.
+	return s.TOTP.klaimKode(sess.UserID, kode)
 }

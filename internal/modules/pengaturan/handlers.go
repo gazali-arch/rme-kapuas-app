@@ -534,7 +534,11 @@ func (h *Handler) totpKirim(w http.ResponseWriter, r *http.Request) {
 		}
 		pulih, err := h.auth.KonfirmasiDaftarTOTP(sess, oleh, kode)
 		if err != nil {
-			h.totpHalaman(w, r, sess, http.StatusBadRequest, pesanTOTP(err))
+			status := http.StatusBadRequest
+			if errors.Is(err, auth.ErrTOTPSementara) {
+				status = http.StatusServiceUnavailable
+			}
+			h.totpHalaman(w, r, sess, status, pesanTOTP(err))
 			return
 		}
 		d := h.base(r, "Kode pemulihan")
@@ -547,8 +551,11 @@ func (h *Handler) totpKirim(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			status := http.StatusBadRequest
-			if errors.Is(err, auth.ErrTOTPDiblokir) {
+			switch {
+			case errors.Is(err, auth.ErrTOTPDiblokir):
 				status = http.StatusTooManyRequests
+			case errors.Is(err, auth.ErrTOTPSementara):
+				status = http.StatusServiceUnavailable
 			}
 			h.totpHalaman(w, r, sess, status, pesanTOTP(err))
 			return
@@ -568,6 +575,9 @@ func pesanTOTP(err error) string {
 	}
 	if errors.Is(err, auth.ErrKodeTOTP) {
 		return "Kode tidak sesuai. Periksa jam di HP sudah benar, lalu ketik kode yang sedang tampil."
+	}
+	if errors.Is(err, auth.ErrTOTPSementara) {
+		return "Kode belum dapat diperiksa karena gangguan sementara. Coba lagi sebentar lagi."
 	}
 	log.Printf("TOTP: %v", err)
 	return "Kode belum dapat diperiksa karena gangguan. Coba lagi."
@@ -769,7 +779,7 @@ func (h *Handler) kredensialSimpan(w http.ResponseWriter, r *http.Request) {
 	}
 	status := http.StatusOK
 	if err != nil {
-		d.Pesan, status = pesanKredensial(err), http.StatusUnprocessableEntity
+		d.Pesan, status = pesanKredensial(err), statusKredensial(err)
 	} else {
 		h.store.Catat(oleh, "UPDATE kredensial_bridging", target)
 		d.Berhasil = def.Nama + " tersimpan. Demi keamanan, isinya tidak ditampilkan ulang."
@@ -777,6 +787,14 @@ func (h *Handler) kredensialSimpan(w http.ResponseWriter, r *http.Request) {
 	h.isiKredensial(&d)
 	w.Header().Set("Cache-Control", "no-store")
 	h.render(w, status, "admin", d)
+}
+
+// statusKredensial: gangguan sementara klaim kode TOTP (konfirmasi ulang) 503; selain itu 422.
+func statusKredensial(err error) int {
+	if errors.Is(err, auth.ErrTOTPSementara) {
+		return http.StatusServiceUnavailable
+	}
+	return http.StatusUnprocessableEntity
 }
 
 // pesanKredensial meneruskan pesan validasi; gangguan teknis diganti pesan umum (tanpa isi kredensial).
@@ -790,6 +808,9 @@ func pesanKredensial(err error) string {
 			m := aman.Error()
 			return strings.ToUpper(m[:1]) + m[1:] + "."
 		}
+	}
+	if errors.Is(err, auth.ErrTOTPSementara) {
+		return "Kode konfirmasi belum dapat diperiksa karena gangguan sementara. Coba lagi sebentar lagi."
 	}
 	log.Printf("simpan kredensial bridging: %v", err)
 	return "Kredensial belum tersimpan karena gangguan server. Coba lagi; bila tetap gagal, laporkan ke Tim IT Dinkes."
@@ -831,7 +852,7 @@ func (h *Handler) kredensialUji(w http.ResponseWriter, r *http.Request) {
 	err := h.auth.KonfirmasiUlang(sess, oleh, r.PostFormValue("konfirmasi"), "kredensial_bridging")
 	switch {
 	case err != nil:
-		d.Pesan, status = pesanKredensial(err), http.StatusUnprocessableEntity
+		d.Pesan, status = pesanKredensial(err), statusKredensial(err)
 	case uji == nil:
 		d.Pesan, status = "Uji koneksi untuk "+def.Nama+" belum tersedia.", http.StatusUnprocessableEntity
 	case !h.sudahTerisi(d.Unit.ID, def.Jenis):
