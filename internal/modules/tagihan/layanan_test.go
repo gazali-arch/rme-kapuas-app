@@ -879,8 +879,8 @@ func TestTagihanTerbukaTetapDapatDibayarBilaMulaiBerlakuDigeser(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.ly.Aturan.MulaiBerlaku = wib(2027, 6, 1, 0) // go-live digeser setelah tagihan terbuka
-	if d, _ := e.ly.Antrean(ctx, e.u.ID); len(d.Menunggu) != 0 {
-		t.Errorf("antrean menampilkan rawatan sebelum mulai berlaku: %+v", d.Menunggu)
+	if d, _ := e.ly.Antrean(ctx, e.u.ID); len(d.Menunggu) != 1 || d.Menunggu[0].T == nil {
+		t.Errorf("tagihan yang sudah terbuka harus tetap tampil di daftar: %+v", d.Menunggu)
 	}
 	tg, err = e.ly.TambahManual(ctx, e.u.ID, r.ID, tg.Versi, "E.7", 1, kasir())
 	if err != nil {

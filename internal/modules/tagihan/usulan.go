@@ -174,6 +174,7 @@ func Obat(r ranap.Rawat, paket PaketObat, tarif FungsiTarif) ([]Item, error) {
 		it.Ref = p.ID
 		if len(bersih) > rajal.MaksJenisPaket {
 			it.Catatan = fmt.Sprintf("%d jenis obat, melebihi %d jenis per paket; periksa", len(bersih), rajal.MaksJenisPaket)
+			it.Perlu = true
 		}
 		out = append(out, it)
 	}

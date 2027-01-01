@@ -66,3 +66,16 @@ pembayaran ditolak dan Kasir memeriksa rincian baru.
    mencatat "dilewati" di log, dan halaman daftar menyebut batasnya). Tanggal berlaku dicatat di log saat server mulai.
 2. Lengkapi `data/tarif/hari-libur.csv` dengan libur keagamaan dan cuti bersama tahun berjalan (SKB 3 Menteri), lewat tinjauan kode.
 3. Putuskan verifikasi profesi CPPT (lihat "Sumber visite") sebelum dipakai memungut uang tunai.
+
+## Catatan untuk PR berikutnya (2a-2, 2b)
+- Trigger belum memeriksa isi entri `batal` selain `nomor_kuitansi` dan `total` (mis. `items`, `alasan`); aplikasi yang
+  menulisnya. Pertimbangkan saat pembatalan lewat aplikasi dibuat di 2a-2.
+- Cast `(e->>'qty')::integer` pada rincian berisi nilai non-angka melempar galat cast, bukan `check_violation`. Aplikasi selalu
+  menulis angka; perketat bila ada jalur tulis lain.
+- `ObatBersih` mencocokkan obat yang kurang menurut nama (`SerahObat.Kurang` hanya memuat nama). Retur obat (2b) sebaiknya
+  membawa kode KFA atau indeks baris agar tidak ambigu antarsediaan bernama sama.
+- Cabang nomor kuitansi >= 10000 per bulan (trigger memakai `n_hitung::text` tanpa lapis nol) belum diuji di database.
+- Banner "perlu dikonfirmasi" tidak mengikat (tidak ada status terkonfirmasi); keterangan sumber visite memakai gaya chip
+  peringatan yang sama dengan tanggal merah.
+- Penanda `Masalah` di daftar baru mencakup kunjungan asal yang hilang; kegagalan pembukaan karena tarif atau data obat tetap
+  tampil sebagai tombol "Buka tagihan" yang menampilkan galatnya.

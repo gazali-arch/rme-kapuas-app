@@ -347,8 +347,15 @@ func TestPostgresTagihanNomorBerlapisNolDitolak(t *testing.T) {
 			t.Status, t.Metode, t.NomorKuitansi = tagihan.StatusLunas, tagihan.MetodeTunai, varian
 			return nil
 		})
-		if err == nil {
-			t.Errorf("nomor %s (varian nomor yang sudah dibatalkan) diterima", varian)
+		var pe *pgconn.PgError
+		if !errors.As(err, &pe) || pe.Code != "42501" {
+			t.Errorf("nomor %s (varian nomor yang sudah dibatalkan): err = %v, want SQLSTATE 42501", varian, err)
 		}
+	}
+	// Kontrol positif: nomor baku berikutnya dari penghitung tetap diterima.
+	tg2, _, _ := e.ly.Ambil(ctx, e.u.ID, r.ID)
+	ulang, err := e.ly.Bayar(ctx, e.u.ID, r.ID, tg2.Versi, tagihan.MetodeTunai, kasir())
+	if err != nil || ulang.NomorKuitansi != "KWR/MANTANGAI/2027/03/0002" {
+		t.Errorf("tagih ulang = %q err %v, want KWR/MANTANGAI/2027/03/0002", ulang.NomorKuitansi, err)
 	}
 }

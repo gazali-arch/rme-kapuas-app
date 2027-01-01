@@ -149,6 +149,10 @@ BEGIN
         UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KWR/MANTANGAI/2026/01/00001', dibayar_at = now(), versi = 6 WHERE rawat_id = 'R-U1';
         RAISE EXCEPTION 'nomor batal berlapis nol dipakai lagi';
     EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    BEGIN
+        UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KWR/MANTANGAI/2026/01/000001', dibayar_at = now(), versi = 6 WHERE rawat_id = 'R-U1';
+        RAISE EXCEPTION 'nomor batal berlapis enam digit dipakai lagi';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
     -- Tagih ulang dengan nomor baru (penghitung naik satu).
     UPDATE nomor_kuitansi_ranap SET terakhir = 2 WHERE facility_id = 'pkm-mantangai' AND periode = '202601';
     UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'QRIS (simulasi)', nomor_kuitansi = 'KWR/MANTANGAI/2026/01/0002', dibayar_at = now(), versi = 6

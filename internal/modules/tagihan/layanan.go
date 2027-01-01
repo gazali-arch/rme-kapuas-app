@@ -75,9 +75,7 @@ type Daftar struct {
 // Antrean menyusun daftar kerja Kasir untuk satu Puskesmas.
 func (l *Layanan) Antrean(ctx context.Context, unit string) (Daftar, error) {
 	now := l.Lk.Now()
-	rawat := l.Inap.Daftar(unit, func(r *ranap.Rawat) bool {
-		return r.Pulang != nil && r.TitikLayanan == "" && l.Aturan.Berlaku(r.Pulang.Waktu)
-	})
+	rawat := l.Inap.Daftar(unit, func(r *ranap.Rawat) bool { return r.Pulang != nil && r.TitikLayanan == "" })
 	ids := make([]string, 0, len(rawat))
 	for _, r := range rawat {
 		ids = append(ids, r.ID)
@@ -92,6 +90,8 @@ func (l *Layanan) Antrean(ctx context.Context, unit string) (Daftar, error) {
 		b := Baris{R: ringkas(r), P: p}
 		if t, ok := tagihan[r.ID]; ok {
 			b.T = &t
+		} else if !l.Aturan.Berlaku(r.Pulang.Waktu) {
+			continue // dipulangkan sebelum mulai berlaku dan belum pernah dibuka: bukan urusan halaman ini
 		} else if _, ada := l.Lk.KunjunganByID(r.AsalVID); !ada {
 			b.Masalah = ErrAsalTakAda.Error()
 		}
@@ -108,8 +108,8 @@ func (l *Layanan) Antrean(ctx context.Context, unit string) (Daftar, error) {
 }
 
 // rawatUnit mengembalikan rawatan milik unit yang layak ditagih (sudah pulang, bukan persalinan di titik layanan Pustu).
-// Batas mulai berlaku hanya dipakai saat membuka tagihan baru dan menyusun daftar Menunggu; tagihan yang sudah terbuka tetap
-// dapat diubah dan dibayar walau tanggal mulai berlaku kemudian digeser.
+// Batas mulai berlaku hanya dipakai saat membuka tagihan baru dan menyusun daftar (rawatan lama tanpa tagihan disembunyikan);
+// tagihan yang sudah terbuka tetap tampil di daftar dan dapat diubah dan dibayar walau tanggal mulai berlaku kemudian digeser.
 func (l *Layanan) rawatUnit(unit, rawatID string) (ranap.Rawat, error) {
 	r, ok := l.Inap.Get(rawatID)
 	if !ok || r.Unit != unit || r.TitikLayanan != "" {

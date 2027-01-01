@@ -250,8 +250,8 @@ func TestObatLebihDariEmpatJenisBercatatan(t *testing.T) {
 		banyak = append(banyak, p1)
 	}
 	items, err := tagihan.Obat(ranap.Rawat{PermintaanObat: []ranap.PermintaanObat{{ID: "O1", Status: ranap.ObatDiserahkan, Item: banyak}}}, cat.PaketObat, tarif)
-	if err != nil || len(items) != 1 || !strings.Contains(items[0].Catatan, "melebihi") {
-		t.Errorf("items = %+v err = %v, want satu baris bercatatan melebihi 4 jenis", items, err)
+	if err != nil || len(items) != 1 || !strings.Contains(items[0].Catatan, "melebihi") || !items[0].Perlu {
+		t.Errorf("items = %+v err = %v, want satu baris bercatatan melebihi 4 jenis dan perlu konfirmasi", items, err)
 	}
 }
 
