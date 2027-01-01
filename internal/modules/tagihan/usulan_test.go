@@ -85,9 +85,20 @@ func TestOtomatisKomponenDanVisite(t *testing.T) {
 		t.Error("kamar bersalin ditagih pada rawat non-kebidanan")
 	}
 	for _, it := range items {
-		if it.Catatan != "" {
-			t.Errorf("baris %s bercatatan tanpa tanggal merah: %q", it.Kode, it.Catatan)
+		if it.Perlu {
+			t.Errorf("baris %s perlu konfirmasi tanpa tanggal merah", it.Kode)
 		}
+		visite := it.Kode == "E.10" || it.Kode == "E.11"
+		if visite != (it.Catatan != "") {
+			t.Errorf("baris %s: catatan = %q (hanya visite yang menyebut sumber hitungannya)", it.Kode, it.Catatan)
+		}
+	}
+	// Sumber visite disebut dengan tanggalnya: 2 dan 4 Mar untuk hari kerja, 7 Mar untuk hari libur.
+	if c := m["E.10"].Catatan; !strings.Contains(c, "2 Mar 2026") || !strings.Contains(c, "4 Mar 2026") || !strings.Contains(c, "belum diverifikasi") || strings.Contains(c, "7 Mar") {
+		t.Errorf("catatan E.10 = %q", c)
+	}
+	if c := m["E.11"].Catatan; !strings.Contains(c, "7 Mar 2026") || strings.Contains(c, "2 Mar") {
+		t.Errorf("catatan E.11 = %q", c)
 	}
 }
 
@@ -130,8 +141,11 @@ func TestOtomatisTanggalMerahPerluKonfirmasi(t *testing.T) {
 	if it.Qty != 2 {
 		t.Fatalf("E.10 qty = %d, want 2", it.Qty)
 	}
-	if !strings.Contains(it.Catatan, "Perlu konfirmasi") || !strings.Contains(it.Catatan, "17 Agu 2026") || strings.Contains(it.Catatan, "18 Agu") {
-		t.Errorf("catatan = %q", it.Catatan)
+	if !it.Perlu || !strings.Contains(it.Catatan, "Perlu konfirmasi, tanggal merah dihitung sebagai hari kerja: 17 Agu 2026 (Hari Kemerdekaan Republik Indonesia)") {
+		t.Errorf("perlu = %v catatan = %q", it.Perlu, it.Catatan)
+	}
+	if strings.Contains(it.Catatan[strings.Index(it.Catatan, "Perlu konfirmasi"):], "18 Agu") {
+		t.Errorf("tanggal biasa 18 Agu ikut ditandai perlu konfirmasi: %q", it.Catatan)
 	}
 	// Tanggal merah yang jatuh pada Minggu (25 Jan 2026 bukan libur tetap; 1 Mei 2026 Jumat) dicek lewat kalender.
 	if _, ok := a.Libur(wib(2026, 5, 1, 12)); !ok {

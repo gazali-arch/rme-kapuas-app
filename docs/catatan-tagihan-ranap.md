@@ -16,9 +16,9 @@ rekap kas menyusul di PR 2a-2.
   memindahkan kuitansi lama ke `batal` (append-only), mengosongkan nomor aktif, dan membiarkan rincian sama agar dapat
   direvisi lalu ditagih ulang dengan nomor baru. `DITANGGUNG_JKN` final. `versi` harus naik satu pada setiap perubahan.
 - Saat `BELUM` menjadi `LUNAS`, trigger menimpa `dibayar_at` dengan jam database (jendela pembatalan tidak dapat digeser
-  aplikasi) dan memeriksa nomor kuitansi: berformat `KWR/<UNIT>/<YYYY>/<MM>/<NNNN>`, milik Puskesmas itu, urutannya sama
-  dengan nilai penghitung bulan itu yang baru dinaikkan di transaksi yang sama, dan tidak ada di riwayat `batal` tagihan
-  itu. Sisa celah yang diterima: nomor yang pernah dibatalkan di tagihan LAIN tidak dicegah trigger; hanya penghitung
+  aplikasi) dan memeriksa nomor kuitansi: persis bentuk baku `KWR/<UNIT>/<YYYY>/<MM>/<NNNN>` (empat digit berlapis nol, jadi
+  `00001` tidak lolos sebagai varian `0001`), milik Puskesmas itu, urutannya sama dengan nilai penghitung bulan itu yang
+  baru dinaikkan di transaksi yang sama, dan tidak ada di riwayat `batal` tagihan itu. Sisa celah yang diterima: nomor yang pernah dibatalkan di tagihan LAIN tidak dicegah trigger; hanya penghitung
   (yang tidak pernah mundur) yang menjamin nomor tidak terbit dua kali.
 - `dokumen_terbit`: CHECK jenis diperluas dengan `KWR` (dipakai 2a-2).
 
@@ -29,9 +29,12 @@ daftar Kasir dan dapat dibuka tagihannya, supaya riwayat pulang lama tidak tampi
 saat rilis). `data/tarif/hari-libur.csv` memuat tanggal merah. Server menolak start bila kode tidak ada di tarif aktif.
 - Otomatis: administrasi E.1 (1 kali), kamar E.2 dan gizi E.3 per hari rawat (minimal 1 hari), kamar bersalin E.4 per hari
   pada rawat kebidanan, visite dokter dari tanggal (WIB) yang punya CPPT dokter: Senin sampai Jumat E.10, Sabtu dan Minggu
-  E.11. Hari kerja yang jatuh pada tanggal merah tetap E.10 dan diberi catatan "perlu konfirmasi". Catatan: kolom profesi
-  CPPT diisi bebas oleh penulisnya (pilihan DOKTER/PERAWAT/...), bukan peran akun; visite dihitung dari isian itu sampai CPPT
-  menyimpan peran aktif penulisnya (perlu perubahan di modul `ranap`, belum dikerjakan).
+  E.11. Hari kerja yang jatuh pada tanggal merah tetap E.10 dan ditandai "perlu konfirmasi".
+- Sumber visite: kolom profesi CPPT diisi bebas oleh penulisnya (pilihan DOKTER/PERAWAT/...), bukan peran akun. Visite
+  dihitung dari isian itu dan belum diverifikasi; Kasir tidak melihat isi CPPT sehingga tidak punya dasar menilai
+  kebenarannya. Baris E.10/E.11 menyebut tanggal yang dihitung dan sumbernya, dan jejak CREATE memuat jumlah hari. Perbaikan
+  akar (menyimpan peran aktif penulis CPPT di modul `ranap`) menunggu keputusan pemilik dan harus selesai sebelum tagihan ini
+  dipakai memungut uang tunai.
 - Kalender tanggal merah baru memuat tanggal tetap nasional (1 Jan, 1 Mei, 1 Jun, 17 Agu, 25 Des). Libur keagamaan dan cuti
   bersama bergeser tiap tahun; tambahkan sebagai baris `YYYY-MM-DD` dari SKB 3 Menteri lewat tinjauan kode.
 - Obat: satu paket Perda (P.1 sampai P.3, aturan `paket-obat.csv`) per permintaan berstatus `DISERAHKAN`, dihitung dari obat
@@ -56,3 +59,10 @@ pembayaran ditolak dan Kasir memeriksa rincian baru.
 ## Penyimpan memori (pengecualian tercatat di AGENTS.md)
 `tagihan.Memori` hanya dipakai saat `pool == nil` (staging/uji lokal tanpa database, uji unit). Produksi wajib `DATABASE_URL`
 (`config.Validasi`) sehingga selalu memakai `tagihan.Postgres`.
+
+## Daftar periksa rilis
+1. Sesuaikan `mulai_berlaku` di `data/tarif/tagihan-ranap.csv` dengan tanggal go-live. Terlalu awal: riwayat pulang lama
+   tampil sebagai tunggakan. Terlalu akhir: pasien yang dipulangkan sebelum tanggal itu tidak ditagih di modul ini (hook
+   mencatat "dilewati" di log, dan halaman daftar menyebut batasnya). Tanggal berlaku dicatat di log saat server mulai.
+2. Lengkapi `data/tarif/hari-libur.csv` dengan libur keagamaan dan cuti bersama tahun berjalan (SKB 3 Menteri), lewat tinjauan kode.
+3. Putuskan verifikasi profesi CPPT (lihat "Sumber visite") sebelum dipakai memungut uang tunai.

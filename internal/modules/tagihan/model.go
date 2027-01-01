@@ -59,8 +59,10 @@ type Item struct {
 	Asal   string `json:"asal"`
 	// Ref adalah ID permintaan obat (O1, O2, ...) untuk baris OBAT; kosong untuk baris lain.
 	Ref string `json:"ref,omitempty"`
-	// Catatan adalah peringatan untuk Kasir, mis. tanggal merah yang perlu dikonfirmasi. Tanpa data klinis.
+	// Catatan adalah keterangan untuk Kasir (sumber hitungan, tanggal merah). Tanpa data klinis.
 	Catatan string `json:"catatan,omitempty"`
+	// Perlu menandai baris yang perlu dikonfirmasi sebelum dibayar (mis. visite pada tanggal merah).
+	Perlu bool `json:"perlu,omitempty"`
 }
 
 // Batal menyimpan salinan kuitansi yang dibatalkan. Tidak pernah dihapus.
