@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
+	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
@@ -25,11 +28,14 @@ import (
 // Ambang panel. Disk dalam persen ruang bebas; uji restore dalam hari sejak uji terakhir; query lambat dalam milidetik
 // rata-rata. Angka ini ambang operasional bawaan, bukan koefisien klinis; perlu ditinjau Tim IT Dinkes.
 const (
-	AmbangDiskPerhatian = 15.0
-	AmbangDiskKritis    = 5.0
-	BatasUjiRestoreHari = 35
-	AmbangQueryLambatMS = 500.0
-	JumlahQueryLambat   = 10
+	AmbangDiskPerhatian   = 15.0
+	AmbangDiskKritis      = 5.0
+	BatasUjiRestoreHari   = 35
+	AmbangQueryLambatMS   = 500.0
+	JumlahQueryLambat     = 10
+	BatasMemoriBawaan     = uint64(3 << 30) // 3 GiB: batas bawaan container Go pada server 8 GB RAM
+	AmbangMemoriPerhatian = 70.0
+	AmbangMemoriKritis    = 85.0
 )
 
 // Tingkat temuan.
@@ -153,6 +159,63 @@ func (d DiskInfo) PersenBebas() float64 {
 	return float64(d.Bebas) * 100 / float64(d.Total)
 }
 
+// MemoriInfo adalah ringkasan memori runtime Go dalam byte.
+type MemoriInfo struct {
+	HeapAlloc uint64
+	HeapInuse uint64
+	Sys       uint64
+	NumGC     uint32
+	Goroutine int
+	BatasByte uint64
+}
+
+func (m MemoriInfo) batasEfektif() uint64 {
+	if m.BatasByte > 0 {
+		return m.BatasByte
+	}
+	return BatasMemoriBawaan
+}
+
+// HeapAllocMB mengembalikan HeapAlloc dalam MiB.
+func (m MemoriInfo) HeapAllocMB() float64 { return float64(m.HeapAlloc) / (1 << 20) }
+
+// HeapInuseMB mengembalikan HeapInuse dalam MiB.
+func (m MemoriInfo) HeapInuseMB() float64 { return float64(m.HeapInuse) / (1 << 20) }
+
+// SysMB mengembalikan Sys dalam MiB.
+func (m MemoriInfo) SysMB() float64 { return float64(m.Sys) / (1 << 20) }
+
+// BatasGB mengembalikan batas acuan memori dalam GiB.
+func (m MemoriInfo) BatasGB() float64 { return float64(m.batasEfektif()) / (1 << 30) }
+
+// PersenTerpakai mengembalikan persentase HeapInuse terhadap batas acuan memori.
+func (m MemoriInfo) PersenTerpakai() float64 {
+	return float64(m.HeapInuse) * 100 / float64(m.batasEfektif())
+}
+
+// EntriMemori adalah satu baris ringkasan jumlah entri di memori per modul (agregat teknis, tanpa data pasien).
+type EntriMemori struct {
+	Modul  string
+	Jumlah int
+}
+
+func bacaMemori() MemoriInfo {
+	var ms runtime.MemStats
+	runtime.ReadMemStats(&ms)
+	batas := BatasMemoriBawaan
+	if lim := debug.SetMemoryLimit(-1); lim > 0 && lim < math.MaxInt64 {
+		batas = uint64(lim) // #nosec G115 -- sudah diperiksa positif dan di bawah MaxInt64
+	}
+	return MemoriInfo{
+		HeapAlloc: ms.HeapAlloc,
+		HeapInuse: ms.HeapInuse,
+		Sys:       ms.Sys,
+		NumGC:     ms.NumGC,
+		Goroutine: runtime.NumGoroutine(),
+		BatasByte: batas,
+	}
+}
+
 // Temuan adalah satu hasil penilaian kesehatan sistem.
 type Temuan struct {
 	Bagian, Tingkat, Pesan string
@@ -166,6 +229,7 @@ type MasukanKesehatan struct {
 	DatabaseTersambung bool
 	Housekeeping       housekeeping.StatusSnapshot
 	Disk               *DiskInfo // nil bila tidak dapat dibaca
+	Memori             *MemoriInfo
 	Uji                []UjiRestore
 	Lambat             []QueryLambat
 }
@@ -208,6 +272,18 @@ func NilaiKesehatan(in MasukanKesehatan) []Temuan {
 		tambah("Kapasitas disk", TingkatPerhatian, fmt.Sprintf("Ruang bebas %.1f%% (batas perhatian %.0f%%).", in.Disk.PersenBebas(), AmbangDiskPerhatian))
 	default:
 		tambah("Kapasitas disk", TingkatBaik, fmt.Sprintf("Ruang bebas %.1f%%.", in.Disk.PersenBebas()))
+	}
+
+	if in.Memori != nil {
+		persen := in.Memori.PersenTerpakai()
+		switch {
+		case persen >= AmbangMemoriKritis:
+			tambah("Memori aplikasi", TingkatKritis, fmt.Sprintf("Heap terpakai %.1f MB (%.1f%% dari batas %.1f GB, ambang kritis %.0f%%).", in.Memori.HeapInuseMB(), persen, in.Memori.BatasGB(), AmbangMemoriKritis))
+		case persen >= AmbangMemoriPerhatian:
+			tambah("Memori aplikasi", TingkatPerhatian, fmt.Sprintf("Heap terpakai %.1f MB (%.1f%% dari batas %.1f GB, ambang perhatian %.0f%%).", in.Memori.HeapInuseMB(), persen, in.Memori.BatasGB(), AmbangMemoriPerhatian))
+		default:
+			tambah("Memori aplikasi", TingkatBaik, fmt.Sprintf("Heap terpakai %.1f MB (%.1f%% dari batas %.1f GB).", in.Memori.HeapInuseMB(), persen, in.Memori.BatasGB()))
+		}
 	}
 
 	lambat := 0
@@ -272,6 +348,8 @@ func (h *Handler) kumpulkan(ctx context.Context) (MasukanKesehatan, []Temuan) {
 	if d, err := h.diskFn()(h.diskPath()); err == nil {
 		in.Disk = &d
 	}
+	mem := h.memoriFn()()
+	in.Memori = &mem
 	if h.Sistem != nil {
 		var err error
 		if in.Uji, err = h.Sistem.UjiRestoreTerbaru(ctx, 12); err != nil {
@@ -293,6 +371,13 @@ func (h *Handler) diskFn() func(string) (DiskInfo, error) {
 	return diskInfo
 }
 
+func (h *Handler) memoriFn() func() MemoriInfo {
+	if h.Memori != nil {
+		return h.Memori
+	}
+	return bacaMemori
+}
+
 func (h *Handler) diskPath() string {
 	if h.DiskPath != "" {
 		return h.DiskPath
@@ -304,6 +389,10 @@ func (h *Handler) sistem(w http.ResponseWriter, r *http.Request) {
 	p := h.base(r, "Kesehatan Sistem", "sistem")
 	in, temuan := h.kumpulkan(r.Context())
 	p.Temuan, p.Disk, p.Uji, p.Lambat = temuan, in.Disk, in.Uji, in.Lambat
+	p.Memori = in.Memori
+	if h.EntriStore != nil {
+		p.EntriStore = h.EntriStore()
+	}
 	p.Baik, p.Perhatian, p.Kritis = Ringkasan(temuan)
 	p.HK, p.DB = in.Housekeeping, in.DatabaseTersambung
 	p.Sinkron, p.Jumlah = h.susunSinkron()
@@ -335,6 +424,10 @@ func (h *Handler) ujiRestore(w http.ResponseWriter, r *http.Request) {
 		p := h.base(r, "Kesehatan Sistem", "sistem")
 		in, temuan := h.kumpulkan(r.Context())
 		p.Temuan, p.Disk, p.Uji, p.Lambat = temuan, in.Disk, in.Uji, in.Lambat
+		p.Memori = in.Memori
+		if h.EntriStore != nil {
+			p.EntriStore = h.EntriStore()
+		}
 		p.Baik, p.Perhatian, p.Kritis = Ringkasan(temuan)
 		p.HK, p.DB, p.AmbangLambat = in.Housekeeping, in.DatabaseTersambung, AmbangQueryLambatMS
 		p.Sinkron, p.Jumlah = h.susunSinkron()

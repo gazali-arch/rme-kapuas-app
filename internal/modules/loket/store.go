@@ -79,6 +79,13 @@ func NewStore(fsys fs.FS) (*Store, error) {
 	return s, nil
 }
 
+// JumlahEntri mengembalikan jumlah pasien dan kunjungan yang tersimpan di memori (O(1), tanpa pemindaian data).
+func (s *Store) JumlahEntri() (pasien, kunjungan int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.pasien), len(s.kunjungan)
+}
+
 // UnitByID mengembalikan unit menurut ID, atau unit bawaan (Mantangai) bila tidak ada.
 func (s *Store) UnitByID(id string) Unit {
 	for _, u := range s.Units {

@@ -140,6 +140,13 @@ func NewStore(lk *loket.Store, cat *Catalog) *Store {
 	return &Store{enc: map[string]*Encounter{}, Cat: cat, Lk: lk, Nowf: lk.Now}
 }
 
+// JumlahEntri mengembalikan jumlah pemeriksaan dan kunjungan ber-addendum di memori (O(1), tanpa pemindaian data).
+func (s *Store) JumlahEntri() (pemeriksaan, addendum int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.enc), len(s.add)
+}
+
 func newEncounter(vid string) *Encounter {
 	return &Encounter{VID: vid, Fields: map[string]string{}, Multi: map[string][]string{}}
 }

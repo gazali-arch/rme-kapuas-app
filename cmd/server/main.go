@@ -715,6 +715,29 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		dk.Housekeeping = hk.Status
 		dk.Sistem = &dinkes.SistemPostgres{Pool: pool}
 	}
+	dk.EntriStore = func() []dinkes.EntriMemori {
+		pas, kun := store.JumlahEntri()
+		enc, add := periksa.JumlahEntri()
+		serah, batch, dist, sbbk := farmasi.JumlahEntri()
+		hasilLab := labor.JumlahEntri()
+		spes := spesimen.JumlahEntri()
+		rwt, tr, klm := inap.JumlahEntri()
+		return []dinkes.EntriMemori{
+			{Modul: "Loket — Pasien", Jumlah: pas},
+			{Modul: "Loket — Kunjungan", Jumlah: kun},
+			{Modul: "Rawat Jalan — Pemeriksaan", Jumlah: enc},
+			{Modul: "Rawat Jalan — Kunjungan ber-addendum", Jumlah: add},
+			{Modul: "Apotek — Penyerahan", Jumlah: serah},
+			{Modul: "Apotek — Batch stok", Jumlah: batch},
+			{Modul: "Apotek — Distribusi Pustu", Jumlah: dist},
+			{Modul: "Apotek — SBBK", Jumlah: sbbk},
+			{Modul: "Lab — Hasil", Jumlah: hasilLab},
+			{Modul: "Labkesda — Spesimen", Jumlah: spes},
+			{Modul: "Rawat Inap — Episode", Jumlah: rwt},
+			{Modul: "Rawat Inap — Triase UGD", Jumlah: tr},
+			{Modul: "Rawat Inap — Klaim", Jumlah: klm},
+		}
+	}
 	dk.Routes(mux)
 	klaim := klaimjkn.New(cfg, rend, periksa)
 	klaim.Audit = aud

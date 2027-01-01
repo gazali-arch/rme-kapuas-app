@@ -175,6 +175,13 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 	return nil
 }
 
+// JumlahEntri mengembalikan jumlah spesimen yang tersimpan di memori (O(1), tanpa pemindaian data).
+func (s *Store) JumlahEntri() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.data)
+}
+
 func kodeSpesimen(tahun, urut int) string { return fmt.Sprintf("LAB-%d-%04d", tahun, urut) }
 
 // Rujuk membuat spesimen dari kunjungan unit asal untuk pemeriksaan tes (kode parameter) yang ada pada permintaan

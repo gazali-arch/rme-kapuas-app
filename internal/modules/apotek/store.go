@@ -264,6 +264,16 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool)
 	return nil
 }
 
+// JumlahEntri mengembalikan jumlah penyerahan, batch stok, distribusi, dan SBBK di memori tanpa memindai isi transaksi.
+func (s *Store) JumlahEntri() (penyerahan, batch, distribusi, sbbk int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, bs := range s.stok {
+		batch += len(bs)
+	}
+	return len(s.serah), batch, len(s.distribusi), len(s.sbbk)
+}
+
 // salinStok mengembalikan salinan stok satu lokasi di Puskesmas (LokasiApotek untuk Apotek).
 func (s *Store) salinStok(unit, lokasi string) []Batch {
 	out := make([]Batch, 0, len(s.stok[unit]))
