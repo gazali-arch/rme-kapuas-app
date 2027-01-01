@@ -112,7 +112,8 @@ BEGIN
     INSERT INTO tagihan_ranap (rawat_id, facility_id, patient_id, penjamin, items, total, dibuka_at, diubah_at)
     VALUES ('R-PERAN1', 'pkm-mantangai', 'P-PERAN1', 'UMUM',
             '[{"kode":"E.1","uraian":"Administrasi","satuan":"Per Kunjungan","tarif":25000,"qty":1,"jumlah":25000,"asal":"OTOMATIS"}]', 25000, now(), now());
-    UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KWR/PERAN/2026/01/0001', dibayar_at = now(), versi = versi + 1
+    INSERT INTO nomor_kuitansi_ranap (facility_id, periode, terakhir) VALUES ('pkm-mantangai', '209901', 1);
+    UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KWR/MANTANGAI/2099/01/0001', dibayar_at = now(), versi = versi + 1
      WHERE rawat_id = 'R-PERAN1';
     BEGIN
         UPDATE tagihan_ranap SET total = 1, items = '[]', versi = versi + 1 WHERE rawat_id = 'R-PERAN1';
@@ -122,7 +123,6 @@ BEGIN
         DELETE FROM tagihan_ranap WHERE rawat_id = 'R-PERAN1';
         RAISE EXCEPTION 'DELETE tagihan_ranap seharusnya ditolak';
     EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-    INSERT INTO nomor_kuitansi_ranap (facility_id, periode, terakhir) VALUES ('pkm-mantangai', '209901', 1);
     UPDATE nomor_kuitansi_ranap SET terakhir = terakhir + 1 WHERE facility_id = 'pkm-mantangai' AND periode = '209901';
     BEGIN
         UPDATE nomor_kuitansi_ranap SET terakhir = 1 WHERE facility_id = 'pkm-mantangai' AND periode = '209901';

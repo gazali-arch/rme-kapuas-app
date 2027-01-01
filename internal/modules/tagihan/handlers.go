@@ -204,6 +204,8 @@ func (h *Handler) galatDasar(w http.ResponseWriter, r *http.Request, err error) 
 		h.tidakAda(w, r, ErrTidakAda.Error())
 	case errors.Is(err, ErrBelumPulang):
 		h.tidakAda(w, r, ErrBelumPulang.Error())
+	case errors.Is(err, ErrSebelumBerlaku):
+		h.tidakAda(w, r, ErrSebelumBerlaku.Error())
 	default:
 		log.Printf("tagihan rawat inap: %v", err)
 		http.Error(w, "Terjadi gangguan pada server. Coba lagi.", http.StatusInternalServerError)
@@ -227,7 +229,7 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request, ok string, fn fun
 		h.redirect(w, r, jalur+"/"+rid+"?ok="+ok)
 		return
 	}
-	if errors.Is(err, ErrTidakAda) || errors.Is(err, ErrBelumPulang) {
+	if errors.Is(err, ErrTidakAda) || errors.Is(err, ErrBelumPulang) || errors.Is(err, ErrSebelumBerlaku) {
 		h.galatDasar(w, r, err)
 		return
 	}
@@ -250,7 +252,7 @@ func (h *Handler) aksi(w http.ResponseWriter, r *http.Request, ok string, fn fun
 }
 
 // galatPemakai adalah galat yang aman ditampilkan apa adanya kepada Kasir.
-var galatPemakai = []error{ErrSudahFinal, ErrTarifTakDikenal, ErrQty, ErrBarisTakAda, ErrBarisTerkunci, ErrKembar, ErrMetode, ErrTotalNol, ErrBukanUmum, ErrBanyakBaris, ErrBasi}
+var galatPemakai = []error{ErrSudahFinal, ErrTarifTakDikenal, ErrQty, ErrBarisTakAda, ErrBarisTerkunci, ErrKembar, ErrMetode, ErrTotalNol, ErrBukanUmum, ErrBanyakBaris, ErrBasi, ErrAsalTakAda}
 
 // pesanPemakai mengembalikan teks galat pemakai yang cocok, atau "" bila galat bukan kesalahan masukan.
 func pesanPemakai(err error) string {

@@ -155,14 +155,19 @@ func (pg *Postgres) Ubah(ctx context.Context, rawatID string, fn func(t *Tagihan
 		dibayar = &d
 	}
 	baru.Versi = lama.Versi + 1
-	n, err := q.UbahTagihanRanap(ctx, kueri.UbahTagihanRanapParams{Status: baru.Status, Items: items, Total: int32(baru.Total), Metode: baru.Metode, // #nosec G115 -- total dibatasi rincian
+	tersimpan, err := q.UbahTagihanRanap(ctx, kueri.UbahTagihanRanapParams{Status: baru.Status, Items: items, Total: int32(baru.Total), Metode: baru.Metode, // #nosec G115 -- total dibatasi rincian
 		NomorKuitansi: baru.NomorKuitansi, DibayarAt: dibayar, Batal: batal, VersiBaru: int32(baru.Versi), DiubahAt: baru.Diubah, // #nosec G115 -- versi kecil
 		RawatID: rawatID, VersiLama: int32(lama.Versi)}) // #nosec G115 -- versi kecil
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Tagihan{}, ErrBasi
+	}
 	if err != nil {
 		return Tagihan{}, fmt.Errorf("simpan tagihan %s: %w", rawatID, err)
 	}
-	if n != 1 {
-		return Tagihan{}, ErrBasi
+	// Waktu bayar resmi adalah jam database (trigger menimpa nilai kiriman aplikasi); kembalikan nilai yang tersimpan.
+	baru.Dibayar = time.Time{}
+	if tersimpan != nil {
+		baru.Dibayar = *tersimpan
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return Tagihan{}, fmt.Errorf("simpan tagihan %s: %w", rawatID, err)

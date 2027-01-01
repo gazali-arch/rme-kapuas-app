@@ -6,6 +6,8 @@
 --   total     rupiah bulat (integer), selalu sama dengan jumlah seluruh baris rincian.
 --   batal     riwayat kuitansi yang dibatalkan (append-only); nomor kuitansi yang dibatalkan tidak pernah dipakai lagi.
 --   versi     naik satu pada setiap perubahan; aplikasi memakainya untuk menolak formulir Kasir yang sudah usang.
+--   dibayar_at waktu bayar resmi adalah jam database: trigger menimpa nilai kiriman aplikasi saat BELUM menjadi LUNAS, jadi
+--             jendela pembatalan hari yang sama tidak dapat digeser oleh aplikasi.
 -- Tanpa foreign key ke rawat_inap: catatan rawat inap dapat dipindahkan atau diarsipkan tanpa menyentuh tagihan.
 CREATE TABLE tagihan_ranap (
     rawat_id       text        PRIMARY KEY CHECK (rawat_id <> ''),
@@ -43,12 +45,17 @@ CREATE TABLE nomor_kuitansi_ranap (
     PRIMARY KEY (facility_id, periode)
 );
 
+-- Dua waktu jatuh pada hari kalender WIB yang sama (bukan UTC: pukul 00.30 WIB masih hari sebelumnya menurut UTC).
+CREATE FUNCTION tagihan_ranap_hari_sama(a timestamptz, b timestamptz) RETURNS boolean LANGUAGE sql IMMUTABLE AS 'SELECT (a AT TIME ZONE ''Asia/Jakarta'')::date = (b AT TIME ZONE ''Asia/Jakarta'')::date';
+
 -- +goose StatementBegin
 CREATE FUNCTION tagihan_ranap_jaga() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     jumlah_baris bigint;
     n_lama       integer;
     terakhir     jsonb;
+    bagian       text[];
+    n_hitung     integer;
 BEGIN
     -- Rincian dan total selalu konsisten: jumlah tiap baris = tarif x qty (qty >= 1), total = jumlah seluruh baris.
     IF EXISTS (SELECT 1 FROM jsonb_array_elements(NEW.items) e
@@ -90,7 +97,7 @@ BEGIN
             RAISE EXCEPTION 'tagihan rawat inap % sudah lunas; hanya dapat dibatalkan pada hari pembayaran', OLD.rawat_id
                 USING ERRCODE = 'insufficient_privilege';
         END IF;
-        IF (OLD.dibayar_at AT TIME ZONE 'Asia/Jakarta')::date <> (now() AT TIME ZONE 'Asia/Jakarta')::date THEN
+        IF NOT tagihan_ranap_hari_sama(OLD.dibayar_at, now()) THEN
             RAISE EXCEPTION 'kuitansi % hanya dapat dibatalkan pada hari pembayaran', OLD.nomor_kuitansi USING ERRCODE = 'insufficient_privilege';
         END IF;
         IF NEW.items IS DISTINCT FROM OLD.items OR NEW.total <> OLD.total THEN
@@ -115,6 +122,26 @@ BEGIN
     END IF;
     IF NEW.batal IS DISTINCT FROM OLD.batal THEN
         RAISE EXCEPTION 'riwayat batal tagihan rawat inap % hanya bertambah lewat pembatalan kuitansi', OLD.rawat_id USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF NEW.status = 'LUNAS' THEN
+        -- Waktu bayar resmi adalah jam database; nilai kiriman aplikasi ditimpa.
+        NEW.dibayar_at := now();
+        -- Nomor kuitansi harus KWR/<UNIT>/<YYYY>/<MM>/<NNNN> milik Puskesmas ini, dan urutannya sama dengan nilai penghitung
+        -- bulan itu yang baru dinaikkan di transaksi ini (tiap nomor terbit sekali), bukan nomor yang pernah dibatalkan.
+        IF NEW.nomor_kuitansi !~ '^KWR/[A-Z0-9-]+/[0-9]{4}/[0-9]{2}/[0-9]{4,9}$' THEN
+            RAISE EXCEPTION 'nomor kuitansi % tidak berformat KWR/<UNIT>/<YYYY>/<MM>/<NNNN>', NEW.nomor_kuitansi USING ERRCODE = 'check_violation';
+        END IF;
+        bagian := string_to_array(NEW.nomor_kuitansi, '/');
+        IF bagian[2] <> upper(regexp_replace(NEW.facility_id, '^pkm-', '')) THEN
+            RAISE EXCEPTION 'nomor kuitansi % bukan milik Puskesmas %', NEW.nomor_kuitansi, NEW.facility_id USING ERRCODE = 'check_violation';
+        END IF;
+        SELECT n.terakhir INTO n_hitung FROM nomor_kuitansi_ranap n WHERE n.facility_id = NEW.facility_id AND n.periode = bagian[3] || bagian[4];
+        IF n_hitung IS NULL OR bagian[5]::integer <> n_hitung THEN
+            RAISE EXCEPTION 'nomor kuitansi % tidak berasal dari penghitung', NEW.nomor_kuitansi USING ERRCODE = 'insufficient_privilege';
+        END IF;
+        IF EXISTS (SELECT 1 FROM jsonb_array_elements(NEW.batal) b WHERE b->>'nomor_kuitansi' = NEW.nomor_kuitansi) THEN
+            RAISE EXCEPTION 'nomor kuitansi % pernah dibatalkan dan tidak dapat dipakai lagi', NEW.nomor_kuitansi USING ERRCODE = 'insufficient_privilege';
+        END IF;
     END IF;
     RETURN NEW;
 END;
@@ -164,6 +191,7 @@ $$;
 DROP TABLE IF EXISTS tagihan_ranap;
 DROP TABLE IF EXISTS nomor_kuitansi_ranap;
 DROP FUNCTION IF EXISTS tagihan_ranap_jaga();
+DROP FUNCTION IF EXISTS tagihan_ranap_hari_sama(timestamptz, timestamptz);
 DROP FUNCTION IF EXISTS nomor_kuitansi_ranap_jaga();
 -- NOT VALID: dokumen_terbit tanpa DELETE, jadi baris KWR yang sudah tercatat tidak boleh membuat rollback skema gagal.
 ALTER TABLE dokumen_terbit DROP CONSTRAINT dokumen_terbit_jenis_check;

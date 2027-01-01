@@ -18,8 +18,14 @@ type Aturan struct {
 	Administrasi, Kamar, Gizi, KamarBersalin, VisiteKerja, VisiteLibur string
 	// KelompokManual adalah kelompok tarif Perda yang boleh dipilih Kasir secara manual.
 	KelompokManual map[string]bool
-	libur          map[string]string // "MM-DD" atau "YYYY-MM-DD" -> keterangan
+	// MulaiBerlaku adalah awal hari (WIB) tagihan rawat inap digital berlaku: hanya rawatan yang dipulangkan pada atau setelah
+	// tanggal ini masuk daftar Kasir dan dapat dibuka tagihannya. Rawatan lama tidak muncul sebagai tunggakan saat rilis.
+	MulaiBerlaku time.Time
+	libur        map[string]string // "MM-DD" atau "YYYY-MM-DD" -> keterangan
 }
+
+// Berlaku menyatakan pemulangan pada waktu ini sudah masuk cakupan tagihan rawat inap digital.
+func (a *Aturan) Berlaku(pulang time.Time) bool { return !pulang.Before(a.MulaiBerlaku) }
 
 // Libur menyatakan tanggal (WIB) adalah tanggal merah menurut kalender yang dimuat, beserta keterangannya.
 func (a *Aturan) Libur(t time.Time) (string, bool) {
@@ -74,6 +80,12 @@ func MuatAturan(fsys fs.FS, tarif []loket.Tarif) (*Aturan, error) {
 		"visite_kerja": &a.VisiteKerja, "visite_libur": &a.VisiteLibur}
 	for i, r := range rows {
 		switch k := r["komponen"]; {
+		case k == "mulai_berlaku":
+			d, err := time.ParseInLocation("2006-01-02", r["nilai"], loket.WIB)
+			if err != nil || !a.MulaiBerlaku.IsZero() {
+				return nil, fmt.Errorf("tagihan-ranap.csv baris %d: mulai_berlaku harus satu tanggal YYYY-MM-DD", i+2)
+			}
+			a.MulaiBerlaku = d
 		case k == "manual_kelompok":
 			if !kelompok[r["nilai"]] {
 				return nil, fmt.Errorf("tagihan-ranap.csv baris %d: kelompok tarif %q tidak ada di tarif aktif", i+2, r["nilai"])
@@ -95,6 +107,9 @@ func MuatAturan(fsys fs.FS, tarif []loket.Tarif) (*Aturan, error) {
 		if *kode == "" {
 			return nil, fmt.Errorf("tagihan-ranap.csv: komponen %s tidak ada", nama)
 		}
+	}
+	if a.MulaiBerlaku.IsZero() {
+		return nil, errors.New("tagihan-ranap.csv: mulai_berlaku tidak ada")
 	}
 	if len(a.KelompokManual) == 0 {
 		return nil, errors.New("tagihan-ranap.csv: tidak ada kelompok tarif manual")

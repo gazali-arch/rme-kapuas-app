@@ -173,11 +173,12 @@ func (q *Queries) TagihanRanapUnit(ctx context.Context, arg TagihanRanapUnitPara
 	return items, nil
 }
 
-const ubahTagihanRanap = `-- name: UbahTagihanRanap :execrows
+const ubahTagihanRanap = `-- name: UbahTagihanRanap :one
 UPDATE tagihan_ranap
    SET status = $1, items = $2, total = $3, metode = $4, nomor_kuitansi = $5,
        dibayar_at = $6, batal = $7, versi = $8, diubah_at = $9
  WHERE rawat_id = $10 AND versi = $11
+RETURNING dibayar_at
 `
 
 type UbahTagihanRanapParams struct {
@@ -194,10 +195,10 @@ type UbahTagihanRanapParams struct {
 	VersiLama     int32
 }
 
-// Nol baris berarti versi sudah berubah (pihak lain mengubah lebih dulu); pemanggil sudah memegang kunci baris, jadi itu
-// hanya terjadi bila versi yang dibaca tidak cocok.
-func (q *Queries) UbahTagihanRanap(ctx context.Context, arg UbahTagihanRanapParams) (int64, error) {
-	result, err := q.db.Exec(ctx, ubahTagihanRanap,
+// Tanpa baris (ErrNoRows) berarti versi sudah berubah; pemanggil sudah memegang kunci baris, jadi itu hanya terjadi bila
+// versi yang dibaca tidak cocok. Mengembalikan dibayar_at karena trigger menimpanya dengan jam database saat LUNAS.
+func (q *Queries) UbahTagihanRanap(ctx context.Context, arg UbahTagihanRanapParams) (*time.Time, error) {
+	row := q.db.QueryRow(ctx, ubahTagihanRanap,
 		arg.Status,
 		arg.Items,
 		arg.Total,
@@ -210,8 +211,7 @@ func (q *Queries) UbahTagihanRanap(ctx context.Context, arg UbahTagihanRanapPara
 		arg.RawatID,
 		arg.VersiLama,
 	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+	var dibayar_at *time.Time
+	err := row.Scan(&dibayar_at)
+	return dibayar_at, err
 }

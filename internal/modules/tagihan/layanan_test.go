@@ -40,7 +40,7 @@ func (e *lingkungan) atur(t time.Time) {
 	e.mu.Unlock()
 }
 
-// baru membuat lingkungan dengan jam terkendali, mulai Senin 2 Maret 2026 09.00 WIB.
+// baru membuat lingkungan dengan jam terkendali, mulai Senin 1 Maret 2027 09.00 WIB.
 func baru(t *testing.T, repo tagihan.Repositori) *lingkungan {
 	t.Helper()
 	lk, err := loket.NewStore(rmekapuas.Assets)
@@ -59,7 +59,7 @@ func baru(t *testing.T, repo tagihan.Repositori) *lingkungan {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := &lingkungan{lk: lk, now: wib(2026, 3, 2, 9)}
+	e := &lingkungan{lk: lk, now: wib(2027, 3, 1, 9)}
 	lk.Now = e.sekarang
 	e.rj = rajal.NewStore(lk, cat)
 	e.inap = ranap.NewStore(e.rj, m)
@@ -132,13 +132,13 @@ func (e *lingkungan) obat(t *testing.T, rid string, paket string, serah bool) st
 	return pid
 }
 
-// siap: pasien Umum (P-0008), dirawat 2 sampai 9 Maret 2026, CPPT dokter Senin dan Sabtu, sudah pulang.
+// siap: pasien Umum (P-0008), dirawat 1 sampai 8 Maret 2027, CPPT dokter Senin dan Sabtu, sudah pulang.
 func (e *lingkungan) siap(t *testing.T) ranap.Rawat {
 	t.Helper()
 	r := e.rawatan(t, "P-0008", "UMUM", false)
-	e.cppt(t, r.ID, "DOKTER", wib(2026, 3, 2, 10))
-	e.cppt(t, r.ID, "DOKTER", wib(2026, 3, 7, 10))
-	e.pulang(t, r.ID, wib(2026, 3, 9, 10))
+	e.cppt(t, r.ID, "DOKTER", wib(2027, 3, 1, 10))
+	e.cppt(t, r.ID, "DOKTER", wib(2027, 3, 6, 10))
+	e.pulang(t, r.ID, wib(2027, 3, 8, 10))
 	got, _ := e.inap.Get(r.ID)
 	return got
 }
@@ -150,14 +150,14 @@ func kasir() audit.Pelaku { return audit.Sebagai("loket_kasir") }
 func skenarioBukaRincianAwal(t *testing.T, repo tagihan.Repositori) {
 	e := baru(t, repo)
 	r := e.rawatan(t, "P-0008", "UMUM", false)
-	e.cppt(t, r.ID, "DOKTER", wib(2026, 3, 2, 10))
-	e.cppt(t, r.ID, "DOKTER", wib(2026, 3, 7, 10))
+	e.cppt(t, r.ID, "DOKTER", wib(2027, 3, 1, 10))
+	e.cppt(t, r.ID, "DOKTER", wib(2027, 3, 6, 10))
 
 	// Pasien belum pulang: tagihan belum dapat dibuka.
 	if _, err := e.ly.Buka(ctx, e.u.ID, r.ID, kasir()); !errors.Is(err, tagihan.ErrBelumPulang) {
 		t.Fatalf("Buka sebelum pulang: err = %v, want ErrBelumPulang", err)
 	}
-	e.pulang(t, r.ID, wib(2026, 3, 9, 10))
+	e.pulang(t, r.ID, wib(2027, 3, 8, 10))
 
 	// Rawatan milik Puskesmas lain atau yang tidak ada dijawab sama.
 	if _, err := e.ly.Buka(ctx, "pkm-barimba", r.ID, kasir()); !errors.Is(err, tagihan.ErrTidakAda) {
@@ -193,7 +193,7 @@ func skenarioBukaRincianAwal(t *testing.T, repo tagihan.Repositori) {
 func skenarioKebidanan(t *testing.T, repo tagihan.Repositori) {
 	e := baru(t, repo)
 	r := e.rawatan(t, "P-0005", "UMUM", true)
-	e.pulang(t, r.ID, wib(2026, 3, 4, 10))
+	e.pulang(t, r.ID, wib(2027, 3, 3, 10))
 	tg, err := e.ly.Buka(ctx, e.u.ID, r.ID, kasir())
 	if err != nil {
 		t.Fatal(err)
@@ -211,7 +211,7 @@ func skenarioBPJS(t *testing.T, repo tagihan.Repositori) {
 	e := baru(t, repo)
 	// P-0001 peserta BPJS aktif.
 	aktif := e.rawatan(t, "P-0001", "BPJS", false)
-	e.pulang(t, aktif.ID, wib(2026, 3, 3, 10))
+	e.pulang(t, aktif.ID, wib(2027, 3, 2, 10))
 
 	tg, err := e.ly.Buka(ctx, e.u.ID, aktif.ID, kasir())
 	if err != nil {
@@ -340,7 +340,7 @@ func skenarioObat(t *testing.T, repo tagihan.Repositori) {
 	r := e.rawatan(t, "P-0008", "UMUM", false)
 	e.obat(t, r.ID, "P.1", true)  // O1 diserahkan sebelum pulang
 	e.obat(t, r.ID, "P.2", false) // O2 menunggu, dibatalkan otomatis saat pulang
-	e.pulang(t, r.ID, wib(2026, 3, 3, 10))
+	e.pulang(t, r.ID, wib(2027, 3, 2, 10))
 
 	tg, err := e.ly.Buka(ctx, e.u.ID, r.ID, kasir())
 	if err != nil {
@@ -398,17 +398,25 @@ func skenarioBayar(t *testing.T, repo tagihan.Repositori) {
 		t.Errorf("bayar lintas unit: err = %v, want ErrTidakAda", err)
 	}
 
-	e.atur(wib(2026, 3, 9, 14))
+	e.atur(wib(2027, 3, 8, 14))
 	lunas, err := e.ly.Bayar(ctx, e.u.ID, r.ID, tg.Versi, tagihan.MetodeTunai, kasir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if lunas.Status != tagihan.StatusLunas || lunas.NomorKuitansi != "KWR/MANTANGAI/2026/03/0001" || lunas.Metode != tagihan.MetodeTunai || !lunas.Dibayar.Equal(wib(2026, 3, 9, 14)) {
+	if lunas.Status != tagihan.StatusLunas || lunas.NomorKuitansi != "KWR/MANTANGAI/2027/03/0001" || lunas.Metode != tagihan.MetodeTunai || lunas.Dibayar.IsZero() {
 		t.Fatalf("lunas = %+v", lunas)
+	}
+	if _, pg := repo.(*tagihan.Postgres); pg {
+		// Waktu bayar resmi adalah jam database (trigger menimpa kiriman aplikasi).
+		if d := time.Since(lunas.Dibayar); d < 0 || d > time.Minute {
+			t.Errorf("waktu bayar %v bukan jam database saat ini", lunas.Dibayar)
+		}
+	} else if !lunas.Dibayar.Equal(wib(2027, 3, 8, 14)) {
+		t.Errorf("waktu bayar = %v, want jam aplikasi", lunas.Dibayar)
 	}
 	// Tersimpan: dibaca ulang sama.
 	baca, ada, err := e.ly.Ambil(ctx, e.u.ID, r.ID)
-	if err != nil || !ada || baca.Status != tagihan.StatusLunas || baca.Total != lunas.Total || baca.NomorKuitansi != lunas.NomorKuitansi || baca.Versi != lunas.Versi {
+	if err != nil || !ada || baca.Status != tagihan.StatusLunas || baca.Total != lunas.Total || baca.NomorKuitansi != lunas.NomorKuitansi || baca.Versi != lunas.Versi || !baca.Dibayar.Equal(lunas.Dibayar) {
 		t.Fatalf("baca ulang = %+v ada %v err %v", baca, ada, err)
 	}
 	// Rincian terkunci setelah lunas.
@@ -423,22 +431,22 @@ func skenarioBayar(t *testing.T, repo tagihan.Repositori) {
 	}
 	// Nomor berikutnya di bulan yang sama naik satu; bulan baru mulai dari 0001 lagi.
 	r2 := e.rawatan(t, "P-0009", "UMUM", false)
-	e.pulang(t, r2.ID, wib(2026, 3, 9, 15))
+	e.pulang(t, r2.ID, wib(2027, 3, 8, 15))
 	t2, err := e.ly.Buka(ctx, e.u.ID, r2.ID, kasir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	l2, err := e.ly.Bayar(ctx, e.u.ID, r2.ID, t2.Versi, tagihan.MetodeQRIS, kasir())
-	if err != nil || l2.NomorKuitansi != "KWR/MANTANGAI/2026/03/0002" {
+	if err != nil || l2.NomorKuitansi != "KWR/MANTANGAI/2027/03/0002" {
 		t.Fatalf("nomor kedua = %q err %v", l2.NomorKuitansi, err)
 	}
 	r3 := e.rawatan(t, "P-0010", "UMUM", false)
-	e.pulang(t, r3.ID, wib(2026, 3, 31, 23)) // 23.00 WIB masih Maret
+	e.pulang(t, r3.ID, wib(2027, 3, 31, 23)) // 23.00 WIB masih Maret
 	t3, _ := e.ly.Buka(ctx, e.u.ID, r3.ID, kasir())
-	e.atur(time.Date(2026, 3, 31, 17, 30, 0, 0, time.UTC)) // 1 April 00.30 WIB
+	e.atur(time.Date(2027, 3, 31, 17, 30, 0, 0, time.UTC)) // 1 April 00.30 WIB
 	l3, err := e.ly.Bayar(ctx, e.u.ID, r3.ID, t3.Versi, tagihan.MetodeTunai, kasir())
-	if err != nil || l3.NomorKuitansi != "KWR/MANTANGAI/2026/04/0001" {
-		t.Fatalf("nomor bulan baru = %q err %v, want KWR/MANTANGAI/2026/04/0001 (bulan menurut WIB)", l3.NomorKuitansi, err)
+	if err != nil || l3.NomorKuitansi != "KWR/MANTANGAI/2027/04/0001" {
+		t.Fatalf("nomor bulan baru = %q err %v, want KWR/MANTANGAI/2027/04/0001 (bulan menurut WIB)", l3.NomorKuitansi, err)
 	}
 }
 
@@ -447,7 +455,7 @@ func errOf(_ tagihan.Tagihan, err error) error { return err }
 func skenarioTotalNol(t *testing.T, repo tagihan.Repositori) {
 	e := baru(t, repo)
 	r := e.rawatan(t, "P-0008", "UMUM", false)
-	e.pulang(t, r.ID, wib(2026, 3, 2, 12))
+	e.pulang(t, r.ID, wib(2027, 3, 1, 12))
 	tg, _ := e.ly.Buka(ctx, e.u.ID, r.ID, kasir())
 	for len(tg.Items) > 0 {
 		var err error
@@ -473,7 +481,7 @@ func skenarioObatBerubahSebelumBayar(t *testing.T, repo tagihan.Repositori) {
 	if err := e.inap.TandaiObatDiserahkan(ctx, r.ID, e.u.ID, pid, "Keluarga", "Apoteker Uji", nil, audit.Sebagai("apoteker_unit")); err != nil {
 		t.Fatal(err)
 	}
-	e.pulang(t, r.ID, wib(2026, 3, 2, 18))
+	e.pulang(t, r.ID, wib(2027, 3, 1, 18))
 	tg, err := e.ly.Buka(ctx, e.u.ID, r.ID, kasir())
 	if err != nil {
 		t.Fatal(err)
@@ -535,11 +543,11 @@ func skenarioBayarSerentak(t *testing.T, repo tagihan.Repositori) {
 	}
 	// Nomor berikutnya adalah 0002: pembayaran yang kalah tidak menghabiskan nomor.
 	r2 := e.rawatan(t, "P-0009", "UMUM", false)
-	e.pulang(t, r2.ID, wib(2026, 3, 9, 16))
+	e.pulang(t, r2.ID, wib(2027, 3, 8, 16))
 	t2, _ := e.ly.Buka(ctx, e.u.ID, r2.ID, kasir())
 	l2, err := e.ly.Bayar(ctx, e.u.ID, r2.ID, t2.Versi, tagihan.MetodeTunai, kasir())
-	if err != nil || l2.NomorKuitansi != "KWR/MANTANGAI/2026/03/0002" {
-		t.Errorf("nomor kedua = %q err %v, want KWR/MANTANGAI/2026/03/0002 tanpa lubang", l2.NomorKuitansi, err)
+	if err != nil || l2.NomorKuitansi != "KWR/MANTANGAI/2027/03/0002" {
+		t.Errorf("nomor kedua = %q err %v, want KWR/MANTANGAI/2027/03/0002 tanpa lubang", l2.NomorKuitansi, err)
 	}
 }
 
@@ -551,7 +559,7 @@ func skenarioNomorUnikSerentak(t *testing.T, repo tagihan.Repositori) {
 	var vers []int
 	for _, p := range pasien {
 		r := e.rawatan(t, p, "UMUM", false)
-		e.pulang(t, r.ID, wib(2026, 3, 3, 10))
+		e.pulang(t, r.ID, wib(2027, 3, 2, 10))
 		tg, err := e.ly.Buka(ctx, e.u.ID, r.ID, kasir())
 		if err != nil {
 			t.Fatal(err)
@@ -581,7 +589,7 @@ func skenarioNomorUnikSerentak(t *testing.T, repo tagihan.Repositori) {
 		t.Fatalf("nomor = %v, want %d nomor unik", hasil, len(ids))
 	}
 	for i := 1; i <= len(ids); i++ {
-		if no := fmt.Sprintf("KWR/MANTANGAI/2026/03/%04d", i); !ada[no] {
+		if no := fmt.Sprintf("KWR/MANTANGAI/2027/03/%04d", i); !ada[no] {
 			t.Errorf("nomor %s tidak terpakai (ada lubang): %v", no, hasil)
 		}
 	}
@@ -612,7 +620,7 @@ func skenarioAntrean(t *testing.T, repo tagihan.Repositori) {
 	if d, _ = e.ly.Antrean(ctx, e.u.ID); len(d.Menunggu) != 0 || len(d.Selesai) != 1 || d.Selesai[0].T.Status != tagihan.StatusLunas {
 		t.Errorf("setelah lunas: %+v", d)
 	}
-	e.atur(wib(2026, 3, 9, 10).Add(tagihan.RiwayatSelesai + time.Hour))
+	e.atur(wib(2027, 3, 8, 10).Add(tagihan.RiwayatSelesai + time.Hour))
 	if d, _ = e.ly.Antrean(ctx, e.u.ID); len(d.Selesai) != 0 {
 		t.Errorf("riwayat lewat 7 hari masih tampil: %+v", d.Selesai)
 	}
@@ -666,5 +674,145 @@ func TestRincianBesarHanyaBolehMenyusut(t *testing.T) {
 	}
 	if tg, err := e.ly.Hapus(ctx, e.u.ID, r.ID, tg.Versi, 0, kasir()); err != nil || len(tg.Items) != 251 {
 		t.Errorf("hapus baris otomatis pada rincian besar: baris %d err %v", len(tg.Items), err)
+	}
+}
+
+// ---------- hook pemulangan ----------
+
+type repoGagal struct{ panik bool }
+
+func (r repoGagal) gagal() error {
+	if r.panik {
+		panic("repositori rusak")
+	}
+	return errors.New("database tidak tersedia")
+}
+func (r repoGagal) Ambil(context.Context, string) (tagihan.Tagihan, bool, error) {
+	return tagihan.Tagihan{}, false, r.gagal()
+}
+func (r repoGagal) Unit(context.Context, string, []string) (map[string]tagihan.Tagihan, error) {
+	return nil, r.gagal()
+}
+func (r repoGagal) Buka(context.Context, tagihan.Tagihan) (tagihan.Tagihan, bool, error) {
+	return tagihan.Tagihan{}, false, r.gagal()
+}
+func (r repoGagal) Ubah(context.Context, string, func(*tagihan.Tagihan, tagihan.Penomor) error) (tagihan.Tagihan, error) {
+	return tagihan.Tagihan{}, r.gagal()
+}
+
+// Kegagalan atau panik saat membuka tagihan tidak pernah menggagalkan pemulangan klinis, dan hook sebelumnya tetap jalan.
+func TestSetelahPulangTidakMenggagalkanPemulangan(t *testing.T) {
+	for nama, repo := range map[string]tagihan.Repositori{"galat": repoGagal{}, "panik": repoGagal{panik: true}} {
+		t.Run(nama, func(t *testing.T) {
+			e := baru(t, repo)
+			sebelumnya := 0
+			e.inap.SetelahPulang = e.ly.SetelahPulang(func(ranap.Rawat) { sebelumnya++ })
+			r := e.rawatan(t, "P-0008", "UMUM", false)
+			e.pulang(t, r.ID, wib(2027, 3, 2, 10)) // e.pulang gagal-uji bila Pulangkan mengembalikan galat
+			got, _ := e.inap.Get(r.ID)
+			if got.Pulang == nil {
+				t.Fatal("pasien tidak terpulangkan")
+			}
+			if sebelumnya != 1 {
+				t.Errorf("hook sebelumnya dipanggil %d kali, want 1", sebelumnya)
+			}
+		})
+	}
+}
+
+// Hook membuka tagihan saat pulang dengan jejak bertanda Puskesmas rawatan; pembukaan kedua oleh Kasir idempoten.
+func TestSetelahPulangMembukaTagihanDenganJejakPuskesmas(t *testing.T) {
+	e := baru(t, tagihan.NewMemori())
+	am := audit.NewMemori()
+	e.lk.SetAudit(am)
+	e.inap.SetelahPulang = e.ly.SetelahPulang(nil)
+	r := e.rawatan(t, "P-0008", "UMUM", false)
+	e.pulang(t, r.ID, wib(2027, 3, 2, 10))
+	tg, ada, err := e.ly.Ambil(ctx, e.u.ID, r.ID)
+	if err != nil || !ada || tg.Status != tagihan.StatusBelum || tg.Versi != 1 {
+		t.Fatalf("tagihan setelah pulang = %+v ada %v err %v", tg, ada, err)
+	}
+	jejak, err := am.Terbaru(ctx, e.u.ID, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ditemukan := false
+	for _, j := range jejak {
+		if j.Aksi == "CREATE tagihan rawat inap" {
+			ditemukan = true
+			if j.FacilityID != e.u.ID || j.Peran != "sistem" {
+				t.Errorf("jejak = %+v, want Puskesmas %s dan peran sistem", j, e.u.ID)
+			}
+		}
+	}
+	if !ditemukan {
+		t.Error("jejak CREATE tagihan rawat inap tidak tampil pada jejak Puskesmas")
+	}
+	if again, err := e.ly.Buka(ctx, e.u.ID, r.ID, kasir()); err != nil || again.Versi != 1 {
+		t.Errorf("Buka kedua = %+v err %v", again, err)
+	}
+}
+
+// ---------- mulai berlaku ----------
+
+func TestRawatanSebelumMulaiBerlakuTidakDitagih(t *testing.T) {
+	e := baru(t, tagihan.NewMemori())
+	e.atur(wib(2026, 12, 29, 9))
+	lama := e.rawatan(t, "P-0008", "UMUM", false)
+	e.pulang(t, lama.ID, wib(2026, 12, 31, 23)) // sehari sebelum berlaku
+	e.atur(wib(2027, 1, 1, 9))
+	baruan := e.rawatan(t, "P-0009", "UMUM", false)
+	e.pulang(t, baruan.ID, wib(2027, 1, 1, 0)) // tepat awal hari berlaku
+
+	d, err := e.ly.Antrean(ctx, e.u.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(d.Menunggu) != 1 || d.Menunggu[0].R.ID != baruan.ID {
+		t.Fatalf("antrean = %+v, want hanya rawatan yang dipulangkan sejak 1 Jan 2027", d.Menunggu)
+	}
+	if _, err := e.ly.Buka(ctx, e.u.ID, lama.ID, kasir()); !errors.Is(err, tagihan.ErrSebelumBerlaku) {
+		t.Errorf("Buka rawatan lama: err = %v, want ErrSebelumBerlaku", err)
+	}
+	if _, err := e.ly.Bayar(ctx, e.u.ID, lama.ID, 1, tagihan.MetodeTunai, kasir()); !errors.Is(err, tagihan.ErrSebelumBerlaku) {
+		t.Errorf("Bayar rawatan lama: err = %v, want ErrSebelumBerlaku", err)
+	}
+	if _, err := e.ly.Buka(ctx, e.u.ID, baruan.ID, kasir()); err != nil {
+		t.Errorf("Buka rawatan pada hari berlaku: %v", err)
+	}
+}
+
+// ---------- kunjungan asal hilang ----------
+
+type penyimpanRawat struct{ rawat []ranap.Rawat }
+
+func (p penyimpanRawat) Simpan(context.Context, ranap.Rawat) error { return nil }
+func (p penyimpanRawat) Muat(context.Context, time.Time) ([]ranap.Rawat, error) {
+	return p.rawat, nil
+}
+func (p penyimpanRawat) NomorTerakhir(context.Context) (int, error)       { return 1, nil }
+func (p penyimpanRawat) SimpanKlaim(context.Context, ranap.Klaim) error   { return nil }
+func (p penyimpanRawat) MuatKlaim(context.Context) ([]ranap.Klaim, error) { return nil, nil }
+func (p penyimpanRawat) SimpanTriase(context.Context, ranap.CatatTriase, time.Time) error {
+	return nil
+}
+func (p penyimpanRawat) MuatTriase(context.Context, time.Time) ([]ranap.CatatTriase, error) {
+	return nil, nil
+}
+
+// Kunjungan asal yang tidak ditemukan menolak pembukaan (penjamin tidak dapat ditentukan), tidak diam-diam menjadi Umum.
+func TestBukaMenolakBilaKunjunganAsalHilang(t *testing.T) {
+	e := baru(t, tagihan.NewMemori())
+	e.atur(wib(2027, 3, 9, 9))
+	hilang := ranap.Rawat{ID: "R-0099", Nomor: 99, Unit: e.u.ID, PasienID: "P-0008", AsalVID: "V-TAK-ADA", Masuk: wib(2027, 3, 7, 9),
+		Pulang: &ranap.Pulang{Waktu: wib(2027, 3, 8, 9), Cara: "SEMBUH"}}
+	if err := e.inap.PakaiPenyimpan(ctx, penyimpanRawat{rawat: []ranap.Rawat{hilang}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.ly.Buka(ctx, e.u.ID, "R-0099", kasir()); !errors.Is(err, tagihan.ErrAsalTakAda) {
+		t.Fatalf("err = %v, want ErrAsalTakAda", err)
+	}
+	if _, ada, _ := e.ly.Ambil(ctx, e.u.ID, "R-0099"); ada {
+		t.Error("tagihan terbuka walau penjamin tidak dapat ditentukan")
 	}
 }

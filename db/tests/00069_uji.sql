@@ -10,10 +10,15 @@ DECLARE
                                 {"kode":"E.2","uraian":"Rawat inap","satuan":"Per Hari","tarif":75000,"qty":1,"jumlah":75000,"asal":"OTOMATIS"}]';
     n integer;
 BEGIN
+    -- Hari yang sama menurut WIB, bukan UTC: 17.30 UTC tanggal 9 adalah 00.30 WIB tanggal 10.
+    IF NOT tagihan_ranap_hari_sama('2026-03-09 17:30+00', '2026-03-10 10:00+07') THEN RAISE EXCEPTION '00.30 WIB dan 10.00 WIB tanggal 10 dianggap hari berbeda'; END IF;
+    IF tagihan_ranap_hari_sama('2026-03-09 16:30+00', '2026-03-10 00:10+07') THEN RAISE EXCEPTION '23.30 WIB tanggal 9 dan 00.10 WIB tanggal 10 dianggap hari sama'; END IF;
+    IF NOT tagihan_ranap_hari_sama('2026-03-09 00:00+07', '2026-03-09 23:59+07') THEN RAISE EXCEPTION 'awal dan akhir hari WIB dianggap hari berbeda'; END IF;
+
     -- Penyisipan: hanya BELUM atau DITANGGUNG_JKN; total harus sama dengan jumlah rincian; BPJS harus DITANGGUNG_JKN.
     BEGIN
         INSERT INTO tagihan_ranap (rawat_id, facility_id, patient_id, penjamin, status, items, total, metode, nomor_kuitansi, dibayar_at, dibuka_at, diubah_at)
-        VALUES ('R-U0', 'pkm-mantangai', 'P-U', 'UMUM', 'LUNAS', item25, 25000, 'Tunai', 'KWR/X/1', now(), now(), now());
+        VALUES ('R-U0', 'pkm-mantangai', 'P-U', 'UMUM', 'LUNAS', item25, 25000, 'Tunai', 'KWR/MANTANGAI/2026/01/0001', now(), now(), now());
         RAISE EXCEPTION 'tagihan dibuka langsung LUNAS diterima';
     EXCEPTION WHEN insufficient_privilege THEN NULL; END;
     BEGIN
@@ -59,16 +64,47 @@ BEGIN
         RAISE EXCEPTION 'riwayat batal diubah tanpa pembatalan';
     EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 
-    -- Bayar: LUNAS memerlukan nomor, metode, waktu; setelah itu rincian dan total terkunci.
+    -- Bayar: nomor harus berformat, milik Puskesmas ini, dan sama dengan nilai penghitung bulannya.
     BEGIN
         UPDATE tagihan_ranap SET status = 'LUNAS', versi = 3 WHERE rawat_id = 'R-U1';
         RAISE EXCEPTION 'LUNAS tanpa nomor kuitansi diterima';
     EXCEPTION WHEN check_violation THEN NULL; END;
-    UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KWR/MANTANGAI/2026/01/0001', dibayar_at = now(), versi = 3
+    BEGIN
+        UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KW/MANTANGAI/2026/01/0001', dibayar_at = now(), versi = 3 WHERE rawat_id = 'R-U1';
+        RAISE EXCEPTION 'nomor kuitansi berformat lain diterima';
+    EXCEPTION WHEN check_violation THEN NULL; END;
+    BEGIN
+        UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KWR/BARIMBA/2026/01/0001', dibayar_at = now(), versi = 3 WHERE rawat_id = 'R-U1';
+        RAISE EXCEPTION 'nomor kuitansi Puskesmas lain diterima';
+    EXCEPTION WHEN check_violation THEN NULL; END;
+    BEGIN
+        UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KWR/MANTANGAI/2026/01/0001', dibayar_at = now(), versi = 3 WHERE rawat_id = 'R-U1';
+        RAISE EXCEPTION 'nomor yang tidak dinaikkan penghitung diterima';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    INSERT INTO nomor_kuitansi_ranap (facility_id, periode, terakhir) VALUES ('pkm-mantangai', '202601', 1);
+    BEGIN
+        UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KWR/MANTANGAI/2026/01/0002', dibayar_at = now(), versi = 3 WHERE rawat_id = 'R-U1';
+        RAISE EXCEPTION 'nomor di luar nilai penghitung diterima';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    -- Waktu bayar dari aplikasi ditimpa jam database.
+    UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KWR/MANTANGAI/2026/01/0001', dibayar_at = '2000-01-01 00:00+00', versi = 3
      WHERE rawat_id = 'R-U1';
+    IF (SELECT abs(extract(epoch FROM now() - dibayar_at)) FROM tagihan_ranap WHERE rawat_id = 'R-U1') > 5 THEN
+        RAISE EXCEPTION 'waktu bayar kiriman aplikasi tidak ditimpa jam database';
+    END IF;
+
+    -- Setelah LUNAS, rincian dan total terkunci dan setiap perubahan selain pembatalan ditolak.
     BEGIN
         UPDATE tagihan_ranap SET items = item25, total = 25000, versi = 4 WHERE rawat_id = 'R-U1';
         RAISE EXCEPTION 'rincian LUNAS dapat diubah';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    BEGIN
+        UPDATE tagihan_ranap SET metode = 'QRIS (simulasi)', versi = 4 WHERE rawat_id = 'R-U1';
+        RAISE EXCEPTION 'metode LUNAS dapat diubah';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    BEGIN
+        UPDATE tagihan_ranap SET dibayar_at = now() + interval '1 day', versi = 4 WHERE rawat_id = 'R-U1';
+        RAISE EXCEPTION 'waktu bayar LUNAS dapat diubah';
     EXCEPTION WHEN insufficient_privilege THEN NULL; END;
     BEGIN
         DELETE FROM tagihan_ranap WHERE rawat_id = 'R-U1';
@@ -78,15 +114,6 @@ BEGIN
         TRUNCATE tagihan_ranap;
         RAISE EXCEPTION 'TRUNCATE tagihan diterima';
     EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-
-    -- Nomor kuitansi aktif unik per Puskesmas.
-    INSERT INTO tagihan_ranap (rawat_id, facility_id, patient_id, penjamin, items, total, dibuka_at, diubah_at)
-    VALUES ('R-U2', 'pkm-mantangai', 'P-U', 'UMUM', item25, 25000, now(), now());
-    BEGIN
-        UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KWR/MANTANGAI/2026/01/0001', dibayar_at = now(), versi = 2
-         WHERE rawat_id = 'R-U2';
-        RAISE EXCEPTION 'nomor kuitansi ganda diterima';
-    EXCEPTION WHEN unique_violation THEN NULL; END;
 
     -- Pembatalan hari yang sama: LUNAS -> BELUM, kuitansi lama pindah ke riwayat batal, nomor aktif kosong, rincian tetap.
     BEGIN
@@ -106,18 +133,34 @@ BEGIN
     EXCEPTION WHEN insufficient_privilege THEN NULL; END;
     UPDATE tagihan_ranap SET status = 'BELUM', metode = '', nomor_kuitansi = '', dibayar_at = NULL, versi = 4,
            batal = '[{"nomor_kuitansi":"KWR/MANTANGAI/2026/01/0001","total":100000,"alasan":"uji"}]' WHERE rawat_id = 'R-U1';
-    -- Setelah dibatalkan, rincian dapat direvisi lalu ditagih ulang dengan nomor baru; riwayat batal tidak bisa dihapus.
+    -- Setelah dibatalkan, rincian dapat direvisi; riwayat batal tidak bisa dihapus.
     UPDATE tagihan_ranap SET items = item25, total = 25000, versi = 5 WHERE rawat_id = 'R-U1';
     BEGIN
         UPDATE tagihan_ranap SET batal = '[]', versi = 6 WHERE rawat_id = 'R-U1';
         RAISE EXCEPTION 'riwayat batal dapat dihapus';
     EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    -- Nomor yang pernah dibatalkan tidak dapat dipakai lagi walau penghitung masih menunjuk nomor itu.
+    BEGIN
+        UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KWR/MANTANGAI/2026/01/0001', dibayar_at = now(), versi = 6 WHERE rawat_id = 'R-U1';
+        RAISE EXCEPTION 'nomor batal dipakai lagi';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    -- Tagih ulang dengan nomor baru (penghitung naik satu).
+    UPDATE nomor_kuitansi_ranap SET terakhir = 2 WHERE facility_id = 'pkm-mantangai' AND periode = '202601';
     UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'QRIS (simulasi)', nomor_kuitansi = 'KWR/MANTANGAI/2026/01/0002', dibayar_at = now(), versi = 6
      WHERE rawat_id = 'R-U1';
 
-    -- Pembatalan di hari lain ditolak: geser waktu bayar ke kemarin lewat penonaktifan trigger (hanya di uji ini).
+    -- Nomor kuitansi aktif unik per Puskesmas: nomor yang sama di tagihan lain ditolak.
+    INSERT INTO tagihan_ranap (rawat_id, facility_id, patient_id, penjamin, items, total, dibuka_at, diubah_at)
+    VALUES ('R-U2', 'pkm-mantangai', 'P-U', 'UMUM', item25, 25000, now(), now());
+    BEGIN
+        UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KWR/MANTANGAI/2026/01/0002', dibayar_at = now(), versi = 2
+         WHERE rawat_id = 'R-U2';
+        RAISE EXCEPTION 'nomor kuitansi ganda diterima';
+    EXCEPTION WHEN unique_violation THEN NULL; END;
+
+    -- Pembatalan di hari lain ditolak: geser waktu bayar ke dua hari lalu dengan trigger dimatikan (hanya di uji ini).
     ALTER TABLE tagihan_ranap DISABLE TRIGGER tagihan_ranap_jaga_ubah;
-    UPDATE tagihan_ranap SET dibayar_at = now() - interval '1 day' WHERE rawat_id = 'R-U1';
+    UPDATE tagihan_ranap SET dibayar_at = now() - interval '2 days' WHERE rawat_id = 'R-U1';
     ALTER TABLE tagihan_ranap ENABLE TRIGGER tagihan_ranap_jaga_ubah;
     BEGIN
         UPDATE tagihan_ranap SET status = 'BELUM', metode = '', nomor_kuitansi = '', dibayar_at = NULL, versi = 7,

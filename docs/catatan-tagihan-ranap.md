@@ -12,17 +12,26 @@ rekap kas menyusul di PR 2a-2.
   Penghitung dinaikkan di transaksi yang sama dengan pembayaran: pembayaran yang gagal tidak menghabiskan nomor, dua kasir
   tidak pernah mendapat nomor yang sama, dan nomor kuitansi yang dibatalkan tidak dipakai lagi.
 - Trigger `tagihan_ranap_jaga`: total sama dengan jumlah rincian; rincian dan total terkunci saat `LUNAS`; satu-satunya
-  perubahan sah pada `LUNAS` adalah pembatalan hari yang sama (WIB) ke `BELUM`, yang memindahkan kuitansi lama ke `batal`
-  (append-only), mengosongkan nomor aktif, dan membiarkan rincian sama agar dapat direvisi lalu ditagih ulang dengan nomor
-  baru. `DITANGGUNG_JKN` final. `versi` harus naik satu pada setiap perubahan.
+  perubahan sah pada `LUNAS` adalah pembatalan hari yang sama (WIB, fungsi `tagihan_ranap_hari_sama`) ke `BELUM`, yang
+  memindahkan kuitansi lama ke `batal` (append-only), mengosongkan nomor aktif, dan membiarkan rincian sama agar dapat
+  direvisi lalu ditagih ulang dengan nomor baru. `DITANGGUNG_JKN` final. `versi` harus naik satu pada setiap perubahan.
+- Saat `BELUM` menjadi `LUNAS`, trigger menimpa `dibayar_at` dengan jam database (jendela pembatalan tidak dapat digeser
+  aplikasi) dan memeriksa nomor kuitansi: berformat `KWR/<UNIT>/<YYYY>/<MM>/<NNNN>`, milik Puskesmas itu, urutannya sama
+  dengan nilai penghitung bulan itu yang baru dinaikkan di transaksi yang sama, dan tidak ada di riwayat `batal` tagihan
+  itu. Sisa celah yang diterima: nomor yang pernah dibatalkan di tagihan LAIN tidak dicegah trigger; hanya penghitung
+  (yang tidak pernah mundur) yang menjamin nomor tidak terbit dua kali.
 - `dokumen_terbit`: CHECK jenis diperluas dengan `KWR` (dipakai 2a-2).
 
 ## Aturan hitung (data berversi, bukan kode)
-`data/tarif/tagihan-ranap.csv` memetakan komponen ke kode tarif Perda dan menetapkan kelompok tarif yang boleh dipilih
-manual; `data/tarif/hari-libur.csv` memuat tanggal merah. Server menolak start bila kode tidak ada di tarif aktif.
+`data/tarif/tagihan-ranap.csv` memetakan komponen ke kode tarif Perda, menetapkan kelompok tarif yang boleh dipilih
+manual, dan memuat `mulai_berlaku` (tanggal go-live: hanya rawatan yang dipulangkan pada atau setelah tanggal itu muncul di
+daftar Kasir dan dapat dibuka tagihannya, supaya riwayat pulang lama tidak tampil sebagai tunggakan saat rilis; sesuaikan
+saat rilis). `data/tarif/hari-libur.csv` memuat tanggal merah. Server menolak start bila kode tidak ada di tarif aktif.
 - Otomatis: administrasi E.1 (1 kali), kamar E.2 dan gizi E.3 per hari rawat (minimal 1 hari), kamar bersalin E.4 per hari
   pada rawat kebidanan, visite dokter dari tanggal (WIB) yang punya CPPT dokter: Senin sampai Jumat E.10, Sabtu dan Minggu
-  E.11. Hari kerja yang jatuh pada tanggal merah tetap E.10 dan diberi catatan "perlu konfirmasi".
+  E.11. Hari kerja yang jatuh pada tanggal merah tetap E.10 dan diberi catatan "perlu konfirmasi". Catatan: kolom profesi
+  CPPT diisi bebas oleh penulisnya (pilihan DOKTER/PERAWAT/...), bukan peran akun; visite dihitung dari isian itu sampai CPPT
+  menyimpan peran aktif penulisnya (perlu perubahan di modul `ranap`, belum dikerjakan).
 - Kalender tanggal merah baru memuat tanggal tetap nasional (1 Jan, 1 Mei, 1 Jun, 17 Agu, 25 Des). Libur keagamaan dan cuti
   bersama bergeser tiap tahun; tambahkan sebagai baris `YYYY-MM-DD` dari SKB 3 Menteri lewat tinjauan kode.
 - Obat: satu paket Perda (P.1 sampai P.3, aturan `paket-obat.csv`) per permintaan berstatus `DISERAHKAN`, dihitung dari obat

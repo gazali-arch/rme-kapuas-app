@@ -2,8 +2,10 @@ package tagihan_test
 
 import (
 	"errors"
+	"io/fs"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	rmekapuas "github.com/gazali-arch/rme-kapuas-app"
@@ -272,5 +274,43 @@ func TestFormatNomorMemakaiBulanWIB(t *testing.T) {
 	got := tagihan.FormatNomor("pkm-mantangai", time.Date(2026, 3, 31, 20, 0, 0, 0, time.UTC), 7)
 	if got != "KWR/MANTANGAI/2026/04/0007" {
 		t.Errorf("nomor = %q", got)
+	}
+}
+
+// Berkas aturan yang rusak membuat pemuatan gagal: tanggal mulai berlaku wajib ada dan sah.
+func TestMuatAturanMenolakMulaiBerlakuRusak(t *testing.T) {
+	lk, err := loket.NewStore(rmekapuas.Assets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	asli, err := fs.ReadFile(rmekapuas.Assets, "data/tarif/tagihan-ranap.csv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	libur, err := fs.ReadFile(rmekapuas.Assets, "data/tarif/hari-libur.csv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	buat := func(isi string) fs.FS {
+		return fstest.MapFS{"data/tarif/tagihan-ranap.csv": {Data: []byte(isi)}, "data/tarif/hari-libur.csv": {Data: libur}}
+	}
+	if _, err := tagihan.MuatAturan(buat(string(asli)), lk.Tarif); err != nil {
+		t.Fatalf("berkas asli: %v", err)
+	}
+	for nama, isi := range map[string]string{
+		"hilang":     strings.Replace(string(asli), "2026.1,mulai_berlaku,2027-01-01", "2026.1,keterangan_lain,x", 1),
+		"bukan date": strings.Replace(string(asli), "2027-01-01", "1 Januari 2027", 1),
+		"ganda":      string(asli) + "2026.1,mulai_berlaku,2028-01-01,ganda\n",
+	} {
+		if _, err := tagihan.MuatAturan(buat(isi), lk.Tarif); err == nil {
+			t.Errorf("%s: berkas rusak diterima", nama)
+		}
+	}
+	a, err := tagihan.MuatAturan(buat(string(asli)), lk.Tarif)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !a.Berlaku(wib(2027, 1, 1, 0)) || a.Berlaku(wib(2026, 12, 31, 23)) {
+		t.Error("batas mulai berlaku harus awal hari 1 Januari 2027 WIB")
 	}
 }

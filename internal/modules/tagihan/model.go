@@ -117,6 +117,8 @@ func (t Tagihan) Salin() Tagihan {
 var (
 	ErrTidakAda        = errors.New("tagihan rawat inap tidak ditemukan pada Puskesmas ini")
 	ErrBelumPulang     = errors.New("tagihan dibuka setelah pasien dipulangkan")
+	ErrSebelumBerlaku  = errors.New("rawatan ini dipulangkan sebelum tagihan rawat inap digital berlaku; penagihannya tidak melalui halaman ini")
+	ErrAsalTakAda      = errors.New("kunjungan asal rawatan tidak ditemukan sehingga penjamin tidak dapat ditentukan; hubungi admin Puskesmas")
 	ErrSudahFinal      = errors.New("tagihan sudah ditutup dan rincian tidak dapat diubah")
 	ErrBasi            = errors.New("rincian sudah berubah sejak halaman dibuka; periksa kembali rincian lalu ulangi")
 	ErrTarifTakDikenal = errors.New("kode tarif tidak dikenal atau tidak boleh ditambahkan manual")
@@ -127,5 +129,5 @@ var (
 	ErrMetode          = errors.New("metode pembayaran tidak dikenal")
 	ErrTotalNol        = errors.New("tagihan tanpa rincian tidak dapat dibayar")
 	ErrBukanUmum       = errors.New("tagihan ditanggung JKN tidak dipungut dari pasien")
-	ErrBanyakBaris     = errors.New("terlalu banyak baris pada rincian")
+	ErrBanyakBaris     = errors.New("rincian terlalu besar: jumlah baris atau total melebihi batas")
 )

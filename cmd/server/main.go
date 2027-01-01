@@ -515,18 +515,8 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	layananTagihan := tagihan.NewLayanan(repoTagihan, inap, store, aturanTagihan)
 	tagihan.NewHandler(cfg, rend, layananTagihan).Routes(mux)
 	// Tagihan dibuka saat pasien dipulangkan agar penjamin dibekukan pada saat itu; bila gagal, Kasir membukanya kemudian
-	// (idempoten). Pemulangan klinis tidak pernah diblokir tagihan.
-	pulangSebelumnya := inap.SetelahPulang
-	inap.SetelahPulang = func(x ranap.Rawat) {
-		if pulangSebelumnya != nil {
-			pulangSebelumnya(x)
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		if _, err := layananTagihan.Buka(ctx, x.Unit, x.ID, audit.Sebagai("sistem")); err != nil {
-			log.Printf("buka tagihan rawat inap %s: %v", x.ID, err)
-		}
-	}
+	// (idempoten). Pemulangan klinis tidak pernah diblokir atau digagalkan tagihan (galat dicatat, panik dipulihkan).
+	inap.SetelahPulang = layananTagihan.SetelahPulang(inap.SetelahPulang)
 	rh := ranap.New(cfg, rend, inap)
 	rh.PIN = authSvc // verifikasi instruksi lisan dan resume pulang dengan PIN tanda tangan
 	rh.Routes(mux)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"sort"
 	"time"
 
@@ -72,7 +73,9 @@ type Daftar struct {
 // Antrean menyusun daftar kerja Kasir untuk satu Puskesmas.
 func (l *Layanan) Antrean(ctx context.Context, unit string) (Daftar, error) {
 	now := l.Lk.Now()
-	rawat := l.Inap.Daftar(unit, func(r *ranap.Rawat) bool { return r.Pulang != nil && r.TitikLayanan == "" })
+	rawat := l.Inap.Daftar(unit, func(r *ranap.Rawat) bool {
+		return r.Pulang != nil && r.TitikLayanan == "" && l.Aturan.Berlaku(r.Pulang.Waktu)
+	})
 	ids := make([]string, 0, len(rawat))
 	for _, r := range rawat {
 		ids = append(ids, r.ID)
@@ -109,6 +112,9 @@ func (l *Layanan) rawatUnit(unit, rawatID string) (ranap.Rawat, error) {
 	if r.Pulang == nil {
 		return ranap.Rawat{}, ErrBelumPulang
 	}
+	if !l.Aturan.Berlaku(r.Pulang.Waktu) {
+		return ranap.Rawat{}, ErrSebelumBerlaku
+	}
 	return r, nil
 }
 
@@ -122,13 +128,13 @@ func PenjaminTagihan(penjaminKunjungan, statusBPJS string) string {
 }
 
 // penjamin membaca penjamin kunjungan asal dan kepesertaan pasien saat tagihan dibuka (setelah pulang). Hasilnya dibekukan
-// pada tagihan.
-func (l *Layanan) penjamin(r ranap.Rawat) string {
+// pada tagihan, jadi kunjungan asal yang tidak ditemukan ditolak (ErrAsalTakAda) dan tidak diam-diam dianggap Umum.
+func (l *Layanan) penjamin(r ranap.Rawat) (string, error) {
 	b, ok := l.Lk.KunjunganByID(r.AsalVID)
 	if !ok {
-		return PenjaminUmum
+		return "", ErrAsalTakAda
 	}
-	return PenjaminTagihan(b.K.Penjamin, b.P.StatusBPJS)
+	return PenjaminTagihan(b.K.Penjamin, b.P.StatusBPJS), nil
 }
 
 func (l *Layanan) obat(r ranap.Rawat) ([]Item, error) {
@@ -151,8 +157,12 @@ func (l *Layanan) Buka(ctx context.Context, unit, rawatID string, oleh audit.Pel
 		}
 		return t, nil
 	}
+	penjamin, err := l.penjamin(r)
+	if err != nil {
+		return Tagihan{}, err
+	}
 	now := l.Lk.Now()
-	baru := Tagihan{RawatID: r.ID, Unit: r.Unit, PasienID: r.PasienID, Penjamin: l.penjamin(r), Status: StatusBelum, Dibuka: now}
+	baru := Tagihan{RawatID: r.ID, Unit: r.Unit, PasienID: r.PasienID, Penjamin: penjamin, Status: StatusBelum, Dibuka: now}
 	if baru.Penjamin == PenjaminBPJS {
 		baru.Status = StatusJKN
 	} else {
@@ -175,7 +185,7 @@ func (l *Layanan) Buka(ctx context.Context, unit, rawatID string, oleh audit.Pel
 		return Tagihan{}, ErrTidakAda
 	}
 	if dibuat {
-		l.Lk.Catat(oleh, "CREATE tagihan rawat inap", rawatID+" "+t.Status)
+		l.Lk.Catat(oleh, "CREATE tagihan rawat inap", fmt.Sprintf("%s %s %s Rp%d", rawatID, t.Penjamin, t.Status, t.Total))
 	}
 	return t, nil
 }
@@ -230,7 +240,7 @@ func (l *Layanan) Sinkron(ctx context.Context, unit, rawatID string, oleh audit.
 	if err != nil {
 		return Tagihan{}, false, err
 	}
-	l.Lk.Catat(oleh, "UPDATE rincian tagihan rawat inap", rawatID+" sinkron obat")
+	l.Lk.Catat(oleh, "UPDATE rincian tagihan rawat inap", fmt.Sprintf("%s sinkron obat, total Rp%d", rawatID, t.Total))
 	return t, true, nil
 }
 
@@ -318,7 +328,7 @@ func (l *Layanan) TambahManual(ctx context.Context, unit, rawatID string, versi 
 	if err != nil {
 		return Tagihan{}, err
 	}
-	l.Lk.Catat(oleh, "UPDATE rincian tagihan rawat inap", rawatID+" tambah "+kode)
+	l.Lk.Catat(oleh, "UPDATE rincian tagihan rawat inap", fmt.Sprintf("%s tambah %s x%d, total Rp%d", rawatID, kode, qty, t.Total))
 	return t, nil
 }
 
@@ -339,7 +349,7 @@ func (l *Layanan) Hapus(ctx context.Context, unit, rawatID string, versi, idx in
 	if err != nil {
 		return Tagihan{}, err
 	}
-	l.Lk.Catat(oleh, "UPDATE rincian tagihan rawat inap", rawatID+" hapus "+kode)
+	l.Lk.Catat(oleh, "UPDATE rincian tagihan rawat inap", fmt.Sprintf("%s hapus %s, total Rp%d", rawatID, kode, t.Total))
 	return t, nil
 }
 
@@ -390,7 +400,7 @@ func (l *Layanan) Bayar(ctx context.Context, unit, rawatID string, versi int, me
 	if err != nil {
 		return Tagihan{}, err
 	}
-	l.Lk.Catat(oleh, "UPDATE pembayaran tagihan rawat inap", rawatID+" "+t.NomorKuitansi)
+	l.Lk.Catat(oleh, "UPDATE pembayaran tagihan rawat inap", fmt.Sprintf("%s %s %s Rp%d", rawatID, t.NomorKuitansi, t.Metode, t.Total))
 	return t, nil
 }
 
@@ -423,4 +433,27 @@ func (l *Layanan) Manual() []PilihanManual {
 		out[len(out)-1].Tarif = append(out[len(out)-1].Tarif, l.Lk.TarifTampil(t))
 	}
 	return out
+}
+
+// SetelahPulang mengembalikan fungsi untuk ranap.Store.SetelahPulang: memanggil sebelumnya (bila ada) lalu membuka tagihan
+// pasien yang baru dipulangkan agar penjamin dibekukan saat itu. Galat hanya dicatat dan panik dipulihkan: pemulangan klinis
+// tidak pernah diblokir atau digagalkan tagihan, dan Kasir dapat membuka tagihan kemudian (Buka idempoten).
+func (l *Layanan) SetelahPulang(sebelumnya func(ranap.Rawat)) func(ranap.Rawat) {
+	return func(x ranap.Rawat) {
+		defer func() {
+			if p := recover(); p != nil {
+				log.Printf("buka tagihan rawat inap setelah pulang: panik dipulihkan: %v", p)
+			}
+		}()
+		if sebelumnya != nil {
+			sebelumnya(x)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		// Jejak memuat Puskesmas rawatan agar tampil di jejak Puskesmas itu (AGENTS 3.4).
+		pelaku := audit.Pelaku{Peran: "sistem", FacilityID: x.Unit}
+		if _, err := l.Buka(ctx, x.Unit, x.ID, pelaku); err != nil && !errors.Is(err, ErrSebelumBerlaku) {
+			log.Printf("buka tagihan rawat inap setelah pulang: %v", err)
+		}
+	}
 }

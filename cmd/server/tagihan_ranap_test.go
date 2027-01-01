@@ -26,14 +26,18 @@ func versiTagihan(t *testing.T, halaman string) string {
 }
 
 // rawatInapPulangUji menyiapkan rawat inap yang sudah dipulangkan: CPPT dokter, satu resep yang diserahkan Apotek, lalu
-// resume pulang. Mengembalikan ID rawat inap.
-func rawatInapPulangUji(t *testing.T, srv *httptest.Server) string {
+// resume pulang. Mengembalikan ID rawat inap dan nama obat yang diresepkan (tidak boleh tampil di layar Kasir).
+func rawatInapPulangUji(t *testing.T, srv *httptest.Server) (string, string) {
 	t.Helper()
 	cat, err := rajal.LoadCatalog(rmekapuas.Assets)
 	if err != nil {
 		t.Fatal(err)
 	}
 	kfa := cat.KFAPaket()[0]
+	obat, ok := cat.Obat(kfa)
+	if !ok {
+		t.Fatalf("obat %s tidak ada di katalog", kfa)
+	}
 	rid, dok := rawatInapUji(t, srv)
 	if code, _ := dok.post(t, "/rme/ranap/"+rid+"/cppt", url.Values{"profesi": {"DOKTER"}, "s": {"Keluhan berkurang"}, "a": {"Diare akut"}}, nil); code != http.StatusSeeOther {
 		t.Fatalf("CPPT dokter = %d", code)
@@ -50,7 +54,7 @@ func rawatInapPulangUji(t *testing.T, srv *httptest.Server) string {
 	if code, body := ap.post(t, "/rme/apotek/ranap/"+rid+"/O1/serahkan", serah, nil); code != http.StatusSeeOther {
 		t.Fatalf("serah obat = %d: %.200s", code, body)
 	}
-	return rid
+	return rid, obat.Nama
 }
 
 func pulangkanUji(t *testing.T, srv *httptest.Server, rid string) {
@@ -65,10 +69,19 @@ func pulangkanUji(t *testing.T, srv *httptest.Server, rid string) {
 // manual, menolak masukan tidak sah, dan menerima pembayaran dengan nomor kuitansi KWR; rincian terkunci setelah lunas.
 func TestKasirRawatInapHTTP(t *testing.T) {
 	srv := testServer(t)
-	rid := rawatInapPulangUji(t, srv)
+	rid, namaObat := rawatInapPulangUji(t, srv)
 	ks := masuk(t, srv, "loket1")
 	ks.get(t, "/rme/unit?u=pkm-mantangai", nil)
 	dasar := "/rme/loket/kasir/ranap/" + rid
+	terlarang := []string{"A09", "Diare", "Rehidrasi", "Keluhan berkurang", "Cek alergi", "500 mg", namaObat}
+	bersihKlinis := func(nama, halaman string) {
+		t.Helper()
+		for _, dilarang := range terlarang {
+			if strings.Contains(halaman, dilarang) {
+				t.Errorf("%s memuat isi klinis %q", nama, dilarang)
+			}
+		}
+	}
 
 	// Belum dipulangkan: tagihan tidak dapat dibuka maupun dilihat.
 	if code, _, _ := ks.get(t, dasar, nil); code != http.StatusNotFound {
@@ -97,11 +110,7 @@ func TestKasirRawatInapHTTP(t *testing.T) {
 		}
 	}
 	// Kasir dilarang melihat isi klinis (AGENTS 3.2): diagnosis, indikasi, resume, CPPT, catatan dan nama obat.
-	for _, dilarang := range []string{"A09", "Diare", "Rehidrasi", "Keluhan berkurang", "Cek alergi", "500 mg"} {
-		if strings.Contains(body, dilarang) {
-			t.Errorf("halaman Kasir memuat isi klinis %q", dilarang)
-		}
-	}
+	bersihKlinis("detail BELUM", body)
 	versi := versiTagihan(t, body)
 
 	// Masukan tidak sah ditolak 422 dan tidak mengubah rincian.
@@ -153,6 +162,7 @@ func TestKasirRawatInapHTTP(t *testing.T) {
 	if !strings.Contains(body, "Pembayaran diterima") || !regexp.MustCompile(`KWR/MANTANGAI/\d{4}/\d{2}/0001`).MatchString(body) || !strings.Contains(body, "Lunas") {
 		t.Error("setelah bayar harus tampil Lunas dan nomor kuitansi KWR/MANTANGAI/<tahun>/<bulan>/0001")
 	}
+	bersihKlinis("detail LUNAS", body)
 	if strings.Contains(body, `action="`+dasar+`/bayar"`) || strings.Contains(body, `action="`+dasar+`/item"`) {
 		t.Error("formulir ubah atau bayar masih tampil setelah lunas")
 	}
@@ -170,6 +180,7 @@ func TestKasirRawatInapHTTP(t *testing.T) {
 		}
 	}
 	_, body, _ = ks.get(t, "/rme/loket/kasir/ranap", nil)
+	bersihKlinis("daftar", body)
 	if !strings.Contains(body, "Sudah diproses") || !strings.Contains(body, "KWR/MANTANGAI/") {
 		t.Error("daftar Kasir harus menampilkan tagihan lunas pada Sudah diproses")
 	}
@@ -182,7 +193,7 @@ func TestKasirRawatInapHTTP(t *testing.T) {
 // masukan lintas origin ditolak; tamu tidak dapat membuka.
 func TestKasirRawatInapPeranUnitDanAsalUsul(t *testing.T) {
 	srv := testServer(t)
-	rid := rawatInapPulangUji(t, srv)
+	rid, _ := rawatInapPulangUji(t, srv)
 	pulangkanUji(t, srv, rid)
 	dasar := "/rme/loket/kasir/ranap/" + rid
 	ks := masuk(t, srv, "loket1")

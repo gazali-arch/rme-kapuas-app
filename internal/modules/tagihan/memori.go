@@ -10,8 +10,8 @@ import (
 //
 // PENGECUALIAN TERCATAT (AGENTS.md Bagian 1, disetujui pemilik): satu-satunya store in-memory baru yang diizinkan pada
 // modul ini. Hanya untuk uji unit dan mode staging/uji lokal tanpa DATABASE_URL (jalankan.ps1), supaya tampilan Kasir
-// rawat inap tetap dapat dicoba di laptop. Di produksi tidak pernah aktif: konfigurasi produksi mewajibkan
-// DATABASE_URL, dan cmd/server menolak memasangnya di luar staging. Data hilang saat server mulai ulang.
+// rawat inap tetap dapat dicoba di laptop. Di produksi tidak pernah aktif: config.Validasi menolak start tanpa
+// DATABASE_URL, dan cmd/server hanya memasangnya saat pool nil. Data hilang saat server mulai ulang.
 type Memori struct {
 	mu         sync.Mutex
 	tagihan    map[string]Tagihan

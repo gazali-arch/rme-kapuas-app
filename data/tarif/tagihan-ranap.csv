@@ -1,4 +1,5 @@
 versi,komponen,nilai,keterangan
+2026.1,mulai_berlaku,2027-01-01,Tanggal go-live: hanya rawatan yang dipulangkan pada atau setelah tanggal ini ditagih di modul ini (sesuaikan saat rilis)
 2026.1,administrasi,E.1,Otomatis 1 kali per rawatan
 2026.1,kamar,E.2,Otomatis per hari rawat (tanggal keluar dikurangi tanggal masuk; minimal 1 hari)
 2026.1,gizi,E.3,Otomatis per hari rawat

@@ -3,6 +3,7 @@ package tagihan_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -67,8 +68,23 @@ func TestPostgresTagihanSkenario(t *testing.T) {
 	}
 }
 
+// Tagihan dibuka oleh hook pemulangan langsung di PostgreSQL, dan pemulangan tetap sukses walau database menolak.
+func TestPostgresTagihanDibukaOlehHookPulang(t *testing.T) {
+	pool := poolUji(t)
+	kosongkan(t, pool)
+	pg := &tagihan.Postgres{Pool: pool}
+	e := baru(t, pg)
+	e.inap.SetelahPulang = e.ly.SetelahPulang(nil)
+	r := e.rawatan(t, "P-0008", "UMUM", false)
+	e.pulang(t, r.ID, wib(2027, 3, 2, 10))
+	tg, ada, err := pg.Ambil(ctx, r.ID)
+	if err != nil || !ada || tg.Status != tagihan.StatusBelum || tg.Unit != e.u.ID || tg.Penjamin != tagihan.PenjaminUmum || tg.Total == 0 {
+		t.Fatalf("tagihan di database = %+v ada %v err %v", tg, ada, err)
+	}
+}
+
 // Trigger database menolak perubahan pada tagihan LUNAS, DELETE, dan total yang tidak sama dengan rincian, apa pun
-// yang dikirim aplikasi.
+// yang dikirim aplikasi. Kasus bertanda [trigger] hanya ditolak trigger, bukan CHECK tabel.
 func TestPostgresTagihanDatabaseMenjagaRincian(t *testing.T) {
 	pool := poolUji(t)
 	kosongkan(t, pool)
@@ -84,27 +100,83 @@ func TestPostgresTagihanDatabaseMenjagaRincian(t *testing.T) {
 		t.Fatal(err)
 	}
 	for nama, q := range map[string]string{
-		"ubah rincian lunas":  "UPDATE tagihan_ranap SET total = 1, items = '[]', versi = versi + 1 WHERE rawat_id = $1",
-		"ubah total lunas":    "UPDATE tagihan_ranap SET total = total + 1, versi = versi + 1 WHERE rawat_id = $1",
-		"hapus":               "DELETE FROM tagihan_ranap WHERE rawat_id = $1",
-		"kosongkan nomor":     "UPDATE tagihan_ranap SET nomor_kuitansi = '', versi = versi + 1 WHERE rawat_id = $1",
-		"ganti penjamin":      "UPDATE tagihan_ranap SET penjamin = 'BPJS', versi = versi + 1 WHERE rawat_id = $1",
-		"tanpa naik versi":    "UPDATE tagihan_ranap SET diubah_at = now() WHERE rawat_id = $1",
-		"batal tanpa catatan": "UPDATE tagihan_ranap SET status = 'BELUM', metode = '', nomor_kuitansi = '', dibayar_at = NULL, versi = versi + 1 WHERE rawat_id = $1",
-		"pindah ke JKN":       "UPDATE tagihan_ranap SET status = 'DITANGGUNG_JKN', versi = versi + 1 WHERE rawat_id = $1",
+		"[trigger] ubah rincian lunas":  "UPDATE tagihan_ranap SET total = 1, items = '[]', versi = versi + 1 WHERE rawat_id = $1",
+		"[trigger] ubah total lunas":    "UPDATE tagihan_ranap SET total = total + 1, versi = versi + 1 WHERE rawat_id = $1",
+		"[trigger] ganti metode lunas":  "UPDATE tagihan_ranap SET metode = 'QRIS (simulasi)', versi = versi + 1 WHERE rawat_id = $1",
+		"[trigger] ganti nomor lunas":   "UPDATE tagihan_ranap SET nomor_kuitansi = 'KWR/MANTANGAI/2027/03/0099', versi = versi + 1 WHERE rawat_id = $1",
+		"[trigger] geser waktu bayar":   "UPDATE tagihan_ranap SET dibayar_at = now() + interval '1 day', versi = versi + 1 WHERE rawat_id = $1",
+		"[trigger] hapus":               "DELETE FROM tagihan_ranap WHERE rawat_id = $1",
+		"[trigger] tanpa naik versi":    "UPDATE tagihan_ranap SET diubah_at = now() WHERE rawat_id = $1",
+		"[trigger] batal tanpa catatan": "UPDATE tagihan_ranap SET status = 'BELUM', metode = '', nomor_kuitansi = '', dibayar_at = NULL, versi = versi + 1 WHERE rawat_id = $1",
+		"[trigger] ganti penjamin":      "UPDATE tagihan_ranap SET penjamin = 'BPJS', versi = versi + 1 WHERE rawat_id = $1",
+		"[CHECK] kosongkan nomor":       "UPDATE tagihan_ranap SET nomor_kuitansi = '', versi = versi + 1 WHERE rawat_id = $1",
+		"[CHECK] pindah ke JKN":         "UPDATE tagihan_ranap SET status = 'DITANGGUNG_JKN', versi = versi + 1 WHERE rawat_id = $1",
 	} {
 		if _, err := pool.Exec(ctx, q, r.ID); err == nil {
 			t.Errorf("%s: database menerima perintah yang seharusnya ditolak", nama)
 		}
 	}
 	got, _, _ := pg.Ambil(ctx, r.ID)
-	if got.Total != lunas.Total || got.Status != tagihan.StatusLunas || got.NomorKuitansi != lunas.NomorKuitansi {
+	if got.Total != lunas.Total || got.Status != tagihan.StatusLunas || got.NomorKuitansi != lunas.NomorKuitansi || !got.Dibayar.Equal(lunas.Dibayar) {
 		t.Errorf("tagihan berubah: %+v", got)
 	}
 }
 
+// Nomor kuitansi wajib berasal dari penghitung dan waktu bayar adalah jam database, apa pun yang dikirim aplikasi.
+func TestPostgresTagihanNomorDariPenghitungDanWaktuDatabase(t *testing.T) {
+	pool := poolUji(t)
+	kosongkan(t, pool)
+	pg := &tagihan.Postgres{Pool: pool}
+	e := baru(t, pg)
+	r := e.siap(t)
+	if _, err := e.ly.Buka(ctx, e.u.ID, r.ID, kasir()); err != nil {
+		t.Fatal(err)
+	}
+	bayar := func(nomor func(tagihan.Penomor, *tagihan.Tagihan) (string, error)) error {
+		_, err := pg.Ubah(ctx, r.ID, func(t *tagihan.Tagihan, beriNomor tagihan.Penomor) error {
+			no, err := nomor(beriNomor, t)
+			if err != nil {
+				return err
+			}
+			t.Status, t.Metode, t.NomorKuitansi, t.Dibayar = tagihan.StatusLunas, tagihan.MetodeTunai, no, time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+			return nil
+		})
+		if err != nil {
+			return fmt.Errorf("ubah tagihan: %w", err)
+		}
+		return nil
+	}
+	waktu := wib(2027, 3, 8, 14)
+	// Nomor rekaan yang tidak pernah dikeluarkan penghitung.
+	if err := bayar(func(_ tagihan.Penomor, t *tagihan.Tagihan) (string, error) {
+		return tagihan.FormatNomor(t.Unit, waktu, 5), nil
+	}); err == nil {
+		t.Error("nomor yang tidak berasal dari penghitung diterima")
+	}
+	// Nomor Puskesmas lain.
+	if err := bayar(func(b tagihan.Penomor, t *tagihan.Tagihan) (string, error) {
+		no, err := b(t.Unit, waktu)
+		return "KWR/BARIMBA" + no[len("KWR/MANTANGAI"):], err
+	}); err == nil {
+		t.Error("nomor Puskesmas lain diterima")
+	}
+	// Nomor sah dari penghitung diterima; waktu bayar 2000-01-01 kiriman aplikasi ditimpa jam database.
+	if err := bayar(func(b tagihan.Penomor, t *tagihan.Tagihan) (string, error) { return b(t.Unit, waktu) }); err != nil {
+		t.Fatalf("nomor sah ditolak: %v", err)
+	}
+	got, _, _ := pg.Ambil(ctx, r.ID)
+	if got.Status != tagihan.StatusLunas || time.Since(got.Dibayar) > time.Minute || got.Dibayar.Year() < 2027 {
+		t.Errorf("tagihan = status %s dibayar %v, want LUNAS dengan waktu jam database", got.Status, got.Dibayar)
+	}
+	// Penolakan di atas tidak menghabiskan nomor: nomor pertama bulan itu terpakai oleh pembayaran yang sah.
+	if got.NomorKuitansi != "KWR/MANTANGAI/2027/03/0001" {
+		t.Errorf("nomor = %q, want KWR/MANTANGAI/2027/03/0001", got.NomorKuitansi)
+	}
+}
+
 // Jalur pembatalan hari yang sama (dipakai PR berikutnya) sudah diizinkan database: bentuk JSON Batal dari Go cocok dengan
-// trigger, kuitansi lama pindah ke riwayat, rincian dapat direvisi, dan tagihan ulang mendapat nomor baru.
+// trigger, kuitansi lama pindah ke riwayat, rincian dapat direvisi, dan tagih ulang mendapat nomor baru. Nomor yang pernah
+// dibatalkan tidak dapat dipakai lagi.
 func TestPostgresTagihanPembatalanHariSama(t *testing.T) {
 	pool := poolUji(t)
 	kosongkan(t, pool)
@@ -112,7 +184,6 @@ func TestPostgresTagihanPembatalanHariSama(t *testing.T) {
 	e := baru(t, pg)
 	r := e.siap(t)
 	tg, _ := e.ly.Buka(ctx, e.u.ID, r.ID, kasir())
-	e.atur(time.Now()) // jam dinding: trigger membandingkan dengan now() database
 	lunas, err := e.ly.Bayar(ctx, e.u.ID, r.ID, tg.Versi, tagihan.MetodeTunai, kasir())
 	if err != nil {
 		t.Fatal(err)
@@ -131,7 +202,14 @@ func TestPostgresTagihanPembatalanHariSama(t *testing.T) {
 	if buka.Status != tagihan.StatusBelum || buka.NomorKuitansi != "" || len(buka.Batal) != 1 || buka.Batal[0].NomorKuitansi != lunas.NomorKuitansi || buka.Total != lunas.Total {
 		t.Fatalf("setelah batal = %+v", buka)
 	}
-	// Revisi rincian lalu tagih ulang: nomor baru, nomor lama tidak dipakai lagi.
+	// Nomor lama dipakai lagi lewat penghitung yang sama ditolak; nomor baru dari penghitung diterima.
+	_, err = pg.Ubah(ctx, r.ID, func(t *tagihan.Tagihan, _ tagihan.Penomor) error {
+		t.Status, t.Metode, t.NomorKuitansi = tagihan.StatusLunas, tagihan.MetodeTunai, lunas.NomorKuitansi
+		return nil
+	})
+	if err == nil {
+		t.Error("nomor yang pernah dibatalkan dipakai lagi")
+	}
 	revisi, err := e.ly.TambahManual(ctx, e.u.ID, r.ID, buka.Versi, "E.7", 1, kasir())
 	if err != nil {
 		t.Fatal(err)
@@ -140,7 +218,7 @@ func TestPostgresTagihanPembatalanHariSama(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ulang.NomorKuitansi == lunas.NomorKuitansi || ulang.NomorKuitansi == "" || len(ulang.Batal) != 1 || ulang.Total != lunas.Total+800000 {
+	if ulang.NomorKuitansi != "KWR/MANTANGAI/2027/03/0002" || len(ulang.Batal) != 1 || ulang.Total != lunas.Total+800000 {
 		t.Errorf("tagih ulang = %+v", ulang)
 	}
 	// Riwayat batal tidak dapat dihapus lewat jalur mana pun.
@@ -149,7 +227,7 @@ func TestPostgresTagihanPembatalanHariSama(t *testing.T) {
 	}
 }
 
-// Pembatalan di luar hari pembayaran ditolak database.
+// Pembatalan di luar hari pembayaran (menurut WIB) ditolak database.
 func TestPostgresTagihanPembatalanHariLainDitolak(t *testing.T) {
 	pool := poolUji(t)
 	kosongkan(t, pool)
@@ -157,10 +235,19 @@ func TestPostgresTagihanPembatalanHariLainDitolak(t *testing.T) {
 	e := baru(t, pg)
 	r := e.siap(t)
 	tg, _ := e.ly.Buka(ctx, e.u.ID, r.ID, kasir())
-	e.atur(time.Now().Add(-48 * time.Hour)) // dibayar dua hari lalu menurut jam aplikasi
 	lunas, err := e.ly.Bayar(ctx, e.u.ID, r.ID, tg.Versi, tagihan.MetodeTunai, kasir())
 	if err != nil {
 		t.Fatal(err)
+	}
+	// Geser waktu bayar ke dua hari lalu dengan trigger dimatikan (hanya di uji ini, sebagai pemilik tabel).
+	for _, q := range []string{
+		"ALTER TABLE tagihan_ranap DISABLE TRIGGER tagihan_ranap_jaga_ubah",
+		"UPDATE tagihan_ranap SET dibayar_at = now() - interval '2 days' WHERE rawat_id = '" + r.ID + "'",
+		"ALTER TABLE tagihan_ranap ENABLE TRIGGER tagihan_ranap_jaga_ubah",
+	} {
+		if _, err := pool.Exec(ctx, q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
 	}
 	_, err = pg.Ubah(ctx, r.ID, func(t *tagihan.Tagihan, _ tagihan.Penomor) error {
 		t.Batal = append(t.Batal, tagihan.Batal{NomorKuitansi: t.NomorKuitansi, Total: t.Total, Metode: t.Metode, Dibayar: t.Dibayar, Alasan: "Terlambat", Waktu: time.Now()})
@@ -194,9 +281,9 @@ func TestPostgresTagihanGalatMembatalkanNomor(t *testing.T) {
 	if !errors.Is(err, boom) {
 		t.Fatalf("err = %v", err)
 	}
-	e.atur(wib(2026, 3, 9, 14))
+	e.atur(wib(2027, 3, 8, 14))
 	lunas, err := e.ly.Bayar(ctx, e.u.ID, r.ID, tg.Versi, tagihan.MetodeTunai, kasir())
-	if err != nil || lunas.NomorKuitansi != "KWR/MANTANGAI/2026/03/0001" {
+	if err != nil || lunas.NomorKuitansi != "KWR/MANTANGAI/2027/03/0001" {
 		t.Errorf("nomor = %q err %v, want 0001 (nomor yang dibatalkan dikembalikan)", lunas.NomorKuitansi, err)
 	}
 }
