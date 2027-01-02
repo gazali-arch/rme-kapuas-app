@@ -17,9 +17,18 @@ UPDATE stok_obat SET jumlah = jumlah - @jumlah, updated_at = now()
 RETURNING jumlah;
 
 -- name: KunciBatchStok :many
--- Mengunci beberapa batch satu lokasi menurut urutan baku ED lalu ID sebelum dipotong. Semua jalur yang mengunci lebih dari satu
--- batch (penyerahan, penerimaan retur) memakai urutan ini, sehingga dua transaksi tidak saling menunggu dalam lingkaran.
+-- Mengunci beberapa batch satu lokasi menurut urutan baku ED lalu ID sebelum dipotong. Jalur yang mengunci lebih dari satu batch
+-- stok Puskesmas (penyerahan, penerimaan retur, SBBK masuk dan koreksinya, kirim distribusi) memakai urutan ini, sehingga dua
+-- transaksi tidak saling menunggu dalam lingkaran. Jalur stok GFK dan sub-stok desa tidak termasuk.
 SELECT id FROM stok_obat WHERE id = ANY(@ids::bigint[]) AND facility_id = @facility_id AND lokasi = @lokasi ORDER BY ed, id FOR UPDATE;
+
+-- name: KunciBatchPasangan :many
+-- Mengunci batch yang sudah ada (pasangan kode KFA dan nomor batch, ditulis "kfa|batch") di satu lokasi menurut urutan baku
+-- ED lalu ID. Dipakai penerimaan SBBK agar tidak saling menunggu dengan penyerahan dan penerimaan retur yang mengunci batch
+-- yang sama menurut urutan itu.
+SELECT id FROM stok_obat
+ WHERE facility_id = @facility_id AND lokasi = @lokasi AND kfa_kode || '|' || batch = ANY(@kunci::text[])
+ ORDER BY ed, id FOR UPDATE;
 
 -- name: CatatMutasiStok :exec
 INSERT INTO mutasi_stok (stok_id, facility_id, encounter_id, jumlah, jenis, oleh, keterangan)

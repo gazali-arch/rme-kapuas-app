@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -87,6 +88,37 @@ func galatKebuntuan(err error) error {
 		return ErrStokBerubah
 	}
 	return err
+}
+
+// kunciBatchLangkah mengunci batch asal semua langkah perpindahan menurut urutan baku (ED lalu ID) per lokasi, sebelum dipotong.
+func kunciBatchLangkah(ctx context.Context, q *kueri.Queries, unit string, langkah []Langkah) error {
+	perLokasi := map[string][]int64{}
+	var urut []string
+	for _, l := range langkah {
+		if _, ada := perLokasi[l.AsalLokasi]; !ada {
+			urut = append(urut, l.AsalLokasi)
+		}
+		perLokasi[l.AsalLokasi] = append(perLokasi[l.AsalLokasi], l.AsalID)
+	}
+	sort.Strings(urut)
+	for _, lokasi := range urut {
+		if _, err := q.KunciBatchStok(ctx, kueri.KunciBatchStokParams{Ids: perLokasi[lokasi], FacilityID: unit, Lokasi: lokasi}); err != nil {
+			return fmt.Errorf("kunci batch asal: %w", err)
+		}
+	}
+	return nil
+}
+
+// kunciBatchTujuan mengunci batch Apotek yang sudah ada (menurut kode KFA dan nomor batch) sebelum ditambah atau dipotong.
+func kunciBatchTujuan(ctx context.Context, q *kueri.Queries, unit string, item []ItemSBBK) error {
+	kunci := make([]string, 0, len(item))
+	for _, it := range item {
+		kunci = append(kunci, it.KFA+"|"+it.Batch)
+	}
+	if _, err := q.KunciBatchPasangan(ctx, kueri.KunciBatchPasanganParams{FacilityID: unit, Lokasi: LokasiApotek, Kunci: kunci}); err != nil {
+		return fmt.Errorf("kunci batch tujuan: %w", err)
+	}
+	return nil
 }
 
 // Serahkan memotong stok setiap alokasi, mencatat mutasi KELUAR_RESEP, dan menyimpan penyerahan dalam satu

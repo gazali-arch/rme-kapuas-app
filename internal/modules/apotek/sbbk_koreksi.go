@@ -240,6 +240,11 @@ func (s *Store) KoreksiSBBK(ctx context.Context, nomorSBBK, alasan, olehNama str
 // Baris stok_obat dikunci berurutan asal (GFK) lalu tujuan (Puskesmas), selaras dengan KirimSBBK,
 // untuk mencegah deadlock (40P01) saat keduanya berjalan bersamaan.
 func (pg *Postgres) KoreksiSBBK(ctx context.Context, kor SBBKKoreksi) (string, []int64, error) {
+	nomor, ids, err := pg.koreksiSBBK(ctx, kor)
+	return nomor, ids, galatKebuntuan(err)
+}
+
+func (pg *Postgres) koreksiSBBK(ctx context.Context, kor SBBKKoreksi) (string, []int64, error) {
 	tx, err := pg.Pool.Begin(ctx)
 	if err != nil {
 		return "", nil, fmt.Errorf("mulai transaksi: %w", err)
@@ -248,6 +253,10 @@ func (pg *Postgres) KoreksiSBBK(ctx context.Context, kor SBBKKoreksi) (string, [
 	q := kueri.New(tx)
 	if err := q.KunciNomorSBBKKoreksi(ctx); err != nil {
 		return "", nil, fmt.Errorf("kunci nomor SBBK koreksi: %w", err)
+	}
+	// Batch Puskesmas tujuan dikunci menurut urutan baku (ED lalu ID), sama dengan penyerahan dan penerimaan retur.
+	if err := kunciBatchTujuan(ctx, q, kor.Tujuan, kor.Item); err != nil {
+		return "", nil, err
 	}
 	if _, err := q.SBBKKoreksiBySBBK(ctx, kor.SBBKNomor); err == nil {
 		return "", nil, ErrSBBKSudahDikoreksi
