@@ -296,7 +296,7 @@ func TestSinkronValidasiJenisDanBackdate(t *testing.T) {
 	}
 }
 
-func TestSinkronIsolasiLintasDesaDanTemuanBugKunjunganKlien(t *testing.T) {
+func TestSinkronIsolasiLintasDesa(t *testing.T) {
 	b := siapkan(t, true)
 	sA1 := sesiPustu("puA1", unitA, desaA1)
 	sA2 := sesiPustu("puA2", unitA, desaA2)
@@ -326,15 +326,50 @@ func TestSinkronIsolasiLintasDesaDanTemuanBugKunjunganKlien(t *testing.T) {
 		t.Errorf("Unit B mendapat tautan milik Unit A: %+v vs %+v", hB1, hA1)
 	}
 
-	// Reproduksi bug nyata di luring.go:195-202: kunjunganKlien tidak memfilter KodeDesa dalam unit yang sama.
-	t.Run("temuan_bug_kunjunganKlien_lintas_desa_unit_sama", func(t *testing.T) {
+	// Desa A2 dalam unit yang sama mengirim UUID yang sama memakai pasien & titik A2 sendiri:
+	// harus tersimpan terpisah tanpa membocorkan tautan Desa A1, dan idempoten per desa.
+	t.Run("lintas_desa_unit_sama_uuid_sama", func(t *testing.T) {
 		hA2 := b.kirimSatu(t, KirimanLuring{
 			ID: sharedID, Jenis: JenisRumah, Pasien: pA2.ID, Titik: titA2, Waktu: b.now.Add(-time.Hour),
 			Alasan: "TINDAK_KADER", Kelompok: []string{"DEWASA"}, Kegiatan: []string{"EDUKASI"},
 			Hasil: "BELUM_AKSES", Tindak: "SELESAI",
 		}, sA2)
-		if hA2.Status == "sudah" && hA2.Tautan == hA1.Tautan {
-			t.Skipf("TEMUAN BUG (luring.go:195-202): kunjunganKlien tidak memfilter KodeDesa dalam unit yang sama; Desa A2 menerima status=%q tautan=%q milik Desa A1 (menunggu keputusan perbaikan terpisah)", hA2.Status, hA2.Tautan)
+		if hA2.Status != "tersimpan" || hA2.Tautan == "" || hA2.Tautan == hA1.Tautan {
+			t.Fatalf("kiriman Desa A2 = %+v, want tersimpan dengan tautan berbeda dari A1 (%q)", hA2, hA1.Tautan)
+		}
+		if hA2Ulang := b.kirimSatu(t, KirimanLuring{
+			ID: sharedID, Jenis: JenisRumah, Pasien: pA2.ID, Titik: titA2, Waktu: b.now.Add(-time.Hour),
+			Alasan: "TINDAK_KADER", Kelompok: []string{"DEWASA"}, Kegiatan: []string{"EDUKASI"},
+			Hasil: "BELUM_AKSES", Tindak: "SELESAI",
+		}, sA2); hA2Ulang.Status != "sudah" || hA2Ulang.Tautan != hA2.Tautan {
+			t.Errorf("kiriman ulang Desa A2 = %+v, want sudah dengan tautan %q", hA2Ulang, hA2.Tautan)
+		}
+		if hA1Ulang := b.kirimSatu(t, KirimanLuring{
+			ID: sharedID, Jenis: JenisRumah, Pasien: pA1.ID, Titik: titA1, Waktu: b.now.Add(-time.Hour),
+			Alasan: "TINDAK_KADER", Kelompok: []string{"DEWASA"}, Kegiatan: []string{"EDUKASI"},
+			Hasil: "BELUM_AKSES", Tindak: "SELESAI",
+		}, sA1); hA1Ulang.Status != "sudah" || hA1Ulang.Tautan != hA1.Tautan {
+			t.Errorf("kiriman ulang Desa A1 = %+v, want sudah dengan tautan %q", hA1Ulang, hA1.Tautan)
+		}
+	})
+
+	// Probing dari Desa A2 dengan UUID milik Desa A1 memakai pasien atau titik Desa A1:
+	// harus langsung ditolak tanpa mengembalikan tautan.
+	t.Run("probing_pasien_atau_titik_desa_lain", func(t *testing.T) {
+		for _, c := range []struct {
+			nama, pasien, titik string
+		}{
+			{"pasien dan titik A1", pA1.ID, titA1},
+			{"pasien A2 dan titik A1", pA2.ID, titA1},
+		} {
+			h := b.kirimSatu(t, KirimanLuring{
+				ID: sharedID, Jenis: JenisRumah, Pasien: c.pasien, Titik: c.titik, Waktu: b.now.Add(-time.Hour),
+				Alasan: "TINDAK_KADER", Kelompok: []string{"DEWASA"}, Kegiatan: []string{"EDUKASI"},
+				Hasil: "BELUM_AKSES", Tindak: "SELESAI",
+			}, sA2)
+			if h.Status != "ditolak" || h.Tautan != "" {
+				t.Errorf("%s: got %+v, want ditolak tanpa tautan", c.nama, h)
+			}
 		}
 	})
 }

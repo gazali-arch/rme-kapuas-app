@@ -191,10 +191,16 @@ func (h *Handler) sinkron(w http.ResponseWriter, r *http.Request) {
 	tulisJSON(w, http.StatusOK, map[string]any{"hasil": out})
 }
 
-// kunjunganKlien mencari kunjungan Pustu yang sudah dibuat dari client_mutation_id yang sama.
+// kunjunganKlien mencari kunjungan Pustu di desa penugasan yang sudah dibuat dari client_mutation_id yang sama.
 func (h *Handler) kunjunganKlien(d page, id string) (string, bool) {
 	for _, b := range h.lk.KunjunganPeriode(d.Unit, d.Now.Add(-MaksMundur-48*time.Hour), d.Now.Add(time.Minute)) {
-		if b.K.TitikLayanan != "" && h.Rj.Get(b.K.ID).Fields["klien_id"] == id {
+		if b.K.TitikLayanan == "" {
+			continue
+		}
+		if t, ok := h.lk.TitikByID(b.K.TitikLayanan); !ok || t.KodeDesa != d.Desa.Kode {
+			continue
+		}
+		if h.Rj.Get(b.K.ID).Fields["klien_id"] == id {
 			return b.K.ID, true
 		}
 	}
@@ -207,9 +213,6 @@ func (h *Handler) terimaLuring(d page, nama string, oleh audit.Pelaku, x Kiriman
 	if !posyandu.MutasiSah(x.ID) {
 		return tolak("Kode catatan tidak sah.")
 	}
-	if vid, ada := h.kunjunganKlien(d, x.ID); ada {
-		return HasilKirim{ID: x.ID, Status: "sudah", Tautan: "/rme/poli/periksa/" + vid}
-	}
 	p, ada := h.lk.PasienByID(x.Pasien)
 	if !ada || p.Desa != d.Desa.Nama {
 		return tolak("Pasien tidak ditemukan di desa penugasan Anda.")
@@ -220,6 +223,9 @@ func (h *Handler) terimaLuring(d page, nama string, oleh audit.Pelaku, x Kiriman
 	}
 	if !titikSah {
 		return tolak("Titik layanan bukan titik di desa penugasan Anda.")
+	}
+	if vid, ada := h.kunjunganKlien(d, x.ID); ada {
+		return HasilKirim{ID: x.ID, Status: "sudah", Tautan: "/rme/poli/periksa/" + vid}
 	}
 	switch {
 	case x.Waktu.IsZero() || x.Waktu.After(d.Now.Add(maksMaju)):
