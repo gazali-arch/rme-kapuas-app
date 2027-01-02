@@ -164,6 +164,41 @@ func (q *Queries) EditCepatStokObat(ctx context.Context, arg EditCepatStokObatPa
 	return id, err
 }
 
+const kunciBatchPasangan = `-- name: KunciBatchPasangan :many
+SELECT id FROM stok_obat
+ WHERE facility_id = $1 AND lokasi = $2 AND kfa_kode || '|' || batch = ANY($3::text[])
+ ORDER BY ed, id FOR UPDATE
+`
+
+type KunciBatchPasanganParams struct {
+	FacilityID string
+	Lokasi     string
+	Kunci      []string
+}
+
+// Mengunci batch yang sudah ada (pasangan kode KFA dan nomor batch, ditulis "kfa|batch") di satu lokasi menurut urutan baku
+// ED lalu ID. Dipakai penerimaan SBBK agar tidak saling menunggu dengan penyerahan dan penerimaan retur yang mengunci batch
+// yang sama menurut urutan itu.
+func (q *Queries) KunciBatchPasangan(ctx context.Context, arg KunciBatchPasanganParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, kunciBatchPasangan, arg.FacilityID, arg.Lokasi, arg.Kunci)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const kunciBatchStok = `-- name: KunciBatchStok :many
 SELECT id FROM stok_obat WHERE id = ANY($1::bigint[]) AND facility_id = $2 AND lokasi = $3 ORDER BY ed, id FOR UPDATE
 `
@@ -174,8 +209,9 @@ type KunciBatchStokParams struct {
 	Lokasi     string
 }
 
-// Mengunci beberapa batch satu lokasi menurut urutan baku ED lalu ID sebelum dipotong. Semua jalur yang mengunci lebih dari satu
-// batch (penyerahan, penerimaan retur) memakai urutan ini, sehingga dua transaksi tidak saling menunggu dalam lingkaran.
+// Mengunci beberapa batch satu lokasi menurut urutan baku ED lalu ID sebelum dipotong. Jalur yang mengunci lebih dari satu batch
+// stok Puskesmas (penyerahan, penerimaan retur, SBBK masuk dan koreksinya, kirim distribusi) memakai urutan ini, sehingga dua
+// transaksi tidak saling menunggu dalam lingkaran. Jalur stok GFK dan sub-stok desa tidak termasuk.
 func (q *Queries) KunciBatchStok(ctx context.Context, arg KunciBatchStokParams) ([]int64, error) {
 	rows, err := q.db.Query(ctx, kunciBatchStok, arg.Ids, arg.FacilityID, arg.Lokasi)
 	if err != nil {

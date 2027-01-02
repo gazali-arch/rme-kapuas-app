@@ -1123,3 +1123,94 @@ func TestPostgresReturSQLMentahBersamaan(t *testing.T) {
 		t.Errorf("8 commit mentah serentak x3 dari 10: berhasil %d (want 3), melebihi %d (want 5), total tersimpan %d (want 9)", ok, melebihi, total)
 	}
 }
+
+// TestPostgresReturTerimaVsSBBKTanpaKebuntuan: SBBK masuk dari GFK dan penerimaan retur pada dua batch Puskesmas yang sama,
+// dengan urutan item berlawanan dengan urutan ED, tidak pernah saling mengunci dalam lingkaran.
+func TestPostgresReturTerimaVsSBBKTanpaKebuntuan(t *testing.T) {
+	l := siapRetur(t)
+	const k1, k2 = "92001267", "92001268"
+	ed1, ed2 := hariIni().AddDate(0, 0, 300), hariIni().AddDate(0, 0, 50)
+	b1 := l.batch(k1, "Obat Satu", "SU1", ed1, 2000) // ID lebih kecil, ED jauh
+	b2 := l.batch(k2, "Obat Dua", "SU2", ed2, 2000)  // ID lebih besar, ED dekat
+	g1, err := l.pg.TambahStok(l.ctx, apotek.Batch{Unit: apotek.UnitGFK, KFA: k1, Nama: "Obat Satu", Batch: "SU1", ED: ed1, Jumlah: 100000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g2, err := l.pg.TambahStok(l.ctx, apotek.Batch{Unit: apotek.UnitGFK, KFA: k2, Nama: "Obat Dua", Batch: "SU2", ED: ed2, Jumlah: 100000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rid := l.rawatSerah(resepUji(k1, "Obat Satu", 200), resepUji(k2, "Obat Dua", 200))
+	isian := apotek.IsianRetur{RawatID: rid, PermintaanID: "O1", AlasanKode: "DOSIS_BERUBAH", Alasan: "Dosis diganti dokter",
+		Baris: []apotek.IsianBarisRetur{{KFA: k1, Jumlah: 1}, {KFA: k2, Jumlah: 1}}}
+	const putaran = 100
+	for i := range putaran {
+		r, err := l.s.AjukanRetur(l.ctx, isian, "Ns. Pengaju", l.perawat)
+		if err != nil {
+			t.Fatalf("putaran %d: ajukan: %v", i, err)
+		}
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		var errT, errK error
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, errT = l.s.TerimaRetur(l.ctx, r.ID, []apotek.IsianTerima{{StokID: b1, Jumlah: 1, Kondisi: apotek.KondisiLayak}, {StokID: b2, Jumlah: 1, Kondisi: apotek.KondisiLayak}}, "", "Apt", l.apt)
+		}()
+		go func() {
+			defer wg.Done()
+			<-start
+			_, _, errK = l.pg.KirimSBBK(l.ctx, apotek.SBBK{Asal: apotek.UnitGFK, Tujuan: l.unit, Waktu: time.Now(), Oleh: "Petugas GFK", Item: []apotek.ItemSBBK{
+				{KFA: k1, Nama: "Obat Satu", Batch: "SU1", ED: ed1, Jumlah: 1, SumberID: g1},
+				{KFA: k2, Nama: "Obat Dua", Batch: "SU2", ED: ed2, Jumlah: 1, SumberID: g2}}})
+		}()
+		close(start)
+		wg.Wait()
+		if errT != nil || errK != nil {
+			t.Fatalf("putaran %d: terima retur: %v; SBBK: %v", i, errT, errK)
+		}
+	}
+}
+
+// TestPostgresSerahkanLokasiDesaDanStokKurang: penyerahan di sub-stok desa (Pustu) tetap memotong batch desa, dan stok yang kurang
+// di database menolak seluruh penyerahan tanpa mengubah apa pun, setelah penguncian batch berurutan.
+func TestPostgresSerahkanLokasiDesaDanStokKurang(t *testing.T) {
+	l := siapRetur(t)
+	const kfa, desa = "92001267", "desa:62.03.09.2005"
+	ed := time.Now().AddDate(1, 0, 0)
+	d1, err := l.pg.TambahStok(l.ctx, apotek.Batch{Unit: l.unit, KFA: kfa, Nama: "Paracetamol 500 mg", Batch: "DS1", ED: ed, Jumlah: 10, Lokasi: desa})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d2, err := l.pg.TambahStok(l.ctx, apotek.Batch{Unit: l.unit, KFA: kfa, Nama: "Paracetamol 500 mg", Batch: "DS2", ED: ed.AddDate(0, 6, 0), Jumlah: 3, Lokasi: desa})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := func(vid string, a, b int) apotek.Penyerahan {
+		return apotek.Penyerahan{VID: vid, Unit: l.unit, Waktu: time.Now(), OlehNama: "Nakes Pustu", Lokasi: desa, Penerima: "Bapak X",
+			Baris: []apotek.BarisSerah{{KFA: kfa, Nama: "Paracetamol 500 mg", Diminta: a + b, Diberi: a + b,
+				Alokasi: []apotek.Alokasi{{BatchID: d2, Batch: "DS2", Jumlah: b}, {BatchID: d1, Batch: "DS1", Jumlah: a}}}}}
+	}
+	if err := l.pg.Serahkan(l.ctx, p("V-DESA-1", 4, 2), time.Now()); err != nil {
+		t.Fatalf("serah desa: %v", err)
+	}
+	if l.stokDB(d1) != 6 || l.stokDB(d2) != 1 {
+		t.Errorf("stok desa = %d dan %d, want 6 dan 1", l.stokDB(d1), l.stokDB(d2))
+	}
+	if err := l.pg.Serahkan(l.ctx, p("V-DESA-2", 3, 2), time.Now()); !errors.Is(err, apotek.ErrStokBerubah) {
+		t.Errorf("stok desa kurang = %v, want ErrStokBerubah", err)
+	}
+	if l.stokDB(d1) != 6 || l.stokDB(d2) != 1 {
+		t.Errorf("penolakan mengubah stok desa: %d dan %d", l.stokDB(d1), l.stokDB(d2))
+	}
+	// Batch desa yang dipakai sebagai alokasi Apotek (lokasi tidak cocok) ditolak tanpa mengubah stok.
+	salah := p("V-DESA-3", 1, 0)
+	salah.Lokasi = apotek.LokasiApotek
+	if err := l.pg.Serahkan(l.ctx, salah, time.Now()); !errors.Is(err, apotek.ErrStokBerubah) {
+		t.Errorf("lokasi tidak cocok = %v, want ErrStokBerubah", err)
+	}
+	if l.stokDB(d1) != 6 {
+		t.Errorf("stok desa berubah: %d", l.stokDB(d1))
+	}
+}

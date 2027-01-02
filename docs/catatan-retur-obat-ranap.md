@@ -23,15 +23,19 @@ yang sengaja sesudah tagihan konsisten (2b-2).
 
 ## Penyimpanan (migrasi 00071)
 Tabel sendiri karena `rawat_inap` terkunci setelah pasien pulang dan `penyerahan_obat` tidak pernah diubah. Semua append-only
-dan tanpa DELETE/TRUNCATE (`tolak_hapus`); `rme_app` hanya `SELECT`/`INSERT` pada baris pengajuan dan penerimaan.
+dan tanpa DELETE/TRUNCATE (`tolak_hapus`). Baris pengajuan dan penerimaan tidak pernah di-UPDATE: trigger menolaknya, dan 00071
+mencabut hak `UPDATE` rme_app (hak itu dapat kembali bila 00041 dipasang ulang, jadi uji peran memeriksa perilaku penolakan, bukan hak).
 - `retur_obat_ranap`: kepala (siapa, kapan, alasan, status). `kunci_serah` = `rawat_id/permintaan_id` (`apotek.KunciSerah`).
 - `retur_obat_ranap_baris`: obat yang diajukan. `retur_obat_ranap_terima`: hasil fisik per batch asal dan kondisi; kode KFA, batch,
   dan ED diisi trigger dari `stok_obat`, bukan dari aplikasi.
 - `retur_obat_ranap_kunci`: satu baris per penyerahan yang dikunci (upsert) oleh pengajuan, penerimaan, penolakan, dan
-  pembatalan. Urutan kunci di semua jalur: kunci penyerahan, baris retur, lalu baris stok menurut ED lalu ID. `Postgres.Serahkan`
-  kini juga mengunci semua batch alokasinya dengan urutan baku itu (`KunciBatchStok`) sebelum memotong, bukan menurut urutan baris
-  resep; tanpa itu penerimaan retur dan penyerahan resep dua obat dapat saling menunggu (kebuntuan, teruji). Kebuntuan yang
-  tetap terjadi dipetakan ke `ErrStokBerubah` (aman diulang).
+  pembatalan. Urutan kunci di jalur retur: kunci penyerahan, baris retur, lalu baris stok menurut ED lalu ID. Jalur lain yang
+  mengunci lebih dari satu batch stok Puskesmas memakai urutan baku yang sama supaya tidak saling menunggu dengan penerimaan
+  retur: `Postgres.Serahkan` (semua batch alokasi, `KunciBatchStok`), `KirimSBBK` dan `KoreksiSBBK` (batch Puskesmas tujuan yang
+  sudah ada, `KunciBatchPasangan`), serta `Kirim` distribusi ke Pustu (batch asal Apotek). Tanpa itu penerimaan retur dan
+  penyerahan resep dua obat, atau SBBK masuk, dapat terkunci melingkar (teruji; dua uji kebuntuan gagal bila kunci dimatikan).
+  Jalur stok GFK, sub-stok desa (`TerimaKiriman`), dan `Koreksi`/`EditCepat`/`Terima` satu batch tidak berubah. Kebuntuan yang
+  tetap terjadi dipetakan ke `ErrStokBerubah` (aman diulang) di `Serahkan`, SBBK, koreksi SBBK, dan distribusi.
 - `mutasi_stok.jenis` bertambah `MASUK_RETUR` (selalu positif dan selalu menunjuk penyerahan asal).
 
 ## Batas jumlah
