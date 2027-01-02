@@ -2,6 +2,8 @@ package tagihan_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"sync"
@@ -64,11 +66,65 @@ func baru(t *testing.T, repo tagihan.Repositori) *lingkungan {
 	e.rj = rajal.NewStore(lk, cat)
 	e.inap = ranap.NewStore(e.rj, m)
 	e.ly = tagihan.NewLayanan(repo, e.inap, lk, a)
+	e.ly.Penerbit = penerbitUji
 	e.u = lk.UnitByID("pkm-mantangai")
 	return e
 }
 
 var ctx = context.Background()
+
+// penerbitUji menyusun data registri QR untuk uji: kode 22 karakter dari SHA-256 nomor, nama selalu tersamar.
+func penerbitUji(u loket.Unit, p loket.Pasien) tagihan.EfekDokumen {
+	return tagihan.EfekDokumen{Jenis: "KWR", Judul: "Kuitansi Retribusi Rawat Inap", Faskes: u.Nama, NamaSamar: "P*** U***",
+		Penandatangan: "Kasir " + u.Nama, Peran: "kasir", KunciVersi: 1, AlasanBatal: tagihan.AlasanKuitansiBatal,
+		Kode: func(nomor string) string {
+			h := sha256.Sum256([]byte("uji|" + nomor))
+			return hex.EncodeToString(h[:11])
+		}}
+}
+
+// efekUji adalah penerbitUji untuk pasien rawatan rid, bagi uji yang memanggil Repositori.Ubah langsung.
+func (e *lingkungan) efekUji(rid string) *tagihan.EfekDokumen {
+	r, _ := e.inap.Get(rid)
+	p, _ := e.lk.PasienByID(r.PasienID)
+	ef := penerbitUji(e.u, p)
+	return &ef
+}
+
+// registriTiruan menggantikan registri QR untuk Memori: status per nomor, dengan saklar gagal.
+type registriTiruan struct {
+	mu                      sync.Mutex
+	status                  map[string]string // unit|nomor -> SAH atau DIBATALKAN
+	gagalTerbit, gagalBatal bool
+	terbit, batal           int
+}
+
+func (r *registriTiruan) Terbitkan(_ context.Context, unit, nomor string, _ tagihan.EfekDokumen, _ time.Time) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.gagalTerbit {
+		return errors.New("registri tiruan: gagal terbit")
+	}
+	if r.status == nil {
+		r.status = map[string]string{}
+	}
+	r.status[unit+"|"+nomor] = "SAH"
+	r.terbit++
+	return nil
+}
+
+func (r *registriTiruan) Batalkan(_ context.Context, unit, nomor string, _ tagihan.EfekDokumen, _ time.Time) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.gagalBatal {
+		return errors.New("registri tiruan: gagal batal")
+	}
+	if r.status[unit+"|"+nomor] == "SAH" {
+		r.status[unit+"|"+nomor] = "DIBATALKAN"
+	}
+	r.batal++
+	return nil
+}
 
 // rawatan mendaftarkan pasien lewat UGD dan menerimanya di rawat inap.
 func (e *lingkungan) rawatan(t *testing.T, pasien, penjamin string, kebidanan bool) ranap.Rawat {
@@ -497,7 +553,7 @@ func skenarioObatBerubahSebelumBayar(t *testing.T, repo tagihan.Repositori) {
 		}
 		t.Items, t.Total = tanpa, tagihan.HitungTotal(tanpa)
 		return nil
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -647,6 +703,10 @@ var semuaSkenario = []skenario{
 	{"bayar serentak", skenarioBayarSerentak},
 	{"nomor unik serentak", skenarioNomorUnikSerentak},
 	{"antrean", skenarioAntrean},
+	{"batal dan bayar ulang", skenarioBatalBayarUlang},
+	{"rekap kas", skenarioRekapKas},
+	{"batal serentak", skenarioBatalSerentak},
+	{"bayar versi lama versus batal", skenarioBayarVersusBatal},
 }
 
 func TestLayananMemori(t *testing.T) {
@@ -696,8 +756,17 @@ func (r repoGagal) Unit(context.Context, string, []string) (map[string]tagihan.T
 func (r repoGagal) Buka(context.Context, tagihan.Tagihan) (tagihan.Tagihan, bool, error) {
 	return tagihan.Tagihan{}, false, r.gagal()
 }
-func (r repoGagal) Ubah(context.Context, string, func(*tagihan.Tagihan, tagihan.Penomor) error) (tagihan.Tagihan, error) {
+func (r repoGagal) Ubah(context.Context, string, func(*tagihan.Tagihan, tagihan.Penomor) error, *tagihan.EfekDokumen) (tagihan.Tagihan, error) {
 	return tagihan.Tagihan{}, r.gagal()
+}
+func (r repoGagal) PastikanTerdaftar(context.Context, string, *tagihan.EfekDokumen) (tagihan.Tagihan, error) {
+	return tagihan.Tagihan{}, r.gagal()
+}
+func (r repoGagal) PerNomor(context.Context, string, string) (tagihan.Tagihan, bool, error) {
+	return tagihan.Tagihan{}, false, r.gagal()
+}
+func (r repoGagal) Hari(context.Context, string, time.Time, time.Time) (tagihan.HariKas, error) {
+	return tagihan.HariKas{}, r.gagal()
 }
 
 // Kegagalan atau panik saat membuka tagihan tidak pernah menggagalkan pemulangan klinis, dan hook sebelumnya tetap jalan.

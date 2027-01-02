@@ -462,7 +462,10 @@ func TestPDFDokumenBaru(t *testing.T) {
 	k.VerifikasiURL, k.PIN = r.VerifikasiURL, "1234"
 	sd := DataSakit(unitUji, b, e, sk, now)
 	sd.VerifikasiURL, sd.PIN = r.VerifikasiURL, "1234"
-	for templat, data := range map[string]any{"resume_medis": r, "kuitansi": k, "surat_sakit": sd} {
+	rr, tg := tagihanKWR(now)
+	kr := DataKuitansiRanapDari(unitUji, pasienKWR(), rr, tg, tg.Items, now)
+	kr.VerifikasiURL, kr.PIN = r.VerifikasiURL, "1234"
+	for templat, data := range map[string]any{"resume_medis": r, "kuitansi": k, "surat_sakit": sd, "kuitansi_ranap": kr} {
 		pdf, err := m.Cetak(context.Background(), templat, data, map[string][]byte{"qr.svg": []byte(svg)})
 		if err != nil {
 			t.Fatalf("%s: %v", templat, err)

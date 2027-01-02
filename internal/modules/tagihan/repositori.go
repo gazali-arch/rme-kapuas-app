@@ -23,8 +23,19 @@ type Repositori interface {
 	Unit(ctx context.Context, unit string, rawatIDs []string) (map[string]Tagihan, error)
 	// Buka membuat tagihan baru. Idempoten: bila sudah ada, tagihan yang ada dikembalikan dan dibuat false.
 	Buka(ctx context.Context, t Tagihan) (ada Tagihan, dibuat bool, err error)
-	// Ubah menjalankan fn atas salinan tagihan di bawah kunci. Galat dari fn membatalkan seluruh perubahan.
-	Ubah(ctx context.Context, rawatID string, fn func(t *Tagihan, beriNomor Penomor) error) (Tagihan, error)
+	// PerNomor membaca tagihan menurut nomor kuitansi aktif (bukan nomor yang sudah dibatalkan).
+	PerNomor(ctx context.Context, unit, nomor string) (t Tagihan, ada bool, err error)
+	// Hari membaca data rekap kas Puskesmas untuk rentang [dari, sampai) dalam satu pandangan yang konsisten.
+	Hari(ctx context.Context, unit string, dari, sampai time.Time) (HariKas, error)
+	// PastikanTerdaftar mendaftarkan dokumen KWR tagihan LUNAS bila belum ada (tagihan LUNAS sebelum registri, atau cetak ulang),
+	// di bawah kunci baris tagihan: pembatalan serentak menunggu dan kemudian melihat status, sehingga tidak ada baris SAH untuk
+	// nomor yang sedang dibatalkan. Tagihan yang sudah tidak LUNAS mengembalikan ErrBukanLunas. Tidak mengubah versi tagihan.
+	PastikanTerdaftar(ctx context.Context, rawatID string, efek *EfekDokumen) (Tagihan, error)
+	// Ubah menjalankan fn atas salinan tagihan di bawah kunci. Galat dari fn membatalkan seluruh perubahan. Perubahan status
+	// ke LUNAS mendaftarkan dokumen KWR di registri QR, dan LUNAS yang dibatalkan menandai SEMUA versi cetaknya DIBATALKAN,
+	// dalam transaksi yang sama (gagal satu, gagal semua). efek wajib untuk kedua perubahan itu; PostgreSQL menolak tanpanya
+	// (ErrDokumenWajib). Perubahan lain boleh efek nil.
+	Ubah(ctx context.Context, rawatID string, fn func(t *Tagihan, beriNomor Penomor) error, efek *EfekDokumen) (Tagihan, error)
 }
 
 // FormatNomor menyusun nomor kuitansi rawat inap: KWR/<UNIT>/<YYYY>/<MM>/<NNNN> (bulan menurut WIB).

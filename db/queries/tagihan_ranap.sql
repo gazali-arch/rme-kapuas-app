@@ -40,3 +40,31 @@ INSERT INTO nomor_kuitansi_ranap (facility_id, periode, terakhir)
 VALUES (@facility_id, @periode, 1)
 ON CONFLICT (facility_id, periode) DO UPDATE SET terakhir = nomor_kuitansi_ranap.terakhir + 1
 RETURNING terakhir;
+
+-- name: TagihanRanapByNomor :one
+-- Tagihan LUNAS menurut nomor kuitansi aktif (verifikasi QR publik setelah PIN). Nomor yang sudah dibatalkan tidak ada di
+-- kolom nomor_kuitansi, jadi tidak ditemukan.
+SELECT rawat_id, facility_id, patient_id, penjamin, status, items, total, metode, nomor_kuitansi, dibayar_at, batal, versi, dibuka_at, diubah_at
+  FROM tagihan_ranap
+ WHERE facility_id = @facility_id AND nomor_kuitansi = @nomor_kuitansi AND nomor_kuitansi <> '';
+
+-- name: TagihanRanapLunasHari :many
+-- Rekap kas: tagihan LUNAS yang dibayar dalam rentang waktu [dari, sampai) (batas hari WIB dihitung pemanggil).
+SELECT rawat_id, facility_id, patient_id, penjamin, status, items, total, metode, nomor_kuitansi, dibayar_at, batal, versi, dibuka_at, diubah_at
+  FROM tagihan_ranap
+ WHERE facility_id = @facility_id AND status = 'LUNAS' AND dibayar_at >= @dari AND dibayar_at < @sampai
+ ORDER BY dibayar_at, nomor_kuitansi;
+
+-- name: TagihanRanapBatalHari :many
+-- Rekap kas: tagihan yang punya paling sedikit satu catatan batal berwaktu dalam [dari, sampai). Pemanggil menghitung SEMUA
+-- catatan batal dalam rentang itu (satu tagihan dapat dibatalkan lebih dari sekali dalam sehari).
+SELECT rawat_id, facility_id, patient_id, penjamin, status, items, total, metode, nomor_kuitansi, dibayar_at, batal, versi, dibuka_at, diubah_at
+  FROM tagihan_ranap
+ WHERE facility_id = @facility_id AND batal <> '[]'::jsonb
+   AND tagihan_ranap_ada_batal_antara(batal, @dari, @sampai)
+ ORDER BY rawat_id;
+
+-- name: HitungTagihanRanapJKNHari :one
+-- Rekap kas (baris informasi, bukan kas): tagihan DITANGGUNG_JKN menurut tanggal dibuka (saat pasien dipulangkan, atau saat Kasir membukanya bila hook gagal), dalam [dari, sampai).
+SELECT count(*) FROM tagihan_ranap
+ WHERE facility_id = @facility_id AND status = 'DITANGGUNG_JKN' AND dibuka_at >= @dari AND dibuka_at < @sampai;

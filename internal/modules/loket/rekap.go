@@ -2,7 +2,10 @@ package loket
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"fmt"
+	"log"
 	"sort"
 	"strconv"
 	"strings"
@@ -25,6 +28,65 @@ type RekapHarian struct {
 	Batal      []KuitansiBatalRekap
 	// TanpaUsulan menghitung pembayaran hari itu yang sengaja melewati usulan layanan, per kode alasan baku.
 	TanpaUsulan []TanpaUsulanRekap
+	// PerSumber memisahkan penerimaan kas menurut sumbernya (Rawat jalan dan, bila terpasang, Rawat inap). Jumlah seluruh
+	// baris sama dengan TotalLunas.
+	PerSumber []SumberRekap
+	// JKNRanap adalah jumlah tagihan rawat inap DITANGGUNG_JKN menurut tanggal tagihan dibuka, saat pasien dipulangkan. Informasi saja: bukan kas, tidak
+	// masuk total mana pun. JKNAda menyatakan sumber rawat inap terpasang.
+	JKNRanap int
+	JKNAda   bool
+}
+
+// SumberRekap adalah penerimaan kas satu sumber (jumlah kuitansi dan rupiah).
+type SumberRekap struct {
+	Nama   string
+	Jumlah int
+	Total  int
+}
+
+// SumberRawatJalan adalah nama sumber penerimaan Kasir rawat jalan pada rekap.
+const SumberRawatJalan = "Rawat jalan"
+
+// PenerimaanKuitansi adalah satu kuitansi LUNAS dari sumber lain (mis. rawat inap), tanpa identitas pasien.
+type PenerimaanKuitansi struct {
+	Nomor  string
+	Waktu  time.Time
+	Metode string
+	Total  int
+	Items  []Item // uraian sudah aman ditampilkan (kode sensitif disamarkan)
+}
+
+// PenerimaanBatal adalah satu catatan kuitansi dibatalkan dari sumber lain.
+type PenerimaanBatal struct {
+	Nomor  string
+	Waktu  time.Time
+	Total  int
+	Alasan string
+}
+
+// PenerimaanLuar adalah penerimaan satu hari dari sumber di luar Kasir rawat jalan. JKN hanya informasi (bukan kas).
+type PenerimaanLuar struct {
+	Sumber string
+	Lunas  []PenerimaanKuitansi
+	Batal  []PenerimaanBatal
+	JKN    int
+}
+
+// SumberPenerimaan menyediakan penerimaan Puskesmas untuk rentang [dari, sampai). Dipenuhi modul tagihan rawat inap lewat
+// cmd/server, sehingga loket tidak mengimpor modul itu.
+type SumberPenerimaan interface {
+	Penerimaan(ctx context.Context, unit string, dari, sampai time.Time) (PenerimaanLuar, error)
+}
+
+// ErrSumberRekap: sumber penerimaan lain tidak dapat dibaca. Rekap tidak disajikan sebagian (gagal-tertutup) supaya total
+// kas tidak tampak lengkap padahal tidak.
+var ErrSumberRekap = errors.New("penerimaan rawat inap tidak dapat dibaca sehingga rekap belum dapat disajikan lengkap")
+
+// SetSumberPenerimaan memasang sumber penerimaan tambahan. Dipanggil sekali saat server mulai.
+func (s *Store) SetSumberPenerimaan(p SumberPenerimaan) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.sumberKas = p
 }
 
 // TanpaUsulanRekap adalah jumlah pembayaran tanpa usulan dan total rupiahnya untuk satu alasan baku.
@@ -59,10 +121,11 @@ type TarifRekap struct {
 }
 
 type KuitansiRekap struct {
-	Nomor string
-	Jam   string
-	Waktu time.Time
-	Total int
+	Nomor  string
+	Jam    string
+	Waktu  time.Time
+	Total  int
+	Sumber string
 }
 
 type KuitansiBatalRekap struct {
@@ -71,6 +134,7 @@ type KuitansiBatalRekap struct {
 	Waktu  time.Time
 	Total  int
 	Alasan string
+	Sumber string
 }
 
 // Rekap menghitung status kunjungan menurut tanggal daftar dan penerimaan menurut tanggal pembayaran.
@@ -129,7 +193,7 @@ func (s *Store) Rekap(u Unit, tanggal time.Time) RekapHarian {
 			waktu := batal.Waktu.In(WIB)
 			if !batal.Waktu.IsZero() && waktu.Format("2006-01-02") == tgl {
 				r.Batal = append(r.Batal, KuitansiBatalRekap{
-					Nomor: batal.NoKuitansi, Jam: waktu.Format("15.04"), Waktu: waktu, Total: batal.Total, Alasan: batal.Alasan,
+					Nomor: batal.NoKuitansi, Jam: waktu.Format("15.04"), Waktu: waktu, Total: batal.Total, Alasan: batal.Alasan, Sumber: SumberRawatJalan,
 				})
 			}
 		}
@@ -149,10 +213,11 @@ func (s *Store) Rekap(u Unit, tanggal time.Time) RekapHarian {
 		if bayar.NoKuitansi != "" {
 			waktu := bayar.Dibayar.In(WIB)
 			r.Kuitansi = append(r.Kuitansi, KuitansiRekap{
-				Nomor: bayar.NoKuitansi,
-				Jam:   waktu.Format("15.04"),
-				Waktu: waktu,
-				Total: bayar.Total,
+				Nomor:  bayar.NoKuitansi,
+				Jam:    waktu.Format("15.04"),
+				Waktu:  waktu,
+				Total:  bayar.Total,
+				Sumber: SumberRawatJalan,
 			})
 		}
 		for _, item := range bayar.Items {
@@ -179,7 +244,88 @@ func (s *Store) Rekap(u Unit, tanggal time.Time) RekapHarian {
 		}
 		return r.Batal[i].Waktu.Before(r.Batal[j].Waktu)
 	})
+	r.PerSumber = []SumberRekap{{Nama: SumberRawatJalan, Jumlah: len(r.Kuitansi), Total: r.TotalLunas}}
 	return r
+}
+
+// RekapLengkap menyusun rekap rawat jalan lalu menggabungkan penerimaan dari sumber lain (rawat inap) bila terpasang.
+// Rekap rawat jalan selesai dan kunci Store dilepas SEBELUM sumber lain dipanggil, sehingga tidak ada urutan kunci lintas
+// Store. Sumber yang gagal dibaca menggagalkan seluruh rekap (ErrSumberRekap), bukan menyajikan total sebagian.
+func (s *Store) RekapLengkap(ctx context.Context, u Unit, tanggal time.Time) (RekapHarian, error) {
+	r := s.Rekap(u, tanggal)
+	s.mu.Lock()
+	sumber := s.sumberKas
+	s.mu.Unlock()
+	if sumber == nil {
+		return r, nil
+	}
+	hari := time.Date(tanggal.In(WIB).Year(), tanggal.In(WIB).Month(), tanggal.In(WIB).Day(), 0, 0, 0, 0, WIB)
+	x, err := sumber.Penerimaan(ctx, u.ID, hari, hari.AddDate(0, 0, 1))
+	if err != nil {
+		log.Printf("rekap kas: sumber %q: %v", x.Sumber, err)
+		return RekapHarian{}, ErrSumberRekap
+	}
+	gabungkanPenerimaan(&r, x)
+	return r, nil
+}
+
+// gabungkanPenerimaan menambahkan penerimaan sumber lain ke rekap: total, metode, kelompok dan kode tarif, daftar kuitansi dan
+// batal (diurutkan ulang), baris per sumber, dan hitungan JKN informasi.
+func gabungkanPenerimaan(r *RekapHarian, x PenerimaanLuar) {
+	metodeIndex := map[string]int{}
+	for i, m := range r.Metode {
+		metodeIndex[m.Metode] = i
+	}
+	tarifIndex := map[string]int{}
+	for i, t := range r.Tarif {
+		if _, ok := tarifIndex[t.Kode]; !ok {
+			tarifIndex[t.Kode] = i
+		}
+	}
+	kelompokIndex := map[string]int{}
+	for i, k := range r.Kelompok {
+		kelompokIndex[k.Nama] = i
+	}
+	sum := SumberRekap{Nama: x.Sumber}
+	for _, k := range x.Lunas {
+		sum.Jumlah++
+		sum.Total += k.Total
+		r.TotalLunas += k.Total
+		if i, ok := metodeIndex[k.Metode]; ok {
+			r.Metode[i].Total += k.Total
+		}
+		waktu := k.Waktu.In(WIB)
+		r.Kuitansi = append(r.Kuitansi, KuitansiRekap{Nomor: k.Nomor, Jam: waktu.Format("15.04"), Waktu: waktu, Total: k.Total, Sumber: x.Sumber})
+		for _, it := range k.Items {
+			i, ok := tarifIndex[it.Kode]
+			if !ok {
+				continue
+			}
+			r.Tarif[i].JumlahItem += it.Qty
+			r.Tarif[i].Total += it.Jumlah
+			if j, ok := kelompokIndex[r.Tarif[i].Kelompok]; ok {
+				r.Kelompok[j].Total += it.Jumlah
+			}
+		}
+	}
+	for _, b := range x.Batal {
+		waktu := b.Waktu.In(WIB)
+		r.Batal = append(r.Batal, KuitansiBatalRekap{Nomor: b.Nomor, Jam: waktu.Format("15.04"), Waktu: waktu, Total: b.Total, Alasan: b.Alasan, Sumber: x.Sumber})
+	}
+	sort.SliceStable(r.Kuitansi, func(i, j int) bool {
+		if r.Kuitansi[i].Waktu.Equal(r.Kuitansi[j].Waktu) {
+			return r.Kuitansi[i].Nomor < r.Kuitansi[j].Nomor
+		}
+		return r.Kuitansi[i].Waktu.Before(r.Kuitansi[j].Waktu)
+	})
+	sort.SliceStable(r.Batal, func(i, j int) bool {
+		if r.Batal[i].Waktu.Equal(r.Batal[j].Waktu) {
+			return r.Batal[i].Nomor < r.Batal[j].Nomor
+		}
+		return r.Batal[i].Waktu.Before(r.Batal[j].Waktu)
+	})
+	r.PerSumber = append(r.PerSumber, sum)
+	r.JKNRanap, r.JKNAda = x.JKN, true
 }
 
 func rekapTanggal(raw string, sekarang time.Time) (time.Time, string) {
@@ -204,8 +350,8 @@ func rekapTanggal(raw string, sekarang time.Time) (time.Time, string) {
 var rekapXLSXHeaders = map[string][]string{
 	"Ringkasan": {"Bagian", "Uraian", "Jumlah", "Total rupiah"},
 	"Per tarif": {"Jenis", "Kelompok", "Kode tarif", "Uraian", "Jumlah item", "Total rupiah"},
-	"Kuitansi":  {"Nomor kuitansi", "Jam WIB", "Total rupiah"},
-	"Batal":     {"Nomor kuitansi", "Jam WIB", "Total rupiah", "Alasan"},
+	"Kuitansi":  {"Nomor kuitansi", "Jam WIB", "Total rupiah", "Sumber"},
+	"Batal":     {"Nomor kuitansi", "Jam WIB", "Total rupiah", "Alasan", "Sumber"},
 }
 
 // buatRekapXLSX menyusun seluruh workbook di memori dan hanya menulis data agregat.
@@ -247,6 +393,18 @@ func buatRekapXLSX(r RekapHarian) ([]byte, error) {
 		return nil, err
 	}
 	row++
+	for _, sm := range r.PerSumber {
+		if err := tulisBarisRekap(f, "Ringkasan", row, []string{"Penerimaan per sumber", sm.Nama}, []int{sm.Jumlah, sm.Total}); err != nil {
+			return nil, err
+		}
+		row++
+	}
+	if r.JKNAda {
+		if err := tulisBarisRekap(f, "Ringkasan", row, []string{"Informasi bukan kas", "Rawat inap ditanggung JKN (menurut tanggal tagihan dibuka, saat pasien dipulangkan)"}, []int{r.JKNRanap, 0}); err != nil {
+			return nil, err
+		}
+		row++
+	}
 	for _, t := range r.TanpaUsulan {
 		if err := tulisBarisRekap(f, "Ringkasan", row, []string{"Bayar tanpa usulan", t.Kode}, []int{t.Jumlah, t.Total}); err != nil {
 			return nil, err
@@ -285,6 +443,9 @@ func buatRekapXLSX(r RekapHarian) ([]byte, error) {
 		if err := f.SetCellInt("Kuitansi", "C"+strconv.Itoa(row), int64(kuitansi.Total)); err != nil {
 			return nil, fmt.Errorf("tulis total kuitansi: %w", err)
 		}
+		if err := setTeksAman(f, "Kuitansi", "D"+strconv.Itoa(row), kuitansi.Sumber); err != nil {
+			return nil, err
+		}
 	}
 
 	for i, kuitansi := range r.Batal {
@@ -299,6 +460,9 @@ func buatRekapXLSX(r RekapHarian) ([]byte, error) {
 			return nil, fmt.Errorf("tulis total kuitansi batal: %w", err)
 		}
 		if err := setTeksAman(f, "Batal", "D"+strconv.Itoa(row), kuitansi.Alasan); err != nil {
+			return nil, err
+		}
+		if err := setTeksAman(f, "Batal", "E"+strconv.Itoa(row), kuitansi.Sumber); err != nil {
 			return nil, err
 		}
 	}

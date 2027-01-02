@@ -115,6 +115,16 @@ BEGIN
     INSERT INTO nomor_kuitansi_ranap (facility_id, periode, terakhir) VALUES ('pkm-mantangai', '209901', 1);
     UPDATE tagihan_ranap SET status = 'LUNAS', metode = 'Tunai', nomor_kuitansi = 'KWR/MANTANGAI/2099/01/0001', dibayar_at = now(), versi = versi + 1
      WHERE rawat_id = 'R-PERAN1';
+    -- Penjaga dokumen yatim (00070) berjalan dengan hak rme_app: LUNAS tanpa KWR sah ditolak, dengan KWR sah lolos.
+    BEGIN
+        SET CONSTRAINTS tagihan_ranap_cek_dokumen IMMEDIATE;
+        RAISE EXCEPTION 'LUNAS tanpa dokumen KWR diterima rme_app';
+    EXCEPTION WHEN integrity_constraint_violation THEN NULL; END;
+    SET CONSTRAINTS tagihan_ranap_cek_dokumen DEFERRED;
+    INSERT INTO dokumen_terbit (kode, jenis, nomor, facility_id, judul, faskes, terbit_at, sidik_sah)
+    VALUES ('PERANKWRPERANKWRPERANK', 'KWR', 'KWR/MANTANGAI/2099/01/0001', 'pkm-mantangai', 'Kuitansi Retribusi Rawat Inap', 'Puskesmas Mantangai', now(), true);
+    SET CONSTRAINTS tagihan_ranap_cek_dokumen IMMEDIATE;
+    SET CONSTRAINTS tagihan_ranap_cek_dokumen DEFERRED;
     BEGIN
         UPDATE tagihan_ranap SET total = 1, items = '[]', versi = versi + 1 WHERE rawat_id = 'R-PERAN1';
         RAISE EXCEPTION 'rme_app berhasil mengubah tagihan rawat inap yang sudah lunas';

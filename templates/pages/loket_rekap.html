@@ -23,6 +23,15 @@
   </table>
   <p><strong>Total penerimaan LUNAS: <span class="mono">{{rupiah .Rekap.TotalLunas}}</span></strong></p>
 </section>
+<section class="card" aria-labelledby="h-sumber">
+  <h2 id="h-sumber">Penerimaan per sumber</h2>
+  <table class="lk-tbl">
+    <thead><tr><th>Sumber</th><th class="r">Jumlah kuitansi</th><th class="r">Total rupiah</th></tr></thead>
+    <tbody>{{range .Rekap.PerSumber}}<tr><td>{{.Nama}}</td><td class="r mono">{{.Jumlah}}</td><td class="r mono">{{rupiah .Total}}</td></tr>{{end}}</tbody>
+    <tfoot><tr><th>Total kas</th><th></th><th class="r mono">{{rupiah .Rekap.TotalLunas}}</th></tr></tfoot>
+  </table>
+  {{if .Rekap.JKNAda}}<p class="muted small">Informasi, bukan kas: {{.Rekap.JKNRanap}} tagihan rawat inap ditanggung JKN (menurut tanggal tagihan dibuka, saat pasien dipulangkan) tidak dipungut dari pasien dan tidak masuk total mana pun.</p>{{end}}
+</section>
 <section class="card" aria-labelledby="h-metode">
   <h2 id="h-metode">Total penerimaan per metode</h2>
   <table class="lk-tbl">
@@ -56,8 +65,8 @@
   <h2 id="h-kuitansi">Kuitansi</h2>
   {{if .Rekap.Kuitansi}}
   <table class="lk-tbl">
-    <thead><tr><th>Nomor kuitansi</th><th>Jam</th><th class="r">Total rupiah</th></tr></thead>
-    <tbody>{{range .Rekap.Kuitansi}}<tr><td class="mono">{{.Nomor}}</td><td class="mono">{{.Jam}} WIB</td><td class="r mono">{{rupiah .Total}}</td></tr>{{end}}</tbody>
+    <thead><tr><th>Nomor kuitansi</th><th>Sumber</th><th>Jam</th><th class="r">Total rupiah</th></tr></thead>
+    <tbody>{{range .Rekap.Kuitansi}}<tr><td class="mono">{{.Nomor}}</td><td>{{.Sumber}}</td><td class="mono">{{.Jam}} WIB</td><td class="r mono">{{rupiah .Total}}</td></tr>{{end}}</tbody>
   </table>
   {{else}}<div class="empty">{{icon "receipt"}}<p>Belum ada kuitansi pada tanggal ini.</p></div>{{end}}
 </section>
@@ -65,8 +74,8 @@
   <h2 id="h-kuitansi-batal">Kuitansi dibatalkan</h2>
   {{if .Rekap.Batal}}
   <table class="lk-tbl">
-    <thead><tr><th>Nomor kuitansi</th><th>Jam</th><th class="r">Total rupiah</th><th>Alasan</th></tr></thead>
-    <tbody>{{range .Rekap.Batal}}<tr><td class="mono">{{.Nomor}}</td><td class="mono">{{.Jam}} WIB</td><td class="r mono">{{rupiah .Total}}</td><td>{{.Alasan}}</td></tr>{{end}}</tbody>
+    <thead><tr><th>Nomor kuitansi</th><th>Sumber</th><th>Jam</th><th class="r">Total rupiah</th><th>Alasan</th></tr></thead>
+    <tbody>{{range .Rekap.Batal}}<tr><td class="mono">{{.Nomor}}</td><td>{{.Sumber}}</td><td class="mono">{{.Jam}} WIB</td><td class="r mono">{{rupiah .Total}}</td><td>{{.Alasan}}</td></tr>{{end}}</tbody>
   </table>
   {{else}}<div class="empty">{{icon "receipt"}}<p>Tidak ada kuitansi yang dibatalkan pada tanggal ini.</p></div>{{end}}
 </section>
