@@ -90,7 +90,15 @@ SELECT h.permintaan_id, t.kfa_kode, sum(t.jumlah)::bigint AS jumlah
 
 -- name: BarisTidakLayakUnit :many
 -- Obat retur yang diterima tetapi tidak layak (RUSAK, TERBUKA, KEDALUWARSA): bahan daftar pemusnahan (berita acara di luar 2b).
+-- Berhalaman menurut retur (terbaru dulu): kirim sebelum_id 0 untuk halaman pertama, lalu ID retur terkecil halaman sebelumnya.
+-- Satu retur tidak pernah terpotong di tengah halaman.
+WITH terpilih AS (
+    SELECT DISTINCT h.id FROM retur_obat_ranap h JOIN retur_obat_ranap_terima t ON t.retur_id = h.id
+     WHERE h.facility_id = @facility_id AND h.status = 'DITERIMA' AND t.kondisi <> 'LAYAK'
+       AND (@sebelum_id::bigint = 0 OR h.id < @sebelum_id::bigint)
+     ORDER BY h.id DESC LIMIT @batas::int
+)
 SELECT h.id AS retur_id, h.rawat_id, h.permintaan_id, h.diputus_at, t.kfa_kode, t.batch, t.ed, t.jumlah, t.kondisi
   FROM retur_obat_ranap h JOIN retur_obat_ranap_terima t ON t.retur_id = h.id
- WHERE h.facility_id = @facility_id AND h.status = 'DITERIMA' AND t.kondisi <> 'LAYAK'
- ORDER BY h.diputus_at DESC, h.id DESC, t.id LIMIT 500;
+ WHERE h.id IN (SELECT id FROM terpilih) AND t.kondisi <> 'LAYAK'
+ ORDER BY h.id DESC, t.id;

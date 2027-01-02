@@ -270,7 +270,7 @@ func TestPostgresReturAlurLengkap(t *testing.T) {
 	if err != nil || len(layak) != 1 || layak[0].PermintaanID != "O1" || layak[0].KFA != kfa || layak[0].Jumlah != 5 {
 		t.Errorf("ReturLayakRawat = %+v, %v; want 5 layak", layak, err)
 	}
-	tl, err := l.s.ReturTidakLayak(l.ctx, l.unit)
+	tl, err := l.s.ReturTidakLayak(l.ctx, l.unit, 0, 50)
 	if err != nil || len(tl) != 2 {
 		t.Fatalf("ReturTidakLayak = %+v, %v; want 2 baris", tl, err)
 	}
@@ -744,7 +744,7 @@ func TestPostgresReturKedaluwarsaWIB(t *testing.T) {
 	if layak, _ := l.s.ReturLayakRawat(l.ctx, l.unit, rid); len(layak) != 1 || layak[0].Jumlah != 5 {
 		t.Errorf("yang kedaluwarsa tidak boleh terhitung layak: %+v", layak)
 	}
-	if tl, _ := l.s.ReturTidakLayak(l.ctx, l.unit); len(tl) != 1 || tl[0].Kondisi != apotek.KondisiKedaluwarsa || tl[0].Jumlah != 3 {
+	if tl, _ := l.s.ReturTidakLayak(l.ctx, l.unit, 0, 50); len(tl) != 1 || tl[0].Kondisi != apotek.KondisiKedaluwarsa || tl[0].Jumlah != 3 {
 		t.Errorf("daftar tidak layak = %+v, want 3 KEDALUWARSA", tl)
 	}
 }
@@ -952,5 +952,174 @@ func TestPostgresReturTanpaSumberRawat(t *testing.T) {
 	l.s.SetRawat(nil)
 	if _, err := l.ajukan("R-1", "92001267", 1); !errors.Is(err, apotek.ErrReturRawatTidak) {
 		t.Errorf("tanpa sumber rawat = %v, want ErrReturRawatTidak", err)
+	}
+}
+
+// TestPostgresReturTidakLayakBerhalaman: daftar pemusnahan berhalaman menurut retur (terbaru dulu), satu retur tidak pernah
+// terpotong, dan tidak ada entri yang hilang diam-diam.
+func TestPostgresReturTidakLayakBerhalaman(t *testing.T) {
+	l := siapRetur(t)
+	const kfa = "92001267"
+	a := l.batch(kfa, "Paracetamol 500 mg", "PG1", time.Now().AddDate(1, 0, 0), 30)
+	rid := l.rawatSerah(resepUji(kfa, "Paracetamol 500 mg", 10))
+	var ids []int64
+	for range 5 {
+		r := l.mustAjukan(rid, kfa, 2)
+		if _, err := l.s.TerimaRetur(l.ctx, r.ID, []apotek.IsianTerima{{StokID: a, Jumlah: 1, Kondisi: apotek.KondisiRusak}, {StokID: a, Jumlah: 1, Kondisi: apotek.KondisiTerbuka}}, "", "Apt", l.apt); err != nil {
+			t.Fatal(err)
+		}
+		ids = append([]int64{r.ID}, ids...) // terbaru dulu
+	}
+	var semua []int64
+	sebelum := int64(0)
+	for halaman := 0; halaman < 10; halaman++ {
+		rows, err := l.s.ReturTidakLayak(l.ctx, l.unit, sebelum, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) == 0 {
+			break
+		}
+		per := map[int64]int{}
+		for _, x := range rows {
+			per[x.ReturID]++
+			if sebelum == 0 || x.ReturID < sebelum {
+				sebelum = x.ReturID
+			}
+		}
+		if len(per) > 2 {
+			t.Errorf("halaman %d memuat %d retur, batas 2", halaman, len(per))
+		}
+		for id, n := range per {
+			if n != 2 {
+				t.Errorf("retur %d terpotong: %d dari 2 baris", id, n)
+			}
+			semua = append(semua, id)
+		}
+	}
+	if len(semua) != len(ids) {
+		t.Fatalf("seluruh halaman memuat %d retur, want %d", len(semua), len(ids))
+	}
+	seen := map[int64]bool{}
+	for _, id := range semua {
+		if seen[id] {
+			t.Errorf("retur %d muncul dua kali", id)
+		}
+		seen[id] = true
+	}
+	for _, id := range ids {
+		if !seen[id] {
+			t.Errorf("retur %d hilang dari daftar", id)
+		}
+	}
+}
+
+// TestPostgresReturTerimaVsSerahkanTanpaKebuntuan: penerimaan retur (mengunci batch menurut ED lalu ID) dan penyerahan obat dua
+// jenis dengan urutan resep berlawanan tidak pernah saling mengunci dalam lingkaran. Batch obat pertama berID lebih kecil tetapi
+// ED lebih jauh, jadi urutan baris resep dan urutan ED berlawanan.
+func TestPostgresReturTerimaVsSerahkanTanpaKebuntuan(t *testing.T) {
+	l := siapRetur(t)
+	const k1, k2 = "92001267", "92001268"
+	b1 := l.batch(k1, "Obat Satu", "KU1", time.Now().AddDate(0, 0, 300), 2000) // ID lebih kecil, ED jauh
+	b2 := l.batch(k2, "Obat Dua", "KU2", time.Now().AddDate(0, 0, 50), 2000)   // ID lebih besar, ED dekat
+	if b1 >= b2 {
+		t.Fatalf("butuh ID batch 1 < ID batch 2, dapat %d dan %d", b1, b2)
+	}
+	const putaran = 150
+	rid := l.rawatSerah(resepUji(k1, "Obat Satu", 200), resepUji(k2, "Obat Dua", 200))
+	isian := apotek.IsianRetur{RawatID: rid, PermintaanID: "O1", AlasanKode: "DOSIS_BERUBAH", Alasan: "Dosis diganti dokter",
+		Baris: []apotek.IsianBarisRetur{{KFA: k1, Jumlah: 1}, {KFA: k2, Jumlah: 1}}}
+	gagal := 0
+	for i := range putaran {
+		r, err := l.s.AjukanRetur(l.ctx, isian, "Ns. Pengaju", l.perawat)
+		if err != nil {
+			t.Fatalf("putaran %d: ajukan: %v", i, err)
+		}
+		vid := fmt.Sprintf("R-SERENTAK%d/O1", i)
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		var errT, errS error
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, errT = l.s.TerimaRetur(l.ctx, r.ID, []apotek.IsianTerima{{StokID: b1, Jumlah: 1, Kondisi: apotek.KondisiLayak}, {StokID: b2, Jumlah: 1, Kondisi: apotek.KondisiLayak}}, "", "Apt", l.apt)
+		}()
+		go func() {
+			defer wg.Done()
+			<-start
+			_, errS = l.s.Serahkan(l.ctx, apotek.Permintaan{Unit: l.unit, VID: vid, VisitedAt: time.Now(),
+				Resep:  []rajal.Resep{resepUji(k1, "Obat Satu", 1), resepUji(k2, "Obat Dua", 1)}, // urutan baris: batch 1 lalu batch 2
+				Telaah: []string{"administratif", "farmasetik", "klinis"}, Penerima: "Ns", Nama: "Apt", Peran: apotek.PeranApotek}, l.apt2)
+		}()
+		close(start)
+		wg.Wait()
+		if errT != nil || errS != nil {
+			gagal++
+			t.Errorf("putaran %d: terima retur: %v; serahkan: %v", i, errT, errS)
+			if gagal > 3 {
+				t.Fatal("terlalu banyak kegagalan")
+			}
+		}
+	}
+	if n := l.jumlahMutasi(apotek.JenisMasukRetur); n != 2*putaran {
+		t.Errorf("mutasi MASUK_RETUR = %d, want %d", n, 2*putaran)
+	}
+}
+
+// TestPostgresReturSQLMentahBersamaan: penulis yang melewati aplikasi (tanpa kunci aplikasi) tetap tidak dapat melampaui jumlah
+// yang diserahkan karena constraint trigger deferred mengunci penyerahan saat COMMIT dan memeriksa data yang sudah dikomit.
+func TestPostgresReturSQLMentahBersamaan(t *testing.T) {
+	l := siapRetur(t)
+	const kfa = "92001267"
+	l.batch(kfa, "Paracetamol 500 mg", "MB1", time.Now().AddDate(1, 0, 0), 30)
+	rid := l.rawatSerah(resepUji(kfa, "Paracetamol 500 mg", 10))
+	kunci := ranap.KunciSerah(rid, "O1")
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	ok, melebihi := 0, 0
+	start := make(chan struct{})
+	for i := range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			tx, err := l.pool.Begin(l.ctx)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			defer func() { _ = tx.Rollback(l.ctx) }()
+			var id int64
+			if err := tx.QueryRow(l.ctx, `INSERT INTO retur_obat_ranap (facility_id, rawat_id, permintaan_id, kunci_serah, alasan_kode, alasan, diajukan_oleh_id, diajukan_oleh, diajukan_peran)
+				VALUES ($1, $2, 'O1', $3, 'LAINNYA', 'uji mentah', $4, 'Prw', 'perawat') RETURNING id`, l.unit, rid, kunci, fmt.Sprintf("u-mentah-%d", i)).Scan(&id); err != nil {
+				t.Error(err)
+				return
+			}
+			if _, err := tx.Exec(l.ctx, `INSERT INTO retur_obat_ranap_baris (retur_id, kfa_kode, nama, jumlah) VALUES ($1, $2, 'Paracetamol', 3)`, id, kfa); err != nil {
+				t.Error(err)
+				return
+			}
+			err = tx.Commit(l.ctx)
+			mu.Lock()
+			defer mu.Unlock()
+			switch pe := galatPG(err); {
+			case err == nil:
+				ok++
+			case pe != nil && pe.ConstraintName == "retur_obat_ranap_melebihi_serah":
+				melebihi++
+			default:
+				t.Errorf("commit: %v", err)
+			}
+		}()
+	}
+	close(start)
+	wg.Wait()
+	var total int
+	if err := l.pool.QueryRow(l.ctx, `SELECT coalesce(sum(b.jumlah), 0) FROM retur_obat_ranap h JOIN retur_obat_ranap_baris b ON b.retur_id = h.id WHERE h.kunci_serah = $1`, kunci).Scan(&total); err != nil {
+		t.Fatal(err)
+	}
+	if ok != 3 || total != 9 || melebihi != 5 {
+		t.Errorf("8 commit mentah serentak x3 dari 10: berhasil %d (want 3), melebihi %d (want 5), total tersimpan %d (want 9)", ok, melebihi, total)
 	}
 }

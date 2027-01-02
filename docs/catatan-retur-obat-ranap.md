@@ -28,7 +28,10 @@ dan tanpa DELETE/TRUNCATE (`tolak_hapus`); `rme_app` hanya `SELECT`/`INSERT` pad
 - `retur_obat_ranap_baris`: obat yang diajukan. `retur_obat_ranap_terima`: hasil fisik per batch asal dan kondisi; kode KFA, batch,
   dan ED diisi trigger dari `stok_obat`, bukan dari aplikasi.
 - `retur_obat_ranap_kunci`: satu baris per penyerahan yang dikunci (upsert) oleh pengajuan, penerimaan, penolakan, dan
-  pembatalan. Urutan kunci di semua jalur: kunci penyerahan, baris retur, lalu baris stok (ED lalu ID, sama dengan FEFO).
+  pembatalan. Urutan kunci di semua jalur: kunci penyerahan, baris retur, lalu baris stok menurut ED lalu ID. `Postgres.Serahkan`
+  kini juga mengunci semua batch alokasinya dengan urutan baku itu (`KunciBatchStok`) sebelum memotong, bukan menurut urutan baris
+  resep; tanpa itu penerimaan retur dan penyerahan resep dua obat dapat saling menunggu (kebuntuan, teruji). Kebuntuan yang
+  tetap terjadi dipetakan ke `ErrStokBerubah` (aman diulang).
 - `mutasi_stok.jenis` bertambah `MASUK_RETUR` (selalu positif dan selalu menunjuk penyerahan asal).
 
 ## Batas jumlah
@@ -47,7 +50,8 @@ pelanggaran lewat SQL mentah. Penerimaan sebagian melepas sisa jatah.
 - **Kedaluwarsa** dinilai database dengan tanggal WIB (`retur_obat_ranap_kedaluwarsa`): batch yang ED-nya sudah lewat membuat
   penilaian `LAYAK` menjadi `KEDALUWARSA` (penilaian apoteker tetap tersimpan di `kondisi_input`). ED hari ini belum kedaluwarsa.
 - `RUSAK`, `TERBUKA`, dan `KEDALUWARSA` tidak menyentuh `stok_obat`; hanya tercatat (`ReturTidakLayak`) sebagai bahan daftar
-  pemusnahan. Berita acara pemusnahan di luar 2b.
+  pemusnahan. Berita acara pemusnahan di luar 2b. Daftar berhalaman menurut retur (`ReturTidakLayak(unit, sebelumID, batas)`,
+  terbaru dulu, satu retur tidak terpotong), jadi tidak ada entri yang hilang diam-diam; belum ada penanda "sudah dimusnahkan".
 
 ## LPLPO
 Retur layak mengurangi **pemakaian bersih**, bukan penerimaan:
@@ -76,3 +80,8 @@ pengembalian uang di luar aplikasi.
   memeriksanya.
 - Uji psql `db/tests` tidak memuat skenario retur; database diuji lewat uji Go terhadap PostgreSQL nyata
   (`retur_postgres_test.go`) dan hak peran di `db/tests-peran/peran_app.sql`.
+- Turun migrasi: `00071 Down` menghapus tabel retur; mutasi `MASUK_RETUR` tetap ada di `mutasi_stok` yang append-only, sehingga
+  turun lebih jauh sampai 00027 (yang memasang ulang CHECK jenis lama dengan validasi penuh) gagal pada database yang pernah
+  dipakai retur. Tidak ada rollback ke versi lama yang direncanakan; bila perlu, buang baris itu lebih dulu dengan trigger
+  `mutasi_stok_tetap` dimatikan oleh pemilik (uji melakukannya).
+- Nama pelaku (nama tampilan) diberikan pemanggil terpisah dari `audit.Pelaku`; handler 2b-3 wajib mengisinya dari sesi server.

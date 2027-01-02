@@ -16,6 +16,11 @@ UPDATE stok_obat SET jumlah = jumlah - @jumlah, updated_at = now()
  WHERE id = @id AND facility_id = @facility_id AND lokasi = @lokasi AND jumlah >= @jumlah
 RETURNING jumlah;
 
+-- name: KunciBatchStok :many
+-- Mengunci beberapa batch satu lokasi menurut urutan baku ED lalu ID sebelum dipotong. Semua jalur yang mengunci lebih dari satu
+-- batch (penyerahan, penerimaan retur) memakai urutan ini, sehingga dua transaksi tidak saling menunggu dalam lingkaran.
+SELECT id FROM stok_obat WHERE id = ANY(@ids::bigint[]) AND facility_id = @facility_id AND lokasi = @lokasi ORDER BY ed, id FOR UPDATE;
+
 -- name: CatatMutasiStok :exec
 INSERT INTO mutasi_stok (stok_id, facility_id, encounter_id, jumlah, jenis, oleh, keterangan)
 VALUES (@stok_id, @facility_id, @encounter_id, @jumlah, @jenis, @oleh, @keterangan);

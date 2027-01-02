@@ -164,6 +164,38 @@ func (q *Queries) EditCepatStokObat(ctx context.Context, arg EditCepatStokObatPa
 	return id, err
 }
 
+const kunciBatchStok = `-- name: KunciBatchStok :many
+SELECT id FROM stok_obat WHERE id = ANY($1::bigint[]) AND facility_id = $2 AND lokasi = $3 ORDER BY ed, id FOR UPDATE
+`
+
+type KunciBatchStokParams struct {
+	Ids        []int64
+	FacilityID string
+	Lokasi     string
+}
+
+// Mengunci beberapa batch satu lokasi menurut urutan baku ED lalu ID sebelum dipotong. Semua jalur yang mengunci lebih dari satu
+// batch (penyerahan, penerimaan retur) memakai urutan ini, sehingga dua transaksi tidak saling menunggu dalam lingkaran.
+func (q *Queries) KunciBatchStok(ctx context.Context, arg KunciBatchStokParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, kunciBatchStok, arg.Ids, arg.FacilityID, arg.Lokasi)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const kurangiStokObat = `-- name: KurangiStokObat :one
 UPDATE stok_obat SET jumlah = jumlah - $1, updated_at = now()
  WHERE id = $2 AND facility_id = $3 AND lokasi = $4 AND jumlah >= $1

@@ -205,7 +205,7 @@ type PenyimpanRetur interface {
 	ReturRawat(ctx context.Context, unit, rawatID string) ([]ReturObat, error)
 	JatahRetur(ctx context.Context, unit, kunciSerah string) ([]JatahObat, error)
 	ReturLayakRawat(ctx context.Context, unit, rawatID string) ([]ReturLayak, error)
-	ReturTidakLayak(ctx context.Context, unit string) ([]ReturTidakLayak, error)
+	ReturTidakLayak(ctx context.Context, unit string, sebelumID int64, batas int) ([]ReturTidakLayak, error)
 }
 
 // SumberRawat memberi catatan rawat inap untuk memeriksa pengajuan (dipenuhi *ranap.Store).
@@ -523,13 +523,18 @@ func (s *Store) ReturLayakRawat(ctx context.Context, unit, rawatID string) ([]Re
 	return r, nil
 }
 
-// ReturTidakLayak mengembalikan obat retur yang diterima tetapi tidak layak (bahan daftar pemusnahan).
-func (s *Store) ReturTidakLayak(ctx context.Context, unit string) ([]ReturTidakLayak, error) {
+// MaksHalamanTidakLayak adalah jumlah retur terbanyak dalam satu halaman daftar tidak layak.
+const MaksHalamanTidakLayak = 200
+
+// ReturTidakLayak mengembalikan satu halaman obat retur yang diterima tetapi tidak layak (bahan daftar pemusnahan), per retur
+// dengan yang terbaru lebih dulu. Halaman pertama: sebelumID 0. Halaman berikutnya: ID retur terkecil pada halaman sebelumnya
+// (ReturTidakLayak.ReturID). Satu retur tidak pernah terpotong di tengah halaman; batas dijepit ke 1 sampai MaksHalamanTidakLayak.
+func (s *Store) ReturTidakLayak(ctx context.Context, unit string, sebelumID int64, batas int) ([]ReturTidakLayak, error) {
 	pg, err := s.returPenyimpan()
 	if err != nil {
 		return nil, err
 	}
-	r, err := pg.ReturTidakLayak(ctx, unit)
+	r, err := pg.ReturTidakLayak(ctx, unit, sebelumID, batas)
 	if err != nil {
 		return nil, fmt.Errorf("baca retur tidak layak: %w", err)
 	}

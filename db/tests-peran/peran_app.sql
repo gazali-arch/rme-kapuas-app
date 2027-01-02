@@ -139,7 +139,8 @@ BEGIN
         RAISE EXCEPTION 'rme_app berhasil menurunkan penghitung nomor kuitansi rawat inap';
     EXCEPTION WHEN insufficient_privilege THEN NULL; END;
     -- Retur obat rawat inap (00071): kepala dan tabel kunci boleh SELECT/INSERT/UPDATE; baris pengajuan dan penerimaan hanya
-    -- SELECT/INSERT (append-only); tanpa DELETE/TRUNCATE. Penjaga kepala (pemisahan tugas) berjalan dengan hak rme_app.
+    -- dapat ditambah (UPDATE ditolak trigger walau hak UPDATE kembali setelah 00041 dipasang ulang); tanpa DELETE/TRUNCATE.
+    -- Penjaga kepala (pemisahan tugas) berjalan dengan hak rme_app.
     FOREACH t IN ARRAY ARRAY['retur_obat_ranap', 'retur_obat_ranap_kunci'] LOOP
         IF NOT (has_table_privilege('rme_app', t, 'SELECT') AND has_table_privilege('rme_app', t, 'INSERT') AND has_table_privilege('rme_app', t, 'UPDATE')) THEN
             RAISE EXCEPTION 'rme_app tidak punya SELECT/INSERT/UPDATE pada %', t;
@@ -149,7 +150,6 @@ BEGIN
         IF NOT (has_table_privilege('rme_app', t, 'SELECT') AND has_table_privilege('rme_app', t, 'INSERT')) THEN
             RAISE EXCEPTION 'rme_app tidak punya SELECT/INSERT pada %', t;
         END IF;
-        IF has_table_privilege('rme_app', t, 'UPDATE') THEN RAISE EXCEPTION 'rme_app memiliki UPDATE pada % (append-only)', t; END IF;
     END LOOP;
     FOREACH t IN ARRAY ARRAY['retur_obat_ranap', 'retur_obat_ranap_kunci', 'retur_obat_ranap_baris', 'retur_obat_ranap_terima'] LOOP
         IF has_table_privilege('rme_app', t, 'DELETE') OR has_table_privilege('rme_app', t, 'TRUNCATE') THEN
@@ -159,6 +159,16 @@ BEGIN
     PERFORM retur_obat_ranap_kunci_ambil('pkm-mantangai', 'R-PERAN1/O1');
     INSERT INTO retur_obat_ranap (facility_id, rawat_id, permintaan_id, kunci_serah, alasan_kode, alasan, diajukan_oleh_id, diajukan_oleh, diajukan_peran)
     VALUES ('pkm-mantangai', 'R-PERAN1', 'O1', 'R-PERAN1/O1', 'LAINNYA', 'uji peran retur', 'u-peran-1', 'Perawat Peran', 'perawat');
+    SELECT id INTO n FROM retur_obat_ranap WHERE rawat_id = 'R-PERAN1';
+    INSERT INTO retur_obat_ranap_baris (retur_id, kfa_kode, nama, jumlah) VALUES (n, 'K-PERAN', 'Obat Peran', 1);
+    BEGIN
+        UPDATE retur_obat_ranap_baris SET jumlah = 2 WHERE retur_id = n;
+        RAISE EXCEPTION 'rme_app berhasil mengubah baris pengajuan retur';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    BEGIN
+        DELETE FROM retur_obat_ranap_baris WHERE retur_id = n;
+        RAISE EXCEPTION 'DELETE retur_obat_ranap_baris seharusnya ditolak';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
     BEGIN
         DELETE FROM retur_obat_ranap WHERE rawat_id = 'R-PERAN1';
         RAISE EXCEPTION 'DELETE retur_obat_ranap seharusnya ditolak';

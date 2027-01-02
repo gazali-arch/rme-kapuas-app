@@ -35,11 +35,7 @@ func petaGalatRetur(err error) error {
 	case "retur_obat_ranap_batal_pengaju":
 		return ErrReturBatalPengaju
 	}
-	switch pgErr.Code {
-	case "40P01", "40001": // kebuntuan atau gagal serialisasi: aman diulang
-		return ErrStokBerubah
-	}
-	return err
+	return galatKebuntuan(err)
 }
 
 func returDariBaris(r kueri.ReturObatRanap) ReturObat {
@@ -422,9 +418,10 @@ func (pg *Postgres) ReturLayakRawat(ctx context.Context, unit, rawatID string) (
 	return out, nil
 }
 
-// ReturTidakLayak membaca obat retur diterima yang tidak layak pakai.
-func (pg *Postgres) ReturTidakLayak(ctx context.Context, unit string) ([]ReturTidakLayak, error) {
-	rows, err := kueri.New(pg.Pool).BarisTidakLayakUnit(ctx, unit)
+// ReturTidakLayak membaca satu halaman obat retur diterima yang tidak layak pakai (per retur, terbaru dulu).
+func (pg *Postgres) ReturTidakLayak(ctx context.Context, unit string, sebelumID int64, batas int) ([]ReturTidakLayak, error) {
+	rows, err := kueri.New(pg.Pool).BarisTidakLayakUnit(ctx, kueri.BarisTidakLayakUnitParams{FacilityID: unit, SebelumID: sebelumID,
+		Batas: int32(min(max(batas, 1), MaksHalamanTidakLayak))}) // #nosec G115 -- dibatasi 1..MaksHalamanTidakLayak
 	if err != nil {
 		return nil, fmt.Errorf("baca retur tidak layak: %w", err)
 	}
