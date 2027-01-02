@@ -133,6 +133,8 @@ type Store struct {
 	lplpoPengajuan map[string]*PengajuanLPLPO // kunci: unit|YYYY-MM
 	sbbkDikoreksi  PemberitahuSBBKDikoreksi   // nil di mode tanpa database; lihat SetSBBKDikoreksi
 	simpan         Penyimpan
+	retur          PenyimpanRetur // nil tanpa database: retur obat rawat inap nonaktif (retur.go)
+	rawat          SumberRawat    // catatan rawat inap untuk pengajuan retur
 	nextID         int64
 	Now            func() time.Time
 	// Param adalah parameter LPLPO berversi (dimuat saat server mulai).
@@ -249,6 +251,7 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan, isiContoh bool)
 		s.lplpoPengajuan[kunciPengajuan(cp.Unit, cp.Bulan)] = &cp
 	}
 	s.stok, s.serah, s.simpan = map[string][]*Batch{}, map[string]Penyerahan{}, p
+	s.retur, _ = p.(PenyimpanRetur)
 	for i := range stok {
 		b := stok[i]
 		s.stok[b.Unit] = append(s.stok[b.Unit], &b)

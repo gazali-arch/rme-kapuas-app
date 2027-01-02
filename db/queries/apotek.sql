@@ -63,6 +63,7 @@ SELECT s.kfa_kode, min(s.nama)::text AS nama,
        coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < @akhir AND m.jenis = 'KELUAR_RESEP'), 0)::bigint AS keluar_resep,
        coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < @akhir AND m.jenis = 'KELUAR_ED'), 0)::bigint AS keluar_ed,
        coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < @akhir AND m.jenis = 'KOREKSI'), 0)::bigint AS koreksi,
+       coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < @akhir AND m.jenis = 'MASUK_RETUR'), 0)::bigint AS masuk_retur,
        coalesce(sum(m.jumlah) FILTER (WHERE m.waktu >= @akhir), 0)::bigint AS sesudah
   FROM mutasi_stok m JOIN stok_obat s ON s.id = m.stok_id
  WHERE m.facility_id = @facility_id AND m.waktu >= @awal
@@ -70,10 +71,15 @@ SELECT s.kfa_kode, min(s.nama)::text AS nama,
  ORDER BY s.kfa_kode;
 
 -- name: RekapPemakaianStok :many
-SELECT s.kfa_kode, min(s.nama)::text AS nama, coalesce(sum(-m.jumlah), 0)::bigint AS jumlah
+-- Pemakaian bersih: obat keluar untuk resep dikurangi obat layak yang kembali lewat retur rawat inap (MASUK_RETUR) pada rentang
+-- yang sama. Nilai bertanda dan tidak dipotong di 0, supaya jumlah dua rentang berurutan selalu sama dengan rentang gabungan
+-- (retur awal bulan atas penyerahan akhir bulan lalu dapat membuat satu bulan bernilai negatif).
+SELECT s.kfa_kode, min(s.nama)::text AS nama,
+       (coalesce(sum(-m.jumlah) FILTER (WHERE m.jenis = 'KELUAR_RESEP' AND m.jumlah < 0), 0)
+        - coalesce(sum(m.jumlah) FILTER (WHERE m.jenis = 'MASUK_RETUR' AND m.jumlah > 0), 0))::bigint AS jumlah
   FROM mutasi_stok m JOIN stok_obat s ON s.id = m.stok_id
  WHERE m.facility_id = @facility_id AND m.waktu >= @sejak AND m.waktu <= @sampai
-   AND m.jenis = 'KELUAR_RESEP' AND m.jumlah < 0
+   AND m.jenis IN ('KELUAR_RESEP', 'MASUK_RETUR')
  GROUP BY s.kfa_kode
  ORDER BY s.kfa_kode;
 

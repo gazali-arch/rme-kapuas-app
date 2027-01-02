@@ -406,6 +406,7 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 	}
 	inap := ranap.NewStore(periksa, mRanap)
 	apotekH.SetRanap(inap) // resep rawat inap: antrean dan penyerahan di Apotek
+	farmasi.SetRawat(inap) // retur obat rawat inap memeriksa rawat inap dan jendela pasca-pulang
 	inap.CekSerah = func(kunci string) bool { _, ok := farmasi.Penyerahan(kunci); return ok }
 	if pool != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

@@ -72,6 +72,7 @@ pembayaran ditolak dan Kasir memeriksa rincian baru.
   menulisnya. Pertimbangkan saat pembatalan lewat aplikasi dibuat di 2a-2.
 - Cast `(e->>'qty')::integer` pada rincian berisi nilai non-angka melempar galat cast, bukan `check_violation`. Aplikasi selalu
   menulis angka; perketat bila ada jalur tulis lain.
+- Retur obat (2b): rancangan dan keputusan ada di `docs/catatan-retur-obat-ranap.md`; 2b-1 hanya menyediakan `Store.ReturLayakRawat`, sinkron ke tagihan di 2b-2.
 - `ObatBersih` mencocokkan obat yang kurang menurut nama (`SerahObat.Kurang` hanya memuat nama). Retur obat (2b) sebaiknya
   membawa kode KFA atau indeks baris agar tidak ambigu antarsediaan bernama sama.
 - Cabang nomor kuitansi >= 10000 per bulan (trigger memakai `n_hitung::text` tanpa lapis nol) belum diuji di database.

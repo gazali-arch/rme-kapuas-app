@@ -277,12 +277,13 @@ func (pg *Postgres) RekapMutasi(ctx context.Context, unit string, awal, akhir ti
 	out := make([]RekapMutasi, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, RekapMutasi{KFA: r.KfaKode, Nama: r.Nama, Masuk: int(r.Masuk), KeluarResep: int(r.KeluarResep),
-			KeluarED: int(r.KeluarEd), Koreksi: int(r.Koreksi), Sesudah: int(r.Sesudah)})
+			KeluarED: int(r.KeluarEd), Koreksi: int(r.Koreksi), MasukRetur: int(r.MasukRetur), Sesudah: int(r.Sesudah)})
 	}
 	return out, nil
 }
 
-// RekapPemakaian menjumlahkan obat yang diserahkan untuk resep pada rentang waktu.
+// RekapPemakaian menjumlahkan pemakaian bersih pada rentang waktu: obat yang diserahkan untuk resep dikurangi obat layak yang
+// kembali lewat retur rawat inap. Nilai bertanda (tidak dipotong di 0).
 func (pg *Postgres) RekapPemakaian(ctx context.Context, unit string, sejak, sampai time.Time) ([]PemakaianObat, error) {
 	rows, err := kueri.New(pg.Pool).RekapPemakaianStok(ctx, kueri.RekapPemakaianStokParams{
 		FacilityID: unit, Sejak: sejak, Sampai: sampai,
