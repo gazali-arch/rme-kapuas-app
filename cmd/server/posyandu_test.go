@@ -9,10 +9,12 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/platform/auth"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -498,4 +500,219 @@ func TestRekapMingguanKader(t *testing.T) {
 	if code, _, _ := kader.get(t, "/rme/pustu/rekap-kader", nil); code != http.StatusForbidden {
 		t.Errorf("rekap kader untuk kader = %d, want 403", code)
 	}
+}
+
+// TestPosyanduOtorisasiLengkap memeriksa penolakan tamu (303 / 401 untuk X-Autosave), seluruh peran non-kader (403,
+// atau 303 ke /labkesda untuk GET labkesda1) pada seluruh rute /rme/posyandu*, serta otorisasi /rme/laporan/posyandu.
+func TestPosyanduOtorisasiLengkap(t *testing.T) {
+	srv := testServer(t)
+	rutePosyandu := []struct {
+		method, path string
+		form         url.Values
+	}{
+		{http.MethodGet, "/rme/posyandu", nil},
+		{http.MethodGet, "/rme/posyandu/catat/BALITA/P-0011", nil},
+		{http.MethodPost, "/rme/posyandu/catat/BALITA/P-0011", url.Values{"bb": {"10"}}},
+		{http.MethodGet, "/rme/posyandu/hasil/PSY-TIDAK-ADA", nil},
+		{http.MethodGet, "/rme/posyandu/baru", nil},
+		{http.MethodPost, "/rme/posyandu/baru", url.Values{"nama": {"Uji"}}},
+		{http.MethodGet, "/rme/posyandu/cadangan.json", nil},
+		{http.MethodGet, "/rme/posyandu/kunjungan", nil},
+		{http.MethodPost, "/rme/posyandu/kunjungan/P-0011", url.Values{"kode": {"KR-RUJUK"}}},
+		{http.MethodGet, "/rme/posyandu/rekap-mingguan", nil},
+		{http.MethodPost, "/rme/posyandu/rekap-mingguan", url.Values{"minggu": {"2026-12-14"}}},
+		{http.MethodGet, "/rme/posyandu/impor", nil},
+		{http.MethodGet, "/rme/posyandu/impor/templat/BALITA.xlsx", nil},
+		{http.MethodPost, "/rme/posyandu/impor", nil},
+		{http.MethodPost, "/rme/posyandu/impor/simpan", url.Values{"token": {"abc"}}},
+		{http.MethodGet, "/rme/posyandu/luring", nil},
+		{http.MethodGet, "/rme/posyandu/luring/data.json", nil},
+		{http.MethodPost, "/rme/posyandu/sinkron", url.Values{"catatan": {"[]"}}},
+		{http.MethodGet, "/rme/posyandu/sw.js", nil},
+	}
+
+	// Tamu belum masuk -> 303 ke /login/rme?next=... (dan 401 bila X-Autosave: 1).
+	anon := tamu(t, srv)
+	for _, rt := range append(rutePosyandu, struct {
+		method, path string
+		form         url.Values
+	}{http.MethodGet, "/rme/laporan/posyandu", nil}) {
+		code, _, h := anon.do(t, anon.tahan, rt.method, rt.path, rt.form, nil)
+		loc := h.Get("Location")
+		if code != http.StatusSeeOther || !strings.HasPrefix(loc, "/login/rme?next=") {
+			t.Errorf("tamu %s %s = %d loc=%q, want 303 ke /login/rme", rt.method, rt.path, code, loc)
+		}
+	}
+	if code, _ := kirimLuring(t, anon, `{"catatan":[]}`); code != http.StatusUnauthorized {
+		t.Errorf("tamu sinkron X-Autosave = %d, want 401", code)
+	}
+
+	// Seluruh peran non-kader -> 403 pada seluruh rute /rme/posyandu* (labkesda1 GET diarahkan 303 ke /labkesda).
+	nonKader := []string{
+		"loket1", "dokter1", "perawat1", "bidan1", "apoteker1", "lab1", "kapus1", "admin1",
+		"dinkes1", "admindinkes1", "dinkes0", "gfk1", "labkesda1", "pustu1",
+	}
+	for _, user := range nonKader {
+		k := masuk(t, srv, user)
+		for _, rt := range rutePosyandu {
+			code, _, h := k.do(t, k.tahan, rt.method, rt.path, rt.form, nil)
+			if user == "labkesda1" && rt.method == http.MethodGet {
+				if code != http.StatusSeeOther || h.Get("Location") != "/labkesda" {
+					t.Errorf("%s %s %s = %d loc=%q, want 303 ke /labkesda", user, rt.method, rt.path, code, h.Get("Location"))
+				}
+				continue
+			}
+			if code != http.StatusForbidden {
+				t.Errorf("%s %s %s = %d, want 403", user, rt.method, rt.path, code)
+			}
+		}
+	}
+
+	// /rme/laporan/posyandu: 200 untuk kapus1/admin1/dinkes1; 403 untuk peran lain (labkesda1 -> 303 ke /labkesda).
+	for _, user := range []string{"kapus1", "admin1", "dinkes1"} {
+		k := masuk(t, srv, user)
+		if code, _, _ := k.getTahan(t, "/rme/laporan/posyandu"); code != http.StatusOK {
+			t.Errorf("%s GET /rme/laporan/posyandu = %d, want 200", user, code)
+		}
+	}
+	for _, user := range []string{"kader1", "pustu1", "loket1", "dokter1", "perawat1", "apoteker1", "lab1", "gfk1", "dinkes0"} {
+		k := masuk(t, srv, user)
+		if code, _, _ := k.getTahan(t, "/rme/laporan/posyandu"); code != http.StatusForbidden {
+			t.Errorf("%s GET /rme/laporan/posyandu = %d, want 403", user, code)
+		}
+	}
+	if code, _, h := masuk(t, srv, "labkesda1").getTahan(t, "/rme/laporan/posyandu"); code != http.StatusSeeOther || h.Get("Location") != "/labkesda" {
+		t.Errorf("labkesda1 GET /rme/laporan/posyandu = %d loc=%q, want 303 ke /labkesda", code, h.Get("Location"))
+	}
+}
+
+// TestPosyanduIsolasiCookieUnitDanSesi memastikan manipulasi cookie rme-unit diabaikan untuk kader1, pendaftaran
+// sasaran baru ke desa unit lain ditolak, dan sinkronisasi pasien luar unit ditolak.
+func TestPosyanduIsolasiCookieUnitDanSesi(t *testing.T) {
+	srv := testServer(t)
+	k := tamu(t, srv)
+	masukKader(t, k)
+
+	u, err := url.Parse(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	k.ikuti.Jar.SetCookies(u, []*http.Cookie{{Name: auth.CookieUnit, Value: "pkm-palingkau", Path: "/"}})
+	code, page, _ := k.get(t, "/rme/posyandu", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Posyandu Anggrek") || !strings.Contains(page, "Desa Pulau Kaladan") {
+		t.Fatalf("beranda dengan cookie unit lain = %d, harus tetap Posyandu Anggrek / Pulau Kaladan", code)
+	}
+
+	// Sasaran baru dengan desa unit lain (Manusup) -> 422.
+	luar := url.Values{
+		"nama": {"Sasaran Luar Unit"}, "jk": {"L"}, "tempat_lahir": {"Kapuas"},
+		"tgl_lahir": {"2025-06-01"}, "alamat": {"RT 01"}, "desa": {"Manusup"}, "nama_ibu": {"Ibu Luar"},
+	}
+	if code, _ := k.post(t, "/rme/posyandu/baru", luar, nil); code != http.StatusUnprocessableEntity {
+		t.Errorf("baru dengan desa unit lain = %d, want 422", code)
+	}
+
+	// Buat pasien milik desa unit lain lewat loket1 Palingkau/Lamunti lalu coba sinkron sebagai kader1.
+	waktu := time.Now().UTC().Add(-time.Hour).Format(time.RFC3339)
+	isi := `{"catatan":[{"id":"91000000-0000-4000-8000-000000000001","pasien":"P-TIDAK-DI-UNIT","kelompok":"BALITA","waktu":"` + waktu + `","isian":{"bb":"10,0"}}]}`
+	code, body := kirimLuring(t, k, isi)
+	var j jawabSinkron
+	if err := json.Unmarshal([]byte(body), &j); err != nil || code != http.StatusOK || len(j.Hasil) != 1 || j.Hasil[0].Status != "ditolak" {
+		t.Errorf("sinkron pasien luar unit = %d %s, want ditolak", code, body)
+	}
+}
+
+// TestPosyanduKonkurensiHTTP memeriksa idempotensi sinkronisasi luring paralel serta akses baca paralel rute Posyandu.
+func TestPosyanduKonkurensiHTTP(t *testing.T) {
+	srv := testServer(t)
+	k := tamu(t, srv)
+	masukKader(t, k)
+	kp := masuk(t, srv, "kapus1")
+
+	raw, err := json.Marshal(map[string]any{"catatan": []map[string]any{{
+		"id": "92000000-0000-4000-8000-000000000001", "pasien": "P-0011", "kelompok": "BALITA",
+		"waktu": time.Now().UTC().Add(-time.Hour).Format(time.RFC3339),
+		"isian": map[string]string{"bb": "11,5", "tb": "88", "cara_ukur": "Berdiri"},
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const n = 8
+	status := make([]string, n)
+	var wg sync.WaitGroup
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			req, reqErr := http.NewRequest(http.MethodPost, srv.URL+"/rme/posyandu/sinkron", bytes.NewReader(raw))
+			if reqErr != nil {
+				t.Errorf("req %d: %v", idx, reqErr)
+				return
+			}
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("X-Autosave", "1")
+			resp, doErr := k.tahan.Do(req)
+			if doErr != nil {
+				t.Errorf("do %d: %v", idx, doErr)
+				return
+			}
+			b, _ := io.ReadAll(resp.Body)
+			_ = resp.Body.Close()
+			var j jawabSinkron
+			if resp.StatusCode != http.StatusOK || json.Unmarshal(b, &j) != nil || len(j.Hasil) != 1 {
+				t.Errorf("sinkron %d = %d %s", idx, resp.StatusCode, b)
+				return
+			}
+			status[idx] = j.Hasil[0].Status
+		}(i)
+	}
+	wg.Wait()
+
+	simpan, sudah := 0, 0
+	for _, st := range status {
+		switch st {
+		case "tersimpan":
+			simpan++
+		case "sudah":
+			sudah++
+		default:
+			t.Errorf("status tak terduga: %q", st)
+		}
+	}
+	if simpan != 1 || sudah != n-1 {
+		t.Fatalf("hasil paralel = tersimpan:%d sudah:%d, want 1 dan %d", simpan, sudah, n-1)
+	}
+
+	var wgRead sync.WaitGroup
+	baca := func(cl *klien, path string) {
+		wgRead.Add(1)
+		go func() {
+			defer wgRead.Done()
+			req, reqErr := http.NewRequest(http.MethodGet, srv.URL+path, nil)
+			if reqErr != nil {
+				t.Errorf("req %s: %v", path, reqErr)
+				return
+			}
+			resp, doErr := cl.ikuti.Do(req)
+			if doErr != nil {
+				t.Errorf("do %s: %v", path, doErr)
+				return
+			}
+			_, _ = io.ReadAll(resp.Body)
+			_ = resp.Body.Close()
+			if resp.StatusCode != http.StatusOK {
+				t.Errorf("GET %s paralel = %d", path, resp.StatusCode)
+			}
+		}()
+	}
+	for _, p := range []string{
+		"/rme/posyandu", "/rme/posyandu/kunjungan", "/rme/posyandu/rekap-mingguan",
+		"/rme/posyandu/impor", "/rme/posyandu/luring", "/rme/posyandu/luring/data.json",
+		"/rme/posyandu/cadangan.json", "/rme/posyandu/sw.js",
+	} {
+		baca(k, p)
+	}
+	baca(kp, "/rme/laporan/posyandu")
+	wgRead.Wait()
 }
