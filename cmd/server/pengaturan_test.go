@@ -242,7 +242,7 @@ func TestPostgresPengaturanIsolasiAkunDesaPosyandu(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if _, err := pool.Exec(context.Background(), `DELETE FROM user_recovery_codes; DELETE FROM user_roles; DELETE FROM users`); err != nil {
+		if _, err := pool.Exec(context.Background(), `DELETE FROM totp_kode_pasang; DELETE FROM user_recovery_codes; DELETE FROM user_roles; DELETE FROM users`); err != nil {
 			t.Errorf("hapus akun uji: %v", err)
 		}
 		if err := db.MigrasiTurun(context.Background(), pool, rmekapuas.Assets); err != nil {
@@ -276,7 +276,10 @@ func TestPostgresPengaturanIsolasiAkunDesaPosyandu(t *testing.T) {
 		t.Fatalf("data desa/posyandu uji tidak lengkap: desaA=%q desaB=%q posA=%q posB=%q", desaA, desaB, posA, posB)
 	}
 
-	const sandiPG = "sandi-pg-uji-panjang"
+	const (
+		sandiPG      = "sandi-pg-uji-panjang"
+		sandiPGAktif = "sandi-pg-aktif-baru-2027"
+	)
 	for _, a := range []struct{ user, nama, peran, unit string }{
 		{"admin.a", "Admin A", "admin_puskesmas", unitA.ID},
 		{"pegawai.b", "Pegawai B", "perawat", unitB.ID},
@@ -288,9 +291,15 @@ func TestPostgresPengaturanIsolasiAkunDesaPosyandu(t *testing.T) {
 		}
 	}
 
+	var hashAwalB string
+	if err := pool.QueryRow(ctx, `SELECT password_hash FROM users WHERE username = 'pegawai.b'`).Scan(&hashAwalB); err != nil {
+		t.Fatalf("baca hash awal pegawai.b: %v", err)
+	}
+
 	t.Setenv("APP_ENV", "staging")
 	cfg := config.Load()
 	cfg.Env, cfg.Version, cfg.DemoPassword = "staging", "uji", "demo"
+	cfg.TOTPMode = "mati"
 	cfg.TampilSandiDemo = true
 	h, err := newHandler(cfg, hasherUji{}, pool)
 	if err != nil {
@@ -300,11 +309,34 @@ func TestPostgresPengaturanIsolasiAkunDesaPosyandu(t *testing.T) {
 	defer srv.Close()
 
 	adm := tamu(t, srv)
-	if code, j, _ := adm.masukCoba(t, "admin.a", sandiPG); code != http.StatusOK || !j.OK {
-		t.Fatalf("masuk admin.a = %d %+v", code, j)
+	if code, j, _ := adm.masukCoba(t, "admin.a", sandiPG); code != http.StatusOK || !j.OK || j.Next != auth.JalurSandi {
+		t.Fatalf("masuk admin.a = %d %+v, want ok dengan next=%s", code, j, auth.JalurSandi)
 	}
+	// Akun hasil auth.BuatAkun wajib mengganti kata sandi sementara sebelum middleware mengizinkan /rme/admin/*.
+	if code, _, hd := adm.do(t, adm.tahan, http.MethodPost, auth.JalurSandi, url.Values{
+		"lama": {sandiPG}, "baru": {sandiPGAktif}, "ulangi": {sandiPGAktif},
+	}, nil); code != http.StatusSeeOther || hd.Get("Location") != auth.Landing("admin_puskesmas") {
+		t.Fatalf("ganti sandi wajib admin.a = %d loc=%q, want 303 ke %q", code, hd.Get("Location"), auth.Landing("admin_puskesmas"))
+	}
+
 	// Coba memalsukan cookie rme-unit ke unit B: harus tetap terkunci ke unit A.
 	setUnitCookie(t, adm, unitB.ID)
+
+	if code, daftar, hd := adm.getTahan(t, "/rme/admin/akun"); code != http.StatusOK {
+		t.Fatalf("GET /rme/admin/akun = %d loc=%q, want 200", code, hd.Get("Location"))
+	} else {
+		if !strings.Contains(daftar, "nakes.a") || !strings.Contains(daftar, "kader.a") {
+			t.Errorf("GET /rme/admin/akun tidak memuat pegawai unit A (nakes.a, kader.a)")
+		}
+		if strings.Contains(daftar, "pegawai.b") {
+			t.Errorf("GET /rme/admin/akun membocorkan pegawai unit B (pegawai.b)")
+		}
+	}
+
+	postAksi := func(aksi string, form url.Values) (int, string, http.Header) {
+		t.Helper()
+		return adm.do(t, adm.tahan, http.MethodPost, "/rme/admin/akun/"+aksi, form, nil)
+	}
 
 	// Seluruh aksi lintas unit terhadap pegawai.b harus ditolak 422.
 	for _, tc := range []struct {
@@ -318,29 +350,63 @@ func TestPostgresPengaturanIsolasiAkunDesaPosyandu(t *testing.T) {
 		{"desa", url.Values{"username": {"pegawai.b"}, "desa": {desaA}}},
 		{"posyandu", url.Values{"username": {"pegawai.b"}, "posyandu": {posA}}},
 	} {
-		if code, _ := adm.post(t, "/rme/admin/akun/"+tc.aksi, tc.form, nil); code != http.StatusUnprocessableEntity {
-			t.Errorf("aksi lintas unit %s = %d, want 422", tc.aksi, code)
+		if code, _, hd := postAksi(tc.aksi, tc.form); code != http.StatusUnprocessableEntity {
+			t.Errorf("aksi lintas unit %s = %d loc=%q, want 422", tc.aksi, code, hd.Get("Location"))
 		}
 	}
 
-	// Penugasan desa/Posyandu unit B kepada pegawai unit A harus ditolak 422.
-	if code, _ := adm.post(t, "/rme/admin/akun/desa", url.Values{"username": {"nakes.a"}, "desa": {desaB}}, nil); code != http.StatusUnprocessableEntity {
-		t.Errorf("tetapkan desa unit B ke nakes unit A = %d, want 422", code)
+	// Pastikan state DB pegawai.b tidak berubah sama sekali setelah seluruh percobaan lintas unit.
+	var statusB, nipB, emailB, hashB string
+	if err := pool.QueryRow(ctx, `SELECT status, coalesce(nip, ''), coalesce(email, ''), password_hash FROM users WHERE username = 'pegawai.b'`).Scan(&statusB, &nipB, &emailB, &hashB); err != nil {
+		t.Fatalf("baca state pegawai.b: %v", err)
 	}
-	if code, _ := adm.post(t, "/rme/admin/akun/posyandu", url.Values{"username": {"kader.a"}, "posyandu": {posB}}, nil); code != http.StatusUnprocessableEntity {
-		t.Errorf("tetapkan posyandu unit B ke kader unit A = %d, want 422", code)
+	if statusB != "active" || nipB != "" || emailB != "" || hashB != hashAwalB {
+		t.Errorf("state users pegawai.b berubah: status=%q nip=%q email=%q hashSama=%v", statusB, nipB, emailB, hashB == hashAwalB)
+	}
+	var peranAktifB int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM user_roles r JOIN users u ON u.id = r.user_id
+		WHERE u.username = 'pegawai.b' AND r.facility_id = $1 AND r.role_kode = 'perawat' AND r.revoked_at IS NULL
+		AND r.desa_kode = '' AND r.posyandu_id = ''`, unitB.ID).Scan(&peranAktifB); err != nil || peranAktifB != 1 {
+		t.Errorf("peran aktif pegawai.b di %s berubah: count=%d err=%v, want 1", unitB.ID, peranAktifB, err)
 	}
 
-	// Penugasan desa/Posyandu sah di unit A berhasil 200.
-	if code, _ := adm.post(t, "/rme/admin/akun/desa", url.Values{"username": {"nakes.a"}, "desa": {desaA}}, nil); code != http.StatusOK {
-		t.Errorf("tetapkan desa sah = %d, want 200", code)
+	// Penugasan desa/Posyandu unit B kepada pegawai unit A harus ditolak 422.
+	if code, _, hd := postAksi("desa", url.Values{"username": {"nakes.a"}, "desa": {desaB}}); code != http.StatusUnprocessableEntity {
+		t.Errorf("tetapkan desa unit B ke nakes unit A = %d loc=%q, want 422", code, hd.Get("Location"))
 	}
-	if code, _ := adm.post(t, "/rme/admin/akun/posyandu", url.Values{"username": {"kader.a"}, "posyandu": {posA}}, nil); code != http.StatusOK {
-		t.Errorf("tetapkan posyandu sah = %d, want 200", code)
+	if code, _, hd := postAksi("posyandu", url.Values{"username": {"kader.a"}, "posyandu": {posB}}); code != http.StatusUnprocessableEntity {
+		t.Errorf("tetapkan posyandu unit B ke kader unit A = %d loc=%q, want 422", code, hd.Get("Location"))
+	}
+
+	// Pastikan desa_kode nakes.a dan posyandu_id kader.a masih kosong di DB.
+	var desaNakes, posKader string
+	if err := pool.QueryRow(ctx, `SELECT r.desa_kode FROM user_roles r JOIN users u ON u.id = r.user_id
+		WHERE u.username = 'nakes.a' AND r.facility_id = $1 AND r.role_kode = 'nakes_pustu' AND r.revoked_at IS NULL`, unitA.ID).Scan(&desaNakes); err != nil || desaNakes != "" {
+		t.Errorf("desa_kode nakes.a setelah ditolak = %q err=%v, want kosong", desaNakes, err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT r.posyandu_id FROM user_roles r JOIN users u ON u.id = r.user_id
+		WHERE u.username = 'kader.a' AND r.facility_id = $1 AND r.role_kode = 'kader_posyandu' AND r.revoked_at IS NULL`, unitA.ID).Scan(&posKader); err != nil || posKader != "" {
+		t.Errorf("posyandu_id kader.a setelah ditolak = %q err=%v, want kosong", posKader, err)
+	}
+
+	// Penugasan desa/Posyandu sah di unit A berhasil 200 dan tersimpan di DB.
+	if code, _, hd := postAksi("desa", url.Values{"username": {"nakes.a"}, "desa": {desaA}}); code != http.StatusOK {
+		t.Errorf("tetapkan desa sah = %d loc=%q, want 200", code, hd.Get("Location"))
+	}
+	if code, _, hd := postAksi("posyandu", url.Values{"username": {"kader.a"}, "posyandu": {posA}}); code != http.StatusOK {
+		t.Errorf("tetapkan posyandu sah = %d loc=%q, want 200", code, hd.Get("Location"))
+	}
+	if err := pool.QueryRow(ctx, `SELECT r.desa_kode FROM user_roles r JOIN users u ON u.id = r.user_id
+		WHERE u.username = 'nakes.a' AND r.facility_id = $1 AND r.role_kode = 'nakes_pustu' AND r.revoked_at IS NULL`, unitA.ID).Scan(&desaNakes); err != nil || desaNakes != desaA {
+		t.Errorf("desa_kode nakes.a setelah simpan sah = %q err=%v, want %q", desaNakes, err, desaA)
+	}
+	if err := pool.QueryRow(ctx, `SELECT r.posyandu_id FROM user_roles r JOIN users u ON u.id = r.user_id
+		WHERE u.username = 'kader.a' AND r.facility_id = $1 AND r.role_kode = 'kader_posyandu' AND r.revoked_at IS NULL`, unitA.ID).Scan(&posKader); err != nil || posKader != posA {
+		t.Errorf("posyandu_id kader.a setelah simpan sah = %q err=%v, want %q", posKader, err, posA)
 	}
 
 	// Aksi tidak dikenal -> 404.
-	if code, _ := adm.post(t, "/rme/admin/akun/hapus", url.Values{"username": {"nakes.a"}}, nil); code != http.StatusNotFound {
-		t.Errorf("aksi akun tidak dikenal = %d, want 404", code)
+	if code, _, hd := postAksi("hapus", url.Values{"username": {"nakes.a"}}); code != http.StatusNotFound {
+		t.Errorf("aksi akun tidak dikenal = %d loc=%q, want 404", code, hd.Get("Location"))
 	}
 }
