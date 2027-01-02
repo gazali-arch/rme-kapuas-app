@@ -156,6 +156,9 @@ func (s *Store) Simpan(ctx context.Context, c Catatan, jk string, bulan int, ole
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if lama, ada := s.mutasi[c.MutasiID]; ada {
+		if lama.Unit != c.Unit || lama.Posyandu != c.Posyandu {
+			return Catatan{}, false, ErrMutasi
+		}
 		return salin(lama), false, nil
 	}
 	c.ID = "PSY-" + c.MutasiID

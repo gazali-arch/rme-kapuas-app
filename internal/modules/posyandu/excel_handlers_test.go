@@ -390,16 +390,16 @@ func TestImporSimpanAuditIsolasiDanKedaluwarsa(t *testing.T) {
 		t.Error("sesi pratinjau kedaluwarsa seharusnya dibersihkan saat pratinjau baru")
 	}
 
-	// Reproduksi bug: delete(h.imp, token) dijalankan sebelum cek kepemilikan sesi.
-	t.Run("temuan_bug_impor_hapus_token_sebelum_cek_pemilik", func(t *testing.T) {
-		p3 := b.tambahSasaran(t, "Balita Token Bug", "L", desaA1, "9999000000005203", "2025-10-01")
+	// Percobaan tidak berhak dari posA2 tidak menghanguskan token milik pemilik sah posA1.
+	t.Run("isolasi_token_tidak_hanguskan_milik_pemilik", func(t *testing.T) {
+		p3 := b.tambahSasaran(t, "Balita Token Isolasi", "L", desaA1, "9999000000005203", "2025-10-01")
 		tglBaru := b.now.In(loketWIB).AddDate(0, 0, -1).Format("02/01/2006")
 		xlsx3 := buatXLSX(t, b.s.M, Balita, []map[string]string{
 			{KolomSasaran: p3.NIK, KolomTanggal: tglBaru, "Berat badan (kg)": "10,4"},
 		})
-		m := reTokenImpor.FindStringSubmatch(b.unggahImpor(t, Balita, "bug.xlsx", xlsx3, sA1).Body.String())
+		m := reTokenImpor.FindStringSubmatch(b.unggahImpor(t, Balita, "isolasi-pemilik.xlsx", xlsx3, sA1).Body.String())
 		if m == nil {
-			t.Fatal("gagal membuat token untuk reproduksi bug")
+			t.Fatal("gagal membuat token untuk uji isolasi pemilik")
 		}
 		tok := m[1]
 		wAsing := b.postForm(t, "/rme/posyandu/impor/simpan", url.Values{"token": {tok}}, sA2)
@@ -407,8 +407,8 @@ func TestImporSimpanAuditIsolasiDanKedaluwarsa(t *testing.T) {
 			t.Fatalf("kader asing seharusnya ditolak: %d %q", wAsing.Code, wAsing.Header().Get("Location"))
 		}
 		wPemilik := b.postForm(t, "/rme/posyandu/impor/simpan", url.Values{"token": {tok}}, sA1)
-		if wPemilik.Code == http.StatusSeeOther && strings.Contains(wPemilik.Header().Get("Location"), "galat=") {
-			t.Skipf("TEMUAN BUG (excel_handlers.go:299-308): imporSimpan menghapus token dari h.imp sebelum memeriksa sesi.UserID/Unit/Pos; percobaan tidak berhak dari posA2 menghanguskan token milik pemilik sah posA1 (%q)", wPemilik.Header().Get("Location"))
+		if wPemilik.Code != http.StatusSeeOther || wPemilik.Header().Get("Location") != "/rme/posyandu/impor?ok=1&sudah=0" {
+			t.Fatalf("pemilik sah gagal menyimpan setelah percobaan asing: %d %q", wPemilik.Code, wPemilik.Header().Get("Location"))
 		}
 	})
 }

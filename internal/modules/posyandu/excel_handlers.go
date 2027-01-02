@@ -298,11 +298,13 @@ func (h *Handler) imporSimpan(w http.ResponseWriter, r *http.Request) {
 	token := r.PostFormValue("token")
 	h.impMu.Lock()
 	sesi, ada := h.imp[token]
-	if ada {
+	milik := ada && sesi.UserID == sess.UserID && sesi.Unit == d.Unit.ID && sesi.Pos == d.Pos.ID
+	kadaluwarsa := ada && d.Now.Sub(sesi.Dibuat) > masaPratinjau
+	if milik || kadaluwarsa {
 		delete(h.imp, token)
 	}
 	h.impMu.Unlock()
-	if !ada || sesi.UserID != sess.UserID || sesi.Unit != d.Unit.ID || sesi.Pos != d.Pos.ID || d.Now.Sub(sesi.Dibuat) > masaPratinjau {
+	if !milik || kadaluwarsa {
 		h.imporGalat(w, r, "Pratinjau sudah kedaluwarsa atau sudah disimpan. Unggah ulang berkasnya.")
 		return
 	}

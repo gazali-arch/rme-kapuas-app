@@ -207,7 +207,8 @@ func (s *Store) SimpanKunjunganRumah(ctx context.Context, k KunjunganRumah, terl
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ada := s.krMutasi[k.MutasiID]; ada {
+	lama, adaMutasi := s.krMutasi[k.MutasiID]
+	if adaMutasi && lama.Unit == k.Unit && lama.Posyandu == k.Posyandu && lama.PasienID == k.PasienID && lama.Kode == k.Kode {
 		return false, nil
 	}
 	now := s.Now()
@@ -217,6 +218,9 @@ func (s *Store) SimpanKunjunganRumah(ctx context.Context, k KunjunganRumah, terl
 	}
 	if !ada {
 		return false, ErrBukanDaftar
+	}
+	if adaMutasi {
+		return false, ErrMutasi
 	}
 	k.ID, k.Waktu = "PKR-"+k.MutasiID, now.Truncate(time.Microsecond)
 	if pk, ok := s.simpan.(PenyimpanKunjungan); ok {
