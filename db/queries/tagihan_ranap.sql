@@ -65,6 +65,6 @@ SELECT rawat_id, facility_id, patient_id, penjamin, status, items, total, metode
  ORDER BY rawat_id;
 
 -- name: HitungTagihanRanapJKNHari :one
--- Rekap kas (baris informasi, bukan kas): tagihan DITANGGUNG_JKN menurut tanggal dibuka (= tanggal pulang), dalam [dari, sampai).
+-- Rekap kas (baris informasi, bukan kas): tagihan DITANGGUNG_JKN menurut tanggal dibuka (saat pasien dipulangkan, atau saat Kasir membukanya bila hook gagal), dalam [dari, sampai).
 SELECT count(*) FROM tagihan_ranap
  WHERE facility_id = @facility_id AND status = 'DITANGGUNG_JKN' AND dibuka_at >= @dari AND dibuka_at < @sampai;

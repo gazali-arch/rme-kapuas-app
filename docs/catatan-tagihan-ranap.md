@@ -84,7 +84,7 @@ pembayaran ditolak dan Kasir memeriksa rincian baru.
 
 **Registri QR atomik.** Dokumen `KWR` (registri `dokumen_terbit`) didaftarkan saat tagihan menjadi `LUNAS` dan ditandai
 `DIBATALKAN` saat kuitansi dibatalkan, dalam satu transaksi dengan `UPDATE tagihan_ranap` (`tagihan.Postgres.Ubah`, efek
-registri dipicu perubahan status, tidak ada jalur tulis yang melewatinya). Registri gagal = pembayaran atau pembatalan gagal
+registri dipicu perubahan status; satu-satunya jalur tulis registri lain adalah `PastikanTerdaftar` untuk cetak, juga di bawah kunci baris tagihan). Registri gagal = pembayaran atau pembatalan gagal
 seluruhnya (503 "registri verifikasi QR tidak dapat diperbarui"), nomor kuitansi tidak hangus. Tanpa `EfekDokumen`, PostgreSQL
 menolak perubahan itu (`ErrDokumenWajib`). Baris `dokumen_terbit` hanya memuat `nama_samar` (B*** S***), nomor, judul, Puskesmas,
 "Kasir <Puskesmas>", dan waktu bayar (jam database); alasan batal hanya teks baku. Nama samar dibaca dari `loket.Store` SEBELUM
@@ -133,3 +133,7 @@ dan pembatalan (`ErrPasienTakAda`) agar `nama_samar` tidak kosong permanen.
 **Dasbor laporan** ("Retribusi hari ini") memakai rekap kas gabungan yang sama; bila sumber rawat inap gagal dibaca, kartu menampilkan
 "Belum tersedia", bukan total rawat jalan yang tampak lengkap. Rincian setelah PIN di verifikasi publik dibaca saat PIN benar, bukan pada
 setiap pemeriksaan kode.
+
+**Batas yang diketahui (tidak memblokir).** Penjaga 00070 hanya aktif saat `tagihan_ranap` ditulis; penulis KWR `SAH` baru di luar `Ubah` dan
+`PastikanTerdaftar` tidak ditahan database (pertimbangkan trigger `BEFORE INSERT` di `dokumen_terbit` bila ada penulis baru). Tes cetak vs batal
+berlomba tanpa memaksa urutan. Galat baca tagihan saat verifikasi publik dijawab seperti "rincian tidak tersedia daring" (dicatat di log), belum 503.

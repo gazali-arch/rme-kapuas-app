@@ -57,7 +57,7 @@ type HitungTagihanRanapJKNHariParams struct {
 	Sampai     time.Time
 }
 
-// Rekap kas (baris informasi, bukan kas): tagihan DITANGGUNG_JKN menurut tanggal dibuka (= tanggal pulang), dalam [dari, sampai).
+// Rekap kas (baris informasi, bukan kas): tagihan DITANGGUNG_JKN menurut tanggal dibuka (saat pasien dipulangkan, atau saat Kasir membukanya bila hook gagal), dalam [dari, sampai).
 func (q *Queries) HitungTagihanRanapJKNHari(ctx context.Context, arg HitungTagihanRanapJKNHariParams) (int64, error) {
 	row := q.db.QueryRow(ctx, hitungTagihanRanapJKNHari, arg.FacilityID, arg.Dari, arg.Sampai)
 	var count int64

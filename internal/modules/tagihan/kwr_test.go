@@ -619,7 +619,7 @@ func skenarioBatalSerentak(t *testing.T, repo tagihan.Repositori) {
 	}
 }
 
-// Bayar ulang berlomba dengan pembatalan lain dan pembayaran dobel: keadaan akhir konsisten (satu LUNAS aktif atau BELUM).
+// Dua pembatalan dan satu pembayaran dengan versi LUNAS lama berlomba: pembayaran selalu ditolak (versi basi) dan hanya satu batal yang sah.
 func skenarioBayarVersusBatal(t *testing.T, repo tagihan.Repositori) {
 	e := baru(t, repo)
 	r := e.siap(t)

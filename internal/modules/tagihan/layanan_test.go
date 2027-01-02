@@ -706,7 +706,7 @@ var semuaSkenario = []skenario{
 	{"batal dan bayar ulang", skenarioBatalBayarUlang},
 	{"rekap kas", skenarioRekapKas},
 	{"batal serentak", skenarioBatalSerentak},
-	{"bayar versus batal", skenarioBayarVersusBatal},
+	{"bayar versi lama versus batal", skenarioBayarVersusBatal},
 }
 
 func TestLayananMemori(t *testing.T) {
