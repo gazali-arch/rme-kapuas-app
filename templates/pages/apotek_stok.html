@@ -50,7 +50,7 @@
     <tbody>{{range .Mutasi}}<tr>
       <td class="small">{{tgl .Waktu}} {{jam .Waktu}}</td>
       <td class="small">{{.Nama}}<br><span class="mono muted">{{.Batch}}</span></td>
-      <td><span class="chip">{{if eq .Jenis "KELUAR_RESEP"}}Resep {{.VID}}{{else if eq .Jenis "MASUK"}}Masuk{{else if eq .Jenis "KELUAR_ED"}}Keluar kedaluwarsa{{else}}Koreksi{{end}}</span></td>
+      <td><span class="chip">{{if eq .Jenis "KELUAR_RESEP"}}Resep {{.VID}}{{else if eq .Jenis "MASUK"}}Masuk{{else if eq .Jenis "KELUAR_ED"}}Keluar kedaluwarsa{{else if eq .Jenis "MASUK_RETUR"}}Retur rawat inap{{else}}Koreksi{{end}}</span></td>
       <td class="r num">{{if gt .Jumlah 0}}+{{end}}{{.Jumlah}}</td>
       <td class="small">{{.Oleh}}{{with .Keterangan}}<br><span class="muted">{{.}}</span>{{end}}</td>
     </tr>{{end}}</tbody>

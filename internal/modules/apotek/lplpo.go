@@ -89,9 +89,9 @@ func parameterUntuk(p []ParameterLPLPO, awal time.Time) (ParameterLPLPO, bool) {
 
 // RekapMutasi adalah jumlah mutasi bertanda (positif masuk, negatif keluar) satu obat.
 type RekapMutasi struct {
-	KFA, Nama                             string
-	Masuk, KeluarResep, KeluarED, Koreksi int // di dalam periode
-	Sesudah                               int // sesudah periode
+	KFA, Nama                                         string
+	Masuk, KeluarResep, KeluarED, Koreksi, MasukRetur int // di dalam periode
+	Sesudah                                           int // sesudah periode
 }
 
 // BarisLPLPO adalah satu baris laporan.
@@ -115,7 +115,10 @@ type LPLPO struct {
 var ErrParameterLPLPO = errors.New("parameter LPLPO belum berlaku untuk bulan ini")
 
 // HitungLPLPO menyusun baris laporan dari stok sekarang per obat dan rekap mutasi. Rumus:
-// sisa = stok sekarang − mutasi sesudah periode; stok awal = sisa − (masuk + keluar + koreksi dalam periode);
+// sisa = stok sekarang − mutasi sesudah periode; stok awal = sisa − (masuk + keluar + koreksi + retur dalam periode);
+// pemakaian adalah pemakaian bersih: obat keluar untuk resep dikurangi obat layak yang kembali lewat retur rawat inap
+// (MASUK_RETUR) pada periode yang sama, jadi bernilai negatif bila retur awal bulan atas penyerahan bulan lalu melebihi
+// pemakaian bulan ini (angka bertanda supaya rumus tetap seimbang lintas bulan; perhitungan stok optimum memakai paling kecil 0);
 // stok optimum = pemakaian × (1 + waktu tunggu) ditambah stok pengaman (persen, dibulatkan ke atas);
 // permintaan = stok optimum − sisa, paling kecil 0.
 func HitungLPLPO(sekarang map[string]int, nama map[string]string, rekap []RekapMutasi, p ParameterLPLPO) []BarisLPLPO {
@@ -137,10 +140,10 @@ func HitungLPLPO(sekarang map[string]int, nama map[string]string, rekap []RekapM
 	for k := range kfa {
 		x := r[k]
 		sisa := sekarang[k] - x.Sesudah
-		b := BarisLPLPO{KFA: k, Nama: nama[k], Terima: x.Masuk, Pakai: -x.KeluarResep, Rusak: -x.KeluarED, Koreksi: x.Koreksi, Sisa: sisa}
-		b.Awal = sisa - (x.Masuk + x.KeluarResep + x.KeluarED + x.Koreksi)
+		b := BarisLPLPO{KFA: k, Nama: nama[k], Terima: x.Masuk, Pakai: -(x.KeluarResep + x.MasukRetur), Rusak: -x.KeluarED, Koreksi: x.Koreksi, Sisa: sisa}
+		b.Awal = sisa - (x.Masuk + x.KeluarResep + x.KeluarED + x.Koreksi + x.MasukRetur)
 		b.Persediaan = b.Awal + b.Terima
-		kerja := b.Pakai * (1 + p.WaktuTunggu)
+		kerja := max(b.Pakai, 0) * (1 + p.WaktuTunggu)
 		b.Optimum = kerja + (kerja*p.PengamanPersen+99)/100
 		b.Permintaan = max(0, b.Optimum-b.Sisa)
 		out = append(out, b)
@@ -202,6 +205,8 @@ func (s *Store) LPLPO(ctx context.Context, unit string, awal time.Time) (LPLPO, 
 				x.KeluarResep += m.Jumlah
 			case JenisKeluarED:
 				x.KeluarED += m.Jumlah
+			case JenisMasukRetur:
+				x.MasukRetur += m.Jumlah
 			case JenisPindah:
 				// perpindahan antarlokasi: jumlahnya nol untuk Puskesmas
 			case JenisKoreksi:

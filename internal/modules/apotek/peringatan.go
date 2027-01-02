@@ -144,7 +144,8 @@ func (s *Store) RingkasanPeringatan(ctx context.Context, unit string, now time.T
 	} else {
 		total := map[string]*PemakaianObat{}
 		for _, m := range mutasi {
-			if m.Unit != unit || m.Jenis != JenisKeluarResep || m.Waktu.Before(sejak) || m.Waktu.After(now) || m.Jumlah >= 0 {
+			if m.Unit != unit || (m.Jenis != JenisKeluarResep && m.Jenis != JenisMasukRetur) || m.Waktu.Before(sejak) || m.Waktu.After(now) ||
+				(m.Jenis == JenisKeluarResep && m.Jumlah >= 0) || (m.Jenis == JenisMasukRetur && m.Jumlah <= 0) {
 				continue
 			}
 			x := total[m.KFA]

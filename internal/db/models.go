@@ -416,6 +416,52 @@ type RawatInap struct {
 	UpdatedAt       time.Time
 }
 
+type ReturObatRanap struct {
+	ID             int64
+	FacilityID     string
+	RawatID        string
+	PermintaanID   string
+	KunciSerah     string
+	Status         string
+	AlasanKode     string
+	Alasan         string
+	DiajukanOlehID string
+	DiajukanOleh   string
+	DiajukanPeran  string
+	DiajukanAt     time.Time
+	DiputusOlehID  string
+	DiputusOleh    string
+	DiputusPeran   string
+	DiputusAt      *time.Time
+	CatatanPutus   string
+}
+
+type ReturObatRanapBari struct {
+	ReturID int64
+	KfaKode string
+	Nama    string
+	Jumlah  int32
+}
+
+type ReturObatRanapKunci struct {
+	FacilityID string
+	KunciSerah string
+	DikunciAt  time.Time
+}
+
+type ReturObatRanapTerima struct {
+	ID           int64
+	ReturID      int64
+	StokID       int64
+	KfaKode      string
+	Batch        string
+	Ed           time.Time
+	Jumlah       int32
+	KondisiInput string
+	Kondisi      string
+	DicatatAt    time.Time
+}
+
 type Role struct {
 	Kode      string
 	Nama      string

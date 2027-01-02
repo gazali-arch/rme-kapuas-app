@@ -32,6 +32,7 @@ const (
 	JenisKoreksi     = "KOREKSI"
 	JenisKeluarED    = "KELUAR_ED"
 	JenisPindah      = "PINDAH" // perpindahan antarlokasi di dalam Puskesmas (pasangan keluar dan masuk)
+	// JenisMasukRetur: obat layak kembali ke batch asal lewat retur rawat inap (retur.go). Mengurangi pemakaian bersih LPLPO.
 )
 
 // SumberPenerimaan adalah asal obat yang diterima.

@@ -164,6 +164,38 @@ func (q *Queries) EditCepatStokObat(ctx context.Context, arg EditCepatStokObatPa
 	return id, err
 }
 
+const kunciBatchStok = `-- name: KunciBatchStok :many
+SELECT id FROM stok_obat WHERE id = ANY($1::bigint[]) AND facility_id = $2 AND lokasi = $3 ORDER BY ed, id FOR UPDATE
+`
+
+type KunciBatchStokParams struct {
+	Ids        []int64
+	FacilityID string
+	Lokasi     string
+}
+
+// Mengunci beberapa batch satu lokasi menurut urutan baku ED lalu ID sebelum dipotong. Semua jalur yang mengunci lebih dari satu
+// batch (penyerahan, penerimaan retur) memakai urutan ini, sehingga dua transaksi tidak saling menunggu dalam lingkaran.
+func (q *Queries) KunciBatchStok(ctx context.Context, arg KunciBatchStokParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, kunciBatchStok, arg.Ids, arg.FacilityID, arg.Lokasi)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const kurangiStokObat = `-- name: KurangiStokObat :one
 UPDATE stok_obat SET jumlah = jumlah - $1, updated_at = now()
  WHERE id = $2 AND facility_id = $3 AND lokasi = $4 AND jumlah >= $1
@@ -284,6 +316,7 @@ SELECT s.kfa_kode, min(s.nama)::text AS nama,
        coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < $1 AND m.jenis = 'KELUAR_RESEP'), 0)::bigint AS keluar_resep,
        coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < $1 AND m.jenis = 'KELUAR_ED'), 0)::bigint AS keluar_ed,
        coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < $1 AND m.jenis = 'KOREKSI'), 0)::bigint AS koreksi,
+       coalesce(sum(m.jumlah) FILTER (WHERE m.waktu < $1 AND m.jenis = 'MASUK_RETUR'), 0)::bigint AS masuk_retur,
        coalesce(sum(m.jumlah) FILTER (WHERE m.waktu >= $1), 0)::bigint AS sesudah
   FROM mutasi_stok m JOIN stok_obat s ON s.id = m.stok_id
  WHERE m.facility_id = $2 AND m.waktu >= $3
@@ -304,6 +337,7 @@ type RekapMutasiObatRow struct {
 	KeluarResep int64
 	KeluarEd    int64
 	Koreksi     int64
+	MasukRetur  int64
 	Sesudah     int64
 }
 
@@ -325,6 +359,7 @@ func (q *Queries) RekapMutasiObat(ctx context.Context, arg RekapMutasiObatParams
 			&i.KeluarResep,
 			&i.KeluarEd,
 			&i.Koreksi,
+			&i.MasukRetur,
 			&i.Sesudah,
 		); err != nil {
 			return nil, err
@@ -338,10 +373,12 @@ func (q *Queries) RekapMutasiObat(ctx context.Context, arg RekapMutasiObatParams
 }
 
 const rekapPemakaianStok = `-- name: RekapPemakaianStok :many
-SELECT s.kfa_kode, min(s.nama)::text AS nama, coalesce(sum(-m.jumlah), 0)::bigint AS jumlah
+SELECT s.kfa_kode, min(s.nama)::text AS nama,
+       (coalesce(sum(-m.jumlah) FILTER (WHERE m.jenis = 'KELUAR_RESEP' AND m.jumlah < 0), 0)
+        - coalesce(sum(m.jumlah) FILTER (WHERE m.jenis = 'MASUK_RETUR' AND m.jumlah > 0), 0))::bigint AS jumlah
   FROM mutasi_stok m JOIN stok_obat s ON s.id = m.stok_id
  WHERE m.facility_id = $1 AND m.waktu >= $2 AND m.waktu <= $3
-   AND m.jenis = 'KELUAR_RESEP' AND m.jumlah < 0
+   AND m.jenis IN ('KELUAR_RESEP', 'MASUK_RETUR')
  GROUP BY s.kfa_kode
  ORDER BY s.kfa_kode
 `
@@ -358,6 +395,9 @@ type RekapPemakaianStokRow struct {
 	Jumlah  int64
 }
 
+// Pemakaian bersih: obat keluar untuk resep dikurangi obat layak yang kembali lewat retur rawat inap (MASUK_RETUR) pada rentang
+// yang sama. Nilai bertanda dan tidak dipotong di 0, supaya jumlah dua rentang berurutan selalu sama dengan rentang gabungan
+// (retur awal bulan atas penyerahan akhir bulan lalu dapat membuat satu bulan bernilai negatif).
 func (q *Queries) RekapPemakaianStok(ctx context.Context, arg RekapPemakaianStokParams) ([]RekapPemakaianStokRow, error) {
 	rows, err := q.db.Query(ctx, rekapPemakaianStok, arg.FacilityID, arg.Sejak, arg.Sampai)
 	if err != nil {

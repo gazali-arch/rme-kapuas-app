@@ -79,6 +79,16 @@ func (pg *Postgres) MuatPenyerahan(ctx context.Context, sejak time.Time) ([]Peny
 	return out, nil
 }
 
+// galatKebuntuan memetakan kebuntuan (40P01) atau gagal serialisasi (40001) PostgreSQL menjadi ErrStokBerubah, yang aman diulang
+// pengguna. Galat lain dikembalikan apa adanya.
+func galatKebuntuan(err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && (pgErr.Code == "40P01" || pgErr.Code == "40001") {
+		return ErrStokBerubah
+	}
+	return err
+}
+
 // Serahkan memotong stok setiap alokasi, mencatat mutasi KELUAR_RESEP, dan menyimpan penyerahan dalam satu
 // transaksi. Potongan memakai UPDATE bersyarat: bila stok di database sudah tidak cukup (diubah proses lain),
 // seluruh transaksi dibatalkan dengan ErrStokBerubah.
@@ -94,6 +104,19 @@ func (pg *Postgres) Serahkan(ctx context.Context, p Penyerahan, visitedAt time.T
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := kueri.New(tx)
 	vid := p.VID
+	// Semua batch yang akan dipotong dikunci lebih dulu menurut urutan baku (ED lalu ID), bukan menurut urutan baris resep.
+	// Penerimaan retur mengunci batch dengan urutan yang sama, jadi dua transaksi tidak pernah saling menunggu dalam lingkaran.
+	var kunci []int64
+	for _, b := range p.Baris {
+		for _, a := range b.Alokasi {
+			kunci = append(kunci, a.BatchID)
+		}
+	}
+	if len(kunci) > 0 {
+		if _, err := q.KunciBatchStok(ctx, kueri.KunciBatchStokParams{Ids: kunci, FacilityID: p.Unit, Lokasi: p.Lokasi}); err != nil {
+			return galatKebuntuan(fmt.Errorf("kunci batch: %w", err))
+		}
+	}
 	for _, b := range p.Baris {
 		for _, a := range b.Alokasi {
 			j, err := jmlCek(a.Jumlah)
@@ -105,11 +128,11 @@ func (pg *Postgres) Serahkan(ctx context.Context, p Penyerahan, visitedAt time.T
 				return ErrStokBerubah
 			}
 			if err != nil {
-				return fmt.Errorf("potong stok: %w", err)
+				return galatKebuntuan(fmt.Errorf("potong stok: %w", err))
 			}
 			if err := q.CatatMutasiStok(ctx, kueri.CatatMutasiStokParams{StokID: a.BatchID, FacilityID: p.Unit, EncounterID: &vid,
 				Jumlah: -j, Jenis: JenisKeluarResep, Oleh: p.OlehNama}); err != nil {
-				return fmt.Errorf("catat mutasi: %w", err)
+				return galatKebuntuan(fmt.Errorf("catat mutasi: %w", err))
 			}
 		}
 	}
@@ -277,12 +300,13 @@ func (pg *Postgres) RekapMutasi(ctx context.Context, unit string, awal, akhir ti
 	out := make([]RekapMutasi, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, RekapMutasi{KFA: r.KfaKode, Nama: r.Nama, Masuk: int(r.Masuk), KeluarResep: int(r.KeluarResep),
-			KeluarED: int(r.KeluarEd), Koreksi: int(r.Koreksi), Sesudah: int(r.Sesudah)})
+			KeluarED: int(r.KeluarEd), Koreksi: int(r.Koreksi), MasukRetur: int(r.MasukRetur), Sesudah: int(r.Sesudah)})
 	}
 	return out, nil
 }
 
-// RekapPemakaian menjumlahkan obat yang diserahkan untuk resep pada rentang waktu.
+// RekapPemakaian menjumlahkan pemakaian bersih pada rentang waktu: obat yang diserahkan untuk resep dikurangi obat layak yang
+// kembali lewat retur rawat inap. Nilai bertanda (tidak dipotong di 0).
 func (pg *Postgres) RekapPemakaian(ctx context.Context, unit string, sejak, sampai time.Time) ([]PemakaianObat, error) {
 	rows, err := kueri.New(pg.Pool).RekapPemakaianStok(ctx, kueri.RekapPemakaianStokParams{
 		FacilityID: unit, Sejak: sejak, Sampai: sampai,
