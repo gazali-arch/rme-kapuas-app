@@ -80,6 +80,13 @@ type Store struct {
 // NewStore membuat Store.
 func NewStore(rj *rajal.Store) *Store { return &Store{rj: rj, hasil: map[string]Hasil{}} }
 
+func salinHasil(h Hasil) Hasil {
+	if h.Item != nil {
+		h.Item = append([]Item(nil), h.Item...)
+	}
+	return h
+}
+
 // PakaiPenyimpan memuat hasil 90 hari terakhir dan menulis ke database berikutnya.
 func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 	h, err := p.Muat(ctx, s.rj.Lk.Now().Add(-loket.JendelaMuat))
@@ -90,7 +97,7 @@ func (s *Store) PakaiPenyimpan(ctx context.Context, p Penyimpan) error {
 	defer s.mu.Unlock()
 	s.simpan = p
 	for _, x := range h {
-		s.hasil[x.VID] = x
+		s.hasil[x.VID] = salinHasil(x)
 	}
 	return nil
 }
@@ -107,7 +114,7 @@ func (s *Store) Hasil(vid string) (Hasil, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	h, ok := s.hasil[vid]
-	return h, ok
+	return salinHasil(h), ok
 }
 
 // HasilPeriode mengembalikan hasil tervalidasi pada unit dalam rentang kunjungan [sejak, sampai).
@@ -127,7 +134,7 @@ func (s *Store) HasilPeriode(unit string, sejak, sampai time.Time) []Hasil {
 		} else {
 			continue
 		}
-		out = append(out, h)
+		out = append(out, salinHasil(h))
 	}
 	return out
 }
@@ -184,7 +191,7 @@ func (s *Store) Isi(ctx context.Context, b loket.Baris, unit string, nilai map[s
 	}
 	s.hasil[b.K.ID] = h
 	s.rj.Lk.Catat(oleh, "UPDATE hasil lab", b.K.ID)
-	return h, nil
+	return salinHasil(h), nil
 }
 
 // ErrBukanPoCT menandai pemeriksaan di luar daftar PoCT atau kunjungan yang bukan di titik layanan Pustu.
@@ -238,6 +245,7 @@ func (s *Store) Validasi(ctx context.Context, b loket.Baris, olehNama string, ol
 	if ok && h.Valid {
 		return Hasil{}, ErrTervalidasi
 	}
+	h = salinHasil(h)
 	for _, d := range order {
 		if _, ada := h.Nilai(d.Kode); !ada {
 			return Hasil{}, ErrBelumLengkap
@@ -252,7 +260,7 @@ func (s *Store) Validasi(ctx context.Context, b loket.Baris, olehNama string, ol
 	}
 	s.hasil[b.K.ID] = h
 	s.rj.Lk.Catat(oleh, "SIGN hasil lab", b.K.ID)
-	return h, nil
+	return salinHasil(h), nil
 }
 
 // ErrRujukanTidakSesuai menandai hasil rujukan yang tidak cocok dengan kunjungan atau permintaan laboratoriumnya.
@@ -267,10 +275,11 @@ func (s *Store) TerimaHasilRujukan(ctx context.Context, vid, kode string, nilai 
 		return ErrRujukanTidakSesuai
 	}
 	unit := s.rj.Lk.UnitKunjungan(vid)
+	order := s.Order(vid)
 	ket := "Dikerjakan Labkesda, spesimen " + kode
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	h := s.hasil[vid]
+	h := salinHasil(s.hasil[vid])
 	if h.Valid {
 		if strings.Contains(h.Catatan, ket) {
 			return nil
@@ -279,7 +288,8 @@ func (s *Store) TerimaHasilRujukan(ctx context.Context, vid, kode string, nilai 
 	}
 	h.VID, h.Unit = vid, unit
 	h.Catatan = strings.TrimSpace(strings.TrimSpace(h.Catatan) + " " + ket)
-	for _, d := range s.Order(vid) {
+	diisi := 0
+	for _, d := range order {
 		v := strings.TrimSpace(nilai[d.Kode])
 		if v == "" {
 			continue
@@ -298,8 +308,9 @@ func (s *Store) TerimaHasilRujukan(ctx context.Context, vid, kode string, nilai 
 		if !sudah {
 			h.Item = append(h.Item, it)
 		}
+		diisi++
 	}
-	if len(h.Item) == 0 {
+	if diisi == 0 {
 		return ErrRujukanTidakSesuai
 	}
 	now := s.rj.Lk.Now().Truncate(time.Microsecond)
@@ -309,7 +320,7 @@ func (s *Store) TerimaHasilRujukan(ctx context.Context, vid, kode string, nilai 
 		return err
 	}
 	s.hasil[vid] = h
-	s.rj.Lk.Catat(audit.Sebagai("labkesda"), "SIGN hasil lab rujukan", vid)
+	s.rj.Lk.Catat(audit.Pelaku{Peran: "labkesda", FacilityID: unit}, "SIGN hasil lab rujukan", vid)
 	return nil
 }
 
@@ -376,7 +387,7 @@ func (s *Store) Tervalidasi() []Hasil {
 	out := make([]Hasil, 0, len(s.hasil))
 	for _, h := range s.hasil {
 		if h.Valid {
-			out = append(out, h)
+			out = append(out, salinHasil(h))
 		}
 	}
 	return out

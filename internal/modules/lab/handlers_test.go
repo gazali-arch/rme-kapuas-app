@@ -498,7 +498,7 @@ func TestPoCTHasilPeriodeTervalidasiDanNomorDokumen(t *testing.T) {
 	}
 }
 
-func TestTerimaHasilRujukanDanTemuanBug(t *testing.T) {
+func TestTerimaHasilRujukan(t *testing.T) {
 	b := siapkanBengkel(t)
 	ctx := context.Background()
 	pelA := audit.Pelaku{UserID: "labA", Peran: lab.PeranLab, FacilityID: unitA}
@@ -554,13 +554,16 @@ func TestTerimaHasilRujukanDanTemuanBug(t *testing.T) {
 		t.Errorf("rujukan pada hasil valid Puskesmas = %v, want ErrTervalidasi", err)
 	}
 
-	// Reproduksi Bug #1: mutasi slice in-place sebelum validasi selesai.
-	t.Run("temuan_bug_rujukan_mutasi_slice_in_place", func(t *testing.T) {
-		rowBug1 := b.buatOrder(t, unitA, "P-0008", "GDS", "HB")
-		if _, err := b.s.Isi(ctx, rowBug1, unitA, map[string]string{"GDS": "90", "HB": "12,0"}, "", "ATLM", pelA); err != nil {
+	// Regresi #1: galat validasi maupun penyimpan tidak merusak draf dan slice Hasil() terisolasi.
+	t.Run("rujukan_galat_tidak_merusak_draf", func(t *testing.T) {
+		rowDraf := b.buatOrder(t, unitA, "P-0008", "GDS", "HB")
+		sebelum, err := b.s.Isi(ctx, rowDraf, unitA, map[string]string{"GDS": "90", "HB": "12,0"}, "", "ATLM", pelA)
+		if err != nil {
 			t.Fatal(err)
 		}
-		order := b.s.Order(rowBug1.K.ID)
+		gdsAwal, _ := sebelum.Nilai("GDS")
+		hbAwal, _ := sebelum.Nilai("HB")
+		order := b.s.Order(rowDraf.K.ID)
 		if len(order) < 2 {
 			t.Fatalf("order kurang dari 2: %+v", order)
 		}
@@ -569,33 +572,75 @@ func TestTerimaHasilRujukanDanTemuanBug(t *testing.T) {
 		if pertama == "HB" {
 			nilaiPertama = "15,0"
 		}
-		err := b.s.TerimaHasilRujukan(ctx, rowBug1.K.ID, "LK-BUG1", map[string]string{pertama: nilaiPertama, kedua: "abc"}, "PJ Labkesda")
+		err = b.s.TerimaHasilRujukan(ctx, rowDraf.K.ID, "LK-ERR1", map[string]string{pertama: nilaiPertama, kedua: "abc"}, "PJ Labkesda")
 		if !errors.As(err, new(lab.ErrNilai)) {
 			t.Fatalf("diharapkan ErrNilai, dapat %v", err)
 		}
-		after, _ := b.s.Hasil(rowBug1.K.ID)
-		if it, _ := after.Nilai(pertama); it.Nilai == nilaiPertama {
-			t.Skipf("TEMUAN BUG (store.go:106-111, 273, 293-301): TerimaHasilRujukan memutasi h.Item[i] secara in-place pada slice bersama s.hasil[vid].Item sebelum validasi selesai dan sebelum tulis() berhasil, merusak draf saat galat dan berpotensi data race dengan pembaca Hasil()")
+		after, ok := b.s.Hasil(rowDraf.K.ID)
+		if !ok || after.Valid || after.Catatan != sebelum.Catatan {
+			t.Fatalf("draf setelah ErrNilai = %+v ok=%v, want tetap !Valid dan catatan %q", after, ok, sebelum.Catatan)
+		}
+		if itGDS, _ := after.Nilai("GDS"); itGDS.Nilai != gdsAwal.Nilai {
+			t.Errorf("nilai GDS berubah setelah ErrNilai = %q, want %q", itGDS.Nilai, gdsAwal.Nilai)
+		}
+		if itHB, _ := after.Nilai("HB"); itHB.Nilai != hbAwal.Nilai {
+			t.Errorf("nilai HB berubah setelah ErrNilai = %q, want %q", itHB.Nilai, hbAwal.Nilai)
+		}
+
+		// Galat Penyimpan.Simpan tidak memodifikasi draf di memori.
+		st.errSimpan = errDB
+		err = b.s.TerimaHasilRujukan(ctx, rowDraf.K.ID, "LK-ERR2", map[string]string{"GDS": "150", "HB": "14,0"}, "PJ Labkesda")
+		st.errSimpan = nil
+		if !errors.Is(err, errDB) {
+			t.Fatalf("diharapkan %v, dapat %v", errDB, err)
+		}
+		after, ok = b.s.Hasil(rowDraf.K.ID)
+		if !ok || after.Valid || after.Catatan != sebelum.Catatan {
+			t.Fatalf("draf setelah galat simpan = %+v ok=%v, want tetap !Valid dan catatan %q", after, ok, sebelum.Catatan)
+		}
+		if itGDS, _ := after.Nilai("GDS"); itGDS.Nilai != gdsAwal.Nilai {
+			t.Errorf("nilai GDS berubah setelah galat simpan = %q, want %q", itGDS.Nilai, gdsAwal.Nilai)
+		}
+		if itHB, _ := after.Nilai("HB"); itHB.Nilai != hbAwal.Nilai {
+			t.Errorf("nilai HB berubah setelah galat simpan = %q, want %q", itHB.Nilai, hbAwal.Nilai)
+		}
+
+		// Mutasi slice Item pada salinan yang dikembalikan Hasil() tidak mengubah state Store.
+		salinan, _ := b.s.Hasil(rowDraf.K.ID)
+		kodeAwal := salinan.Item[0].Kode
+		nilaiAwal := salinan.Item[0].Nilai
+		salinan.Item[0].Nilai = "DIRUSAK"
+		segar, _ := b.s.Hasil(rowDraf.K.ID)
+		if it, _ := segar.Nilai(kodeAwal); it.Nilai != nilaiAwal {
+			t.Errorf("mutasi slice eksternal merusak state Store: %s = %q, want %q", kodeAwal, it.Nilai, nilaiAwal)
 		}
 	})
 
-	// Reproduksi Bug #2: draf Puskesmas terkunci Valid=true meski Labkesda mengirim 0 item cocok.
-	t.Run("temuan_bug_rujukan_validasi_draf_kosong_labkesda", func(t *testing.T) {
-		rowBug2 := b.buatOrder(t, unitA, "P-0008", "HB", "GDS")
-		if _, err := b.s.Isi(ctx, rowBug2, unitA, map[string]string{"HB": "12,0"}, "", "ATLM", pelA); err != nil {
+	// Regresi #2: draf Puskesmas tidak terkunci Valid=true bila Labkesda mengirim 0 item cocok.
+	t.Run("rujukan_tanpa_item_cocok_tidak_mengunci_draf", func(t *testing.T) {
+		rowDraf := b.buatOrder(t, unitA, "P-0008", "HB", "GDS")
+		sebelum, err := b.s.Isi(ctx, rowDraf, unitA, map[string]string{"HB": "12,0"}, "", "ATLM", pelA)
+		if err != nil {
 			t.Fatal(err)
 		}
-		err := b.s.TerimaHasilRujukan(ctx, rowBug2.K.ID, "LK-BUG2", map[string]string{"KOL": "180"}, "PJ Labkesda")
-		after, _ := b.s.Hasil(rowBug2.K.ID)
-		if err == nil && after.Valid {
-			t.Skipf("TEMUAN BUG (store.go:282-304): TerimaHasilRujukan hanya mengecek len(h.Item) == 0 sehingga draf Puskesmas yang belum tervalidasi langsung dikunci sebagai Valid=true atas nama PJ Labkesda meski Labkesda tidak mengirim hasil cocok")
+		hbAwal, _ := sebelum.Nilai("HB")
+		err = b.s.TerimaHasilRujukan(ctx, rowDraf.K.ID, "LK-KOSONG", map[string]string{"KOL": "180"}, "PJ Labkesda")
+		if !errors.Is(err, lab.ErrRujukanTidakSesuai) {
+			t.Fatalf("rujukan 0 item cocok = %v, want ErrRujukanTidakSesuai", err)
+		}
+		after, ok := b.s.Hasil(rowDraf.K.ID)
+		if !ok || after.Valid || after.Catatan != sebelum.Catatan {
+			t.Fatalf("draf setelah rujukan 0 item cocok = %+v ok=%v, want tetap !Valid dan catatan %q", after, ok, sebelum.Catatan)
+		}
+		if itHB, _ := after.Nilai("HB"); itHB.Nilai != hbAwal.Nilai {
+			t.Errorf("nilai HB berubah = %q, want %q", itHB.Nilai, hbAwal.Nilai)
 		}
 	})
 
-	// Reproduksi Bug #3: audit SIGN hasil lab rujukan tanpa FacilityID unit pengirim.
-	t.Run("temuan_bug_rujukan_jejak_tanpa_facility_id", func(t *testing.T) {
+	// Regresi #3: audit SIGN hasil lab rujukan menyertakan FacilityID Puskesmas pengirim.
+	t.Run("rujukan_jejak_menyertakan_facility_id", func(t *testing.T) {
 		if !strings.Contains(b.semuaJejak(unitA), "SIGN hasil lab rujukan") {
-			t.Skipf("TEMUAN BUG (store.go:312): TerimaHasilRujukan mencatat audit dengan audit.Sebagai(\"labkesda\") tanpa FacilityID unit pengirim sehingga SIGN hasil lab rujukan tidak muncul di jejak Puskesmas %s", unitA)
+			t.Fatalf("jejak unit %s tidak memuat SIGN hasil lab rujukan", unitA)
 		}
 	})
 }
@@ -672,4 +717,37 @@ func TestKonkurensiLab(t *testing.T) {
 		}(i)
 	}
 	wg2.Wait()
+
+	// Pembacaan Hasil() paralel dengan TerimaHasilRujukan() pada kunjungan berdraf.
+	ctx := context.Background()
+	pelA := audit.Pelaku{UserID: "labA", Peran: lab.PeranLab, FacilityID: unitA}
+	rujukan := make([]loket.Baris, 4)
+	for i := range rujukan {
+		rujukan[i] = b.buatOrder(t, unitA, "P-0008", "GDS", "HB")
+		if _, err := b.s.Isi(ctx, rujukan[i], unitA, map[string]string{"GDS": "90", "HB": "12,0"}, "", "ATLM", pelA); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var wg3 sync.WaitGroup
+	for i := range rujukan {
+		wg3.Add(2)
+		go func(idx int) {
+			defer wg3.Done()
+			for j := 0; j < 20; j++ {
+				if h, ok := b.s.Hasil(rujukan[idx].K.ID); ok {
+					for _, it := range h.Item {
+						_ = it.Kode + it.Nilai + it.Tanda
+					}
+				}
+			}
+		}(i)
+		go func(idx int) {
+			defer wg3.Done()
+			err := b.s.TerimaHasilRujukan(ctx, rujukan[idx].K.ID, fmt.Sprintf("LK-RACE-%d", idx), map[string]string{"GDS": "125", "HB": "13,8"}, "PJ Labkesda")
+			if err != nil {
+				t.Errorf("TerimaHasilRujukan paralel %d: %v", idx, err)
+			}
+		}(i)
+	}
+	wg3.Wait()
 }
