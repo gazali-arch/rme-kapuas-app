@@ -224,6 +224,11 @@ func nomorSBBK(tahun, urut int) string { return fmt.Sprintf("SBBK/GFK/%d/%04d", 
 // KirimSBBK menyimpan SBBK dalam satu transaksi: kunci nomor, potong stok asal, tambah stok tujuan, catat mutasi, dan
 // simpan surat. Mengembalikan nomor dan ID batch tujuan untuk tiap item.
 func (pg *Postgres) KirimSBBK(ctx context.Context, sb SBBK) (string, []int64, error) {
+	nomor, ids, err := pg.kirimSBBK(ctx, sb)
+	return nomor, ids, galatKebuntuan(err)
+}
+
+func (pg *Postgres) kirimSBBK(ctx context.Context, sb SBBK) (string, []int64, error) {
 	tx, err := pg.Pool.Begin(ctx)
 	if err != nil {
 		return "", nil, fmt.Errorf("mulai transaksi: %w", err)
@@ -232,6 +237,10 @@ func (pg *Postgres) KirimSBBK(ctx context.Context, sb SBBK) (string, []int64, er
 	q := kueri.New(tx)
 	if err := q.KunciNomorSBBK(ctx); err != nil {
 		return "", nil, fmt.Errorf("kunci nomor SBBK: %w", err)
+	}
+	// Batch Puskesmas tujuan yang sudah ada dikunci menurut urutan baku (ED lalu ID), sama dengan penyerahan dan penerimaan retur.
+	if err := kunciBatchTujuan(ctx, q, sb.Tujuan, sb.Item); err != nil {
+		return "", nil, err
 	}
 	tahun := sb.Waktu.In(loket.WIB).Year()
 	urut, err := q.NomorSBBKBerikut(ctx, int32(tahun)) // #nosec G115 -- tahun kalender

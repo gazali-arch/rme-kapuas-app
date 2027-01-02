@@ -282,6 +282,11 @@ func pindahTx(ctx context.Context, q *kueri.Queries, unit string, l Langkah) (in
 
 // Kirim menyimpan distribusi dan memindahkan stok ke lokasi dalam perjalanan dalam satu transaksi.
 func (pg *Postgres) Kirim(ctx context.Context, d Distribusi, langkah []Langkah) ([]int64, error) {
+	ids, err := pg.kirim(ctx, d, langkah)
+	return ids, galatKebuntuan(err)
+}
+
+func (pg *Postgres) kirim(ctx context.Context, d Distribusi, langkah []Langkah) ([]int64, error) {
 	isi, err := json.Marshal(d.Item)
 	if err != nil {
 		return nil, fmt.Errorf("kodekan distribusi: %w", err)
@@ -292,6 +297,9 @@ func (pg *Postgres) Kirim(ctx context.Context, d Distribusi, langkah []Langkah) 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := kueri.New(tx)
+	if err := kunciBatchLangkah(ctx, q, d.Unit, langkah); err != nil {
+		return nil, err
+	}
 	out := make([]int64, 0, len(langkah))
 	for _, l := range langkah {
 		id, err := pindahTx(ctx, q, d.Unit, l)
@@ -312,6 +320,11 @@ func (pg *Postgres) Kirim(ctx context.Context, d Distribusi, langkah []Langkah) 
 
 // TerimaKiriman menandai distribusi diterima dan memindahkan stok ke sub-stok desa dalam satu transaksi.
 func (pg *Postgres) TerimaKiriman(ctx context.Context, d Distribusi, langkah []Langkah) ([]int64, error) {
+	ids, err := pg.terimaKiriman(ctx, d, langkah)
+	return ids, galatKebuntuan(err)
+}
+
+func (pg *Postgres) terimaKiriman(ctx context.Context, d Distribusi, langkah []Langkah) ([]int64, error) {
 	tx, err := pg.Pool.Begin(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("mulai transaksi: %w", err)
