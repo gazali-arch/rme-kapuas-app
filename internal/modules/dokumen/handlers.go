@@ -368,12 +368,20 @@ func (h *Handler) kuitansiRanapPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kembali := "/rme/loket/kasir/ranap/" + url.PathEscape(rid)
+	// Pendaftaran registri (idempoten) di bawah kunci baris tagihan: pembatalan serentak tidak dapat meninggalkan baris SAH.
+	t, err = h.Pem.Tagihan.TerbitkanKWR(r.Context(), unit, rid)
+	switch {
+	case errors.Is(err, tagihan.ErrBukanLunas), errors.Is(err, tagihan.ErrTidakAda):
+		http.NotFound(w, r)
+		return
+	case err != nil:
+		log.Printf("registri QR: cetak KWR ditolak: %v", err)
+		http.Redirect(w, r, kembali+"?pdf=gagal", http.StatusSeeOther) // #nosec G710 -- jalur lokal dari ID yang divalidasi
+		return
+	}
 	u := h.Pem.Lk.UnitByID(unit)
 	d := DataKuitansiRanapDari(u, pas, rr, t, h.Pem.Tagihan.Tampil(t.Items), h.Pem.Now())
 	kode := h.Pem.Pen.Kode(JenisKuitansiRanap, d.No)
 	d.VerifikasiURL, d.PIN = h.AlamatVerifikasi(r, kode), h.Pem.Pen.PIN(JenisKuitansiRanap, d.No)
-	if !h.daftarkan(w, r, kembali, Ringkasan{Jenis: JenisKuitansiRanap, Unit: u.ID, Info: infoKuitansiRanap(u, pas, t, kode)}) {
-		return
-	}
 	h.kirimPDF(w, r, kembali, "kuitansi_ranap", "kuitansi-rawat-inap.pdf", d.VerifikasiURL, &d, "PRINT_CERT PDF Kuitansi Rawat Inap "+d.No, rid)
 }

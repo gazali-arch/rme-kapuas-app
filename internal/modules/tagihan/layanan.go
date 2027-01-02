@@ -383,7 +383,10 @@ func (l *Layanan) Bayar(ctx context.Context, unit, rawatID string, versi int, me
 	if err != nil {
 		return Tagihan{}, fmt.Errorf("hitung obat: %w", err)
 	}
-	efek := l.efek(unit, r.PasienID) // nama samar dibaca sebelum transaksi tulis dimulai
+	efek, err := l.efek(unit, r.PasienID) // nama samar dibaca sebelum transaksi tulis dimulai
+	if err != nil {
+		return Tagihan{}, err
+	}
 	t, err := l.ubah(ctx, rawatID, func(t *Tagihan, beriNomor Penomor) error {
 		if t.Unit != unit {
 			return ErrTidakAda
@@ -499,13 +502,18 @@ func ringkasKomponen(items []Item) string {
 }
 
 // efek menyusun data registri QR untuk pasien dan Puskesmas. Membaca loket.Store, jadi dipanggil di luar transaksi tulis.
-func (l *Layanan) efek(unit, pasienID string) *EfekDokumen {
+// Pasien yang tidak ditemukan menolak perubahan (ErrPasienTakAda): baris registri tidak dapat diubah, jadi nama samar kosong
+// akan permanen.
+func (l *Layanan) efek(unit, pasienID string) (*EfekDokumen, error) {
 	if l.Penerbit == nil {
-		return nil
+		return nil, nil
 	}
-	p, _ := l.Lk.PasienByID(pasienID)
+	p, ok := l.Lk.PasienByID(pasienID)
+	if !ok {
+		return nil, ErrPasienTakAda
+	}
 	e := l.Penerbit(l.Lk.UnitByID(unit), p)
-	return &e
+	return &e, nil
 }
 
 // BisaBatal menyatakan kuitansi tagihan ini masih dapat dibatalkan Kasir: LUNAS, bernomor, dan dibayar pada hari WIB yang
@@ -530,7 +538,10 @@ func (l *Layanan) Batalkan(ctx context.Context, unit, rawatID string, versi int,
 	if err != nil {
 		return Tagihan{}, err
 	}
-	efek := l.efek(unit, r.PasienID)
+	efek, err := l.efek(unit, r.PasienID)
+	if err != nil {
+		return Tagihan{}, err
+	}
 	if efek != nil {
 		efek.AlasanBatal = AlasanKuitansiBatal
 	}
@@ -607,4 +618,25 @@ func (l *Layanan) Penerimaan(ctx context.Context, unit string, dari, sampai time
 		}
 	}
 	return out, nil
+}
+
+// TerbitkanKWR memastikan dokumen KWR tagihan LUNAS terdaftar di registri sebelum PDF dicetak, di bawah kunci baris tagihan
+// (lihat Repositori.PastikanTerdaftar). Mengembalikan tagihan LUNAS yang sedang berlaku; ErrBukanLunas bila sudah dibatalkan.
+func (l *Layanan) TerbitkanKWR(ctx context.Context, unit, rawatID string) (Tagihan, error) {
+	r, err := l.rawatUnit(unit, rawatID)
+	if err != nil {
+		return Tagihan{}, err
+	}
+	efek, err := l.efek(unit, r.PasienID)
+	if err != nil {
+		return Tagihan{}, err
+	}
+	t, err := l.Repo.PastikanTerdaftar(ctx, rawatID, efek)
+	if err != nil {
+		return Tagihan{}, fmt.Errorf("terbitkan KWR: %w", err)
+	}
+	if t.Unit != unit {
+		return Tagihan{}, ErrTidakAda
+	}
+	return t, nil
 }

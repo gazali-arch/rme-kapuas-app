@@ -641,9 +641,17 @@ func newHandler(cfg config.Config, hasher auth.Hasher, pool *pgxpool.Pool) (http
 		}
 		return len(p.Kedaluwarsa), len(p.Kritis), len(p.StokMenipis), nil
 	}
-	lap.Retribusi = func(u loket.Unit, tanggal time.Time) (int, int) {
-		r := store.Rekap(u, tanggal)
-		return r.TotalLunas, len(r.Kuitansi)
+	lap.Retribusi = func(u loket.Unit, tanggal time.Time) (int, int, bool) {
+		// Rekap kas gabungan (rawat jalan + rawat inap), sama dengan halaman rekap Kasir. Sumber gagal = "belum tersedia",
+		// bukan total rawat jalan yang tampak lengkap.
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		r, err := store.RekapLengkap(ctx, u, tanggal)
+		if err != nil {
+			log.Printf("dasbor retribusi %s: %v", u.ID, err)
+			return 0, 0, false
+		}
+		return r.TotalLunas, len(r.Kuitansi), true
 	}
 	lap.Routes(mux)
 	gfk.New(cfg, rend, farmasi, store).Routes(mux)

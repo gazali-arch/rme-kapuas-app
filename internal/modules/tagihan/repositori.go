@@ -27,6 +27,10 @@ type Repositori interface {
 	PerNomor(ctx context.Context, unit, nomor string) (t Tagihan, ada bool, err error)
 	// Hari membaca data rekap kas Puskesmas untuk rentang [dari, sampai) dalam satu pandangan yang konsisten.
 	Hari(ctx context.Context, unit string, dari, sampai time.Time) (HariKas, error)
+	// PastikanTerdaftar mendaftarkan dokumen KWR tagihan LUNAS bila belum ada (tagihan LUNAS sebelum registri, atau cetak ulang),
+	// di bawah kunci baris tagihan: pembatalan serentak menunggu dan kemudian melihat status, sehingga tidak ada baris SAH untuk
+	// nomor yang sedang dibatalkan. Tagihan yang sudah tidak LUNAS mengembalikan ErrBukanLunas. Tidak mengubah versi tagihan.
+	PastikanTerdaftar(ctx context.Context, rawatID string, efek *EfekDokumen) (Tagihan, error)
 	// Ubah menjalankan fn atas salinan tagihan di bawah kunci. Galat dari fn membatalkan seluruh perubahan. Perubahan status
 	// ke LUNAS mendaftarkan dokumen KWR di registri QR, dan LUNAS yang dibatalkan menandai SEMUA versi cetaknya DIBATALKAN,
 	// dalam transaksi yang sama (gagal satu, gagal semua). efek wajib untuk kedua perubahan itu; PostgreSQL menolak tanpanya

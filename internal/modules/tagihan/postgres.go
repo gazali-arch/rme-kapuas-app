@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -164,6 +165,8 @@ func (pg *Postgres) Ubah(ctx context.Context, rawatID string, fn func(t *Tagihan
 	}
 	var pe *pgconn.PgError
 	if errors.As(err, &pe) && pe.Code == "42501" {
+		// Bisa penolakan aturan (batal di hari lain) atau salah hak rme_app; pesan pemakai netral, rinciannya di log server.
+		log.Printf("tagihan %s: ditolak database (42501): %s", rawatID, pe.Message)
 		return Tagihan{}, fmt.Errorf("%w (%s)", ErrDitolakDatabase, rawatID)
 	}
 	if err != nil {
@@ -212,6 +215,40 @@ func efekRegistri(ctx context.Context, q *kueri.Queries, lama, baru Tagihan, efe
 		return fmt.Errorf("%w: tandai kuitansi %s batal: %v", ErrRegistri, lama.NomorKuitansi, err)
 	}
 	return nil
+}
+
+// PastikanTerdaftar mendaftarkan KWR untuk tagihan LUNAS di bawah kunci baris tagihan; lihat Repositori.
+func (pg *Postgres) PastikanTerdaftar(ctx context.Context, rawatID string, efek *EfekDokumen) (Tagihan, error) {
+	if efek == nil || efek.Kode == nil {
+		return Tagihan{}, ErrDokumenWajib
+	}
+	tx, err := pg.Pool.Begin(ctx)
+	if err != nil {
+		return Tagihan{}, fmt.Errorf("mulai transaksi pendaftaran KWR: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := kueri.New(tx)
+	r, err := q.KunciTagihanRanap(ctx, rawatID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Tagihan{}, ErrTidakAda
+	}
+	if err != nil {
+		return Tagihan{}, fmt.Errorf("kunci tagihan %s: %w", rawatID, err)
+	}
+	t, err := dariBaris(r)
+	if err != nil {
+		return Tagihan{}, err
+	}
+	if t.Status != StatusLunas || t.NomorKuitansi == "" {
+		return Tagihan{}, ErrBukanLunas
+	}
+	if err := efekRegistri(ctx, q, Tagihan{Status: StatusBelum}, t, efek); err != nil {
+		return Tagihan{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Tagihan{}, fmt.Errorf("simpan pendaftaran KWR %s: %w", rawatID, err)
+	}
+	return t, nil
 }
 
 // PerNomor membaca tagihan menurut nomor kuitansi aktif.

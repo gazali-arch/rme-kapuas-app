@@ -31,7 +31,7 @@ type RekapHarian struct {
 	// PerSumber memisahkan penerimaan kas menurut sumbernya (Rawat jalan dan, bila terpasang, Rawat inap). Jumlah seluruh
 	// baris sama dengan TotalLunas.
 	PerSumber []SumberRekap
-	// JKNRanap adalah jumlah tagihan rawat inap DITANGGUNG_JKN menurut tanggal pulang. Informasi saja: bukan kas, tidak
+	// JKNRanap adalah jumlah tagihan rawat inap DITANGGUNG_JKN menurut tanggal tagihan dibuka, saat pasien dipulangkan. Informasi saja: bukan kas, tidak
 	// masuk total mana pun. JKNAda menyatakan sumber rawat inap terpasang.
 	JKNRanap int
 	JKNAda   bool
@@ -400,7 +400,7 @@ func buatRekapXLSX(r RekapHarian) ([]byte, error) {
 		row++
 	}
 	if r.JKNAda {
-		if err := tulisBarisRekap(f, "Ringkasan", row, []string{"Informasi bukan kas", "Rawat inap ditanggung JKN (menurut tanggal pulang)"}, []int{r.JKNRanap, 0}); err != nil {
+		if err := tulisBarisRekap(f, "Ringkasan", row, []string{"Informasi bukan kas", "Rawat inap ditanggung JKN (menurut tanggal tagihan dibuka, saat pasien dipulangkan)"}, []int{r.JKNRanap, 0}); err != nil {
 			return nil, err
 		}
 		row++

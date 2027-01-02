@@ -30,7 +30,7 @@
     <tbody>{{range .Rekap.PerSumber}}<tr><td>{{.Nama}}</td><td class="r mono">{{.Jumlah}}</td><td class="r mono">{{rupiah .Total}}</td></tr>{{end}}</tbody>
     <tfoot><tr><th>Total kas</th><th></th><th class="r mono">{{rupiah .Rekap.TotalLunas}}</th></tr></tfoot>
   </table>
-  {{if .Rekap.JKNAda}}<p class="muted small">Informasi, bukan kas: {{.Rekap.JKNRanap}} tagihan rawat inap ditanggung JKN (menurut tanggal pulang) tidak dipungut dari pasien dan tidak masuk total mana pun.</p>{{end}}
+  {{if .Rekap.JKNAda}}<p class="muted small">Informasi, bukan kas: {{.Rekap.JKNRanap}} tagihan rawat inap ditanggung JKN (menurut tanggal tagihan dibuka, saat pasien dipulangkan) tidak dipungut dari pasien dan tidak masuk total mana pun.</p>{{end}}
 </section>
 <section class="card" aria-labelledby="h-metode">
   <h2 id="h-metode">Total penerimaan per metode</h2>

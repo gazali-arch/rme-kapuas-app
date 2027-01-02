@@ -133,6 +133,7 @@ var (
 	ErrBukanUmum       = errors.New("tagihan ditanggung JKN tidak dipungut dari pasien")
 	ErrRegistri        = errors.New("registri verifikasi QR tidak dapat diperbarui; tidak ada yang berubah, coba lagi")
 	ErrKonfirmasiBatal = errors.New("centang konfirmasi pembatalan kuitansi")
+	ErrPasienTakAda    = errors.New("data pasien rawatan tidak ditemukan; kuitansi tidak dapat diterbitkan")
 	ErrDokumenWajib    = errors.New("registri dokumen kuitansi tidak disiapkan untuk perubahan ini; perubahan dibatalkan")
 	ErrAlasanBatal     = errors.New("alasan pembatalan harus 10–200 karakter")
 	ErrBukanLunas      = errors.New("hanya tagihan yang lunas yang dapat dibatalkan kuitansinya")

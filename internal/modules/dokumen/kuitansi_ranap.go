@@ -3,6 +3,7 @@ package dokumen
 import (
 	"context"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
@@ -109,14 +110,26 @@ func (p *Pemeriksa) temuanKWR(rg Terdaftar, kode string) temuan {
 	if statusAtauSah(rg.Status) != StatusSah || p.Tagihan == nil || !p.Pen.Cocok(JenisKuitansiRanap, in.Nomor, kode) {
 		return t
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), batasRegistri)
-	defer cancel()
-	tg, ada, err := p.Tagihan.PerNomor(ctx, rg.Unit, in.Nomor)
-	if err != nil || !ada || tg.NomorKuitansi != in.Nomor {
-		return t
+	// Tagihan dibaca saat PIN benar (BukaRincian), bukan pada setiap pemeriksaan publik sebelum PIN.
+	unit, nomor := rg.Unit, in.Nomor
+	t.rincian = func(time.Time) []Pasangan {
+		ctx, cancel := context.WithTimeout(context.Background(), batasRegistri)
+		defer cancel()
+		tg, ada, err := p.Tagihan.PerNomor(ctx, unit, nomor)
+		if err != nil {
+			log.Printf("verifikasi KWR %s: baca tagihan: %v", nomor, err)
+			return nil
+		}
+		if !ada || tg.NomorKuitansi != nomor {
+			return nil
+		}
+		pas, okPasien := p.Lk.PasienByID(tg.PasienID)
+		if !okPasien {
+			log.Printf("verifikasi KWR %s: pasien tagihan tidak ditemukan", nomor)
+			return nil
+		}
+		return rincianKuitansiRanap(tg, pas)
 	}
-	pas, _ := p.Lk.PasienByID(tg.PasienID)
-	t.rincian = func(time.Time) []Pasangan { return rincianKuitansiRanap(tg, pas) }
 	return t
 }
 
@@ -130,7 +143,10 @@ func (p *Pemeriksa) cariKWRMemori(kode string) (temuan, bool) {
 			continue
 		}
 		u := p.Lk.UnitByID(tg.Unit)
-		pas, _ := p.Lk.PasienByID(tg.PasienID)
+		pas, okPasien := p.Lk.PasienByID(tg.PasienID)
+		if !okPasien {
+			continue
+		}
 		return temuan{jenis: JenisKuitansiRanap, no: tg.NomorKuitansi, unit: u.ID, info: infoKuitansiRanap(u, pas, tg, kode),
 			rincian: func(time.Time) []Pasangan { return rincianKuitansiRanap(tg, pas) }}, true
 	}

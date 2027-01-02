@@ -473,6 +473,8 @@ func TestPostgresKWRRegistriAtomik(t *testing.T) {
 		return nil
 	}, salah); err == nil {
 		t.Error("pembatalan yang meninggalkan KWR SAH diterima (penjaga dokumen yatim tidak bekerja)")
+	} else if pe := new(pgconn.PgError); !errors.As(err, &pe) || pe.Code != "23000" {
+		t.Errorf("err = %v, want SQLSTATE 23000 (integrity_constraint_violation) dari penjaga 00070", err)
 	}
 	if got, _, _ := pg.Ambil(ctx, r.ID); got.Status != tagihan.StatusLunas || got.NomorKuitansi != lunas.NomorKuitansi {
 		t.Fatalf("tagihan berubah walau penjaga menolak: %+v", got)

@@ -94,8 +94,12 @@ func (m *Memori) Ubah(ctx context.Context, rawatID string, fn func(t *Tagihan, b
 		return Tagihan{}, err
 	}
 	baru.Versi = lama.Versi + 1
-	if m.Registri != nil && efek != nil {
-		// Registri lebih dulu, memori kemudian: kegagalan registri membatalkan perubahan (tidak ada dokumen yatim).
+	if m.Registri != nil {
+		// Registri lebih dulu, memori kemudian: kegagalan registri membatalkan perubahan (tidak ada dokumen yatim). Seperti
+		// PostgreSQL, perubahan yang memerlukan registri ditolak bila efek tidak disiapkan.
+		if efek == nil && (lama.Status != StatusLunas) != (baru.Status != StatusLunas) {
+			return Tagihan{}, ErrDokumenWajib
+		}
 		switch {
 		case lama.Status != StatusLunas && baru.Status == StatusLunas:
 			if err := m.Registri.Terbitkan(ctx, baru.Unit, baru.NomorKuitansi, *efek, baru.Dibayar); err != nil {
@@ -167,4 +171,26 @@ func (m *Memori) LunasMemori() []Tagihan {
 		}
 	}
 	return out
+}
+
+// PastikanTerdaftar mendaftarkan KWR untuk tagihan LUNAS bila ada registri; lihat Repositori.
+func (m *Memori) PastikanTerdaftar(ctx context.Context, rawatID string, efek *EfekDokumen) (Tagihan, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	t, ok := m.tagihan[rawatID]
+	if !ok {
+		return Tagihan{}, ErrTidakAda
+	}
+	if t.Status != StatusLunas || t.NomorKuitansi == "" {
+		return Tagihan{}, ErrBukanLunas
+	}
+	if m.Registri != nil {
+		if efek == nil {
+			return Tagihan{}, ErrDokumenWajib
+		}
+		if err := m.Registri.Terbitkan(ctx, t.Unit, t.NomorKuitansi, *efek, t.Dibayar); err != nil {
+			return Tagihan{}, fmt.Errorf("%w: daftarkan kuitansi %s: %v", ErrRegistri, t.NomorKuitansi, err)
+		}
+	}
+	return t.Salin(), nil
 }

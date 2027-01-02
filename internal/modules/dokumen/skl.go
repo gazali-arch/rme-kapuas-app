@@ -347,6 +347,9 @@ func (p *Pemeriksa) BukaRincian(kode, pin string) (Info, error) {
 	in := t.info
 	in.Status = statusAtauSah(t.status)
 	in.NamaSamar, in.Rincian = "", t.rincian(now)
+	if len(in.Rincian) == 0 {
+		return Info{}, ErrRincianLuarJendela // mis. tagihan sudah diganti nomor baru atau tidak terbaca
+	}
 	return in, nil
 }
 

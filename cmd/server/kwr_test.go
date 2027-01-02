@@ -280,6 +280,15 @@ func TestRekapKasGabunganHTTP(t *testing.T) {
 			t.Errorf("rekap tanpa %q", ada)
 		}
 	}
+	totalKas := regexp.MustCompile(`Total kas</th><th></th><th class="r mono">(Rp [0-9.]+)</th>`).FindStringSubmatch(page)
+	if totalKas == nil {
+		t.Fatalf("total kas tidak ditemukan di rekap")
+	}
+	kapus := masuk(t, srv, "kapus1")
+	kapus.get(t, "/rme/unit?u=pkm-mantangai", nil)
+	if _, dasbor, _ := kapus.get(t, "/rme/dasbor", nil); !strings.Contains(dasbor, totalKas[1]) {
+		t.Errorf("dasbor tidak memuat total kas gabungan %s (harus sama dengan rekap, termasuk rawat inap)", totalKas[1])
+	}
 	data, xl := unduhXLSX(t, ks)
 	_ = data
 	kuitansi, _ := xl.GetRows("Kuitansi")

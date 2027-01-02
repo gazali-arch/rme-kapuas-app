@@ -705,6 +705,8 @@ var semuaSkenario = []skenario{
 	{"antrean", skenarioAntrean},
 	{"batal dan bayar ulang", skenarioBatalBayarUlang},
 	{"rekap kas", skenarioRekapKas},
+	{"batal serentak", skenarioBatalSerentak},
+	{"bayar versus batal", skenarioBayarVersusBatal},
 }
 
 func TestLayananMemori(t *testing.T) {
@@ -755,6 +757,9 @@ func (r repoGagal) Buka(context.Context, tagihan.Tagihan) (tagihan.Tagihan, bool
 	return tagihan.Tagihan{}, false, r.gagal()
 }
 func (r repoGagal) Ubah(context.Context, string, func(*tagihan.Tagihan, tagihan.Penomor) error, *tagihan.EfekDokumen) (tagihan.Tagihan, error) {
+	return tagihan.Tagihan{}, r.gagal()
+}
+func (r repoGagal) PastikanTerdaftar(context.Context, string, *tagihan.EfekDokumen) (tagihan.Tagihan, error) {
 	return tagihan.Tagihan{}, r.gagal()
 }
 func (r repoGagal) PerNomor(context.Context, string, string) (tagihan.Tagihan, bool, error) {

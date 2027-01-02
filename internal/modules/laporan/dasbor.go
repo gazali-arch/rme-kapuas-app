@@ -19,7 +19,7 @@ type RingkasStok func(ctx context.Context, unit string) (kedaluwarsa, kritis, me
 
 // RingkasRetribusi membaca penerimaan retribusi unit pada satu tanggal (dipasok modul Loket): total LUNAS rupiah dan
 // jumlah kuitansi sah.
-type RingkasRetribusi func(u loket.Unit, tanggal time.Time) (total, kuitansi int)
+type RingkasRetribusi func(u loket.Unit, tanggal time.Time) (total, kuitansi int, ok bool)
 
 // BarisPoli adalah kunjungan hari ini pada satu poli.
 type BarisPoli struct {
@@ -109,8 +109,7 @@ func (h *Handler) HitungDasbor(ctx context.Context, u loket.Unit, now time.Time)
 		}
 	}
 	if h.Retribusi != nil {
-		d.RetribusiAda = true
-		d.Retribusi, d.Kuitansi = h.Retribusi(u, hari)
+		d.Retribusi, d.Kuitansi, d.RetribusiAda = h.Retribusi(u, hari)
 	}
 	return d
 }

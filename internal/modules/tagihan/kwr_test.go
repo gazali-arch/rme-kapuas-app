@@ -12,6 +12,7 @@ import (
 
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/dokumen"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/loket"
+	"github.com/gazali-arch/rme-kapuas-app/internal/modules/ranap"
 	"github.com/gazali-arch/rme-kapuas-app/internal/modules/tagihan"
 	"github.com/gazali-arch/rme-kapuas-app/internal/platform/audit"
 )
@@ -531,6 +532,15 @@ func TestVerifikasiKWRTanpaRegistri(t *testing.T) {
 	if det, err := pem.BukaRincian(kode, pin); err != nil || len(det.Rincian) != 4 {
 		t.Errorf("rincian = %+v err %v", det, err)
 	}
+	// Tanpa registri tidak ada status yang bertahan: setelah dibatalkan KWR tidak ditemukan (sama seperti kuitansi rawat jalan);
+	// status DIBATALKAN yang tetap terlihat memerlukan registri (mode produksi).
+	e.atur(jamBayar(repo))
+	if _, err := e.ly.Batalkan(ctx, e.u.ID, lunas.RawatID, lunas.Versi, "Salah hitung hari rawat", kasir()); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := pem.Periksa(kode); ok || err != nil {
+		t.Errorf("KWR batal tanpa registri: ok %v err %v, want tidak ditemukan", ok, err)
+	}
 	// Pemeriksa tanpa Tagihan tidak panik dan tidak menemukan KWR.
 	tanpa := &dokumen.Pemeriksa{Pen: pen, Lk: e.lk, Inap: e.inap, Now: e.sekarang}
 	if _, ok, err := tanpa.Periksa(kode); ok || err != nil {
@@ -573,5 +583,155 @@ func TestPenerbitDipanggilDiLuarTransaksiTulis(t *testing.T) {
 	}
 	if panggilan != 2 {
 		t.Errorf("Penerbit dipanggil %d kali, want 2 (bayar dan batal)", panggilan)
+	}
+}
+
+// ---------- konkurensi ----------
+
+// Dua pembatalan serentak atas kuitansi yang sama: tepat satu berhasil; riwayat batal hanya satu catatan.
+func skenarioBatalSerentak(t *testing.T, repo tagihan.Repositori) {
+	e := baru(t, repo)
+	r := e.siap(t)
+	e.atur(jamBayar(repo))
+	tg, _ := e.ly.Buka(ctx, e.u.ID, r.ID, kasir())
+	lunas, err := e.ly.Bayar(ctx, e.u.ID, r.ID, tg.Versi, tagihan.MetodeTunai, kasir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	const n = 6
+	var ok, gagal atomic.Int32
+	var wg sync.WaitGroup
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := e.ly.Batalkan(ctx, e.u.ID, r.ID, lunas.Versi, "Salah hitung hari rawat", kasir()); err == nil {
+				ok.Add(1)
+			} else {
+				gagal.Add(1)
+			}
+		}()
+	}
+	wg.Wait()
+	got, _, _ := e.ly.Ambil(ctx, e.u.ID, r.ID)
+	if ok.Load() != 1 || gagal.Load() != n-1 || len(got.Batal) != 1 || got.Status != tagihan.StatusBelum {
+		t.Errorf("berhasil %d gagal %d batal %d status %s; want 1, %d, 1, BELUM", ok.Load(), gagal.Load(), len(got.Batal), got.Status, n-1)
+	}
+}
+
+// Bayar ulang berlomba dengan pembatalan lain dan pembayaran dobel: keadaan akhir konsisten (satu LUNAS aktif atau BELUM).
+func skenarioBayarVersusBatal(t *testing.T, repo tagihan.Repositori) {
+	e := baru(t, repo)
+	r := e.siap(t)
+	e.atur(jamBayar(repo))
+	tg, _ := e.ly.Buka(ctx, e.u.ID, r.ID, kasir())
+	lunas, err := e.ly.Bayar(ctx, e.u.ID, r.ID, tg.Versi, tagihan.MetodeTunai, kasir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		_, _ = e.ly.Batalkan(ctx, e.u.ID, r.ID, lunas.Versi, "Salah hitung hari rawat", kasir())
+	}()
+	go func() {
+		defer wg.Done()
+		_, _ = e.ly.Bayar(ctx, e.u.ID, r.ID, lunas.Versi, tagihan.MetodeQRIS, kasir())
+	}()
+	go func() {
+		defer wg.Done()
+		_, _ = e.ly.Batalkan(ctx, e.u.ID, r.ID, lunas.Versi, "Salah metode bayar", kasir())
+	}()
+	wg.Wait()
+	got, _, _ := e.ly.Ambil(ctx, e.u.ID, r.ID)
+	// Bayar dengan versi LUNAS lama selalu ditolak (status LUNAS atau versi bergeser); hanya satu batal yang sah.
+	if got.Status != tagihan.StatusBelum || len(got.Batal) != 1 || got.NomorKuitansi != "" {
+		t.Errorf("keadaan akhir = %+v, want BELUM dengan tepat satu catatan batal", got)
+	}
+}
+
+// Cetak (TerbitkanKWR) berlomba dengan pembatalan: setelah keduanya selesai tidak ada baris SAH untuk nomor yang dibatalkan.
+func TestPostgresKWRCetakVersusBatal(t *testing.T) {
+	pool := poolUji(t)
+	kosongkan(t, pool)
+	pg := &tagihan.Postgres{Pool: pool}
+	pen := dokumen.NewPenanda([]byte("kunci-uji-kuitansi-ranap-32-byte"))
+	for putaran := 0; putaran < 6; putaran++ {
+		kosongkan(t, pool)
+		e := baru(t, pg)
+		e.ly.Penerbit = dokumen.PenerbitKuitansiRanap(pen)
+		r := e.siap(t)
+		e.atur(time.Now())
+		tg, _ := e.ly.Buka(ctx, e.u.ID, r.ID, kasir())
+		lunas, err := e.ly.Bayar(ctx, e.u.ID, r.ID, tg.Versi, tagihan.MetodeTunai, kasir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Kuitansi warisan 2a-1 (tanpa baris registri) dan rotasi kunci: hapus barisnya agar cetak harus mendaftar ulang.
+		for _, q := range []string{"ALTER TABLE dokumen_terbit DISABLE TRIGGER USER", "DELETE FROM dokumen_terbit WHERE jenis = 'KWR'", "ALTER TABLE dokumen_terbit ENABLE TRIGGER USER"} {
+			if _, err := pool.Exec(ctx, q); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var wg sync.WaitGroup
+		var errBatal error
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			_, errBatal = e.ly.Batalkan(ctx, e.u.ID, r.ID, lunas.Versi, "Salah hitung hari rawat", kasir())
+		}()
+		go func() { defer wg.Done(); _, _ = e.ly.TerbitkanKWR(ctx, e.u.ID, r.ID) }()
+		wg.Wait()
+		if errBatal != nil {
+			t.Fatalf("putaran %d: batal: %v", putaran, errBatal)
+		}
+		for _, b := range barisKWR(t, pool, lunas.NomorKuitansi) {
+			if b.Status == "SAH" {
+				t.Fatalf("putaran %d: baris %s SAH untuk nomor %s yang dibatalkan (cetak menyelip setelah batal)", putaran, b.Kode, lunas.NomorKuitansi)
+			}
+		}
+		// Setelah batal, cetak ditolak tanpa mendaftarkan apa pun.
+		if _, err := e.ly.TerbitkanKWR(ctx, e.u.ID, r.ID); !errors.Is(err, tagihan.ErrBukanLunas) {
+			t.Fatalf("putaran %d: cetak setelah batal: err = %v, want ErrBukanLunas", putaran, err)
+		}
+	}
+}
+
+// ---------- perilaku tanpa registri / pasien hilang / Memori konsisten dengan PostgreSQL ----------
+
+// Memori dengan registri menolak perubahan yang butuh registri tanpa EfekDokumen (seperti PostgreSQL), dan pasien yang hilang
+// menolak pembayaran: nama samar kosong akan permanen di registri.
+func TestMemoriEfekWajibDanPasienHilang(t *testing.T) {
+	repo := tagihan.NewMemori()
+	repo.Registri = &registriTiruan{}
+	e := baru(t, repo)
+	r := e.siap(t)
+	tg, _ := e.ly.Buka(ctx, e.u.ID, r.ID, kasir())
+	e.ly.Penerbit = nil // Layanan tanpa Penerbit tetapi repositori beregistri
+	if _, err := e.ly.Bayar(ctx, e.u.ID, r.ID, tg.Versi, tagihan.MetodeTunai, kasir()); !errors.Is(err, tagihan.ErrDokumenWajib) {
+		t.Errorf("bayar tanpa efek pada Memori beregistri: err = %v, want ErrDokumenWajib", err)
+	}
+	if got, _, _ := e.ly.Ambil(ctx, e.u.ID, r.ID); got.Status != tagihan.StatusBelum {
+		t.Errorf("status berubah: %s", got.Status)
+	}
+
+	// Pasien rawatan tidak ada.
+	e2 := baru(t, tagihan.NewMemori())
+	e2.atur(wib(2027, 3, 9, 9))
+	hilang := ranap.Rawat{ID: "R-0097", Nomor: 97, Unit: e2.u.ID, PasienID: "P-HILANG", AsalVID: "V-TAK-ADA", Masuk: wib(2027, 3, 7, 9), Pulang: &ranap.Pulang{Waktu: wib(2027, 3, 8, 9), Cara: "SEMBUH"}}
+	if err := e2.inap.PakaiPenyimpan(ctx, penyimpanRawat{rawat: []ranap.Rawat{hilang}}); err != nil {
+		t.Fatal(err)
+	}
+	t2, _, err := e2.ly.Repo.Buka(ctx, tagihan.Tagihan{RawatID: "R-0097", Unit: e2.u.ID, PasienID: "P-HILANG", Penjamin: tagihan.PenjaminUmum, Status: tagihan.StatusBelum,
+		Items: []tagihan.Item{{Kode: "E.1", Qty: 1, Tarif: 25000, Jumlah: 25000, Asal: tagihan.AsalOtomatis}}, Total: 25000, Dibuka: e2.sekarang()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e2.ly.Bayar(ctx, e2.u.ID, "R-0097", t2.Versi, tagihan.MetodeTunai, kasir()); !errors.Is(err, tagihan.ErrPasienTakAda) {
+		t.Errorf("bayar pasien hilang: err = %v, want ErrPasienTakAda", err)
+	}
+	if _, err := e2.ly.TerbitkanKWR(ctx, e2.u.ID, "R-0097"); !errors.Is(err, tagihan.ErrPasienTakAda) {
+		t.Errorf("terbitkan pasien hilang: err = %v, want ErrPasienTakAda", err)
 	}
 }

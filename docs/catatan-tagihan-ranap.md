@@ -111,7 +111,7 @@ tampil "dibatalkan" dan tidak membuka rincian apa pun. Tanpa registri (mode loka
 tabel "Penerimaan per sumber" (Rawat jalan, Rawat inap), kolom Sumber di daftar kuitansi dan batal (juga di XLSX), dan baris informasi
 "Rawat inap ditanggung JKN" yang bukan kas dan tidak masuk total mana pun. Hanya tagihan `LUNAS` menurut waktu bayar (hari WIB) yang
 dihitung; setiap catatan batal berwaktu pada hari itu dihitung (satu tagihan dapat dibatalkan lebih dari sekali sehari); JKN dihitung
-menurut tanggal dibuka (= tanggal pulang, WIB). Bayar ulang aman: yang dihitung keadaan sekarang, jadi nomor lama hanya di daftar batal.
+menurut tanggal tagihan dibuka (WIB; dibuka otomatis saat pasien dipulangkan, atau oleh Kasir bila hook gagal, jadi dapat jatuh di hari sesudahnya). Bayar ulang aman: yang dihitung keadaan sekarang, jadi nomor lama hanya di daftar batal.
 Sumber rawat inap dipanggil setelah kunci `loket.Store` dilepas; bila gagal dibaca, rekap ditolak (503), tidak disajikan sebagian.
 
 **Mode lokal (`pool == nil`).** `tagihan.Memori` memakai registri tiruan/uji bila ada (`dokumen.RegistriKuitansiRanap`), atau tanpa
@@ -119,3 +119,17 @@ registri; pembayaran, pembatalan, rekap, dan PDF tidak panik di kedua keadaan (t
 
 **Migrasi 00070** hanya menambah tiga indeks parsial untuk rekap, fungsi `tagihan_ranap_ada_batal_antara` (pencarian catatan batal
 menurut waktu), dan constraint trigger penjaga; tanpa perubahan struktur tabel.
+
+**Cetak PDF dan pembatalan serentak.** Pendaftaran KWR saat cetak (`Layanan.TerbitkanKWR` -> `Repositori.PastikanTerdaftar`) berjalan di
+bawah kunci baris tagihan (`FOR UPDATE`), bukan lewat `Registri.Daftarkan` biasa: pembatalan serentak menunggu, lalu cetak melihat status
+BELUM dan ditolak (404), sehingga tidak ada baris SAH yang menyelip untuk nomor yang baru dibatalkan (teruji, 6 putaran serentak). Jalur ini
+juga mendaftarkan kuitansi LUNAS dari 2a-1 yang belum punya baris registri.
+
+**Perilaku tanpa registri (mode lokal).** Status DIBATALKAN yang bertahan hanya ada bersama registri. Tanpa registri, KWR yang dibatalkan
+"tidak ditemukan" (sama seperti kuitansi rawat jalan); produksi selalu beregistri. `tagihan.Memori` dengan registri menolak perubahan yang
+memerlukan registri tanpa `EfekDokumen` (`ErrDokumenWajib`), seperti PostgreSQL. Pasien rawatan yang tidak ditemukan menolak pembayaran
+dan pembatalan (`ErrPasienTakAda`) agar `nama_samar` tidak kosong permanen.
+
+**Dasbor laporan** ("Retribusi hari ini") memakai rekap kas gabungan yang sama; bila sumber rawat inap gagal dibaca, kartu menampilkan
+"Belum tersedia", bukan total rawat jalan yang tampak lengkap. Rincian setelah PIN di verifikasi publik dibaca saat PIN benar, bukan pada
+setiap pemeriksaan kode.
