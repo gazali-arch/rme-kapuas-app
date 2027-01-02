@@ -297,6 +297,11 @@ func (h *Handler) pinSimpan(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
+	sess, ok := auth.FromContext(r.Context())
+	if !ok || !auth.Boleh(sess.Aktif.Peran, auth.IzinAdmin) {
+		http.Error(w, "Halaman administrasi hanya untuk Admin Puskesmas dan Kepala Puskesmas.", http.StatusForbidden)
+		return
+	}
 	s, ok := cari(subAdmin, r.PathValue("sub"))
 	if !ok {
 		http.NotFound(w, r)
@@ -304,7 +309,7 @@ func (h *Handler) admin(w http.ResponseWriter, r *http.Request) {
 	}
 	d := h.base(r, "Administrasi Puskesmas")
 	d.Judul, d.Sub, d.Menu, d.Dasar = "Administrasi Puskesmas", s.Slug, menuAdmin(d.PeranAktif), "/rme/admin/"
-	if s.Slug == "kredensial" && !auth.Boleh(d.PeranAktif, auth.IzinKredensial) {
+	if s.Slug == "kredensial" && !auth.Boleh(sess.Aktif.Peran, auth.IzinKredensial) {
 		http.Error(w, "Akun bridging hanya untuk Admin Puskesmas.", http.StatusForbidden)
 		return
 	}
@@ -622,8 +627,13 @@ func (h *Handler) isiAkun(r *http.Request, d *page) {
 }
 
 func (h *Handler) akunAksi(w http.ResponseWriter, r *http.Request) {
+	sess, ok := auth.FromContext(r.Context())
+	if !ok || !auth.Boleh(sess.Aktif.Peran, auth.IzinKelolaAkun) {
+		http.Error(w, "Pengelolaan akun hanya untuk Admin Puskesmas.", http.StatusForbidden)
+		return
+	}
 	d := h.base(r, "Administrasi Puskesmas")
-	d.Judul, d.Sub, d.Menu, d.Dasar = "Administrasi Puskesmas", "akun", subAdmin, "/rme/admin/"
+	d.Judul, d.Sub, d.Menu, d.Dasar = "Administrasi Puskesmas", "akun", menuAdmin(d.PeranAktif), "/rme/admin/"
 	if h.akun == nil {
 		http.Error(w, "Pengelolaan akun membutuhkan database.", http.StatusServiceUnavailable)
 		return
@@ -743,15 +753,19 @@ func (h *Handler) isiKredensial(d *page) {
 // kredensialSimpan menyimpan kredensial bridging Puskesmas sesi (bukan dari isian formulir) setelah konfirmasi ulang.
 // Isi rahasia tidak pernah dikembalikan ke halaman maupun dicatat; jejak aktivitas hanya memuat jenis dan Puskesmas.
 func (h *Handler) kredensialSimpan(w http.ResponseWriter, r *http.Request) {
-	d := h.base(r, "Administrasi Puskesmas")
-	d.Judul, d.Sub, d.Menu, d.Dasar = "Administrasi Puskesmas", "kredensial", menuAdmin(d.PeranAktif), "/rme/admin/"
+	sess, ok := auth.FromContext(r.Context())
+	if !ok || !auth.Boleh(sess.Aktif.Peran, auth.IzinKredensial) {
+		http.Error(w, "Akun bridging hanya untuk Admin Puskesmas.", http.StatusForbidden)
+		return
+	}
 	def, ok := kredensial.Cari(r.PathValue("jenis"))
 	if !ok {
 		http.NotFound(w, r)
 		return
 	}
-	sess, ok := auth.FromContext(r.Context())
-	if !ok || h.kred == nil || h.auth == nil {
+	d := h.base(r, "Administrasi Puskesmas")
+	d.Judul, d.Sub, d.Menu, d.Dasar = "Administrasi Puskesmas", "kredensial", menuAdmin(d.PeranAktif), "/rme/admin/"
+	if h.kred == nil || h.auth == nil {
 		http.Error(w, "Akun bridging belum tersedia di server ini.", http.StatusServiceUnavailable)
 		return
 	}
@@ -828,15 +842,19 @@ func (h *Handler) sudahTerisi(unit, jenis string) bool {
 // kredensialUji menguji koneksi satu kredensial Puskesmas sesi (hanya meminta token; tanpa data pasien) setelah konfirmasi
 // ulang. Hasilnya hanya berhasil atau gagal; isi galat dari server tujuan tidak ditampilkan.
 func (h *Handler) kredensialUji(w http.ResponseWriter, r *http.Request) {
-	d := h.base(r, "Administrasi Puskesmas")
-	d.Judul, d.Sub, d.Menu, d.Dasar = "Administrasi Puskesmas", "kredensial", menuAdmin(d.PeranAktif), "/rme/admin/"
+	sess, ok := auth.FromContext(r.Context())
+	if !ok || !auth.Boleh(sess.Aktif.Peran, auth.IzinKredensial) {
+		http.Error(w, "Akun bridging hanya untuk Admin Puskesmas.", http.StatusForbidden)
+		return
+	}
 	def, ok := kredensial.Cari(r.PathValue("jenis"))
 	if !ok {
 		http.NotFound(w, r)
 		return
 	}
-	sess, ok := auth.FromContext(r.Context())
-	if !ok || h.kred == nil || h.auth == nil {
+	d := h.base(r, "Administrasi Puskesmas")
+	d.Judul, d.Sub, d.Menu, d.Dasar = "Administrasi Puskesmas", "kredensial", menuAdmin(d.PeranAktif), "/rme/admin/"
+	if h.kred == nil || h.auth == nil {
 		http.Error(w, "Akun bridging belum tersedia di server ini.", http.StatusServiceUnavailable)
 		return
 	}
