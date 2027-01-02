@@ -171,6 +171,11 @@ func (h *Handler) kopSimpan(w http.ResponseWriter, r *http.Request) {
 
 // kopLogo melayani logo unggahan Puskesmas sesi untuk pratinjau. Unit lain, atau belum ada logo: 404.
 func (h *Handler) kopLogo(w http.ResponseWriter, r *http.Request) {
+	sess, ok := auth.FromContext(r.Context())
+	if !ok || !auth.Boleh(sess.Aktif.Peran, auth.IzinAdmin) {
+		http.Error(w, "Logo kop surat hanya untuk Admin Puskesmas dan Kepala Puskesmas.", http.StatusForbidden)
+		return
+	}
 	if h.kop == nil || r.PathValue("unit") != auth.UnitID(r) {
 		http.NotFound(w, r)
 		return

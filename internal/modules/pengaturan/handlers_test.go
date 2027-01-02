@@ -1316,12 +1316,14 @@ func TestKredensialSimpanUjiTOTPValidasiDanTanpaBocor(t *testing.T) {
 		}
 	}
 
-	// Tanpa sesi -> 503.
-	if w := b.kirim(http.MethodPost, "/rme/admin/kredensial/satusehat", url.Values{}, nil); w.Code != http.StatusServiceUnavailable {
-		t.Errorf("kredensialSimpan tanpa sesi = %d, want 503", w.Code)
-	}
-	if w := b.kirim(http.MethodPost, "/rme/admin/kredensial/satusehat/uji", url.Values{}, nil); w.Code != http.StatusServiceUnavailable {
-		t.Errorf("kredensialUji tanpa sesi = %d, want 503", w.Code)
+	// Tanpa sesi -> 403 lebih dulu (sebelum kredensial.Cari dan cek h.kred == nil).
+	for _, jenis := range []string{"satusehat", "dukcapil"} {
+		if w := b.kirim(http.MethodPost, "/rme/admin/kredensial/"+jenis, url.Values{}, nil); w.Code != http.StatusForbidden {
+			t.Errorf("kredensialSimpan tanpa sesi (%s) = %d, want 403", jenis, w.Code)
+		}
+		if w := b.kirim(http.MethodPost, "/rme/admin/kredensial/"+jenis+"/uji", url.Values{}, nil); w.Code != http.StatusForbidden {
+			t.Errorf("kredensialUji tanpa sesi (%s) = %d, want 403", jenis, w.Code)
+		}
 	}
 
 	// Batas ukuran body.
@@ -1521,65 +1523,146 @@ func TestAkunAksiTanpaDatabase(t *testing.T) {
 	}
 }
 
-// 13. TestTemuanBugHandlerTanpaCekIzinLangsung mendokumentasikan celah pertahanan berlapis pada handler pengaturan
-// apabila dipanggil tanpa middleware authSvc.Wajib. Tidak mengubah kode produksi; memakai t.Skipf bila bug masih ada.
-func TestTemuanBugHandlerTanpaCekIzinLangsung(t *testing.T) {
-	t.Run("kredensialSimpan_tanpa_cek_IzinKredensial", func(t *testing.T) {
+// 13. TestOtorisasiLangsungHandlerPengaturan memastikan kelima handler sensitif menegakkan izin langsung
+// (pertahanan berlapis bila dipanggil tanpa middleware authSvc.Wajib), aman terhadap sess == nil, mencegah enumerasi
+// slug integrasi, dan tetap mengizinkan peran sah (termasuk kapus pada submenu admin non-kredensial dan kopLogo unit sendiri).
+func TestOtorisasiLangsungHandlerPengaturan(t *testing.T) {
+	t.Run("kredensialSimpan", func(t *testing.T) {
 		b := siapkanBengkel(t, false)
-		dok := b.sesi("dokter", unitA, "u-dokter-a", "dokter.a")
-		w := b.kirim(http.MethodPost, "/rme/admin/kredensial/satusehat", url.Values{
+		form := url.Values{
 			"konfirmasi": {sandiDokterUji}, "organization_id": {"ORG-D"}, "client_id": {"klien-dok"}, "client_secret": {"rahasia-dok"}, "lingkungan": {"Sandbox"},
-		}, &dok)
-		if w.Code != http.StatusForbidden {
-			t.Skipf("TEMUAN BUG internal/modules/pengaturan/handlers.go:745 kredensialSimpan tidak memeriksa auth.Boleh(IzinKredensial): dokter mendapat HTTP %d (seharusnya 403)", w.Code)
+		}
+		for _, jenis := range []string{"satusehat", "dukcapil"} {
+			if w := b.kirim(http.MethodPost, "/rme/admin/kredensial/"+jenis, form, nil); w.Code != http.StatusForbidden {
+				t.Errorf("tanpa sesi (%s) = %d, want 403", jenis, w.Code)
+			}
+			for _, tc := range []struct {
+				peran, uid, user string
+			}{
+				{"dokter", "u-dokter-a", "dokter.a"},
+				{"loket_kasir", "u-loket-a", "loket.a"},
+				{"kapus", "u-kapus-a", "kapus.a"},
+			} {
+				s := b.sesi(tc.peran, unitA, tc.uid, tc.user)
+				if w := b.kirim(http.MethodPost, "/rme/admin/kredensial/"+jenis, form, &s); w.Code != http.StatusForbidden {
+					t.Errorf("peran %s (%s) = %d, want 403", tc.peran, jenis, w.Code)
+				}
+			}
+		}
+		if data, err := b.kred.Baca(unitA, kredensial.SatuSehat); err != nil || len(data) != 0 {
+			t.Errorf("kredensial tidak boleh tersimpan dari peran tanpa izin: data=%v err=%v", data, err)
 		}
 	})
 
-	t.Run("kredensialUji_tanpa_cek_IzinKredensial", func(t *testing.T) {
+	t.Run("kredensialUji", func(t *testing.T) {
 		b := siapkanBengkel(t, false)
-		adm := b.sesi("admin_puskesmas", unitA, "u-admin-a", "admin.a")
 		if err := b.kred.Simpan(context.Background(), unitA, kredensial.SatuSehat, map[string]string{
 			"organization_id": "ORG-A", "client_id": "k", "client_secret": "s", "lingkungan": "Sandbox",
 		}, "admin.a", nil, b.waktuKini()); err != nil {
 			t.Fatal(err)
 		}
 		b.majuWaktu(time.Second)
-		b.h.SetUji(kredensial.SatuSehat, func(context.Context, string) error { return nil })
-		dok := b.sesi("dokter", unitA, "u-dokter-a", "dokter.a")
-		w := b.kirim(http.MethodPost, "/rme/admin/kredensial/satusehat/uji", url.Values{"konfirmasi": {sandiDokterUji}}, &dok)
-		if w.Code != http.StatusForbidden {
-			t.Skipf("TEMUAN BUG internal/modules/pengaturan/handlers.go:830 kredensialUji tidak memeriksa auth.Boleh(IzinKredensial): dokter mendapat HTTP %d (seharusnya 403)", w.Code)
+		dipanggil := false
+		b.h.SetUji(kredensial.SatuSehat, func(context.Context, string) error {
+			dipanggil = true
+			return nil
+		})
+		for _, jenis := range []string{"satusehat", "dukcapil"} {
+			if w := b.kirim(http.MethodPost, "/rme/admin/kredensial/"+jenis+"/uji", url.Values{"konfirmasi": {sandiDokterUji}}, nil); w.Code != http.StatusForbidden {
+				t.Errorf("tanpa sesi (%s) = %d, want 403", jenis, w.Code)
+			}
+			for _, tc := range []struct {
+				peran, uid, user string
+			}{
+				{"dokter", "u-dokter-a", "dokter.a"},
+				{"loket_kasir", "u-loket-a", "loket.a"},
+				{"kapus", "u-kapus-a", "kapus.a"},
+			} {
+				s := b.sesi(tc.peran, unitA, tc.uid, tc.user)
+				if w := b.kirim(http.MethodPost, "/rme/admin/kredensial/"+jenis+"/uji", url.Values{"konfirmasi": {sandiDokterUji}}, &s); w.Code != http.StatusForbidden {
+					t.Errorf("peran %s (%s) = %d, want 403", tc.peran, jenis, w.Code)
+				}
+			}
 		}
-		_ = adm
+		if dipanggil {
+			t.Error("fungsi uji koneksi tidak boleh dipanggil oleh peran tanpa izin")
+		}
 	})
 
-	t.Run("akunAksi_tanpa_cek_IzinKelolaAkun", func(t *testing.T) {
+	t.Run("akunAksi", func(t *testing.T) {
 		b := siapkanBengkel(t, false)
-		dok := b.sesi("dokter", unitA, "u-dokter-a", "dokter.a")
-		w := b.kirim(http.MethodPost, "/rme/admin/akun/buat", url.Values{"username": {"x"}}, &dok)
-		if w.Code != http.StatusForbidden {
-			t.Skipf("TEMUAN BUG internal/modules/pengaturan/handlers.go:624 akunAksi tidak memeriksa auth.FromContext/IzinKelolaAkun (dan memakai subAdmin alih-alih menuAdmin): dokter mendapat HTTP %d (seharusnya 403 sebelum cek h.akun == nil)", w.Code)
+		if w := b.kirim(http.MethodPost, "/rme/admin/akun/buat", url.Values{"username": {"x"}}, nil); w.Code != http.StatusForbidden {
+			t.Errorf("tanpa sesi = %d, want 403", w.Code)
+		}
+		for _, tc := range []struct {
+			peran, uid, user string
+		}{
+			{"dokter", "u-dokter-a", "dokter.a"},
+			{"loket_kasir", "u-loket-a", "loket.a"},
+			{"kapus", "u-kapus-a", "kapus.a"},
+		} {
+			s := b.sesi(tc.peran, unitA, tc.uid, tc.user)
+			if w := b.kirim(http.MethodPost, "/rme/admin/akun/buat", url.Values{"username": {"x"}}, &s); w.Code != http.StatusForbidden {
+				t.Errorf("peran %s = %d, want 403 (sebelum cek h.akun == nil)", tc.peran, w.Code)
+			}
 		}
 	})
 
-	t.Run("admin_non_kredensial_tanpa_cek_IzinAdmin", func(t *testing.T) {
+	t.Run("admin", func(t *testing.T) {
 		b := siapkanBengkel(t, false)
-		lok := b.sesi("loket_kasir", unitA, "u-loket-a", "loket.a")
-		w := b.kirim(http.MethodGet, "/rme/admin/jejak", nil, &lok)
-		if w.Code != http.StatusForbidden {
-			t.Skipf("TEMUAN BUG internal/modules/pengaturan/handlers.go:299 admin tidak memeriksa auth.Boleh(IzinAdmin) untuk submenu non-kredensial: loket_kasir mendapat HTTP %d (seharusnya 403)", w.Code)
+		for _, sub := range []string{"jadwal", "jejak", "kop", "akun", "kredensial"} {
+			if w := b.kirim(http.MethodGet, "/rme/admin/"+sub, nil, nil); w.Code != http.StatusForbidden {
+				t.Errorf("tanpa sesi GET /rme/admin/%s = %d, want 403", sub, w.Code)
+			}
+			for _, tc := range []struct {
+				peran, uid, user string
+			}{
+				{"dokter", "u-dokter-a", "dokter.a"},
+				{"loket_kasir", "u-loket-a", "loket.a"},
+			} {
+				s := b.sesi(tc.peran, unitA, tc.uid, tc.user)
+				if w := b.kirim(http.MethodGet, "/rme/admin/"+sub, nil, &s); w.Code != http.StatusForbidden {
+					t.Errorf("peran %s GET /rme/admin/%s = %d, want 403", tc.peran, sub, w.Code)
+				}
+			}
+		}
+		// Kapus tetap boleh submenu admin non-kredensial, dan ditolak 403 pada kredensial.
+		kapus := b.sesi("kapus", unitA, "u-kapus-a", "kapus.a")
+		for _, sub := range []string{"jadwal", "jejak", "kop", "akun"} {
+			if w := b.kirim(http.MethodGet, "/rme/admin/"+sub, nil, &kapus); w.Code != http.StatusOK {
+				t.Errorf("kapus GET /rme/admin/%s = %d, want 200", sub, w.Code)
+			}
+		}
+		if w := b.kirim(http.MethodGet, "/rme/admin/kredensial", nil, &kapus); w.Code != http.StatusForbidden {
+			t.Errorf("kapus GET /rme/admin/kredensial = %d, want 403", w.Code)
 		}
 	})
 
-	t.Run("kopLogo_tanpa_cek_IzinAdmin", func(t *testing.T) {
+	t.Run("kopLogo", func(t *testing.T) {
 		b := siapkanBengkel(t, false)
 		if _, err := b.kopStore.Simpan(context.Background(), unitA, kop.IsianBawaan(b.lk.UnitByID(unitA)), buatPNG(t, 64, 64), false, "admin.a"); err != nil {
 			t.Fatal(err)
 		}
-		dok := b.sesi("dokter", unitA, "u-dokter-a", "dokter.a")
-		w := b.kirim(http.MethodGet, "/rme/admin/kop-logo/"+unitA, nil, &dok)
-		if w.Code != http.StatusForbidden {
-			t.Skipf("TEMUAN BUG internal/modules/pengaturan/kop.go:173 kopLogo tidak memeriksa auth.Boleh(IzinAdmin): dokter mendapat HTTP %d (seharusnya 403)", w.Code)
+		if w := b.kirim(http.MethodGet, "/rme/admin/kop-logo/"+unitA, nil, nil); w.Code != http.StatusForbidden {
+			t.Errorf("tanpa sesi = %d, want 403", w.Code)
+		}
+		for _, tc := range []struct {
+			peran, uid, user string
+		}{
+			{"dokter", "u-dokter-a", "dokter.a"},
+			{"loket_kasir", "u-loket-a", "loket.a"},
+		} {
+			s := b.sesi(tc.peran, unitA, tc.uid, tc.user)
+			if w := b.kirim(http.MethodGet, "/rme/admin/kop-logo/"+unitA, nil, &s); w.Code != http.StatusForbidden {
+				t.Errorf("peran %s = %d, want 403", tc.peran, w.Code)
+			}
+		}
+		kapus := b.sesi("kapus", unitA, "u-kapus-a", "kapus.a")
+		if w := b.kirim(http.MethodGet, "/rme/admin/kop-logo/"+unitA, nil, &kapus); w.Code != http.StatusOK {
+			t.Errorf("kapus GET kopLogo unit sendiri = %d, want 200", w.Code)
+		}
+		if w := b.kirim(http.MethodGet, "/rme/admin/kop-logo/"+unitB, nil, &kapus); w.Code != http.StatusNotFound {
+			t.Errorf("kapus GET kopLogo unit lain = %d, want 404", w.Code)
 		}
 	})
 }
