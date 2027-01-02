@@ -82,12 +82,15 @@ func (s *Store) SimpanRekapMingguan(ctx context.Context, r RekapMingguan, oleh a
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ada := s.rmMutasi[r.MutasiID]; ada {
-		return false, nil
-	}
 	now := s.Now()
 	if !MingguRekapSah(r.Minggu, now) {
 		return false, ErrMingguRekap
+	}
+	if lama, ada := s.rmMutasi[r.MutasiID]; ada {
+		if lama.Unit != r.Unit || lama.Posyandu != r.Posyandu {
+			return false, ErrMutasi
+		}
+		return false, nil
 	}
 	r.ID, r.Waktu, r.Minggu = "PRM-"+r.MutasiID, now.Truncate(time.Microsecond), r.Minggu.In(loket.WIB)
 	if pr, ok := s.simpan.(PenyimpanRekap); ok {

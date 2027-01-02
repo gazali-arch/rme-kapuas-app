@@ -255,7 +255,7 @@ func TestSinkronValidasiIdempotensiDanBackdate(t *testing.T) {
 	}
 }
 
-func TestSinkronIsolasiLintasPosyanduDanTemuanBugMutasi(t *testing.T) {
+func TestSinkronIsolasiLintasPosyandu(t *testing.T) {
 	b := siapkan(t)
 	sA1 := sesiKader("kA1", unitA, posA1)
 	sA2 := sesiKader("kA2", unitA, posA2)
@@ -273,8 +273,8 @@ func TestSinkronIsolasiLintasPosyanduDanTemuanBugMutasi(t *testing.T) {
 		t.Errorf("probing pasien unit B = %+v, want ditolak", h)
 	}
 
-	// Reproduksi bug isolasi client_mutation_id lintas Posyandu dan lintas Puskesmas.
-	t.Run("temuan_bug_mutasi_sinkron_lintas_posyandu_dan_unit", func(t *testing.T) {
+	// Isolasi client_mutation_id lintas Posyandu dan lintas Puskesmas: tolak aman dengan pesan netral.
+	t.Run("tolak_mutasi_lintas_posyandu_dan_unit", func(t *testing.T) {
 		sharedID := "50000000-0000-4000-8000-000000000099"
 		hA1 := b.kirimSatu(t, KirimanLuring{
 			ID: sharedID, Pasien: pA1.ID, Kelompok: Balita, Waktu: b.now.Add(-time.Hour),
@@ -283,16 +283,38 @@ func TestSinkronIsolasiLintasPosyanduDanTemuanBugMutasi(t *testing.T) {
 		if hA1.Status != "tersimpan" || !hA1.Rujuk {
 			t.Fatalf("simpan awal posA1 = %+v", hA1)
 		}
-		hA2 := b.kirimSatu(t, KirimanLuring{
-			ID: sharedID, Pasien: pA2.ID, Kelompok: Balita, Waktu: b.now.Add(-time.Hour),
-			Isian: map[string]string{"bb": "10,0", "tb": "76", "cara_ukur": "Telentang"},
-		}, sA2)
-		hB1 := b.kirimSatu(t, KirimanLuring{
-			ID: sharedID, Pasien: pB1.ID, Kelompok: Balita, Waktu: b.now.Add(-time.Hour),
-			Isian: map[string]string{"bb": "10,0", "tb": "76", "cara_ukur": "Telentang"},
-		}, sB1)
-		if hA2.Status == "sudah" || hB1.Status == "sudah" {
-			t.Skipf("TEMUAN BUG (store.go:158-160, luring.go:231-244): s.mutasi[c.MutasiID] dicek secara global tanpa isolasi Unit/Posyandu; posA2 (%+v) dan unitB (%+v) menerima status=sudah beserta status rujuk=%v dan tautan milik posA1 (%s), sementara catatan mereka tidak tersimpan", hA2, hB1, hA1.Rujuk, hA1.Hasil)
+		for _, c := range []struct {
+			nama   string
+			pasien string
+			s      auth.Session
+		}{
+			{"posA2", pA2.ID, sA2},
+			{"unitB", pB1.ID, sB1},
+		} {
+			h := b.kirimSatu(t, KirimanLuring{
+				ID: sharedID, Pasien: c.pasien, Kelompok: Balita, Waktu: b.now.Add(-time.Hour),
+				Isian: map[string]string{"bb": "10,0", "tb": "76", "cara_ukur": "Telentang"},
+			}, c.s)
+			if h.Status != "ditolak" || h.Rujuk || h.Hasil != "" {
+				t.Errorf("%s menerima respons tidak terisolasi: %+v", c.nama, h)
+			}
+			low := strings.ToLower(h.Pesan)
+			for _, bocor := range []string{posA1, unitA, "posyandu lain", "unit lain", "puskesmas lain"} {
+				if strings.Contains(low, strings.ToLower(bocor)) {
+					t.Errorf("%s pesan galat tidak netral (memuat %q): %q", c.nama, bocor, h.Pesan)
+				}
+			}
+			if got := b.s.Antara(c.s.Aktif.FacilityID, c.s.Aktif.Posyandu, b.now.Add(-24*time.Hour), b.now.Add(time.Hour)); len(got) != 0 {
+				t.Errorf("%s seharusnya tidak menyimpan catatan bentrok: %+v", c.nama, got)
+			}
+		}
+		// Kiriman ulang sah oleh pemilik posA1 tetap idempoten.
+		hA1Ulang := b.kirimSatu(t, KirimanLuring{
+			ID: sharedID, Pasien: pA1.ID, Kelompok: Balita, Waktu: b.now.Add(-time.Hour),
+			Isian: map[string]string{"bb": "5,5", "tb": "65", "cara_ukur": "Telentang"},
+		}, sA1)
+		if hA1Ulang.Status != "sudah" || !hA1Ulang.Rujuk || hA1Ulang.Hasil != hA1.Hasil {
+			t.Errorf("kiriman ulang sah posA1 = %+v, want sudah dengan tautan %q", hA1Ulang, hA1.Hasil)
 		}
 	})
 }
